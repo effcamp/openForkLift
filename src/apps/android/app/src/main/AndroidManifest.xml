@@ -142,6 +142,9 @@
     <!-- Permissions -->
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Says that a screenshot of the app was taken (Android 14 and up, nothing to allow), so it
+         can offer to report that screen (ReportPlugin). Not the picture itself. -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
     <!-- Android 17 blocks traffic to the local network (LAN addresses, .local names) for apps
          that target it, WebView included, unless the user grants this. A self-hosted server
          reached at home is on the local network, so MainActivity asks for it once at start. -->

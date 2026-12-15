@@ -25,7 +25,7 @@ beforeEach(async () => {
     const input = u.searchParams.get('input')
     sent.push({
       method: init?.method ?? 'GET',
-      path: u.pathname + (input ? '' : u.search),
+      path: u.pathname,
       body: input ? JSON.parse(input) : init?.body ? JSON.parse(init.body as string) : null
     })
     return Promise.resolve(answer(u.pathname))

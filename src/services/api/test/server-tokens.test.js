@@ -1,4 +1,4 @@
-/* Scoped tokens end to end (tokens.js, docs/API_TOKENS.md), against the real server.ts in a child:
+/* Scoped tokens end to end (grants.ts, tokens.ts, docs/API_TOKENS.md), against the real server.ts in a child:
    made and revoked with a session, shown once, reaching only tokenData.*, reading and writing
    only their scopes, over the exact revision, never another profile, and ending with revoke,
    "sign out everywhere", a disabled account and the account's delete. */
@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb, recordsReady, readProfile, flat, queryPath, authSessions, authRows } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -71,8 +71,9 @@ test('made with a session, shown once, listed without the secret, refused withou
   assert.equal(list.body.tokens.length, 1);
   assert.equal(list.body.tokens[0].name, 'Claude');
   assert.ok(!JSON.stringify(list.body).includes(made.body.token.slice(4)), 'the list never carries the token');
-  const db = JSON.stringify(await readServerDb(h.dataDir));
-  assert.ok(!db.includes(made.body.token.slice(4)), 'db.json holds only its hash');
+  const db = JSON.stringify([await readServerDb(h.dataDir), await authRows(h.dataDir, 'auth_apikey')]);
+  assert.ok(db.includes(crypto.createHash('sha256').update(made.body.token).digest('base64url')), 'its hash is kept');
+  assert.ok(!db.includes(made.body.token.slice(4)), 'the database holds only its hash');
   assert.equal((await h.call('GET', '/api/trpc/tokens.list', { headers: page('u_t_2') })).body.tokens.length, 0, "another profile's list is its own");
   // A token cannot make or list tokens: those are session routes.
   assert.equal((await h.call('GET', '/api/trpc/tokens.list', { headers: bearer(made.body.token) })).status, 401);
@@ -107,7 +108,7 @@ test('reads only its categories, writes only its keys, over the exact revision, 
 
   const me = await h.call('GET', '/api/trpc/tokenData.me', { headers: bearer(plans) });
   assert.equal(me.body.user.id, 'u_t_1');
-  assert.deepEqual(me.body.token.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' });
+  assert.deepEqual(me.body.token.scopes, { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off', reports: 'off' });
 
   const r = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(ro) });
   assert.equal(r.status, 200);
@@ -180,8 +181,7 @@ test('revoke and sign out everywhere end a token', async t => {
   assert.equal((await h.call('POST', '/api/trpc/auth.logoutAll', { headers: page('u_t_1') })).status, 200);
   assert.equal(await ok(b.token), 401);
   // Every session went with it, so the list is read off the disk.
-  const db = (await readServerDb(h.dataDir));
-  assert.equal((db.apiTokens || []).filter(r => r.userId === 'u_t_1').length, 0);
+  assert.equal((await authRows(h.dataDir, 'auth_apikey')).filter(r => r.reference_id === 'u_t_1').length, 0);
   assert.equal((await authSessions(h.dataDir)).filter(r => r.user_id === 'u_t_1').length, 0);
 });
 

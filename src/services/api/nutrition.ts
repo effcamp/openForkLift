@@ -57,6 +57,9 @@ const BUILT_HERE = fileURLToPath(new URL('../../packages/food/dist/api.mjs', imp
 let api: Bundle | null = null
 let failed: string | null = null
 
+/** Whether food answers: the bundle is loaded and its tables are up to date. */
+export const nutritionReady = (): boolean => !!api
+
 // Loads the bundle and migrates nutrition's tables. Retried by the caller's own loop: a database
 // that is not up yet is the same wait as for the gym's tables.
 export async function openNutrition({ config, body, training, log = console }: NutritionOptions): Promise<boolean> {

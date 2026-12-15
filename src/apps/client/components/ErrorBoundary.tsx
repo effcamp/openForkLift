@@ -5,6 +5,7 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
+import { reportProblem } from '../lib/report-problem.ts'
 
 /**
  * Last line of defence: one bad render used to blank the whole app, with no way back —
@@ -41,6 +42,14 @@ export default class ErrorBoundary extends Component<{ children?: ReactNode }, {
         <Button variant="primary" icon="reset" onClick={() => location.reload()}>
           {t('Reload ForkLift')}
         </Button>
+        {useStore.getState().user && (
+          <>
+            <div style={{ height: 8 }} />
+            <Button icon="flag" onClick={() => reportProblem(true)}>
+              {t('Report a problem')}
+            </Button>
+          </>
+        )}
         {active && (
           <>
             <div style={{ height: 8 }} />

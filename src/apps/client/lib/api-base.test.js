@@ -135,7 +135,9 @@ describe('what nginx forwards to the API', () => {
   it('no block hands the API the target as it came in', () => {
     const passes = [...render('/gym').matchAll(/\bproxy_pass\s+([^;]+);/g)].map(m => m[1])
       .filter(to => to.startsWith('$api_upstream'))
-    expect(passes.length).toBe(3)   // /api/, /api/media/ and the OAuth discovery documents
+    // /api/, /api/media/ and the OAuth discovery documents; on the public door, the documents and
+    // the token endpoints.
+    expect(passes.length).toBe(5)
     for (const to of passes) expect(to).toBe('$api_upstream$api_request_uri')
   })
 
@@ -329,5 +331,73 @@ describe('api() on a page whose path starts with two slashes', () => {
     const url = fetchMock.mock.calls[0][0]
     expect(new URL(url, location.href).origin).toBe(ORIGIN)
     expect(url).toBe(expected)
+  })
+})
+
+// The public door Claude's servers reach through the tunnel (docs/MCP_REMOTE.md): /mcp, the OAuth
+// documents and the token endpoints, nothing else. The app, sign-in, the authorize step and the
+// consent page are only on the other server, which may be VPN only.
+describe('the public door', () => {
+  // The second server block, its locations in nginx's order: exact first, then the regexes as
+  // written, then `location /`.
+  function door(base) {
+    const conf = render(base)
+    const server = conf.slice(conf.lastIndexOf('server {'))
+    // Each location with its whole body, nested blocks included.
+    const locations = [...server.matchAll(/location (=|~) (\S+) \{/g)].map(m => {
+      let depth = 1, i = m.index + m[0].length
+      for (; depth && i < server.length; i++) depth += server[i] === '{' ? 1 : server[i] === '}' ? -1 : 0
+      return { kind: m[1], pattern: m[2], body: server.slice(m.index + m[0].length, i - 1) }
+    })
+    const exact = locations.filter(l => l.kind === '=').map(l => ({ path: l.pattern, body: l.body }))
+    const regex = locations.filter(l => l.kind === '~').map(l => ({ re: new RegExp(quoted(l.pattern)), body: l.body }))
+    return (method, path) => {
+      const hit = exact.find(l => l.path === path) ?? regex.find(l => l.re.test(path))
+      if (!hit) return 404
+      const only = /limit_except (\w+)/.exec(hit.body)?.[1]
+      if (only && only !== method) return 403
+      return /\$mcp_upstream/.test(hit.body) ? 'mcp' : 'api'
+    }
+  }
+
+  it('listens on its own port, and anything not listed is a 404', () => {
+    const conf = NGINX.replace(/#.*$/gm, '')
+    const server = conf.slice(conf.lastIndexOf('server {'))
+    expect(server).toMatch(/listen \$\{MCP_PUBLIC_PORT\};/)
+    expect(server).toMatch(/location \/ \{\s*return 404/)
+    expect(server).not.toMatch(/root |try_files|CONTENT_SECURITY_POLICY/)
+  })
+
+  it('lets through what Claude needs', () => {
+    for (const base of ['', '/gym']) {
+      const at = door(base)
+      expect(at('POST', base + '/mcp')).toBe('mcp')
+      expect(at('POST', base + '/api/oauth/token')).toBe('api')
+      expect(at('POST', base + '/api/oauth/revoke')).toBe('api')
+      expect(at('POST', base + '/api/oauth/register')).toBe('api')
+      expect(at('GET', '/.well-known/oauth-authorization-server' + base)).toBe('api')
+      expect(at('GET', '/.well-known/oauth-protected-resource' + base + '/mcp')).toBe('api')
+    }
+  })
+
+  it('refuses the app, sign-in, the API and the steps that belong in the owner\'s browser', () => {
+    for (const base of ['', '/gym']) {
+      const at = door(base)
+      for (const p of ['/', '/index.html', '/api/login/password', '/api/trpc/auth.me', '/api/trpc/tokenData.me',
+        '/api/oauth/authorize', '/api/oauth/request', '/api/oauth/approve', '/api/oauth/deny', '/api/health',
+        '/api/media/x', '/api/oauth/token/x', '/mcp/x', '/.well-known/security.txt'])
+        expect(at('GET', base + p), p).toBe(404)
+      expect(at('GET', base + '/mcp')).toBe(403)
+      expect(at('GET', base + '/api/oauth/token')).toBe(403)
+      expect(at('POST', '/.well-known/oauth-authorization-server')).toBe(403)
+    }
+  })
+
+  it('counts each caller by the address the tunnel names, never the tunnel\'s own', () => {
+    const conf = render('')
+    const server = conf.slice(conf.lastIndexOf('server {'))
+    expect(conf).toMatch(/map \$http_cf_connecting_ip \$public_client \{\s*"" \$remote_addr;\s*default \$http_cf_connecting_ip;/)
+    for (const line of server.match(/proxy_set_header (X-Forwarded-For|X-Real-IP|CF-Connecting-IP) [^;]+;/g))
+      expect(line).toMatch(/\$public_client;$/)
   })
 })

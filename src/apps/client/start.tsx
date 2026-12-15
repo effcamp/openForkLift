@@ -16,7 +16,21 @@ import './index.css'
 import { handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
 import { startNetLog } from './lib/net-log.ts'
+import { isAppText } from '@forklift/core/i18n'
+import { DEMO } from './lib/demo.ts'
+import { note, startTrail } from './lib/trail.ts'
+import { useUI } from './store/useUI.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
+import { resumeScan } from './lib/label-scan.ts'
+import { startCatalogueUpdates } from './lib/catalogue-update.ts'
+
+// What happens from here on, for a problem report (lib/trail.ts).
+startTrail()
+useUI.subscribe((s, prev) => {
+  if (s.sheets.length !== prev.sheets.length)
+    note(s.sheets.length > prev.sheets.length ? 'sheet opened' : 'sheet closed')
+  if (s.toastMsg !== prev.toastMsg && isAppText(s.toastMsg)) note(`message "${s.toastMsg}"`)
+})
 
 handOverFromLaunchScreen()
 
@@ -34,6 +48,9 @@ if (MOBILE) startNetLog()
 
 // What the server answered, kept in step with the account and the connection (lib/query.ts).
 startQuerySync(useStore)
+
+// A newer exercise catalogue from the server, kept for the next start (lib/catalogue-update.ts).
+startCatalogueUpdates(useStore)
 
 // TanStack Query's panel, in the dev server only and only when asked (VITE_QUERY_DEVTOOLS=1 in
 // .env.local): its button sits over the tab bar. A build has neither the panel nor its code.
@@ -55,6 +72,8 @@ const render = () =>
       </QueryClientProvider>
     </StrictMode>
   )
+// The phone closed the app behind its camera: back to the form the label was photographed for.
+await resumeScan().catch(() => {})
 render()
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):
@@ -66,6 +85,13 @@ startMediaSync(useStore)
 startNativeKeyboard()
 // The daily-form check-in feeds the automatic deload suggestion (core/deload-cycle.ts).
 registerDailyFormSource()
+
+// Problem reports: the offer after a screenshot, and sending what waits. Nothing a start needs.
+if (!DEMO)
+  setTimeout(
+    () => void import('./components/ProblemSheet.tsx').then(m => m.startProblemReports()).catch(() => {}),
+    3000
+  )
 
 // Not in the mobile build: the native shell already serves everything from disk.
 if (!MOBILE && 'serviceWorker' in navigator && location.protocol === 'https:') {

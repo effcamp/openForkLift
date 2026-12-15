@@ -12,10 +12,14 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
+    "@better-auth/api-key": "1.7.30",
+    "@better-auth/cimd": "1.7.30",
+    "@better-auth/oauth-provider": "1.7.30",
     "@forklift/contract": "workspace:*",
     "@forklift/core": "workspace:*",
     "@forklift/db": "workspace:*",
     "@forklift/env": "workspace:*",
+    "@forklift/exercise-catalogue": "workspace:*",
     "@trpc/server": "catalog:",
     "better-auth": "^1.7.30",
     "web-push": "^4.0.0",

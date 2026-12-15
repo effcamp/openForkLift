@@ -6,7 +6,9 @@ it changes, only the categories you tick, never more than your own profile can, 
 profile.
 
 Make them in **Settings → Integrations → API tokens**. A token is shown once; the server keeps
-only its SHA-256.
+only its SHA-256 ([Better Auth](https://www.better-auth.com)'s api-key plugin makes, stores and
+checks it, `src/services/api/grants.ts`; what it may reach is `tokens.ts`). An assistant connected
+with OAuth ([MCP_REMOTE.md](MCP_REMOTE.md)) is listed on the same page and ends the same way.
 
 ## What a token can hold
 
@@ -20,6 +22,7 @@ Each category is **Off**, **See** or **Change directly**:
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
 | Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |
+| Problem reports | what you reported from the app, screenshots included ([PROBLEM_REPORTS.md](PROBLEM_REPORTS.md)) | Change directly (closing one) |
 
 Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
 to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
@@ -60,6 +63,9 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
 
+Problem reports (`src/services/api/trpc/token-reports.ts`), for a token that holds them: `tokenReports.list`
+(`closed` for the closed ones), `tokenReports.get` and `tokenReports.close` (a POST, Change directly).
+
 `tokenFood.log` with `dryRun` saves nothing and answers what it would log. With a `key`, a call sent
 again is done once. Each save counts as one write (below), however many foods it holds; a dry run
 is none. Targets, check-in decisions, foods, recipes and supplements are changed in the app only.
@@ -87,7 +93,8 @@ changes `queue` or `routines`, and sends it back to `tokenData.put` with the rev
 - Per token: `TOKEN_READS_PER_MIN` (120) and `TOKEN_WRITES_PER_HOUR` (60); past them, `429` with
   `Retry-After`. A refused token is not counted against an address (256 random bits are nothing
   to guess), only its audit lines are throttled.
-- At most 10 tokens per profile. Each ends after 7, 30, 90 (default) or 365 days, or when revoked.
+- At most 10 tokens per profile (connected assistants not counted). Each ends after 7, 30, 90
+  (default) or 365 days, or when revoked.
 - Making and revoking one, every write and every refused change are in the activity log (never the
   token).
 

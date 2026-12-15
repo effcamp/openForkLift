@@ -39,22 +39,11 @@ import { instantAt, wallClock, zoneOf } from './zone.ts'
 import { atomicWrite as durableWrite } from './durable.ts'
 import { orExit } from '@forklift/env'
 import { features, readConfig } from './config.ts'
-import {
-  allowPrivateIps,
-  ipv6Groups,
-  guardedLookup,
-  pushEndpointError,
-  MAX_PUSH_ENDPOINT,
-  outboundLookup
-} from './net-guard.ts'
+import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT } from './net-guard.ts'
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
+import { createReports, type ReportInput } from './reports.ts'
 import {
-  createToken,
-  findToken,
-  touchToken,
-  listTokens,
-  revokeTokens,
   scopedState,
   mergeScoped,
   readCategories,
@@ -62,14 +51,14 @@ import {
   ScopeError,
   TOKEN_CATEGORIES,
   TOKEN_DAYS,
-  DEFAULT_DAYS,
-  TOKEN_PREFIX
+  DEFAULT_DAYS
 } from './tokens.ts'
-import * as oauth from './oauth.ts'
-import { callFood, exportFood, openNutrition, type ExportAsked } from './nutrition.ts'
+import { createGrants, clientHostAllowed, ALL_SCOPES } from './grants.ts'
+import type { Grant } from './grants.ts'
+import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
+import { callFood, exportFood, nutritionReady, openNutrition, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
-import type { OAuthClient, OAuthDb, PendingRequest, IssuedCode, MadeToken } from './oauth.ts'
-import type { TokenCategory, TokenLevel, TokenRow } from './tokens.ts'
+import type { TokenCategory, TokenLevel } from './tokens.ts'
 import type { Profile } from './profile.ts'
 import {
   recordsOn,
@@ -126,7 +115,7 @@ interface SignIn {
   locked?: boolean
 }
 /** The server's own state, kept in core (src/packages/db server-store.ts). */
-interface AppDb extends OAuthDb {
+interface AppDb {
   users: User[]
   subs: PushSub[]
   /** The sessions from before Better Auth (#240): imported once into core.auth_session, then
@@ -139,6 +128,9 @@ interface AppDb extends OAuthDb {
   /** Left by an older server: removed at boot. */
   creds?: unknown
   deviceLinks?: unknown
+  /** Scoped tokens and OAuth clients from before Better Auth kept them (#240): removed at boot. */
+  apiTokens?: unknown
+  oauthClients?: unknown
 }
 /** What the audit log and the sign-in throttle read of a request; the hourly sweep and recover.js
  * have no request and pass one with no address. */
@@ -299,6 +291,10 @@ db.sessions = Array.isArray(db.sessions) ? db.sessions : [] // from before Bette
 // once with the password.
 delete db.creds
 delete db.deviceLinks
+// Scoped tokens and assistant connections are Better Auth's now (grants.ts). None carried over:
+// a token is made again in Settings, an assistant connects again.
+delete db.apiTokens
+delete db.oauthClients
 for (const u of db.users) {
   delete u.email
   delete u.pwReset
@@ -317,6 +313,8 @@ const shareLog = createShareLog({
   dir: path.join(DATA, 'share'),
   keepDays: config.SHARE_LOG_DAYS
 })
+// Problem reports from the app (docs/PROBLEM_REPORTS.md).
+const reports = createReports({ dir: path.join(DATA, 'reports'), version: config.APP_BUILD })
 // Saving to core is asynchronous: one save at a time, the next one covering every change made
 // meanwhile. json() holds a response until the save in flight is done, so a client is never told
 // of a change the database does not have yet. A save that fails stays owed: the next one writes
@@ -360,6 +358,18 @@ if (importedDbJson) {
 }
 
 /* ---------- sign-in (auth.ts, Better Auth) ---------- */
+// The connector sign-in's addresses (grants.ts, docs/MCP_REMOTE.md). The issuer, the token and
+// revoke endpoints and the MCP endpoint are where Claude's servers reach them: MCP_PUBLIC_URL when
+// a tunnel serves them, else ORIGIN. The authorize step and the consent page stay on ORIGIN, the
+// address the owner's browser opens, which may be on the VPN only.
+const APP_BASE = config.BASE_PATH
+const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE
+const PUBLIC_ORIGIN = (config.MCP_PUBLIC_URL ?? ORIGIN).replace(/\/+$/, '') + APP_BASE
+// The address people paste into Claude; a `resource` parameter has to name it.
+const MCP_RESOURCE = PUBLIC_ORIGIN + '/mcp'
+const CLIENT_HOSTS = config.OAUTH_CLIENT_HOSTS.split(',')
+  .map(h => h.trim().toLowerCase())
+  .filter(Boolean)
 const AUTH = createAuth({
   db: DATABASE.db,
   secret: fs.readFileSync(secretFile, 'utf8').trim(),
@@ -370,8 +380,22 @@ const AUTH = createAuth({
   hash: hashPassword,
   // Longer than any password that can be set: wrong, without hashing a megabyte to find out.
   verify: async (pw, stored) => passwordLength(pw) <= MAX_LENGTH && verifyPassword(pw, stored),
-  maxPasswordLength: 4 * MAX_LENGTH
+  maxPasswordLength: 4 * MAX_LENGTH,
+  ...(config.API_TOKENS
+    ? {
+        grants: {
+          issuer: PUBLIC_ORIGIN,
+          resource: MCP_RESOURCE,
+          scopes: ALL_SCOPES,
+          registration: config.OAUTH_REGISTRATION,
+          // A metadata document comes from the public internet only (Better Auth's fetch refuses
+          // private addresses), and only from the hosts allowed.
+          clientAllowed: (url: string) => clientHostAllowed(CLIENT_HOSTS, url)
+        }
+      }
+    : {})
 })
+const GRANTS = createGrants(AUTH, { issuer: PUBLIC_ORIGIN })
 // Every profile is a Better Auth user, and Better Auth's copy of the password hash is the one that
 // counts: `pw.h` follows it, for what reads it here (hasPassword, the races in login).
 {
@@ -792,6 +816,7 @@ const SWEEP_REQ: ReqInfo = { headers: {}, socket: {} } // what the hourly sweep 
 setInterval(() => void sweepSessions(), 3600000).unref()
 async function sweepSessions(): Promise<void> {
   try {
+    if (API_TOKENS) await GRANTS.sweep()
     for (const r of await AUTH.sweep())
       if (r.kind === 'device')
         audit(SWEEP_REQ, 'auth.device.idle', {
@@ -831,7 +856,7 @@ const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=
 // would let any site sign a visitor's browser in or out behind their back (login CSRF).
 // A scoped token's write (tokens.ts) is the same kind: the token in the
 // Authorization header is the only credential the route reads, and no browser attaches one.
-// The connector's OAuth registration and token exchange (oauth.ts) are called by the assistant's
+// The connector's OAuth registration and token exchange (grants.ts) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
 const CSRF_EXEMPT = new Set([
   'POST /api/oauth/register',
@@ -1406,8 +1431,8 @@ setInterval(() => {
   TOKEN_READS.sweep()
   TOKEN_WRITES.sweep()
 }, 60000).unref()
-const tokenActor = (row: TokenRow) => ({ kind: 'token', id: row.id, name: row.name })
-function logToken(uid: string, ev: string, row: TokenRow): void {
+const tokenActor = (row: Grant) => ({ kind: 'token', id: row.id, name: row.name })
+function logToken(uid: string, ev: string, row: Grant): void {
   try {
     shareLog.append(uid, {
       ev,
@@ -1425,7 +1450,7 @@ function logToken(uid: string, ev: string, row: TokenRow): void {
 // A look is noted once a day per token and category: the log folds them per day anyway, and a
 // client reads before every tool call.
 const tokenLooks = new Set<string>()
-type TokenAuth = { row: TokenRow; user: User }
+type TokenAuth = { row: Grant; user: User }
 function noteTokenWrite(t: TokenAuth, cat: TokenCategory): void {
   try {
     shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
@@ -1448,18 +1473,18 @@ function noteTokenRead(t: TokenAuth, cats: TokenCategory[]): void {
   }
 }
 // The token a request carries, and its profile; throws the 401 (or 429) otherwise. Only the
-// token routes ask this: a token is never a session.
-function tokenAuth(req: ReqInfo): TokenAuth {
+// token routes ask this: a token is never a session. Either a scoped token (`ogt_`, Settings) or
+// a connected assistant's access token (`oat_`), both checked by Better Auth (grants.ts).
+async function tokenAuth(req: ReqInfo): Promise<TokenAuth> {
   const auth = req.headers.authorization || ''
   const tok = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
-  const found = tok.startsWith(TOKEN_PREFIX)
-    ? findToken(db, tok, uid => db.users.find(u => u.id === uid) ?? null)
-    : null
-  // A row with a `kind` (a calendar feed address, a feature since removed) is never a token here.
-  const row = found && !found.kind ? found : null
-  // findToken checked the owner, so a row comes with its profile.
+  const row = tok.startsWith(KEY_PREFIX)
+    ? await GRANTS.findKey(tok)
+    : tok.startsWith(ACCESS_PREFIX)
+      ? await GRANTS.findAccess(tok)
+      : null
   const user = row && db.users.find(u => u.id === row.userId)
-  if (!row || !user) {
+  if (!row || !user || user.disabled) {
     auditFail(req, 'auth.token.fail', { ok: false, msg: tok ? 'token-invalid' : 'no-token' })
     throw new HttpError(401, 'token not accepted', {
       code: 'token-invalid',
@@ -1470,7 +1495,6 @@ function tokenAuth(req: ReqInfo): TokenAuth {
   // once it would change something).
   const wait = TOKEN_READS.take(row.id)
   if (wait) throw tooManyError(wait)
-  if (touchToken(row)) void saveDb()
   return { row, user }
 }
 
@@ -1509,7 +1533,7 @@ const WRONG = { error: 'wrong password', code: 'bad-credentials' }
 // rows go, and the version the scoped tokens and OAuth grants carry moves on.
 async function endEverySession(user: User, keepId: string | null = null): Promise<void> {
   user.sv = (user.sv || 0) + 1
-  for (const r of revokeTokens(db, user.id)) logToken(user.id, 'token.end', r)
+  for (const r of await GRANTS.revoke(user.id)) logToken(user.id, 'token.end', r)
   // A lost device stops getting this account's reminders and rest alerts too.
   if (!keepId) db.subs = db.subs.filter(s => s.userId !== user.id)
   presence.delete(user.id)
@@ -2018,13 +2042,12 @@ function dataWritable(): boolean {
   return ok
 }
 
-/* ---------- the MCP connector's OAuth (oauth.ts) ---------- */
-const APP_BASE = config.BASE_PATH
-const OAUTH_ORIGIN = ORIGIN.replace(/\/+$/, '') + APP_BASE
-// The address people paste into Claude or ChatGPT; a `resource` parameter has to name it.
-const MCP_RESOURCE = OAUTH_ORIGIN + '/mcp'
-const oauthPending = new Map<string, PendingRequest>()
-const oauthCodes = new Map<string, IssuedCode>()
+/* ---------- the MCP connector's OAuth (grants.ts, docs/MCP_REMOTE.md) ---------- */
+// The addresses are set with the sign-in, above (OAUTH_ORIGIN, PUBLIC_ORIGIN, MCP_RESOURCE).
+// A sign-in waiting on the consent page: Better Auth's signed request, by the id in the page's
+// address. Ten minutes, as the request itself.
+const oauthPending = new Map<string, { query: string; at: number }>()
+const PENDING_MS = 10 * 60000
 // A form body, the way RFC 6749 sends the token request (JSON taken too), at most 16 KB.
 function readForm(req: Req): Promise<URLSearchParams> {
   return new Promise((resolve, reject) => {
@@ -2069,13 +2092,9 @@ const oauthJson = (res: Res, status: number, body: unknown) => {
   })
   res.end(JSON.stringify(body))
 }
-const userById = (uid: string) => db.users.find(u => u.id === uid) ?? null
-// A client metadata document (CIMD) comes from the public internet only (net-guard.ts outboundLookup),
-// so a client_id pointing into the server's own network is never fetched.
-const CIMD_LOOKUP = outboundLookup()
 // Registering a client and starting a sign-in need no session: a budget per address, so nobody
-// can rewrite db.json in a loop, push a real person's waiting sign-in out of the 1000 kept, or
-// have the server fetch one client metadata document after another.
+// can fill the waiting sign-ins or have the server fetch one metadata document after another. The
+// token and revoke endpoints get one too: they are the ones a public address exposes.
 const OAUTH_ANON = createWindow({ max: config.OAUTH_ANON_PER_MIN, windowMs: 60000 })
 setInterval(() => OAUTH_ANON.sweep(), 60000).unref()
 const oauthBudget = (req: ReqInfo, res: Res) => {
@@ -2083,6 +2102,54 @@ const oauthBudget = (req: ReqInfo, res: Res) => {
   if (wait) tooMany(res, wait)
   return !wait
 }
+// `Authorization: Basic` as a client id and secret, or null.
+function basicClient(header: string | undefined): { id: string; secret: string } | null {
+  const m = /^Basic\s+([A-Za-z0-9+/=]+)$/i.exec((header || '').trim())
+  if (!m) return null
+  try {
+    const s = Buffer.from(m[1] ?? '', 'base64').toString('utf8')
+    const i = s.indexOf(':')
+    const id = decodeURIComponent(i < 0 ? s : s.slice(0, i))
+    return id ? { id, secret: i < 0 ? '' : decodeURIComponent(s.slice(i + 1)) } : null
+  } catch {
+    return null
+  }
+}
+// The session token the browser asking sent (the cookie, or the phone's bearer), when it is one.
+function sessionToken(req: ReqInfo): string | null {
+  if (!sessionOf(req)) return null
+  const auth = req.headers.authorization || ''
+  return cookieToken(req) || (auth.startsWith('Bearer ') ? auth.slice(7).trim() : null)
+}
+const DOCS = 'https://github.com/effcamp/openForkLift/blob/main/docs/MCP_REMOTE.md'
+function authServerMetadata() {
+  return {
+    issuer: PUBLIC_ORIGIN,
+    // The one step in the owner's own browser: on the app's address, which may be VPN only.
+    authorization_endpoint: `${OAUTH_ORIGIN}/api/oauth/authorize`,
+    token_endpoint: `${PUBLIC_ORIGIN}/api/oauth/token`,
+    revocation_endpoint: `${PUBLIC_ORIGIN}/api/oauth/revoke`,
+    ...(config.OAUTH_REGISTRATION ? { registration_endpoint: `${PUBLIC_ORIGIN}/api/oauth/register` } : {}),
+    response_types_supported: ['code'],
+    grant_types_supported: ['authorization_code', 'refresh_token'],
+    code_challenge_methods_supported: ['S256'],
+    token_endpoint_auth_methods_supported: ['none'],
+    revocation_endpoint_auth_methods_supported: ['none'],
+    // offline_access listed so Claude asks for it and gets a refresh token (its connector docs).
+    scopes_supported: ALL_SCOPES,
+    client_id_metadata_document_supported: true,
+    authorization_response_iss_parameter_supported: true,
+    service_documentation: DOCS
+  }
+}
+const protectedResourceMetadata = () => ({
+  resource: MCP_RESOURCE,
+  authorization_servers: [PUBLIC_ORIGIN],
+  scopes_supported: ALL_SCOPES,
+  bearer_methods_supported: ['header'],
+  resource_name: 'ForkLift',
+  resource_documentation: DOCS
+})
 /* Discovery under BASE_PATH (RFC 8414 / 9728 path insertion): /.well-known/<doc>/gym and
    /.well-known/oauth-protected-resource/gym/mcp are the same documents as at the root. The web
    container strips the prefix from /gym/.well-known/... itself. */
@@ -2096,8 +2163,19 @@ function wellKnownPath(p: string): string {
   return p
 }
 function oauthRoutes(): Record<string, Route> {
-  const meta = async (_req: Req, res: Res) => json(res, 200, oauth.authServerMetadata(OAUTH_ORIGIN))
-  const resource = async (_req: Req, res: Res) => json(res, 200, oauth.protectedResourceMetadata(OAUTH_ORIGIN))
+  const meta = async (_req: Req, res: Res) => json(res, 200, authServerMetadata())
+  const resource = async (_req: Req, res: Res) => json(res, 200, protectedResourceMetadata())
+  const pending = (id: unknown) => {
+    const now = Date.now()
+    for (const [k, v] of oauthPending) if (now - v.at > PENDING_MS) oauthPending.delete(k)
+    return typeof id === 'string' ? (oauthPending.get(id) ?? null) : null
+  }
+  const expired = (res: Res) =>
+    json(res, 404, { error: 'this sign-in has expired; start it again from the assistant', code: 'expired' })
+  const plainError = (res: Res, message: string) => {
+    res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
+    res.end('ForkLift could not start this sign-in: ' + message)
+  }
   return {
     'GET /.well-known/oauth-authorization-server': meta,
     // The OpenID name for the same document: the MCP spec's clients try it after RFC 8414, and
@@ -2105,74 +2183,56 @@ function oauthRoutes(): Record<string, Route> {
     'GET /.well-known/openid-configuration': meta,
     'GET /.well-known/oauth-protected-resource': resource,
     'GET /.well-known/oauth-protected-resource/mcp': resource,
+    // RFC 7591, only with OAUTH_REGISTRATION=on: Claude names itself with a metadata document.
     'POST /api/oauth/register': async (req, res) => {
+      if (!config.OAUTH_REGISTRATION) return json(res, 404, { error: 'not found' })
       if (!oauthBudget(req, res)) return
-      const body = await readBody(req).catch(() => ({}))
-      const r = oauth.registerClient(db, body)
-      if (r.status === 201) void saveDb()
-      json(res, r.status, r.body)
+      const form = await readBody(req).catch(() => ({}))
+      // A public client, whatever it asked for (RFC 7591 3.2.1: the server's answer is what counts):
+      // the metadata offers `none` only, with PKCE.
+      const r = await GRANTS.register(JSON.stringify({ ...form, token_endpoint_auth_method: 'none' }))
+      oauthJson(res, r.status, r.body)
     },
-    // The assistant sends the browser here; it goes on to the app's consent page (views/Connect.tsx).
+    // The assistant sends the browser here. Better Auth checks the client, the redirect, PKCE and
+    // the resource; then the browser goes on to the app's consent page (views/Connect.tsx), or
+    // straight back with a code when the owner already allowed this assistant as much.
     'GET /api/oauth/authorize': async (req, res) => {
       if (!oauthBudget(req, res)) return
       const q = new URL(req.url ?? '', 'http://x').searchParams
-      const opts: { client?: OAuthClient; issuer: string; resource: string } = {
-        issuer: OAUTH_ORIGIN,
-        resource: MCP_RESOURCE
-      }
-      const clientId = q.get('client_id')
-      if (oauth.isCimdId(clientId)) {
-        const c = await oauth.resolveCimd(clientId, { lookup: CIMD_LOOKUP })
-        if (!c.ok) {
-          res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
-          return res.end('ForkLift could not start this sign-in: ' + c.error)
-        }
-        opts.client = c.client
-      }
-      const r = oauth.startAuthorize(db, q, oauthPending, Date.now(), opts)
-      if (r.ok) return redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${r.request.id}`)
-      if (r.redirect) return redirectTo(res, r.redirect)
-      res.writeHead(400, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' })
-      res.end('ForkLift could not start this sign-in: ' + r.error)
+      const r = await GRANTS.authorize(q, sessionToken(req))
+      if (r.kind === 'error') return plainError(res, r.message)
+      if (r.kind === 'redirect') return redirectTo(res, r.url)
+      pending(null)
+      const oldest = oauthPending.keys().next()
+      if (oauthPending.size >= 1000 && !oldest.done) oauthPending.delete(oldest.value)
+      const id = GRANTS.newId()
+      oauthPending.set(id, { query: r.query, at: Date.now() })
+      redirectTo(res, `${OAUTH_ORIGIN}/#/connect/${id}`)
     },
     'GET /api/oauth/request': async (req, res) => {
       const user = readSession(req)
       if (!user) return json(res, 401, { error: 'not signed in' })
-      const d = oauth.describeRequest(oauthPending, new URL(req.url ?? '', 'http://x').searchParams.get('id') || '')
-      if (!d)
-        return json(res, 404, { error: 'this sign-in has expired; start it again from the assistant', code: 'expired' })
-      json(res, 200, d)
+      const id = new URL(req.url ?? '', 'http://x').searchParams.get('id') || ''
+      const p = pending(id)
+      const d = p && (await GRANTS.describe(p.query))
+      if (!d) return expired(res)
+      json(res, 200, { id, ...d, categories: TOKEN_CATEGORIES })
     },
     'POST /api/oauth/approve': async (req, res) => {
       const user = readSession(req)
-      if (!user) return json(res, 401, { error: 'not signed in' })
+      const token = sessionToken(req)
+      if (!user || !token) return json(res, 401, { error: 'not signed in' })
       const body = await readBody(req)
-      const out: { made?: ReturnType<typeof createToken> } = {}
+      const p = pending(body.id)
+      if (!p) return expired(res)
       try {
-        const r = oauth.approve(
-          oauthPending,
-          oauthCodes,
-          text(body.id),
-          { scopes: body.scopes, days: body.days },
-          (name, scopes, days): MadeToken => {
-            // At the token limit an earlier connection of an assistant makes room, the one used least
-            // recently: reconnecting Claude ten times must not end at a screen that cannot say yes.
-            const t = createToken(db, user, { name, scopes, days, evict: row => !!row.connector })
-            out.made = t
-            return {
-              value: t.token,
-              scopes: t.row.scopes,
-              expiresIn: t.row.exp ? Math.round((t.row.exp - Date.now()) / 1000) : null,
-              row: t.row
-            }
-          }
-        )
+        const r = await GRANTS.consent(p.query, token, true, body.scopes)
         if (!r.ok) return json(res, r.status, { error: r.error, code: 'expired' })
-        void saveDb()
-        const { made } = out
+        oauthPending.delete(String(body.id))
+        const made = await GRANTS.connection(new URLSearchParams(p.query).get('client_id') || '', user.id)
         if (made) {
-          audit(req, 'auth.token.create', { user, msg: made.row.name })
-          logToken(user.id, 'token.create', made.row)
+          audit(req, 'auth.token.create', { user, msg: made.name })
+          logToken(user.id, 'token.create', made)
         }
         json(res, 200, { redirect: r.redirect })
       } catch (e) {
@@ -2181,36 +2241,41 @@ function oauthRoutes(): Record<string, Route> {
       }
     },
     'POST /api/oauth/deny': async (req, res) => {
-      const user = readSession(req)
-      if (!user) return json(res, 401, { error: 'not signed in' })
+      const token = sessionToken(req)
+      if (!token) return json(res, 401, { error: 'not signed in' })
       const body = await readBody(req)
-      const r = oauth.deny(oauthPending, text(body.id))
+      const p = pending(body.id)
+      if (!p) return expired(res)
+      oauthPending.delete(String(body.id))
+      const r = await GRANTS.consent(p.query, token, false)
       if (!r.ok) return json(res, r.status, { error: r.error, code: 'expired' })
       json(res, 200, { redirect: r.redirect })
     },
+    // Called by the assistant's servers: the code, or a refresh token, for tokens.
     'POST /api/oauth/token': async (req, res) => {
+      if (!oauthBudget(req, res)) return
       const form = await readForm(req)
-      if (!form.get('client_id')) {
-        const id = oauth.basicClientId(req.headers.authorization)
-        if (id) form.set('client_id', id)
+      // A public client that sends its id the way its library does by default, in Basic with no
+      // secret: the id goes in the form, as a public client sends it.
+      let authorization = req.headers.authorization
+      const basic = basicClient(authorization)
+      if (basic && !basic.secret) {
+        if (!form.get('client_id')) form.set('client_id', basic.id)
+        authorization = undefined
       }
-      if (form.get('grant_type') === 'refresh_token') {
-        const r = oauth.refresh(db, form, userById)
-        if (r.changed) void saveDb()
-        return oauthJson(res, r.status, r.body)
-      }
-      const r = oauth.exchange(oauthCodes, form, db)
-      if (r.status === 200) void saveDb()
+      const r = await GRANTS.token(form.toString(), {
+        authorization,
+        dpop: typeof req.headers.dpop === 'string' ? req.headers.dpop : undefined
+      })
       oauthJson(res, r.status, r.body)
     },
-    // RFC 7009. Always 200, known token or not, so it says nothing about which ones exist.
+    // RFC 7009. Always 200, known token or not, so it says nothing about which ones exist. The
+    // connection the token belongs to ends with it.
     'POST /api/oauth/revoke': async (req, res) => {
+      if (!oauthBudget(req, res)) return
       const form = await readForm(req)
-      const row = oauth.revocable(db, form.get('token') || '', v => findToken(db, v, userById))
-      if (row) {
-        for (const r of revokeTokens(db, row.userId, row.id)) logToken(row.userId, 'token.end', r)
-        void saveDb()
-      }
+      const gone = await GRANTS.revokeToken(form.get('token') || '', form.get('client_id'))
+      if (gone) logToken(gone.userId, 'token.end', gone)
       res.writeHead(200, { 'Cache-Control': 'no-store' })
       res.end()
     }
@@ -2242,7 +2307,7 @@ const ops = {
     return s
   },
   /** A scoped token (Settings → API tokens); throws the 401 or 429 otherwise. */
-  token(req: ReqInfo): TokenAuth {
+  async token(req: ReqInfo): Promise<TokenAuth> {
     if (!API_TOKENS) throw new HttpError(404, 'not found')
     return tokenAuth(req)
   },
@@ -2262,10 +2327,19 @@ const ops = {
     return exportFood(asked)
   },
 
+  /** A problem report from the app (reports.ts), the owner's. */
+  sendReport(user: User, report: ReportInput) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
+    return reports.receive(report)
+  },
+
+  // `version` and `food` are for whatever updates the server (#272): is the new release the one that
+  // answers, and is all of it up. Food starts after the port is open, so it is not part of `ok`.
   health() {
+    const about = { version: config.APP_BUILD, food: nutritionReady() }
     return dataWritable()
-      ? { ok: true as const, users: db.users.length, writable: true as const }
-      : { ok: false as const, writable: false as const }
+      ? { ok: true as const, users: db.users.length, writable: true as const, ...about }
+      : { ok: false as const, writable: false as const, ...about }
   },
 
   config(s: Session | null) {
@@ -2354,39 +2428,37 @@ const ops = {
   // Made and revoked by the profile itself, in Settings, with a session. The token is shown once.
   // A token never reaches these three: they are session routes, and sessionOf() does not know
   // a token.
-  tokens(user: User) {
+  async tokens(user: User) {
     if (!API_TOKENS) throw new HttpError(404, 'not found')
     return {
-      tokens: listTokens(db, user),
+      tokens: await GRANTS.list(user.id),
       categories: TOKEN_CATEGORIES,
       days: TOKEN_DAYS,
       defaultDays: DEFAULT_DAYS,
       mcp: MCP_ON
     }
   },
-  createToken(req: ReqInfo, user: User, input: { name: string; scopes: unknown; days?: unknown }) {
+  async createToken(req: ReqInfo, user: User, input: { name: string; scopes: unknown; days?: unknown }) {
     if (!API_TOKENS) throw new HttpError(404, 'not found')
     let made
     try {
-      made = createToken(db, user, input)
+      made = await GRANTS.createKey(user.id, input)
     } catch (e) {
       if (e instanceof ScopeError) throw new HttpError(e.status, e.message, { code: e.code })
       throw e
     }
-    void saveDb()
-    audit(req, 'auth.token.create', { user, msg: made.row.name })
-    logToken(user.id, 'token.create', made.row)
-    return { token: made.token, tokens: listTokens(db, user), id: made.row.id }
+    audit(req, 'auth.token.create', { user, msg: made.grant.name })
+    logToken(user.id, 'token.create', made.grant)
+    return { token: made.token, tokens: await GRANTS.list(user.id), id: made.grant.id }
   },
-  revokeTokens(req: ReqInfo, user: User, id: string | null) {
+  async revokeTokens(req: ReqInfo, user: User, id: string | null) {
     if (!API_TOKENS) throw new HttpError(404, 'not found')
-    const gone = revokeTokens(db, user.id, id)
+    const gone = await GRANTS.revoke(user.id, id)
     if (gone.length) {
-      void saveDb()
       audit(req, 'auth.token.revoke', { user, msg: gone.length === 1 ? gone[0]?.name : `${gone.length} tokens` })
       for (const r of gone) logToken(user.id, 'token.end', r)
     }
-    return { ok: true as const, revoked: gone.length, tokens: listTokens(db, user) }
+    return { ok: true as const, revoked: gone.length, tokens: await GRANTS.list(user.id) }
   },
 
   // The token's side. Whose profile, and what it may do.
@@ -2401,10 +2473,10 @@ const ops = {
   // every write of a record.
   async tokenData(t: TokenAuth) {
     const p = await tokenProfile(t)
-    // The document has no food in it: that is read, and noted, on its own (tokenFood below).
+    // The document has no food and no reports in it: those are read, and noted, on their own (below).
     noteTokenRead(
       t,
-      readCategories(t.row.scopes).filter(c => c !== 'nutrition')
+      readCategories(t.row.scopes).filter(c => c !== 'nutrition' && c !== 'reports')
     )
     return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
   },
@@ -2427,6 +2499,26 @@ const ops = {
     const done = await write()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: nutrition` })
     noteTokenWrite(t, 'nutrition')
+    return done
+  },
+  /** The problem reports for a token that holds `reports` at `level` (trpc/token-reports.ts); throws
+   *  the 403 otherwise. */
+  tokenReports(req: ReqInfo, t: TokenAuth, level: TokenLevel): typeof reports {
+    if (!allows(t.row.scopes, 'reports', level)) {
+      auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+      throw new HttpError(403, 'this token may not see or close problem reports', { code: 'scope' })
+    }
+    if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has problem reports')
+    noteTokenRead(t, ['reports'])
+    return reports
+  },
+  tokenCloseReport(req: ReqInfo, t: TokenAuth, id: string, note: string) {
+    const open = ops.tokenReports(req, t, 'apply')
+    const wait = TOKEN_WRITES.take(t.row.id)
+    if (wait) throw tooManyError(wait)
+    const done = open.close(id, note)
+    audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: reports` })
+    noteTokenWrite(t, 'reports')
     return done
   },
   async tokenRev(t: TokenAuth) {
@@ -2664,7 +2756,7 @@ const routes: Record<string, Route> = {
     json(res, h.ok ? 200 : 503, h)
   },
 
-  // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
+  // MCP connector sign-in for Claude, ChatGPT and other assistants (grants.ts): only with the mcp
   // container on. What it hands out is an ordinary scoped token, made on the consent screen.
   ...(API_TOKENS && MCP_ON ? oauthRoutes() : {}),
 

@@ -13,6 +13,7 @@ things live* in the root [CLAUDE.md](../CLAUDE.md) for where a change goes.
 | [MCP_REMOTE.md](MCP_REMOTE.md) | Claude or another assistant should use ForkLift's tools at `/mcp` |
 | [API_TOKENS.md](API_TOKENS.md) | A program should see or change only some of your data |
 | [FOOD_DATA.md](FOOD_DATA.md) | You want to import foods, or know where the food data comes from |
+| [PROBLEM_REPORTS.md](PROBLEM_REPORTS.md) | You report a problem from the app, let an agent read reports, or work on one |
 
 Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/.env.example).
 
@@ -22,6 +23,7 @@ Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | You want the map: app, services, packages, sync |
 | [DEV_ENVIRONMENT.md](DEV_ENVIRONMENT.md) | You set up a machine or a worktree, run tests, or build the Android app |
+| [API_CONTRACT.md](API_CONTRACT.md) | You change an API call, its answer, or what the profile stores |
 | [ENV.md](ENV.md) | You add or change an environment variable |
 | [LINTING.md](LINTING.md) | Lint, format or type checks complain |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | You add or update a dependency |
@@ -29,7 +31,7 @@ Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/
 | [perf/](perf/README.md) | You measure builds, tests or bundle size |
 
 Beside the code they describe: the [MCP server](../src/services/mcp/README.md), the
-[food package](../src/packages/food/README.md), the [theme](../src/packages/theme/README.md) (the app's colours), the [end-to-end tests](../e2e/README.md) and the
+[food package](../src/packages/food/README.md), the [theme](../src/packages/theme/README.md) (the app's colours), the [built exercise catalogue](../src/packages/exercise-catalogue/README.md) (versioned, served by the API), the [end-to-end tests](../e2e/README.md) and the
 [exercise catalogue](../catalogue/README.md).
 
 ## Design notes

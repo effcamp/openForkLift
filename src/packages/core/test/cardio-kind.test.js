@@ -4,7 +4,7 @@ import { describe, it, expect } from 'vitest'
 import { cardioStartSpeed, kindOfName } from '../cardio-kind.ts'
 import { defaultConfig, pickedExerciseConfig } from '../history.ts'
 import { toSpeed } from '../speed.ts'
-import { EXDB } from '../exercises-data.js'
+import { EXDB } from '../exercises-data.ts'
 
 const byName = n => EXDB.find(e => e.n === n)
 

@@ -107,7 +107,7 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
   2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
-     The full suite runs here and not on every PR.
+     The same checks run on every PR (`checks.yml` is the one list).
   3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
      the GitHub Release with notes generated from the commits, then move every image's `:stable` to `X.Y.Z`.
@@ -152,7 +152,7 @@ A server learns about a new version from the GitHub Release (feed or notificatio
    Android refuses to update and you have to uninstall (and lose local data).
 3. **An `apk` job in `release.yml`**, beside `images` (done, #74): `scripts/release-apk.sh` builds the web
    app, syncs it, runs `assembleSideloadRelease` with `versionName` = the version and `versionCode` = the
-   plan step's `version_code` (`major*10000 + minor*100 + patch`, so it always rises), checks the signature,
+   plan step's `version_code` (`major*1000000 + minor*1000 + patch`, so it always rises), checks the signature,
    and `publish` attaches `openforklift-<version>.apk` to the GitHub Release (docs/RELEASES.md, *The APK*).
 4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
 5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
@@ -232,10 +232,12 @@ Absorbing openScale itself is possible (both are open source) but not worth it u
 1. **LAN first**: run openGym's MCP server (Streamable HTTP, scoped tokens) at `fit.example.com/mcp` and
    connect Claude Code to it. Add tools for nutrition (diary, targets, foods) and health (weights, sleep,
    steps, HR), each returning compact daily summaries so Claude can chart them.
-2. **Remote (claude.ai and the phone app) later**: a `cloudflared` container exposing **only**
-   `mcp.example.com` → mcp service. Claude's custom connectors need a public HTTPS URL with OAuth;
-   openGym's api already has an OAuth module to build on. Optionally Cloudflare Access in front.
-   Write tools stay off or need explicit scopes; read-only first.
+2. **Remote (claude.ai and the phone app)**: a `cloudflared` container (compose profile `tunnel`)
+   exposing **only** web's public door at `mcp.example.com`: `/mcp`, the OAuth documents and the
+   token endpoints. The OAuth server is Better Auth's (#240, `grants.ts`); the authorize step and
+   the consent page stay on the VPN address, in the owner's browser. Only Claude's metadata
+   documents may sign in, registration is off, the consent page starts read only
+   (docs/MCP_REMOTE.md).
 3. Nothing else is exposed: the app's API stays LAN/VPN-only.
 
 ---
@@ -323,7 +325,7 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ### Phase 7: Claude
 - [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete
-- [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat
+- [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat. Repo side done (#210: Better Auth OAuth, public door, `tunnel` profile); left: the Cloudflare tunnel and a first connection from claude.ai
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 
 ### Phase 8: totally useless tracking
@@ -341,8 +343,9 @@ The repo is meant to be public, and done properly:
 - **Commits**: Conventional Commits (`feat(api): …`, `fix(android): …`); the release's version number and
   notes are generated from them. With squash-merge, the **PR title** is the commit that counts, so it must
   follow the convention too.
-- **CI**: the full checks run in the *Release* workflow, before anything is published, not on every PR
-  (decided 2026-12-13). Locally, run what a change touches (docs/DEV_ENVIRONMENT.md).
+- **CI**: the full checks run on every PR (`pr.yml`) and again in the *Release* workflow, before anything
+  is published (decided 2026-12-15 with continuous deployment, #272; until then only at a release).
+  Locally, run what a change touches (docs/DEV_ENVIRONMENT.md).
 - **Dev environment**: agents work on a dedicated dev machine with full Docker, where they can run
   containers and Testcontainers freely. GitHub is the source of truth, so push branches. The machine's
   own setup is kept outside this repo. Each task gets its own git worktree with its own port block and
@@ -401,3 +404,4 @@ The repo is meant to be public, and done properly:
 | 13 | Saved data (2026-12-15, #186) | The app checks what it loads with Zod Mini (`src/apps/client/lib/saved-data.ts`): the saved copy, the phone's file, kept copies, backups and pulled records. Loose on purpose: only what a reader would break on or miscount with; unknown fields pass, so a newer app's data survives an older one. A broken record is mended or left out, the original kept on the device (Settings, Data & backup) and the server's copy left alone. Types stay in `src/packages/core/model.ts`, tied to the schemas at compile time. The API's schemas are not reused in the app: they describe calls, not the profile, and bring all of Zod (98 KB gzipped against 7) |
 | 14 | No TanStack DB (2026-12-15, #102) | Screens read through TanStack Query hooks; the store and its per-record sync stay the truth for the gym records. A trial of TanStack DB on them missed the bar: 68 KB gzip more on first load (limit 25), slower edits, 3 of 11 offline scenarios lost an edit, and only a release candidate. Results and when to look again: docs/perf/tanstack-db.md |
 | 15 | Nutrition label reader (2026-12-15, #223) | On the phone, with PaddleOCR's small models on ONNX Runtime's WebAssembly (`src/apps/client/lib/ocr.ts`, `label-parse.ts`), in a worker. No Google ML Kit (closed source), no vision model or server call: reading needs no signal and no photo leaves the phone (saving the food still needs the server). On 22 label photos it read 129 of 146 values, Tesseract 68. Costs about 28 MB of app size, loaded only when a label is read. What it reads is a filled form to compare with the photo, with doubtful lines marked; it never corrects a number by itself |
+| 16 | Problem reports (2026-12-15, #271) | The app sends a report (picture, the last steps, how Android ended the last run) to the server, where it stays; agents read and close them through the MCP server, with a token that holds only that. No GitHub: this repository is public, and a private one for reports was turned down. Text that is not the app's own is never recorded. No screen recording for now. [docs/PROBLEM_REPORTS.md](docs/PROBLEM_REPORTS.md) |

@@ -7,7 +7,7 @@
    through: a field added to an operation later stays out until somebody lists it. The person's sex,
    age and height are never in one. */
 import { allows } from '../tokens.ts'
-import type { TokenRow } from '../tokens.ts'
+import type { Scopes } from '../tokens.ts'
 import { router, tokenProcedure } from './init.ts'
 import {
   dayInput,
@@ -23,7 +23,7 @@ import type { FoodOps } from '@forklift/contract/food/ops'
 type Out<K extends keyof FoodOps> = FoodOps[K]['out']
 type Entry = Out<'diary.add'>['entry']
 type Food = Out<'foods.get'>['food']
-type Holds = TokenRow['scopes']
+type Holds = Scopes
 
 const entry = (e: Entry) => ({
   id: e.id,

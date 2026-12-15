@@ -11,6 +11,7 @@
 import { createTRPCClient, httpBatchLink, httpLink, routerType, splitLink, TRPCClientError } from '@trpc/client'
 import type { TRPCLink } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
+import { CONTRACT } from '@forklift/contract/breaking'
 import type { AppRouter, AppRouterInputs, AppRouterOutputs } from '../../../services/api/trpc/router.ts'
 import { trpcFetch, type ApiError } from './api.ts'
 import { foodMessage } from './food-error.ts'
@@ -34,16 +35,26 @@ const URL_PATH = '/api/trpc'
 const MAX_BATCH = 20
 const MAX_URL = 2000
 
+/** Which contract this app speaks, on every call: the server refuses to sync with another one
+ * (src/services/api/trpc/init.ts, docs/API_CONTRACT.md). */
+const withContract = (url: string | URL | Request): string => {
+  const u = url as string // the links only ever pass text
+  return `${u}${u.includes('?') ? '&' : '?'}contract=${CONTRACT}`
+}
+
 /** The fields api()'s errors have, put on tRPC's: what the store and the screens switch on. */
 export function withApiFields<E extends Error>(e: E): E & ApiError {
   const { data, cause } = e as { data?: AnswerData | null; cause?: ApiError }
   const extra = data?.extra
   return Object.assign(e, {
     status: data ? data.httpStatus : cause?.status,
-    code: data ? (data.appCode ?? undefined) : cause?.code,
+    code: data ? codeOf(data) : cause?.code,
     ...(typeof extra?.retryAfter === 'number' ? { retryAfter: extra.retryAfter } : {})
   }) as E & ApiError
 }
+/** The server's code. For another contract, which side is behind: 'app-old' or 'server-old'. */
+const codeOf = ({ appCode, extra }: AnswerData): string | undefined =>
+  appCode === 'contract' ? (Number(extra?.contract) > CONTRACT ? 'app-old' : 'server-old') : (appCode ?? undefined)
 /** A refusal's `data` (src/services/api/trpc/init.ts errorFormatter), the part read here. */
 interface AnswerData {
   httpStatus?: number
@@ -71,9 +82,10 @@ const aloneLink: TRPCLink<AppRouter, { context: CallContext }> =
   runtime =>
   ({ op, next }) => {
     const { timeout, gzip } = op.context as CallContext
-    return httpLink<AppRouter>({ url: URL_PATH, fetch: (url, init) => trpcFetch(url, init, { timeout, gzip }) })(
-      runtime
-    )({ op, next })
+    return httpLink<AppRouter>({
+      url: URL_PATH,
+      fetch: (url, init) => trpcFetch(withContract(url), init, { timeout, gzip })
+    })(runtime)({ op, next })
   }
 
 export const trpcClient = createTRPCClient({
@@ -88,7 +100,7 @@ export const trpcClient = createTRPCClient({
         url: URL_PATH,
         maxItems: MAX_BATCH,
         maxURLLength: MAX_URL,
-        fetch: (url, init) => trpcFetch(url, init)
+        fetch: (url, init) => trpcFetch(withContract(url), init)
       })
     })
   ]

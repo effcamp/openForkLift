@@ -163,11 +163,50 @@ export async function foodCall<K extends keyof FoodAnswers>(
   cfg: ApiConfig,
   name: K,
   input?: FoodInputs[K],
-  { timeoutMs = TIMEOUT_MS, fetchImpl = fetch }: { timeoutMs?: number; fetchImpl?: FetchImpl } = {}
+  opts: { timeoutMs?: number; fetchImpl?: FetchImpl } = {}
 ): Promise<FoodAnswers[K]> {
-  const path = '/api/trpc/tokenFood.' + name
+  return (await procedure(
+    cfg,
+    'tokenFood.' + name,
+    FOOD_POSTS.has(name),
+    input,
+    'this token may not do that with nutrition. Nothing was saved. Settings → API tokens makes a new one: See to read food, Change directly to log it',
+    opts
+  )) as FoodAnswers[K]
+}
+
+type ReportsInputs = AppRouterInputs['tokenReports']
+type ReportsAnswers = AppRouterOutputs['tokenReports']
+/** One of the token's problem report calls (`tokenReports.*`), with foodCall's errors. */
+export async function reportsCall<K extends keyof ReportsAnswers>(
+  cfg: ApiConfig,
+  name: K,
+  input: ReportsInputs[K],
+  opts: { timeoutMs?: number; fetchImpl?: FetchImpl } = {}
+): Promise<ReportsAnswers[K]> {
+  return (await procedure(
+    cfg,
+    'tokenReports.' + name,
+    name === 'close',
+    input,
+    'this token may not do that with problem reports. Settings → API tokens makes a new one: See to read them, Change directly to close them',
+    opts
+  )) as ReportsAnswers[K]
+}
+
+/** A token procedure's answer, or the McpError its refusal stands for. `noScope` says what a token
+ *  without the category needs. */
+async function procedure(
+  cfg: ApiConfig,
+  name: string,
+  post: boolean,
+  input: unknown,
+  noScope: string,
+  { timeoutMs = TIMEOUT_MS, fetchImpl = fetch }: { timeoutMs?: number; fetchImpl?: FetchImpl }
+): Promise<unknown> {
+  const path = '/api/trpc/' + name
   const opts = { timeoutMs, fetchImpl }
-  const r = FOOD_POSTS.has(name)
+  const r = post
     ? await request(cfg, path, { ...opts, method: 'POST', body: input ?? {} })
     : await request(
         cfg,
@@ -176,21 +215,14 @@ export async function foodCall<K extends keyof FoodAnswers>(
       )
   const envelope = r.data as TrpcEnvelope | null
   if (!isTrpcError(envelope)) {
-    if (r.status === 200 && envelope?.result) return envelope.result.data as FoodAnswers[K]
+    if (r.status === 200 && envelope?.result) return envelope.result.data
     if (r.status === 404) throw tooOld()
     answer(r.status, r.data)
-    throw fail('EAPI', `the ForkLift server's answer to tokenFood.${name} was not one this server understands`)
+    throw fail('EAPI', `the ForkLift server's answer to ${name} was not one this server understands`)
   }
   const { message, data } = envelope.error
   if (r.status === 404 && !data?.appCode) throw tooOld()
-  if (r.status === 403)
-    throw fail(
-      'ESCOPE',
-      data?.appCode === 'scope'
-        ? 'this token may not do that with nutrition. Nothing was saved. Settings → API tokens makes a new one: See to read food, Change directly to log it'
-        : message,
-      { status: 403 }
-    )
+  if (r.status === 403) throw fail('ESCOPE', data?.appCode === 'scope' ? noScope : message, { status: 403 })
   // Refused for what was asked: a field, an id nothing has, a unit the food cannot be counted in.
   if (r.status === 400 || r.status === 404 || r.status === 422) {
     const why = data?.issues?.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
@@ -208,7 +240,7 @@ export async function foodCall<K extends keyof FoodAnswers>(
   throw fail('EAPI', `the ForkLift server answered ${r.status}: ${message.slice(0, 200)}`, { status: r.status })
 }
 const tooOld = () =>
-  fail('EAPI', 'this ForkLift server is older than the food tools: update it to the version of this MCP server')
+  fail('EAPI', 'this ForkLift server is older than this tool: update it to the version of this MCP server')
 
 interface TrpcEnvelope {
   result?: { data?: unknown }

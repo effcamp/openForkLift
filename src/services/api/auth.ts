@@ -18,6 +18,11 @@ import { betterAuth } from 'better-auth/minimal'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
 import { bearer } from 'better-auth/plugins/bearer'
 import { APIError } from 'better-auth/api'
+import { apiKey } from '@better-auth/api-key'
+import { oauthProvider } from '@better-auth/oauth-provider'
+import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider'
+import { cimd } from '@better-auth/cimd'
+import { fetchClientMetadataResource } from '@better-auth/cimd/node'
 import type { Db } from '@forklift/db'
 import { schema } from '@forklift/db'
 
@@ -123,6 +128,76 @@ export interface AuthOptions {
   hash: (pw: string) => Promise<string>
   verify: (pw: string, stored: string) => Promise<boolean>
   maxPasswordLength: number
+  /** Scoped tokens and the assistants' sign-in (grants.ts). Without it, neither is set up. */
+  grants?: GrantOptions
+}
+
+/** How the connector sign-in is set up (grants.ts, docs/MCP_REMOTE.md). */
+export interface GrantOptions {
+  /** The OAuth issuer: the address Claude reaches (MCP_PUBLIC_URL, else ORIGIN), with BASE_PATH. */
+  issuer: string
+  /** The MCP endpoint the tokens are for (RFC 8707 `resource`). */
+  resource: string
+  /** Every scope word a client may ask for (grants.ts SCOPES). */
+  scopes: string[]
+  /** RFC 7591 registration, for clients with no metadata document. Off unless OAUTH_REGISTRATION=on. */
+  registration: boolean
+  /** Whether a client metadata document's address may sign in (OAUTH_CLIENT_HOSTS). */
+  clientAllowed: (clientIdUrl: string) => boolean
+  /** How the metadata documents are fetched; tests pass their own. */
+  fetchMetadata?: ClientMetadataResourceFetch
+}
+/** The prefixes of what the sign-in hands out. server.ts tells a session from them by these. */
+export const KEY_PREFIX = 'ogt_'
+export const ACCESS_PREFIX = 'oat_'
+export const REFRESH_PREFIX = 'ort_'
+/** How a connector's access token and refresh token are kept: a SHA-256, never the value. */
+export const grantHash = (token: string, type: string) =>
+  crypto.createHash('sha256').update(`forklift-${type}:${token}`).digest('hex')
+const DAY = 86400
+
+/* Scoped tokens (api-key) and the assistants' OAuth 2.1 sign-in (oauth-provider + cimd). What they
+   are for, and what server.ts does with them, is in grants.ts. */
+function grantPlugins(g: GrantOptions) {
+  return [
+    apiKey({
+      defaultPrefix: KEY_PREFIX,
+      // 256 random bits, as before: `ogt_` and 43 base64url characters.
+      customKeyGenerator: ({ prefix }) => (prefix ?? KEY_PREFIX) + crypto.randomBytes(32).toString('base64url'),
+      // The prefix and six characters, which a list shows to tell two tokens apart.
+      startingCharactersConfig: { shouldStore: true, charactersLength: KEY_PREFIX.length + 6 },
+      maximumNameLength: 60,
+      enableMetadata: true,
+      keyExpiration: { defaultExpiresIn: null, minExpiresIn: 1, maxExpiresIn: 366 },
+      // The budget per token is ours (server.ts TOKEN_READS), kept in memory.
+      rateLimit: { enabled: false }
+    }),
+    oauthProvider({
+      // Never served: server.ts turns either into the app's own consent page (#/connect/<id>).
+      loginPage: '/oauth/login',
+      consentPage: '/oauth/consent',
+      scopes: g.scopes,
+      // Opaque tokens, looked up on every call: ending a connection ends it at once.
+      disableJwtPlugin: true,
+      accessTokenExpiresIn: 3600,
+      // The connection lasts while it is used: each refresh rotates the token and moves this on.
+      refreshTokenExpiresIn: 90 * DAY,
+      // A refresh answer lost on the way may be asked again for a minute.
+      refreshTokenReuseInterval: 60,
+      storeTokens: { hash: grantHash },
+      prefix: { opaqueAccessToken: ACCESS_PREFIX, refreshToken: REFRESH_PREFIX },
+      resources: [{ identifier: g.resource, name: 'ForkLift MCP' }],
+      resourceSeedMode: 'merge',
+      enforcePerClientResources: false,
+      allowDynamicClientRegistration: g.registration,
+      allowUnauthenticatedClientRegistration: g.registration,
+      clientRegistrationDefaultApplicationType: 'infer'
+    }),
+    cimd({
+      fetchClientMetadataResource: g.fetchMetadata ?? fetchClientMetadataResource,
+      isMetadataDocumentUrlAllowed: url => g.clientAllowed(url)
+    })
+  ]
 }
 
 export function createAuth(o: AuthOptions) {
@@ -133,13 +208,22 @@ export function createAuth(o: AuthOptions) {
       user: schema.authUser,
       session: schema.authSession,
       account: schema.authAccount,
-      verification: schema.authVerification
+      verification: schema.authVerification,
+      apikey: schema.authApiKey,
+      oauthClient: schema.authOauthClient,
+      oauthResource: schema.authOauthResource,
+      oauthClientResource: schema.authOauthClientResource,
+      oauthRefreshToken: schema.authOauthRefreshToken,
+      oauthAccessToken: schema.authOauthAccessToken,
+      oauthConsent: schema.authOauthConsent,
+      oauthClientAssertion: schema.authOauthClientAssertion
     }
   })
   const auth = betterAuth({
     appName: 'ForkLift',
-    // Only reached through auth.api from server.ts; the URL is never served or shown.
-    baseURL: 'http://forklift.invalid',
+    // Only reached through auth.api from server.ts. The connector sign-in names it as its issuer.
+    baseURL: o.grants?.issuer ?? 'http://forklift.invalid',
+    basePath: '/',
     secret,
     telemetry: { enabled: false },
     // The throttle is ours (server.ts passwordAttempt), and so is the CSRF rule.
@@ -165,7 +249,7 @@ export function createAuth(o: AuthOptions) {
     advanced: { database: { generateId: () => crypto.randomBytes(12).toString('base64url') } },
     logger: { disabled: true },
     // A token in an Authorization header, which is how server.ts hands every token over.
-    plugins: [bearer()]
+    plugins: [bearer(), ...(o.grants ? grantPlugins(o.grants) : [])]
   })
   const ready = auth.$context
 

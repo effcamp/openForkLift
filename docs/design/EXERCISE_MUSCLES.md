@@ -34,7 +34,7 @@ Finer than that (the three vasti, the adductor heads) changes nothing anyone wou
 ## How the app reads them
 
 `scripts/catalogue/build.mjs` adds the shares up per body-map muscle, scales the biggest to 1, and
-writes that into `src/packages/core/exercise-muscle-map.json` as the exercise's muscle weights,
+writes that into the muscle model of `src/packages/exercise-catalogue/data.js` as the exercise's muscle weights,
 with the muscles at half the biggest or more as its primaries. Everything that already read muscle
 weights (the body map, the muscle explorer, volume per muscle, suggestions) picks them up with no
 change. `pattern` and `mechanics` go into the exercise list as `pt` and `mc`; `lift-kind.ts` reads

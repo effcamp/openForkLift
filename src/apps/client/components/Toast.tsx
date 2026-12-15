@@ -17,7 +17,7 @@ export default function Toast() {
       id="toast"
       // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a live region over the page, not a form result
       role="status"
-      className={(msg ? 'show' : '') + (live ? ' has-action' : '')}
+      className={(msg ? 'show' : '') + (live ? ' has-action' : '') + (action?.top ? ' at-top' : '')}
       onPointerEnter={live ? pauseToast : undefined}
       onPointerDown={live ? pauseToast : undefined}
       onPointerLeave={live ? resumeToast : undefined}
@@ -38,7 +38,7 @@ export default function Toast() {
       <span className="toast-msg">{msg}</span>
       {live && (
         <button type="button" className="toast-act" key={action.id} onClick={runToastAction}>
-          <Icon name="undo" />
+          <Icon name={action.icon ?? 'undo'} />
           {action.label}
         </button>
       )}

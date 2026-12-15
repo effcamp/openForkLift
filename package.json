@@ -25,7 +25,8 @@
     "env": "node scripts/dev.mjs --print",
     "with-env": "node scripts/dev.mjs --exec",
     "test:scripts": "node --test scripts/",
-    "check": "pnpm run format:check && pnpm run lint && pnpm run lint:colours && pnpm run theme --check && pnpm run typecheck",
+    "check": "pnpm run format:check && pnpm run lint && pnpm run lint:colours && pnpm run theme --check && pnpm run contract --check && pnpm run typecheck",
+    "contract": "node scripts/contract.mjs",
     "theme": "node src/packages/theme/generate.ts",
     "lint": "node scripts/lint.mjs",
     "lint:colours": "node scripts/lint-colours.mjs",
@@ -37,6 +38,7 @@
     "@biomejs/biome": "2.6.10",
     "oxlint": "1.97.0",
     "oxlint-tsgolint": "7.0.2009",
-    "typescript": "catalog:"
+    "typescript": "catalog:",
+    "typescript-api": "npm:typescript@6.0.3"
   }
 }

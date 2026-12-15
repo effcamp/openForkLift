@@ -12,7 +12,7 @@ vi.mock('../lib/api.ts', () => ({
     calls.push({ path, body: init?.body ? JSON.parse(init.body) : null })
     if (path.startsWith('/api/oauth/request')) {
       if (path.includes('gone')) throw Object.assign(new Error('expired'), { status: 404 })
-      return { id: 'r1', client: 'Claude', redirectHost: 'claude.ai', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' } }
+      return { id: 'r1', client: 'Claude', redirectHost: 'claude.ai', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, limits: { workouts: 'view', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'off' } }
     }
     return { redirect: 'https://claude.ai/api/mcp/auth_callback?code=c&state=s' }
   }),
@@ -36,8 +36,14 @@ describe('the connector consent screen', () => {
     expect(host.textContent).toContain('claude.ai')
     await act(async () => { btn('Allow').click() }); await act(answered)
     const approve = calls.find(c => c.path === '/api/oauth/approve')
-    expect(approve.body).toEqual({ id: 'r1', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 })
+    expect(approve.body).toEqual({ id: 'r1', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' } })
     expect(assign).toHaveBeenCalledWith('https://claude.ai/api/mcp/auth_callback?code=c&state=s')
+  })
+  it('offers only what the assistant asked for: nothing for a category it left out', async () => {
+    await mount('r1')
+    const text = host.textContent
+    expect(text).toContain('Plans')
+    expect(text).not.toContain('Body weight')
   })
   it('coming back to the screen asks again: the request may have been answered since', async () => {
     await mount('r1')

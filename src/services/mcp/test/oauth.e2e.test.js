@@ -73,7 +73,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     fs.writeFileSync(path.join(dataDir, `state-${UID}.json`), JSON.stringify(DOC))
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, MCP: 'on' },
+      env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: origin, MCP: 'on', OAUTH_REGISTRATION: 'on' },
     })
     child.stderr.on('data', d => { log += d })
     apiPort = await new Promise((resolve, reject) => {
@@ -93,9 +93,10 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     const url = new URL(origin + '/mcp')
     const first = new StreamableHTTPClientTransport(url, { authProvider: me })
     await expect(new Client({ name: 'Claude', version: '1' }).connect(first)).rejects.toThrow(UnauthorizedError)
-    // It registered itself and wants the browser at openGym's authorize address, with PKCE,
-    // the resource it is signing in to and offline_access for a refresh token.
-    expect(me.s.client.client_id).toMatch(/^ogc_/)
+    // It registered itself (the open registration the test turns on: Claude names itself with a
+    // metadata document) and wants the browser at ForkLift's authorize address, with PKCE, the
+    // resource it is signing in to and offline_access for a refresh token.
+    expect(me.s.client.client_id).toBeTruthy()
     const az = me.s.authUrl
     expect(az.origin + az.pathname).toBe(origin + '/api/oauth/authorize')
     expect(az.searchParams.get('code_challenge_method')).toBe('S256')
@@ -109,16 +110,18 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     const consent = { Cookie: cookie(), 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
     const asked = await (await fetch(origin + '/api/oauth/request?id=' + id, { headers: consent })).json()
     expect(asked.assistant).toBe('claude')
-    expect(asked.scopes).toMatchObject({ workouts: 'view', plans: 'apply', bodyweight: 'view' })
-    const ok = await (await fetch(origin + '/api/oauth/approve', { method: 'POST', headers: consent, body: JSON.stringify({ id, scopes: asked.scopes, days: 0 }) })).json()
+    // Everything was asked for; the page starts read only, and the owner lets it plan.
+    expect(asked.scopes).toMatchObject({ workouts: 'view', plans: 'view', bodyweight: 'view', nutrition: 'view' })
+    expect(asked.limits).toMatchObject({ workouts: 'apply', plans: 'apply', notes: 'view' })
+    const ok = await (await fetch(origin + '/api/oauth/approve', { method: 'POST', headers: consent, body: JSON.stringify({ id, scopes: { ...asked.scopes, plans: 'apply' } }) })).json()
     const back = new URL(ok.redirect)
     expect(back.origin + back.pathname).toBe(REDIRECT)
     expect(back.searchParams.get('iss')).toBe(origin)
 
     // The assistant's callback: the code for tokens.
     await first.finishAuth(back.searchParams.get('code'))
-    expect(me.s.tokens.access_token).toMatch(/^ogt_/)
-    expect(me.s.tokens.refresh_token).toMatch(/^ogr_/)
+    expect(me.s.tokens.access_token).toMatch(/^oat_/)
+    expect(me.s.tokens.refresh_token).toMatch(/^ort_/)
 
     const client = new Client({ name: 'Claude', version: '1' })
     await client.connect(new StreamableHTTPClientTransport(url, { authProvider: me }))
@@ -133,7 +136,7 @@ describe.skipIf(!HAVE_API)('the connector sign-in with the official MCP client',
     // The access token goes bad (a day later, say): the next call gets the 401, the SDK renews
     // with the refresh token and carries on, and the refresh token rotated.
     const oldRefresh = me.s.tokens.refresh_token
-    me.s.tokens = { ...me.s.tokens, access_token: 'ogt_' + 'z'.repeat(43) }
+    me.s.tokens = { ...me.s.tokens, access_token: 'oat_' + 'z'.repeat(32) }
     const again = new Client({ name: 'Claude', version: '1' })
     await again.connect(new StreamableHTTPClientTransport(url, { authProvider: me }))
     const r2 = await again.callTool({ name: 'list_routines', arguments: {} })

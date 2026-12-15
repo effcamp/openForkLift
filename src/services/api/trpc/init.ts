@@ -8,6 +8,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
 import { initTRPC, TRPCError } from '@trpc/server'
 import type { TRPC_ERROR_CODE_KEY } from '@trpc/server'
+import { CONTRACT } from '@forklift/contract/breaking'
 import { ZodError } from 'zod'
 import { HttpError } from '../http-error.ts'
 import type { Ops } from '../server.ts'
@@ -94,8 +95,28 @@ const answer = t.middleware(async ({ ctx, next }) => {
   return result
 })
 
+/* An app from before a breaking change, or one newer than this server, does not sync and does not change
+   food (docs/API_CONTRACT.md): it may send or read something the other side takes wrong. A 503, which
+   every app treats as "later": what it has waits on the device and goes out once both are up to date.
+   The rest still answers, so signing in, looking things up and sending a problem report work. The app
+   says its contract in the address (a header would need the CORS consent of older servers); one that
+   says nothing is from before there were any breaking changes. */
+const waits = (path: string, type: string) =>
+  path.startsWith('sync.') || (type === 'mutation' && path.startsWith('food.'))
+const sameContract = t.middleware(({ ctx, path, type, next }) => {
+  if (waits(path, type)) {
+    const said = new URL(ctx.req.url ?? '', 'http://localhost').searchParams.get('contract')
+    if (Number(said ?? 0) !== CONTRACT)
+      throw new HttpError(503, 'the app and the server are of different versions', {
+        code: 'contract',
+        extra: { contract: CONTRACT }
+      })
+  }
+  return next()
+})
+
 /** Anyone: the sign-in screen's config, the health check, the push key. */
-export const publicProcedure = t.procedure.use(answer)
+export const publicProcedure = t.procedure.use(answer).use(sameContract)
 
 /** A signed-in browser or paired phone: the app's own calls. */
 export const sessionProcedure = publicProcedure.use(({ ctx, next }) => {
@@ -106,4 +127,6 @@ export const sessionProcedure = publicProcedure.use(({ ctx, next }) => {
 
 /** A scoped token (Settings → API tokens, src/services/api/tokens.ts): the MCP server and other programs. Never
  * a session: a token reaches these procedures only. */
-export const tokenProcedure = publicProcedure.use(({ ctx, next }) => next({ ctx: { t: ctx.ops.token(ctx.req) } }))
+export const tokenProcedure = publicProcedure.use(async ({ ctx, next }) =>
+  next({ ctx: { t: await ctx.ops.token(ctx.req) } })
+)

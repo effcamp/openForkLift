@@ -16,6 +16,7 @@ import {
 import type { HealthFile, HealthStatus } from '../lib/health-sync.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '@forklift/core/speed'
+import { activeVersion, runsBuiltIn } from '@forklift/exercise-catalogue'
 import { formulaOf, FORMULA_NAMES } from '@forklift/core/onerm'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.ts'
@@ -110,6 +111,7 @@ import { csvExportSheet } from '../components/CsvExportSheet.tsx'
 import { dailyModeOf, settleAll, type WeighInState } from '@forklift/core/weigh-ins'
 import { readOrientation, setOrientation } from '../lib/orientation.ts'
 import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
+import { reportProblem } from '../lib/report-problem.ts'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
@@ -1922,6 +1924,13 @@ export default function Settings({ page = null }: { page?: string | null }) {
           }
         >
           <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__} />
+          {/* Which exercise catalogue this start runs on (#252): built in, or a newer one from the server. */}
+          <Row
+            icon="info"
+            iconTint="var(--grey)"
+            title={t('Exercise catalogue')}
+            value={activeVersion().serial + (runsBuiltIn() ? ' · ' + t('built in') : ' · ' + t('from your server'))}
+          />
         </Section>
         {/* What this copy of the app sent where since it started (lib/net-log.ts), phone app only. */}
         {MOBILE && (
@@ -2208,6 +2217,18 @@ function SettingsRoot({
               )}
             </Section>
           ))}
+        {user && !DEMO && (
+          <Section>
+            <Row
+              icon="flag"
+              iconTint="var(--red)"
+              title={t('Report a problem')}
+              accessory="chevron"
+              onClick={() => reportProblem(false)}
+              className="sp-root-row"
+            />
+          </Section>
+        )}
         <div className="dim small sp-version">ForkLift v{__APP_VERSION__}</div>
       </>
     </div>

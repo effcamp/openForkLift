@@ -35,7 +35,8 @@ How to read them:
 - Rows that started above the load threshold anyway (the wait ran out) are marked noisy.
 
 Single write-ups: [layout.md](layout.md) (the repo layout), [images.md](images.md) (slimmer service images),
-[hidden-exercises.md](hidden-exercises.md) (what hiding exercises costs to sync).
+[hidden-exercises.md](hidden-exercises.md) (what hiding exercises costs to sync),
+[exercise-catalogue.md](exercise-catalogue.md) (the catalogue served by the API: bundle, first draw, download).
 
 ## Runs
 

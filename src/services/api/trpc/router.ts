@@ -8,8 +8,10 @@
 
    The app imports `AppRouter` (a type only) for its client. */
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
+import { BUILT_IN_VERSION, builtInCatalogue, builtInTexts } from '@forklift/exercise-catalogue'
 import { foodRouter } from './food/router.ts'
 import { tokenFoodRouter } from './token-food.ts'
+import { tokenReportsRouter } from './token-reports.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -17,6 +19,7 @@ import {
   createTokenInput,
   pushEndpointInput,
   pushSubscribeInput,
+  reportInput,
   restTimerInput,
   revokeSessionInput,
   revokeTokensInput,
@@ -155,8 +158,39 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => ctx.ops.cancelRestTimer(ctx.user, input.deviceId))
   }),
 
+  // The exercise catalogue this server was built with (@forklift/exercise-catalogue, #252). The app
+  // has one built in and downloads this one when its serial is higher; so does the MCP server. Open
+  // to anyone, like the app's own files: it is the repository's public data, nobody's profile.
+  exercises: router({
+    version: publicProcedure
+      .meta({
+        description:
+          'The version of the server’s exercise catalogue: a serial that goes up with every change, and a hash of its content.'
+      })
+      .query(() => BUILT_IN_VERSION),
+    catalogue: publicProcedure
+      .meta({
+        description:
+          'The server’s exercise catalogue: every exercise (ids never change), the ids that stand for another exercise, and the muscles each one trains.'
+      })
+      .query(() => builtInCatalogue()),
+    texts: publicProcedure
+      .meta({ description: 'The steps and the description of every exercise in the server’s catalogue, by id.' })
+      .query(() => builtInTexts())
+  }),
+
   // Nutrition's operations, the owner's only.
   food: foodRouter,
+
+  // Problem reports from the app (reports.ts).
+  reports: router({
+    send: sessionProcedure
+      .meta({ description: 'Keeps a problem report on this server.' })
+      .input(reportInput)
+      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input))
+  }),
+  // Read and closed by whoever works on them, with a token.
+  tokenReports: tokenReportsRouter,
 
   activity: sessionProcedure
     .meta({ description: 'The live-workout heartbeat: what is being trained now, or that it stopped.' })

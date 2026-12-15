@@ -1,0 +1,37 @@
+{
+  "name": "@forklift/exercise-catalogue",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The exercise catalogue as the app and the API use it: built from catalogue/ by scripts/catalogue/build.mjs, with a data version. Built into the app, and served by the API so the app can update it without a release (#252)",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./texts/steps": {
+      "types": "./texts/steps.d.ts",
+      "default": "./texts/steps.js"
+    },
+    "./texts/descriptions": {
+      "types": "./texts/descriptions.d.ts",
+      "default": "./texts/descriptions.js"
+    }
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p . && tsc -p test"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

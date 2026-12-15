@@ -4,9 +4,12 @@
 // beside this module's own await, not after it). The build preloads the app's chunks from
 // index.html (vite.config.js, appPreload), so this costs no extra round trip.
 import { hideBoot } from './lib/boot.ts'
+import { startWithStoredCatalogue } from './lib/catalogue-store.ts'
 
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
 window.addEventListener('error', hideBoot, { once: true })
 
-if (!('Temporal' in globalThis)) await import('temporal-polyfill/global')
+// The exercise catalogue a sync downloaded, when it is newer than the built-in one
+// (lib/catalogue-store.ts): chosen before any module reads the catalogue.
+await Promise.all(['Temporal' in globalThis ? null : import('temporal-polyfill/global'), startWithStoredCatalogue()])
 await import('./start.tsx')

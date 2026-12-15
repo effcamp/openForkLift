@@ -38,6 +38,11 @@ number.
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
+- **API contract** ([docs/API_CONTRACT.md](docs/API_CONTRACT.md)): after changing a procedure, its answer
+  or the stored profile's types, run `pnpm contract` and commit what it writes. Prefer an additive change:
+  a breaking one stops every phone from syncing until it updates. If something keeps its name and type but
+  changes meaning (a unit, a default, what null stands for), no check sees it: note it with
+  `pnpm contract --breaking "<what changed>"`.
 - **Dates and times** (issue #92): go through `src/packages/core/time.ts` (Temporal; the app, the
   API and the MCP server all use it). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
   decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
@@ -51,8 +56,9 @@ number.
   asked; a test release (`-rc`) is fine for checking the pipeline.
 - Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
   Commits (the squash-merged PR title is the commit that counts), small commits. Database changes are Drizzle
-  migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. CI
-  runs in the Release workflow, not on every PR, so run what your change touches before you push.
+  migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. The
+  full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; still run
+  what your change touches before you push, and merge only once `checks passed` is green.
   Don't rewrite or force-push `main`.
 - **Merging.** Agents may squash-merge their own PRs once the change is checked. The maintainer says per
   chunk of work whether to merge, and names what they want to review themselves (usually features and
@@ -67,7 +73,7 @@ number.
 ```
 src/apps/       client (the app), android (its native shell)
 src/services/   api, mcp
-src/packages/   core, contract, food, db, env, test-postgres, theme
+src/packages/   core, contract, exercise-catalogue, food, db, env, test-postgres, theme
 deploy/         docker-compose.yml, .env.example, docker/ (Dockerfiles), gateway/ (nginx)
 catalogue/      the exercise and food data the app and the server are built from
 scripts/        repo tooling (dev, worktrees, lint, release), and catalogue/

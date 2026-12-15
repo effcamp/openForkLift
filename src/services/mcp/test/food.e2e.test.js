@@ -117,6 +117,25 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     else process.env.TZ = TZ
   })
 
+  test('a problem report is listed, read with its screenshot and closed, by a token that holds reports', async () => {
+    const jpeg = Buffer.from([0xff, 0xd8, 0xff, 0xe0, 1, 2, 3]).toString('base64')
+    await post('/api/trpc/reports.send', {
+      id: 'cccccccc-1', at: 1, when: 'now', note: 'Wrong unit', route: '/food', info: { App: '0.6.0' }, trail: ['tap "Track"'], screenshot: { data: jpeg }
+    })
+    const names = async c => (await c.listTools()).tools.map(t => t.name)
+    expect((await names(await connect({ nutrition: 'view' }))).filter(n => n.includes('report'))).toEqual([])
+    expect(await names(await connect({ reports: 'view' }))).toEqual(['list_problem_reports', 'get_problem_report'])
+    const c = await connect({ reports: 'apply' })
+    expect((await call(c, 'list_problem_reports')).reports).toMatchObject([{ id: 'cccccccc-1', note: 'Wrong unit', screenshot: true }])
+    const { content } = await c.callTool({ name: 'get_problem_report', arguments: { id: 'cccccccc-1' } })
+    expect(JSON.parse(content[0].text)).toMatchObject({ route: '/food', trail: ['tap "Track"'] })
+    expect(content[1]).toEqual({ type: 'image', mimeType: 'image/jpeg', data: jpeg })
+    expect((await call(c, 'get_problem_report', { id: 'nope' })).error).toMatch(/EINVAL: no report has that id/)
+    expect(await call(c, 'close_problem_report', { id: 'cccccccc-1', note: 'fixed in #1' })).toEqual({ ok: true })
+    expect((await call(c, 'list_problem_reports')).reports).toEqual([])
+    expect((await call(c, 'list_problem_reports', { closed: true })).reports).toMatchObject([{ closed: 'fixed in #1' }])
+  })
+
   test('only a token with nutrition lists them, and one with only nutrition lists nothing else', async () => {
     const names = async scopes => (await (await connect(scopes)).listTools()).tools.map(t => t.name).sort()
     expect(await names({ nutrition: 'view' })).toEqual(FOOD_TOOLS)

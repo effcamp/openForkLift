@@ -8,7 +8,7 @@
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
@@ -27,7 +27,7 @@ import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
-import { askPhoto, forgetPhoto, keptPhoto, readLabelPhoto } from '../lib/label-scan.ts'
+import { askPhoto, forgetScan, keptScan, readLabelPhoto } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
@@ -185,6 +185,7 @@ function ScannedLabel({ scan }: { scan: Scan }) {
 
 export default function OwnFood() {
   const nav = useNavigate()
+  const here = useLocation()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
@@ -207,14 +208,14 @@ export default function OwnFood() {
   )
   // the food as it was opened, until something is typed
   const opened = isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
-  const [edited, setEdited] = useState<OwnFoodForm | null>(null)
+  const [edited, setEdited] = useState<OwnFoodForm | null>(() => (isNew ? keptScan().form : null))
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
   const [scan, setScan] = useState<Scan | null>(() => {
-    const photo = isNew ? keptPhoto() : null
+    const photo = isNew ? keptScan().photo : null
     return photo && { photo, state: 'reading' }
   })
-  useEffect(forgetPhoto, [])
+  useEffect(forgetScan, [])
   const reading = scan?.state === 'reading' ? scan.photo : null
   useEffect(() => {
     if (!reading) return undefined
@@ -243,7 +244,7 @@ export default function OwnFood() {
     return () => stop.abort()
   }, [reading, scanned])
   const photograph = async (from: 'camera' | 'files') => {
-    const photo = await askPhoto(from)
+    const photo = await askPhoto(from, here.pathname + here.search, edited)
     if (photo) setScan({ photo, state: 'reading' })
   }
   const doubtful = (k: LabelReading['check'][number]) => scan?.state === 'read' && scan.check.includes(k)

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { BAR_EQ, DEFAULT_BAR_KG, DEFAULT_BAR_LB, usesBar, defaultBarWeight, barWeightFor, hasBarOverride } from '../bar.ts'
-import { EXDB } from '../exercises-data.js'
+import { EXDB } from '../exercises-data.ts'
 import V13_IDS from '../catalogue-v13-ids.json' with { type: 'json' }
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id

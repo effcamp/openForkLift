@@ -14,6 +14,8 @@ export function foodMessage(e: ApiError): string {
   if (!status) return code && e.message ? e.message : t('Could not reach the server. Check your connection.')
   if (code === 'cf-access') return e.message
   if (status === 401) return t('Sign in again to see your food.')
+  if (code === 'app-old') return t('Update ForkLift to change this.')
+  if (code === 'server-old') return t('Your server has to be updated before you can change this.')
   if (status === 503 || notServed(e)) return t('The food diary is not available on this server yet.')
   if (status === 404) return t('That is not there any more.')
   if (status < 500 && (code || status === 400))

@@ -16,16 +16,22 @@ import http, { type IncomingMessage, type ServerResponse } from 'node:http'
 import crypto from 'node:crypto'
 import { StreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/streamableHttp.js'
 import { orExit } from '@forklift/env'
-import { readHttpConfig } from './config.ts'
+import { readHttpConfig, type HttpConfig } from './config.ts'
 import { buildServer, VERSION } from './server.ts'
 import { withProfile } from './state.ts'
 import { createRemoteProfile, type RemoteProfile } from './remote.ts'
 import type { FetchImpl } from './api-client.ts'
 
 export const MAX_BODY = 1024 * 1024
-// api/oauth.ts DEFAULT_SCOPE (the api is not a dependency of this package), plus a refresh token.
-export const DEFAULT_SCOPE = 'workouts:view plans:apply bodyweight:view offline_access'
-const TOKEN_RE = /^ogt_[A-Za-z0-9_-]{43}$/
+// The scope words of api/grants.ts ALL_SCOPES (the api is not a dependency of this package) but the
+// problem reports': they hold screenshots, for a token somebody makes to work on them.
+// the assistant asks for all of it, and the owner picks on the consent page, which starts read only.
+export const DEFAULT_SCOPE = [
+  'workouts:view workouts:apply plans:view plans:apply bodyweight:view bodyweight:apply',
+  'measurements:view measurements:apply notes:view nutrition:view nutrition:apply offline_access'
+].join(' ')
+// A scoped token from Settings (`ogt_`), or a connected assistant's access token (`oat_`).
+const TOKEN_RE = /^(ogt_[A-Za-z0-9_-]{43}|oat_[A-Za-z0-9_-]{16,128})$/
 
 // What a thrown value says about itself, whatever it is.
 const fieldOf = (e: unknown, name: 'code' | 'status' | 'message'): unknown =>
@@ -65,8 +71,8 @@ export function createMcpHandler({
   allowedOrigins = [],
   fetchImpl,
   now = Date.now,
-  // The app's public address, for the OAuth discovery pointer on a 401 (api/oauth.ts): Claude
-  // and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
+  // The address Claude reaches this endpoint at (MCP_PUBLIC_URL, else ORIGIN), for the OAuth
+  // discovery pointer on a 401 (api/grants.ts): Claude and ChatGPT start their sign-in from it. Without one the 401 says only how to make a token.
   publicOrigin = '',
   // Under a subpath deployment the documents live below the prefix too (BASE_PATH, docs/MCP_REMOTE.md).
   basePath = ''
@@ -171,7 +177,7 @@ export function createMcpHandler({
       return unauthorized(
         res,
         token
-          ? 'that is not an openGym API token (ogt_…); a paired session is not taken here'
+          ? 'that is not a ForkLift API token (ogt_…) or connector token; a paired session is not taken here'
           : 'an openGym API token is needed (Authorization: Bearer ogt_…)'
       )
     }
@@ -227,14 +233,13 @@ export function createMcpHandler({
 // The port a listening server is on (a string only for a pipe, which this never listens on).
 const addressPort = (a: ReturnType<http.Server['address']>) => (a && typeof a === 'object' ? a.port : a)
 
-// Started as a program (the container's command), not when imported by a test.
-if (import.meta.url === `file://${process.argv[1]}`) {
-  const config = orExit(() => readHttpConfig())
+/** Listens with the container's settings (serve-http.ts, the container's command). */
+export function listen(config: HttpConfig): http.Server {
   const handle = createMcpHandler({
     apiUrl: config.FORKLIFT_API_URL,
     path: config.MCP_PATH,
     allowedOrigins: config.MCP_ALLOWED_ORIGINS ?? (config.ORIGIN ? [config.ORIGIN] : []),
-    publicOrigin: config.ORIGIN ?? '',
+    publicOrigin: config.MCP_PUBLIC_URL ?? config.ORIGIN ?? '',
     basePath: config.BASE_PATH
   })
   const srv = http.createServer((req, res) => {
@@ -253,4 +258,8 @@ if (import.meta.url === `file://${process.argv[1]}`) {
       `[forklift-mcp] http on :${addressPort(srv.address())}${config.MCP_PATH} -> ${config.FORKLIFT_API_URL}`
     )
   )
+  return srv
 }
+
+// Started as a program without serve-http.ts: on the built-in exercise catalogue.
+if (import.meta.url === `file://${process.argv[1]}`) listen(orExit(() => readHttpConfig()))

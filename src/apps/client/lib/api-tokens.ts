@@ -21,7 +21,8 @@ export const TOKEN_CATEGORIES: readonly { id: TokenCategory; max: TokenLevel }[]
   { id: 'bodyweight', max: 'apply' },
   { id: 'measurements', max: 'apply' },
   { id: 'notes', max: 'view' },
-  { id: 'nutrition', max: 'apply' }
+  { id: 'nutrition', max: 'apply' },
+  { id: 'reports', max: 'apply' }
 ]
 /** The levels a category can be given. */
 export const levelsOf = (c: { max: TokenLevel }): TokenLevel[] =>

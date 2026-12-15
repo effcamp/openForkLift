@@ -24,6 +24,8 @@ export const httpShape = {
   FORKLIFT_API_URL: httpUrl().default('http://api:3000'),
   /** The address the app is opened at: for the sign-in pointer on a 401, and the browser pages let in. */
   ORIGIN: httpOrigin().optional(),
+  /** The address Claude reaches /mcp at, when a tunnel serves it apart from ORIGIN (docs/MCP_REMOTE.md). */
+  MCP_PUBLIC_URL: httpOrigin().optional(),
   BASE_PATH: basePath().default(''),
   /** Browser pages let in instead of ORIGIN's. */
   MCP_ALLOWED_ORIGINS: origins().optional()

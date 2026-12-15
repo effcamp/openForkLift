@@ -12,6 +12,7 @@ import { t } from '@forklift/core/i18n'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from '@forklift/core/bands'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
+import { cleanRoute, note } from './lib/trail.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
 import { startForgotten } from './lib/forgotten-phone.ts'
 import { openForgottenPrompt } from './components/ForgottenPrompt.tsx'
@@ -74,8 +75,11 @@ function lazyView(load: () => Promise<{ default: Screen }>) {
   const Lazy = lazy(fetchIt)
   views.push(fetchIt)
   return function LazyView(props: Record<string, unknown>) {
-    return View ? (
-      <View {...props} />
+    // Chosen once: swapping Lazy for the fetched screen on a later render would mount it again, and
+    // a form opened by the start itself would lose what it holds (lib/label-scan.ts resumeScan).
+    const [Ready] = useState(() => View)
+    return Ready ? (
+      <Ready {...props} />
     ) : (
       <Suspense fallback={null}>
         <Lazy {...props} />
@@ -304,6 +308,7 @@ function Shell() {
     const samePath = pathRef.current === loc.pathname
     pathRef.current = loc.pathname
     notePath(loc.pathname, loc.key)
+    note('screen ' + cleanRoute(loc.pathname, loc.search))
     if (returning.current && returning.current === loc.pathname && !first) {
       returning.current = null
       const y = scrollPositions.get(loc.pathname) || 0

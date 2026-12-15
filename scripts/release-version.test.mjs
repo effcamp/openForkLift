@@ -26,10 +26,13 @@ test('bump level: breaking > feat > fix, other types release nothing', () => {
 });
 
 test('versionCode rises with the version and refuses overflow', () => {
-  assert.equal(versionCode([0, 1, 0]), 100);
-  assert.equal(versionCode([1, 4, 6]), 10406);
-  assert.ok(versionCode([2, 0, 0]) > versionCode([1, 99, 99]));
-  assert.throws(() => versionCode([1, 100, 0]));
+  assert.equal(versionCode([0, 1, 0]), 1000);
+  assert.equal(versionCode([1, 4, 6]), 1004006);
+  assert.ok(versionCode([2, 0, 0]) > versionCode([1, 999, 999]));
+  assert.ok(versionCode([0, 100, 0]) > versionCode([0, 99, 99]));
+  assert.ok(versionCode([0, 6, 1]) > 600, 'above 0.6.0, the last release with the old formula');
+  assert.throws(() => versionCode([1, 1000, 0]));
+  assert.throws(() => versionCode([2100, 0, 0]));
 });
 
 test('latest stable tag ignores pre-releases and sorts numerically', () => {
@@ -41,11 +44,11 @@ test('plans the first release from 0.0.0 and test pre-releases', () => {
   const commits = [c('feat: first'), c('docs: readme')];
   assert.deepEqual(
     (({ commits: _, ...r }) => r)(planRelease({ tags: [], commits })),
-    { release: true, version: '0.1.0', tag: 'v0.1.0', version_code: 100, previous: '' },
+    { release: true, version: '0.1.0', tag: 'v0.1.0', version_code: 1000, previous: '' },
   );
   const rc = planRelease({ tags: ['v0.1.0', 'v0.2.0-rc.1'], commits: [c('fix: x')], prerelease: 'rc.2' });
   assert.equal(rc.tag, 'v0.1.1-rc.2');
-  assert.equal(rc.version_code, 101);
+  assert.equal(rc.version_code, 1001);
   assert.equal(rc.previous, 'v0.1.0');
   assert.equal(planRelease({ tags: ['v0.1.0'], commits: [c('chore: x')] }).release, false);
 });

@@ -10,6 +10,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { CONTRACT } from '@forklift/contract/breaking';
 import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -280,4 +281,63 @@ void test('revoking a token with an empty id is refused, and revokes nothing', a
   await h.mutate('tokens.create', { scopes: { plans: 'view' } }, me);
   assert.equal((await h.mutate('tokens.revoke', { id: '' }, me)).status, 400);
   assert.equal(data(await h.query('tokens.list', undefined, me)).tokens.length, 1);
+});
+
+void test('the exercise catalogue (#252): its version, the list and the texts, without signing in', async t => {
+  const h = await startServer(t);
+  const { BUILT_IN_VERSION } = await import('@forklift/exercise-catalogue');
+  const v = await h.query('exercises.version');
+  assert.equal(v.status, 200);
+  assert.deepEqual(data(v), BUILT_IN_VERSION);
+  const c = await h.query('exercises.catalogue');
+  assert.equal(c.status, 200);
+  assert.equal(data(c).version, BUILT_IN_VERSION.version);
+  assert.ok(data(c).exercises.length > 1000);
+  assert.ok(data(c).exercises.every(e => typeof e.id === 'string' && typeof e.n === 'string'));
+  assert.equal(typeof data(c).alias, 'object');
+  assert.equal(typeof data(c).muscles, 'object');
+  const x = await h.query('exercises.texts');
+  assert.equal(x.status, 200);
+  assert.equal(data(x).serial, BUILT_IN_VERSION.serial);
+  assert.ok(Object.keys(data(x).steps).length > 1000);
+});
+
+void test('reports.send keeps the owner’s problem report, and nobody else’s', async t => {
+  const h = await startServer(t);
+  const report = { id: 'bbbbbbbb-1', at: 1, when: 'now', route: '/food', info: { App: 'x' }, trail: ['a'] };
+  assert.equal((await h.mutate('reports.send', report, { 'Sec-Fetch-Site': 'same-origin' })).status, 401);
+  assert.equal((await h.mutate('reports.send', report, page('u_r_2'))).status, 403);
+  assert.deepEqual(data(await h.mutate('reports.send', report, page('u_r_1'))), { ok: true });
+  // Read back with a token, and only with one that holds `reports`.
+  const bearer = async scopes => ({ Authorization: 'Bearer ' + data(await h.mutate('tokens.create', { name: 'x', scopes }, page('u_r_1'))).token });
+  const other = await bearer({ workouts: 'apply', nutrition: 'apply', notes: 'view' });
+  assert.equal((await h.query('tokenReports.list', {}, other)).status, 403);
+  assert.equal((await h.query('tokenReports.get', { id: report.id }, other)).status, 403);
+  assert.equal((await h.query('tokenReports.list', {}, page('u_r_1'))).status, 401);
+  const see = await bearer({ reports: 'view' });
+  assert.deepEqual(data(await h.query('tokenReports.list', {}, see)).reports.map(r => r.id), [report.id]);
+  assert.deepEqual(data(await h.query('tokenReports.get', { id: report.id }, see)).trail, ['a']);
+  assert.equal((await h.mutate('tokenReports.close', { id: report.id, note: 'done' }, see)).status, 403);
+  const close = await bearer({ reports: 'apply' });
+  assert.deepEqual(data(await h.mutate('tokenReports.close', { id: report.id, note: 'done' }, close)), { ok: true });
+  assert.deepEqual(data(await h.query('tokenReports.list', {}, see)).reports, []);
+});
+
+void test('an app of another contract does not sync or change food, and everything else answers', async t => {
+  const h = await startServer(t);
+  const me = page('u_r_1');
+  const other = CONTRACT + 1;
+  for (const r of [
+    await h.query(`sync.pull?contract=${other}`, undefined, me),
+    await h.mutate(`sync.push?contract=${other}`, { changes: [] }, me),
+    await h.mutate(`food.diary.remove?contract=${other}`, { id: crypto.randomUUID() }, me)
+  ]) {
+    assert.equal(r.status, 503, 'what every app takes as "later"');
+    assert.equal(r.body.error.data.appCode, 'contract');
+    assert.deepEqual(r.body.error.data.extra, { contract: CONTRACT });
+  }
+  const input = encodeURIComponent(JSON.stringify({ since: 0 }));
+  assert.equal((await h.query(`sync.pull?contract=${CONTRACT}&input=${input}`, undefined, me)).status, 200);
+  if (CONTRACT === 0) assert.equal((await h.query('sync.pull', { since: 0 }, me)).status, 200, 'an app from before this says nothing');
+  for (const p of ['system.config', 'auth.me', 'account.sessions']) assert.equal((await h.query(`${p}?contract=${other}`, undefined, me)).status, 200, p);
 });

@@ -24,7 +24,7 @@ export interface SyncInfo {
   lastError?: { code?: string; status?: number } | null
 }
 export type ConnectionTone = 'ok' | 'wait' | 'off' | 'bad' | 'quiet'
-export type ConnectionAction = 'retry' | 'pair' | 'signin' | 'connect'
+export type ConnectionAction = 'retry' | 'reload' | 'pair' | 'signin' | 'connect'
 /** One state of `sync`, in words (connectionView). */
 export interface ConnectionView {
   tone: ConnectionTone
@@ -79,7 +79,7 @@ export function useOnline() {
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
      banner  the sentence the persistent indicator shows, or null when there is nothing to say
-     action  what the indicator offers: 'retry' | 'pair' | 'signin' | 'connect' | null
+     action  what the indicator offers: 'retry' | 'reload' | 'pair' | 'signin' | 'connect' | null
    `mobile` is the build (a phone pairs, a browser signs in); `online` whether the device has a
    network, which decides whether "offline" is the device or the server. Every state that is not
    'ok' says the changes are kept on this device — that is the one thing the person needs to hear
@@ -154,6 +154,32 @@ export function connectionView(
                 'Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.'
               )
         }
+      // A breaking change on one side only (docs/API_CONTRACT.md): nothing syncs until the other has it.
+      if (err.code === 'app-old')
+        return mobile
+          ? {
+              tone: 'wait',
+              icon: 'reset',
+              action: 'retry',
+              label: null,
+              line: t('Syncing is paused until you update ForkLift'),
+              banner: t('Update ForkLift to keep syncing. Your changes are saved on this phone until then.')
+            }
+          : {
+              tone: 'wait',
+              icon: 'reset',
+              action: 'reload',
+              line: t('Syncing is paused until you refresh'),
+              banner: t('ForkLift was updated. Refresh to keep syncing. Your changes are saved here until then.')
+            }
+      if (err.code === 'server-old')
+        return {
+          tone: 'wait',
+          icon: 'reset',
+          action: 'retry',
+          line: t('Syncing is paused until your server is updated'),
+          banner: t('Your server is older than this app. Your changes are saved here and sync once it is updated.')
+        }
       return err.code === 'bad-response'
         ? {
             tone: 'bad',
@@ -226,10 +252,13 @@ export const actionLabel = (view: { label?: string | null; action: string | null
     ? view.label
     : (view.action &&
         (
-          { retry: t('Try again'), pair: t('Sign in'), signin: t('Sign in'), connect: t('Connect') } as Record<
-            string,
-            string | undefined
-          >
+          {
+            retry: t('Try again'),
+            reload: t('Refresh'),
+            pair: t('Sign in'),
+            signin: t('Sign in'),
+            connect: t('Connect')
+          } as Record<string, string | undefined>
         )[view.action]) ||
       null
 

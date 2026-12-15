@@ -1,7 +1,7 @@
 // Catalogue fixes from the 1.4.6 review, checked against the generated data the app reads.
 import { describe, expect, it } from 'vitest'
 import { EXIDX } from '@forklift/core/exercises'
-import instrEn from '../instr/en.js'
+import instrEn from '@forklift/exercise-catalogue/texts/steps'
 
 describe('0316 is an incline fly with the palms forward (#1302)', () => {
   it('says fly, never press or curl', () => {
@@ -32,7 +32,7 @@ describe('leg presses and hack squats do not list the calves (#1034)', () => {
   // The body map has weighed them at 0 since v1.4.5 (7b890962); the list of secondary muscles,
   // which screens print, still said calves.
   it('in the secondary muscles, matching the body map\'s weight of 0', async () => {
-    const map = (await import('@forklift/core/exercise-muscle-map.json')).default
+    const { MUSCLE_MAP: map } = await import('@forklift/core/exercises-data')
     for (const id of ['0046', '0739', '0743', '0760', '2267', '2951']) {
       expect(EXIDX[id].sm, id).not.toContain('calves')
       expect(map[id].muscleWeights.calves ?? 0, id).toBe(0)

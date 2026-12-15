@@ -21,6 +21,7 @@ COPY scripts/only-pnpm.mjs ./scripts/
 COPY src/apps/client/package.json ./src/apps/client/
 COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/exercise-catalogue/package.json ./src/packages/exercise-catalogue/
 COPY src/packages/db/package.json ./src/packages/db/
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it.
@@ -126,6 +127,10 @@ ENV MEDIA_UPLOAD_MAX=112m
 # Where /mcp goes, the optional mcp container (docs/MCP_REMOTE.md).
 ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
+# The public door for Claude's servers (deploy/gateway/nginx.conf.template, docs/MCP_REMOTE.md):
+# only /mcp and the OAuth token endpoints. Reached by the tunnel inside the compose network, never
+# published.
+ENV MCP_PUBLIC_PORT=8081
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
 # src/apps/client/index.html by its hash (lib/csp.test.js keeps the two in step). No frames at all
 # (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.ts, has no

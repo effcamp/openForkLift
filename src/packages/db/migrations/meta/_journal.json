@@ -29,6 +29,13 @@
       "when": 1797349404082,
       "tag": "0003_auth",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797356348900,
+      "tag": "0004_grants",
+      "breakpoints": true
     }
   ]
 }

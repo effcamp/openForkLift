@@ -1,0 +1,6 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // No DOM and no Node types in the package itself: the app, the API and the MCP server all read it.
+  "compilerOptions": { "lib": ["es2024"], "types": [] },
+  "include": ["*.ts", "texts/*.ts"]
+}
