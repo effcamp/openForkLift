@@ -560,7 +560,7 @@
   },
   "apps/gym/frontend/src/components/LiveCard.tsx": {
    "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-assignment)": 2,
    "typescript(no-unsafe-member-access)": 6,
    "typescript(no-unsafe-return)": 1
   },
@@ -790,10 +790,10 @@
   },
   "apps/gym/frontend/src/components/StartSheets.tsx": {
    "typescript(no-unsafe-argument)": 6,
-   "typescript(no-unsafe-assignment)": 5,
+   "typescript(no-unsafe-assignment)": 3,
    "typescript(no-unsafe-call)": 2,
    "typescript(no-unsafe-member-access)": 8,
-   "typescript(no-unsafe-return)": 5
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/StatBars.test.jsx": {
    "typescript(no-floating-promises)": 8
@@ -859,7 +859,7 @@
   },
   "apps/gym/frontend/src/components/TypedWorkoutSheet.tsx": {
    "react(purity)": 1,
-   "typescript(no-unsafe-argument)": 3,
+   "typescript(no-unsafe-argument)": 5,
    "typescript(no-unsafe-assignment)": 3,
    "typescript(no-unsafe-call)": 1,
    "typescript(no-unsafe-member-access)": 4,
@@ -1209,12 +1209,13 @@
    "typescript(prefer-nullish-coalescing)": 9,
    "typescript(prefer-optional-chain)": 3
   },
-  "apps/gym/frontend/src/lib/finish-compare.js": {
-   "typescript(prefer-optional-chain)": 4,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
   "apps/gym/frontend/src/lib/finish-compare.test.js": {
    "vitest(no-conditional-expect)": 2
+  },
+  "apps/gym/frontend/src/lib/finish-compare.ts": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 4,
+   "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/finish-workout.ts": {
    "typescript(no-base-to-string)": 1,
@@ -1354,13 +1355,12 @@
    "vitest(expect-expect)": 1,
    "vitest(no-conditional-expect)": 1
   },
-  "apps/gym/frontend/src/lib/health-sync.js": {
+  "apps/gym/frontend/src/lib/health-sync.ts": {
    "promise(always-return)": 1,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 2,
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 6,
+   "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/heart-rate.ts": {
@@ -1404,13 +1404,16 @@
   "apps/gym/frontend/src/lib/leftovers.js": {
    "typescript(prefer-optional-chain)": 1
   },
-  "apps/gym/frontend/src/lib/live-activity.js": {
+  "apps/gym/frontend/src/lib/live-activity.test.js": {
+   "typescript(restrict-plus-operands)": 1
+  },
+  "apps/gym/frontend/src/lib/live-activity.ts": {
    "promise(always-return)": 1,
-   "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
-   "typescript(prefer-optional-chain)": 15,
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-non-null-assertion)": 21,
+   "typescript(no-unnecessary-type-conversion)": 9,
+   "typescript(prefer-nullish-coalescing)": 16,
+   "typescript(prefer-optional-chain)": 14,
    "unicorn(no-useless-fallback-in-spread)": 2,
    "unicorn(no-useless-spread)": 1,
    "unicorn(prefer-string-starts-ends-with)": 2
@@ -1421,6 +1424,7 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/live-glance.test.js": {
+   "typescript(prefer-nullish-coalescing)": 1,
    "vitest(no-conditional-expect)": 10,
    "vitest(valid-title)": 1
   },
@@ -1429,12 +1433,15 @@
   },
   "apps/gym/frontend/src/lib/live-samples.js": {
    "eslint(no-unused-vars)": 1,
-   "typescript(prefer-nullish-coalescing)": 3,
+   "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "apps/gym/frontend/src/lib/live-tiles.js": {
+  "apps/gym/frontend/src/lib/live-tiles.ts": {
    "eslint(no-control-regex)": 1,
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 5,
    "unicorn(no-useless-fallback-in-spread)": 2
   },
   "apps/gym/frontend/src/lib/locale-coverage.test.js": {
@@ -1450,8 +1457,11 @@
   "apps/gym/frontend/src/lib/locale-sv.test.js": {
    "typescript(no-unnecessary-type-conversion)": 1
   },
-  "apps/gym/frontend/src/lib/log-workout.js": {
-   "typescript(prefer-nullish-coalescing)": 2,
+  "apps/gym/frontend/src/lib/log-workout.ts": {
+   "typescript(no-base-to-string)": 2,
+   "typescript(no-non-null-assertion)": 11,
+   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(prefer-nullish-coalescing)": 13,
    "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/machine-kinds.test.js": {
@@ -1672,7 +1682,7 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/lib/report-print.ts": {
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/report.ts": {
    "typescript(prefer-nullish-coalescing)": 6
@@ -1742,15 +1752,15 @@
    "typescript(no-base-to-string)": 1,
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "apps/gym/frontend/src/lib/session-changes.js": {
-   "eslint(no-unused-vars)": 9,
-   "typescript(prefer-nullish-coalescing)": 1,
+  "apps/gym/frontend/src/lib/session-changes.ts": {
+   "typescript(no-non-null-assertion)": 19,
+   "typescript(prefer-nullish-coalescing)": 12,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "apps/gym/frontend/src/lib/session-edit.js": {
-   "eslint(no-unused-vars)": 1,
+  "apps/gym/frontend/src/lib/session-edit.ts": {
    "typescript(no-dynamic-delete)": 4,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-non-null-assertion)": 9,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/session-merge.test.js": {
    "eslint(no-unused-vars)": 1
@@ -1770,10 +1780,6 @@
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
   },
-  "apps/gym/frontend/src/lib/session-start.js": {
-   "typescript(prefer-nullish-coalescing)": 2,
-   "unicorn(no-useless-fallback-in-spread)": 1
-  },
   "apps/gym/frontend/src/lib/session-start.last-from.test.js": {
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -1782,6 +1788,10 @@
   },
   "apps/gym/frontend/src/lib/session-start.test.js": {
    "typescript(restrict-template-expressions)": 2
+  },
+  "apps/gym/frontend/src/lib/session-start.ts": {
+   "typescript(prefer-nullish-coalescing)": 3,
+   "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/lib/session-targets.ts": {
    "typescript(no-base-to-string)": 1,
@@ -1972,8 +1982,8 @@
   "apps/gym/frontend/src/lib/workout-at.test.js": {
    "vitest(no-conditional-expect)": 3
   },
-  "apps/gym/frontend/src/lib/workout-date.js": {
-   "typescript(prefer-nullish-coalescing)": 1
+  "apps/gym/frontend/src/lib/workout-date.ts": {
+   "typescript(prefer-nullish-coalescing)": 5
   },
   "apps/gym/frontend/src/lib/workout-keys.ts": {
    "typescript(no-unsafe-assignment)": 2,
@@ -1981,11 +1991,12 @@
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
-  "apps/gym/frontend/src/lib/workout-media.js": {
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/lib/workout-media.test.js": {
    "eslint(no-unused-vars)": 2
+  },
+  "apps/gym/frontend/src/lib/workout-media.ts": {
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/workout-model.test.js": {
    "eslint(no-unused-vars)": 1
@@ -2129,7 +2140,7 @@
    "typescript(no-dynamic-delete)": 7,
    "typescript(no-floating-promises)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 10,
+   "typescript(prefer-nullish-coalescing)": 12,
    "typescript(prefer-optional-chain)": 18,
    "typescript(require-array-sort-compare)": 1,
    "unicorn(no-useless-fallback-in-spread)": 3,
@@ -2529,7 +2540,7 @@
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
    "typescript(no-unsafe-argument)": 23,
-   "typescript(no-unsafe-assignment)": 19,
+   "typescript(no-unsafe-assignment)": 18,
    "typescript(no-unsafe-call)": 4,
    "typescript(no-unsafe-member-access)": 63,
    "typescript(no-unsafe-return)": 3,
@@ -2851,13 +2862,13 @@
    "typescript(no-floating-promises)": 9,
    "typescript(no-misused-promises)": 24,
    "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-argument)": 50,
+   "typescript(no-unnecessary-type-conversion)": 8,
+   "typescript(no-unsafe-argument)": 42,
    "typescript(no-unsafe-assignment)": 39,
    "typescript(no-unsafe-call)": 65,
    "typescript(no-unsafe-member-access)": 122,
    "typescript(no-unsafe-return)": 79,
-   "typescript(prefer-nullish-coalescing)": 11,
+   "typescript(prefer-nullish-coalescing)": 12,
    "unicorn(no-useless-fallback-in-spread)": 3
   },
   "apps/gym/frontend/src/views/Settings.vibrate-silent.test.jsx": {
@@ -3081,10 +3092,10 @@
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 51,
    "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unsafe-argument)": 243,
-   "typescript(no-unsafe-assignment)": 181,
-   "typescript(no-unsafe-call)": 87,
-   "typescript(no-unsafe-member-access)": 524,
+   "typescript(no-unsafe-argument)": 247,
+   "typescript(no-unsafe-assignment)": 170,
+   "typescript(no-unsafe-call)": 83,
+   "typescript(no-unsafe-member-access)": 515,
    "typescript(no-unsafe-return)": 85,
    "typescript(prefer-nullish-coalescing)": 22,
    "typescript(prefer-optional-chain)": 11,
@@ -3108,6 +3119,7 @@
    "typescript(consistent-return)": 3
   },
   "apps/gym/mcp/src/tools.ts": {
+   "typescript(no-non-null-assertion)": 1,
    "typescript(no-unsafe-assignment)": 1
   },
   "apps/gym/mcp/test/http.e2e.test.js": {

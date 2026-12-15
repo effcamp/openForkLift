@@ -385,11 +385,11 @@ export function initHealthSync(getState: GetState, apply: Apply | null = null): 
   applyRef = apply
   import('@capacitor/app')
     .then(({ App }) => {
-      App.addListener('appStateChange', ({ isActive }) => {
+      void App.addListener('appStateChange', ({ isActive }) => {
         if (!isActive) return
         syncHealth(getState()).catch(() => {})
         readHealth(getState, { force: true }).catch(() => {})
-      }).catch(() => {})
+      })
     })
     .catch(() => {})
   // Once at launch, for a workout finished just before the app was closed. Reading the file here

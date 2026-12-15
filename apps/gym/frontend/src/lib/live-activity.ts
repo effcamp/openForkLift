@@ -897,7 +897,8 @@ let pluginP: Promise<{ LiveActivity: LivePlugin } | null> | null = null
 const livePlugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    if (!MOBILE || !(await nativePlatform())) return null
+    // A test's stand-in may answer another platform: only the two phone apps have the plugin.
+    if (!MOBILE || !(['ios', 'android'] as unknown[]).includes(await nativePlatform())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { LiveActivity: registerPlugin<LivePlugin>('LiveActivity') }
   })().catch(() => null))

@@ -48,7 +48,8 @@ export const sameWorkout = (a: Ref, b: Ref): boolean => syncKeyOf(a) === syncKey
 // The workout as it is after the move: same session, new position in time. The duration is
 // carried rather than recomputed, so a session that ran 47 minutes still ran 47 minutes.
 export function retimeWorkout<W extends Saved>(w: W, iso: ISODate, time: string): W {
-  const duration = Math.max(0, (w.end ?? w.start ?? NaN) - (w.start ?? NaN))
+  // Stored data may hold a null start: it subtracts as 0, as it always did.
+  const duration = Math.max(0, ((w.end ?? w.start) as number) - (w.start as number))
   const start = backfillStart(iso, time)
   const moved: W = { ...w, d: iso, start, end: start + duration }
   if (w.id == null) moved.id = legacySyncKey(w)
