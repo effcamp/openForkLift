@@ -1,5 +1,5 @@
 import { create } from 'zustand'
-import { api, setRemoteAuth } from '../lib/api.ts'
+import { setRemoteAuth } from '../lib/api.ts'
 import { orRest, trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
