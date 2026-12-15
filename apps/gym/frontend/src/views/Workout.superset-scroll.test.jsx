@@ -21,7 +21,6 @@ const mocks = vi.hoisted(() => {
     startRest: vi.fn(), startWork: vi.fn(), toast: vi.fn(), menuSheet: vi.fn(),
     stopRest: null, stopWork: null,
     afterScrollRestore: vi.fn(fn => { fn(); return () => {} }),
-    scrollRestorePending: vi.fn(() => false),
   }
   state.stopRest = vi.fn(() => { state.timer = null })
   state.stopWork = vi.fn(() => { state.work = null })
@@ -58,7 +57,7 @@ vi.mock('../sheets.tsx', () => ({
   effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(), addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
-vi.mock('../components/Modals.tsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
+vi.mock('../components/Modals.tsx', () => ({ afterScrollRestore: mocks.afterScrollRestore }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})), IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))
@@ -111,7 +110,6 @@ beforeEach(() => {
   mocks.timer = null; mocks.work = null
   // The default runs a queued scroll at once; a test that defers one must not leak that into the next.
   mocks.afterScrollRestore.mockReset(); mocks.afterScrollRestore.mockImplementation(fn => { fn(); return () => {} })
-  mocks.scrollRestorePending.mockReset(); mocks.scrollRestorePending.mockImplementation(() => false)
   mocks.startRest.mockClear(); mocks.startWork.mockClear()
   mocks.stopRest.mockClear(); mocks.stopWork.mockClear(); mocks.menuSheet.mockClear()
   effortPickerSheet.mockClear()
@@ -222,7 +220,6 @@ describe('the superset card after a rating', () => {
     const seen = watchScrolls()
     await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
     const [, , pick] = effortPickerSheet.mock.calls.at(-1)
-    mocks.scrollRestorePending.mockImplementation(() => true)
     const queued = []
     mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return () => {} })
     await act(async () => { pick(2) })

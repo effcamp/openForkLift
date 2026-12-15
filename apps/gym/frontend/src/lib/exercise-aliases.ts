@@ -62,4 +62,3 @@ export function shownNameOf(
   const key = pick.trim().toLocaleLowerCase()
   return exerciseAliases(ex, aliasMap).find(a => a.toLocaleLowerCase() === key) || null
 }
-export const shownNameSnapshot = (): AliasMap => shown

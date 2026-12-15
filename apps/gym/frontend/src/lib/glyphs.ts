@@ -21,7 +21,6 @@ export const GLYPH_GROUPS = [
   { key: 'Cardio', items: ['figureRun', 'bike', 'swim', 'boxing', 'timer'] },
   { key: 'Recovery', items: ['stretch', 'moon', 'heart', 'flame', 'bolt'] }
 ]
-export const GLYPHS = GLYPH_GROUPS.flatMap(g => g.items)
 
 // Legacy emoji → icon key, so routines created before the redesign keep a
 // sensible glyph instead of all collapsing onto the default.
@@ -69,11 +68,6 @@ const LEGACY: Record<string, string> = {
   '🦈': 'swim',
   '🤖': 'machine'
 }
-
-// Every icon key a routine can hold: what the picker offers, what the first picker offered, and
-// what an old emoji maps onto.
-export const OLD_PICKER_GLYPHS = ['trophy', 'medal', 'crown', 'flag', 'star']
-export const KNOWN_GLYPHS = [...new Set([...GLYPHS, ...OLD_PICKER_GLYPHS, ...Object.values(LEGACY)])]
 
 export function glyphOf(v: string | null | undefined): string {
   if (!v) return DEFAULT_GLYPH

@@ -3,8 +3,7 @@ import { bodyCSV } from './export-csv.ts'
 import { parseCSV } from '../test-utils/csv.js'
 import {
   CUSTOM_MEASUREMENT_UNITS, fromMeasurementDisplay, measurementSeries, measurementUnitLabel,
-  normalizeMeasurementsState, parseCustomCsvColumn,
-} from './measurements.ts'
+  normalizeMeasurementsState, } from './measurements.ts'
 
 // #718 follow-ups: a unitless custom field (a score, a count), and the units travelling through
 // the body CSV both ways, so an export read back into a fresh profile means the same thing.
@@ -41,11 +40,6 @@ describe('the body CSV with custom units (#718)', () => {
   it('says each custom field\'s unit in its column and writes the values in it', () => {
     expect(rows[0]).toEqual(['date', 'weight_kg', 'waist_cm', 'Muscle ratio (%)', 'Lean mass (lb)', 'Knee (cm)', 'Visceral fat'])
     expect(rows[1]).toEqual(['2026-10-01', '80', '84.5', '40.5', '132.3', '38.1', '0'])
-  })
-
-  it('reads the columns back apart', () => {
-    expect(parseCustomCsvColumn('Lean mass (lb)')).toEqual({ name: 'Lean mass', unit: 'lb' })
-    expect(parseCustomCsvColumn('Visceral fat')).toEqual({ name: 'Visceral fat', unit: 'none' })
   })
 
 

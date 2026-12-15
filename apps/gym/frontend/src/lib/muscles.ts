@@ -84,11 +84,6 @@ export const inMuscleOrder = (list: readonly string[] | null | undefined): strin
 export const GENERIC: Readonly<Record<string, Readonly<PerMuscle> | undefined>> = Object.freeze({
   deltoids: Object.freeze({ 'front-delts': 1, 'side-delts': 0.6, 'rear-delts': 0.4 })
 })
-/** The map's muscles a slug stands for: itself, or a generic one's heads. */
-export const expandSlug = (slug: string | null | undefined): string[] => {
-  const g = slug ? GENERIC[slug] : undefined
-  return g ? Object.keys(g) : slug ? [slug] : []
-}
 // What a slug meant before the 1.4.5 split, for data saved before it (no `mv: 2`).
 const LEGACY: Record<string, string[] | undefined> = { 'upper-back': ['lats', 'upper-back'] }
 /** The muscle-model version written on custom exercises and snapshots since the split. */
@@ -99,16 +94,6 @@ const isCatalogueCopy = (ex: Meta): boolean =>
   !ex.custom && !ex.muscleWeights && typeof ex.id === 'string' && !!ex.id && !!EXIDX[ex.id] && isBuiltinEx(EXIDX[ex.id])
 const isLegacy = (ex: unknown): boolean =>
   isMeta(ex) && ex.mv !== MUSCLE_MODEL && !isBuiltinEx(ex) && !isCatalogueCopy(ex)
-/** A slug's weight in a weights map: a generic one counts as its strongest head. */
-export function slugWeight(
-  weights: Readonly<Record<string, number | undefined>> | null | undefined,
-  slug: string
-): number {
-  if (!weights) return 0
-  const g = GENERIC[slug]
-  if (g) return Math.max(0, ...Object.keys(g).map(h => weights[h] || 0))
-  return weights[slug] || 0
-}
 
 // Drawn as the silhouette, never shaded: they carry no training load.
 export const INERT: readonly string[] = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
@@ -326,17 +311,6 @@ export function muscleGroupsOf(entry: unknown): string[] {
     canonicalUnique(Object.keys(BY_BODYPART[String(ex?.bp)] || {})).forEach(slug => out.push(slug))
   }
   return out
-}
-
-/** True when any requested group matches; an empty request is an intentionally unfiltered query. */
-export function matchesMuscleGroups(ex: unknown, requested: unknown): boolean {
-  const wanted = arrayOf(requested)
-    .map(canonicalMuscle)
-    .filter((g): g is string => !!g)
-  if (!wanted.length) return true
-  // A generic shoulder matches every head and each head matches a generic shoulder.
-  const groups = new Set(muscleGroupsOf(ex).flatMap(g => [g, ...expandSlug(g)]))
-  return wanted.some(group => expandSlug(group).some(g => groups.has(g)) || groups.has(group))
 }
 
 // Fatigue, strength and the balance map ask for the muscles of every entry of every workout on

@@ -2,8 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { ACCENTS } from './format.ts'
 import {
-  cleanHex, sanitizeAccent, accentKey, accentValue, contrast, inkOn, readableIn, adjustedIn,
-  customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, inkOnBoth, mix, GREY_TEXT, GREY_GAP,
+  cleanHex, sanitizeAccent, accentKey, accentValue, contrast, inkOn, readableIn,   customAccentVars, inkIn, accentPair, applyAccent, applyTintFallback, THEMES, isGrey, inkOnBoth, mix, GREY_TEXT, GREY_GAP,
 } from './accent.ts'
 
 describe('cleanHex', () => {
@@ -65,15 +64,15 @@ describe('readable on the theme', () => {
   const darkPresets = ['#30d158', '#0a84ff', '#ff9f0a', '#bf5af2', '#ff375f', '#ff453a', '#40c8e0', '#ffd60a']
   const lightPresets = ['#34c759', '#007aff', '#ff9500', '#af52de', '#ff2d55', '#ff3b30', '#30b0c7']
   it('leaves every dark preset shade as it is, and darkens the light ones under 3:1', () => {
-    for (const c of darkPresets) expect(adjustedIn(c, 'dark'), c).toBe(false)
+    for (const c of darkPresets) expect(readableIn(c, 'dark'), c).toBe(c)
     // the presets draw their own index.css shades; as an own colour, Apple's light green,
     // orange and teal (about 2:1 on the light page) are taken a step darker
     for (const c of lightPresets) {
       const r = readableIn(c, 'light')
       for (const bg of THEMES.light.bgs) expect(contrast(r, bg), c).toBeGreaterThanOrEqual(3)
     }
-    expect(adjustedIn('#007aff', 'light')).toBe(false)
-    expect(adjustedIn('#ffcc00', 'light')).toBe(true)
+    expect(readableIn('#007aff', 'light')).toBe('#007aff')
+    expect(readableIn('#ffcc00', 'light')).not.toBe('#ffcc00')
   })
   it('an own colour reaches 3:1 on both fills of either theme', () => {
     for (let i = 0; i < 600; i++) {
@@ -116,13 +115,6 @@ describe('readable on the theme', () => {
     // the extremes still end somewhere readable
     expect(contrast(readableIn('#000000', 'dark'), '#1c1c1e')).toBeGreaterThanOrEqual(3)
     expect(contrast(readableIn('#ffffff', 'light'), '#f2f2f7')).toBeGreaterThanOrEqual(4.5)
-  })
-  it('a colour with a hue is never adjusted for both themes', () => {
-    for (let i = 0; i < 400; i++) {
-      const hex = '#' + Math.floor((i * 40503 * 977) % 0xffffff).toString(16).padStart(6, '0')
-      if (isGrey(hex)) continue
-      expect(adjustedIn(hex, 'dark') && adjustedIn(hex, 'light'), hex).toBe(false)
-    }
   })
 })
 

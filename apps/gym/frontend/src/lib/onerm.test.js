@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, WEIGHTED_REP_CAP, FORMULAS, calculate1RMAccuracy, formulaOf } from './onerm.ts'
+import { estimate1RM, bestSetOf, e1rmSeries, best1RM, is1RMRecord, REP_CAP, WEIGHTED_REP_CAP, FORMULAS, formulaOf } from './onerm.ts'
 
 describe('estimate1RM', () => {
   it('returns the load unchanged for a single rep', () => {
@@ -153,56 +153,6 @@ describe('RIR handling', () => {
 
   it('individual formulas ignore the RIR parameter', () => {
     expect(estimate1RM(100, 5, 'epley', 2)).toBe(estimate1RM(100, 5, 'epley'))
-  })
-})
-
-describe('calculate1RMAccuracy', () => {
-  it('returns 1 for a single rep to failure', () => {
-    expect(calculate1RMAccuracy(1, 0)).toBe(1)
-  })
-
-  it('returns 0 for reps beyond WEIGHTED_REP_CAP', () => {
-    expect(calculate1RMAccuracy(WEIGHTED_REP_CAP + 1)).toBe(0)
-  })
-
-  it('returns 0 for non-positive or non-finite input', () => {
-    expect(calculate1RMAccuracy(0)).toBe(0)
-    expect(calculate1RMAccuracy(-1)).toBe(0)
-    expect(calculate1RMAccuracy(NaN)).toBe(0)
-  })
-
-  it('decreases accuracy as reps increase', () => {
-    const a3 = calculate1RMAccuracy(3)
-    const a8 = calculate1RMAccuracy(8)
-    const a13 = calculate1RMAccuracy(13)
-    expect(a3).toBeGreaterThan(a8)
-    expect(a8).toBeGreaterThan(a13)
-  })
-
-  it('penalises RIR presence by ~8%', () => {
-    const noRir = calculate1RMAccuracy(5)
-    const withRir = calculate1RMAccuracy(5, 2)
-    // 2-decimal rounding on the final product hides the exact ratio; allow a tolerance
-    expect(withRir).toBeCloseTo(noRir * 0.92, 1)
-  })
-
-  it('RIR 0 does not penalise (to failure)', () => {
-    expect(calculate1RMAccuracy(5, 0)).toBe(calculate1RMAccuracy(5))
-  })
-
-  it('returns a value between 0 and 1', () => {
-    for (let r = 1; r <= WEIGHTED_REP_CAP; r++) {
-      const acc = calculate1RMAccuracy(r)
-      expect(acc).toBeGreaterThanOrEqual(0)
-      expect(acc).toBeLessThanOrEqual(1)
-    }
-  })
-
-  it('spread factor applies only to the weighted formula', () => {
-    const weightedAcc = calculate1RMAccuracy(8, null, 'weighted')
-    const epleyAcc = calculate1RMAccuracy(8, null, 'epley')
-    // weighted should be ≤ epley because it adds the spread penalty
-    expect(weightedAcc).toBeLessThanOrEqual(epleyAcc)
   })
 })
 

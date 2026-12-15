@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, bandsFromCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel } from './bands.ts'
+import { cleanBands, starterBands, setBandsOf, toggleSetBand, withSetBands, bandText, bandResistanceKg, bandRank, nextBandsUp, usesBands, withBandEx, bandsCell, newBandId, MAX_SET_BANDS, cleanBand, bandLabel } from './bands.ts'
 
 // Reddit: "15 reps with red", the bands of each set by colour, light to heavy.
 const LIST = [
@@ -85,15 +85,9 @@ describe('which exercises get bands', () => {
 })
 
 describe('the CSV column', () => {
-  it('writes names and reads them back, new names as new bands', () => {
+  it('writes the band names', () => {
     expect(bandsCell({ bands: ['r', 'y'] }, LIST)).toBe('Red + Yellow')
     expect(bandsCell({}, LIST)).toBe('')
-    const back = bandsFromCell('red + Yellow + Mint', LIST, 5000)
-    expect(back.ids.slice(0, 2)).toEqual(['r', 'y'])
-    expect(back.added).toHaveLength(1)
-    expect(back.added[0].name).toBe('Mint')
-    expect(back.ids[2]).toBe(back.added[0].id)
-    expect(bandsFromCell('', LIST)).toEqual({ ids: [], added: [] })
   })
 })
 

@@ -24,7 +24,7 @@
 // imported comes out valid.
 import { modeOf, isBw } from './history.ts'
 import { setBandsOf } from './bands.ts'
-import { isWarmupRow, isSideSet, dropsOf, clustersOf } from './workout-model.ts'
+import { isSideSet, dropsOf, clustersOf } from './workout-model.ts'
 import { normalizeLayout, presetMatches } from './live-layout.ts'
 import type { Entry, SetRow, State } from '../types/model.ts'
 
@@ -265,9 +265,6 @@ export function sessionDetails(G: Glance): string[] {
 
 /** How many details fit beside the set: the clean look keeps to two, the detailed one to four. */
 export const detailRoom = (G: Glance): number => (G.look === 'clean' ? 2 : 4)
-
-/** Whether `s` is a warm-up row (re-exported for the views). */
-export const isWarm = (s: unknown): boolean => isWarmupRow(s)
 
 /** Whether entry `e` takes added weight rather than carrying a load of its own. */
 export const bodyweightOf = (e: Maybe<Partial<Entry>>): boolean => {

@@ -4,7 +4,7 @@
 // 100 ml (rounded from USDA reference data) and are logged as estimates, so a product from the
 // catalogue is always the more exact choice. What counts toward the water goal is the server's to
 // work out (every drink without alcohol, and what was drunk with a meal): the day says `drinks.ml`.
-import type { DiaryEntry, NewEntry, NutrientMap } from '../types/food.ts'
+import type { NewEntry, NutrientMap } from '../types/food.ts'
 
 /** The diary's slot for drinks: always there, never one of the meals. */
 export const DRINKS_SLOT = 'drinks'
@@ -63,9 +63,6 @@ export const drinkById = (id: string): DrinkKind | undefined => DRINKS.find(d =>
 
 /** Water and sparkling water: nothing to estimate. */
 export const isPlain = (d: DrinkKind): boolean => d.id === 'water' || d.id === 'sparkling'
-
-/** Alcohol does not count toward the water goal. */
-export const isAlcoholic = (d: DrinkKind): boolean => (d.per100.alcohol ?? 0) > 0
 
 /** The diary entry for `ml` of a preset drink, in the Drinks slot. `name` is. */
 export function drinkEntry(d: DrinkKind, ml: number, date: string, name: string, attribution: string): NewEntry {
@@ -136,10 +133,4 @@ export function waterProgress(ml: number, goal: number | null | undefined): Wate
     left: g == null ? null : Math.max(0, g - have),
     done: g != null && have >= g
   }
-}
-
-/** The preset a diary entry was logged from, if it was one. */
-export function presetOf(e: Pick<DiaryEntry, 'snapshot'>): DrinkKind | undefined {
-  const s = e.snapshot as DiaryEntry['snapshot'] & { sourceId?: string | null }
-  return s.source === 'drink' && s.sourceId ? drinkById(s.sourceId) : undefined
 }

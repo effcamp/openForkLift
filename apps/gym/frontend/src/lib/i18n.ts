@@ -65,7 +65,3 @@ let isOwnExercise = (ex: NamedExercise | null | undefined): boolean => ex?.custo
 export const bindOwnExercise = (fn: (ex: NamedExercise | null | undefined) => boolean): void => {
   isOwnExercise = fn
 }
-/** For an element whose own CSS title-cases (a chip, the circuit timer): 'nocap' where the name
-    carries its own casing (your own exercise, another name). */
-export const exerciseAsTypedClass = (ex: NamedExercise | null | undefined): string =>
-  exerciseNameClass(ex) ? '' : 'nocap'

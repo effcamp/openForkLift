@@ -126,7 +126,6 @@ export function setKnownBands(list: unknown): void {
   knownFrom = list
   known = cleanBands(list)
 }
-export const knownBands = (): Band[] => known
 
 const byId = (list: readonly Band[] | null | undefined): Map<string, Band> => new Map((list ?? []).map(b => [b.id, b]))
 
@@ -216,37 +215,4 @@ export function withBandEx(map: unknown, exId: string, on: unknown, byDefault: u
 export function bandsCell(set: unknown, list: readonly Band[] | null = known): string {
   const ids = setBandsOf(set)
   return ids.length ? bandText(ids, list) : ''
-}
-
-/**
- * A CSV cell back into band ids, matching names to `list` (case and spaces aside). A name that is
- * not there yet becomes a new band, returned in `added` for the importer to keep.
- */
-export function bandsFromCell(
-  text: unknown,
-  list: unknown,
-  now: number = Date.now()
-): { ids: string[]; added: Band[] } {
-  const bands = cleanBands(list)
-  const names = textOf(text || '')
-    .split('+')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .slice(0, MAX_SET_BANDS)
-  const ids: string[] = [],
-    added: Band[] = []
-  const key = (s: string): string => s.toLocaleLowerCase().replace(/\s+/g, ' ')
-  for (const name of names) {
-    let b: Band | null | undefined = [...bands, ...added].find(x => key(x.name) === key(name))
-    if (!b && bands.length + added.length < MAX_BANDS) {
-      b = cleanBand({
-        id: newBandId([...bands, ...added], now + added.length),
-        name,
-        color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length]
-      })
-      if (b) added.push(b)
-    }
-    if (b && !ids.includes(b.id)) ids.push(b.id)
-  }
-  return { ids, added }
 }

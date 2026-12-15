@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, matchesMuscleGroups, exerciseMuscleSnapshot, loadOf, slugWeight, expandSlug, GENERIC } from './muscles.ts'
+import { MUSCLES, MUSCLE_NAME, canonicalMuscle, muscleWeightsOf, musclesOf, muscleGroupsOf, exerciseMuscleSnapshot, loadOf } from './muscles.ts'
 import { EXDB, EXIDX } from './exercises.ts'
 import { targetOf } from './muscle-targets.ts'
 
@@ -25,7 +25,6 @@ describe('the muscles the map draws', () => {
     expect(canonicalMuscle('lats')).toBe('lats')
     expect(canonicalMuscle('latissimus dorsi')).toBe('lats')
     expect(canonicalMuscle('upper back')).toBe('upper-back')
-    expect(expandSlug('deltoids')).toEqual(Object.keys(GENERIC.deltoids))
   })
 })
 
@@ -71,10 +70,6 @@ describe('data from before the split still counts', () => {
     expect(w['rear-delts']).toBeGreaterThan(0)
     expect(w['side-delts']).toBeLessThan(1)
     expect(muscleGroupsOf(ex)).toContain('deltoids')
-    // It is found under every head, and every head's exercises under "Shoulders".
-    expect(matchesMuscleGroups(ex, 'rear-delts')).toBe(true)
-    expect(matchesMuscleGroups({ id: 'c2', custom: true, n: 'x', primaries: ['side-delts'] }, 'deltoids')).toBe(true)
-    expect(slugWeight(w, 'deltoids')).toBe(1)
   })
 
   it('an old "Lats & upper back" custom exercise is both halves until it is saved again', () => {

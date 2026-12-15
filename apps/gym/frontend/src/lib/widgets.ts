@@ -61,8 +61,6 @@ interface WidgetBridge {
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
 export const WIDGET_TREND_POINTS = 7
-// What a configurable widget can show, in the order its menu lists them.
-export const WIDGET_KINDS = ['week', 'weight', 'next', 'records', 'volume']
 // Today and the week after it: enough for "next workout" to still be right a few days on.
 export const WIDGET_DAYS = 8
 // What the large widget lists of today's plan.

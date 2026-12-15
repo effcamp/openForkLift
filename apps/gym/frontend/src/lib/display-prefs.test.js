@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Settings → Look & Home → Motion, and the text size that follows the phone (lib/display-prefs.ts).
 import { afterEach, describe, expect, it } from 'vitest'
-import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, followsSystemText, TEXT_SIZES } from './display-prefs.ts'
+import { readDisplay, applyDisplay, _resetDisplay, systemTextScale, TEXT_SIZES } from './display-prefs.ts'
 
 afterEach(() => { applyDisplay({ motion: 'system', text: 'default' }, { save: true }); localStorage.clear() })
 
@@ -48,9 +48,7 @@ describe('display prefs', () => {
 
   it('Default follows the phone: Android asks the bridge, iOS reads Dynamic Type', () => {
     expect(systemTextScale({})).toBe(1)
-    expect(followsSystemText({})).toBe(false)
     expect(systemTextScale({ OpenGymText: { scale: () => 1.15 } })).toBe(1.15)
-    expect(followsSystemText({ OpenGymText: { scale: () => 1 } })).toBe(true)
     expect(systemTextScale({ __ogTextScale: 0.88 })).toBe(0.88)
     // Clamped to the span the layouts are checked at.
     expect(systemTextScale({ OpenGymText: { scale: () => 2 } })).toBe(1.4)

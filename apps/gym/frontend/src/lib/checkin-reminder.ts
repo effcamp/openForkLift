@@ -24,7 +24,6 @@ import type { ISODate } from '../types/model.ts'
 
 export const DEFAULT_TIME = '07:30'
 export const EVERY_CHOICES = [7, 14, 28]
-export const DEFAULT_EVERY = 14
 export const EVERY_MAX = 90
 // How often an item that stays undone comes back after its day: at most this many days apart.
 export const OVERDUE_EVERY = 3

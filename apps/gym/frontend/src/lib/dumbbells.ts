@@ -243,8 +243,6 @@ export const cleanWeights = (list: unknown): number[] =>
 
 /** The dumbbells this profile owns for its unit, lightest first; [] when it has not said. */
 export const dumbbellsOf = (S: MaybeState): number[] => cleanWeights(S?.dumbbells?.[unitOf(S)]?.weights)
-/** Whether this profile has listed its dumbbells for its unit. */
-export const ownsDumbbells = (S: MaybeState): boolean => dumbbellsOf(S).length > 0
 
 /**
  * S.dumbbells with the profile's unit set to `weights`, stamped. An empty list is "no inventory"

@@ -65,7 +65,6 @@ export const PAGES: Partial<Record<string, Page>> = {
     mod: 'health'
   }
 }
-export const PAGE_IDS = Object.keys(PAGES)
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.

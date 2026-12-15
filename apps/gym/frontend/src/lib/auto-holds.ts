@@ -70,13 +70,6 @@ export function autoHoldsFor(S: Profile, target: ExCfg | null | undefined): bool
   return S?.autoHolds === true
 }
 
-/** Whether any exercise of the running workout could run its holds by itself. */
-export function autoHoldsAnywhere(S: Profile, isTimed: IsTimed): boolean {
-  const A = S && S.active
-  if (!A || !Array.isArray(A.entries)) return false
-  return A.entries.some((e, idx) => isTimed(idx) && autoHoldsFor(S, e && e.target))
-}
-
 /** How long a hold of this row lasts: a plan put aside by a hold that did not finish, else its seconds. */
 export function holdPlanSec(row: SetRow | null | undefined): number {
   if (!row) return DEFAULT_HOLD_SEC

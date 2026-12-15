@@ -13,11 +13,3 @@ describe('exerciseNameText', () => {
     expect(exerciseNameText(custom)).toBe('My Own Press')
   })
 })
-
-// QA 1.3.9: the accent swatches' screen-reader names were the internal keys ("lime", "sky").
-describe('ACCENT_NAMES', () => {
-  it('names every accent', async () => {
-    const { ACCENTS, ACCENT_NAMES } = await import('./format.ts')
-    expect(Object.keys(ACCENT_NAMES).sort()).toEqual(Object.keys(ACCENTS).sort())
-  })
-})

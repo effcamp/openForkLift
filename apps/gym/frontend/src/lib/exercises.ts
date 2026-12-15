@@ -116,11 +116,6 @@ export interface Narrowed<E, O> {
   on: O
   list: E[]
 }
-export function byCategory<E extends Exercise>(list: E[], cat: string | null | undefined): Narrowed<E, string> {
-  const opts = categoriesOf(list)
-  const on = cat != null && opts.includes(cat) ? cat : ''
-  return { opts, on, list: on ? list.filter(e => e.cat === on) : list }
-}
 
 // The same rows with more than one pick (Discord "Pick more than one equipment and type"): an
 // exercise passes when it matches any of them (cables or dumbbells). Picks the list has none of
