@@ -543,7 +543,7 @@ export default function App() {
   useEffect(() => {
     prefetchViews()
   }, [])
-  // Android system back — sheet, then page, then press-again-to-exit (see lib/back.ts)
+  // Android system back — sheet, then page, then Home, then press-again-to-exit (see lib/back.ts)
   useEffect(() => {
     let stop: (() => void) | null = null,
       gone = false
