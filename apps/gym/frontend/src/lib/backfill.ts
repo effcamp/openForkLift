@@ -14,19 +14,23 @@ export interface Backfill {
 }
 type Active = Workout & { backfill?: Backfill | null }
 
-export const workoutsOn = (S: Pick<State, 'workouts'>, iso: string): Workout[] => (S.workouts || []).filter(w => w.d === iso)
+export const workoutsOn = (S: Pick<State, 'workouts'>, iso: string): Workout[] =>
+  (S.workouts || []).filter(w => w.d === iso)
 
 // Epoch of `iso` at the given wall-clock time, in the browser's zone — the same zone
 // todayISO() and isoOf() use, so `d` and `start` agree the way they do for a live session.
 export const backfillStart = (iso: string, time: string | null = '18:00'): number => {
-  const [h, m] = String(time || '18:00').split(':').map(Number)
+  const [h, m] = String(time || '18:00')
+    .split(':')
+    .map(Number)
   const d = new Date(iso + 'T12:00:00')
   d.setHours(h || 0, m || 0, 0, 0)
   return d.getTime()
 }
 
 // A live session ends when you tap finish; a logged one ends when you said it did.
-export const backfillEnd = (active: Active): number => (active.start as number) + Math.max(1, active.backfill?.durationMin || 60) * 60000
+export const backfillEnd = (active: Active): number =>
+  (active.start as number) + Math.max(1, active.backfill?.durationMin || 60) * 60000
 
 // The history a session logged into the past is built from (#284): only what came before it.
 // Built from the whole log, "Log this workout" for a missed Monday opened at the weights Friday's
@@ -40,7 +44,12 @@ export const backfillEnd = (active: Active): number => (active.start as number) 
 // it predates ids and has none to leave it out by.
 export function historyAsOf<S extends Partial<State>>(
   S: S,
-  { d, start = 0, replaceId = null, strict = false }: { d: string; start?: number; replaceId?: string | null; strict?: boolean }
+  {
+    d,
+    start = 0,
+    replaceId = null,
+    strict = false
+  }: { d: string; start?: number; replaceId?: string | null; strict?: boolean }
 ): S {
   const sameDayBefore = (w: Workout) => (strict ? (w.start || 0) < start : (w.start || 0) <= start)
   const filedBefore = (w: Workout) => (w.d || '') < d || ((w.d || '') === d && sameDayBefore(w))
@@ -57,7 +66,8 @@ export function historyAsOf<S extends Partial<State>>(
 export const sessionHistory = <S extends Partial<State>>(S: S): S => {
   const A = S?.active as Active | null | undefined
   if (A?.backfill) return historyAsOf(S, { d: A.d, start: A.start, replaceId: A.backfill.replaceId })
-  if (A?.editingWorkoutId != null) return historyAsOf(S, { d: A.d, start: A.start, replaceId: A.editingWorkoutId, strict: true })
+  if (A?.editingWorkoutId != null)
+    return historyAsOf(S, { d: A.d, start: A.start, replaceId: A.editingWorkoutId, strict: true })
   return S
 }
 
@@ -82,7 +92,12 @@ export function insertChronological<W extends Pick<Workout, 'd' | 'start'>>(work
 // onto the new record (the media after any it has; the note ahead of one written now), stamped
 // like any other edit of a saved workout, so the progress photo or the "felt the knee" of a day
 // logged again is not dropped with the old sets. `w` is changed in place when they do.
-export function completeBackfill(workouts: readonly Workout[], active: Active, w: Workout, now: number = Date.now()): Workout[] {
+export function completeBackfill(
+  workouts: readonly Workout[],
+  active: Active,
+  w: Workout,
+  now: number = Date.now()
+): Workout[] {
   const replaceId = active.backfill?.replaceId
   if (!replaceId) return insertChronological(workouts, w)
   const replaced = workouts.find(x => x.id === replaceId)
@@ -90,14 +105,18 @@ export function completeBackfill(workouts: readonly Workout[], active: Active, w
   let carried = false
   if (replaced) {
     mergeWorkoutMedia(w, replaced)
-    const old = (replaced.note || '').trim(), fresh = (w.note || '').trim()
+    const old = (replaced.note || '').trim(),
+      fresh = (w.note || '').trim()
     if (old && old !== fresh) {
-      w.note = fresh && !fresh.includes(old) ? `${old}\n${fresh}` : (fresh || old)
+      w.note = fresh && !fresh.includes(old) ? `${old}\n${fresh}` : fresh || old
       carried = w.note !== fresh
     }
   }
   if (carried || (Array.isArray(w.media) ? w.media.length : 0) > had) stampWorkout(w, now)
-  return insertChronological(workouts.filter(x => x.id !== replaceId), w)
+  return insertChronological(
+    workouts.filter(x => x.id !== replaceId),
+    w
+  )
 }
 
 // "Mark all sets done" while logging a past workout (#284). A session written down after the
@@ -107,9 +126,11 @@ export function completeBackfill(workouts: readonly Workout[], active: Active, w
 // last set would have stamped. Returns new entries; the caller stores them.
 export function markAllSetsDone<E extends Entry>(entries: readonly E[] | null | undefined): E[] {
   return (entries || []).map(entry => {
-    const sets = (entry.sets || []).map(s => (isSideSet(s)
-      ? syncSideAggregate({ ...s, sides: { L: { ...s.sides.L, done: true }, R: { ...s.sides.R, done: true } } })
-      : { ...s, done: true }))
+    const sets = (entry.sets || []).map(s =>
+      isSideSet(s)
+        ? syncSideAggregate({ ...s, sides: { L: { ...s.sides.L, done: true }, R: { ...s.sides.R, done: true } } })
+        : { ...s, done: true }
+    )
     const next: E = { ...entry, sets }
     next.topW = bestWeightForEntry(next) || null
     return next

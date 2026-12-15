@@ -29,7 +29,10 @@ const MAX_KEYS = 12
 
 const FNV0 = 0x811c9dc5
 const fnv = (h: number, s: string): number => {
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
   return h
 }
 
@@ -50,10 +53,17 @@ export function legacyBase(local: Doc | null | undefined, server: Doc | null | u
   const keys = [...new Set([...Object.keys(local), ...Object.keys(server)])].filter(k => !NOT_CONTENT_139.has(k)).sort()
   // Per key: the candidates for its value in the start copy, as [value, JSON] (JSON undefined: absent).
   const opts = keys.map((k): [unknown, string | undefined][] => {
-    const l = local[k], lj = JSON.stringify(l)
+    const l = local[k],
+      lj = JSON.stringify(l)
     if (KEEP_LOCAL.has(k)) return [[l, lj]]
-    const s = server[k], sj = JSON.stringify(s)
-    return lj === sj ? [[l, lj]] : [[l, lj], [s, sj]]
+    const s = server[k],
+      sj = JSON.stringify(s)
+    return lj === sj
+      ? [[l, lj]]
+      : [
+          [l, lj],
+          [s, sj]
+        ]
   })
   if (opts.filter(o => o.length > 1).length > MAX_KEYS) return null
   const found: unknown[][] = []
@@ -74,7 +84,9 @@ export function legacyBase(local: Doc | null | undefined, server: Doc | null | u
   if (found.length !== 1) return null
   const base: Doc = {}
   const one = found[0] ?? []
-  keys.forEach((k, i) => { if (one[i] !== undefined) base[k] = one[i] })
+  keys.forEach((k, i) => {
+    if (one[i] !== undefined) base[k] = one[i]
+  })
   return base
 }
 
@@ -84,7 +96,12 @@ export function legacyBase(local: Doc | null | undefined, server: Doc | null | u
  * could not be told and the device changed something besides its lists: the caller keeps the
  * copy aside. Returns a new object for `state`.
  */
-export function liftLegacy(local: Doc, server: Doc | null | undefined, fp: unknown, now: number = Date.now()): { state: Doc; resolved: boolean } {
+export function liftLegacy(
+  local: Doc,
+  server: Doc | null | undefined,
+  fp: unknown,
+  now: number = Date.now()
+): { state: Doc; resolved: boolean } {
   const state = JSON.parse(JSON.stringify(local)) as Doc
   const fpS = fp && typeof fp === 'object' ? (fp as { s?: unknown }).s : null
   // Nothing besides the lists changed here: there is nothing to stamp, and nothing to lose.

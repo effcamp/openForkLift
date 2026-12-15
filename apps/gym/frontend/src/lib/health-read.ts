@@ -59,7 +59,13 @@ export function isOwnRecord(rec: HubRecord | null | undefined): boolean {
  * read right after the workout can hold only part of it). One the watch took is never replaced.
  * The workout is stamped as edited, so a sync keeps the change. Returns whether anything changed.
  */
-export function mergeHeartRate(S: Partial<State> | null | undefined, wid: unknown, samples: unknown, src: string, now: number = Date.now()): boolean {
+export function mergeHeartRate(
+  S: Partial<State> | null | undefined,
+  wid: unknown,
+  samples: unknown,
+  src: string,
+  now: number = Date.now()
+): boolean {
   const w = (S?.workouts || []).find(x => x && x.id === wid)
   if (!w) return false
   const res = hrFromSamples(w, samples)
@@ -68,8 +74,14 @@ export function mergeHeartRate(S: Partial<State> | null | undefined, wid: unknow
     const [ei = NaN, si = NaN] = key.split(':').map(Number)
     const set = w.entries?.[ei]?.sets?.[si]
     if (!set) continue
-    if (got.hr && !sanitizeHr(set.hr)) { set.hr = got.hr; changed = true }
-    if (got.restHr && !sanitizeHr(set.restHr)) { set.restHr = got.restHr; changed = true }
+    if (got.hr && !sanitizeHr(set.hr)) {
+      set.hr = got.hr
+      changed = true
+    }
+    if (got.restHr && !sanitizeHr(set.restHr)) {
+      set.restHr = got.restHr
+      changed = true
+    }
   }
   if (res.session) {
     const cur = (w.hr && typeof w.hr === 'object' ? w.hr : null) as { src?: unknown; n?: unknown } | null
@@ -114,7 +126,8 @@ export function mergeWeighIns(
   const fresh: { t: number; kg: number; id: string | null }[] = []
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
     if (!r || isOwnRecord(r)) continue
-    const t = Number(r.t), kg = Number(r.kg)
+    const t = Number(r.t),
+      kg = Number(r.kg)
     if (!(t > 0) || !(kg >= KG_MIN && kg <= KG_MAX)) continue
     fresh.push({ t, kg, id: r.id || null })
   }
@@ -127,13 +140,17 @@ export function mergeWeighIns(
   for (const r of fresh) {
     const rid = hubReadingId(r)
     if (seen[rid]) continue
-    const d = isoOf(new Date(r.t)), at = timeOf(r.t)
+    const d = isoOf(new Date(r.t)),
+      at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
-    if (!day && Number(deleted[d]) > r.t) continue        // the day was removed in openGym after it was taken
+    if (!day && Number(deleted[d]) > r.t) continue // the day was removed in openGym after it was taken
     if (day) {
       const rs = readingsOf(day)
       const removed = Number((day.gone as Record<string, unknown> | undefined)?.[rid]) > 0
-      if (removed || rs.some(x => x.id === rid || (x.at && x.at === at))) { seen[rid] = { id: r.id, t: r.t }; continue }
+      if (removed || rs.some(x => x.id === rid || (x.at && x.at === at))) {
+        seen[rid] = { id: r.id, t: r.t }
+        continue
+      }
     }
     const w = Math.round((unit === 'lb' ? r.kg * LB_PER_KG : r.kg) * 10) / 10
     addWeighIn(S, { d, at, w, t: r.t, id: rid, src, sid: r.id })
@@ -153,7 +170,13 @@ export function mergeWeighIns(
 
 export const BODY_KINDS: string[] = ['fat', 'lean', 'bone', 'water', 'bmr']
 // Plausible bounds per kind: anything outside is another person's profile or a scale's hiccup.
-const BODY_RANGE: Record<string, [number, number]> = { fat: [2, 75], lean: [15, 200], bone: [0.3, 10], water: [10, 120], bmr: [500, 5000] }
+const BODY_RANGE: Record<string, [number, number]> = {
+  fat: [2, 75],
+  lean: [15, 200],
+  bone: [0.3, 10],
+  water: [10, 120],
+  bmr: [500, 5000]
+}
 // Readings kept per kind: a weigh-in a day for well over half a year.
 export const BODY_KEEP = 240
 
@@ -166,11 +189,15 @@ export const BODY_KEEP = 240
 export function mergeBodyComp(store: Partial<BodyStore> | null | undefined, records: unknown): BodyStore | null {
   const out: BodyStore = {}
   let changed = false
-  for (const k of BODY_KINDS) { const had = store?.[k]; out[k] = Array.isArray(had) ? [...had] : [] }
+  for (const k of BODY_KINDS) {
+    const had = store?.[k]
+    out[k] = Array.isArray(had) ? [...had] : []
+  }
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
     const range = r?.kind ? BODY_RANGE[r.kind] : undefined
     if (!r || isOwnRecord(r) || !range) continue
-    const t = Number(r.t), v = Number(r.v)
+    const t = Number(r.t),
+      v = Number(r.v)
     const [lo, hi] = range
     if (!(t > 0) || !(v >= lo && v <= hi)) continue
     const list = out[r.kind as string] as BodyPoint[]
@@ -192,7 +219,8 @@ export function mergeBodyComp(store: Partial<BodyStore> | null | undefined, reco
    The phone file's old `body` (mergeBodyComp above) moves into it once (lib/health-sync.js). */
 
 /** A reading's key in S.bodyComp: the same on every phone that reads it. */
-export const bodyCompKey = (r: HubRecord | null | undefined): string => 'b' + hashId(String(r?.kind) + ':' + String(r?.id || r?.t || ''))
+export const bodyCompKey = (r: HubRecord | null | undefined): string =>
+  'b' + hashId(String(r?.kind) + ':' + String(r?.id || r?.t || ''))
 
 /**
  * Body-composition records from the hub (as mergeBodyComp takes them) added to `S.bodyComp`
@@ -205,13 +233,17 @@ export function addBodyComp(
   records: unknown,
   { src, now = Date.now() }: { src?: string | null; now?: number } = {}
 ): string[] {
-  const map = (S.bodyComp && typeof S.bodyComp === 'object' && !Array.isArray(S.bodyComp) ? S.bodyComp : {}) as Record<string, BodyCompRecord | null | undefined>
+  const map = (S.bodyComp && typeof S.bodyComp === 'object' && !Array.isArray(S.bodyComp) ? S.bodyComp : {}) as Record<
+    string,
+    BodyCompRecord | null | undefined
+  >
   const at = new Set(Object.values(map).map(e => e && e.k + '@' + e.t))
   const added: string[] = []
   for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
     const range = r?.kind ? BODY_RANGE[r.kind] : undefined
     if (!r || isOwnRecord(r) || !range) continue
-    const t = Number(r.t), v = Number(r.v)
+    const t = Number(r.t),
+      v = Number(r.v)
     const [lo, hi] = range
     if (!(t > 0) || !(v >= lo && v <= hi)) continue
     const key = bodyCompKey(r)
@@ -228,7 +260,9 @@ export function addBodyComp(
 export function bodyCompLists(map: unknown): Record<string, { t: number; v: number }[]> {
   const out: Record<string, { t: number; v: number }[]> = {}
   for (const k of BODY_KINDS) out[k] = []
-  for (const e of Object.values((map && typeof map === 'object' ? map : {}) as Record<string, Partial<BodyCompRecord> | null>)) {
+  for (const e of Object.values(
+    (map && typeof map === 'object' ? map : {}) as Record<string, Partial<BodyCompRecord> | null>
+  )) {
     const into = e ? out[String(e.k)] : undefined
     if (e && into && Number(e.t) > 0 && Number.isFinite(Number(e.v))) into.push({ t: Number(e.t), v: Number(e.v) })
   }
@@ -239,7 +273,11 @@ export function bodyCompLists(map: unknown): Record<string, { t: number; v: numb
 /** The phone file's old body store ({ fat: [{ t, v, id }], ... }) as hub records, to move it. */
 export function bodyCompRecords(store: Partial<BodyStore> | null | undefined): HubRecord[] {
   const out: HubRecord[] = []
-  for (const k of BODY_KINDS) { const xs = store?.[k]; for (const x of (Array.isArray(xs) ? xs : []) as (BodyPoint | null)[]) out.push({ kind: k, t: x?.t, v: x?.v, id: x?.id }) }
+  for (const k of BODY_KINDS) {
+    const xs = store?.[k]
+    for (const x of (Array.isArray(xs) ? xs : []) as (BodyPoint | null)[])
+      out.push({ kind: k, t: x?.t, v: x?.v, id: x?.id })
+  }
   return out
 }
 
@@ -262,7 +300,10 @@ export function bodyCompSummary(store: Partial<BodyStore> | null | undefined): B
     if (!latest) continue
     const want = latest.t - 30 * 24 * 3600e3
     const older = list.filter(x => x.t <= latest.t - 7 * 24 * 3600e3)
-    const base = older.reduce<BodyPoint | null>((best, x) => (!best || Math.abs(x.t - want) < Math.abs(best.t - want) ? x : best), null)
+    const base = older.reduce<BodyPoint | null>(
+      (best, x) => (!best || Math.abs(x.t - want) < Math.abs(best.t - want) ? x : best),
+      null
+    )
     out.push({ kind, t: latest.t, v: latest.v, change: base ? Math.round((latest.v - base.v) * 10) / 10 : null })
   }
   return out

@@ -65,7 +65,8 @@ export const MAX_KCAL = 20000
 export const FUTURE_SLACK_MS = DAY_MS
 
 /** Whether a time (ms) is one both health stores take: finite, 2001 or later, not far ahead. */
-export const healthTime = (t: number, now: number = Date.now()): boolean => Number.isFinite(t) && t >= EPOCH_MS && t <= now + FUTURE_SLACK_MS
+export const healthTime = (t: number, now: number = Date.now()): boolean =>
+  Number.isFinite(t) && t >= EPOCH_MS && t <= now + FUTURE_SLACK_MS
 
 // The session type Health Connect (and Apple Health) files a workout under. A workout with any
 // strength work in it is strength training: ten minutes on the treadmill before the squats do not
@@ -75,14 +76,32 @@ export const healthTime = (t: number, now: number = Date.now()): boolean => Numb
 // The native side maps each name to its ExerciseSessionRecord.EXERCISE_TYPE_* constant, and to an
 // HKWorkoutActivityType on the iPhone and the watch (AppleHealthPlugin, WorkoutManager).
 const CARDIO_TYPES: Record<string, string> = {
-  '3666': 'walking',                // walking on incline treadmill
-  '0685': 'running', '0684': 'running', '3656': 'running',
-  '2138': 'biking_stationary', '0798': 'biking_stationary',
-  '2141': 'elliptical', '2331': 'elliptical',
-  '2311': 'stair_climbing_machine',
+  '3666': 'walking', // walking on incline treadmill
+  '0685': 'running',
+  '0684': 'running',
+  '3656': 'running',
+  '2138': 'biking_stationary',
+  '0798': 'biking_stationary',
+  '2141': 'elliptical',
+  '2331': 'elliptical',
+  '2311': 'stair_climbing_machine'
 }
-export const SESSION_TYPES: string[] = ['strength_training', 'walking', 'running', 'biking_stationary', 'biking', 'elliptical', 'stair_climbing_machine',
-  'rowing', 'jump_rope', 'hiit', 'mixed_cardio', 'yoga', 'flexibility', 'other_workout']
+export const SESSION_TYPES: string[] = [
+  'strength_training',
+  'walking',
+  'running',
+  'biking_stationary',
+  'biking',
+  'elliptical',
+  'stair_climbing_machine',
+  'rowing',
+  'jump_rope',
+  'hiit',
+  'mixed_cardio',
+  'yoga',
+  'flexibility',
+  'other_workout'
+]
 
 // Catalogue cardio by its name, first match wins: the treadmill before the bike ("run on treadmill"
 // is filed with the stationary bike), the bike before the run ("assault bike run").
@@ -93,9 +112,12 @@ const BY_NAME: [RegExp, (n: string, ex: Exercise) => string][] = [
   [/\brow(ing)?\b/, () => 'rowing'],
   [/\b(walk\w*|marching)\b/, () => 'walking'],
   [/\b(run|running|jog|sprints?|trot)\b/, () => 'running'],
-  [/burpee|jacks?\b|mountain climber|squat thrust|battling rope|tuck jump|star jump|hiit|circuit|tabata/, () => 'hiit'],
+  [/burpee|jacks?\b|mountain climber|squat thrust|battling rope|tuck jump|star jump|hiit|circuit|tabata/, () => 'hiit']
 ]
-const CARDIO_EQ: Record<string, string> = { 'elliptical machine': 'elliptical', 'stepmill machine': 'stair_climbing_machine' }
+const CARDIO_EQ: Record<string, string> = {
+  'elliptical machine': 'elliptical',
+  'stepmill machine': 'stair_climbing_machine'
+}
 
 /** What one exercise counts as for the session type: one of SESSION_TYPES. */
 export function exerciseType(entry: Partial<Entry> | null | undefined): string {
@@ -168,21 +190,24 @@ export function sessionRecord(
   w: Workout | null | undefined,
   { unit, nameOf, speedUnit, kg = null, segments = false, customEx = [], now = Date.now() }: RecordOpts
 ): SessionRecord | null {
-  const start = Number(w?.start), end = Number(w?.end)
-  if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS) return null
+  const start = Number(w?.start),
+    end = Number(w?.end)
+  if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS)
+    return null
   const long = end - start > ENERGY_SPAN_MS
   const rec: SessionRecord = {
     id: 'opengym-w-' + w.id,
-    start, end,
+    start,
+    end,
     type: sessionType(w),
     title: clip(String(w.name || '').trim()),
-    notes: sessionNotes(w, { unit, nameOf, speedUnit }),
+    notes: sessionNotes(w, { unit, nameOf, speedUnit })
   }
   // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
   // A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
   // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
   // (lib/active-energy.ts). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
-  const measured = Math.round(Number(w.kcal) - (kg ?? 0) * (end - start) / 3600e3)
+  const measured = Math.round(Number(w.kcal) - ((kg ?? 0) * (end - start)) / 3600e3)
   const kcal = kg == null || !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   if (kcal != null && Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
   // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.ts).
@@ -196,14 +221,16 @@ export function sessionRecord(
 
 /** The hub's id of a weigh-in openGym wrote before weigh-ins stopped being written: its day, and
  *  its reading unless that is '0'. */
-export const weightRecordId = (d: string, rid?: unknown): string => 'opengym-bw-' + d + (rid != null && String(rid) !== '0' ? '-' + rid : '')
+export const weightRecordId = (d: string, rid?: unknown): string =>
+  'opengym-bw-' + d + (rid != null && String(rid) !== '0' ? '-' + rid : '')
 
 // A workout brought in from another app's export (upstream's importer, which ForkLift cut, named
 // every one 'iw' + a hash of its content; the app's own ids are a timestamp, which has not begun
 // with 'iw' since 2016). That app was there when it was done, and most of them wrote it to Apple
 // Health or Health Connect already: written again, every past workout was there twice (#881).
 // Treated like an imported weigh-in, then: never written, and a copy written before is taken out.
-export const isImportedWorkout = (w: Partial<Workout> | null | undefined): boolean => w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
+export const isImportedWorkout = (w: Partial<Workout> | null | undefined): boolean =>
+  w?.src === 'import' || /^iw[0-9a-z]+$/.test(String(w?.id || ''))
 
 /** Everything the state has to give Health Connect: { sessions, weights }. */
 interface KeptBy {
@@ -228,12 +255,25 @@ export function healthRecords(
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
   // `kcal`: the hub allows active energy, so every session carries its estimate. A change of that
   // permission changes the records, so the next sync writes them all again, with or without.
-  const o: KeptBy = { unit, nameOf, speedUnit, kcal, segments, customEx: S?.customEx, bw: kcal ? S?.bodyweight : null, i18n: getVersion(), dec: weightDecimals() }
+  const o: KeptBy = {
+    unit,
+    nameOf,
+    speedUnit,
+    kcal,
+    segments,
+    customEx: S?.customEx,
+    bw: kcal ? S?.bodyweight : null,
+    i18n: getVersion(),
+    dec: weightDecimals()
+  }
   return {
-    sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter((r): r is SessionRecord => !!r),
+    sessions: (S?.workouts || [])
+      .filter(w => !isImportedWorkout(w))
+      .map(w => keptSession(S, w, o, now))
+      .filter((r): r is SessionRecord => !!r),
     // No weigh-ins: the scale's own app (openScale) owns body weight in Health Connect, and
     // openGym only reads it (lib/health-read.ts).
-    weights: [],
+    weights: []
   }
 }
 
@@ -251,7 +291,10 @@ function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRec
   if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
   const rec = sessionRecord(w, { ...o, kg: o.kcal ? bodyKgFor(S as Parameters<typeof bodyKgFor>[0], w) : null, now })
   // One left out may be ahead of the clock, and written once its time comes: never kept.
-  if (rec) { kept.set(w, { rec, o }); keys.set(rec, recordKey(rec)) }
+  if (rec) {
+    kept.set(w, { rec, o })
+    keys.set(rec, recordKey(rec))
+  }
   return rec
 }
 
@@ -261,7 +304,8 @@ function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRec
 // fingerprint per record stays small next to a history of hundreds of workouts with their notes.
 export function recordKey(rec: unknown): string {
   const str = JSON.stringify(rec)
-  let h1 = 0xdeadbeef, h2 = 0x41c6ce57
+  let h1 = 0xdeadbeef,
+    h2 = 0x41c6ce57
   for (let i = 0; i < str.length; i++) {
     const ch = str.charCodeAt(i)
     h1 = Math.imul(h1 ^ ch, 2654435761)
@@ -281,14 +325,21 @@ export function recordKey(rec: unknown): string {
  */
 export function goneIds(S: Profile): Set<string> {
   const out = new Set<string>()
-  const del = (S?.deleted && typeof S.deleted === 'object' ? S.deleted : {}) as Record<string, Record<string, unknown> | undefined>
+  const del = (S?.deleted && typeof S.deleted === 'object' ? S.deleted : {}) as Record<
+    string,
+    Record<string, unknown> | undefined
+  >
   for (const [k, at] of Object.entries(del.workouts || {})) if (Number(at) > 0) out.add('opengym-w-' + k)
   // The copies of imported workouts written before #881: openGym's own, so they go again (the
   // other app's copy, the original, stays).
   for (const w of S?.workouts || []) if (isImportedWorkout(w)) out.add('opengym-w-' + w.id)
   // A removed day takes all its weigh-ins with it (planSync matches the `*`); one weigh-in
   // removed from a day that keeps others is on record in that day's `gone`.
-  for (const [k, at] of Object.entries(del.bodyweight || {})) if (Number(at) > 0) { out.add('opengym-bw-' + k); out.add('opengym-bw-' + k + '-*') }
+  for (const [k, at] of Object.entries(del.bodyweight || {}))
+    if (Number(at) > 0) {
+      out.add('opengym-bw-' + k)
+      out.add('opengym-bw-' + k + '-*')
+    }
   for (const b of (S?.bodyweight || []) as ({ d?: string; gone?: unknown } | null)[]) {
     if (!b?.d || !b.gone || typeof b.gone !== 'object') continue
     for (const [rid, at] of Object.entries(b.gone)) if (Number(at) > 0) out.add(weightRecordId(b.d, rid))
@@ -296,7 +347,11 @@ export function goneIds(S: Profile): Set<string> {
   const reset = (S?.resetIds && typeof S.resetIds === 'object' ? S.resetIds : {}) as Record<string, unknown>
   for (const k of Array.isArray(reset.workouts) ? reset.workouts : []) out.add('opengym-w-' + k)
   // A weigh-in is named by its day and time there ("2026-09-17|1758…"); Health knows it by day.
-  for (const k of Array.isArray(reset.bodyweight) ? reset.bodyweight : []) { const d = String(k).split('|')[0]; out.add('opengym-bw-' + d); out.add('opengym-bw-' + d + '-*') }
+  for (const k of Array.isArray(reset.bodyweight) ? reset.bodyweight : []) {
+    const d = String(k).split('|')[0]
+    out.add('opengym-bw-' + d)
+    out.add('opengym-bw-' + d + '-*')
+  }
   return out
 }
 
@@ -324,7 +379,7 @@ export function planSync(
   const out: SyncPlan = { sessions: [], weights: [], remove: { sessions: [], weights: [] } }
   const take = (list: readonly SessionRecord[], k: Written['k'], into: SessionRecord[]) => {
     for (const rec of list) {
-      if (next[rec.id]) continue   // two workouts with one id: the first is the one written
+      if (next[rec.id]) continue // two workouts with one id: the first is the one written
       const h = keys.get(rec) ?? recordKey(rec)
       next[rec.id] = { k, h }
       if (written?.[rec.id]?.h !== h) into.push(rec)
@@ -334,7 +389,10 @@ export function planSync(
   take(weights, 'weight', out.weights)
   for (const [id, was] of Object.entries(written || {})) {
     if (next[id]) continue
-    if (gone && !isGone(gone, id)) { next[id] = was as Written; continue }
+    if (gone && !isGone(gone, id)) {
+      next[id] = was as Written
+      continue
+    }
     // A weigh-in written before weigh-ins stopped being written is forgotten, not taken out:
     // it is the user's own record of that day now, and the app no longer asks to write weight.
     if (was?.k === 'session') out.remove.sessions.push(id)
@@ -345,10 +403,14 @@ export function planSync(
 
 // Whether a written record is on record as deleted: by its own id, or as a weigh-in of a removed
 // day ('opengym-bw-<day>-<reading>' under that day's 'opengym-bw-<day>-*').
-const isGone = (gone: Set<string>, id: string): boolean => gone.has(id) || (/^opengym-bw-\d{4}-\d{2}-\d{2}-/.test(id) && gone.has(id.slice(0, 21) + '-*'))
+const isGone = (gone: Set<string>, id: string): boolean =>
+  gone.has(id) || (/^opengym-bw-\d{4}-\d{2}-\d{2}-/.test(id) && gone.has(id.slice(0, 21) + '-*'))
 
 /** Every record this phone wrote, by type — what "remove what openGym wrote" takes away. */
-export function writtenIds(written: Record<string, Written | undefined> | null = {}): { sessions: string[]; weights: string[] } {
+export function writtenIds(written: Record<string, Written | undefined> | null = {}): {
+  sessions: string[]
+  weights: string[]
+} {
   const out: { sessions: string[]; weights: string[] } = { sessions: [], weights: [] }
   for (const [id, was] of Object.entries(written || {})) {
     if (was?.k === 'session') out.sessions.push(id)
