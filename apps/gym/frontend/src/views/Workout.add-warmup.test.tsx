@@ -49,7 +49,7 @@ const show = (sets: SetRow[], target: Partial<ExCfg> = {}) => {
     bw: null,
     cur: 0,
     entries: [{ id: '0025', target: { sets: 2, reps: 5, weight: 100, mode: 'reps', ...target }, sets }]
-  } as unknown as State['active']
+  }
   useStore.setState({ S, user: null })
   act(() =>
     root.render(
