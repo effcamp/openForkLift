@@ -11,7 +11,6 @@ import { startNativeKeyboard } from './lib/native-keyboard.ts'
 import { registerDailyFormSource } from './lib/daily-form.ts'
 // The Coach's styles stay in the main stylesheet, in the place they always had (before
 // index.css), although their screens are now loaded on demand (App.tsx).
-import './coach.css'
 import './index.css'
 import { handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
