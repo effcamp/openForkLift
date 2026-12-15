@@ -1,11 +1,12 @@
 // What one meal of the day adds up to: the sheet behind a meal's name on the Food page. Its four
 // macros, then the other nutrients its foods state (lib/food-meal.ts). The sums are the server's,
 // so a food still waiting to be sent is not in them, and the sheet says so.
+import { useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { macroLines } from '../lib/food-day.ts'
 import { nutrientGroups, TRACE, type NutrientGroupId, type NutrientLine } from '../lib/food-meal.ts'
-import { amountText, foodsCount, macroLabel, macroNum, nutrientLabel } from '../lib/food-labels.ts'
+import { amountText, foodsCount, macroLabel, macroNum, mealLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { isPending } from '../lib/food-outbox.ts'
 import { Row, Section } from './ui.tsx'
 import type { DiaryEntry, NutrientTotals } from '@forklift/contract/food/types'
@@ -22,7 +23,7 @@ function lineText(l: NutrientLine): string {
   return (l.atLeast ? '≥ ' : '') + amountText(l.value, l.unit)
 }
 
-export interface MealInfoProps {
+interface MealInfoProps {
   name: string
   entries: DiaryEntry[]
   subtotal: NutrientTotals
@@ -70,6 +71,23 @@ export function MealInfo({ name, entries, subtotal }: MealInfoProps) {
   )
 }
 
-export function mealInfoSheet(p: MealInfoProps): void {
-  useUI.getState().openSheet(() => <MealInfo {...p} />)
+/** The meal as the day has it now: the sheet can open on the device's copy of the day and gets the
+ *  server's when it arrives. */
+function LiveMealInfo({ date, meal }: { date: string; meal: string }) {
+  const day = useDiaryDay(date)
+  const m = day?.meals.find(x => x.id === meal)
+  return m ? <MealInfo name={mealLabel(m)} entries={m.entries} subtotal={m.subtotal} /> : null
+}
+
+function LiveDrinksInfo({ date }: { date: string }) {
+  const drinks = useDiaryDay(date)?.drinks
+  return drinks ? <MealInfo name={t('Drinks')} entries={drinks.entries} subtotal={drinks.subtotal} /> : null
+}
+
+export function mealInfoSheet(date: string, meal: string): void {
+  useUI.getState().openSheet(() => <LiveMealInfo date={date} meal={meal} />)
+}
+
+export function drinksInfoSheet(date: string): void {
+  useUI.getState().openSheet(() => <LiveDrinksInfo date={date} />)
 }

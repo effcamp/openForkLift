@@ -10,11 +10,11 @@
 .food-error{margin-bottom:14px}
 .food-meal{margin-top:18px}
 .food-meal-h{display:flex;align-items:center;gap:10px;min-height:44px}
-.food-meal-h .sect-t{flex:1;margin:0}
+.food-meal-h .sect-t{flex:1;margin:0;padding-block:0}
 /* a meal's name opens its totals (components/FoodMealInfo.tsx): the i says it can be tapped */
 .food-meal-n{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:0;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-align:start}
 .food-meal-n svg{flex:none;width:15px;height:15px;color:var(--acc-ink)}
-.food-mealinfo h3{margin-bottom:2px}
+.sheet .food-mealinfo h3{margin-bottom:2px}
 .food-mealinfo .food-amount-macros{margin:16px 0}
 .food-mealinfo .sect{margin:18px 0 0}
 .food-mealinfo>p{margin:8px 0 0}

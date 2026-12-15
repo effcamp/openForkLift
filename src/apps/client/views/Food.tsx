@@ -34,7 +34,7 @@ import {
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
-import { mealInfoSheet, type MealInfoProps } from '../components/FoodMealInfo.tsx'
+import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
@@ -378,11 +378,11 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
 }
 
 /** A meal's name, which opens what the meal adds up to. */
-function MealName(p: MealInfoProps) {
+function MealName({ name, open }: { name: string; open: () => void }) {
   return (
     <h2 className="sect-t">
-      <button type="button" className="food-meal-n" aria-haspopup="dialog" onClick={() => mealInfoSheet(p)}>
-        {p.name}
+      <button type="button" className="food-meal-n" aria-haspopup="dialog" onClick={open}>
+        {name}
         <Icon name="info" />
       </button>
     </h2>
@@ -417,7 +417,7 @@ function Meals({
         return (
           <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
             <div className="food-meal-h">
-              <MealName name={mealLabel(m)} entries={m.entries} subtotal={m.subtotal} />
+              <MealName name={mealLabel(m)} open={() => mealInfoSheet(date, m.id)} />
               {m.entries.length > 0 && (
                 <span className="muted small">
                   {(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : energyNum(kcal))}{' '}
@@ -478,7 +478,7 @@ function Meals({
       {day.drinks.entries.length > 0 && (
         <section className="sect food-meal" aria-label={t('Drinks')}>
           <div className="food-meal-h">
-            <MealName name={t('Drinks')} entries={day.drinks.entries} subtotal={day.drinks.subtotal} />
+            <MealName name={t('Drinks')} open={() => drinksInfoSheet(date)} />
             <span className="muted small">{drinkText(day.drinks.ml)}</span>
           </div>
           <div className="sect-b">
