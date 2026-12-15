@@ -1775,6 +1775,7 @@ export default {
   'Back online and synced with the server.': 'আবার অনলাইনে, সার্ভারের সাথে সিঙ্ক হয়েছে।',
   'This phone is not connected to a server.': 'এই ফোন কোনো সার্ভারের সাথে সংযুক্ত নয়।',
   'The server did not answer in time.': 'সার্ভার সময়মতো উত্তর দেয়নি।',
+  'Your server is older than this app. Update the server to use this.': 'আপনার সার্ভার এই অ্যাপের চেয়ে পুরোনো। এটি ব্যবহার করতে সার্ভার আপডেট করুন।',
   'The server answered with something other than ForkLift data.': 'সার্ভার ForkLift ডেটা ছাড়া অন্য কিছু দিয়ে উত্তর দিয়েছে।',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} যোগ হয়েছে ({1})',

@@ -1,7 +1,9 @@
 // @vitest-environment happy-dom
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { queryClient } from '../lib/query.ts'
 import Settings from './Settings.tsx'
 import { menuSheet } from '../sheets.tsx'
 
@@ -44,7 +46,8 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
-vi.mock('../lib/api.ts', () => ({
+vi.mock('../lib/api.ts', async () => ({
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch(() => ({})),
   api: vi.fn(() => Promise.resolve({})), passwordLogin: vi.fn(), passwordRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))
@@ -71,7 +74,7 @@ function mount(el) {
   document.body.appendChild(host)
   const root = createRoot(host)
   mounted.push({ root, host })
-  act(() => root.render(el))
+  act(() => root.render(<QueryClientProvider client={queryClient}>{el}</QueryClientProvider>))
   return host
 }
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
@@ -86,7 +89,7 @@ beforeEach(() => {
   mocks.navs.length = 0
   for (const f of [mocks.toast, mocks.confirmSheet, mocks.syncNow, mocks.disconnectServer, mocks.signOut, mocks.signOutAll, mocks.shareExport]) f.mockClear()
 })
-afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }) })
+afterEach(() => { act(() => { mounted.splice(0).forEach(({ root, host }) => { root.unmount(); host.remove() }) }); queryClient.clear() })
 
 const block = page => [...page.querySelectorAll('.sect')].find(s => s.querySelector('.sect-t')?.textContent === 'Server & sync')
 const rowByTitle = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)

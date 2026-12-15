@@ -1716,6 +1716,7 @@ export default {
   'Back online and synced with the server.': 'De volta online e sincronizado com o servidor.',
   'This phone is not connected to a server.': 'Este telemóvel não está ligado a nenhum servidor.',
   'The server did not answer in time.': 'O servidor não respondeu a tempo.',
+  'Your server is older than this app. Update the server to use this.': 'O servidor é mais antigo do que esta aplicação. Atualiza o servidor para usar isto.',
   'The server answered with something other than ForkLift data.': 'O servidor respondeu com algo que não são dados do ForkLift.',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} adicionado ({1})',

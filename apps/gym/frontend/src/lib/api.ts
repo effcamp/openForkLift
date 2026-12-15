@@ -281,12 +281,15 @@ export function trpcFetch(
   return send(url as string, { ...init, headers, ...(gzip ? { gzip } : {}) }, timeout, async r => {
     const body = await bodyOf(r)
     if (!isTrpcAnswer(body)) {
+      // 0.3.0 is the first server with the route; ForkLift's own 404 is the JSON of one before it.
+      if (r.status === 404 && typeof body?.error === 'string')
+        throw failure(t('Your server is older than this app. Update the server to use this.'), 'no-trpc', 404)
       try {
         restAnswer(r, body)
       } catch (e) {
         const err = e as ApiError
         // api() leaves the server's code in the body; the tRPC client's errors have it on top.
-        if (!err.code) err.code = r.status === 404 ? 'no-trpc' : textOf(err.data?.code || '') || undefined
+        if (!err.code) err.code = textOf(err.data?.code || '') || undefined
         throw err
       }
       throw failure(t('The server answered with something other than ForkLift data.'), 'bad-response', r.status)

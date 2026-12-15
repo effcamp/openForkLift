@@ -1687,6 +1687,7 @@ export default {
   'Back online and synced with the server.': 'Снова онлайн и синхронизировано с сервером.',
   'This phone is not connected to a server.': 'Этот телефон не подключён ни к одному серверу.',
   'The server did not answer in time.': 'Сервер не ответил вовремя.',
+  'Your server is older than this app. Update the server to use this.': 'Ваш сервер старее этого приложения. Обновите сервер, чтобы этим пользоваться.',
   'The server answered with something other than ForkLift data.': 'Сервер ответил чем-то, что не является данными ForkLift.',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} добавлено ({1})',

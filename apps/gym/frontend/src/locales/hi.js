@@ -1716,6 +1716,7 @@ export default {
   'Back online and synced with the server.': 'फिर से ऑनलाइन और सर्वर से सिंक हो गया।',
   'This phone is not connected to a server.': 'यह फ़ोन किसी सर्वर से कनेक्ट नहीं है।',
   'The server did not answer in time.': 'सर्वर ने समय पर जवाब नहीं दिया।',
+  'Your server is older than this app. Update the server to use this.': 'आपका सर्वर इस ऐप से पुराना है। इसे इस्तेमाल करने के लिए सर्वर अपडेट करें।',
   'The server answered with something other than ForkLift data.': 'सर्वर ने ForkLift डेटा के बजाय कुछ और भेजा।',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} जोड़ा गया ({1})',

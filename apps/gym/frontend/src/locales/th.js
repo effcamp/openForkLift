@@ -1727,6 +1727,7 @@ export default {
   'Back online and synced with the server.': 'กลับมาออนไลน์และซิงค์กับเซิร์ฟเวอร์แล้ว',
   'This phone is not connected to a server.': 'โทรศัพท์เครื่องนี้ไม่ได้เชื่อมต่อกับเซิร์ฟเวอร์ใด',
   'The server did not answer in time.': 'เซิร์ฟเวอร์ไม่ตอบกลับภายในเวลาที่กำหนด',
+  'Your server is older than this app. Update the server to use this.': 'เซิร์ฟเวอร์ของคุณเก่ากว่าแอปนี้ อัปเดตเซิร์ฟเวอร์เพื่อใช้งานส่วนนี้',
   'The server answered with something other than ForkLift data.': 'เซิร์ฟเวอร์ตอบกลับด้วยข้อมูลที่ไม่ใช่ข้อมูลของ ForkLift',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': 'เพิ่ม {0} แล้ว ({1})',

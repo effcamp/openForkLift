@@ -1726,6 +1726,7 @@ export default {
   "Back online and synced with the server.": "Ryšys atkurtas ir sinchronizuota su serveriu.",
   "This phone is not connected to a server.": "Šis telefonas nėra prijungtas prie serverio.",
   "The server did not answer in time.": "Serveris neatsakė per nustatytą laiką.",
+  'Your server is older than this app. Update the server to use this.': 'Jūsų serveris senesnis už šią programėlę. Norėdami tuo naudotis, atnaujinkite serverį.',
   "The server answered with something other than ForkLift data.": "Serveris atsakė ne ForkLift duomenimis.",
   "{0} added ({1})": "Pridėta {0} ({1})",
   "already added": "jau pridėta",
