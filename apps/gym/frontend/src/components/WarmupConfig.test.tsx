@@ -85,6 +85,22 @@ describe('warm-ups of your own', () => {
     expect(seen.cfg?.warmupRows?.[2]).toEqual({ w: 80, r: 3 })
   })
 
+  it('stay weights when the last row is taken out, and start from weights when asked to', () => {
+    show(slot({ warmup: 'own', warmupRows: [{ w: 60, r: 5 }] }))
+    tap('Remove warm-up 1')
+    tap('Add a warm-up')
+    expect(seen.cfg?.warmupRows).toEqual([{ w: 20, r: 10 }])
+    tap('Remove warm-up 1')
+    tap('% of work weight')
+    tap('Add a warm-up')
+    expect(seen.cfg?.warmupRows).toEqual([{ wp: 50, r: 8 }])
+  })
+
+  it('offer no weights for a timed hold', () => {
+    show(slot({ mode: 'time', sec: 30, warmup: 'own', warmupRows: [{ wp: 50, r: 5 }] }))
+    expect(host.textContent).not.toContain('% of work weight')
+  })
+
   it('a share cannot go past what a share may be', () => {
     const at = { work: 50, floor: 20, grid: 2.5, bw: false }
     const [row] = withRowKind([{ w: 60, r: 5 }], 'share', at)
@@ -102,7 +118,7 @@ describe('"Like last time"', () => {
     }
     show(slot({ warmup: 'last' }), state([w]))
     expect(host.textContent).toContain('Last time: ')
-    expect(host.textContent).toContain('60 × 5')
+    expect(host.textContent).toContain('60×5')
   })
   it('says so when there are none yet', () => {
     show(slot({ warmup: 'last' }))

@@ -146,7 +146,7 @@ function withCarriedWarmups(
  * warm-up count would stop mattering. Rows from before the `edited` mark read as automatic.
  */
 function carriedWarmups(st: State, cfg: Cfg, routine: RoutineArg, noProg: boolean): SetRow[] | null {
-  if (warmupSource(st, cfg).kind === 'last') return lastWarmups(st, cfg, routine)
+  if (warmupSource(st, cfg).kind === 'last') return lastWarmups(st, cfg, routine?.id)
   if (!startsFromLast(st) || noProg || cfg.intensifier?.type === 'restpause') return null
   // A slot that chose its warm-ups (auto, its own saved rows, none) keeps that choice: today's
   // tweaks are today's, and the saved block is not overwritten by them (#525).
@@ -168,9 +168,9 @@ const fitsMode = (row: SetRow, mode: string): boolean =>
  * reps you did, whoever set it up, so none follows the work weight. Null the first time: the
  * warm-ups you add in that session are the ones the next opens with.
  */
-function lastWarmups(st: State, cfg: Cfg, routine: RoutineArg): SetRow[] | null {
+export function lastWarmups(st: State, cfg: Cfg, rid: string | null | undefined): SetRow[] | null {
   const mode = modeOf(cfg)
-  const rows = lastWarmupsFor(st, cfg.id, routine?.id).filter(row => fitsMode(row, mode))
+  const rows = lastWarmupsFor(st, cfg.id, rid).filter(row => fitsMode(row, mode))
   return rows.length ? rows.map(row => ({ ...row, edited: true })) : null
 }
 

@@ -283,9 +283,13 @@ export function warmupBlock(
   if (source.kind !== 'auto' && source.kind !== 'own') return null
   const work = workLoadOf(rows)
   const perSide = isPerSide(cfg)
-  // Without a work weight there is nothing to take a share of; a weight you picked needs none.
-  if (source.kind === 'own')
-    return rungRows(work > 0 ? source.rows : source.rows.filter(isFixedRow), { work, grid, floor, perSide })
+  // Without a work weight there is nothing to take a share of; a weight you picked needs none. It
+  // is a weight for reps, so a hold or a carry the slot was switched to since opens without it.
+  if (source.kind === 'own') {
+    const reps = modeOf(cfg) === 'reps'
+    const own = source.rows.filter(r => (isFixedRow(r) ? reps : work > 0))
+    return rungRows(own, { work, grid, floor, perSide })
+  }
   if (!(work > 0)) return []
   const kg = unit === 'lb' ? work * LB_KG : work
   // A dip belt or a vest ("weighted" equipment) adds load to the body, so it warms up like a
@@ -309,7 +313,7 @@ export function withWarmupBlock(S: Maybe<State>, cfg: Maybe<WarmCfg>, rows: SetR
  * Today's warm-up rows as a block of your own: each row as a percent of the first work weight
  * (the bare bar stays the bar), so it scales when the work weight climbs. Null with nothing to
  * keep: no warm-ups, or no work weight to measure them against. `fixed` keeps the weights
- * themselves, for a block that holds weights you picked; a rung left alone stays the rung it was.
+ * themselves, every row of them, for a block that holds weights you picked.
  */
 export function ownRowsFromSession(
   rows: Maybe<readonly SetRow[]>,
@@ -326,11 +330,7 @@ export function ownRowsFromSession(
         ? Math.max(Number(row.sides.L?.r) || 0, Number(row.sides.R?.r) || 0)
         : Number(row.r) || 0
       const w = Number(row.w) || 0
-      if (fixed) {
-        if (row.edited !== true && row.wb === true) return cleanOwnRow({ wb: true, r })
-        if (row.edited !== true && Number.isFinite(row.wp)) return cleanOwnRow({ wp: row.wp, r })
-        return cleanOwnRow({ w, r })
-      }
+      if (fixed) return cleanOwnRow({ w, r })
       if (floor > 0 && Math.abs(w - floor) < 1e-6) return cleanOwnRow({ wb: true, r })
       return cleanOwnRow({ wp: Math.round((w / work) * 100), r })
     })
@@ -340,9 +340,20 @@ export function ownRowsFromSession(
 const isSideSetRow = (row: SetRow): row is SetRow & { sides: { L?: SetRow; R?: SetRow } } =>
   !!row?.sides && typeof row.sides === 'object'
 
-/** Two saved blocks hold the same rows. */
-export const sameOwnRows = (a: Maybe<readonly unknown[]>, b: Maybe<readonly unknown[]>): boolean =>
-  JSON.stringify((a || []).map(cleanOwnRow)) === JSON.stringify((b || []).map(cleanOwnRow))
+/**
+ * Two saved blocks hold the same rows. A weight may differ by what a trip through the exercise's
+ * own unit costs (lib/ex-unit.ts): 20 kg shown as 44.092 lb comes back as 19.9998.
+ */
+export const sameOwnRows = (a: Maybe<readonly unknown[]>, b: Maybe<readonly unknown[]>): boolean => {
+  const [x, y] = [a ?? [], b ?? []].map(rows => rows.map(cleanOwnRow))
+  if (x?.length !== y?.length) return false
+  return (x ?? []).every((p, i) => {
+    const q = y?.[i]
+    if (!p || !q) return p === q
+    if (isFixedRow(p) && isFixedRow(q)) return p.r === q.r && Math.abs(p.w - q.w) < 0.005
+    return JSON.stringify(p) === JSON.stringify(q)
+  })
+}
 
 /** A block as one short line: "Bar × 10 · 40% × 5 · 60% × 3", or "20 × 10 · 60 × 5" for picked weights. `bar` is the translated word. */
 export const ownRowsLine = (rows: Maybe<readonly OwnRow[]>, bar: string = 'Bar'): string =>

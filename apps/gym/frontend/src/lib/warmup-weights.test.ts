@@ -1,7 +1,7 @@
 // Warm-ups of your own at weights you picked, and "Like last time" (#164).
 import { describe, expect, it } from 'vitest'
 import { lastWarmupsFor, liveReramp } from './history.ts'
-import { ownWarmupsChange } from './routines.ts'
+import { ownWarmupsChange, replaceSlotExercise } from './routines.ts'
 import { checkProfile } from './saved-data.ts'
 import { buildSessionEntries, buildSessionEntry } from './session-start.ts'
 import { convertStateUnit } from './units.ts'
@@ -143,6 +143,19 @@ describe('a warm-up row at a weight you picked', () => {
   })
 })
 
+describe('a block of weights on a slot that changed', () => {
+  it('is left behind when the slot gets another exercise, which brings its own from last time', () => {
+    const next = replaceSlotExercise(own(), '0289')
+    expect(next.warmup).toBe('last')
+    expect(next.warmupRows).toBeUndefined()
+    const shares = replaceSlotExercise(own({ warmupRows: [{ wp: 50, r: 5 }] }), '0289')
+    expect(shares.warmup).toBe('own')
+  })
+  it('opens no rep rows on a timed hold', () => {
+    expect(warmups(built(state(own({ mode: 'time', sec: 30, weight: 0 }))))).toEqual([])
+  })
+})
+
 describe('"Like last time"', () => {
   const like = (more: Partial<ExCfg> = {}) => slot({ warmup: 'last', ...more })
   it('opens with the warm-ups you ticked last time, whoever set them up', () => {
@@ -210,6 +223,18 @@ describe('keeping a session’s warm-ups', () => {
       { wp: 25, r: 8 },
       { wp: 60, r: 5 }
     ])
+  })
+  it('keeps every row as a weight, a generated one too', () => {
+    const sets = [warm(20, 10, { wb: true }), warm(40, 5, { wp: 40 }), warm(70, 3, { edited: true }), work(100)]
+    expect(ownWarmupsChange(own(), { ...entry, sets }, 20)).toEqual([
+      { w: 20, r: 10 },
+      { w: 40, r: 5 },
+      { w: 70, r: 3 }
+    ])
+  })
+  it('offers nothing for what a trip through lb costs', () => {
+    const sets = [warm(19.9998, 10, { edited: true }), work(100)]
+    expect(ownWarmupsChange(own({ warmupRows: [{ w: 20, r: 10 }] }), { ...entry, sets }, 20)).toBeNull()
   })
   it('asks nothing for "Like last time", which keeps them by itself', () => {
     const slotLast = slot({ warmup: 'last' })

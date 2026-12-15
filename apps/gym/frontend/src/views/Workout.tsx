@@ -3021,7 +3021,12 @@ function ActiveWorkout() {
           c.key === 'note'
             ? t('Note')
             : c.key === 'warmupRows'
-              ? t('Warm-ups') + ' → ' + ownRowsLine(c.to, t('Bar'))
+              ? t('Warm-ups') +
+                ' → ' +
+                ownRowsLine(
+                  c.to.map(r => (r.w === undefined ? r : { ...r, w: shownWeight(S, entryId, r.w) })),
+                  t('Bar')
+                )
               : c.key === 'warmupSets'
                 ? t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
                 : t('Rest') + ' ' + restWord(c.from, entryId) + ' → ' + restWord(c.to, entryId)

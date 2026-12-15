@@ -216,6 +216,12 @@ export function replaceSlotExercise(
     delete out.repsMax
   }
   if (isAssisted(old) !== isAssisted(id)) out.weight = 0
+  // Warm-ups at weights you picked were picked for the other exercise: 100 kg on the bar is no
+  // warm-up for dumbbells. This one opens with its own from last time instead (#164).
+  if (warmupModeOf(old) === 'own' && hasFixedRows(old)) {
+    out.warmup = 'last'
+    delete out.warmupRows
+  }
   // The session the next prescription will read for this slot (nextPrescription), so the weight
   // put here is the one that session was planned at: the restart rule then sees no edit and
   // holds at what was lifted, or the plan carries on from it. A session saved before plans were
