@@ -1,8 +1,7 @@
 // @vitest-environment happy-dom
 // Settings > Workout > Live widget on a phone: the status card (the master switch, what stands in
-// the way, "Try it" as a row), the Dynamic Island tab only on an iPhone that has one, and the help
-// sheet. "Try it" shows the real Live Activity (or Android's notification) with the moment
-// previewed, marked a preview, never over a running workout, gone by itself after two minutes.
+// the way, "Try it" as a row) and the help sheet. "Try it" shows the real notification with the
+// moment previewed, marked a preview, never over a running workout, gone by itself after two minutes.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -10,7 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: null, calls: [], status: { supported: true, island: false }, statusP: null, asked: 0, shown: true, os: 'ios', sheets: [], opened: 0, perm: 'denied', permAsked: 0 }
+  const state = { S: null, calls: [], status: { supported: true, allowed: true }, statusP: null, asked: 0, shown: true, sheets: [], opened: 0, perm: 'denied', permAsked: 0 }
   state.snapshot = () => ({ S: state.S, ready: true, update: mut => { const next = structuredClone(state.S); mut(next); state.S = next } })
   state.plugin = {
     status: async () => { state.asked++; return state.statusP ? state.statusP : state.status },
@@ -35,12 +34,12 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => mocks.os }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'android' }))
 vi.mock('../lib/app-settings.ts', () => ({ openAppSettings: async () => { mocks.opened++; return true } }))
 vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { requestPermissions: async () => { mocks.permAsked++; if (mocks.perm === 'granted') mocks.status = { ...mocks.status, allowed: true }; return { display: mocks.perm } } } }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => mocks.plugin }))
 
-const { default: LiveWidgetSettings, surfacesFor } = await import('./LiveWidgetSettings.tsx')
+const { default: LiveWidgetSettings } = await import('./LiveWidgetSettings.tsx')
 const LA = await import('../lib/live-activity.ts')
 
 let host, root
@@ -48,63 +47,21 @@ const render = async el => { await act(async () => { root.render(el) }) }
 const settle = () => act(async () => { await new Promise(r => setTimeout(r, 0)) })
 const click = async el => { await act(async () => { el.click() }) }
 
-const IOS16 = 'Mozilla/5.0 (iPhone; CPU iPhone OS 16_7_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148'
-const realUA = navigator.userAgent
-const setUA = v => Object.defineProperty(navigator, 'userAgent', { value: v, configurable: true })
-const android = () => { mocks.os = 'android'; mocks.status = { supported: true, allowed: true } }
 const titles = (el = host) => [...el.querySelectorAll('.lrow .lrow-t')].map(x => x.textContent)
 const rowOf = (title, el = host) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 const master = () => rowOf('Live widget')?.querySelector('[role="switch"]')
 
 beforeEach(() => {
-  globalThis.Capacitor = { getPlatform: () => mocks.os }
   localStorage.clear()
-  Object.assign(mocks, { statusP: null, asked: 0, shown: true, os: 'ios', sheets: [], opened: 0, perm: 'denied', permAsked: 0 })
+  Object.assign(mocks, { statusP: null, asked: 0, shown: true, sheets: [], opened: 0, perm: 'denied', permAsked: 0 })
   mocks.S = { unit: 'kg', restSec: 90, effort: 'rir', lang: 'en', workouts: [], routines: [], exWeights: {} }
   mocks.calls = []
-  mocks.status = { supported: true, island: false }
+  mocks.status = { supported: true, allowed: true }
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
 })
-afterEach(async () => { await act(async () => root.unmount()); host.remove(); delete globalThis.Capacitor; LA._resetLiveActivity(); vi.useRealTimers(); setUA(realUA); localStorage.clear() })
-
-describe('which surfaces a phone previews', () => {
-  it('the Dynamic Island only on an iPhone that has one; unknown means none', () => {
-    const ids = (os, st) => surfacesFor(os, st, false).map(x => x.id)
-    expect(ids('ios', null)).toEqual(['lock'])
-    expect(ids('ios', { island: false })).toEqual(['lock'])
-    expect(ids('ios', { island: true })).toEqual(['lock', 'island'])
-    expect(ids('android', { island: true })).toEqual(['android'])
-    expect(ids(null, null)).toEqual(['lock', 'island', 'android'])
-    // The strip of the workout screen is drawn under its own switch now; the function still knows it.
-    expect(ids(null, null).includes('app')).toBe(false)
-    expect(surfacesFor(null, null, true).map(x => x.id)).toContain('app')
-  })
-  it('the page asks the plugin and shows the island tab when it says so', async () => {
-    mocks.status = { supported: true, island: true }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect([...host.querySelectorAll('.gl-surface button')].map(b => b.textContent)).toEqual(['Lock Screen', 'Dynamic Island'])
-    expect(host.querySelector('.gl-surface').getAttribute('aria-labelledby')).toBeTruthy()
-    expect(document.getElementById(host.querySelector('.gl-surface').getAttribute('aria-labelledby')).textContent).toBe('Preview on')
-  })
-  it('no island: no tab at all, the Lock Screen is the preview', async () => {
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(host.querySelector('.gl-surface')).toBeNull()
-    expect(host.querySelector('.gl-lock')).toBeTruthy()
-  })
-  it('Android: no tab, the notification, and no “In the app” tab even with the strip on', async () => {
-    android()
-    mocks.S.liveWidget = { v: 2, card: true }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(host.querySelector('.gl-surface')).toBeNull()
-    expect(host.querySelector('.gl-stage-android')).toBeTruthy()
-    expect(host.querySelector('.gl-strip-demo')).toBeTruthy()
-  })
-})
+afterEach(async () => { await act(async () => root.unmount()); host.remove(); LA._resetLiveActivity(); vi.useRealTimers(); localStorage.clear() })
 
 describe('the status card', () => {
   it('healthy: the master switch, on, and the test row; no warning, no footer, no lede', async () => {
@@ -125,46 +82,23 @@ describe('the status card', () => {
     expect(titles(host.querySelector('.gl-status'))).toEqual(['Live widget', 'Try it on this phone'])
     expect(master().disabled).toBe(true)
     expect(host.querySelector('.gl-try').tagName).toBe('DIV')
-    await act(async () => { answer({ supported: true, island: false }) })
+    await act(async () => { answer({ supported: true, allowed: true }) })
     await settle()
     expect(master().disabled).toBe(false)
     expect(host.querySelector('.gl-try').tagName).toBe('BUTTON')
   })
-  it('Live Activities off: a warning row that opens the app’s settings, and no test row', async () => {
-    mocks.status = { supported: false, island: true }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(host.querySelector('.gl-try')).toBeNull()
-    expect(master()).toBeTruthy()
-    const warn = host.querySelector('.gl-warn')
-    expect(warn.querySelector('.lrow-t').textContent).toBe('Live Activities are off for ForkLift. Turn them on in the iPhone’s Settings.')
-    expect(warn.querySelector('.lrow-c')).toBeTruthy()
-    await click(warn)
-    expect(mocks.opened).toBe(1)
-  })
   it('asks again when the app comes back from the system’s settings', async () => {
-    mocks.status = { supported: false, island: false }
+    mocks.status = { supported: true, allowed: false }
     await render(<LiveWidgetSettings />)
     await settle()
     expect(host.querySelector('.gl-warn')).toBeTruthy()
-    mocks.status = { supported: true, island: false }
+    mocks.status = { supported: true, allowed: true }
     await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
     await settle()
     expect(host.querySelector('.gl-warn')).toBeNull()
     expect(host.querySelector('.gl-try')).toBeTruthy()
   })
-  it('an iPhone below iOS 17: says so, with no switch, no test and nothing to tap', async () => {
-    setUA(IOS16)
-    mocks.status = { supported: false, island: false }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    const card = host.querySelector('.gl-status')
-    expect(titles(card)).toEqual(['This needs iOS 17 or later. This iPhone is on an older version.'])
-    expect(card.querySelector('.gl-warn').tagName).toBe('DIV')
-    expect(card.querySelector('[role="switch"]')).toBeNull()
-  })
-  it('Android without the notification permission: asks Android first, and opens the settings only on a no', async () => {
-    android()
+  it('without the notification permission: asks Android first, and opens the settings only on a no', async () => {
     mocks.status = { supported: true, allowed: false }
     await render(<LiveWidgetSettings />)
     await settle()
@@ -198,7 +132,7 @@ describe('off on this phone', () => {
     expect(master().getAttribute('aria-checked')).toBe('false')
     // The card keeps the switch only; the stage steps back behind the word.
     expect(titles(host.querySelector('.gl-status'))).toEqual(['Live widget'])
-    expect(host.querySelector('.gl-status .sect-f').textContent).toBe('Off on this phone. Your choices below still apply to your other devices and the Home Screen widget.')
+    expect(host.querySelector('.gl-status .sect-f').textContent).toMatch(/^Off on this phone\./)
     expect(host.querySelector('.gl-stage').classList.contains('off')).toBe(true)
     expect(host.querySelector('.gl-off').textContent).toBe('Off')
     expect(host.querySelector('.gl-stage').getAttribute('aria-label')).toMatch(/Off\.$/)
@@ -223,8 +157,7 @@ describe('off on this phone', () => {
     expect(master().getAttribute('aria-checked')).toBe('false')
     expect(host.querySelector('.gl-try')).toBeNull()
   })
-  it('Android adds that the rest timer keeps its own notification', async () => {
-    android()
+  it('says that the rest timer keeps its own notification', async () => {
     localStorage.setItem('gym_live_off', '1')
     await render(<LiveWidgetSettings />)
     await settle()
@@ -251,7 +184,7 @@ describe('Try it', () => {
     await settle()
     expect(row().classList.contains('lrow')).toBe(true)
     expect(title()).toBe('Try it on this phone')
-    expect(hint()).toBe('Lock your phone to see it on the Lock Screen.')
+    expect(hint()).toBe('Pull down from the top to see it with your notifications.')
     await click(row())
     await settle()
     const up = mocks.calls.find(c => c[0] === 'update')
@@ -261,26 +194,11 @@ describe('Try it', () => {
     expect(attrs.wid).toMatch(/^preview-/)
     expect(JSON.parse(up[1].state).cur.exName).toBe('Barbell Bench Press')
     expect(title()).toBe('Stop')
-    expect(hint()).toBe('Lock your phone to see it on the Lock Screen. Ends by itself after 2 minutes.')
+    expect(hint()).toBe('Pull down from the top to see it with your notifications. Ends by itself after 2 minutes.')
     await click(row())
     await settle()
     expect(mocks.calls.at(-1)).toEqual(['end'])
     expect(title()).toBe('Try it on this phone')
-  })
-  it('an iPhone with a Dynamic Island: swipe home, since iOS keeps an app’s own activity out of it while the app is in front', async () => {
-    mocks.status = { supported: true, island: true }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(hint()).toBe('Swipe home to see it in the Dynamic Island, or lock your phone for the Lock Screen.')
-    // Whichever tab is in view: the hint is about the phone, not the tab.
-    await click([...host.querySelectorAll('.gl-surface button')].find(b => b.textContent === 'Dynamic Island'))
-    expect(hint()).toBe('Swipe home to see it in the Dynamic Island, or lock your phone for the Lock Screen.')
-  })
-  it('Android: pull down from the top', async () => {
-    android()
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(hint()).toBe('Pull down from the top to see it with your notifications.')
   })
   it('follows the moment picked while it runs', async () => {
     await render(<LiveWidgetSettings />)
@@ -347,7 +265,6 @@ describe('Try it', () => {
 
 describe('what a phone leaves out', () => {
   it('Android: no +15 s row (the rest card always has it), and its own words on three rows', async () => {
-    android()
     await render(<LiveWidgetSettings />)
     await settle()
     expect(titles()).not.toContain('+15 s on rests')
@@ -357,13 +274,6 @@ describe('what a phone leaves out', () => {
     expect(sub('Time since start')).toBe('A running clock in the corner while a set is up.')
     expect(host.querySelector('.sect:last-child .sect-f').textContent).toMatch(/Live Update/)
     expect([...host.querySelectorAll('.sect-f')].map(x => x.textContent)).toContain('Adds a progress bar and up to four extras.')
-  })
-  it('iPhone: +15 s is there, and the note under the last card is the iOS one', async () => {
-    await render(<LiveWidgetSettings />)
-    await settle()
-    expect(titles()).toContain('+15 s on rests')
-    expect(host.querySelector('.sect:last-child .sect-f').textContent).toMatch(/iOS 17/)
-    expect([...host.querySelectorAll('.sect-f')].map(x => x.textContent)).toContain('Adds a progress bar, the record hint and up to four extras.')
   })
 })
 
@@ -382,37 +292,12 @@ describe('Not showing up?', () => {
   }
   afterEach(async () => { if (boxRoot) await act(async () => boxRoot.unmount()); box?.remove(); box = boxRoot = null })
 
-  it('iPhone with an island: four reasons, the first with the phone’s own answer and a way to the setting', async () => {
-    mocks.status = { supported: true, island: true }
+  it('the notification permission with its answer, and the Android note under it', async () => {
+    mocks.status = { supported: true, allowed: false }
     await render(<LiveWidgetSettings />)
     await settle()
     const closed = await openHelp()
     expect(box.querySelector('h3').textContent).toBe('Not showing up?')
-    expect(box.textContent).toMatch(/It shows up when a workout starts and leaves when you finish\./)
-    expect(titles(box)).toEqual(['Allow Live Activities', 'Allow it on a locked phone', 'Leave the app', 'Gone after a swipe or a very long session'])
-    const first = rowOf('Allow Live Activities', box)
-    expect(first.querySelector('.lrow-v').textContent).toBe('On')
-    await click(first)
-    expect(mocks.opened).toBe(1)
-    // The honest line: it comes back with the next set, not by opening the app.
-    expect(rowOf('Gone after a swipe or a very long session', box).querySelector('.lrow-s').textContent).toMatch(/It comes back with your next set\.$/)
-    await click([...box.querySelectorAll('.btn')].find(b => b.textContent === 'Done'))
-    expect(closed).toHaveBeenCalled()
-  })
-  it('iPhone without an island: no “Leave the app”; Live Activities off reads Off', async () => {
-    mocks.status = { supported: false, island: false }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    await openHelp()
-    expect(titles(box)).toEqual(['Allow Live Activities', 'Allow it on a locked phone', 'Gone after a swipe or a very long session'])
-    expect(rowOf('Allow Live Activities', box).querySelector('.lrow-v').textContent).toBe('Off')
-  })
-  it('Android: the notification permission with its answer, and the Android note under it', async () => {
-    android()
-    mocks.status = { supported: true, allowed: false }
-    await render(<LiveWidgetSettings />)
-    await settle()
-    await openHelp()
     expect(titles(box)).toEqual(['Allow notifications'])
     const r = rowOf('Allow notifications', box)
     expect(r.querySelector('.lrow-v').textContent).toBe('Off')
@@ -420,6 +305,8 @@ describe('Not showing up?', () => {
     expect(box.querySelector('.sect-f').textContent).toMatch(/Live Update/)
     await click(r)
     expect(mocks.opened).toBe(1)
+    await click([...box.querySelectorAll('.btn')].find(b => b.textContent === 'Done'))
+    expect(closed).toHaveBeenCalled()
   })
 })
 

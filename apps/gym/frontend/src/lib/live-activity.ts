@@ -1,37 +1,30 @@
-// The running workout on the iPhone's Lock Screen and in the Dynamic Island (a Live Activity), the
-// page's side (native: ios/App/App/LiveActivityPlugin.swift and WorkoutActivity.swift, the views in
-// ios/App/OpenGymWidgets). An Apple Watch shows the same activity in its Smart Stack.
+// The running workout in Android's ongoing notification (a Live Update on Android 16), the page's
+// side (native: android/.../LiveActivityPlugin.java, WorkoutNotification.java, WorkoutCard.java for
+// the moves).
 //
-// Page → activity: while a workout runs, its state as the Lock Screen shows it (the set to do now
-// and the few after it, the rest's end, how far along the session is) whenever that changes. The
-// rest counts down on the Lock Screen by itself (Text(timerInterval:)), so nothing is sent per
-// second.
+// Page → notification: while a workout runs, its state as the notification shows it (the set to do
+// now and the few after it, the rest's end, how far along the session is) whenever that changes.
+// The rest counts down by itself, so nothing is sent per second.
 //
-// Activity → page: its Done button ticks the set it shows. iOS runs that in the app (an App Intent)
-// even with the page asleep, so the native side queues it as a small event ({ id, type: 'setDone',
-// wid, exId, entryIdx, setIdx, at }), moves the activity on to the next set itself, and the page
-// applies the event when it can: through the workout screen's own tick (bindLiveActions), the one
-// a tap in the app runs (rest timer, the high-water mark, the end-of-workout sheet), never a second
-// copy of it. Each event is applied once, by its id, and only then acknowledged, which takes it out
-// of the native queue; until the workout screen is there to apply it, it waits there.
-// Next to Done sits one smaller button: Skip rest while a rest runs ({ type: 'restSkip', wid, at }),
-// otherwise Next exercise ({ type: 'next', wid, fromEntryIdx, at }), which moves on to the next
-// exercise without ticking anything (Discord: Done read like "finish", and there was no way to
-// leave a machine somebody else took). The native side moves the activity on by itself for both.
-//
-// Android (#760) gets the same card as one ongoing notification, a Live Update on Android 16
-// (android/.../LiveActivityPlugin.java, WorkoutNotification.java, WorkoutCard.java for the moves):
-// the same state, the same queued taps, and the rest after a Log set started natively too.
+// Notification → page: its Log set button ticks the set it shows. The native side queues the tap as
+// a small event ({ id, type: 'setDone', wid, exId, entryIdx, setIdx, at }), moves the card on to the
+// next set itself, and the page applies the event when it can: through the workout screen's own tick
+// (bindLiveActions), the one a tap in the app runs (rest timer, the high-water mark, the
+// end-of-workout sheet), never a second copy of it. Each event is applied once, by its id, and only
+// then acknowledged, which takes it out of the native queue; until the workout screen is there to
+// apply it, it waits there.
+// Skip rest ({ type: 'restSkip', wid, at }) and Next exercise ({ type: 'next', wid, fromEntryIdx,
+// at }), which moves on without ticking anything, work the same way.
 //
 // v1.4.5, the glance (lib/live-glance.ts, LIVE_VERSION 4): every set says what kind it is and
 // brings its own words (`kd`, `tv`, `ck`, `bg`, `sh`, `b`, `fr`, `img`, `adj`, see setExtras), and
 // `state.g` carries the few choices from Settings (look, which session details, the clocks, the
-// rest's buttons). The surfaces pick what to draw from the set they show and the moment (a set to
-// do, a hold, a rest, a rest before a new exercise, all done), so a set the Lock Screen moves on to
+// rest's buttons). The card picks what to draw from the set it shows and the moment (a set to
+// do, a hold, a rest, a rest before a new exercise, all done), so a set it moves on to
 // by itself is drawn right too. More buttons queue more events: adjust, restAdd, prev, warm,
-// addSet, pause. Every surface ends up in one applier, once per event id.
+// addSet, pause. All of them end up in one applier, once per event id.
 //
-// No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
+// No animations, ever (Gym visual licence). Android only, apart from the in-app card.
 import { readStored, strings } from './stored.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
@@ -62,7 +55,7 @@ import {
   KINDS
 } from './live-glance.ts'
 import { setValues, sessionValues, heartSource, clip, effortText } from './live-tiles.ts'
-import { adjustFor, stepped, NO_EFFORT, withNumbers } from './live-adjust.ts'
+import { adjustFor, NO_EFFORT, withNumbers } from './live-adjust.ts'
 import { isPaused } from './workout-pause.ts'
 import { makeWarmupAt, makeWorkAt, canBeWarmup, modeOf, EFFORT, effortOf } from './history.ts'
 import type { Glance } from './live-glance.ts'
@@ -102,7 +95,7 @@ export interface SetExtras {
   fr?: true
   adj?: Adjust
 }
-/** One set as the Lock Screen shows it (setView). */
+/** One set as the notification shows it (setView). */
 export interface LiveSet extends SetExtras {
   exId: string
   entryIdx: number
@@ -165,7 +158,7 @@ export interface LiveHold {
   autoNext?: boolean
   circuit?: Run | null
 }
-/** A tap on a surface, queued by the native side or made by the in-app card (liveActionEvent). */
+/** A tap on the notification, queued by the native side. */
 export interface LiveEvent {
   id: string
   type: string
@@ -195,17 +188,14 @@ export interface LiveHandlers {
 }
 /** What the phone can show (liveStatus). */
 export interface LiveStatus {
-  native: boolean
-  supported: boolean
-  island: boolean
+  /** Android's notification permission. */
   allowed: boolean
-  tooOld: boolean
 }
-/** LiveActivityPlugin.swift and LiveActivityPlugin.java, as this file calls them. */
+/** LiveActivityPlugin.java, as this file calls it. */
 interface LivePlugin {
   drain(): Promise<{ events?: Maybe<LiveEvent>[] } | null>
   ack(o: { ids: string[] }): Promise<unknown>
-  status(): Promise<{ supported?: boolean; island?: boolean; allowed?: boolean } | null>
+  status(): Promise<{ supported?: boolean; allowed?: boolean } | null>
   update(o: {
     wid: string
     attributes: string
@@ -222,13 +212,12 @@ const APPLIED_MAX = 300
 const SEND_DEBOUNCE_MS = 300
 // After the tap of a button only the page can draw (Previous exercise, Warm-up, Add set) the answer
 // goes out at once, with no timer in between (drainLiveEvents, sendNow): that send is the first
-// thing the tap shows, and the tap mostly comes from the Lock Screen, where the page is hidden. A
+// thing the tap shows, and the tap mostly comes from the notification, where the page is hidden. A
 // hidden page's timers are held to the full second and may not run at all before the phone puts
 // the app back to sleep. TAP_DEBOUNCE_MS is what is left for a change that only lands after that
 // direct send. Every other tap the phone has drawn already, and its answer keeps the usual pause,
 // so a quick − − − or + + + still goes out as one update at the end and not as one per tap. Android
-// drops a notification's updates past about five a second, and iOS may hold a Live Activity back
-// that is updated very often: the very slowness this is about.
+// drops a notification's updates past about five a second.
 const TAP_DEBOUNCE_MS = 60
 const PAGE_DRAWN = ['prev', 'warm', 'addSet']
 // A send the native side turned down as older than a tap (`stale`) is tried again this often, each
@@ -240,8 +229,9 @@ const STALE_RETRIES = 3
 export const LIVE_AHEAD = 8
 // The first open set of this many later exercises, so Next exercise works without the page too.
 export const LIVE_UNITS = 4
-// ActivityKit drops an update over 4 KB. Long names in a script with 3-byte letters can get there,
-// so the farthest sets go first until it fits (the page sends a fresh list after every tick anyway).
+// The payload stays under 4 KB (Apple's limit once, and small enough for a notification's extras).
+// Long names can get there, so the farthest sets go first until it fits (the page sends a fresh
+// list after every tick anyway).
 export const LIVE_BUDGET = 3600
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
@@ -325,7 +315,7 @@ function setView(
     entryIdx,
     setIdx,
     // Cased as the workout screen shows it: the stored names are lower-case and only CSS title-cases
-    // them in the app, which the Lock Screen never sees (Discord).
+    // them in the app, which the notification never sees (Discord).
     exName: clip(EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(target.name || e.name || e.id), 60),
     setLine: clip(warmup ? t('Warm-up') + ' ' + n : t('Set {0} of {1}', n, work.length), 40),
     target: clip(label, 60),
@@ -348,9 +338,9 @@ function setView(
 /**
  * What a set brings to the glance (lib/live-glance.ts), each only when it has something to say:
  * `kd` its kind; `tv` its texts (weight and reps of a plain lift, so − and + can rewrite the big
- * line on the Lock Screen, and its details); `ck` the details to show, in order; `bg` the big line
+ * line by themselves, and its details); `ck` the details to show, in order; `bg` the big line
  * where it is not weight × reps (a hold's seconds, a carry's metres and load); `sh` a few letters
- * for the Dynamic Island's pill; `b` its buttons when they are not just Log set; `fr` it starts a
+ * for the status bar chip; `b` its buttons when they are not just Log set; `fr` it starts a
  * new exercise (the rest before it says "Next exercise"); `adj` the − + lists.
  */
 function setExtras(
@@ -476,7 +466,7 @@ function lastEffort(e: Entry, setIdx: number): number | null {
 }
 
 /**
- * Trims until the activity fits ActivityKit's 4 KB: the − + lists of the sets after the current
+ * Trims until the payload fits LIVE_BUDGET: the − + lists of the sets after the current
  * one, then the farthest sets, then the farthest exercises. If it
  * still does not fit (names of absurd length), the glance goes and the surfaces draw the classic card.
  */
@@ -545,7 +535,7 @@ export function buildLiveActivity(
   // replaces while it runs: its rests and get ready count down as a rest, its timed work as a hold.
   const cc = circuitClock(hold && hold.circuit)
   const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
-  // A hold counting down, or the 3-2-1 before one (lib/auto-holds.ts): the Lock Screen counts it
+  // A hold counting down, or the 3-2-1 before one (lib/auto-holds.ts): the notification counts it
   // down like the rest, under its own word, and offers Stop auto beside Log set while a chain runs.
   const ci = !cc && hold && hold.countIn
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
@@ -848,12 +838,6 @@ export function onLiveOff(fn: (off: boolean) => void): () => boolean {
   return () => offSubs.delete(fn)
 }
 
-/** The iOS major version a WKWebView user agent names ("iPhone OS 16_7 like Mac OS X" → 16), or null. */
-export function iosMajor(ua: unknown): number | null {
-  const m = /\b(?:iPhone|iPad|iPod)\b.*?\bOS (\d+)[_.]/.exec(String(ua || ''))
-  return m ? Number(m[1]) : null
-}
-
 /* ---------- the native plugin ---------- */
 
 let pluginP: Promise<{ LiveActivity: LivePlugin } | null> | null = null
@@ -861,15 +845,14 @@ let pluginP: Promise<{ LiveActivity: LivePlugin } | null> | null = null
 const livePlugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    // A test's stand-in may answer another platform: only the two phone apps have the plugin.
-    if (!MOBILE || !(['ios', 'android'] as unknown[]).includes(await nativePlatform())) return null
+    if (!MOBILE || (await nativePlatform()) !== 'android') return null
     const { registerPlugin } = await import('@capacitor/core')
     return { LiveActivity: registerPlugin<LivePlugin>('LiveActivity') }
   })().catch(() => null))
 
 let getStateRef: GetState | null = null
 let draining: Promise<string[]> | null = null
-// Taps the native side moved the activity on for (it updates the Lock Screen, the island or the
+// Taps the native side moved the activity on for (it updates the
 // notification itself, at once) that the page has not applied yet: until it has, the page's own
 // copy is behind, and sending it would put the set it shows back for a moment.
 let pendingTaps = 0
@@ -939,53 +922,6 @@ let finishAsked = false
 export function requestLiveFinish(): void {
   if (handlers?.finish) handlers.finish()
   else finishAsked = true
-}
-
-let seq = 0
-const newId = () => `app-${Date.now().toString(36)}-${(seq++).toString(36)}-${Math.random().toString(36).slice(2, 7)}`
-
-/**
- * The event button `k` of the live widget makes for the set shown now (the in-app card's tap), or
- * null when it means nothing now (− at the bottom of the list, Skip rest without a rest).
- */
-export function liveActionEvent(
-  k: string,
-  S: Maybe<State>,
-  { timer = null, now = Date.now() }: { timer?: Maybe<RestTimer>; now?: number } = {}
-): LiveEvent | null {
-  const A = S && S.active
-  if (!A || !Array.isArray(A.entries) || A.editingWorkoutId || !ACTIONS[k]) return null
-  const up = upcomingSets(S)
-  const cur = up[0] || null
-  const base = { id: newId(), wid: String(A.id || ''), at: now }
-  const at = cur ? { exId: String(A.entries[cur.entryIdx]!.id), entryIdx: cur.entryIdx, setIdx: cur.setIdx } : null
-  const resting = !!(timer && !timer.ready && timer.kind !== 'switch')
-  switch (k) {
-    case 'log':
-      return at ? { ...base, type: 'setDone', ...at } : null
-    case 'next':
-      return cur ? { ...base, type: 'next', fromEntryIdx: A.cur || 0 } : null
-    case 'prev':
-      return { ...base, type: 'prev', fromEntryIdx: A.cur || 0 }
-    case 'restSkip':
-      return resting ? { ...base, type: 'restSkip' } : null
-    case 'restAdd':
-      return resting ? { ...base, type: 'restAdd', sec: REST_ADD_SEC } : null
-    case 'warm':
-      return at ? { ...base, type: 'warm', ...at } : null
-    case 'addSet':
-      return { ...base, type: 'addSet', exId: String(A.entries[A.cur || 0]?.id ?? ''), entryIdx: A.cur || 0 }
-    case 'pause':
-      return { ...base, type: 'pause', on: !isPaused(A) }
-    case 'finish':
-      return { ...base, type: 'finish' }
-    default: {
-      const f = FIELD_OF[k]
-      if (!f || !at) return null
-      const v = stepped(adjustFor(S, A, cur!.entryIdx, cur!.setIdx, [f], 1), f, /Down$/.test(k) ? -1 : 1)
-      return v == null ? null : { ...base, type: 'adjust', field: f, value: v, ...at }
-    }
-  }
 }
 
 /** The workout screen hands over its own tick (and Next, Skip rest) while it is mounted. Returns the unbind. */
@@ -1110,7 +1046,7 @@ export async function startLiveActivitySync({
       /* not now: the next change tries again */
     }
   }
-  // Nor to the Lock Screen: the tour's practice workout (useStore enterTourSandbox) is not a session.
+  // Nor during the tour: its practice workout (useStore enterTourSandbox) is not a session.
   const schedule = () => {
     if (!supported || useStore.getState().tourSandbox) return
     clearTimeout(tm)
@@ -1158,8 +1094,7 @@ export async function startLiveActivitySync({
     heard = true
     void drainLiveEvents()
   }).catch(() => null)
-  // Coming back: Live Activities may have been switched on (or off) in the iPhone's Settings
-  // meanwhile. `supported` was read once at launch before, so turning them on did nothing until
+  // Coming back: the widget may have been allowed (or not) in the phone's settings meanwhile. `supported` was read once at launch before, so turning them on did nothing until
   // the app was started again. A fresh yes forgets what was sent, so the workout shows at once.
   const onVisible = () => {
     if (document.visibilityState !== 'visible') return
@@ -1205,34 +1140,20 @@ export const TRY_SECONDS = 120
 let tryWid: string | null = null
 let tryTimer: ReturnType<typeof setTimeout> | null = null
 
-/**
- * What the phone can show: `{ native, supported, island, allowed, tooOld }`. `island`: an iPhone
- * with a Dynamic Island. `allowed`: Android's notification permission (always true elsewhere).
- * `tooOld`: an iPhone below iOS 17, where `supported` is false for good and no setting helps.
- */
+/** Whether Android lets the app show the notification (always true off the phone). */
 export async function liveStatus(): Promise<LiveStatus> {
   const p = await livePlugin()
-  if (!p) return { native: false, supported: false, island: false, allowed: true, tooOld: false }
-  let tooOld = false
+  if (!p) return { allowed: true }
   try {
-    if ((await nativePlatform()) === 'ios') {
-      const v = iosMajor(globalThis.navigator?.userAgent)
-      tooOld = v != null && v < 17
-    }
+    return { allowed: (await p.LiveActivity.status())?.allowed !== false }
   } catch {
-    tooOld = false
-  }
-  try {
-    const r = (await p.LiveActivity.status()) || {}
-    return { native: true, supported: !!r.supported, island: r.island === true, allowed: r.allowed !== false, tooOld }
-  } catch {
-    return { native: true, supported: false, island: false, allowed: true, tooOld }
+    return { allowed: true }
   }
 }
 
 /**
- * Shows `live` (a sample from lib/live-samples.ts, with the settings to try) as the real Live
- * Activity or notification, marked a preview (`pv`): its buttons move it along on the phone but
+ * Shows `live` (a sample from lib/live-samples.ts, with the settings to try) as the real
+ * notification, marked a preview (`pv`): its buttons move it along on the phone but
  * queue nothing, so nothing reaches the history. Never while a workout runs (`S.active`): that
  * card is the workout's, and never while the widget is switched off on this phone. Ends by itself
  * after TRY_SECONDS. Resolves true when the phone showed it.
@@ -1252,7 +1173,7 @@ export async function tryLive(
       attributes: JSON.stringify(attributes),
       state: JSON.stringify(live.state)
     })
-    // The phone said no (Live Activities or notifications off, iOS too old): nothing is showing,
+    // The phone said no (notifications off): nothing is showing,
     // so "Stop" would be a lie. An older plugin answers nothing at all: that counts as shown.
     if (r && r.shown === false) {
       clearTimeout(tryTimer ?? undefined)

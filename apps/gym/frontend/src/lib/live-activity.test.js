@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // The workout's Live Activity (lib/live-activity.ts): the state the Lock Screen and the Dynamic
 // Island show, and the Done taps that come back from it. A tap is applied once, by its id, through
 // the workout screen's own tick, and only then taken out of the native queue.
-const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'ios' } })
+const h = vi.hoisted(() => { vi.stubEnv('VITE_MOBILE', '1'); return { platform: 'android' } })
 vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => h.platform }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: name => h.registered?.(name) }))
 
@@ -581,7 +581,7 @@ describe('startLiveActivitySync', () => {
     await vi.runAllTimersAsync()
     expect(calls).toEqual([])
     stop2()
-    h.platform = 'ios'
+    h.platform = 'android'
   })
   it('drives the Android workout notification through the same plugin name (#760)', async () => {
     L._resetLiveActivity()
@@ -593,7 +593,7 @@ describe('startLiveActivitySync', () => {
     expect(asked).toEqual(['LiveActivity'])
     expect(calls).toEqual([['update', 'w1', expect.objectContaining({ name: 'Push', total: 2 })]])
     stop()
-    h.platform = 'ios'
+    h.platform = 'android'
     h.registered = null
   })
   // Settings > Workout > Live widget's master switch (1.4.5): a fact about this phone, kept in
@@ -668,38 +668,18 @@ describe('startLiveActivitySync', () => {
 })
 
 describe('what the phone says about itself', () => {
-  const ua = v => `Mozilla/5.0 (iPhone; CPU iPhone OS ${v} like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148`
-  const realUA = navigator.userAgent
-  const setUA = v => Object.defineProperty(navigator, 'userAgent', { value: v, configurable: true })
-  beforeEach(() => { localStorage.clear(); L._resetLiveActivity(); h.platform = 'ios' })
-  afterEach(() => { setUA(realUA); L._resetLiveActivity(); h.platform = 'ios' })
+  beforeEach(() => { localStorage.clear(); L._resetLiveActivity(); h.platform = 'android' })
+  afterEach(() => { L._resetLiveActivity(); h.platform = 'android' })
 
-  it('reads the iOS version from the user agent', () => {
-    expect(L.iosMajor(ua('16_7_2'))).toBe(16)
-    expect(L.iosMajor(ua('17_0'))).toBe(17)
-    expect(L.iosMajor('Mozilla/5.0 (iPad; CPU OS 15_8 like Mac OS X)')).toBe(15)
-    expect(L.iosMajor('Mozilla/5.0 (Linux; Android 14; Pixel 8)')).toBeNull()
-    expect(L.iosMajor('Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)')).toBeNull()
-    expect(L.iosMajor(undefined)).toBeNull()
-  })
-  it('an iPhone below iOS 17 is too old, which no setting fixes', async () => {
-    setUA(ua('16_7_2'))
-    L._setLivePluginForTest({ status: async () => ({ supported: false, island: false }) })
-    expect(await L.liveStatus()).toEqual({ native: true, supported: false, island: false, allowed: true, tooOld: true })
-    setUA(ua('18_1'))
-    expect((await L.liveStatus()).tooOld).toBe(false)
-  })
-  it('passes Android’s notification permission on, and never calls an Android phone too old', async () => {
-    h.platform = 'android'
-    setUA(ua('16_0'))
+  it('passes Android’s notification permission on', async () => {
     L._setLivePluginForTest({ status: async () => ({ supported: true, allowed: false }) })
-    expect(await L.liveStatus()).toEqual({ native: true, supported: true, island: false, allowed: false, tooOld: false })
+    expect(await L.liveStatus()).toEqual({ allowed: false })
     L._setLivePluginForTest({ status: async () => ({ supported: true, allowed: true }) })
     expect((await L.liveStatus()).allowed).toBe(true)
   })
-  it('off the phone apps: nothing native, nothing in the way', async () => {
+  it('off the phone apps: nothing in the way', async () => {
     L._setLivePluginForTest(null)
-    expect(await L.liveStatus()).toEqual({ native: false, supported: false, island: false, allowed: true, tooOld: false })
+    expect(await L.liveStatus()).toEqual({ allowed: true })
   })
 })
 

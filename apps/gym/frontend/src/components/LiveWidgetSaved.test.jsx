@@ -69,7 +69,7 @@ describe('a profile saved before the rework', () => {
     const stored = { v: 2, look: 'clean', show: { heart: false, next: false, elapsed: true, effort: false, record: false, calories: true }, buttons: { adjust: true, addRest: false, nextEx: false, pause: true }, card: true, kinds: { hold: { b: ['pause'] } } }
     mocks.S.liveWidget = structuredClone(stored)
     await render(<LiveWidgetSettings />)
-    const want = { 'Heart rate': false, 'What’s next': false, 'Time since start': true, 'Effort (RIR)': false, 'Record hints': false, Calories: true, 'Weight and reps': true, '+15 s on rests': false, 'Next exercise': false, Pause: true, 'Show a strip in the workout': true }
+    const want = { 'Heart rate': false, 'What’s next': false, 'Time since start': true, 'Effort (RIR)': false, 'Record hints': false, Calories: true, 'Weight and reps': true, 'Next exercise': false, Pause: true, 'Show a strip in the workout': true }
     for (const [title, on] of Object.entries(want)) expect(checked(title), title).toBe(on)
     expect(host.querySelector('.gl-look button.on').textContent).toBe('Clean')
     expect(rowOf('Per exercise type').querySelector('.lrow-v').textContent).toBe('Holds')
@@ -80,7 +80,6 @@ describe('a profile saved before the rework', () => {
     await render(<LiveWidgetSettings />)
     expect(checked('Calories')).toBe(true)
     expect(checked('Heart rate')).toBe(true)
-    expect(checked('+15 s on rests')).toBe(true)
     expect(host.querySelector('.gl-look button.on').textContent).toBe('Detailed')
     expect(rowOf('Per exercise type').querySelector('.lrow-v').textContent).toBe('Strength')
     // The first flip stores a clean v2 with the old choices in it.
@@ -92,7 +91,7 @@ describe('a profile saved before the rework', () => {
   it('only the v1 builder’s layout: its choices come up migrated, and stay until a switch is flipped', async () => {
     mocks.S.liveLayout = LL.presetLayout('everything')
     await render(<LiveWidgetSettings />)
-    for (const title of ['Heart rate', 'Calories', 'Time since start', 'Weight and reps', 'Pause', 'Next exercise', '+15 s on rests']) expect(checked(title), title).toBe(true)
+    for (const title of ['Heart rate', 'Calories', 'Time since start', 'Weight and reps', 'Pause', 'Next exercise']) expect(checked(title), title).toBe(true)
     expect(mocks.S.liveWidget).toBeUndefined()
     await flip('Calories')
     expect(mocks.S.liveWidget.show).toMatchObject({ calories: false, heart: true, elapsed: true })
@@ -119,11 +118,12 @@ describe('a profile saved before the rework', () => {
 })
 
 describe('every control reaches what it claims to change', () => {
-  const ROWS = ['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 'What’s next', '+15 s on rests', 'Heart rate', 'Calories', 'Time since start']
+  const ROWS = ['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 'What’s next', 'Heart rate', 'Calories', 'Time since start']
   it('each switch of the page changes the payload the phone draws, both ways', async () => {
     await render(<LiveWidgetSettings />)
     expect([...host.querySelectorAll('.gl-settings [role="switch"]')].map(x => x.getAttribute('aria-label'))).toEqual([...ROWS.map(x => x.replace(' (RIR)', '')), 'Show a strip in the workout'])
-    for (const title of ROWS) {
+    // Record hints is the Home Screen widget's alone (the next test but one).
+    for (const title of ROWS.filter(x => x !== 'Record hints')) {
       const before = payload()
       await flip(title)
       const flipped = payload()
@@ -166,9 +166,10 @@ describe('every control reaches what it claims to change', () => {
       await click(rows().find(r => r.querySelector('.lrow-t').textContent === name).querySelector('[role="switch"]'))
       await rerender(<LiveWidgetCustomise />)
       expect(stored(), name).not.toBe(was)
-      // Equipment and Notes wait for an exercise that has them, Warm-up for a warm-up row: the
+      // Equipment and Notes wait for an exercise that has them, Warm-up for a warm-up row, and the record
+      // hint is the Home Screen widget's: the
       // samples have none, and the rows say what they wait for (detailNote). All others show now.
-      if (!['Equipment', 'Notes', 'Warm-up'].includes(name)) expect(payload(), name).not.toBe(before)
+      if (!['Record hint', 'Equipment', 'Notes', 'Warm-up'].includes(name)) expect(payload(), name).not.toBe(before)
     }
   })
 })
