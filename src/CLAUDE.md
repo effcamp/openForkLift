@@ -28,7 +28,7 @@ cd src/services/mcp && pnpm test
 cd src/packages/food && pnpm test
 
 # from the repo root
-node scripts/catalogue/build.mjs --check       # when you touch the catalogue (the Release workflow runs it too)
+node scripts/catalogue/build.mjs --check       # when you touch the catalogue (CI runs it too)
 node src/apps/client/scripts/source-strings.mjs # every string the app shows; --files says where
 ```
 

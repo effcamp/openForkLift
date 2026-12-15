@@ -9,8 +9,8 @@ Three tools, one root config each, all run from the repo root:
 | Format | [Biome](https://biomejs.dev/formatter/) (formatter only) | `biome.json` | `pnpm format`, `pnpm format:check` |
 | Colours | `scripts/lint-colours.mjs`: no colour outside the theme ([src/packages/theme](../src/packages/theme/README.md)) | `colour-ok` comments | `pnpm lint:colours`; `pnpm theme --check` for the generated files |
 
-`pnpm check` runs them all (stopping at the first that fails); the Release workflow's *format,
-lint, typecheck* check runs them all and reports each. Run it before you push: each takes a second
+`pnpm check` runs them all (stopping at the first that fails); the *format, lint,
+typecheck* check on every PR and release runs them all and reports each. Run it before you push: each takes a second
 or a few ([docs/perf/](perf/README.md)).
 
 ## Lint: strict rules and a baseline

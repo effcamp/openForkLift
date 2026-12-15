@@ -51,8 +51,9 @@ number.
   asked; a test release (`-rc`) is fine for checking the pipeline.
 - Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
   Commits (the squash-merged PR title is the commit that counts), small commits. Database changes are Drizzle
-  migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. CI
-  runs in the Release workflow, not on every PR, so run what your change touches before you push.
+  migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. The
+  full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; still run
+  what your change touches before you push, and merge only once `checks passed` is green.
   Don't rewrite or force-push `main`.
 - **Merging.** Agents may squash-merge their own PRs once the change is checked. The maintainer says per
   chunk of work whether to merge, and names what they want to review themselves (usually features and

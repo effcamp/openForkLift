@@ -31,7 +31,7 @@ function seedDir() {
 async function startServer(t, dataDir) {
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
+    env: { ...process.env, APP_BUILD: '1.4.0', PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080' }
   });
   t.after(() => { child.kill('SIGKILL'); fs.chmodSync(dataDir, 0o700); fs.rmSync(dataDir, { recursive: true, force: true }); });
   let log = '';
@@ -49,7 +49,9 @@ test('a writable data directory answers 200, and says so', async t => {
   const h = await startServer(t, seedDir());
   const r = await fetch(`${h.api}/api/health`);
   assert.equal(r.status, 200);
-  assert.deepEqual(await r.json(), { ok: true, users: 1, writable: true });
+  const { food, ...rest } = await r.json();
+  assert.deepEqual(rest, { ok: true, users: 1, writable: true, version: '1.4.0' });
+  assert.equal(typeof food, 'boolean', 'food starts after the port is open, so either answer is right here');
 });
 
 test('a data directory the server cannot write to is 503, not healthy', async t => {
@@ -64,7 +66,8 @@ test('a data directory the server cannot write to is 503, not healthy', async t 
   fs.chmodSync(dir, 0o500);                       // r-x: the mount came back read-only
   const r = await fetch(`${h.api}/api/health`);
   assert.equal(r.status, 503, 'wget --spider reads this as unhealthy, which is the point');
-  assert.deepEqual(await r.json(), { ok: false, writable: false });
+  const { food: _, ...rest } = await r.json();
+  assert.deepEqual(rest, { ok: false, writable: false, version: '1.4.0' });
   // The child's stderr is a pipe of its own, with no ordering guarantee against the socket the
   // answer came back on — the line can land after the fetch resolves, and did in 1 run of 130.
   for (let i = 0; i < 100 && !/health: cannot write to/.test(h.log()); i++) await new Promise(r => setTimeout(r, 20));

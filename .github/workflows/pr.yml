@@ -1,0 +1,29 @@
+# PR: the full checks (checks.yml) on every pull request into `main`. The ruleset on `main` requires the
+# last job, `checks passed`, so the list of checks can change without touching the ruleset.
+# A new push to the PR stops the run of the push before it.
+name: PR
+
+on:
+  pull_request:
+    branches: [main]
+
+concurrency:
+  group: pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+
+  passed:
+    name: checks passed
+    needs: checks
+    if: always() # a skipped job counts as passed for a required check, so this one always runs
+    runs-on: ubuntu-latest
+    steps:
+      - run: test "$RESULT" = success
+        env:
+          RESULT: ${{ needs.checks.result }}

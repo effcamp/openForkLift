@@ -140,7 +140,8 @@ paths:
       operationId: getHealth
       summary: Health check
       description: |
-        Always public. Also reports how many user accounts exist.
+        Always public. Also reports how many user accounts exist, which release is running
+        and whether food is up.
 
         The check writes: it creates and removes one empty file under `DATA_DIR`,
         because a server whose data directory is full or read-only has every write
@@ -164,7 +165,9 @@ paths:
                     type: integer
                     description: Number of registered user accounts.
                   writable: { type: boolean, const: true }
-              example: { ok: true, users: 7, writable: true }
+                  version: { type: string, description: "The release that is running, or `dev` for a build outside the Release workflow." }
+                  food: { type: boolean, description: "Whether food answers yet. It starts shortly after the rest, so it is not part of `ok`." }
+              example: { ok: true, users: 7, writable: true, version: 1.4.0, food: true }
         '503':
           description: >-
             The data directory could not be written — a full disk, or a mount that
@@ -177,7 +180,9 @@ paths:
                 properties:
                   ok: { type: boolean, const: false }
                   writable: { type: boolean, const: false }
-              example: { ok: false, writable: false }
+                  version: { type: string, description: "The release that is running, or `dev` for a build outside the Release workflow." }
+                  food: { type: boolean, description: "Whether food answers yet. It starts shortly after the rest, so it is not part of `ok`." }
+              example: { ok: false, writable: false, version: 1.4.0, food: true }
 
   /api/login/password:
     post:
