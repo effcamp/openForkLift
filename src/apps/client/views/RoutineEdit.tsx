@@ -782,7 +782,7 @@ export default function RoutineEdit() {
           data-back="/plan"
           data-tour="routine-back"
           onClick={() => nav('/plan')}
-          aria-label={t('Plan')}
+          aria-label={t('Lift')}
         >
           <Icon name="chevronLeft" />
         </button>

@@ -47,6 +47,8 @@ export const PAGES: Record<Page, PageCard[]> = {
     { id: 'recovery', label: 'Recovery tips', needs: 'health' },
     { id: 'deload', label: 'Deload week' },
     { id: 'checkin', label: 'Check in', needs: 'checkin' },
+    // Today's check-in and vitals (#241); the full card with its insights is on Stats.
+    { id: 'dailyform', label: 'Daily form', needs: 'health' },
     // Settings → Look & Home has had a switch for this card since v1.3: it stays the one truth.
     { id: 'bodyweight', label: 'Body weight', legacy: 'showWeightCard', needs: 'body' },
     // Today's food from the diary (components/FoodHome.tsx), beside the body weight.

@@ -65,12 +65,13 @@ export function scrollToTop({ win = window }: { win?: Window } = {}): void {
 const sheetOpen = () => document.body.style.position === 'fixed'
 
 // The tab you are on, tapped again (the iOS convention): to the top of its page, and from the top
-// of Exercises into its search field, the way most apps with a list and a search do it.
+// of Lift's Exercises view into its search field, the way most apps with a list and a search do it.
 export function retapTab(path: string): void {
   if (sheetOpen()) return
   if (window.scrollY > AT_TOP) {
     scrollToTop()
     return
   }
-  if (path === '/library') document.querySelector<HTMLInputElement>('#app > .page:not(.under) .search input')?.focus()
+  if (path === '/plan' || path === '/library')
+    document.querySelector<HTMLInputElement>('#app > .page:not(.under) [data-tour="lib-search"] input')?.focus()
 }
