@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const m = vi.hoisted(() => ({ rows: [], go: vi.fn(), retry: vi.fn(), pair: vi.fn(), connect: vi.fn(), signin: vi.fn() }))
-vi.mock('./useDeviceLink.js', () => ({ useDeviceLink: () => ({ rows: m.rows, overall: 'ok', checking: false }) }))
+vi.mock('./useDeviceLink.ts', () => ({ useDeviceLink: () => ({ rows: m.rows, overall: 'ok', checking: false }) }))
 vi.mock('../lib/nav.ts', () => ({ closeThenNav: (_c, to) => m.go(to) }))
 vi.mock('./ServerSync.tsx', () => ({
   syncNowWithToast: () => m.retry(), pairAgain: () => m.pair(), connectServer: () => m.connect(), signInAgain: () => m.signin(),

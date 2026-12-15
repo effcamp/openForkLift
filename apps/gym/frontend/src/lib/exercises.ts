@@ -399,7 +399,7 @@ const HEAVY_BP = ['upper legs', 'lower legs', 'back', 'hips', 'glutes']
 // (progression.ts re-exports this; it lives here so history.ts can reach it without a cycle.)
 // The profile's own default step (Settings → Weight step, lib/weight-step.ts), one per unit, read
 // here rather than passed through every caller, the way format.ts reads the weight decimals;
-// App.jsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
+// App.tsx pushes it whenever `S.wstep` changes. Nothing set keeps the per-lift default below.
 let profileSteps: Partial<Record<'kg' | 'lb', number>> = {}
 export const setProfileSteps = (map: Partial<Record<string, unknown>> | null | undefined): void => {
   const out: Partial<Record<'kg' | 'lb', number>> = {}

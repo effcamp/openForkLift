@@ -226,19 +226,6 @@
   "apps/gym/frontend/src/App.back-button.test.jsx": {
    "typescript(no-floating-promises)": 1
   },
-  "apps/gym/frontend/src/App.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "promise(always-return)": 3,
-   "react(exhaustive-effect-dependencies)": 6,
-   "react(refs)": 5,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 2,
-   "typescript(consistent-return)": 6,
-   "typescript(no-floating-promises)": 8,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unsafe-enum-comparison)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "apps/gym/frontend/src/App.scroll-top.test.jsx": {
    "typescript(no-floating-promises)": 1
   },
@@ -248,6 +235,19 @@
   "apps/gym/frontend/src/App.swipe-preview.test.jsx": {
    "typescript(no-floating-promises)": 1,
    "vitest(no-standalone-expect)": 1
+  },
+  "apps/gym/frontend/src/App.tsx": {
+   "eslint(no-unused-vars)": 1,
+   "promise(always-return)": 3,
+   "react(exhaustive-effect-dependencies)": 6,
+   "react(refs)": 5,
+   "react(set-state-in-effect)": 1,
+   "react-hooks(exhaustive-deps)": 2,
+   "typescript(consistent-return)": 6,
+   "typescript(no-floating-promises)": 7,
+   "typescript(no-misused-promises)": 1,
+   "typescript(no-unsafe-enum-comparison)": 1,
+   "typescript(prefer-nullish-coalescing)": 2
   },
   "apps/gym/frontend/src/App.workout-tabbar.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -653,7 +653,7 @@
   "apps/gym/frontend/src/components/WorkoutThumb.tsx": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "apps/gym/frontend/src/components/backup-restore.js": {
+  "apps/gym/frontend/src/components/backup-restore.ts": {
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/components/ui.row-vlong.test.jsx": {
@@ -662,12 +662,12 @@
   "apps/gym/frontend/src/components/ui.test.jsx": {
    "typescript(no-floating-promises)": 42
   },
-  "apps/gym/frontend/src/components/useDeviceLink.js": {
-   "typescript(no-unnecessary-type-conversion)": 1
-  },
   "apps/gym/frontend/src/components/useDeviceLink.test.jsx": {
    "react(globals)": 1,
    "typescript(no-floating-promises)": 1
+  },
+  "apps/gym/frontend/src/components/useDeviceLink.ts": {
+   "typescript(no-unnecessary-type-conversion)": 1
   },
   "apps/gym/frontend/src/design-review.test.js": {
    "unicorn(prefer-string-starts-ends-with)": 1,

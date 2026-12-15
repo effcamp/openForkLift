@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The two places that keep the screen on, as React mounts them: App.jsx holds it for the running
+// The two places that keep the screen on, as React mounts them: App.tsx holds it for the running
 // workout, CircuitPlayer.jsx for its clock. Either one letting go must leave the other's hold.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

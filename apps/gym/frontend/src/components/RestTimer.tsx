@@ -61,7 +61,7 @@ export function applyRestLeft(v: number, opened?: number) {
 // running rest — so the bar can never have to show both, and a work set gets its own colour
 // plus a "Done" that logs the time actually held.
 //
-// v1.3.11: on the workout screen (which has no tab bar, see App.jsx) the bar is docked at the
+// v1.3.11: on the workout screen (which has no tab bar, see App.tsx) the bar is docked at the
 // bottom edge instead of floating as a card over the next set's row, and it is one row: the
 // clock (tap to set it), then −15 s, +15 s, pause and Skip. The progress runs along its top edge,
 // so it takes no width from the buttons. Elsewhere it sits on top of the tab bar.

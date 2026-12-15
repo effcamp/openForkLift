@@ -97,7 +97,7 @@ export function releaseOf({ dx, width, vx }: { dx: number; width: number; vx: nu
 /** The page's own back button, or null: visible, enabled, and not behind an open sheet. */
 export function backTarget(doc: Document = document): HTMLElement | null {
   if (doc.querySelector('#modal-root.open')) return null
-  // the page on top: the one underneath (App.jsx `under`) has back buttons of its own
+  // the page on top: the one underneath (App.tsx `under`) has back buttons of its own
   const el =
     doc.querySelector<HTMLElement>('#app > .page:not(.under) [data-back]') ||
     doc.querySelector<HTMLElement>('#app [data-back]')
@@ -149,7 +149,7 @@ export function installEdgeSwipeBack(
 
   let g: Gesture | null = null
 
-  // The page it goes back to (App.jsx renders it underneath while asked to; `path` null ends
+  // The page it goes back to (App.tsx renders it underneath while asked to; `path` null ends
   // that), and, as the swipe lands, where it is returning, so App restores its scroll position.
   const preview = (path: string | null): boolean =>
     win.dispatchEvent(new win.CustomEvent(BACK_PREVIEW_EVENT, { detail: { path } }))

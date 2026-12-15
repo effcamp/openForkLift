@@ -2,7 +2,7 @@
 // #375: on silent, the end of a rest buzzed nowhere — the page's buzz and the notification
 // channel's are both muted. With "Vibrate when the phone is on silent" on, the native alarm is
 // told to buzz as an alarm, and the page's own end-of-rest buzz goes through alertBuzz (which
-// App.jsx points at the native alarm buzz). A set tick stays an ordinary buzz.
+// App.tsx points at the native alarm buzz). A set tick stays an ordinary buzz.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/mobile.ts', async importOriginal => ({ ...(await importOriginal()), MOBILE: true }))

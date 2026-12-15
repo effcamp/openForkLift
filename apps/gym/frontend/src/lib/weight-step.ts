@@ -42,7 +42,7 @@ export function nextStep(v: unknown, dir: number, unit: string = 'kg'): number {
   return lower[lower.length - 1] ?? list[0] ?? n
 }
 
-/** Pushes the profile's steps to defaultIncrement. App.jsx calls it on every change. */
+/** Pushes the profile's steps to defaultIncrement. App.tsx calls it on every change. */
 export const applyProfileSteps = (S: Partial<State> | null | undefined): void => setProfileSteps(stepsOf(S))
 
 // The rows a step means anything for: rep work (a timed exercise's `inc` is seconds).

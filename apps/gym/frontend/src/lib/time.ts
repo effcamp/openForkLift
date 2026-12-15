@@ -8,7 +8,7 @@
 //   around a DST change.
 //
 // Temporal is built into Node 26, so the API and the MCP server load this file as it is (type
-// stripping: no Vite-only imports here). Android WebViews have it from Chrome 144; main.jsx installs
+// stripping: no Vite-only imports here). Android WebViews have it from Chrome 144; main.ts installs
 // temporal-polyfill first where it is missing. Every function takes the zone as an argument that
 // defaults to the device's (or the process's) own, so a server can pass the profile's `S.tz`.
 

@@ -30,7 +30,7 @@ export function prefsOf(S: { prefs?: unknown } | null | undefined): { display: D
 const same = (a: unknown, b: unknown): boolean => JSON.stringify(a) === JSON.stringify(b)
 
 /**
- * Called whenever the profile's prefs may have changed (App.jsx). A profile without prefs takes
+ * Called whenever the profile's prefs may have changed (App.tsx). A profile without prefs takes
  * this device's, if they are not the defaults; a profile with prefs is applied here.
  * Returns what happened, for the tests: 'pushed', 'applied' or 'same'.
  */

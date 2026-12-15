@@ -64,9 +64,9 @@ const umami = {
 // build into a private outDir left `__BUILD__` unstamped in its sw.js.
 // The worker also gets the build's code that loads on demand (`__LAZY__`, scripts/sw-stamp.mjs),
 // so it is there offline before the page has ever needed it.
-// main.jsx loads the app (start.tsx) with a dynamic import, after Temporal is there. Its chunks are
-// then only asked for once main.jsx has run: one round trip more than when the app was the entry
-// itself. index.html preloads them instead, so they download beside main.jsx as they used to.
+// main.ts loads the app (start.tsx) with a dynamic import, after Temporal is there. Its chunks are
+// then only asked for once main.ts has run: one round trip more than when the app was the entry
+// itself. index.html preloads them instead, so they download beside main.ts as they used to.
 const appPreload = {
   name: 'forklift-app-preload',
   apply: 'build',

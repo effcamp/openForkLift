@@ -1,27 +1,13 @@
-import type { ReactNode } from 'react'
 // "Still training?" and "Looks like you left the gym" (lib/forgotten-phone.ts, which opens and
 // closes this card): the in-app side of Settings → Workout → Forgotten workouts.
 import { t } from '../lib/i18n.ts'
-import { keepGoing, finishFromPrompt, discardFromPrompt } from '../lib/forgotten-phone.ts'
+import { keepGoing, finishFromPrompt, discardFromPrompt, type PromptProps } from '../lib/forgotten-phone.ts'
+import type { useUI as UIStore } from '../store/useUI.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 
-export interface ForgottenCopy {
-  askTitle: string
-  leftTitle: string
-  keep: string
-  finish: string
-  finishNow: string
-  discard: string
-}
-
-export interface ForgottenPromptProps {
-  /** 'left': the phone left the gym; otherwise the still-training question. */
-  state: string
-  deadline: number
-  copy: ForgottenCopy
-  clock: (t: number) => string
-}
+/** What lib/forgotten-phone.ts hands the card. */
+export type ForgottenPromptProps = PromptProps
 
 export function ForgottenPrompt({
   state,
@@ -78,11 +64,5 @@ export function ForgottenPrompt({
 }
 
 /** For lib/forgotten-phone.ts: opens the card over whatever is on screen. */
-export const openForgottenPrompt =
-  (useUI: {
-    getState(): {
-      openSheet: (render: (close: () => void) => ReactNode, opts: { kind: string }) => unknown
-    }
-  }) =>
-  (props: ForgottenPromptProps) =>
-    useUI.getState().openSheet((close: () => void) => <ForgottenPrompt {...props} close={close} />, { kind: 'center' })
+export const openForgottenPrompt = (useUI: Pick<typeof UIStore, 'getState'>) => (props: ForgottenPromptProps) =>
+  useUI.getState().openSheet((close: () => void) => <ForgottenPrompt {...props} close={close} />, { kind: 'center' })

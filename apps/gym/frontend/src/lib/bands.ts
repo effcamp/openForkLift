@@ -118,7 +118,7 @@ export function withSetBands<S extends object>(set: S | null | undefined, ids: u
 }
 
 // The bands the app knows of right now, for the readers that get a set but no state (the set
-// line in history.ts, the text export). App.jsx keeps it up to date (setKnownBands).
+// line in history.ts, the text export). App.tsx keeps it up to date (setKnownBands).
 let known: Band[] = []
 let knownFrom: unknown = null
 export function setKnownBands(list: unknown): void {

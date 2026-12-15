@@ -33,7 +33,7 @@ import { figureOf } from '../lib/exercises.ts'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
-import { confirmBackupImport } from '../components/backup-restore.js'
+import { confirmBackupImport } from '../components/backup-restore.ts'
 import { DeloadRows } from '../components/DeloadCard.tsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
@@ -92,7 +92,7 @@ import { liveOff } from '../lib/live-activity.ts'
 import ForgottenRows from '../components/ForgottenRows.tsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
-import { PAGES as PAGES_JS, ROOT_GROUPS as ROOT_GROUPS_JS, pageVisible, onRoot } from './settings-pages.js'
+import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
 import IntegrationsPage from './Integrations.tsx'
@@ -107,14 +107,6 @@ import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
 import type { EquipProfile, State, WeightUnit } from '../types/model.ts'
 
-/** A settings page (views/settings-pages.js). */
-interface PageMeta {
-  title: string
-  icon: string
-  tint: string
-  parent?: string
-  mod?: string
-}
 /** What the store's update takes, and the toast. */
 type Update = (fn: (s: State) => void) => void
 type Toast = (msg: string) => void
@@ -129,13 +121,9 @@ interface Reminder {
 }
 const reminderOf = (S: State) => S.reminder as Reminder | undefined
 
-// Typed views, until settings-pages.js is TypeScript.
-const PAGES: Record<string, PageMeta | undefined> = PAGES_JS
-const ROOT_GROUPS = ROOT_GROUPS_JS as { title?: string; ids: string[] }[]
-
 /* Settings (v1.3.11). The root is one screen: an account card and a row per page under four
    headings (/settings/<page>). Rare things live one level further down (Workout → Fine-tuning).
-   settings-pages.js says which page holds what. `page` is the open page (null for the root). */
+   settings-pages.ts says which page holds what. `page` is the open page (null for the root). */
 
 // The route: /settings and /settings/<page>. An unknown page, or one this device does not have,
 // goes back to the root.
@@ -2144,7 +2132,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
         )}
 
         {/* account (demo and mobile builds have nothing to sign in to) */}
-        {/* A phone without an account never gets here: it is on the connect screen (App.jsx). */}
+        {/* A phone without an account never gets here: it is on the connect screen (App.tsx). */}
         {!MOBILE && (
           <Section title={DEMO ? t('Demo') : t('Account')}>
             {DEMO ? (
