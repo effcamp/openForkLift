@@ -169,6 +169,13 @@ describe('not connected — it says so, and what to do', () => {
     expect(text()).toBe('Your server’s address answered with something other than ForkLift (HTTP 200). Your changes are kept here.')
   })
 
+  it('a breaking change on one side: says which has to be updated, and offers the refresh in a browser', () => {
+    const view = (code, mobile) => connectionView(sync('error', { pending: true, lastError: { status: 503, code } }), { mobile, online: true })
+    expect(view('app-old', true)).toMatchObject({ tone: 'wait', banner: 'Update ForkLift to keep syncing. Your changes are saved on this phone until then.' })
+    expect(view('app-old', false)).toMatchObject({ action: 'reload', banner: 'ForkLift was updated. Refresh to keep syncing. Your changes are saved here until then.' })
+    expect(view('server-old', true)).toMatchObject({ banner: 'Your server is older than this app. Your changes are saved here and sync once it is updated.' })
+  })
+
   it('Cloudflare Access saying no is named as such, not "unreachable" (#1529)', () => {
     mocks.MOBILE = true
     const v = connectionView(sync('error', { lastError: { status: 403, code: 'cf-access' } }), { mobile: true, online: true })

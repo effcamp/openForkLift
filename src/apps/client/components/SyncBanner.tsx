@@ -119,6 +119,7 @@ export default function SyncBanner() {
     retry: () => {
       void syncNowWithToast()
     },
+    reload: () => location.reload(),
     pair: pairAgain,
     connect: connectServer,
     // Signed in, or with a session the server ended: the password right here. A guest goes to
