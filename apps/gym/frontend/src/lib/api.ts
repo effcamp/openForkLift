@@ -270,7 +270,12 @@ export function trpcFetch(
   init: RequestInit | undefined,
   { timeout, gzip }: { timeout?: number | undefined; gzip?: boolean | undefined } = {}
 ): Promise<{ ok: boolean; json: () => Promise<unknown> }> {
-  return send(url as string, { ...init, ...(gzip ? { gzip } : {}) }, timeout, async r => {
+  // send() says the content type itself, under another spelling: both would go out, as one header
+  // with two values, which the server refuses.
+  const headers = Object.fromEntries(
+    Object.entries((init?.headers ?? {}) as Headers_).filter(([k]) => k.toLowerCase() !== 'content-type')
+  )
+  return send(url as string, { ...init, headers, ...(gzip ? { gzip } : {}) }, timeout, async r => {
     const body = await bodyOf(r)
     if (!isTrpcAnswer(body)) {
       try {

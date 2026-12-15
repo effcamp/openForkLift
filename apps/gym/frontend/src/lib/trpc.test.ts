@@ -64,6 +64,8 @@ describe('what a call sends', () => {
     expect(sent.length).toBe(2)
     expect(push?.url).toMatch(/\/api\/trpc\/sync\.push$/)
     expect(push?.init.headers['Content-Encoding']).toBe('gzip')
+    // tRPC and api.ts both name it; two values in one header are refused.
+    expect(new Headers(push?.init.headers).get('content-type')).toBe('application/json')
   })
 
   it('goes to the paired server with its token and the Access headers for that server', async () => {
