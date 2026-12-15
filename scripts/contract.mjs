@@ -22,7 +22,7 @@ const SNAPSHOT = 'src/packages/contract/api.json'
 const BREAKING = 'src/packages/contract/breaking.ts'
 // What only the MCP server and people's own scripts call, with a scoped token. The MCP server is updated
 // together with the API, so a change here is no reason for the app to stop syncing.
-const NOT_THE_APP = /^token(Data|Food)\./
+const NOT_THE_APP = /^token[A-Z]/
 
 /** One order on every machine. */
 const byText = (a, b) => (String(a) < String(b) ? -1 : 1)

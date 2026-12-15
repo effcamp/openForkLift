@@ -3,6 +3,7 @@
 // carry, what is batched, and that its errors have the status and code the store switches on.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setAccessHeaders, setRemoteAuth, type ApiError } from './api.ts'
+import { CONTRACT } from '@forklift/contract/breaking'
 import { trpcClient } from './trpc.ts'
 
 interface Sent {
@@ -62,7 +63,7 @@ describe('what a call sends', () => {
     ])
     const push = sent.find(s => s.url.includes('sync.push'))
     expect(sent.length).toBe(2)
-    expect(push?.url).toMatch(/\/api\/trpc\/sync\.push$/)
+    expect(push?.url).toBe(`/api/trpc/sync.push?contract=${CONTRACT}`)
     expect(push?.init.headers['Content-Encoding']).toBe('gzip')
     // tRPC and api.ts both name it; two values in one header are refused.
     expect(new Headers(push?.init.headers).get('content-type')).toBe('application/json')
@@ -82,6 +83,16 @@ describe('how a call fails', () => {
     answer = () => reply(503, [refused(503, 'records not ready', 'records-not-ready', { retryAfter: 2 })])
     const e = await failed(trpcClient.sync.pull.query({ since: 0 }))
     expect(e).toMatchObject({ message: 'records not ready', status: 503, code: 'records-not-ready', retryAfter: 2 })
+  })
+
+  it('of another contract, says which side has to be updated', async () => {
+    for (const [theirs, code] of [
+      [CONTRACT + 1, 'app-old'],
+      [CONTRACT - 1, 'server-old']
+    ] as const) {
+      answer = () => reply(503, [refused(503, 'different versions', 'contract', { contract: theirs })])
+      expect(await failed(trpcClient.sync.pull.query({ since: 0 }))).toMatchObject({ status: 503, code })
+    }
   })
 
   it('a 401 is ForkLift’s own even when Cloudflare passed it on', async () => {

@@ -10,6 +10,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { CONTRACT } from '@forklift/contract/breaking';
 import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -320,4 +321,23 @@ void test('reports.send keeps the owner’s problem report, and nobody else’s'
   const close = await bearer({ reports: 'apply' });
   assert.deepEqual(data(await h.mutate('tokenReports.close', { id: report.id, note: 'done' }, close)), { ok: true });
   assert.deepEqual(data(await h.query('tokenReports.list', {}, see)).reports, []);
+});
+
+void test('an app of another contract does not sync or change food, and everything else answers', async t => {
+  const h = await startServer(t);
+  const me = page('u_r_1');
+  const other = CONTRACT + 1;
+  for (const r of [
+    await h.query(`sync.pull?contract=${other}`, undefined, me),
+    await h.mutate(`sync.push?contract=${other}`, { changes: [] }, me),
+    await h.mutate(`food.diary.remove?contract=${other}`, { id: crypto.randomUUID() }, me)
+  ]) {
+    assert.equal(r.status, 503, 'what every app takes as "later"');
+    assert.equal(r.body.error.data.appCode, 'contract');
+    assert.deepEqual(r.body.error.data.extra, { contract: CONTRACT });
+  }
+  const input = encodeURIComponent(JSON.stringify({ since: 0 }));
+  assert.equal((await h.query(`sync.pull?contract=${CONTRACT}&input=${input}`, undefined, me)).status, 200);
+  if (CONTRACT === 0) assert.equal((await h.query('sync.pull', { since: 0 }, me)).status, 200, 'an app from before this says nothing');
+  for (const p of ['system.config', 'auth.me', 'account.sessions']) assert.equal((await h.query(`${p}?contract=${other}`, undefined, me)).status, 200, p);
 });
