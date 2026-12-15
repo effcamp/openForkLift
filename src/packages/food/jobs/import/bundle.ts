@@ -39,7 +39,7 @@ const complete = ({ nutrients: n, servings }: NormalizedFood) =>
 async function write(name: string, head: Omit<DatasetHeader, 'foods' | 'version'>, all: NormalizedFood[]) {
   // a food nobody can log (no energy, not even kJ) is left out
   const foods = all.filter((f) => f.nutrients.energy !== undefined)
-  const version = /\d{4}(-\d{2}){0,2}$/.exec(name)![0]
+  const version = /\d{4}(-\d{2}){0,2}$/.exec(name)?.[0] ?? ''
   const text = [JSON.stringify({ ...head, version, foods: foods.length } satisfies DatasetHeader), ...foods.map(packFood)].join('\n') + '\n'
   const gz = gzipSync(text, { level: constants.Z_BEST_COMPRESSION })
   await writeFile(path.join(OUT, `${name}.ndjson.gz`), gz)

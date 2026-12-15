@@ -89,7 +89,7 @@ export async function* readLines(file: string): AsyncGenerator<string> {
 
 async function openBytes(from: string, userAgent: string): Promise<AsyncIterable<Buffer>> {
   let bytes: Readable
-  if (/^https:\/\//.test(from)) {
+  if (from.startsWith('https://')) {
     const r = await fetch(from, { headers: { 'User-Agent': userAgent } })
     if (!r.ok || !r.body) throw new Error(`${from} answered ${r.status}`)
     bytes = Readable.fromWeb(r.body as ReadableStream)

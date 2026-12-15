@@ -75,7 +75,7 @@ async function run(from: string) {
     console.log(`Open Food Facts${country ? ` (${country})` : ''}: ${batch.stats.read - batch.stats.skipped} products, ${batch.stats.written} new or changed`)
   } catch (e) {
     await finishRun(db, runId, batch.stats, reason(e))
-    throw new Error(`Open Food Facts import stopped: ${reason(e)}`)
+    throw new Error(`Open Food Facts import stopped: ${reason(e)}`, { cause: e })
   }
 }
 try {

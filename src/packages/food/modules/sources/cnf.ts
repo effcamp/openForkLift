@@ -98,8 +98,7 @@ export function readCnf(t: CnfTables): CnfFood[] {
     if (!r.Food_Code || !name) continue
     const n = nutrients.get(r.Food_Code) ?? {}
     const own = (servings.get(r.Food_Code) ?? []).toSorted((a, b) => rank(a.label) - rank(b.label))
-    const volume = own.find((s) => millilitres(s.label))
-    const density = volume ? volume.quantity / millilitres(volume.label)! : null
+    const density = own.map((s) => s.quantity / (millilitres(s.label) ?? 0)).find(Number.isFinite) ?? null
     const quality: string[] = []
     if (Object.keys(n).length === 0) quality.push('no_nutrition_data')
     if (energyLooksInconsistent(n)) quality.push('energy_inconsistent')

@@ -181,7 +181,7 @@ const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'
 // USDA files some foods under a shelf: "Fish, salmon" and "Nuts, almonds" start with the second word
 const SHELF = 'fish|shellfish|crustaceans|mollusks|nuts|seeds|spices|beverages|oil'
 // "eggs" finds "Egg, whole", "potatoes" "Potato, baked"
-const singular = (w: string) => (/oes$/.test(w) && w.length > 5 ? w.slice(0, -2) : /[^su]s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w)
+const singular = (w: string) => (w.endsWith('oes') && w.length > 5 ? w.slice(0, -2) : /[^su]s$/.test(w) && w.length > 3 ? w.slice(0, -1) : w)
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 const permutations = (w: string[]): string[][] => (w.length < 2 ? [w] : w.flatMap((x, i) => permutations(w.toSpliced(i, 1)).map((rest) => [x, ...rest])))
@@ -196,7 +196,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   const energyCol = sql`(${foods.nutrients} ->> 'energy')::float`
   const proteinDensity = sql`(case when ${energyCol} >= 10 then (${foods.nutrients} ->> 'protein')::float / ${energyCol} end) desc nulls last`
   let order: SQL[]
-  let strict: SQL | undefined
+  let strict = sql`true`
   let fuzzy = ''
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
@@ -295,13 +295,13 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   }
   // Foods with every word come first. Only when they don't fill the page is it read again with
   // the misspelt matches after them ("protien" finds "protein"): that search is the slow one.
-  let ids = await page(db, strict!, order)
+  let ids = await page(db, strict, order)
   if (ids.length < take)
     ids = await db.transaction(async (txRaw) => {
       const tx = txRaw as unknown as Db
       // the operator, unlike word_similarity() >= x, can use the trigram index
       await tx.execute(sql`set local pg_trgm.word_similarity_threshold = 0.45`)
-      return page(tx, sql`(${strict!} or ${foods.searchText} %> ${fuzzy})`, [sql`(case when ${strict!} then 1 else 0 end) desc`, ...order])
+      return page(tx, sql`(${strict} or ${foods.searchText} %> ${fuzzy})`, [sql`(case when ${strict} then 1 else 0 end) desc`, ...order])
     })
   if (!ids.length) return { items: [], hasMore: false }
   const byId = new Map((await db.select().from(foods).where(inArray(foods.id, ids))).map((f) => [f.id, f]))

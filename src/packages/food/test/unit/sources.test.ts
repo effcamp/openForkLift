@@ -94,11 +94,11 @@ describe('USDA FoodData Central normalisation', () => {
     const milk = normalizeFdcFood({ fdcId: 5, description: 'Milk, NFS', foodNutrients: [], foodPortions: [
       { id: 2, modifier: '10205', portionDescription: '1 cup', gramWeight: 244, sequenceNumber: 2, measureUnit: { name: 'undetermined' } },
       { id: 1, modifier: '30000', portionDescription: '1 fl oz', gramWeight: 30.5, sequenceNumber: 1, measureUnit: { name: 'undetermined' } },
-    ] })!
-    expect(milk.name).toBe('Milk')
-    expect(milk.synonyms).toEqual(['NFS'])
-    expect(milk.servings.map((s) => s.label)).toEqual(['1 fl oz', '1 cup'])
-    expect(milk.density).toBeCloseTo(1.031, 2)
+    ] })
+    expect(milk?.name).toBe('Milk')
+    expect(milk?.synonyms).toEqual(['NFS'])
+    expect(milk?.servings.map((s) => s.label)).toEqual(['1 fl oz', '1 cup'])
+    expect(milk?.density).toBeCloseTo(1.031, 2)
   })
   it('reads the flattened API search shape', () => {
     const f = normalizeFdcFood({ fdcId: 1, description: 'X', foodNutrients: [{ nutrientId: 1008, unitName: 'KCAL', value: 50 }, { nutrientId: 1087, unitName: 'MG', value: 12 }, { nutrientId: 1114, unitName: 'UG', value: 2 }] })!

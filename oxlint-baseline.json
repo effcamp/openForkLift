@@ -2397,9 +2397,6 @@
    "typescript(no-unsafe-call)": 1,
    "typescript(no-unsafe-member-access)": 3
   },
-  "src/packages/food/jobs/import/off.ts": {
-   "typescript(no-unsafe-assignment)": 1
-  },
   "src/packages/food/lib/expenditure.ts": {
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2
@@ -2460,7 +2457,7 @@
    "typescript(no-unsafe-argument)": 4,
    "typescript(no-unsafe-assignment)": 13,
    "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 54,
+   "typescript(no-unsafe-member-access)": 53,
    "typescript(no-unsafe-return)": 1,
    "typescript(prefer-optional-chain)": 1
   },
@@ -2468,10 +2465,10 @@
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 13,
    "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 62,
+   "typescript(no-unsafe-member-access)": 45,
    "typescript(no-unsafe-return)": 1
   },
   "src/packages/food/modules/supplements/service.ts": {
@@ -2620,7 +2617,7 @@
   "src/packages/food/test/unit/sources.test.ts": {
    "typescript(no-non-null-assertion)": 22,
    "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 5,
+   "typescript(no-unsafe-call)": 4,
    "typescript(no-unsafe-member-access)": 12,
    "typescript(no-unsafe-return)": 1
   },

@@ -69,6 +69,7 @@ const FDC_MAP: Record<number, NutrientCode> = {
 const PREFERENCE: Record<number, number> = { 1008: 0, 2048: 1, 2047: 2, 1005: 0, 1050: 1, 1004: 0, 1085: 1, 2000: 0, 1063: 1, 1190: 0, 1177: 1 }
 
 /* eslint-disable @typescript-eslint/no-explicit-any */
+type Portion = Record<string, any> & { sequenceNumber?: number }
 interface RawNutrient {
   id: number
   unit: string
@@ -120,7 +121,7 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
   const { nutrients, flags } = mapFdcNutrients(food)
   const servings: Serving[] = []
   // SR Legacy and the survey foods list portions in any order; sequenceNumber is USDA's own
-  const portions = [...(food.foodPortions ?? [])].sort((a, b) => (a?.sequenceNumber ?? 0) - (b?.sequenceNumber ?? 0))
+  const portions = ((food.foodPortions ?? []) as Portion[]).toSorted((a, b) => (a?.sequenceNumber ?? 0) - (b?.sequenceNumber ?? 0))
   for (const p of portions) {
     if (!p || !(p.gramWeight > 0)) continue
     const raw = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
@@ -184,7 +185,7 @@ const VOLUME_ML: Record<string, number> = { cup: 236.5882365, tablespoon: 14.786
  * g per ml from a measured portion ("1 cup = 244 g"). USDA weighs these portions, so the
  * density is derived from data, not assumed. Implausible values are ignored.
  */
-export function densityFromPortions(portions: any[] | undefined): number | null {
+export function densityFromPortions(portions: Portion[] | undefined): number | null {
   for (const p of portions ?? []) {
     const named = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
     // SR Legacy has the unit in modifier ("cup"), the survey foods in portionDescription ("1 cup")

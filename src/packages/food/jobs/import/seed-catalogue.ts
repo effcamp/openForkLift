@@ -20,7 +20,7 @@ export async function seedCatalogue(db: Db, dir: string, log: (line: string) => 
   const wanted = async (fileName: string) => {
     if (!opts.missingOnly) return true
     const [{ n }] = await db.select({ n: count() }).from(importRuns).where(and(eq(importRuns.fileName, fileName), eq(importRuns.status, 'done')))
-    return Number(n) === 0
+    return n === 0
   }
 
   // Foundation first (the best measured), so search has the basics within a second
@@ -61,5 +61,5 @@ export async function seedCatalogue(db: Db, dir: string, log: (line: string) => 
  * from a backup without it; your own foods don't count), else the datasets this version added. */
 export async function loadMissing(db: Db, dir: string, log?: (line: string) => void) {
   const [{ n }] = await db.select({ n: count() }).from(foods).where(ne(foods.source, 'user'))
-  return seedCatalogue(db, dir, log, { missingOnly: Number(n) > 0 })
+  return seedCatalogue(db, dir, log, { missingOnly: n > 0 })
 }

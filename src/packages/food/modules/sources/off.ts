@@ -159,7 +159,8 @@ function isLiquid(p: any): boolean {
   if (u === 'ml' || u === 'l' || u === 'cl') return true
   if (u === 'g' || u === 'kg') return false
   // without a pack size (the CSV export has many), the serving says it
-  return /\d\s*(ml|cl|dl|l)\b/i.test(String(p.quantity || p.serving_size || ''))
+  const { quantity, serving_size: serving } = p as { quantity?: string; serving_size?: string }
+  return /\d\s*(ml|cl|dl|l)\b/i.test(quantity || serving || '')
 }
 
 export function normalizeOffProduct(p: any): NormalizedFood | null {
@@ -238,7 +239,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     language: typeof p.lang === 'string' ? p.lang : null,
     qualityFlags: quality,
     scores: offScores(p),
-    ...(num(p.unique_scans_n) ? { popularity: num(p.unique_scans_n)! } : {}),
+    popularity: num((p as Record<string, unknown>).unique_scans_n) ?? 0,
     sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
   }
 }

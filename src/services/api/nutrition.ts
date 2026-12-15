@@ -98,7 +98,7 @@ async function fillCatalogue(mod: Bundle, config: ApiConfig, log: Log): Promise<
       .catch((e: unknown) =>
         log.error(`gym-api: Open Food Facts products were not loaded (tomorrow tries again): ${why(e)}`)
       )
-  setInterval(refresh, 86_400_000).unref()
+  setInterval(() => void refresh(), 86_400_000).unref()
   await refresh()
 }
 
