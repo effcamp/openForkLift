@@ -2,17 +2,11 @@
    .describe(), so the same schemas can later define the MCP server's tools.
 
    These check the shape; the operations behind them (server.ts `ops`) still check the meaning
-   (a real calendar date, a push key of the right length, a scope the token may have), with the
-   same messages and codes the REST routes answer, and clamp what they always clamped (a name's
-   length, a rest's hour). Unknown fields are dropped, not refused, so an older server takes a
-   newer app's calls. */
+   (a push key of the right length, a scope the token may have), with messages and codes of their
+   own, and clamp what needs it (a name's length, a rest's hour). Unknown fields are dropped, not
+   refused, so an older server takes a newer app's calls. */
 import { z } from 'zod'
 import { TOKEN_LEVELS } from '../tokens.ts'
-
-const day = z
-  .string()
-  .regex(/^\d{4}-\d{2}-\d{2}$/)
-  .describe('A calendar day on the device, YYYY-MM-DD.')
 
 /** A short id the app makes once per install (lib/device-id), so a rest timer's push reaches only
  * the phone or browser that started it. */
@@ -61,10 +55,6 @@ export const tokenWriteInput = z.object({
     )
 })
 
-export const nudgeCheckInput = z.object({
-  date: day.describe('The day to check, YYYY-MM-DD in the device’s time zone.')
-})
-
 export const syncPullInput = z.object({
   since: z
     .number()
@@ -87,7 +77,7 @@ const change = z.object({
 })
 export const syncPushInput = z.object({
   // A change that does not match is passed on as it came (.catch), not refused with the rest:
-  // the server marks that one change `invalid` and applies the others, as the REST route does, so
+  // the server marks that one change `invalid` and applies the others, so
   // one bad record on a phone cannot hold up its whole queue.
   changes: z
     .array(change.catch(ctx => ctx.value as z.infer<typeof change>))

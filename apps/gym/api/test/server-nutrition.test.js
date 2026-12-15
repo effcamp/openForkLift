@@ -103,7 +103,7 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
   const h = await startServer(t);
   await h.ready();
   const at = Date.now();
-  const sync = await h.req('POST', '/api/gym/sync', {
+  const sync = await h.req('POST', '/api/trpc/sync.push', {
     cookie: h.cookie,
     body: { changes: [
       { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
@@ -133,7 +133,7 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   const bench = kg => [{ id: '0025', sets: [{ w: kg, r: 5, done: true }] }];
   const workouts = [[-25, 100], [-18, 101], [-9, 95], [-2, 96], [0, 96]].map(([n, kg], i) =>
     ({ opId: 'wk' + i, kind: 'workout', id: 'wk' + i, baseVersion: 0, at, ord: i, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
-  const sync = await h.req('POST', '/api/gym/sync', {
+  const sync = await h.req('POST', '/api/trpc/sync.push', {
     cookie: h.cookie,
     body: { changes: [
       { opId: 's1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },

@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, recordsReady, rpcQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -52,7 +52,7 @@ async function startServer(t) {
   // Ana's document from before records goes in on start; `rev` is then the records' cursor.
   const auth = { Authorization: `Bearer ${mintSession(ANA)}` };
   await recordsReady(api, auth);
-  h.rev = (await (await fetch(`${api}/api/gym/sync?since=0&limit=5000`, { headers: auth })).json()).cursor;
+  h.rev = (await rpcQuery(api, 'sync.pull', { since: 0, limit: 5000 }, auth)).body.cursor;
   return h;
 }
 

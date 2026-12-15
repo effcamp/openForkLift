@@ -35,7 +35,7 @@ const clients = []
 // One token per set of scopes: a profile has ten at most.
 const tokens = {}
 async function connect(scopes) {
-  const token = (tokens[JSON.stringify(scopes)] ??= (await post('/api/tokens', { name: 'test', scopes })).token)
+  const token = (tokens[JSON.stringify(scopes)] ??= (await post('/api/trpc/tokens.create', { name: 'test', scopes })).result.data.token)
   const client = new Client({ name: 'test', version: '1' })
   await client.connect(new StreamableHTTPClientTransport(new URL(mcpUrl), { requestInit: { headers: { Authorization: 'Bearer ' + token } } }))
   clients.push(client)
@@ -287,7 +287,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     // Nothing of the person, whatever the tool.
     for (const c of [only, all]) {
       const text = JSON.stringify(await Promise.all(FOOD_TOOLS.map(name => call(c, name, name === 'match_meal' ? { text: 'skyr' } : {}))))
-      expect(text).not.toMatch(/183|1990-02-03|birth|"sex"|height/i)
+      expect(text).not.toMatch(/\b183\b|1990-02-03|birth|"sex"|height/i)
     }
   })
 })

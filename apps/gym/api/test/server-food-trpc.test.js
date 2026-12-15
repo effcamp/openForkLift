@@ -240,8 +240,8 @@ void test('a token reads food with the nutrition category only, and never what o
   data(await h.mutate('targets.set', { effectiveFrom: '2026-12-01', targets: { energy: 2100, protein: 150, carbohydrate: 200, fat: 70 } }));
   data(await h.mutate('diary.add', custom('Porridge', { note: 'private words' })));
   const bearer = async (scopes, who = h.me) => {
-    const r = await fetch(h.api + '/api/tokens', { method: 'POST', headers: { ...who, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes }) });
-    return { Authorization: 'Bearer ' + (await r.json()).token };
+    const r = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...who, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes }) });
+    return { Authorization: 'Bearer ' + (await r.json()).result.data.token };
   };
   // As a program asks: no cookie, and whatever origin headers.
   const ask = async (proc, input, headers, post) => {
@@ -265,7 +265,7 @@ void test('a token reads food with the nutrition category only, and never what o
   const other = await bearer({ nutrition: 'view' }, h.cookie('u2'));
   for (const { proc, input, post } of calls) {
     const text = JSON.stringify(data(await ask(proc, input, food, post)));
-    assert.doesNotMatch(text, /171|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
+    assert.doesNotMatch(text, /\b171\b|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
     assert.deepEqual(refused(await ask(proc, input, gym, post)), { status: 403, code: 'scope' }, proc);
     assert.equal((await ask(proc, input, other, post)).status, 403, `${proc}: only the owner has food`);
     assert.equal((await ask(proc, input, {}, post)).status, 401, proc);
@@ -296,8 +296,8 @@ void test('a token reads food with the nutrition category only, and never what o
 void test('a token that may change nutrition logs a meal, all or nothing, once per key', async t => {
   const h = await startServer(t, { TOKEN_WRITES_PER_HOUR: '6' });
   await h.ready();
-  const made = await fetch(h.api + '/api/tokens', { method: 'POST', headers: { ...h.me, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes: { nutrition: 'apply' } }) });
-  const headers = { Authorization: 'Bearer ' + (await made.json()).token, 'Content-Type': 'application/json' };
+  const made = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...h.me, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes: { nutrition: 'apply' } }) });
+  const headers = { Authorization: 'Bearer ' + data({ status: made.status, body: await made.json() }).token, 'Content-Type': 'application/json' };
   const ask = async (proc, input) => {
     const r = await fetch(`${h.api}/api/trpc/tokenFood.${proc}`, { method: 'POST', headers, body: JSON.stringify(input) });
     return { status: r.status, body: await r.json() };

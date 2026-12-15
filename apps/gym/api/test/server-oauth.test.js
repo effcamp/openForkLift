@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, rpcQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -45,7 +45,7 @@ test('register, authorize, approve with a session, exchange: the token reads the
   assert.ok(id);
   // The consent page needs a session; nobody else can read or approve the request.
   assert.equal((await fetch(api + '/api/oauth/request?id=' + id)).status, 401);
-  const cookie = { Cookie: `gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
+  const cookie = { Cookie: `__Host-gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
   const shown = await (await fetch(api + '/api/oauth/request?id=' + id, { headers: cookie })).json();
   assert.equal(shown.client, 'Claude');
   // A cross-site approve is refused like any other state change.
@@ -60,9 +60,9 @@ test('register, authorize, approve with a session, exchange: the token reads the
   assert.match(body.access_token, /^ogt_/);
   assert.equal(body.scope, 'workouts:view plans:view');
   // It is an ordinary scoped token: listed with the others, and it reads only its categories.
-  const list = await (await fetch(api + '/api/tokens', { headers: cookie })).json();
+  const list = (await rpcQuery(api, 'tokens.list', undefined, cookie)).body;
   assert.ok(list.tokens.some(x => x.name === 'Claude (connector)'));
-  const me = await fetch(api + '/api/token/me', { headers: { Authorization: 'Bearer ' + body.access_token } });
+  const me = await fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + body.access_token } });
   assert.equal(me.status, 200);
 });
 
@@ -73,7 +73,7 @@ async function signIn(api, { scope = 'workouts:view plans:view offline_access', 
   const challenge = crypto.createHash('sha256').update(verifier).digest('base64url');
   const az = await fetch(api + '/api/oauth/authorize?' + new URLSearchParams({ client_id: reg.client_id, redirect_uri: redirect, response_type: 'code', code_challenge: challenge, code_challenge_method: 'S256', state: 'abc', scope, ...(resource ? { resource } : {}) }), { redirect: 'manual' });
   const id = az.headers.get('location').split('/#/connect/')[1];
-  const cookie = { Cookie: `gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
+  const cookie = { Cookie: `__Host-gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
   const ok = await (await fetch(api + '/api/oauth/approve', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, scopes: { workouts: 'view', plans: 'view' }, days: 0 }) })).json();
   const back = new URL(ok.redirect);
   // Basic client authentication instead of client_id in the form: what some OAuth libraries send.
@@ -87,9 +87,9 @@ test('refresh, revoke and the connector in the token list (assistant, last used)
   assert.equal(back.searchParams.get('iss'), 'https://gym.example');
   assert.match(tok.refresh_token, /^ogr_/);
   assert.equal(tok.expires_in, 86400);
-  const me = t2 => fetch(api + '/api/token/me', { headers: { Authorization: 'Bearer ' + t2 } });
+  const me = t2 => fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + t2 } });
   assert.equal((await me(tok.access_token)).status, 200);
-  const list = await (await fetch(api + '/api/tokens', { headers: cookie })).json();
+  const list = (await rpcQuery(api, 'tokens.list', undefined, cookie)).body;
   const row = list.tokens.find(x => x.connector);
   assert.deepEqual(row.connector, { assistant: 'claude', client: 'Claude' });
   assert.ok(row.used, 'the first call marks it used: the app shows "Connected"');
@@ -101,7 +101,7 @@ test('refresh, revoke and the connector in the token list (assistant, last used)
   const rv = await fetch(api + '/api/oauth/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: fresh.refresh_token }) });
   assert.equal(rv.status, 200);
   assert.equal((await me(fresh.access_token)).status, 401, 'revoked with its refresh token');
-  const after = await (await fetch(api + '/api/tokens', { headers: cookie })).json();
+  const after = (await rpcQuery(api, 'tokens.list', undefined, cookie)).body;
   assert.equal(after.tokens.filter(x => x.connector).length, 0);
 });
 

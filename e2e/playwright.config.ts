@@ -33,7 +33,7 @@ export default defineConfig({
     command: stackCommand,
     cwd: repoRoot,
     // ready once the API answers through the app's proxy, not only the app itself
-    url: `${stackURL}/api/config`,
+    url: `${stackURL}/api/health`,
     reuseExistingServer: !process.env.CI,
     timeout: 240_000,
     // stopped, not killed, so Postgres's container goes with it
