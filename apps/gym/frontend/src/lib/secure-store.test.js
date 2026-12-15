@@ -34,9 +34,9 @@ describe('secure-store against a Capacitor-style plugin proxy', () => {
 
   it('a round trip settles instead of waiting on the proxy\'s never-answering then()', async () => {
     await within(secrets.secureSet('test.key', 'secret-1'), 1000)
-    expect(await within(secrets.secureGet('test.key'), 1000)).toBe('secret-1')
+    expect(await within(secrets.secureRead('test.key'), 1000)).toBe('secret-1')
     await within(secrets.secureRemove('test.key'), 1000)
-    expect(await within(secrets.secureGet('test.key'), 1000)).toBe(null)
+    expect(await within(secrets.secureRead('test.key'), 1000)).toBe(null)
     expect(calls).not.toContain('then')
   })
 

@@ -7,7 +7,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useStore, hasData } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
-import { dateLocale } from '../lib/i18n-core.ts'
+import { dateLocale } from '../lib/i18n.ts'
 import { fmtAgo } from '../lib/format.ts'
 import { api, passwordLogin, passwordRegister, type SignedInUser } from '../lib/api.ts'
 import { queryClient, trpc } from '../lib/query.ts'
@@ -41,7 +41,7 @@ const toast = (m: string) => ui().toast(m)
 const length = (s: string) => [...s].length
 const errStyle = { color: 'var(--red)', marginTop: 10 }
 
-// "in 5 minutes" in the UI language, for how long a pause (429, Retry-After) still lasts.
+// "in 5 minutes", for how long a pause (429, Retry-After) still lasts.
 function fmtIn(sec: number) {
   const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
     sec < 60
@@ -56,7 +56,7 @@ function fmtIn(sec: number) {
   }
 }
 
-// The server's answer in the UI language. Every password route sends a stable `code` beside its
+// The server's answer in the app's words. Every password route sends a stable `code` beside its
 // English message (api/openapi.yaml, Error.code); an answer without one is shown as it came.
 export function passwordError(err: unknown) {
   const e = failure(err)
@@ -155,7 +155,7 @@ export function PasswordSignInSheet({ close }: { close: () => void }) {
 export const openPasswordSignIn = () => ui().openSheet((close: () => void) => <PasswordSignInSheet close={close} />)
 
 /* Creating the server's one profile: a name and a password. Only offered while the server has
-   none (GET /api/config → signup_open). The name is the caller's state. */
+   none (system.config → signup_open). The name is the caller's state. */
 export function PasswordRegisterForm({
   close,
   name,

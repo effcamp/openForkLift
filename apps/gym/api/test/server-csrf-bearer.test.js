@@ -48,7 +48,7 @@ async function startServer(t) {
 }
 const evil = { Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' };
 const victimCookie = { Cookie: `__Host-gymsid=${mintSession('u_victim')}` };
-const activity = (api, headers) => fetch(`${api}/api/activity`, { method: 'POST', headers, body: JSON.stringify({ active: false }) });
+const activity = (api, headers) => fetch(`${api}/api/trpc/activity`, { method: 'POST', headers, body: JSON.stringify({ active: false }) });
 
 test('a Bearer header that authenticates nothing does not switch the origin check off', async t => {
   const api = await startServer(t);
@@ -74,10 +74,10 @@ test('a Bearer header that authenticates nothing does not switch the origin chec
 test('the paired app still gets through from its own origin', async t => {
   const api = await startServer(t);
   // The WebView: its own origin, cross-site by definition, a session token and no cookie.
-  for (const Origin of ['capacitor://localhost', 'https://localhost']) {
+  for (const Origin of ['http://localhost', 'https://localhost']) {
     const phone = { ...evil, Origin, Authorization: `Bearer ${mintSession('u_phone')}` };
     assert.equal((await activity(api, phone)).status, 200, Origin);
-    const put = await fetch(`${api}/api/gym/sync`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
+    const put = await fetch(`${api}/api/trpc/sync.push`, { method: 'POST', headers: phone, body: JSON.stringify({ changes: [] }) });
     assert.equal(put.status, 200, Origin);
   }
   // and the web app on its own origin needs no Bearer at all
@@ -90,8 +90,8 @@ test('a paired phone whose token is dead is told it is signed out, not that its 
     const payload = `u_phone:${Date.now() - 1000}:0`;
     return tokenFor(payload);
   })();
-  const r = await fetch(`${api}/api/gym/sync`, {
-    method: 'POST', headers: { ...evil, Origin: 'capacitor://localhost', Authorization: `Bearer ${expired}` },
+  const r = await fetch(`${api}/api/trpc/sync.push`, {
+    method: 'POST', headers: { ...evil, Origin: 'https://localhost', Authorization: `Bearer ${expired}` },
     body: JSON.stringify({ changes: [] })
   });
   assert.equal(r.status, 401);

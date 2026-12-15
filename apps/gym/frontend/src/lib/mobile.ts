@@ -8,7 +8,7 @@
 //
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
-import { t, tn } from './i18n-core.ts'
+import { t, tn } from './i18n.ts'
 import { isoOf, todayISO } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from './nudge.ts'
@@ -54,12 +54,11 @@ type FsModule = typeof Fs
 
 export const MOBILE = import.meta.env.VITE_MOBILE === '1'
 
-// Some features only make sense on Android. The in-app updater downloads an .apk and hands it
-// to the system package installer — there is no equivalent on iOS (App Store only) or on the
-// web build. On anything but a native Android shell this must stay off.
+// Whether this is the Android app: false on the web build, and in the mobile bundle opened in a
+// dev browser, where the native plugins are not there.
 //
 // @capacitor/core is imported dynamically (like every other Capacitor dependency here) so it
-// never lands in the web bundle. Capacitor.getPlatform() returns 'android' | 'ios' | 'web'.
+// never lands in the web bundle. Capacitor.getPlatform() returns 'android' or 'web' here.
 export async function isAndroid(): Promise<boolean> {
   if (!MOBILE) return false
   try {
@@ -67,19 +66,6 @@ export async function isAndroid(): Promise<boolean> {
     return Capacitor.getPlatform() === 'android'
   } catch {
     return false
-  }
-}
-
-// 'android' or 'ios' inside the phone app, null anywhere else: for what both native shells do,
-// each its own way (the rest alert: RestAlertPlugin.java and RestAlertPlugin.swift).
-export async function nativePlatform(): Promise<'android' | 'ios' | null> {
-  if (!MOBILE) return null
-  try {
-    const { Capacitor } = await import('@capacitor/core')
-    const p = Capacitor.getPlatform()
-    return p === 'android' || p === 'ios' ? p : null
-  } catch {
-    return null
   }
 }
 
@@ -169,43 +155,13 @@ export async function writeJsonFile(name: string, data: unknown): Promise<void> 
 }
 
 // Where the pairing lives. The device token itself is in secure storage (lib/remote.ts), but
-// the file still holds it while that store will not, so on iOS it stays out of iCloud and
-// computer backups: Library/NoCloud (Directory.LibraryNoCloud) is excluded from them, where
-// Documents (Directory.Data on iOS) is not. Android keeps it in the app's files and excludes it
-// by name in backup_rules.xml / data_extraction_rules.xml. A restored iPhone is paired again,
-// the same as an Android phone moved through a cloud backup.
-async function remoteDir() {
-  const { Directory } = await import('@capacitor/filesystem')
-  return (await nativePlatform()) === 'ios' ? Directory.LibraryNoCloud : Directory.Data
-}
-
+// the file still holds it while that store will not, so it stays out of Android's cloud backup by
+// name (backup_rules.xml / data_extraction_rules.xml): a phone moved through one is paired again.
 export async function loadRemoteFile(): Promise<unknown> {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const directory = await remoteDir()
-    try {
-      const r = await Filesystem.readFile({ path: REMOTE_FILE, directory, encoding: Encoding.UTF8 })
-      return JSON.parse(r.data as string)
-    } catch (e) {
-      if (directory === Directory.Data) throw e
-    }
-    // An iPhone paired before the move: its pairing is still in Documents. Moved once, then the
-    // backed-up copy is gone.
     const r = await Filesystem.readFile({ path: REMOTE_FILE, directory: Directory.Data, encoding: Encoding.UTF8 })
-    const data: unknown = JSON.parse(r.data as string)
-    await Filesystem.writeFile({
-      path: REMOTE_FILE,
-      directory,
-      data: JSON.stringify(data),
-      encoding: Encoding.UTF8,
-      recursive: true
-    })
-    try {
-      await Filesystem.deleteFile({ path: REMOTE_FILE, directory: Directory.Data })
-    } catch {
-      /* moved; the old copy is only stale */
-    }
-    return data
+    return JSON.parse(r.data as string)
   } catch {
     return null
   } // never decided yet
@@ -213,20 +169,14 @@ export async function loadRemoteFile(): Promise<unknown> {
 
 export async function saveRemoteFile(data: unknown): Promise<void> {
   try {
-    const { Filesystem, Encoding } = await import('@capacitor/filesystem')
-    const directory = await remoteDir()
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
     await Filesystem.writeFile({
       path: REMOTE_FILE,
-      directory,
+      directory: Directory.Data,
       data: JSON.stringify(data),
       encoding: Encoding.UTF8,
       recursive: true
     })
-    // The plugin marks Library/NoCloud as excluded from backup each time it looks the folder up,
-    // which does nothing while the folder does not exist yet: the first write creates it, so
-    // one more lookup marks it now rather than on the next launch.
-    if (directory !== (await import('@capacitor/filesystem')).Directory.Data)
-      await Filesystem.stat({ path: REMOTE_FILE, directory })
   } catch {
     /* worst case: onboarding asks again next launch */
   }
@@ -455,52 +405,20 @@ export async function shareExportBlob(blob: Blob, filename: string): Promise<voi
   await Share.share({ title: filename, url: uri })
 }
 
-// The same picture straight into Photos / the gallery (SaveImagePlugin on iOS and Android), so
-// nobody has to share it to themselves first. Resolves 'saved', 'denied' (no access to Photos)
-// or 'unsupported' (Android 9 and older: the caller falls back to the share sheet). The plugin
-// is called inline and never returned from an async function: a Capacitor proxy is a thenable.
-export async function saveImageToPhotos(blob: Blob, filename: string): Promise<'saved' | 'denied' | 'unsupported'> {
-  const { Filesystem, Directory } = await import('@capacitor/filesystem')
-  const { registerPlugin } = await import('@capacitor/core')
-  const { toBase64 } = await import('./media-store-fs.ts')
-  const data = toBase64(new Uint8Array(await blob.arrayBuffer()))
-  await Filesystem.writeFile({ path: filename, directory: Directory.Cache, data })
-  const { uri } = await Filesystem.getUri({ path: filename, directory: Directory.Cache })
-  try {
-    await registerPlugin<{ save(o: { path: string }): Promise<void> }>('SaveImage').save({ path: uri })
-    return 'saved'
-  } catch (e) {
-    const code = (e as { code?: unknown } | null)?.code
-    if (code === 'denied') return 'denied'
-    if (code === 'unsupported' || code === 'UNIMPLEMENTED') return 'unsupported'
-    throw e
-  } finally {
-    Filesystem.deleteFile({ path: filename, directory: Directory.Cache }).catch(() => {})
-  }
-}
-
 // Hand a self-contained HTML document (lib/report-print.ts) to the OS print flow.
 // Android routes it through the system PrintManager — "Save as PDF", "Save to Drive", a real
-// printer; iOS through the print sheet — "Save to Files" (as PDF), share, print. Either way the
-// platform renders the PDF, so no PDF library rides in the bundle. The local `Print` plugin is
-// registered natively (android MainActivity, ios PrintPlugin.m); on the web build this file's
+// printer. The platform renders the PDF, so no PDF library rides in the bundle. The local `Print` plugin is
+// registered natively (android MainActivity); on the web build this file's
 // callers gate on MOBILE and never reach here.
-// `paper` ('a4' | 'letter') is the size the sheet starts on (lib/print-doc.ts paperFor); Android
-// uses it, iOS takes the printer's or the region's own default. `footer` is the bottom line the
-// iOS plugin draws itself, since WebKit has no @page margin boxes: { left, page } with {0}/{1}
-// in `page` for the page number and the page count.
-export async function printHtml(
-  html: string,
-  name: string,
-  { paper = 'a4', footer }: { paper?: string; footer?: { left?: string; page?: string } | null } = {}
-): Promise<void> {
+// `paper` ('a4' | 'letter') is the size the sheet starts on (lib/print-doc.ts paperFor).
+export async function printHtml(html: string, name: string, { paper = 'a4' }: { paper?: string } = {}): Promise<void> {
   const { registerPlugin } = await import('@capacitor/core')
   const Print = registerPlugin<{ printHtml(o: Record<string, unknown>): Promise<void> }>('Print')
-  await Print.printHtml({ html, name, paper, ...(footer ? { footer } : {}) })
+  await Print.printHtml({ html, name, paper })
 }
 
 // "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/openGym/ —
-// visible in Files (iOS) / a file manager (Android), unlike the private mirror nativeSave keeps
+// visible in a file manager, unlike the private mirror nativeSave keeps
 // — so whatever the user points at that folder (a sync app, a manual copy) always has something
 // recent. One file per day; later triggers the same day just overwrite it.
 //

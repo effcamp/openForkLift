@@ -66,7 +66,7 @@ describe('Reduce Transparency (#708)', () => {
   // Every blurred surface in a sheet has to be listed in that sheet's own
   // prefers-reduced-transparency block, with the blur off. A new frosted bar that forgets it
   // stays see-through for the people who asked for less of exactly that.
-  it.each(['index.css', 'coach.css'])('%s: no surface keeps its blur', (file) => {
+  it.each(['index.css'])('%s: no surface keeps its blur', (file) => {
     const css = read(file)
     const reduce = block(css, /@media\s*\(prefers-reduced-transparency:\s*reduce\)/)
     const off = [...reduce.matchAll(/([^{}]+)\{[^}]*(?:^|;)\s*backdrop-filter:none/g)]
@@ -88,7 +88,7 @@ describe('Reduce Transparency (#708)', () => {
   const props = (body) => new Set([...body.matchAll(/(?:^|[;{\s])(?:-webkit-)?(backdrop-filter|background)(?:-color)?\s*:/g)].map((m) => m[1]))
   const rules = (css, from = 0) => [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map((m) => ({ at: from + m.index, sels: m[1].split(',').map((s) => s.trim()), props: props(m[2]) }))
-  it.each(['index.css', 'coach.css'])('%s: nothing after a fallback block undoes it', (file) => {
+  it.each(['index.css'])('%s: nothing after a fallback block undoes it', (file) => {
     const css = read(file)
     // [start, end] of each fallback block; one fallback following another is not a base rule
     const spans = fallbacks.map(([name, head]) => {

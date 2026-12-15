@@ -2,7 +2,7 @@
    profile, S.barDefaults[unit][eq]. Precedence everywhere a bar weight is read: the exercise's own
    barWeights entry (0 = no bar), then your bar for the type, then the built-in default. */
 import { describe, expect, it } from 'vitest'
-import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandardBars, plateSplit } from './bar.ts'
+import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandardBars } from './bar.ts'
 import { baseWeightFor, rowLoad, dropGrid } from './plates.ts'
 import { barFloor } from './history.ts'
 import { convertStateUnit } from './units.ts'
@@ -52,7 +52,6 @@ describe('precedence: exercise override, then your bar, then the built-in', () =
   })
 
   it('feeds the plate math and the drop steps; logged totals stay totals', () => {
-    expect(plateSplit(60, barWeightFor(S, OLY))).toBe(22.5)
     expect(rowLoad('pairs', 60, baseWeightFor(S, OLY), [{ w: 20, n: 9 }, { w: 2.5, n: 9 }]).perSide).toBe(22.5)
     const grid = dropGrid({ ...S, plates: { kg: { 20: 2, 10: 2, _ts: 1 } } }, { id: OLY })
     expect(grid(50)).toBe(35)          // 15 kg bar + 10 a side; 20 a side would be 55

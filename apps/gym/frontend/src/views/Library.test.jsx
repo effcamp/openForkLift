@@ -8,7 +8,6 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Library from './Library.tsx'
 import { EXDB } from '../lib/exercises.ts'
-import { ownCasedNameLang, EXERCISE_NAME_LANGS, _setLangState } from '../lib/i18n-core.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -89,35 +88,12 @@ describe('Library favourites', () => {
   })
 })
 
-// #290 took the title-casing off every translated name; the packs stored lower-case then read
-// lower-case down the whole list. Only German's own casing is left alone.
-describe('Library exercise-name casing per language', () => {
-  const packs = import.meta.glob('../exercise-names/*.js', { eager: true, import: 'default' })
-  afterEach(() => _setLangState('en', {}, null, null))
-
-  for (const lang of EXERCISE_NAME_LANGS) {
-    it(`${lang}: every translated row is ${ownCasedNameLang(lang) ? 'left in its own casing' : 'title-cased'}`, () => {
-      const pack = packs[`../exercise-names/${lang}.js`]
-      _setLangState(lang, {}, null, pack)
-      // Starred so they render on the first page: a partial pack may not cover the first rows.
-      mocks.S.favEx = Object.keys(pack).slice(0, 3)
-      const rows = [...render().querySelectorAll('.item .tt')].slice(1)   // drop "Create your own"
-      expect(rows.length).toBeGreaterThan(0)
-      // ru and uk get a capital first letter in the text itself (#1247), so compare without case
-      const translated = rows.filter(el => Object.values(pack).some(n => el.textContent.toLocaleLowerCase(lang).startsWith(n.toLocaleLowerCase(lang))))
-      expect(translated.length, lang).toBeGreaterThan(0)
-      for (const el of translated) expect(el.classList.contains('capitalize'), `${lang}: ${el.textContent}`).toBe(!ownCasedNameLang(lang))
-    })
-  }
-})
-
 // The header counts everything there is to pick: the catalogue and the exercises you made. It has to
 // stay one line on a phone, so it runs under the title row at full width, never wraps, and
 // ellipsizes as a last resort.
 describe('Library header count', () => {
   const sub = host => host.querySelector('.hdr .sub').textContent
   const own = n => Array.from({ length: n }, (_, i) => ({ id: 'c' + i, n: 'my move ' + i, bp: 'chest', eq: '', custom: true }))
-  afterEach(() => _setLangState('en', {}, null, null))
 
   it('counts the catalogue, and your own with it', () => {
     expect(sub(render())).toBe(`${EXDB.length} exercises`)

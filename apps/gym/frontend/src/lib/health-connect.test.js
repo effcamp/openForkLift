@@ -242,7 +242,6 @@ describe('imported workouts and the health hub (#881)', async () => {
 // A set tick changes S.active only; every finished workout stays the same object (store/useStore.ts
 // draftOf), so its record is kept and rebuilt only once something it is made from changes.
 describe('the record of a finished workout is kept between saves', async () => {
-  const { _setLangState } = await import('./i18n-core.ts')
   const opts = { nameOf, speedUnit: 'km', kcal: true, segments: true }
   const S = { unit: 'kg', workouts: [workout([strength])], bodyweight: [{ d: '2026-09-17', w: 80, t: at(7) }] }
   const first = () => healthRecords(S, opts).sessions[0]
@@ -257,14 +256,6 @@ describe('the record of a finished workout is kept between saves', async () => {
     const rec = healthRecords({ ...S, workouts: [{ ...S.workouts[0], name: 'Pull' }] }, opts).sessions[0]
     expect(rec).not.toBe(was)
     expect(rec.title).toBe('Pull')
-  })
-  it('a language switch builds it again', () => {
-    const was = first()
-    try {
-      _setLangState('de', { Superset: 'Supersatz' })
-      expect(first()).not.toBe(was)
-    } finally { _setLangState('en') }
-    expect(first()).toEqual(was)
   })
   it('a switch to two weight decimals builds it again', async () => {
     const { setWeightDecimals } = await import('./format.ts')

@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The live widget v2 (lib/live-glance.ts): what each surface shows for each kind of exercise and
 // each moment, the settings and their migration from the v1 builder, the payload's size, and the
 // buttons as events applied once, whichever surface they came from.
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const G = await import('./live-glance.ts')
@@ -16,7 +16,7 @@ const NOW = 1_800_000_000_000
 const S = (over = {}) => ({ unit: 'kg', restSec: 90, accent: 'brand', effort: 'rir', birthYear: 1990, ...over })
 const bytes = o => new TextEncoder().encode(JSON.stringify(o)).length
 const finiteEverywhere = o => JSON.stringify(o, (k, v) => { if (typeof v === 'number' && !Number.isFinite(v)) throw new Error('not finite at ' + k); return v }) && true
-const view = (id, over = {}, surface = 'lock') => {
+const view = (id, over = {}, surface = 'app') => {
   const live = SM.sampleLive(S(over), id, { now: NOW })
   return { live, v: G.glanceView(live.attributes, live.state, surface, NOW) }
 }
@@ -148,31 +148,26 @@ describe('each kind and moment, on every surface', () => {
       if (want.title) expect(v.title).toMatch(want.title)
       if (want.heading) expect(v.heading).toBe(want.heading)
       if (want.chip) expect(v.chips.map(c => c.t).join(' ')).toMatch(want.chip)
-      // The buttons mean something now, the primary is there, and each surface keeps to its room.
-      for (const [sf, room] of Object.entries(G.BUTTON_ROOM)) {
-        const b = G.glanceView(live.attributes, live.state, sf, NOW).buttons
-        expect(b.length).toBeLessThanOrEqual(room)
-        expect(b[0]).toBe(want.phase === 'done' ? 'finish' : 'log')
-      }
+      // The buttons mean something now, the primary is there, and the notification keeps to its three.
+      const b = G.glanceView(live.attributes, live.state, 'android', NOW).buttons
+      expect(b.length).toBeLessThanOrEqual(3)
+      expect(b[0]).toBe(want.phase === 'done' ? 'finish' : 'log')
       if (want.phase === 'rest' || want.phase === 'switch') expect(v.buttons).toEqual(expect.arrayContaining(['restSkip', 'restAdd']))
       if (want.phase === 'work') expect(v.buttons).not.toContain('restSkip')
       if (want.phase === 'hold' || want.phase === 'rest' || want.phase === 'switch') expect(v.clock?.endsAt).toBeGreaterThan(NOW)
       // A clean look has two details at most, a detailed one four.
       expect(v.chips.length).toBeLessThanOrEqual(4)
-      expect(G.glanceView(live.attributes, { ...live.state, g: { ...live.state.g, lk: 'clean' } }, 'lock', NOW).chips.length).toBeLessThanOrEqual(2)
+      expect(G.glanceView(live.attributes, { ...live.state, g: { ...live.state.g, lk: 'clean' } }, 'android', NOW).chips.length).toBeLessThanOrEqual(2)
     })
   }
-  it('− and + rewrite the big line where the Lock Screen moves them', () => {
+  it('− and + rewrite the big line where the notification moves them', () => {
     const { live } = view('strength', { liveWidget: on })
     const cur = live.state.cur
     const j = cur.adj.w.i + 1
     const moved = { ...cur, tv: { ...cur.tv, weight: cur.adj.w.t[j] } }
     expect(G.bigOf(moved)).toBe('82.5 kg × 8')
-    expect(G.shortOf(moved)).toBe('82.5×8')
   })
   it('the weight buttons are there for a lift, not for a hold or cardio', () => {
-    // iOS draws a lift's − + as steppers beside the numbers; Android keeps them as actions.
-    expect(view('strength', { liveWidget: on }).v.steps.map(x => x.f)).toEqual(['w', 'r'])
     expect(view('strength', { liveWidget: on }, 'android').v.buttons).toEqual(expect.arrayContaining(['wDown', 'wUp']))
     // The samples all have an exercise after their own, so Next exercise shows (Customise, point 9).
     expect(view('hold', { liveWidget: on }).v.buttons).toEqual(['log'])
@@ -223,12 +218,12 @@ describe('the payload', () => {
 })
 
 describe('buttons are events applied once, from any surface', () => {
-  it('Log set from the Lock Screen and the same tap again log one set', () => {
+  it('Log set from the notification and the same tap again log one set', () => {
     let state = { S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }, { w: 80, r: 8 }] }] } }) }
     const getState = () => state
     const done = []
     LA.bindLiveActions({ setDone: (i, j) => { done.push([i, j]); state.S.active.entries[i].sets[j].done = true } })
-    const ev = LA.liveActionEvent('log', state.S, { now: NOW })
+    const ev = { id: 'tap', type: 'setDone', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0, at: NOW }
     expect(LA.applyLiveEvents([ev, ev], getState)).toEqual([ev.id, ev.id])
     expect(LA.applyLiveEvents([ev], getState)).toEqual([ev.id])
     expect(done).toEqual([[0, 0]])
@@ -240,8 +235,7 @@ describe('buttons are events applied once, from any surface', () => {
   it('a weight step is an absolute value, so applying it twice changes nothing more', () => {
     let state = { S: S({ active: { id: 'w', start: NOW, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 80, r: 8 }] }] } }) }
     const getState = () => ({ ...state, update: fn => { const d = structuredClone(state.S); fn(d); state = { ...state, S: d } } })
-    const ev = LA.liveActionEvent('wUp', state.S, { now: NOW })
-    expect(ev.value).toBe(82.5)
+    const ev = { id: 'tap', type: 'adjust', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0, field: 'w', value: 82.5, at: NOW }
     LA.applyLiveEvents([ev], getState)
     LA.applyLiveEvents([{ ...ev, id: 'again' }], getState)
     expect(state.S.active.entries[0].sets[0].w).toBe(82.5)
@@ -250,11 +244,15 @@ describe('buttons are events applied once, from any surface', () => {
 
 // Owner's report on TestFlight 67 (Settings > Workout > Live widget), one test per point.
 describe('TestFlight 67: what the switches change', () => {
+  it('everything on: − and + on the weight take the two free places', () => {
+    const v = view('strength', { liveWidget: ALL }, 'android').v
+    expect(v.buttons).toEqual(['log', 'wDown', 'wUp'])
+    expect(v.big).toBe('80 kg × 8')
+  })
   const ALL = { look: 'detailed', show: { heart: true, next: true, elapsed: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true } }
-  it('time since start shows in a set and through a rest, on the Lock Screen and the island', () => {
+  it('time since start shows in a set and through a rest', () => {
     const on = { liveWidget: { show: { elapsed: true } } }
     expect(view('strength', on).v.clock).toMatchObject({ kind: 'elapsed' })
-    expect(view('strength', on, 'island').v.clock).toMatchObject({ kind: 'elapsed' })
     const rest = view('rest', on).v
     expect(rest.clock.kind).toBe('rest')
     expect(rest.since).toBe(rest && view('rest', on).live.attributes.start)
@@ -281,7 +279,7 @@ describe('TestFlight 67: what the switches change', () => {
     for (const after of [0, 30e3, 80e3, 10 * 60e3]) {
       const now = base + after
       const live = SM.sampleLive(S(), 'rest', { now: SM.sampleBase('rest', base, now) })
-      const v = G.glanceView(live.attributes, live.state, 'lock', now)
+      const v = G.glanceView(live.attributes, live.state, 'android', now)
       expect(v.phase).toBe('rest')
       expect(v.clock.kind).toBe('rest')
       expect(v.next).toBeTruthy()
@@ -290,70 +288,6 @@ describe('TestFlight 67: what the switches change', () => {
     expect(view('strength').v.phase).toBe('work')
     expect(SM.sampleBase('strength', base, base + 9e5)).toBe(base)
     const h = SM.sampleLive(S(), 'hold', { now: SM.sampleBase('hold', base, base + 5 * 60e3) })
-    expect(G.glanceView(h.attributes, h.state, 'lock', base + 5 * 60e3).phase).toBe('hold')
-  })
-  it('everything on: steppers on iOS instead of four − + buttons, the record line goes first, Log set an icon', () => {
-    const lock = view('strength', { liveWidget: ALL }).v
-    expect(lock.steps.map(x => [x.f, x.t])).toEqual([['w', '80 kg'], ['r', '8']])
-    expect(lock.buttons).toEqual(['log', 'effort', 'next', 'pause'])
-    expect(lock.buttons.length).toBeLessThanOrEqual(G.BUTTON_ROOM.lock)
-    expect(lock.note).toBe('')
-    expect(lock.logWords).toBe(false)
-    // The numbers are never cut: the big line is still whole for screen readers and Android.
-    expect(lock.big).toBe('80 kg × 8')
-    const isl = view('strength', { liveWidget: ALL }, 'island').v
-    expect(isl.steps.length).toBe(2)
-    expect(isl.buttons.length).toBeLessThanOrEqual(G.BUTTON_ROOM.island)
-    const and = view('strength', { liveWidget: ALL }, 'android').v
-    expect(and.steps).toEqual([])
-    expect(and.buttons).toEqual(['log', 'wDown', 'wUp'])
-  })
-  it('Log set says its words only when it is the only button', () => {
-    expect(view('strength', { liveWidget: { buttons: { nextEx: false } } }).v).toMatchObject({ buttons: ['log'], logWords: true })
-    expect(view('strength').v.logWords).toBe(false)
-    expect(view('hold').v.logWords).toBe(true)
-  })
-  it('a − + pair needs both halves to become a stepper', () => {
-    const v = view('strength', { liveWidget: { kinds: { lift: { b: ['wUp', 'rDown', 'rUp'] } } } }).v
-    expect(v.steps).toEqual([])
-    expect(v.buttons).toContain('wUp')
-  })
-})
-
-// The Dynamic Island's expanded view (WidgetViews.swift GlanceIslandBottom): two chips beside up to
-// two buttons, one once a third button is there. The preview and the "why not" notes share it.
-describe('islandChips', () => {
-  const chips = n => Array.from({ length: n }, (_, i) => ({ k: 'c' + i, t: String(i) }))
-  it('two chips beside up to two buttons, one beside three', () => {
-    expect(G.islandChips({ chips: chips(4), buttons: ['log'] }).map(c => c.k)).toEqual(['c0', 'c1'])
-    expect(G.islandChips({ chips: chips(4), buttons: ['log', 'next'] })).toHaveLength(2)
-    expect(G.islandChips({ chips: chips(4), buttons: ['log', 'next', 'pause'] }).map(c => c.k)).toEqual(['c0'])
-    expect(G.islandChips({ chips: chips(1), buttons: [] })).toHaveLength(1)
-    expect(G.islandChips(null)).toEqual([])
-  })
-  it('is what the island of the strength sample keeps once Pause joins', () => {
-    const live = SM.sampleLive(S(), 'strength', { now: NOW, glance: { ...G.normalizeGlance(null), buttons: { ...G.normalizeGlance(null).buttons, pause: true } } })
-    const v = G.glanceView(live.attributes, live.state, 'island', NOW)
-    expect(v.buttons).toHaveLength(3)
-    expect(v.chips.length).toBeGreaterThan(1)
-    expect(G.islandChips(v)).toEqual(v.chips.slice(0, 1))
-  })
-})
-
-// A profile with no history on the sample's exercise has no record to be close to: the sample then
-// carries the line itself, so "Record hints" has something to show in the preview and in "Try it".
-describe('the sample’s record line', () => {
-  const lock = (over, glance) => { const live = SM.sampleLive(S(over), 'strength', { now: NOW, glance }); return G.glanceView(live.attributes, live.state, 'lock', NOW) }
-  it('is there in the detailed look on a profile without history', () => {
-    expect(lock().note).toBe('2 more reps for a record at this weight')
-  })
-  it('goes with the switch, with the profile’s record hints, and with the clean look', () => {
-    const off = G.normalizeGlance(null); off.show.record = false
-    expect(lock({}, off).note).toBe('')
-    expect(lock({ recordHints: false }).note).toBe('')
-    expect(lock({}, { ...G.normalizeGlance(null), look: 'clean' }).note).toBe('')
-  })
-  it('is never added to a hold, cardio, a carry or the end', () => {
-    for (const id of ['hold', 'cardio', 'carry', 'done']) expect(SM.sampleLive(S(), id, { now: NOW }).state.cur?.tv?.pr, id).toBeUndefined()
+    expect(G.glanceView(h.attributes, h.state, 'android', base + 5 * 60e3).phase).toBe('hold')
   })
 })

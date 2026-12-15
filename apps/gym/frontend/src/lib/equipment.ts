@@ -1,4 +1,4 @@
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { EXDB } from './exercises-data.js'
 import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'
@@ -83,14 +83,9 @@ export const ALL_EQUIPMENT: string[] = (() => {
 // Only the accessory an exercise needs (a bar, a bench) can still gate it.
 const ALWAYS_AVAILABLE = 'body weight'
 
-// "I own no dumbbells" (Settings → Equipment → Dumbbells) filters without a profile of its own:
-// everything but the dumbbell. It stands in as the active profile, so the library, the picker and
-// a routine's missing-equipment flags all filter by it, and their Show all still shows all. No id,
-// so nothing that picks a saved profile mistakes it for one.
 // The bench without a profile (Settings → Equipment → Bench, `S.bench`): 'adjustable' (the default,
 // so nothing changes for anyone who never says), 'flat' or 'none'. Like the dumbbell switch it
 // stands in as the active profile when no profile filters, everything but what it rules out.
-export const BENCH_KINDS: BenchKind[] = ['adjustable', 'flat', 'none']
 export const benchSetting = (S: EquipState | null | undefined): BenchKind =>
   S?.bench === 'flat' || S?.bench === 'none' ? S.bench : 'adjustable'
 /** The bench an equipment list has: 'adjustable', 'flat' or 'none'. */

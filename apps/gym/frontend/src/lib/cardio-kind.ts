@@ -46,12 +46,6 @@ export function kindOfName(name: unknown, eq?: unknown): CardioKind | null {
 
 /* ---------------------------------------------------------------- a pace to start at ---- */
 
-// What a new cardio exercise opens at, in the unit it will be read in: a round number on the
-// machine's display. Every cardio exercise used to start at 8 km/h, a jog, so "Walking on
-// treadmill" asked for one too, and a bike for a crawl (app test 2026-11-11, P6).
-// Only the kinds where 8 km/h is plainly wrong have a pace of their own; a run stays at 8, and a
-// rower, a cross trainer or a stepper keep it too (their displays do not agree on what speed is).
-export const START_SPEED = { kmh: 8, mph: 8 / 1.609344 }
 const KIND_SPEED: Partial<Record<CardioKind, { kmh: number; mph: number }>> = {
   walk: { kmh: 5, mph: 3 },
   hike: { kmh: 5, mph: 3 },

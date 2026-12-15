@@ -14,7 +14,6 @@ import { nav } from '../lib/nav.ts'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button, Segmented } from './ui.tsx'
-import { isoRun } from '../lib/bidi.ts'
 import type { State } from '../types/model.ts'
 
 /* Tap muscles, get a session (lib/session-builder.ts). Opened from Exercises → By muscle once a
@@ -30,7 +29,7 @@ const termName = (term: string) => {
 }
 const whyLine = (why: SessionPick['why']) =>
   why.map(w => (w[0] === 'A classic for {0}' ? t(w[0], t(String(w[1]))) : t(...w))).join(' · ')
-const amount = (c: SessionPick['cfg']) => isoRun(c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
+const amount = (c: SessionPick['cfg']) => (c.mode === 'time' ? `${c.sets} × ${c.sec} s` : `${c.sets} × ${c.reps}`)
 
 export function SessionBuilder({ terms, close }: { terms: readonly string[]; close: () => void }) {
   const S = useStore(s => s.S)

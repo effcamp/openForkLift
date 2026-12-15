@@ -1,12 +1,10 @@
-// The phone app's Home Screen and Lock Screen widgets, the page's side. Native: on the iPhone
-// ios/App/App/WidgetBridgePlugin.swift writes what this builds to the App Group, and the widget
-// extension in ios/App/OpenGymWidgets reads it; on Android WidgetBridgePlugin.java keeps it in
-// SharedPreferences and redraws the widgets (OpenGymWidgetProvider.java).
+// The phone app's Home Screen widgets, the page's side. Native: WidgetBridgePlugin.java keeps what
+// this builds in SharedPreferences and redraws the widgets (OpenGymWidgetProvider.java).
 //
 // A widget runs without the app, so the page hands it a small snapshot whenever something it shows
 // changes: the plan for today and the coming week (so the widget can turn the page at midnight on
-// its own), this week's progress, the last PR, and a workout that is running. Every
-// word in it is already in the app's language, and the accent is the app's, so the widgets look
+// its own), this week's progress, the last PR, and a workout that is running. Its
+// words and the accent are the app's, so the widgets look
 // and talk like the app. Text only: no exercise animations or pictures (Gym visual licence).
 //
 // Since v1.4.4 (v 2) it also carries one block per thing a configurable widget can show
@@ -17,8 +15,7 @@
 // (lib/widget-logger.ts).
 //
 // Phone app only. Nothing here runs on the web.
-import { stripBidi } from './bidi.ts'
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { isAndroid } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.ts'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from './history.ts'
@@ -62,8 +59,6 @@ interface WidgetBridge {
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
 export const WIDGET_TREND_POINTS = 7
-// What a configurable widget can show, in the order its menu lists them.
-export const WIDGET_KINDS = ['week', 'weight', 'next', 'records', 'volume']
 // Today and the week after it: enough for "next workout" to still be right a few days on.
 export const WIDGET_DAYS = 8
 // What the large widget lists of today's plan.
@@ -106,7 +101,7 @@ function dayOf(S: State, iso: string, today: string): WidgetDay {
         let line = ''
         // In the exercise's own weight unit when it has one (#657).
         try {
-          line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed))
+          line = exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)
         } catch {
           line = ''
         }
@@ -312,7 +307,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
       nothingPlanned: t('Nothing planned'),
       noWeighIn: t('No weigh-ins yet'),
       startNow: t('Start'),
-      // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
+      // Android's "What to show" screen (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
       kinds: {
@@ -333,9 +328,7 @@ let pluginP: Promise<{ WidgetBridge: WidgetBridge } | null> | null = null
 const widgetPlugin = () =>
   pluginP ||
   (pluginP = (async () => {
-    if (!MOBILE) return null
-    const platform = await nativePlatform()
-    if (platform !== 'ios' && platform !== 'android') return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { WidgetBridge: registerPlugin<WidgetBridge>('WidgetBridge') }
   })().catch(() => null))

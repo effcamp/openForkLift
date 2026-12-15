@@ -5,6 +5,7 @@ import { menuSheet } from '../sheets.tsx'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
+import { askPhoto, keepPhoto } from '../lib/label-scan.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { quickEntrySheet } from './QuickEntrySheet.tsx'
@@ -28,6 +29,14 @@ export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: s
     toast((e as Error).message)
     nav(barcodePath(null, ctx))
   }
+}
+
+/** The label of a food nobody has: photographed first, then the form opens and reads it. Without a
+ *  photo the form opens too: there a photo can be chosen, or the label typed. */
+export async function startLabel(nav: Nav, to: string): Promise<void> {
+  const photo = await askPhoto('camera')
+  if (photo) keepPhoto(photo)
+  nav(to)
 }
 
 export function trackSheet({
@@ -58,6 +67,14 @@ export function trackSheet({
         label: t('Scan a barcode'),
         onClick: () => {
           void startBarcode(nav, { date, meal })
+        }
+      },
+      {
+        icon: 'camera',
+        label: t('Scan a nutrition label'),
+        sub: t('Adds a new food'),
+        onClick: () => {
+          void startLabel(nav, `/food/foods/new?log=1&date=${date}&meal=${encodeURIComponent(meal)}`)
         }
       },
       {

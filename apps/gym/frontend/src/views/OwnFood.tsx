@@ -2,9 +2,11 @@
 // contribute page, without the review queue: one owner, so it is in search at once). Open one
 // you added to change or delete it, and to see whether the catalogue has the same food already
 // (duplicates): keep only that one and yours leaves search and your list, nothing is deleted.
+// The label can be photographed instead (lib/label-scan.ts): the form is then filled with what was
+// read, the photo beside it to compare, and the lines to look at twice marked.
 // A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
-import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
@@ -15,21 +17,26 @@ import {
   bodyFromForm,
   emptyForm,
   formFromFood,
+  formFromLabel,
   formProblem,
   type LabelKey,
   type OwnFoodForm
 } from '../lib/own-food.ts'
 import { ONCE, createFood, deleteFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { energyText, energyUnitLabel, macroLabel } from '../lib/food-labels.ts'
+import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
+import { askPhoto, forgetPhoto, keptPhoto, readLabelPhoto } from '../lib/label-scan.ts'
+import type { LabelReading } from '../lib/label-parse.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '../types/food.ts'
-import { energyIn, KJ_PER_KCAL } from '../lib/food-prefs.ts'
-import { useFoodPrefs } from '../store/useFood.ts'
+import { energyIn, foodToday, KJ_PER_KCAL } from '../lib/food-prefs.ts'
+import { dayFrom, mealFor } from '../lib/food-day.ts'
+import { logProduct } from '../components/FoodProductCard.tsx'
+import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -38,26 +45,31 @@ function fieldLabel(key: LabelKey): string {
   if (key === 'energy') return t('Energy')
   if (key === 'saturated_fat') return t('of which saturated')
   if (key === 'sugars') return t('of which sugars')
-  if (key === 'fibre') return t('Fibre')
-  if (key === 'salt') return t('Salt')
-  return macroLabel(key)
+  if (key === 'trans_fat') return t('of which trans')
+  if (key === 'cholesterol') return t('Cholesterol')
+  if (key === 'protein' || key === 'carbohydrate' || key === 'fat') return macroLabel(key)
+  return nutrientLabel(key)
 }
 
 function FormRow({
   label,
   htmlFor,
   unit,
+  check,
   children
 }: {
   label: string
   htmlFor: string
   unit?: string
+  /** read off a photo, and doubtful */
+  check?: boolean
   children: ReactNode
 }) {
   return (
     <div className="lrow food-form-row">
       <label className="lrow-m" htmlFor={htmlFor}>
         <span className="lrow-t">{label}</span>
+        {check && <span className="lrow-s food-form-check">{t('Check this one')}</span>}
       </label>
       {children}
       {unit && <span className="muted small food-form-u">{unit}</span>}
@@ -138,6 +150,39 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   )
 }
 
+type Scan =
+  | { photo: File; state: 'reading' | 'none' | 'failed' }
+  | { photo: File; state: 'read'; lines: number; columns: boolean; check: LabelReading['check'] }
+
+/** The photographed label and what came of it. */
+function ScannedLabel({ scan }: { scan: Scan }) {
+  const [url, setUrl] = useState('')
+  useEffect(() => {
+    const u = URL.createObjectURL(scan.photo)
+    // oxlint-disable-next-line react/set-state-in-effect -- the address lives as long as the photo is shown
+    setUrl(u)
+    return () => URL.revokeObjectURL(u)
+  }, [scan.photo])
+  const text = () => {
+    if (scan.state === 'reading') return t('Reading the label…')
+    if (scan.state === 'none')
+      return t('No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.')
+    if (scan.state !== 'read') return t('The label could not be read on this device. Type it in below.')
+    return [
+      t('Read {0} lines. Compare them with the label before you save.', scan.lines),
+      scan.columns ? t('This label has two columns: these are the numbers of the first.') : null
+    ]
+      .filter(Boolean)
+      .join(' ')
+  }
+  return (
+    <div className="food-scan">
+      {url && <img src={url} alt={t('The photographed label')} />}
+      <output className="muted small food-note">{text()}</output>
+    </div>
+  )
+}
+
 export default function OwnFood() {
   const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
@@ -146,9 +191,17 @@ export default function OwnFood() {
   // from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
   const scanned = isNew ? digitsOnly(params.get('barcode') ?? '') : ''
   const scanCtx = { date: params.get('date'), meal: params.get('meal') }
+  // from Track's "Scan a nutrition label": the food was photographed to be eaten, so saved, it is logged
+  const toLog = isNew && params.get('log') === '1'
+  const today = foodToday()
+  const date = dayFrom(params.get('date'), today)
+  const dayPath = date === today ? '/food' : `/food?date=${date}`
+  const day = useDiaryDay(date)
   const back = scanned
     ? barcodePath(scanned, scanCtx)
-    : '/food/library' + (params.toString() ? '?' + params.toString() : '')
+    : toLog
+      ? dayPath
+      : '/food/library' + (params.toString() ? '?' + params.toString() : '')
   const { data: food, error } = useQuery(
     trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
   )
@@ -157,17 +210,59 @@ export default function OwnFood() {
   const [edited, setEdited] = useState<OwnFoodForm | null>(null)
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
+  const [scan, setScan] = useState<Scan | null>(() => {
+    const photo = isNew ? keptPhoto() : null
+    return photo && { photo, state: 'reading' }
+  })
+  useEffect(forgetPhoto, [])
+  const reading = scan?.state === 'reading' ? scan.photo : null
+  useEffect(() => {
+    if (!reading) return undefined
+    const stop = new AbortController()
+    const read = async () => {
+      try {
+        const r = await readLabelPhoto(reading, stop.signal)
+        if (stop.signal.aborted) return
+        if (!r) {
+          setScan({ photo: reading, state: 'none' })
+          return
+        }
+        setEdited(f => formFromLabel(f ?? { ...emptyForm(), barcode: scanned || null }, r))
+        setScan({
+          photo: reading,
+          state: 'read',
+          lines: Object.keys(r.values).length,
+          columns: r.columns,
+          check: r.check
+        })
+      } catch {
+        if (!stop.signal.aborted) setScan({ photo: reading, state: 'failed' })
+      }
+    }
+    void read()
+    return () => stop.abort()
+  }, [reading, scanned])
+  const photograph = async (from: 'camera' | 'files') => {
+    const photo = await askPhoto(from)
+    if (photo) setScan({ photo, state: 'reading' })
+  }
+  const doubtful = (k: LabelReading['check'][number]) => scan?.state === 'read' && scan.check.includes(k)
+  /** A line the person has typed in is no longer in doubt. */
+  const settle = (k: LabelReading['check'][number]) =>
+    setScan(s => (s?.state === 'read' ? { ...s, check: s.check.filter(x => x !== k) } : s))
 
   const set = (p: Partial<OwnFoodForm>) =>
     setEdited(f => {
       const now = f ?? opened
       return now && { ...now, ...p }
     })
-  const setValue = (key: LabelKey, v: number | null) =>
+  const setValue = (key: LabelKey, v: number | null) => {
+    settle(key)
     setEdited(f => {
       const now = f ?? opened
       return now && { ...now, values: { ...now.values, [key]: v } }
     })
+  }
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
   const problem = form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
@@ -180,6 +275,15 @@ export default function OwnFood() {
       const saved = isNew ? await createFood(body) : await updateFood(id!, body)
       toast(isNew ? t('Added to your foods') : t('Saved'))
       nav(scanned && saved.barcode ? barcodePath(saved.barcode, scanCtx) : back, { replace: true })
+      if (toLog) {
+        const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
+        logProduct(saved, {
+          date,
+          meal: mealFor(meals, params.get('meal'), new Date().getHours()),
+          meals,
+          done: () => {}
+        })
+      }
     } catch (e) {
       const err = e as Error & { code?: string }
       const known = err.code === 'barcode_exists' ? canonicalBarcode(code) : null
@@ -235,9 +339,28 @@ export default function OwnFood() {
       {form && (
         <>
           {isNew && (
-            <p className="muted small food-note">
-              {t('Type it as the label prints it. Leave a line empty when the label does not say.')}
-            </p>
+            <>
+              {scan ? (
+                <ScannedLabel scan={scan} />
+              ) : (
+                <p className="muted small food-note">
+                  {t('Photograph the nutrition table, or type it as the label prints it.')}
+                </p>
+              )}
+              <div className="food-scan-acts">
+                <Button
+                  variant={scan ? 'tinted' : 'primary'}
+                  icon="camera"
+                  disabled={!!reading}
+                  onClick={() => void photograph('camera')}
+                >
+                  {scan ? t('Photograph again') : t('Scan the label')}
+                </Button>
+                <Button variant="tinted" icon="image" disabled={!!reading} onClick={() => void photograph('files')}>
+                  {t('Choose a photo')}
+                </Button>
+              </div>
+            </>
           )}
           <Section>
             <FormRow label={t('Name')} htmlFor="of-name">
@@ -246,7 +369,6 @@ export default function OwnFood() {
                 className="food-form-in"
                 value={form.name}
                 maxLength={200}
-                autoFocus={isNew}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
               />
             </FormRow>
@@ -302,46 +424,53 @@ export default function OwnFood() {
               ]}
             />
           </div>
-          <Section
-            footer={
-              form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
-            }
-          >
-            {form.per === 'serving' && (
-              <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit}>
-                <NumberField
-                  id="of-ss"
-                  className="food-form-n"
-                  value={form.servingSize}
-                  nullable
-                  onChange={v => set({ servingSize: v })}
-                />
-              </FormRow>
-            )}
-            {LABEL_FIELDS.map(f => (
-              <FormRow
-                key={f.key}
-                label={fieldLabel(f.key)}
-                htmlFor={'of-' + f.key}
-                unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
-              >
-                {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
-                <NumberField
-                  id={'of-' + f.key}
-                  className="food-form-n"
-                  value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
-                  nullable
-                  placeholder="–"
-                  onChange={v =>
-                    setValue(
-                      f.key,
-                      f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
-                    )
-                  }
-                />
-              </FormRow>
-            ))}
-          </Section>
+          {/* not while the photo is read: what it says replaces these */}
+          <fieldset className="food-form-set" disabled={!!reading}>
+            <Section
+              footer={
+                form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
+              }
+            >
+              {form.per === 'serving' && (
+                <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit} check={doubtful('serving')}>
+                  <NumberField
+                    id="of-ss"
+                    className="food-form-n"
+                    value={form.servingSize}
+                    nullable
+                    onChange={v => {
+                      settle('serving')
+                      set({ servingSize: v })
+                    }}
+                  />
+                </FormRow>
+              )}
+              {LABEL_FIELDS.map(f => (
+                <FormRow
+                  key={f.key}
+                  label={fieldLabel(f.key)}
+                  htmlFor={'of-' + f.key}
+                  unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
+                  check={doubtful(f.key)}
+                >
+                  {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
+                  <NumberField
+                    id={'of-' + f.key}
+                    className="food-form-n"
+                    value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
+                    nullable
+                    placeholder="–"
+                    onChange={v =>
+                      setValue(
+                        f.key,
+                        f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
+                      )
+                    }
+                  />
+                </FormRow>
+              ))}
+            </Section>
+          </fieldset>
 
           <Section title={t('Portions')} footer={t('A serving and the package become choices when you log it.')}>
             <FormRow label={t('Serving name')} htmlFor="of-sl">
@@ -388,7 +517,7 @@ export default function OwnFood() {
             <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
           )}
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || !!problem}>
+          <Button variant="primary" onClick={save} disabled={busy || !!reading || !!problem}>
             {isNew ? t('Add to your foods') : t('Save')}
           </Button>
           {food && (

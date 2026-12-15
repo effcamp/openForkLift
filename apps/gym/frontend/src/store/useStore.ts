@@ -1,13 +1,12 @@
 import { create } from 'zustand'
 import * as z from 'zod/mini'
 import { setRemoteAuth } from '../lib/api.ts'
-import { orRest, trpcClient } from '../lib/trpc.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
-import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
 import {
   MOBILE,
@@ -40,7 +39,6 @@ import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
 import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
-import { syncFingerprint } from '../lib/sync-changes.ts'
 import {
   applyPulled,
   applyResults,
@@ -58,7 +56,6 @@ import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
-import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
@@ -100,10 +97,9 @@ export interface Sync {
   lastSynced: number
   server: string | null
 }
-/** The instance's public config (GET /api/config). */
+/** The instance's public config (system.config). */
 export interface Config {
   signed_in?: boolean
-  default_lang?: unknown
   /** Whether the server stores the API tokens (lib/api-tokens.ts). */
   api_tokens?: unknown
   /** Which kinds of photos and videos the server keeps (lib/media-sync.ts). */
@@ -282,14 +278,14 @@ const DIRTY_KEY = 'gym_dirty' // the saved copy owes the server a change
 // (lib/sync-legacy.ts), holding the fingerprint that app last agreed on with the server.
 const LEGACY_KEY = 'gym_legacy_owed'
 const SYNCED_AT_KEY = 'gym_synced_at' // when this device and the server last held the same copy
-const SYNCED_FP_KEY = 'gym_synced_fp' // a fingerprint of that copy (lib/sync-changes.ts)
+const SYNCED_FP_KEY = 'gym_synced_fp' // v1.3.9's fingerprint of that copy: read once, then removed
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
 const STASH_FILE = 'opengym-stash.json'
 // A browser sign-out whose request never reached the server. The session cookie is HttpOnly, so
-// only the server's answer to /api/logout takes it out of the browser; until that answer comes,
-// boot sends the logout again instead of asking /api/me, which would sign the browser straight
+// only the server's answer to auth.logout takes it out of the browser; until that answer comes,
+// boot sends the logout again instead of asking auth.me, which would sign the browser straight
 // back in without the password. Any sign-in replaces the cookie and clears the mark.
 const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // A sign-in (or a phone's pairing) whose question about this device's own entries has not been
@@ -301,8 +297,7 @@ const LOGOUT_OWED_KEY = 'gym_logout_owed'
 const ADOPT_KEY = 'gym_adopt'
 // In a request of its own: what else is being asked must not share a sign-out's fate.
 const ALONE = { context: { alone: true } }
-const askLogout = () =>
-  orRest(trpcClient.auth.logout.mutate(undefined, ALONE), '/api/logout', { method: 'POST', body: '{}' })
+const askLogout = () => trpcClient.auth.logout.mutate(undefined, ALONE)
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
 const askMe = (): Promise<{ user?: User | null; deviceToken?: unknown }> => trpcClient.auth.me.query()
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
@@ -347,7 +342,6 @@ export const DEF = {
   timerFlash: false,
   timedSetOvertime: false,
   keepAwake: true,
-  lang: 'en',
   // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
   // a server document, a backup) keeps the green it always had; a new profile starts on the
   // brand's green instead (freshState, lib/accent.ts NEW_ACCENT).
@@ -530,15 +524,6 @@ export const DEF = {
   // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, lib/progression.ts
   // profileRule). Absent reads as 'linear' too, the way the app always behaved.
   progDefault: 'linear',
-  // Per-language choice for translated exercise names: whether the original English name is
-  // shown in parentheses next to the translation. Map { '<lang>': boolean }; a missing key
-  // (any profile written before this setting existed) reads as shown.
-  enParens: {},
-  // Per-language choice for translated exercise names: whether the translation is replaced
-  // entirely by the original English name. Independent of enParens and keyed by the same base
-  // language, so e.g. Italian can keep its parens while German pins names to English. Map
-  // { '<lang>': boolean }; a missing key reads as off (translation shown as usual).
-  enOnly: {},
   // What the line under an exercise holds today's rows against (#173, views/Workout.tsx): 'last'
   // is the last time in that routine, 'best' the best set of the exercise ever logged. Tapping
   // the line switches it. Absent reads as 'last', the line as it always was.
@@ -596,42 +581,11 @@ export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
   }
 }
 
-// First run on a device whose language renders right-to-left starts in that language
-// rather than English; the boot script in index.html mirrors this check for the
-// pre-paint direction. The choice is persisted like any other setting once the user
-// picks a language.
-const detectedLang = () => {
-  try {
-    const base = (navigator.language || '').toLowerCase().split('-')[0]
-    if (base && RTL_LANGS.has(base)) return base
-  } catch {
-    /* ignore */
-  }
-  return 'en'
-}
-
-// A copy started from nothing on this device. `langAuto` marks its language as one nobody has
-// picked yet, so the instance's DEFAULT_LANG or the browser's language may set it
-// (lib/default-lang.ts, #303); picking one in Settings clears it. DEF does not carry the mark:
-// merged under a saved copy it would claim that every existing profile never chose.
+// A copy started from nothing on this device.
 export function freshState(): State {
   const s = asState(clone(DEF))
-  s.lang = detectedLang()
-  s.langAuto = true
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
-  return s
-}
-
-// A copy that starts over on this device: Reset everything, or another account signing in here.
-// It is a new profile like freshState's (weigh-in off), but in the language
-// already on screen, and still marked as never picked when it never was.
-export function restartedState(cur: Partial<State> | null | undefined): State {
-  const s = freshState()
-  if (cur?.lang) {
-    s.lang = cur.lang
-    s.langAuto = cur.langAuto === true
-  }
   return s
 }
 
@@ -667,7 +621,6 @@ function loadState(): State {
   }
   const { state, broken } = checkProfile(saved as Record<string, unknown>)
   const s = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
-  if (!state.lang) s.lang = detectedLang()
   if (broken.length) asideAtStart += setAside(broken, 'device', ownerNow())
   return mendRecords(s, broken)
 }
@@ -756,7 +709,7 @@ export const useStore = create<StoreState>()((set, get) => {
   let pushing: Promise<void> | null = null // the PUT in flight, so a second push waits for it instead of racing it
   let pushAgain = false // a push asked for while one was in flight — run once more after it
   let pulling: Promise<void> | null = null // the GET in flight, so two resume signals make one request
-  let configFetch: Promise<Config | null> | null = null // the /api/config in flight, so two callers make one request
+  let configFetch: Promise<Config | null> | null = null // the system.config in flight, so two callers make one request
   let pushPending = false // a change made before boot's pull — pushed once boot is through
   let forceNext = false // the next push replaces the server copy outright (reset)
   // A backup import's replace: pushed against the revision the import's check read (importRead),
@@ -771,7 +724,6 @@ export const useStore = create<StoreState>()((set, get) => {
   let adopting: Promise<AdoptResult> | null = null // the adoptProfile in flight
   let rejoined = false // the account signing in is the one this copy already belongs to (setUser)
   let pairedBase: string | null = null // mobile build: the address of the paired server, while there is one
-  let fpOf: State | null = null // the copy the stored fingerprint was last taken of (confirmed)
   let keeping: Promise<void> | null = null // phone: the file write of what keepForPrevious set aside, until it lands
   let mirrorQ: Promise<void> = Promise.resolve() // phone: the file mirror's writes, one after the other (saveMirror)
   // The write of the saved copy this tab last read or made, and whose copy it was (joinSaved).
@@ -1052,17 +1004,14 @@ export const useStore = create<StoreState>()((set, get) => {
     else setSync({ offline: false, lastError, ...extra })
   }
   // This device and the server hold the same copy: a push landed, a pull adopted, or a check found
-  // that nothing moved on either side. The fingerprint is what signing out counts changes against.
-  const confirmed = (S: State) => {
+  // that nothing moved on either side.
+  const confirmed = () => {
     const at = Date.now()
     try {
       localStorage.setItem(SYNCED_AT_KEY, String(at))
-      if (fpOf !== S) {
-        localStorage.setItem(SYNCED_FP_KEY, JSON.stringify(syncFingerprint(S)))
-        fpOf = S
-      }
+      localStorage.removeItem(SYNCED_FP_KEY)
     } catch {
-      /* storage refused — only the count is lost */
+      /* storage refused: only the time is lost */
     }
     reached({ pending: false, lastSynced: at })
   }
@@ -1471,9 +1420,8 @@ export const useStore = create<StoreState>()((set, get) => {
     markOwed(false)
   }
 
-  /* Per-record sync (root docs/WAVE3.md), on when the server says `records` in /api/config: the
-     copy goes to the server as the records that changed (lib/record-sync.ts), and the server's
-     changes come back as records, instead of the whole document both ways. What this device last
+  /* Per-record sync (root docs/WAVE3.md): the copy goes to the server as the records that changed
+     (lib/record-sync.ts), and the server's changes come back as records, instead of the whole document both ways. What this device last
      agreed with the server about each record (`known`), the cursor of the last pull and a batch
      sent without an answer yet (`inflight`, sent again as it is, so the server answers it once)
      are kept in localStorage, for this account on this server. */
@@ -1661,7 +1609,7 @@ export const useStore = create<StoreState>()((set, get) => {
       }
       markOwed(false)
       toldTooLarge = false
-      confirmed(get().S)
+      confirmed()
       if (offlineChanges) {
         offlineChanges = false
         import('./useUI.ts')
@@ -1692,7 +1640,7 @@ export const useStore = create<StoreState>()((set, get) => {
     if (countPending(get().S, loadRecs().known)) await get().pushState()
     else {
       markOwed(false)
-      confirmed(get().S)
+      confirmed()
     }
   }
 
@@ -1745,7 +1693,7 @@ export const useStore = create<StoreState>()((set, get) => {
         )
         .catch(() => {})
     }
-    const S = restartedState(get().S)
+    const S = freshState()
     meta.set(S, { base: null, owed: false })
     seenWid = readWid()
     seenOwner = owner
@@ -1876,7 +1824,6 @@ export const useStore = create<StoreState>()((set, get) => {
     } catch {
       /* nothing to keep */
     }
-    fpOf = null
     recs = null
   }
 
@@ -1894,7 +1841,7 @@ export const useStore = create<StoreState>()((set, get) => {
     localStorage.removeItem('gym_owner')
     seenOwner = null // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
-    // Signed out, this device is nobody's: the sign-in screen is in the instance's language.
+    // Signed out, this device is nobody's.
     persist(freshState(), false)
     setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
@@ -2262,7 +2209,7 @@ export const useStore = create<StoreState>()((set, get) => {
         markOwed(false)
       }
       besideUnread()
-      confirmed(get().S)
+      confirmed()
     }
     const S0 = get().S
     if (!state) {
@@ -2283,7 +2230,7 @@ export const useStore = create<StoreState>()((set, get) => {
         await get().pushState()
       } else {
         if (rev != null) writeSync(rev, 0)
-        confirmed(get().S)
+        confirmed()
       }
       if (gone()) return STALE
       await applyStash()
@@ -2587,7 +2534,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(S, true)
       return convert && get().ready ? get().pushState() : null
     },
-    // Settings → Reset everything: a new profile (restartedState), stamped with when (`resetAt`).
+    // Settings → Reset everything: a new profile (freshState), stamped with when (`resetAt`).
     // Pushed as a replace, and the stamp is what makes it hold: a device that has not seen the
     // reset and still pushes a change of its own gets the 409, and its merge keeps only what that
     // device made after the reset instead of bringing the whole profile back (lib/sync-merge.ts).
@@ -2599,7 +2546,7 @@ export const useStore = create<StoreState>()((set, get) => {
     // Resolves once the server's names are in (or could not be had).
     resetEverything() {
       const cur = get().S
-      const S = restartedState(cur)
+      const S = freshState()
       S.resetAt = Math.max(Date.now(), highestStamp(cur) + 1)
       S.resetIds = mergeResetIds(cur.resetIds, resetIdsOf(cur))
       get().replaceState(S, !!get().user)
@@ -2747,7 +2694,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (v) setSync({ auth: false, offline: false, lastError: null })
     },
 
-    // Public config from /api/config (signup_open, password_login). null until the first successful
+    // Public config from system.config (signup_open, password_login). null until the first successful
     // fetch — the login screen and boot both read it, so it is fetched once and cached here
     // rather than by each screen that happens to need it.
     config: null,
@@ -2763,8 +2710,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (configFetch) return configFetch
       configFetch = (async () => {
         try {
-          const c: Config = await orRest(trpcClient.system.config.query(), '/api/config')
-          rememberDefaultLang(c)
+          const c: Config = await trpcClient.system.config.query()
           set({ config: c })
           return c
         } catch {
@@ -2817,7 +2763,7 @@ export const useStore = create<StoreState>()((set, get) => {
           localStorage.setItem('gym_owner_name', u.name || '')
           localStorage.setItem('gym_owner', u.id)
           seenOwner = u.id
-          persist(restartedState(get().S), false)
+          persist(freshState(), false)
           setSync({ pending: false, lastSynced: 0, lastError: null })
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is
@@ -2845,7 +2791,7 @@ export const useStore = create<StoreState>()((set, get) => {
         if (!adopt && !other && owner !== u.id) persist(get().S, false, false)
         // The file follows at once, as the new account's: until then it holds the previous one's.
         if (other && MOBILE) void nativePersist(true)
-        // The server adds its session-only keys (API tokens, MCP, integrations…) to /api/config
+        // The server adds its session-only keys (API tokens, MCP, integrations…) to system.config
         // only for a session, and says whether it saw one in `signed_in`. A copy fetched before
         // this sign-in (boot's, or the login screen asking for invite_only) lacks them until the
         // next reload. Ask again, unawaited: nothing on this path waits for the answer.
@@ -3148,10 +3094,7 @@ export const useStore = create<StoreState>()((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await orRest(trpcClient.auth.logoutAll.mutate(undefined, ALONE), '/api/logout/all', {
-        method: 'POST',
-        body: '{}'
-      })
+      await trpcClient.auth.logoutAll.mutate(undefined, ALONE)
       await dropPush() // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -3184,13 +3127,13 @@ export const useStore = create<StoreState>()((set, get) => {
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
-            const me = await orRest(askMe(), '/api/me') // also catches a token revoked elsewhere (sign out everywhere)
+            const me = await askMe() // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // The server replaces a device token once it is a month old (api/sessions.js): the new
             // one is kept from here on, and the old one stops working once the server sees it used.
             if (me.deviceToken) await adoptDeviceToken(me.deviceToken).catch(() => {})
             get().setUser(me.user)
-            // The paired server's /api/config, the same one the web boot reads.
+            // The paired server's system.config, the same one the web boot reads.
             await get().loadConfig()
             // Closed with the pairing's question still open: asked again, and nothing is pulled
             // or pushed until it is answered — this copy may still be the one from before pairing.
@@ -3280,12 +3223,12 @@ export const useStore = create<StoreState>()((set, get) => {
         }
       }
       try {
-        // Nobody is signed in and the server has just said so (`signed_in` in /api/config, made
-        // with the same cookie /api/me would read): asking anyway only earns the 401 every
+        // Nobody is signed in and the server has just said so (`signed_in` in system.config, made
+        // with the same cookie auth.me would read): asking anyway only earns the 401 every
         // guest's start used to print in the console as an error. Skipped on a plain `false`
         // alone: a server from before the flag, or one that did not answer, is asked as before.
         if (cfg?.signed_in === false) throw Object.assign(new Error('not signed in'), { status: 401 })
-        const me = await orRest(asked ?? askMe(), '/api/me')
+        const me = await (asked ?? askMe())
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
         // Closed with the sign-in's question still open: asked again once the app is up (see the

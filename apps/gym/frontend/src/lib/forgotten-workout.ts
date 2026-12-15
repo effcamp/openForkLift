@@ -1,9 +1,7 @@
 // Settings → Workout → Forgotten workouts (1.4.5): a workout left running after the gym.
 //
-// One decision, made here and followed by every screen that can ask: the phone (an in-app card and
-// a local notification with Keep going / Finish), the Apple Watch (WatchCore Idle) and Wear OS
-// (WatchLogic.kt Idle), which get the choices below in their snapshot (lib/watch-sync.js,
-// settings.forgotten) and the gym leave as workout.leftGymAt.
+// One decision, made here and followed by every screen that can ask: an in-app card and a local
+// notification with Keep going / Finish.
 //
 //   quiet for `askMin` minutes   "Still training?"  Keep going / Finish
 //   left the gym (geofence)      "Looks like you left the gym"  Finish now / Keep going / Discard,
@@ -81,22 +79,6 @@ export const FORGOTTEN_DEFAULTS: Readonly<ForgottenPrefs> = Object.freeze({ askM
 const DEFAULT_REST_SEC = 90
 const MIN = 60 * 1000
 
-// Told whenever a choice or the running workout's leave changes: the watches get a new snapshot.
-const listeners = new Set<() => void>()
-export const onForgottenChange = (fn: () => void): (() => boolean) => {
-  listeners.add(fn)
-  return () => listeners.delete(fn)
-}
-const emit = () => {
-  for (const fn of listeners) {
-    try {
-      fn()
-    } catch {
-      /* a listener's problem */
-    }
-  }
-}
-
 /** Whether the gym reminder is on on this device (lib/gym-reminder.js keeps only that flag here). */
 export function gymReminderOn(storage: ReadStore | null | undefined = globalThis.localStorage): boolean {
   try {
@@ -139,23 +121,12 @@ export function writeForgottenPrefs(
 ): ForgottenPrefs {
   const next = readForgottenPrefs({ getItem: () => JSON.stringify({ ...readForgottenPrefs(storage), ...patch }) })
   write(FORGOTTEN_KEY, next, storage)
-  emit()
   return next
 }
 
 /** Whether a gym leave ends the workout: the switch, or with no choice made, the gym reminder. */
 export const leaveGymOn = (prefs: Partial<ForgottenPrefs> | null | undefined, gymReminderOn: unknown): boolean =>
   (prefs?.leaveGym == null ? !!gymReminderOn : prefs.leaveGym) && !!gymReminderOn
-
-/** For the watches (snapshot settings.forgotten): minutes, 0 = never asks. */
-export const forgottenForWatch = (
-  prefs: ForgottenPrefs = readForgottenPrefs(),
-  gymReminderOn: unknown = false
-): { askMin: number; graceMin: number; leaveGym: boolean } => ({
-  askMin: prefs.askMin,
-  graceMin: prefs.graceMin,
-  leaveGym: leaveGymOn(prefs, gymReminderOn)
-})
 
 /* ---------- the workout ---------- */
 
@@ -297,10 +268,8 @@ export function writeForgottenState(
     write(FORGOTTEN_STATE_KEY, null, storage)
     return null
   }
-  const before = readForgottenState(wid, storage)
-  const next = { ...before, ...patch, wid }
+  const next = { ...readForgottenState(wid, storage), ...patch, wid }
   write(FORGOTTEN_STATE_KEY, next, storage)
-  if (next.leftAt !== before.leftAt) emit()
   return next
 }
 

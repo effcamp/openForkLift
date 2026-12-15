@@ -7,15 +7,11 @@
 // a shrinking bar. The lock screen shows it only when notifications are allowed and the
 // system is set to show them there.
 //
-// iOS stops the page the moment the app leaves the screen. RestAlertPlugin.swift answers the same
-// calls with a local notification for the end of the rest, in the tone Settings → Sound picked;
-// there is no countdown card and no buttons there, so hold() just calls the notification off.
-//
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { argb } from './format.ts'
 import { accentPair } from './accent.ts'
-import { MOBILE, nativePlatform } from './mobile.ts'
+import { MOBILE, isAndroid } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
 import type { PluginListenerHandle } from '@capacitor/core'
 
@@ -39,7 +35,7 @@ export interface RestAlertOpts {
   cues?: unknown
   countdown?: boolean
 }
-/** The alarm as RestAlertPlugin (Android) and RestAlertPlugin.swift take it. */
+/** The alarm as RestAlertPlugin.java takes it. */
 export interface RestAlert {
   id: number
   channelId: string
@@ -74,7 +70,7 @@ interface RestAlertPlugin {
   cancel(o: { id: number }): Promise<void>
   hold(o: { id: number; leftMs: number; totalMs: number }): Promise<void>
   buzz(o: { pattern: number[] }): Promise<void>
-  tone(o: { kind: string; onSilent: boolean; at?: number }): Promise<void>
+  tone(o: { kind: string; at?: number }): Promise<void>
   addListener(event: 'rest', fn: (ev: NativeRestEvent) => void): Promise<PluginListenerHandle>
 }
 
@@ -96,7 +92,7 @@ export function accentColors(key: unknown): { accent: number; ink: number } {
 // `cues`: alerts that follow this one by themselves, `[{ dt, title }]` with `dt` in ms after `at`
 // (timed holds that run themselves, lib/auto-holds.ts chainCues): the count-in, the go and the end
 // of each hold, rung by the phone while the page sleeps. The native side books each one when the
-// one before it rang, so a skip or a paused rest moves them all (RestAlert.java, RestAlertPlugin.swift).
+// one before it rang, so a skip or a paused rest moves them all (RestAlert.java).
 // `countdown: false` books the alert without the rest's countdown card (a count-in or a hold has
 // none: the card's buttons are the rest's).
 const MAX_CUES = 16
@@ -193,7 +189,7 @@ let pluginP: Promise<{ RestAlert: RestAlertPlugin } | null> | null = null
 const restPlugin = (): Promise<{ RestAlert: RestAlertPlugin } | null> =>
   pluginP ||
   (pluginP = (async () => {
-    if (!(await nativePlatform())) return null
+    if (!(await isAndroid())) return null
     const { registerPlugin } = await import('@capacitor/core')
     return { RestAlert: registerPlugin<RestAlertPlugin>('RestAlert') }
   })().catch(() => null))
@@ -270,8 +266,7 @@ export function bindNativeRest(cb: ((ev: NativeRestEvent) => void) | null): void
   onNativeRest = cb
 }
 
-// Caught: in the iOS app before it had the plugin this listener rejected at startup with nobody
-// to catch it. The iPhone's notification has no buttons, so it never fires there.
+// Caught: in a shell without the plugin the listener rejects at startup with nobody to catch it.
 if (MOBILE) {
   restPlugin()
     .then(p =>
@@ -284,7 +279,7 @@ if (MOBILE) {
 
 // A buzz that silent mode lets through (#375): the native side vibrates as an alarm. Resolves true
 // once it did, false anywhere it cannot (the web, a failed call) for the caller to buzz the
-// ordinary way instead. iOS has no patterns: the phone buzzes once. Never resolves with the plugin
+// ordinary way instead. Never resolves with the plugin
 // itself — see restPlugin.
 export function buzzAsAlarm(pattern: unknown): Promise<boolean> {
   if (!MOBILE) return Promise.resolve(false)
@@ -302,20 +297,12 @@ export function buzzAsAlarm(pattern: unknown): Promise<boolean> {
 // The end tone through the native side, which ducks music for it (a page cannot). Resolves true
 // once it was handed over, false anywhere it cannot (the web, a failed call) for the caller
 // to play the page's own chime instead. Never resolves with the plugin itself — see restPlugin.
-// `onSilent` is Settings → "Play even on silent": the iPhone then plays the tone through the
-// ring/silent switch, still mixing with the music and only turning it down (RestAlertPlugin.swift).
 // `at`: the end this tone is for (a rest's or a hold's endsAt). The Android side rings each end
 // once, so a page that thawed late after the alarm already rang it stays quiet (#1007); it then
 // still resolves true, since the end was heard and the page's own chime must not stand in.
-export function toneNative(
-  kind: unknown,
-  { onSilent = false, at = 0 }: { onSilent?: boolean; at?: number } = {}
-): Promise<boolean> {
+export function toneNative(kind: unknown, { at = 0 }: { at?: number } = {}): Promise<boolean> {
   if (!MOBILE) return Promise.resolve(false)
-  const args: { kind: string; onSilent: boolean; at?: number } = {
-    kind: String(kind || 'chime'),
-    onSilent: onSilent === true
-  }
+  const args: { kind: string; at?: number } = { kind: String(kind || 'chime') }
   if (Number.isFinite(at) && at > 0) args.at = Math.round(at)
   return restPlugin()
     .then(plugin => (plugin ? plugin.RestAlert.tone(args).then(() => true) : false))
@@ -346,7 +333,7 @@ export function askNotifPermissionOnce(): Promise<boolean> {
   if (askP) return askP
   askP = (async () => {
     try {
-      if (!(await nativePlatform())) return false
+      if (!(await isAndroid())) return false
       const { LocalNotifications } = await import('@capacitor/local-notifications')
       const perm = await LocalNotifications.checkPermissions()
       if (perm.display === 'granted') return true

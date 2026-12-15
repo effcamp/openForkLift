@@ -243,8 +243,6 @@ export const cleanWeights = (list: unknown): number[] =>
 
 /** The dumbbells this profile owns for its unit, lightest first; [] when it has not said. */
 export const dumbbellsOf = (S: MaybeState): number[] => cleanWeights(S?.dumbbells?.[unitOf(S)]?.weights)
-/** Whether this profile has listed its dumbbells for its unit. */
-export const ownsDumbbells = (S: MaybeState): boolean => dumbbellsOf(S).length > 0
 
 /**
  * S.dumbbells with the profile's unit set to `weights`, stamped. An empty list is "no inventory"
@@ -365,22 +363,16 @@ export function stackCountTo(first: unknown, step: unknown, top: unknown): numbe
 
 /**
  * Several weights typed or pasted at once (#926): one per line, or separated by commas, semicolons
- * or spaces ("5, 11.3, 18.1" or a column copied from a sheet). `decimalComma` is whether this
- * language writes 2,5 for two and a half; then a comma between two digits is that decimal comma
- * and only a comma with a space after it, a line break, a semicolon or a space separates. Units
- * typed along ("20 kg") are ignored. Returns the clean list: sorted, no duplicates, nothing <= 0.
+ * or spaces ("5, 11.3, 18.1" or a column copied from a sheet). Units typed along ("20 kg") are
+ * ignored. Returns the clean list: sorted, no duplicates, nothing <= 0.
  */
-export function parseWeightList(text: string | null | undefined, decimalComma = false): number[] {
-  let s = (text || '').replace(/(kg|lbs?)\b/gi, ' ').replace(/[،，、；]/g, ' ')
-  s = decimalComma ? s.replace(/,(?=\s|$)/g, ' ') : s.replace(/,/g, ' ')
+export function parseWeightList(text: string | null | undefined): number[] {
+  const s = (text || '').replace(/(kg|lbs?)\b/gi, ' ').replace(/,/g, ' ')
   return cleanWeights(
     s
       .split(/[\s;]+/)
       .filter(Boolean)
-      .map(tok => {
-        const n = tok.replace(',', '.')
-        return /^\d*\.?\d+$/.test(n) ? Number(n) : NaN
-      })
+      .map(tok => (/^\d*\.?\d+$/.test(tok) ? Number(tok) : NaN))
   )
 }
 

@@ -25,6 +25,9 @@ const start = async () => {
   await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
   taps = 0
 }
+/** A food query, as the app asks it. */
+const ask = (proc: string, input: object) =>
+  page.request.get(`/api/trpc/food.${proc}`, { params: { input: JSON.stringify(input) } })
 const sheet = () => page.getByRole('dialog').last()
 
 test.beforeAll(async ({ browser, baseURL }) => {
@@ -41,21 +44,23 @@ test.beforeAll(async ({ browser, baseURL }) => {
   await expect
     .poll(
       async () => {
-        const r = await page.request.get('/api/nutrition/v1/foods?q=banana')
-        return r.ok() ? ((await r.json()).items ?? []).length : 0
+        const r = await ask('foods.search', { q: 'banana' })
+        return r.ok() ? (await r.json()).result.data.items.length : 0
       },
       { timeout: 90_000 }
     )
     .toBeGreaterThan(0)
   // yesterday had a porridge, and today starts empty, for "Repeat yesterday"
   const today = iso(new Date())
-  const day = await (await page.request.get(`/api/nutrition/v1/diary/${today}`)).json()
-  for (const m of day.meals ?? [])
-    for (const e of m.entries ?? []) await page.request.delete(`/api/nutrition/v1/diary/entries/${e.id}`, { headers })
+  const day = (await (await ask('diary.day', { date: today })).json()) as {
+    result: { data: { meals: { entries: { id: string }[] }[] } }
+  }
+  for (const { id } of day.result.data.meals.flatMap(m => m.entries))
+    expect((await page.request.post('/api/trpc/food.diary.remove', { headers, data: { id } })).ok()).toBe(true)
   const before = new Date()
   before.setDate(before.getDate() - 1)
   const yesterday = iso(before)
-  await page.request.post('/api/nutrition/v1/diary/entries', {
+  const logged = await page.request.post('/api/trpc/food.diary.add', {
     headers,
     data: {
       date: yesterday,
@@ -66,6 +71,7 @@ test.beforeAll(async ({ browser, baseURL }) => {
       sourceKind: 'custom'
     }
   })
+  expect(logged.ok()).toBe(true)
 })
 test.afterAll(async () => page.close())
 
@@ -112,11 +118,11 @@ test('a quick entry of a number off a menu: ≤ 4 taps', async () => {
 test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   const code = '4006381333931'
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
-  const made = await page.request.post('/api/nutrition/v1/foods', {
+  const made = await page.request.post('/api/trpc/food.foods.create', {
     headers,
     data: { name: 'Barcode skyr', barcode: code, basisUnit: 'g', nutrients: { energy: 63, protein: 11 } }
   })
-  expect([201, 409]).toContain(made.status()) // 409: a reused database has it
+  expect([200, 409]).toContain(made.status()) // 409: a reused database has it
   const typed = page.getByRole('textbox', { name: 'Type the barcode' })
   await openApp(page, '/#/food/barcode', typed)
   await typed.fill('123')

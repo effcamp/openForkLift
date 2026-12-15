@@ -65,23 +65,19 @@ export default function DailyCheckin({
   onSkip
 }: {
   lighter?: readonly Lighter[]
-  sleep?: Promise<{ hours: number | null; platform: string | null } | null> | null
+  sleep?: Promise<{ hours: number | null } | null> | null
   onDone: (r: { form: DailyForm; lighter: Lighter | null }) => void
   onSkip: () => void
 }) {
   const [f, setF] = useState<DailyForm>({ sleep: null, energy: null, sore: null, stress: null })
   const [hours, setHours] = useState<number | null>(null)
-  const [source, setSource] = useState<string | null>(null)
   const [pick, setPick] = useState<'planned' | Lighter>('planned')
   useEffect(() => {
     if (!sleep || typeof sleep.then !== 'function') return undefined
     let gone = false
     sleep
       .then(r => {
-        if (!gone && r?.hours != null && r.hours > 0) {
-          setHours(r.hours)
-          setSource(r.platform)
-        }
+        if (!gone && r?.hours != null && r.hours > 0) setHours(r.hours)
         return undefined
       })
       .catch(() => {})
@@ -114,9 +110,8 @@ export default function DailyCheckin({
           {k === 'sleep' && hours != null && hours > 0 && (
             <div className="small dim dfc-hint">
               {t(
-                '{0} last night, from {1}',
-                min ? t('{0} h {1} min', fmtNum(h), fmtNum(min)) : t('{0} h', fmtNum(h)),
-                source === 'ios' ? t('Apple Health') : t('Health Connect')
+                '{0} last night, from Health Connect',
+                min ? t('{0} h {1} min', fmtNum(h), fmtNum(min)) : t('{0} h', fmtNum(h))
               )}
             </div>
           )}

@@ -174,9 +174,6 @@ export function readingsOf(e: unknown): Reading[] {
   return [r]
 }
 
-/** How many readings a day holds. */
-export const readingCount = (e: unknown): number => readingsOf(e).length
-
 /** The one value of a day from its readings: the first, the average or the last. */
 export function dailyValue(
   readings: readonly ({ w?: unknown } | null | undefined)[] | null | undefined,

@@ -8,7 +8,7 @@
 // Which exercises get the band chips: S.bandEx[exId] when the lifter said (true or false), else
 // any exercise whose equipment is a band. A plan slot can name the bands each set starts with
 // (`cfg.bands`), and a new session otherwise starts with last time's bands per set.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { EXIDX } from './exercises.ts'
 import { textOf } from './text.ts'
 
@@ -33,7 +33,7 @@ export const BAND_LEVEL_MAX = 16
 // The swatches the band editor offers, roughly how band makers colour them light to heavy.
 export const BAND_COLORS = ['#f2c94c', '#f2994a', '#eb5757', '#27ae60', '#2f80ed', '#9b51e0', '#333333', '#8d8d8d']
 
-/** The usual set of five, light to heavy, with typical resistances; names in the app's language. */
+/** The usual set of five, light to heavy, with typical resistances; names. */
 export function starterBands(): Band[] {
   return [
     { id: 'b-yellow', name: t('Yellow'), color: '#f2c94c', kg: 5 },
@@ -126,7 +126,6 @@ export function setKnownBands(list: unknown): void {
   knownFrom = list
   known = cleanBands(list)
 }
-export const knownBands = (): Band[] => known
 
 const byId = (list: readonly Band[] | null | undefined): Map<string, Band> => new Map((list ?? []).map(b => [b.id, b]))
 
@@ -216,37 +215,4 @@ export function withBandEx(map: unknown, exId: string, on: unknown, byDefault: u
 export function bandsCell(set: unknown, list: readonly Band[] | null = known): string {
   const ids = setBandsOf(set)
   return ids.length ? bandText(ids, list) : ''
-}
-
-/**
- * A CSV cell back into band ids, matching names to `list` (case and spaces aside). A name that is
- * not there yet becomes a new band, returned in `added` for the importer to keep.
- */
-export function bandsFromCell(
-  text: unknown,
-  list: unknown,
-  now: number = Date.now()
-): { ids: string[]; added: Band[] } {
-  const bands = cleanBands(list)
-  const names = textOf(text || '')
-    .split('+')
-    .map(s => s.trim())
-    .filter(Boolean)
-    .slice(0, MAX_SET_BANDS)
-  const ids: string[] = [],
-    added: Band[] = []
-  const key = (s: string): string => s.toLocaleLowerCase().replace(/\s+/g, ' ')
-  for (const name of names) {
-    let b: Band | null | undefined = [...bands, ...added].find(x => key(x.name) === key(name))
-    if (!b && bands.length + added.length < MAX_BANDS) {
-      b = cleanBand({
-        id: newBandId([...bands, ...added], now + added.length),
-        name,
-        color: BAND_COLORS[(bands.length + added.length) % BAND_COLORS.length]
-      })
-      if (b) added.push(b)
-    }
-    if (b && !ids.includes(b.id)) ids.push(b.id)
-  }
-  return { ids, added }
 }

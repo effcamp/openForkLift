@@ -1,5 +1,5 @@
-// Heart rate per set, from the Apple Watch (lib/watch-sync.js, ios/App/Watch). Two optional
-// fields on a logged set, written only when the watch measured something:
+// Heart rate per set. Two optional fields on a logged set, written only when a watch measured
+// something:
 //
 //   hr      { avg, max }  beats per minute while the set was done (from its start to its tick)
 //   restHr  { avg, max }  during the rest after it
@@ -7,9 +7,9 @@
 // Nothing else changes: a set without them is exactly the set it always was, and every reader
 // that does not know them (older apps, the server, the exports) carries them along untouched.
 //
-// Since v1.4.3 the same fields can also come from the phone's health hub (hrFromSamples below),
-// for every other watch; they only ever fill a set that has none, so the Apple Watch's own
-// reading is never replaced. A finished workout may carry the session's too:
+// They come from the phone's health hub (hrFromSamples below), or from upstream's watch apps in an
+// older log; the hub only ever fills a set that has none. A finished workout may carry the
+// session's too:
 //
 //   hr      { avg, max, src, n }  src: 'watch' | 'hc' (Health Connect) | 'ah' (Apple Health),
 //                                 n: how many samples it was worked out from
@@ -47,8 +47,7 @@ export function hrLabel(set: SetRow | null | undefined): string {
 
 /* ------------------------------------------------ heart rate read back from the phone's hub -- */
 //
-// Health Connect (Android) and Apple Health (iPhone) collect the heart rate every watch and band
-// saves there: Garmin, Fitbit, Galaxy Watch, Pixel Watch, Polar, Amazfit, Xiaomi, Gadgetbridge...
+// Health Connect collects the heart rate every watch and band saves there: Garmin, Fitbit, Galaxy Watch, Pixel Watch, Polar, Amazfit, Xiaomi, Gadgetbridge...
 // lib/health-sync.ts reads the samples between a finished workout's start and end; this works
 // out which of them belong to which set. openGym keeps a tick per set (`at`), not a start, so a
 // set's window is estimated: it ends at the tick and lasts as long as its reps, seconds or minutes

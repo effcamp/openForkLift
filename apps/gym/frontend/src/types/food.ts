@@ -152,6 +152,8 @@ export interface DiaryEntry {
   snapshot: EntrySnapshot
   /** the saved meal it was logged from, if any (the meal plan ticks it off with this) */
   savedMealId?: string | null
+  /** the amount or the numbers are a guess; an entry still waiting to be sent has none */
+  estimated?: boolean
 }
 
 /** A sum over entries: unknown stays unknown, and a value some entries lacked is flagged 'partial'. */

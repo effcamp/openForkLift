@@ -201,7 +201,6 @@ const SETTINGS: Record<string, Schema> = {
   // The running workout gets its day when it is finished, if it has none.
   active: z.nullable(z.extend(workout, { d: text })),
   unit: z.optional(z.enum(['kg', 'lb'])),
-  lang: text,
   theme: text,
   accent: text,
   accentCustom: text,
@@ -231,8 +230,6 @@ const SETTINGS: Record<string, Schema> = {
   prefs: maybeObj,
   unitSet: maybeObj,
   barDefaults: map,
-  enParens: map,
-  enOnly: map,
   deleted: map,
   edited: map,
   undone: map,

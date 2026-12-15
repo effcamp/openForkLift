@@ -9,17 +9,12 @@ const bool = (def: boolean) =>
 
 const schema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
-  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
-  TRUST_PROXY: bool(false),
 
   /** Shown on /privacy: who runs this server and how to reach them. */
   PRIVACY_OPERATOR: z.string().optional(),
   PRIVACY_CONTACT: z.string().optional(),
   /** e.g. "30 days"; how long the operator keeps backups after an account is deleted */
   PRIVACY_BACKUP_RETENTION: z.string().optional(),
-
-  /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
-  OPENGYM_URL: z.string().optional(),
 
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),

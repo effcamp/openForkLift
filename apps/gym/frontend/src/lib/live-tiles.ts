@@ -1,13 +1,12 @@
 // What each tile of the live workout widget says right now (lib/live-layout.ts has which tiles
-// there are), worked out once here for every surface: the workout screen's card, the Lock Screen
-// and Dynamic Island, Android's notification and the Home Screen widget. Plain text, finite and
+// there are), worked out once here for every surface: the workout screen's card,
+// Android's notification and the Home Screen widget. Plain text, finite and
 // short (clip), so nothing a platform draws can be handed a NaN or a page of notes.
 //
-// Set tiles (the weight, the reps, the band...) are about one set, so the Lock Screen can carry
-// them with each set it may move on to; the session's (heart rate, volume, the gym) are about
+// Set tiles (the weight, the reps, the band...) are about one set, so the notification can
+// carry them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
-import { stripBidi } from './bidi.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
@@ -75,8 +74,8 @@ function bandsText(S: Profile, s: SetRow, cfg: Maybe<ExCfg>): string {
 }
 
 /**
- * The heart rate to show: the phone's own live reading (headphones that measure it, through the
- * iPhone's workout session) while it is fresh, else the last set the watch measured. `{ bpm, src }`
+ * The heart rate to show: the phone's own live reading (headphones or a band that measure it) while
+ * it is fresh, else the last set a watch measured. `{ bpm, src }`
  * with src 'live' or 'watch', or null.
  */
 export function heartNow(A: Maybe<Pick<Active, 'entries'>>, live: LiveHr = null): HeartNow | null {
@@ -105,7 +104,7 @@ export function hrZone(bpm: number, S: Maybe<Partial<State>>, now: number = Date
 
 /**
  * A rough running kcal for the session so far: the estimate the finished workout gets
- * (activeKcal, the one written to Apple Health and Health Connect), over the time trained.
+ * (activeKcal, the one written to Health Connect), over the time trained.
  * Until a set is done, the time counts at the type the session is planned as, so an hour's walk
  * reads as walking from the first minute (#1368); from then on, at the type the saved estimate
  * takes, so the two agree. Pauses are already out of `start` (workout-pause.js resumeWorkout), and
@@ -219,7 +218,7 @@ export function setValues(
           )
           break
         case 'target':
-          put(k, stripBidi(setLabel(e.id, row, cfg, speedUnitOf(S))) + exUnitTag(S, e.id))
+          put(k, setLabel(e.id, row, cfg, speedUnitOf(S)) + exUnitTag(S, e.id))
           break
         case 'weight': {
           if (mode !== 'reps') break
@@ -330,7 +329,7 @@ export function sessionValues(
         }
         case 'volume': {
           const v = num(sessionVolume(A, S))
-          if (v != null && v > 0) put(k, stripBidi(fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg')))
+          if (v != null && v > 0) put(k, fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg'))
           break
         }
         case 'hr': {

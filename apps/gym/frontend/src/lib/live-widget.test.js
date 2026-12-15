@@ -4,13 +4,12 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 // The live widget's payloads and buttons (lib/live-tiles.ts, lib/live-adjust.ts, the v1.4.5 part
 // of lib/live-activity.ts): every text finite and short, the Live Activity inside 4 KB whatever
 // the layout, and every button an event that is applied once, by its id, from any surface.
-vi.mock('./mobile.ts', () => ({ MOBILE: true, nativePlatform: async () => 'ios' }))
+vi.mock('./mobile.ts', () => ({ MOBILE: true, isAndroid: async () => true }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const LA = await import('./live-activity.ts')
 const T = await import('./live-tiles.ts')
 const J = await import('./live-adjust.ts')
-const LL = await import('./live-layout.ts')
 const G = await import('./live-glance.ts')
 
 const set = (over = {}) => ({ w: 60, r: 8, done: false, ...over })
@@ -92,18 +91,17 @@ describe('− and + lists', () => {
     expect(adj.w.t[adj.w.i]).toBe('80 kg')
     expect(adj.r.v[adj.r.i]).toBe(8)
     expect(adj.e.t[adj.e.i]).toBe('RIR 2')
-    expect(J.stepped(adj, 'w', 1)).toBeGreaterThan(80)
-    expect(J.stepped(adj, 'r', -1)).toBe(7)
+    expect(adj.w.v[adj.w.i + 1]).toBeGreaterThan(80)
+    expect(adj.r.v[adj.r.i - 1]).toBe(7)
     finiteEverywhere(adj)
   })
   it('has nothing for cardio, and no effort with effort off', () => {
     expect(J.adjustFor(S(A), A, 1, 0, ['w', 'r', 'e'])).toEqual({})
     expect(J.adjustFor(S(A, { effort: 'none' }), A, 0, 0, ['e'])).toEqual({})
   })
-  it('goes round the effort scale, through "not rated"', () => {
+  it('starts the effort scale at "not rated"', () => {
     const lad = J.effortLadder(S(null), 5)
     expect(lad.v[0]).toBe(J.NO_EFFORT)
-    expect(J.stepped({ e: lad }, 'e', 1)).toBe(J.NO_EFFORT)
   })
 })
 
@@ -189,13 +187,6 @@ describe('the buttons, from any surface', () => {
     LA.applyLiveEvents([{ id: 'e2', type: 'adjust', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0, field: 'e', value: J.NO_EFFORT }], box.st)
     expect(box.S.active.entries[0].sets[0].rir).toBeUndefined()
   })
-  it('runs the in-app card\'s Log set through the same path, so a Lock Screen tap for that set does nothing more', () => {
-    const box = mk()
-    const calls = handlersFor(box)
-    expect(LA.runLiveAction('log', box.st)).toBe(true)
-    LA.applyLiveEvents([{ id: 'lock-1', type: 'setDone', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }], box.st)
-    expect(calls.filter(c => c[0] === 'done')).toEqual([['done', 0, 0]])
-  })
   it('pauses to the state asked for, not as a toggle', () => {
     const box = mk()
     const calls = handlersFor(box)
@@ -216,13 +207,6 @@ describe('the buttons, from any surface', () => {
     expect(calls).toEqual([['next', 0], ['addSet', 1]])
     LA.applyLiveEvents([{ id: 'v3', type: 'warm', wid: 'w', exId: '0025', entryIdx: 0, setIdx: 0 }], box.st)
     expect(box.S.active.entries[0].sets.some(x => x.phase === 'warmup' || x.warmup === true)).toBe(true)
-  })
-  it('makes no event for a button that means nothing now', () => {
-    const box = mk()
-    expect(LA.liveActionEvent('restSkip', box.S, { timer: null })).toBeNull()
-    expect(LA.liveActionEvent('restAdd', box.S, { timer: { endsAt: 1, total: 1 } })).toMatchObject({ type: 'restAdd', sec: LL.REST_ADD_SEC })
-    expect(LA.liveActionEvent('wUp', box.S)).toMatchObject({ type: 'adjust', field: 'w' })
-    expect(LA.liveActionEvent('nope', box.S)).toBeNull()
   })
   it('opens the Finish sheet once the workout screen is there', async () => {
     const box = mk()

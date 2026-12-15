@@ -285,7 +285,7 @@ export function referencedFiles(
 /**
  * referencedFiles for the sync: what may go to the server and come down from it. Left out are a
  * set video kept on the phone that filmed it (`local: true`), and every set video while the
- * server does not say it keeps them (`sets` false: GET /api/config without media.sets, whose GC
+ * server does not say it keeps them (`sets` false: system.config without media.sets, whose GC
  * would sweep them). A file another ref names without those reasons still goes.
  */
 export function uploadableFiles(
@@ -368,10 +368,4 @@ export function linkKind(url: unknown): 'video' | 'link' | null {
   if (!u) return null
   const host = new URL(u).hostname.toLowerCase()
   return VIDEO_HOSTS.some(d => host === d || host.endsWith('.' + d)) ? 'video' : 'link'
-}
-
-/** m:ss for a length in seconds ("0:07", "1:05"). */
-export function fmtClip(sec: unknown): string {
-  const s = Math.max(0, Math.round(Number(sec) || 0))
-  return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')
 }

@@ -1,6 +1,14 @@
 import { readFileSync } from 'node:fs'
-import { sql } from 'drizzle-orm'
-import { createDb, setDbForTests, type Db } from '@/db'
+import { eq, sql } from 'drizzle-orm'
+import type { ZodType } from 'zod'
+import type { FoodOp } from '@contract/ops'
+import { logMealInput } from '@contract/schemas'
+import { createDb, getDb, setDbForTests, type Db } from '@/db'
+import { users, type UserSettings } from '@/db/schema'
+import { exportFile, type ExportAsked } from '@/export'
+import { DEFAULT_SETTINGS } from '@/modules/account/service'
+import { refusal, runOp } from '@/ops'
+import type { User } from '@/server/user'
 
 /** Run one migration file again, as an upgrade would: for tests of migrations that repair existing rows. */
 export async function runMigration(db: Db, file: string) {
@@ -21,55 +29,69 @@ export async function freshDb(): Promise<{ db: Db; close: () => Promise<void> }>
   }
 }
 
-type AnyHandler = (req: Request, ctx: never) => Promise<Response>
-
-export interface CallOpts {
-  body?: unknown
-  cookie?: string
-  headers?: Record<string, string>
-  params?: Record<string, string>
-}
-
-/** Invoke a Next route handler directly. */
-export async function call(handler: AnyHandler, method: string, path: string, opts: CallOpts = {}) {
-  const headers = new Headers(opts.headers)
-  if (opts.cookie) headers.set('cookie', opts.cookie)
-  let body: BodyInit | undefined
-  if (opts.body instanceof FormData) body = opts.body
-  else if (opts.body !== undefined) {
-    body = JSON.stringify(opts.body)
-    headers.set('content-type', 'application/json')
-  }
-  const req = new Request(`http://localhost${path}`, { method, headers, body })
-  const res = await handler(req, { params: Promise.resolve(opts.params ?? {}) } as never)
-  const text = await res.text()
-  let json: any = null // eslint-disable-line @typescript-eslint/no-explicit-any
-  try {
-    json = text ? JSON.parse(text) : null
-  } catch {
-    json = text
-  }
-  return { status: res.status, json, headers: res.headers }
-}
-
-export function cookieFrom(res: { headers: Headers }): string {
-  const sc = res.headers.get('set-cookie') ?? ''
-  return sc.split(';')[0]
+export interface Person {
+  id: string
+  email: string
 }
 
 let n = 0
-/**
- * A fresh user and a session cookie for it. Nutrition's own sign-up went with its Next.js app; the
- * one API signs its owner in itself (src/server/host.ts), and a cookie session is how these tests
- * act as different people.
- */
-export async function signUp(name = 'user'): Promise<{ cookie: string; id: string; email: string }> {
-  const { getDb } = await import('@/db')
-  const { createUser } = await import('@/modules/account/service')
-  const { createSession, SESSION_COOKIE } = await import('@/server/session')
-  const db = await getDb()
+/** A fresh person. The app has one user; the tests use several, to see that nobody's data shows up in another's. */
+export async function signUp(name = 'user'): Promise<Person> {
   const email = `${name}${++n}-${Date.now()}@example.test`
-  const u = await createUser(db, { email, displayName: name })
-  const { token } = await createSession(db, u.id, null)
-  return { cookie: `${SESSION_COOKIE}=${token}`, id: u.id, email }
+  const [u] = await (await getDb()).insert(users).values({ email, displayName: name, settings: { ...DEFAULT_SETTINGS } }).returning({ id: users.id })
+  return { id: u.id, email }
+}
+
+/** The person's row, as an operation gets it. */
+export async function userOf(who: Person): Promise<User> {
+  const [user] = await (await getDb()).select().from(users).where(eq(users.id, who.id))
+  return user
+}
+
+/** What `runOp` reads of an input itself; the rest is each operation's own. */
+type Input = { id?: string; key?: string } | undefined
+// The gym API's own router, by its path: an import would have tsc check the whole gym API as well.
+const { foodRouter } = (await import(new URL('../../gym/api/trpc/food/router.ts', import.meta.url).href)) as {
+  foodRouter: { _def: { procedures: Record<string, { _def: { inputs: ZodType<Input>[] } }> } }
+}
+/** The `food.*` procedures' input schemas, by operation: what the gym API checks before it runs one. */
+export const inputs: Record<string, ZodType<Input> | undefined> = {
+  ...Object.fromEntries(Object.entries(foodRouter._def.procedures).map(([name, p]) => [name, p._def.inputs[0]])),
+  // only a token's (trpc/token-food.ts log)
+  'diary.logMeal': logMealInput,
+}
+
+/**
+ * Runs an operation as this person, the way the gym API does: the input is checked, a refusal becomes its
+ * status and code, and the answer is read back as JSON. `input` is loose, so a test can send a wrong one.
+ */
+export async function run(who: Person, op: FoodOp, input?: unknown) {
+  const db = await getDb()
+  const user = await userOf(who)
+  const parsed = inputs[op]?.safeParse(input)
+  const answer = (status: number, data: unknown) => ({ status, json: JSON.parse(JSON.stringify(data)) })
+  if (parsed && !parsed.success) return answer(400, { error: { code: 'invalid_input', details: parsed.error.issues } })
+  try {
+    return answer(200, await runOp({ db, user }, op, parsed?.data))
+  } catch (e) {
+    const r = refusal(e)
+    if (!r) throw e
+    return answer(r.status, { error: r })
+  }
+}
+
+/** The food export of this person. */
+export async function exported(who: Person, asked: ExportAsked = {}) {
+  return exportFile({ db: await getDb(), user: await userOf(who) }, asked)
+}
+
+/** The whole export of this person, read back. */
+export async function exportedJson(who: Person): Promise<Record<string, unknown>> {
+  return JSON.parse((await exported(who)).text) as Record<string, unknown>
+}
+
+/** Sets what the app has no switch for here, but an account may hold: the weight goal, a country. */
+export async function setOld(who: Person, change: Partial<UserSettings>): Promise<void> {
+  const { settings } = await userOf(who)
+  await (await getDb()).update(users).set({ settings: { ...settings, ...change } }).where(eq(users.id, who.id))
 }

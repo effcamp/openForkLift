@@ -123,8 +123,7 @@ export function newMealId(taken: readonly MealSlot[], now: number = Date.now()):
 
 /**
  * The meals to save from the ones edited on screen. A built-in meal whose name was left as the app
- * shows it (`label`, the name in the app's language) keeps the name it had, so it goes on following
- * the language. Names are trimmed; null when something cannot be saved (no meal, too many, an empty
+ * shows it (`label`) keeps the name it had. Names are trimmed; null when something cannot be saved (no meal, too many, an empty
  * or too long name).
  */
 export function mealsToSave(

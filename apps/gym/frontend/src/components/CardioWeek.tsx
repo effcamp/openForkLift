@@ -210,7 +210,7 @@ export function GoalSheet({ initial = null }: { initial?: GoalEdit | null }) {
         </Button>
       )}
       <p className="small dim" style={{ marginBottom: 12 }}>
-        {t('Cardio exercises count by their name, sport from Apple Health, Health Connect or an import by its type.')}
+        {t('Cardio exercises count by their name, sport from Health Connect or an import by its type.')}
       </p>
     </div>
   )

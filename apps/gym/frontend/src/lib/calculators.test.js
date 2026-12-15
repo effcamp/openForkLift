@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { percentTable, rpePercent, rpeLoad, e1rmFromRpe, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.ts'
+import { percentTable, rpePercent, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.ts'
 
 describe('strength scores against published values', () => {
   it('DOTS: men 100 kg has the coefficient 0.6155 (500 / 812.33)', () => {
@@ -69,7 +69,6 @@ describe('% of 1RM and RPE', () => {
     expect(rpePercent(15, 6)).toBeNull()
     expect(rpePercent(5, 5)).toBeNull()
     expect(rpeLoad(150, 5, 8)).toEqual({ pct: 81.1, raw: 121.65, w: 120 })
-    expect(e1rmFromRpe(120, 5, 8)).toBeCloseTo(148, 0)
   })
 })
 

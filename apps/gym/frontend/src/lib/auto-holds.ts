@@ -70,13 +70,6 @@ export function autoHoldsFor(S: Profile, target: ExCfg | null | undefined): bool
   return S?.autoHolds === true
 }
 
-/** Whether any exercise of the running workout could run its holds by itself. */
-export function autoHoldsAnywhere(S: Profile, isTimed: IsTimed): boolean {
-  const A = S && S.active
-  if (!A || !Array.isArray(A.entries)) return false
-  return A.entries.some((e, idx) => isTimed(idx) && autoHoldsFor(S, e && e.target))
-}
-
 /** How long a hold of this row lasts: a plan put aside by a hold that did not finish, else its seconds. */
 export function holdPlanSec(row: SetRow | null | undefined): number {
   if (!row) return DEFAULT_HOLD_SEC
@@ -213,8 +206,8 @@ export function forecastHolds(
  * The alerts a locked phone rings for the chain, from the end of the phase now running
  * (`first`, ms since 1970) on: `{ at, cues: [{ dt, title }] }`, each cue `dt` ms after `at`.
  * `start` is what the first end is: 'rest' (the count-in begins, then the hold), 'countin' (the
- * hold begins) or 'hold' (it ends, then the forecast holds follow). `words` are the titles, already
- * in the app's language: { ready(name), go(name), done(name) }.
+ * hold begins) or 'hold' (it ends, then the forecast holds follow). `words` are the titles:
+ * { ready(name), go(name), done(name) }.
  */
 export function chainCues({
   start,

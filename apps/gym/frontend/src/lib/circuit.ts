@@ -526,13 +526,6 @@ export function leftOf(run: Run | null | undefined, now: number = Date.now()): n
   return null
 }
 
-/** Seconds since the work began (after get ready), for an open count-up. */
-export function elapsedOf(run: Run | null | undefined, now: number = Date.now()): number {
-  const t = run?.paused ?? now
-  const from = run?.workFrom
-  return from == null ? 0 : Math.max(0, Math.floor((t - from) / 1000))
-}
-
 function begin(run: Run, i: number, at: number, events: RunEvent[]): void {
   const step = stepAt(run.cfg, run.stations, i)
   if (!step) {
@@ -1039,7 +1032,7 @@ export function lockCues(
 }
 
 /**
- * The run's clock for the Lock Screen, the watch and the phone's notification, which know a rest
+ * The run's clock for the phone's notification, which knows a rest
  * and a hold: `{ kind: 'rest' | 'hold', endsAt, total, left, paused }`, or null (no run, or an open
  * station with nothing to count down). Get ready and rests are a rest; a timed work step (an
  * interval, a timed station) a hold; an open AMRAP station counts down the cap.

@@ -2,9 +2,8 @@
 // from the profile the way the phone reads it. A hand copy of the frontend's dueKeys and dueKind,
 // since the api image has no frontend: change both together (test/checkin-reminder.test.js runs the
 // same cases as frontend/src/lib/checkin-reminder.test.js). The words are generated into
-// checkin-copy.ts from the frontend's packs (scripts/build-checkin-copy.mjs).
+// checkin-copy.ts from the frontend's (scripts/build-checkin-copy.mjs).
 import { CHECKIN_COPY } from './checkin-copy.ts'
-import type { CheckinCopy } from './checkin-copy.ts'
 import type { Profile } from './profile.ts'
 
 type Map_ = Record<string, unknown>
@@ -119,18 +118,8 @@ export function dueKind(keys: string[]): CheckinKind | null {
   return photos && measure ? 'both' : photos ? 'photos' : measure ? 'measure' : null
 }
 
-// de-CH is de with ß written ss, as in the frontend (lib/i18n-core.ts DERIVED_LOCALES).
-function copyFor(lang: unknown): CheckinCopy {
-  if (lang === 'de-CH') {
-    const de = CHECKIN_COPY.de ?? CHECKIN_COPY.en
-    const ch = (s: string) => s.replace(/ß/g, 'ss')
-    return { title: ch(de.title), measure: ch(de.measure), photos: ch(de.photos), both: ch(de.both) }
-  }
-  return (typeof lang === 'string' ? CHECKIN_COPY[lang] : undefined) ?? CHECKIN_COPY.en
-}
-
-/** The push for a day with `kind` due, in the profile's language. */
-export function checkinPush(lang: unknown, kind: CheckinKind | null): { title: string; body: string; tag: string } {
-  const c = copyFor(lang)
+/** The push for a day with `kind` due. */
+export function checkinPush(kind: CheckinKind | null): { title: string; body: string; tag: string } {
+  const c = CHECKIN_COPY
   return { title: c.title, body: (kind && c[kind]) || c.measure, tag: 'checkin' }
 }

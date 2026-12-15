@@ -8,6 +8,7 @@ import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { ICON, TINT } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
+import './connect.css'
 
 /* The consent screen of the MCP connector's sign-in (api/oauth.js, docs/MCP_REMOTE.md): Claude,
    ChatGPT or another assistant sent the browser here. It says who is asking and where the answer
@@ -24,7 +25,7 @@ interface OauthRequest {
 const askedFor = ({ scopes }: OauthRequest): TokenScopes =>
   scopes && Object.values(scopes).some(v => v !== 'off')
     ? scopes
-    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' }
+    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off', nutrition: 'off' }
 
 export default function Connect() {
   const { id } = useParams()

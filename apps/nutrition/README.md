@@ -2,16 +2,17 @@
 
 ForkLift's food backend, from [openNutrition](https://github.com/DuarteSantos8/openNutrition) by Duarte
 Santos. It is no longer an app of its own: the gym app (`apps/gym/frontend`) has the food screens, and
-the gym API (`apps/gym/api`) serves the route handlers here under `/api/nutrition/v1/*`, from a bundle
+the gym API (`apps/gym/api`) runs the operations here as its `food.*` tRPC procedures, from a bundle
 that `scripts/build-api.mjs` builds. openNutrition's Next.js pages, its sign-in, admin, Web Push and
 its phone shell are gone (root docs/WAVE3.md, area 9); git history has them.
 
 What is left:
 
 ```
-src/app/api/v1/   the route handlers, a function per method (the shape of Next.js route files)
+src/ops.ts        every operation the app calls, held to the contract in apps/gym/api/trpc/food
+src/export.ts     the food export (JSON or CSV), the one answer that is a file
 src/modules/      the rules, one folder per area (diary, foods, supplements, checkin, sources, ...)
-src/server/       request helpers, the caller (sessions only for the tests), rate limits, idempotency
+src/server/       errors and what they tell the caller, rate limits, retry keys, config
 src/db/           the Drizzle schema (nutrition's tables in the shared Postgres); migrations in drizzle/
 src/lib/          pure helpers (units, dates, the maths behind targets)
 scripts/          the API bundle, migrate, seed and the catalogue imports

@@ -15,7 +15,7 @@ vi.mock('@capacitor/core', () => ({
   }
 }))
 
-import { nudgeCheckPlan, idsToCancel, armNudgeCheck, _resetNudgeCheck } from './nudge-check.ts'
+import { nudgeCheckPlan, armNudgeCheck, _resetNudgeCheck } from './nudge-check.ts'
 
 const at = (iso, hhmm) => new Date(`${iso}T${hhmm}:00`)
 const n = (id, iso, hhmm) => ({ id, title: 'x', body: 'y', schedule: { at: at(iso, hhmm), allowWhileIdle: true } })
@@ -40,26 +40,6 @@ describe('nudgeCheckPlan', () => {
   it('leaves out what has fired, and anything that is not a reminder or a nudge', () => {
     expect(nudgeCheckPlan([n(1000, '2026-10-13', '08:00'), n(42, '2026-10-14', '09:00'), { id: 2003 }], NOW)).toEqual([])
     expect(nudgeCheckPlan(null, NOW)).toEqual([])
-  })
-})
-
-describe('idsToCancel', () => {
-  it('logged on another device: the day’s nudge and reminder go', () => {
-    expect(idsToCancel(tomorrow, { date: '2026-10-14', done: true, nudge: false, rev: 9 })).toEqual([1001, 2001])
-  })
-  it('a day note written elsewhere counts the same (the server says done)', () => {
-    expect(idsToCancel(today, { date: '2026-10-13', done: true, nudge: false, rev: 9 })).toEqual([2000])
-  })
-  it('not logged: everything stays', () => {
-    expect(idsToCancel(tomorrow, { date: '2026-10-14', done: false, nudge: true, rev: 9 })).toEqual([])
-  })
-  it('the plan moved elsewhere, nothing due that day: only the nudge goes, the reminder is the next sync’s', () => {
-    expect(idsToCancel(tomorrow, { date: '2026-10-14', done: false, nudge: false, rev: 9 })).toEqual([2001])
-  })
-  it('no answer, an error, or an answer about another day: nothing changes', () => {
-    for (const a of [null, undefined, 'offline', { error: 'not signed in' }, { date: '2026-10-13', done: true }]) {
-      expect(idsToCancel(tomorrow, a), JSON.stringify(a)).toEqual([])
-    }
   })
 })
 

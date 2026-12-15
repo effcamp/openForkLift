@@ -15,9 +15,8 @@
 // and named on every notification of the kind (lib/mobile.ts syncReminder, lib/gym-reminder.js).
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
-// The iPhone keeps its default sound for now: iOS only plays sounds shipped inside the app.
 import { REST_SOUNDS } from './rest-sounds.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { textOf } from './text.ts'
 
 export const REMINDER_KINDS: string[] = ['workout', 'checkin', 'gym']
@@ -76,7 +75,7 @@ export function setReminderSound(
   else delete s.reminderSounds
 }
 
-// The channel's name and description in the system's notification settings, in the app's language.
+// The channel's name and description in the system's notification settings.
 const CHANNEL_COPY: Partial<Record<string, () => [string, string]>> = {
   workout: () => [t('Workout reminders'), t('Workout days and the nudge when one slips by.')],
   checkin: () => [t('Check-in reminders'), t('Weigh-ins, measurements and progress photos.')],
@@ -166,10 +165,4 @@ export async function previewPhoneSound(uri: string | null = null): Promise<void
   } catch {
     /* the sound is gone */
   }
-}
-
-export function _resetReminderSounds(): void {
-  pluginP = null
-  made.clear()
-  lastByKind = {}
 }

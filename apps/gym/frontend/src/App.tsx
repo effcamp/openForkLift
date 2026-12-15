@@ -8,9 +8,8 @@ import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from './lib/format.ts'
 import { accentValue, applyAccent } from './lib/accent.ts'
-import { setLang, useLang, baseLang, t } from './lib/i18n.ts'
-import { effectiveLang } from './lib/default-lang.ts'
-import { setPlayOnSilent, setVibrate, setAlarmBuzzer, setNativeBuzzer } from './lib/sound.ts'
+import { t } from './lib/i18n.ts'
+import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from './lib/bands.ts'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
 import { setNav, notePath, keyBefore, navToWorkout, nav } from './lib/nav.ts'
@@ -36,7 +35,7 @@ import { useQuiet } from './lib/wakelock-quiet.ts'
 import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
-import { MOBILE, nativePlatform } from './lib/mobile.ts'
+import { MOBILE } from './lib/mobile.ts'
 import { isOn } from './lib/modules.ts'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
@@ -177,17 +176,10 @@ function Shell() {
     syncPrefs(useStore.getState().S, useStore.getState().update)
   }, [S.prefs])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
-  // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
+  // native side as an alarm (#375). buzzAsAlarm answers false off Android.
   useEffect(() => {
     setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null)
   }, [S.vibrate, S.vibrateOnSilent])
-  // iPhone app: the page cannot buzz (no navigator.vibrate), its native side can.
-  useEffect(() => {
-    if (MOBILE)
-      nativePlatform().then(p => {
-        if (p === 'ios') setNativeBuzzer(buzzAsAlarm)
-      })
-  }, [])
   // A circuit's clock that was running before a reload carries on from where it is now.
   useEffect(() => {
     if (!ready) return
@@ -197,7 +189,6 @@ function Shell() {
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const permSteps = useStore(s => s.permSteps)
-  const langV = useLang() // re-renders the whole shell when the language (pack) changes
   useEffect(() => {
     setNav(navigate)
   }, [navigate])
@@ -238,14 +229,7 @@ function Shell() {
     mql.addEventListener('change', onChange)
     return () => mql.removeEventListener('change', onChange)
   }, [S.theme, accent])
-  // A profile that never picked a language follows the instance default or the browser (#303) —
-  // worked out here, on this device, and never written into the synced state (lib/default-lang.ts).
-  const config = useStore(s => s.config)
-  const lang = effectiveLang(S, config)
-  useEffect(() => {
-    setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true)
-  }, [lang, S.enParens, S.enOnly])
-  // Same shape as the language: a module-level display setting, pushed when it changes (#139).
+  // A module-level display setting, pushed when it changes (#139).
   // The profile's weight step (Settings → Weight step, lib/weight-step.ts) stands in for each lift's
   // default step. Set while the shell renders, before the screens under it work out a step, and
   // cheap enough to repeat. A step that needs two places (0.25) shows weights with two as well, or
@@ -255,9 +239,6 @@ function Shell() {
   useEffect(() => {
     setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec)
   }, [S.wdec, ownStep])
-  useEffect(() => {
-    document.documentElement.lang = lang
-  }, [langV, lang])
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route
   // change, because by then a shorter page may already have clamped it.
@@ -597,8 +578,8 @@ export default function App() {
       openPrompt: openForgottenPrompt(useUI)
     })
   }, [ready])
-  // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.ts, iPhone and Android) and
-  // the workout's Live Activity (lib/live-activity.ts, iPhone). Nothing at all on the web.
+  // Phone app: the Home Screen widgets (lib/widgets.ts) and the running workout's notification
+  // (lib/live-activity.ts). Nothing at all on the web.
   useEffect(() => {
     if (!MOBILE) return
     const stops: (() => void)[] = [],

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { BAR_EQ, DEFAULT_BAR_KG, DEFAULT_BAR_LB, usesBar, defaultBarWeight, barWeightFor, hasBarOverride, plateSplit } from './bar.ts'
+import { BAR_EQ, DEFAULT_BAR_KG, DEFAULT_BAR_LB, usesBar, defaultBarWeight, barWeightFor, hasBarOverride } from './bar.ts'
 import { EXDB } from './exercises-data.js'
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
 
@@ -74,28 +74,5 @@ describe('barWeightFor', () => {
     const dumbbell = EXDB.find(e => e.eq === 'dumbbell')
     expect(barWeightFor({ unit: 'kg', barWeights: {} }, dumbbell.id)).toBeNull()
     expect(barWeightFor({ unit: 'kg', barWeights: {} }, 'no-such-id')).toBeNull()
-  })
-})
-
-describe('plateSplit', () => {
-  test('splits what is beyond the bar evenly per side', () => {
-    expect(plateSplit(62.5, 20)).toBe(21.25)
-    expect(plateSplit(100, 20)).toBe(40)
-    expect(plateSplit(30, 10)).toBe(10)
-  })
-
-  test('rounds to 2 decimals', () => {
-    expect(plateSplit(65.55, 20)).toBe(22.78)
-    expect(plateSplit(21.2, 20)).toBe(0.6)
-  })
-
-  test('is null when there is nothing sensible to show', () => {
-    expect(plateSplit(20, 20)).toBe(null)    // bar only
-    expect(plateSplit(15, 20)).toBe(null)    // below the bar
-    expect(plateSplit(0, 20)).toBe(null)
-    // 100 with no bar is 50 a side, not "nothing to show" (issue #138) — see bar-nobar.test.js
-    expect(plateSplit(null, 20)).toBe(null)
-    expect(plateSplit(100, null)).toBe(null)
-    expect(plateSplit(undefined, undefined)).toBe(null)
   })
 })

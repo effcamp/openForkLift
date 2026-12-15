@@ -1,19 +1,11 @@
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
-import {
-  GlanceLock,
-  GlanceIsland,
-  GlanceNotification,
-  GlanceStrip,
-  buttonWords,
-  type LiveGlanceData
-} from './LiveGlance.tsx'
+import { GlanceNotification, GlanceStrip, buttonWords, type LiveGlanceData } from './LiveGlance.tsx'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { MOBILE } from '../lib/mobile.ts'
-import { platformNow } from '../lib/platform-now.ts'
 import { ACTIONS } from '../lib/live-layout.ts'
 import * as liveActivityJs from '../lib/live-activity.ts'
 import type { LiveStatus } from '../lib/live-activity.ts'
@@ -22,7 +14,6 @@ import { recordHintsOn } from '../lib/set-records.ts'
 import {
   glanceOf,
   glanceView,
-  shortOf,
   isDefaultGlance,
   normalizeGlance,
   KINDS,
@@ -35,19 +26,9 @@ import {
   type KindPicks
 } from '../lib/live-glance.ts'
 import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.ts'
-import {
-  optionNotes,
-  jumpFor,
-  kindButtonNotes,
-  kindRecordNote,
-  rowPlatform,
-  KIND_SAMPLE,
-  type Os
-} from '../lib/live-notes.ts'
+import { optionNotes, jumpFor, kindButtonNotes, KIND_SAMPLE } from '../lib/live-notes.ts'
 import { EFFORT, effortOf } from '../lib/history.ts'
 import type { State } from '../types/model.ts'
-
-type Notes = Record<string, string | null | undefined>
 
 // lib/live-activity.ts is looked up on each call: tests mock it with only the calls they need.
 const liveStatus = (): Promise<LiveStatus> => liveActivityJs.liveStatus()
@@ -60,22 +41,14 @@ const setLiveOff = (v: boolean) => {
 const askLiveNotifications = (): Promise<boolean> => liveActivityJs.askLiveNotifications()
 
 // Settings > Workout > Live widget. Three parts, top to bottom: a status card that says whether
-// the widget works on this phone (and a switch to turn it off here), the real Lock Screen, Dynamic
-// Island or notification for a moment you pick, pinned while you scroll, and switches grouped by
+// the widget works on this phone (and a switch to turn it off here), the real notification for a
+// moment you pick, pinned while you scroll, and switches grouped by
 // the moment they belong to. A switch either changes the preview at once (the preview goes to a
 // moment that shows it) or says in its own subtitle why not (lib/live-notes.ts); a row that can do
 // nothing on this phone or profile is not there at all. Per exercise type control lives one level
 // down (LiveWidgetCustomise), for the people who want it.
 
-// Words as literal t() calls, so scripts/check-source-strings.mjs sees every one of them.
-const SURFACES: { id: string; label: () => string; os?: Os }[] = [
-  { id: 'lock', label: () => t('Lock Screen'), os: 'ios' },
-  { id: 'island', label: () => t('Dynamic Island'), os: 'ios' },
-  { id: 'android', label: () => t('Notification'), os: 'android' },
-  { id: 'app', label: () => t('In the app') }
-]
-const surfaceName = (id: string) => SURFACES.find(x => x.id === id)?.label() || ''
-export const kindName = (k: string) =>
+const kindName = (k: string) =>
   (
     ({ lift: t('Strength'), band: t('Bands'), hold: t('Holds'), cardio: t('Cardio'), carry: t('Carries') }) as Record<
       string,
@@ -109,22 +82,10 @@ function useNow(on: boolean) {
 }
 
 /**
- * One surface's preview of `sample` with the setting `G` (the stored one, or Customise's).
+ * The notification's preview of `sample` with the setting `G` (the stored one, or Customise's).
  * `off`: the widget is switched off on this phone, so the drawing steps back behind the word.
  */
-export function GlancePreview({
-  S,
-  surface,
-  sample,
-  G,
-  off = false
-}: {
-  S: State
-  surface: string
-  sample: string
-  G: Glance
-  off?: boolean
-}) {
+function GlancePreview({ S, sample, G, off = false }: { S: State; sample: string; G: Glance; off?: boolean }) {
   const timer = useUI(s => s.timer)
   // The samples keep their own clocks, counting down from when the preview opened and starting
   // again just before 0: a rest that ran out drew the set it rests before (TestFlight 67).
@@ -138,63 +99,41 @@ export function GlancePreview({
       return null
     }
   }, [S, sample, G, timer, at])
-  // The stage keeps the tallest card it drew for this surface during the visit, so a switch that
+  // The stage keeps the tallest card it drew during the visit, so a switch that
   // takes a line away (or a moment with less on it) never moves the list under the preview.
   const fit = useRef<HTMLDivElement>(null)
-  const tallest = useRef<Record<string, number>>({})
   const [minH, setMinH] = useState(0)
   useLayoutEffect(() => {
     const h = (fit.current?.firstElementChild as HTMLElement | null | undefined)?.offsetHeight || 0
-    const best = Math.max(tallest.current[surface] || 0, h)
-    tallest.current[surface] = best
-    if (best !== minH) setMinH(best)
+    if (h > minH) setMinH(h)
   })
-  // Parts that join the card later fade in; a card drawn fresh (another moment, another surface)
+  // Parts that join the card later fade in; a card drawn fresh (another moment)
   // fades as a whole instead, so its parts must not each do their own entrance on top.
-  const cardKey = surface + '/' + sample
   const [settled, setSettled] = useState<string | null>(null)
   useEffect(() => {
-    const id = requestAnimationFrame(() => setSettled(cardKey))
+    const id = requestAnimationFrame(() => setSettled(sample))
     return () => cancelAnimationFrame(id)
-  }, [cardKey])
+  }, [sample])
   if (!live) return null
-  const view = glanceView(live.attributes, live.state, surface === 'app' ? 'lock' : surface, now)
+  const view = glanceView(live.attributes, live.state, 'android', now)
   // What the preview shows, for a screen reader: one image with the words on it and its buttons.
   // No clock: it ticks.
-  const words = [view.heading, view.next, view.title, view.big, view.sub, ...view.chips.map(c => c.t), view.note]
+  const words = [view.heading, view.next, view.title, view.big, view.sub, ...view.chips.map(c => c.t)]
     .filter(Boolean)
     .join(', ')
-  const btns = surface === 'app' ? [] : buttonWords(view, live, surface)
+  const btns = buttonWords(view, live)
   const said =
-    `${surfaceName(surface)}, ${sampleLabel(sample)}: ${words}.` +
+    `${t('Notification')}, ${sampleLabel(sample)}: ${words}.` +
     (btns.length ? ` ${t('Buttons')}: ${btns.join(', ')}.` : '')
   return (
-    <div
-      className={'gl-stage gl-stage-' + surface + (off ? ' off' : '')}
-      role="img"
-      aria-label={off ? `${said} ${t('Off')}.` : said}
-    >
-      {surface === 'lock' && (
-        <div className="gl-wall-time" aria-hidden="true">
-          9:41
-        </div>
-      )}
+    <div className={'gl-stage' + (off ? ' off' : '')} role="img" aria-label={off ? `${said} ${t('Off')}.` : said}>
       <div
         ref={fit}
-        key={cardKey}
-        className={'gl-fit' + (settled === cardKey ? ' gl-settled' : '')}
+        key={sample}
+        className={'gl-fit' + (settled === sample ? ' gl-settled' : '')}
         style={minH ? { minHeight: minH } : undefined}
       >
-        {surface === 'lock' && <GlanceLock view={view} live={live} now={now} />}
-        {surface === 'island' && (
-          <GlanceIsland view={view} live={live} now={now} pill={shortOf(live.state.cur) || view.count} />
-        )}
-        {surface === 'android' && <GlanceNotification view={view} live={live} now={now} />}
-        {surface === 'app' && (
-          <div className="card gl-card gl-card-preview">
-            <GlanceStrip live={live} />
-          </div>
-        )}
+        <GlanceNotification view={view} live={live} now={now} />
       </div>
       {off && (
         <span className="gl-off" aria-hidden="true">
@@ -220,7 +159,7 @@ function useLiveStatusFresh(): [LiveStatus | null, () => void] {
         if (alive.current) setSt(x)
       })
       .catch(() => {
-        if (alive.current) setSt({ native: false, supported: false, island: false, allowed: true, tooOld: false })
+        if (alive.current) setSt({ allowed: true })
       })
   useEffect(() => {
     alive.current = true
@@ -236,26 +175,10 @@ function useLiveStatusFresh(): [LiveStatus | null, () => void] {
   }, [])
   return [st, () => ask.current()]
 }
-export function useLiveStatus() {
-  return useLiveStatusFresh()[0]
-}
-
-/**
- * The surfaces to preview: on a phone only its own, and the Dynamic Island only on an iPhone that
- * has one (the plugin says so; not known yet or not known at all: no island). On the web, all of
- * them, to show what the phone apps do. `card` adds the strip of the workout screen (the page
- * itself draws that one inline, under its switch).
- */
-export function surfacesFor(os: Os | null, status: LiveStatus | null, card: boolean) {
-  return SURFACES.filter(x => !os || !x.os || x.os === os)
-    .filter(x => x.id !== 'island' || !os || status?.island === true)
-    .filter(x => x.id !== 'app' || card)
-}
 
 /**
  * The preview stays in view while the switches scroll under it (owner: flip a switch, watch the
- * widget change). Pinned under the status bar; once pinned it drops the wallpaper's clock and
- * tightens, so it does not eat a small phone's screen. Its height goes to --gl-stuck, so a row
+ * widget change). Pinned under the status bar. Its height goes to --gl-stuck, so a row
  * scrolled into view by the keyboard never lands under it.
  */
 function StickyPreview({ children }: { children: ReactNode }) {
@@ -296,11 +219,8 @@ function StickyPreview({ children }: { children: ReactNode }) {
 }
 
 /**
- * "Try it": the real Live Activity (iOS) or notification (Android) with the moment previewed and
- * the settings as they are. iOS shows an app's own activity in the Dynamic Island only once the
- * app is no longer in front, so the row says to swipe home or lock the phone. Marked a preview,
- * so its buttons log nothing (WorkoutActivity.swift enqueue, WorkoutCardReceiver). Never over a
- * running workout. Ends after TRY_SECONDS, on Stop, or when the page closes; follows the moment
+ * "Try it": the real notification with the moment previewed and the settings as they are. Marked a
+ * preview, so its buttons log nothing (WorkoutCardReceiver). Never over a running workout. Ends after TRY_SECONDS, on Stop, or when the page closes; follows the moment
  * and the switches while it runs. When the phone answers that it showed nothing, the row says so
  * and the status is asked again.
  */
@@ -308,14 +228,12 @@ function TryIt({
   S,
   G,
   sample,
-  os,
   status,
   recheck
 }: {
   S: State
   G: Glance
   sample: string
-  os: Os | null
   status: LiveStatus | null
   recheck?: () => void
 }) {
@@ -367,12 +285,7 @@ function TryIt({
     },
     []
   )
-  const where =
-    os === 'android'
-      ? t('Pull down from the top to see it with your notifications.')
-      : status?.island
-        ? t('Swipe home to see it in the Dynamic Island, or lock your phone for the Lock Screen.')
-        : t('Lock your phone to see it on the Lock Screen.')
+  const where = t('Pull down from the top to see it with your notifications.')
   const hint = busy ? (
     t('Not while a workout is running. It shows your workout already.')
   ) : failed && !on ? (
@@ -399,17 +312,10 @@ function TryIt({
 /** The kinds whose picks come from Per exercise type, so the main page's switches leave them alone. */
 const ownKinds = (G: Glance) => KINDS.filter(k => G.kinds[k])
 
-const NOTE: Record<'ios' | 'android' | 'web', () => string> = {
-  ios: () =>
-    t(
-      'Needs iOS 17 or later. On a locked phone, iOS may ask for Face ID or your passcode first. Finish opens the app.'
-    ),
-  android: () =>
-    t(
-      'A Live Update by the clock on Android 16, a regular notification before that. While a rest runs, it shows the rest’s own buttons.'
-    ),
-  web: () => t('The Lock Screen and the notification come with the phone apps. This is how they look there.')
-}
+const NOTE = () =>
+  t(
+    'A Live Update by the clock on Android 16, a regular notification before that. While a rest runs, it shows the rest’s own buttons.'
+  )
 
 // Android's own question first (it can still be answered in place); a "no" that stays a no can
 // only be changed in the system's settings.
@@ -424,60 +330,25 @@ const allowNotifications = async (recheck?: () => void) => {
  * first with the phone's own answer beside it and a way to the setting. (Low Power Mode, Focus and
  * silenced channels are left out: not verified.)
  */
-function LiveHelpSheet({ close, os }: { close: () => void; os: Os | null }) {
+function LiveHelpSheet({ close }: { close: () => void }) {
   const [status] = useLiveStatusFresh()
-  const word = (v: boolean | undefined) => (status ? (v ? t('On') : t('Off')) : null)
   return (
     <>
       <h3>{t('Not showing up?')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
         {t('It shows up when a workout starts and leaves when you finish.')}
       </div>
-      {os === 'android' ? (
-        <Section footer={NOTE.android()}>
-          <Row
-            icon="bell"
-            iconTint="var(--red)"
-            title={t('Allow notifications')}
-            subtitle={t('Android Settings, Apps, ForkLift, Notifications.')}
-            value={word(status?.allowed)}
-            accessory="chevron"
-            onClick={() => void openAppSettings()}
-          />
-        </Section>
-      ) : (
-        <Section>
-          <Row
-            icon="layout"
-            iconTint="var(--green)"
-            title={t('Allow Live Activities')}
-            subtitle={t('iPhone Settings, ForkLift, Live Activities.')}
-            value={word(status?.supported)}
-            accessory="chevron"
-            onClick={() => void openAppSettings()}
-          />
-          <Row
-            icon="lock"
-            iconTint="var(--grey)"
-            title={t('Allow it on a locked phone')}
-            subtitle={t('iPhone Settings, the passcode page, then Live Activities under Allow Access When Locked.')}
-          />
-          {status?.island && (
-            <Row
-              icon="phoneScreen"
-              iconTint="var(--blue)"
-              title={t('Leave the app')}
-              subtitle={t('The Dynamic Island only shows it while ForkLift is not on screen.')}
-            />
-          )}
-          <Row
-            icon="stopwatch"
-            iconTint="var(--orange)"
-            title={t('Gone after a swipe or a very long session')}
-            subtitle={t('iOS ends it after 8 hours, and a swipe removes it. It comes back with your next set.')}
-          />
-        </Section>
-      )}
+      <Section footer={NOTE()}>
+        <Row
+          icon="bell"
+          iconTint="var(--red)"
+          title={t('Allow notifications')}
+          subtitle={t('Android Settings, Apps, ForkLift, Notifications.')}
+          value={status ? (status.allowed ? t('On') : t('Off')) : null}
+          accessory="chevron"
+          onClick={() => void openAppSettings()}
+        />
+      </Section>
       <div style={{ height: 14 }} />
       <Button variant="primary" onClick={close}>
         {t('Done')}
@@ -485,8 +356,7 @@ function LiveHelpSheet({ close, os }: { close: () => void; os: Os | null }) {
     </>
   )
 }
-export const openLiveHelp = (os: Os | null) =>
-  useUI.getState().openSheet((close: () => void) => <LiveHelpSheet close={close} os={os} />)
+const openLiveHelp = () => useUI.getState().openSheet((close: () => void) => <LiveHelpSheet close={close} />)
 
 /**
  * One switch of the page. Its subtitle is what it does, or, while it is on and the widget cannot
@@ -499,7 +369,7 @@ interface OptProps {
   title: string
   name?: string
   sub: string
-  note: string | null | undefined
+  note?: string | null
   checked: boolean
   onChange: (v: boolean) => void
 }
@@ -526,22 +396,13 @@ export default function LiveWidgetSettings() {
   const update = useStore(s => s.update)
   const G = useMemo(() => glanceOf(S), [S.liveWidget, S.liveLayout])
   const [status, recheck] = useLiveStatusFresh()
-  const os = MOBILE ? platformNow() : null
-  const phone = os === 'ios' || os === 'android'
-  const surfaces = useMemo(() => surfacesFor(os, status, false), [os, status])
-  const first = surfaces[0]?.id ?? 'lock'
-  const [surface, setSurface] = useState(first)
-  const shown = surfaces.some(x => x.id === surface) ? surface : first
   const running = sampleIds(S)[0] === 'live'
   const moments = running ? ['live', ...MOMENTS] : MOMENTS
   const [picked, setSample] = useState(running ? 'live' : 'strength')
   const sample = moments.includes(picked) ? picked : 'strength'
-  const [off, setOff] = useState(() => phone && liveOff())
+  const [off, setOff] = useState(() => MOBILE && liveOff())
   const [said, setSaid] = useState('')
-  const ids = { on: useId(), moment: useId() }
-  // The rows describe the phone in hand; on the web, the platform of the tab in view.
-  const plat = rowPlatform(os, shown)
-  const android = plat === 'android'
+  const momentId = useId()
   const set = (fn: (g: Glance) => void) =>
     update((s: State) => {
       const next = normalizeGlance(glanceOf(s))
@@ -588,8 +449,7 @@ export default function LiveWidgetSettings() {
       )
     : null
   const effortOn = effortOf(S) !== 'none'
-  const island = status?.island === true
-  const notes = useMemo(() => optionNotes(S, G, { os, island, surface: shown }), [S, G, os, island, shown])
+  const notes = useMemo(() => optionNotes(S, G), [S, G])
   // The strip of the workout screen, drawn under its own switch from the strength moment (which
   // always has an exercise after it, so the strip never comes up empty here).
   const stripLive = useMemo(() => {
@@ -601,60 +461,29 @@ export default function LiveWidgetSettings() {
     }
   }, [S, G])
 
-  // What stands between the phone and the widget, first match wins (the status card's second row).
-  const tooOld = phone && !!status?.tooOld
-  const blocked =
-    !phone || !status
-      ? null
-      : tooOld
-        ? 'old'
-        : os === 'ios' && !status.supported
-          ? 'ios'
-          : os === 'android' && !status.allowed
-            ? 'android'
-            : null
-  const healthy = phone && !blocked && !off
+  // Android answered that the app may not show notifications (the status card's second row).
+  const blocked = MOBILE && !!status && !status.allowed
   const master = (v: boolean) => {
     setLiveOff(!v)
     setOff(!v)
     if (!v) void endTryLive()
   }
   const offFooter =
-    phone && !blocked && off ? (
+    MOBILE && !blocked && off ? (
       <>
-        {t('Off on this phone. Your choices below still apply to your other devices and the Home Screen widget.')}
-        {os === 'android' && <> {t('The rest timer keeps its own notification.')}</>}
+        {t('Off on this phone. Your choices below still apply to your other devices and the Home Screen widget.')}{' '}
+        {t('The rest timer keeps its own notification.')}
       </>
     ) : null
 
   return (
     <div className="gl-settings">
-      {phone && (
+      {MOBILE ? (
         <Section className="gl-status" footer={offFooter}>
-          {!tooOld && (
-            <Row icon="layout" iconTint="var(--green)" title={t('Live widget')}>
-              <Switch aria-label={t('Live widget')} checked={!off} disabled={!status} onChange={master} />
-            </Row>
-          )}
-          {blocked === 'old' && (
-            <Row
-              className="gl-warn"
-              icon="warning"
-              iconTint="var(--orange)"
-              title={t('This needs iOS 17 or later. This iPhone is on an older version.')}
-            />
-          )}
-          {blocked === 'ios' && (
-            <Row
-              className="gl-warn"
-              icon="warning"
-              iconTint="var(--orange)"
-              title={t('Live Activities are off for ForkLift. Turn them on in the iPhone’s Settings.')}
-              accessory="chevron"
-              onClick={() => void openAppSettings()}
-            />
-          )}
-          {blocked === 'android' && (
+          <Row icon="layout" iconTint="var(--green)" title={t('Live widget')}>
+            <Switch aria-label={t('Live widget')} checked={!off} disabled={!status} onChange={master} />
+          </Row>
+          {blocked && (
             <Row
               className="gl-warn"
               icon="warning"
@@ -664,37 +493,22 @@ export default function LiveWidgetSettings() {
               onClick={() => void allowNotifications(recheck)}
             />
           )}
-          {!off && (healthy || !status) && (
-            <TryIt S={S} G={G} sample={sample} os={os} status={status} recheck={recheck} />
-          )}
+          {!off && !blocked && <TryIt S={S} G={G} sample={sample} status={status} recheck={recheck} />}
         </Section>
+      ) : (
+        <p className="gl-lede">{t('The notification comes with the phone app. This is how it looks there.')}</p>
       )}
-      {!phone && <p className="gl-lede">{NOTE.web()}</p>}
 
-      {surfaces.length > 1 && (
-        <div className="gl-preview-head">
-          <span id={ids.on} className="vh">
-            {t('Preview on')}
-          </span>
-          <Segmented
-            className="gl-surface"
-            value={shown}
-            onChange={setSurface}
-            ariaLabelledby={ids.on}
-            options={surfaces.map(x => ({ value: x.id, label: x.label() }))}
-          />
-        </div>
-      )}
       <StickyPreview>
-        <GlancePreview S={S} surface={shown} sample={sample} G={G} off={phone && off} />
-        <span id={ids.moment} className="vh">
+        <GlancePreview S={S} sample={sample} G={G} off={MOBILE && off} />
+        <span id={momentId} className="vh">
           {t('Preview a moment')}
         </span>
         <Segmented
           className="gl-moments"
           value={sample}
           onChange={setSample}
-          ariaLabelledby={ids.moment}
+          ariaLabelledby={momentId}
           options={moments.map(id => ({ value: id, label: sampleLabel(id) }))}
         />
       </StickyPreview>
@@ -707,9 +521,7 @@ export default function LiveWidgetSettings() {
         footer={
           G.look === 'clean'
             ? t('The set, the clock and the buttons, with up to two extras.')
-            : android
-              ? t('Adds a progress bar and up to four extras.')
-              : t('Adds a progress bar, the record hint and up to four extras.')
+            : t('Adds a progress bar and up to four extras.')
         }
       >
         <div className="gl-look">
@@ -743,14 +555,9 @@ export default function LiveWidgetSettings() {
           icon="slider"
           tint="var(--blue)"
           title={t('Weight and reps')}
-          note={notes.adjust}
-          sub={
-            android
-              ? t(
-                  'Less weight and More weight in the notification. They take both free places, so the other buttons step aside.'
-                )
-              : t('− and + on the weight and the reps, and a tap to rate the effort.')
-          }
+          sub={t(
+            'Less weight and More weight in the notification. They take both free places, so the other buttons step aside.'
+          )}
           checked={G.buttons.adjust}
           onChange={sw('buttons', 'adjust')}
         />
@@ -793,12 +600,7 @@ export default function LiveWidgetSettings() {
             icon="trophy"
             tint="var(--yellow)"
             title={t('Record hints')}
-            note={notes.record}
-            sub={
-              android
-                ? t('“2 more reps for a record”, on the Home Screen widget.')
-                : t('“2 more reps for a record”, in the detailed look.')
-            }
+            sub={t('“2 more reps for a record”, on the Home Screen widget.')}
             checked={G.show.record}
             onChange={sw('show', 'record')}
           />
@@ -811,24 +613,10 @@ export default function LiveWidgetSettings() {
           icon="chevronRight"
           tint="var(--blue)"
           title={t('What’s next')}
-          note={notes.next}
           sub={t('During a rest, the set coming up or the next exercise.')}
           checked={G.show.next}
           onChange={sw('show', 'next')}
         />
-        {/* Android's rest card is the rest timer's own, and it always has + 15s. */}
-        {!android && (
-          <Opt
-            id="addRest"
-            icon="timer"
-            tint="var(--green)"
-            title={t('+15 s on rests')}
-            note={notes.addRest}
-            sub={t('For when the rest needs a little more rest.')}
-            checked={G.buttons.addRest}
-            onChange={sw('buttons', 'addRest')}
-          />
-        )}
       </Section>
 
       <Section title={t('The whole workout')}>
@@ -857,12 +645,7 @@ export default function LiveWidgetSettings() {
           icon="stopwatch"
           tint="var(--orange)"
           title={t('Time since start')}
-          note={notes.elapsed}
-          sub={
-            android
-              ? t('A running clock in the corner while a set is up.')
-              : t('A running clock beside the set and under the rest.')
-          }
+          sub={t('A running clock in the corner while a set is up.')}
           checked={G.show.elapsed}
           onChange={sw('show', 'elapsed')}
         />
@@ -892,7 +675,7 @@ export default function LiveWidgetSettings() {
         )}
       </Section>
 
-      <Section footer={phone ? NOTE[os]() : null}>
+      <Section footer={MOBILE ? NOTE() : null}>
         <Row
           icon="slider"
           iconTint="var(--grey)"
@@ -908,7 +691,7 @@ export default function LiveWidgetSettings() {
             iconTint="var(--grey)"
             title={t('Not showing up?')}
             accessory="chevron"
-            onClick={() => openLiveHelp(os)}
+            onClick={openLiveHelp}
           />
         )}
         {!isDefaultGlance(G) && (
@@ -923,30 +706,11 @@ export default function LiveWidgetSettings() {
  * Why a pick of Per exercise type shows nowhere right now, or null when it shows: a checkmark that
  * changes nothing on the phone is a dead switch, so the row says what it waits for instead.
  */
-export function detailNote(S: State, G: Glance, kind: string, k: string) {
+function detailNote(S: State, k: string) {
   if (k === 'effort' && effortOf(S) === 'none') return t('Effort tracking is off.')
-  if (k === 'record' && G.look === 'clean') return t('Only in the detailed look.')
-  if (k === 'record' && !recordHintsOn(S)) return t('Record hints are off.')
   if (k === 'partner') return t('Only in a superset.')
   if (k === 'notes') return t('When the exercise has a note.')
   return null
-}
-
-/**
- * Where each picked button fits, from the real view of the kind's sample (lib/live-notes.ts): the
- * Lock Screen has room for four (Log set included), the Dynamic Island and Android for three, and
- * on iPhone a plain lift's − + pairs sit beside the numbers and take no place. A button that is
- * not drawn for another reason (no later exercise, no effort scale) gets no room note.
- * `{ k: note|null }`.
- */
-export function buttonNotes(
-  G: Glance,
-  kind: GlanceKind,
-  os: Os | null,
-  S = {} as State,
-  opts: { island?: boolean; sample?: string } = {}
-) {
-  return kindButtonNotes(S, G, kind, { os, ...opts })
 }
 
 /** A switch row of Per exercise type: no icon (a plain list under the kind picker), the note under it. */
@@ -977,23 +741,15 @@ export function LiveWidgetCustomise() {
   const update = useStore(s => s.update)
   const G = useMemo(() => glanceOf(S), [S.liveWidget, S.liveLayout])
   const [kind, setKind] = useState<GlanceKind>('lift')
-  const status = useLiveStatus()
-  const os = MOBILE ? platformNow() : null
-  const surface = os === 'android' ? 'android' : 'lock'
   const details = detailsFor(G, kind)
   const buttons = workButtons(G, kind).filter(k => k !== 'log')
   const own = !!G.kinds[kind]
   const name = kindName(kind)
   // A superset partner shows only in a superset: the strength preview turns into one when it is picked.
   const sample = own && kind === 'lift' && details.includes('partner') ? 'superset' : (KIND_SAMPLE[kind] ?? 'strength')
-  // On a phone the island counts only when it has one; the web answers for both iPhone surfaces.
   const notes = useMemo(
-    (): Notes => (own ? buttonNotes(G, kind, os, S, { island: os ? status?.island === true : true, sample }) : {}),
-    [own, G, kind, os, S, status, sample]
-  )
-  const recordNote = useMemo(
-    () => (own ? kindRecordNote(S, G, kind, { os, sample }) : null),
-    [own, S, G, kind, os, sample]
+    (): Record<string, string | null> => (own ? kindButtonNotes(S, G, kind, { sample }) : {}),
+    [own, G, kind, S, sample]
   )
   const effortOn = effortOf(S) !== 'none'
   const set = (fn: (x: Required<KindPicks>) => KindPicks) =>
@@ -1044,7 +800,7 @@ export function LiveWidgetCustomise() {
         />
       </div>
       <StickyPreview>
-        <GlancePreview S={S} surface={surface} sample={sample} G={G} />
+        <GlancePreview S={S} sample={sample} G={G} />
       </StickyPreview>
       <Section
         footer={
@@ -1065,10 +821,10 @@ export function LiveWidgetCustomise() {
           {detailKeys.map(k => {
             const on = details.includes(k)
             const note =
-              k === 'record' && os === 'android'
+              k === 'record'
                 ? t('“2 more reps for a record”, on the Home Screen widget.')
                 : on
-                  ? detailNote(S, G, kind, k) || (k === 'record' ? recordNote : null)
+                  ? detailNote(S, k)
                   : null
             return (
               <Pick

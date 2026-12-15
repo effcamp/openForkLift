@@ -14,10 +14,8 @@ import {
   STRENGTH_FLOOR,
   STRENGTH_FULL_MS,
   STRENGTH_HALF_LIFE_MS,
-  detrainedMuscles,
   anchorsByWorkout,
   estimateSetRir,
-  fatiguedMuscles,
   fatigueHalfLifeOf,
   fatigueOf,
   halfLifeDecay,
@@ -120,8 +118,6 @@ describe('fatigueOf and strengthOf', () => {
     )
     expect(Object.keys(strength)).toEqual(MUSCLES)
     expect(strength).toEqual(floorStrength())
-    expect(fatiguedMuscles([], NOW)).toEqual([])
-    expect(detrainedMuscles([], NOW)).toEqual(MUSCLES)
   })
 
   it('applies one completed set to each of the exercise muscle weights', () => {
@@ -134,8 +130,6 @@ describe('fatigueOf and strengthOf', () => {
       expect(fatigue[slug]).toBeCloseTo(expectedSets(1, weight, slug), 10)
       expect(strength[slug]).toBe(weight ? 1 : STRENGTH_FLOOR)
     }
-    // one set (whatever the load) never crosses the fatigued threshold
-    expect(fatiguedMuscles(workouts, NOW)).toEqual([])
 
     // set count, not reps or load, drives fatigue: a 50-rep grinder scores exactly
     // like the plain 80x8 set - one set is one set.
@@ -261,8 +255,6 @@ describe('fatigueOf and strengthOf', () => {
     const workouts = [workoutAt(WEIGHTED.id, NOW, [{ done: false }])]
     expect(fatigueOf(workouts, NOW)).toEqual(zeroFatigue())
     expect(strengthOf(workouts, NOW)).toEqual(floorStrength())
-    expect(fatiguedMuscles(workouts, NOW)).toEqual([])
-    expect(detrainedMuscles(workouts, NOW)).toEqual(MUSCLES)
   })
 
   it('gives explicit zero snapshot weights no fatigue or retained-strength stimulus', () => {
@@ -337,10 +329,8 @@ describe('fatigue state boundaries', () => {
 
     expect(half).toBeCloseTo(0.4999, 10)
     expect(fatigueStateOf(stableFloat(half))).toBe(FATIGUE_STATES.RECOVERING)
-    expect(fatiguedMuscles(atHalf, NOW)).toEqual([])
     expect(above).toBeCloseTo(0.5001, 10)
     expect(fatigueStateOf(stableFloat(above))).toBe(FATIGUE_STATES.FATIGUED)
-    expect(fatiguedMuscles(aboveHalf, NOW)).toEqual([SINGLE_SLUG])
   })
 })
 

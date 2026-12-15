@@ -14,23 +14,6 @@ const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // presenting the expected Origin here covers the ones that don't send it. Match your .env if you
 // changed ORIGIN: API_ORIGIN=https://gym.example.com npm run dev
 const apiOrigin = process.env.API_ORIGIN || 'http://localhost:8080'
-// Optional web analytics (Umami). Injected only when BOTH vars are set at build time,
-// so a plain `npm run build` — and every self-hosted install — stays telemetry-free.
-// Set for the public instance: VITE_UMAMI_SRC=https://stats.example/script.js VITE_UMAMI_ID=<uuid>
-const umamiSrc = process.env.VITE_UMAMI_SRC
-const umamiId = process.env.VITE_UMAMI_ID
-
-const umami = {
-  name: 'forklift-umami',
-  transformIndexHtml() {
-    if (!umamiSrc || !umamiId) return
-    return [{
-      tag: 'script',
-      attrs: { defer: true, src: umamiSrc, 'data-website-id': umamiId },
-      injectTo: 'head'
-    }]
-  }
-}
 
 // The service worker's cache is named after the build (public/sw.js carries a `__BUILD__`
 // placeholder): a deploy is then a new worker with its own cache, and the previous build's
@@ -110,7 +93,7 @@ const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), umami, flavor, swStamp, appPreload],
+  plugins: [react(), flavor, swStamp, appPreload],
   base: './',
   server: {
     // The app imports a few files from outside frontend/; vite build and vitest already reach them,
@@ -125,6 +108,10 @@ define: { __APP_VERSION__: JSON.stringify(appVersion) },
   // unlowered and one regex lookbehind kept 1.4.2 on its splash there. What the transpiler cannot
   // lower, scripts/check-bundle-syntax.mjs catches (its test builds the bundle).
   build: { chunkSizeWarningLimit: 1500, target: ['safari15', 'chrome100', 'firefox100', 'edge100'] },
+  // The label reader's worker (src/lib/ocr.worker.ts) loads ONNX Runtime, which is a module. Only
+  // that worker imports it, so the dev server would find it late and reload the page mid-scan.
+  optimizeDeps: { include: ['onnxruntime-web/wasm'] },
+  worker: { format: 'es' },
   // Gives happy-dom tests a working localStorage on Node 24+ (#733).
   test: { setupFiles: ['./src/test-setup.js'] }
 })

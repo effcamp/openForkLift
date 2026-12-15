@@ -33,7 +33,7 @@ const g = globalThis as {
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
-//   restartedState, the demo). It is written into that copy, so it travels with it like a pick.
+//   the demo). It is written into that copy, so it travels with it like a pick.
 // - DEFAULT_ACCENT is what every other copy draws when it carries no usable choice: one saved
 //   before accents existed, a server document, a backup, another profile, junk. Every loaded copy
 //   is laid over useStore's DEF, whose accent is this, so a profile that never picked one keeps the
@@ -221,9 +221,6 @@ export function readableIn(hex: string, theme: string, min?: number): string {
 export const INK_TEXT = 4.5
 /** The text shade of the user's colour in `theme`: 4.5:1 or better on that theme's page and card. */
 export const inkIn = (hex: string, theme: string): string => readableIn(readableIn(hex, theme), theme, INK_TEXT)
-
-/** Whether `hex` is drawn differently from itself in `theme` (Settings says so). */
-export const adjustedIn = (hex: string, theme: string): boolean => readableIn(hex, theme) !== hex
 
 /**
  * The text colour for a button that is `acc` at rest and `acc2` while pressed: the one that reads

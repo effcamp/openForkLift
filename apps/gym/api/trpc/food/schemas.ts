@@ -1,6 +1,6 @@
-/* What nutrition's operations take, as Zod schemas: the input of the `food.*` procedures (router.ts),
-   and of the REST handlers for the same writes. apps/nutrition imports these (as `@contract/schemas`)
-   rather than keeping its own, so the two ways in cannot drift apart. Every field has a .describe(),
+/* What nutrition's operations take, as Zod schemas: the input of the `food.*` procedures (router.ts).
+   apps/nutrition imports these (as `@contract/schemas`) rather than keeping its own, so the two cannot
+   drift apart. Every field has a .describe(),
    as in ../schemas.ts.
 
    Only Zod here, and nothing of nutrition's: this file runs in the API before nutrition's bundle is
@@ -110,6 +110,31 @@ export const updateEntrySchema = z.object({
   estimated: z.boolean().optional().describe('True when the numbers are a guess, not weighed.')
 })
 export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape)
+
+/** One thing of a meal a token logs: a food, a recipe, a saved meal or a quick entry. */
+const mealItem = addEntrySchema
+  .pick({ foodId: true, recipeId: true, custom: true, estimated: true })
+  .extend({
+    savedMealId: z.uuid().nullish().describe('The saved meal to log, whole; it has its own amounts.'),
+    amount: amount.default(1).describe('How much, in `unit`. A saved meal and a quick entry have no amount.'),
+    unit: unit.default('serving').describe(UNIT)
+  })
+  .refine(
+    i => [i.foodId, i.recipeId, i.custom, i.savedMealId].filter(Boolean).length === 1,
+    'give one of foodId, recipeId, custom or savedMealId'
+  )
+export const logMealInput = z.object({
+  date: day.describe('The day it was eaten, YYYY-MM-DD.'),
+  mealSlot: mealSlot.describe(MEAL),
+  items: z.array(mealItem).min(1).max(30).describe('What was eaten. All of it is logged, or nothing.'),
+  dryRun: z.boolean().default(false).describe('True to answer what would be logged without saving it.'),
+  digest: z
+    .string()
+    .max(40)
+    .optional()
+    .describe('The digest a dry run answered: saves only if the same would still be logged, else a 409 `changed`.'),
+  key: retryKey
+})
 
 export const duplicateEntrySchema = z.object({
   date: day.optional().describe('The day the copy goes on; the entry’s own when left out.'),

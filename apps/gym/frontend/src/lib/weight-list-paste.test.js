@@ -8,16 +8,11 @@ describe('parseWeightList', () => {
     expect(parseWeightList('18.1, 5,11.3;  5')).toEqual([5, 11.3, 18.1])
     expect(parseWeightList('20 kg\n25kg\n30 lb')).toEqual([20, 25, 30])
   })
-  it('takes a comma between digits as the decimal comma where the language writes one', () => {
-    expect(parseWeightList('5; 11,3; 18,1', true)).toEqual([5, 11.3, 18.1])
-    expect(parseWeightList('2,5\n5\n7,5', true)).toEqual([2.5, 5, 7.5])
-    expect(parseWeightList('5, 10, 15', true)).toEqual([5, 10, 15])
-    expect(parseWeightList('5,10,15', false)).toEqual([5, 10, 15])
+  it('a comma separates, with or without a space after it', () => {
+    expect(parseWeightList('5,10,15')).toEqual([5, 10, 15])
   })
-  it('skips what is not a weight, and the other scripts’ commas separate too', () => {
+  it('skips what is not a weight', () => {
     expect(parseWeightList('abc\n-5\n0\n12')).toEqual([12])
-    expect(parseWeightList('5، 10، 15')).toEqual([5, 10, 15])
-    expect(parseWeightList('5，10，15')).toEqual([5, 10, 15])
     expect(parseWeightList('')).toEqual([])
   })
 })

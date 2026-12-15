@@ -11,7 +11,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, putProfile, recordsReady } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcQuery } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -42,7 +42,7 @@ async function start(t, env = {}) {
   })));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, MEDIA_MIN_FREE_MB: '1', ADMIN_UIDS: ADMIN, ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, MEDIA_MIN_FREE_MB: '1', ...env }
   });
   const h = { log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
   child.stdout.on('data', d => h.log += d);
@@ -107,19 +107,19 @@ test('the image caps apply to a profile picture, and the sweep keeps it while th
   const sweep = await fetch(`${h.api}/api/media/sweep`, { method: 'POST', headers: { ...cookie(ANA), 'Content-Type': 'application/json' }, body: '{}' });
   assert.equal(sweep.status, 200);
   assert.equal((await h.get(hash, cookie(ANA))).status, 200);
-  const cfg = await (await fetch(`${h.api}/api/config`)).json();
+  const cfg = (await rpcQuery(h.api, 'system.config')).body;
   assert.equal(cfg.media.avatar, true);
 });
 
 test('with MEDIA_UPLOADS=0 the server neither offers nor takes a picture, and the state keeps only the hash', async t => {
   const h = await start(t, { MEDIA_UPLOADS: '0' });
-  const cfg = await (await fetch(`${h.api}/api/config`)).json();
+  const cfg = (await rpcQuery(h.api, 'system.config')).body;
   assert.equal(cfg.media, undefined);
   const pic = M.webp(9000);
   assert.equal((await h.put(pic)).status, 404);
   const hash = M.sha(pic);
   await h.pushState(avatarState(hash, pic.length));
-  const { records } = await (await fetch(`${h.api}/api/gym/sync`, { headers: cookie(ANA) })).json();
+  const { records } = (await rpcQuery(h.api, 'sync.pull', { since: 0 }, cookie(ANA))).body;
   assert.equal(records.find(r => r.kind === 'setting' && r.id === 'avatar').data.m.hash, hash);
   assert.equal(fs.existsSync(path.join(h.uploads, ANA)), false);
 });

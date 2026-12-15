@@ -8,7 +8,7 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 1. [Run it locally](#1-run-it-locally-5-minutes) — five minutes, nothing else needed
 2. [The passkey requirement](#2-understand-the-passkey-requirement-important) — why your phone needs HTTPS
 3. [HTTPS on your own domain](#3-expose-it-over-https-on-your-own-domain) — Cloudflare Tunnel, Caddy, Traefik, nginx, Tailscale Serve
-4. [One profile per server](#4-one-profile-per-server) — language, activity log, password sign-in
+4. [One profile per server](#4-one-profile-per-server) — activity log, password sign-in
 5. [Fitting into an existing stack](#5-fitting-it-into-an-existing-stack) — ports, [NAS](#on-a-nas-synology-qnap-unraid-truenas), subpaths, media uploads
 6. [Backups](#6-backups)
 7. [Notifications](#7-notifications)
@@ -76,7 +76,7 @@ you're poking at the API directly:
   back in with, so every paired phone has to be **paired again** afterwards. The phone says
   so ("Your server no longer accepts this phone") and keeps its data until it is.
 - The phone's device token ends after `DEVICE_IDLE_DAYS` (180) without a use, and renews
-  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `GET /api/me`, which the app calls on
+  itself: once it is `DEVICE_ROTATE_DAYS` (30) old, `auth.me`, which the app calls on
   every start, answers with its replacement in `deviceToken` (root docs/WAVE2_DESIGN.md).
 - The server reflects `Access-Control-Allow-Origin` for any request that sends an `Origin`
   header, so the app's own WebView origin can call the API cross-origin. It never sends
@@ -163,7 +163,7 @@ Visit `https://gym.example.com`, create your profile, and add it to your home sc
 
 The browser app is served from your domain, so it never makes a cross-origin request. The
 [phone app](MOBILE.md#connecting-the-app-to-your-own-server) does: its WebView runs at
-`https://localhost` (Android) or `capacitor://localhost` (iOS), and the browser engine asks your
+`https://localhost`, and the browser engine asks your
 server first (a CORS preflight, `OPTIONS`) before every request with a JSON body or a token.
 **openGym answers that preflight itself**: it allows the requesting origin, the methods
 `GET, POST, PUT, DELETE, OPTIONS` and the headers `Content-Type, Authorization` — so the proxy only
@@ -183,7 +183,7 @@ looks like this:
 The signature is status `200` with backend `"-"` and `0ms`: the router matched, but no service
 was asked and no time was spent. When openGym answers it, you see `204`, the openGym service
 name and a few milliseconds. If the middleware has to stay (it is shared with other routes), add
-`https://localhost` and `capacitor://localhost` to the allowed origins, the methods and headers
+`https://localhost` to the allowed origins, the methods and headers
 above to its lists, and don't set allow-credentials (the app authenticates with a bearer token,
 never a cookie).
 
@@ -231,37 +231,10 @@ API refuses any further sign-up (`403`, code `closed`). There are no invites, gu
 or other accounts. Register your profile before you share the address.
 
 The owner flag is stored as `"admin": true, "owner": true` on that profile's entry in
-`./data/db.json`. A server that already had profiles before this rule stays closed. `ADMIN_UIDS`
-(comma-separated user ids from **Settings → Account → Account ID**) marks extra owners, which only
-an old multi-profile server needs.
+`./data/db.json`. A server that already had profiles before this rule stays closed.
 
 Locked out? See [Recovery codes](#recovery-codes-when-every-way-in-is-gone): a command on the
 server makes a one-time code.
-
-### Default language
-
-An instance whose people share a language can start everyone in it:
-
-```bash
-DEFAULT_LANG=lt            # any code from Settings → Units & language → Language: de, es, fr, lt, pt-BR, …
-```
-
-The sign-in and create-profile screens open in that language, and so does every profile that
-has never picked one in **Settings → Units & language → Language**. Anyone's own choice there always wins, and
-profiles that existed before this setting keep the language they have — the app cannot tell an
-old profile that chose English from one that never looked, so it leaves them alone. Without
-`DEFAULT_LANG`, a new visitor starts in their browser's language when openGym has it, else
-English. A code the app has no translation for is ignored. The phone app in local mode has no
-server to ask and is unaffected.
-
-The language setting covers the app UI. Exercise names and instructions are translated by
-separate catalogue packs; when a selected language has no catalogue pack, that exercise content
-stays in English and the language picker says so.
-
-Until someone picks a language, it is worked out on each device and not saved with the profile:
-without `DEFAULT_LANG`, the same profile can show in German on one phone and in English on a
-laptop, and the Coach answers in whichever the app is showing. A scheduled review, which no app
-asks for, is written in `DEFAULT_LANG` when it is set.
 
 ### The activity log
 
@@ -345,7 +318,7 @@ to anyone; it is only a second name that points at the account, and the password
   so switching between the two does not get around the pause.
 - Only the owner (in Settings) ever sees the address. It is not written to the activity log (entries show it masked,
   `a…@e…`) or the container log, is not part of what the Coach, the MCP server or plan sharing
-  see, and is not in `/api/me`. It is stored in `db.json` as `email` on the user, lower-cased.
+  see, and is not in `auth.me`. It is stored in `db.json` as `email` on the user, lower-cased.
 - With `PASSWORD_LOGIN` off, the row and the field are hidden and the address is not used; it
   stays in `db.json` for when the flag comes back.
 
@@ -686,7 +659,7 @@ a link, which the server never fetches), attach up to six photos or videos to a 
 workout (a progress photo, a form-check clip), and film a set during a workout: one video per
 set, up to 24 per workout, shown beside the set and lined up per exercise to compare two dates.
 All of them share one quota and one set of limits. A set video filmed with **Keep videos on this
-phone only** on (or for a server from before v1.4.4, whose `/api/config` does not say
+phone only** on (or for a server from before v1.4.4, whose `system.config` does not say
 `media.sets`) never reaches the server at all.
 The file is uploaded to this server and stored under
 `./data/uploads/<profile id>/`, named by its SHA-256. Only its owner can download it again — no
@@ -710,7 +683,7 @@ set in `.env`:
 | `MEDIA_UPLOAD_MAX` | `112m` | the web container's body limit on `/api/media/` (nginx syntax); keep it above `MEDIA_VIDEO_MAX_MB` |
 
 Every MB here is 1024 × 1024 bytes. The API reads the `MEDIA_*` caps; the app gets them from
-`/api/config` and refuses a file the server would refuse before uploading it.
+`system.config` and refuses a file the server would refuse before uploading it.
 
 **Disk.** The worst case is `MEDIA_QUOTA_MB` times the number of profiles. On an instance with
 open signup, lower the quota. `MEDIA_MIN_FREE_MB` stops uploads before they fill the disk — a
@@ -796,7 +769,7 @@ planned day with no workout logged: from 20:00 on the user's clock (or 2 hours a
 if that is later) until 21:30, and not while a workout is on screen. A rest day never gets one, a
 coach week or rotation only counts the second day off in a row, and after 3 missed days in a row
 it goes quiet until the next workout is logged. Like the reminder it needs the push subscription
-and the reminder switched on; the text is localized from the user's app language.
+and the reminder switched on.
 
 Where it works: any desktop browser, Android Chrome, and on iOS only the app **added to the Home
 Screen** (Safari in a tab has no Web Push). The Android APK's day reminder is a local

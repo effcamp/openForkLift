@@ -16,7 +16,7 @@ import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOC
 import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
 import { clearCfAccess } from './cf-access.ts'
 import { httpsOnlyBuild } from './channel.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 
 /** The pairing file (lib/mobile.ts loadRemoteFile): the server, the account, and the token when the secure store would not hold it. */
 export interface Pairing {
@@ -89,7 +89,7 @@ export async function loadRemote(): Promise<Pairing | null | undefined> {
   return { ...data, token: await readToken() }
 }
 
-// A replacement token from the server (GET /api/me's `deviceToken`, after a rotation): stored
+// A replacement token from the server (auth.me's `deviceToken`, after a rotation): stored
 // where the old one was, then used for every request. Saved first, so a crash in between leaves
 // the old token, which the server still takes until the new one is used.
 export async function adoptDeviceToken(token: unknown): Promise<void> {

@@ -7,11 +7,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js'
 import { TOOLS } from './tools.ts'
 import { WRITE_TOOLS } from './write-tools.ts'
 import { ROUTINE_TOOLS } from './routine-tools.ts'
+import { FOOD_TOOLS } from './food-tools.ts'
+import { FOOD_WRITE_TOOLS } from './food-write-tools.ts'
 import type { Tool } from './tool.ts'
 import type { Scopes } from './state.ts'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS: Tool[] = [...TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS]
+export const ALL_TOOLS: Tool[] = [...TOOLS, ...FOOD_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...FOOD_WRITE_TOOLS]
 
 // What each tool needs of a scoped token: [category, level] (api/tokens.ts TOKEN_CATEGORIES).
 type Need = [category: string, level: Level]
@@ -27,6 +29,13 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   muscle_balance: ['workouts', 'view'],
   get_bodyweight: ['bodyweight', 'view'],
   get_measurements: ['measurements', 'view'],
+  get_food_day: ['nutrition', 'view'],
+  get_food_history: ['nutrition', 'view'],
+  get_nutrition_targets: ['nutrition', 'view'],
+  get_food_check_in: ['nutrition', 'view'],
+  get_nutrients: ['nutrition', 'view'],
+  search_foods: ['nutrition', 'view'],
+  match_meal: ['nutrition', 'view'],
   // The library is not the user's data: any token that may see workouts or plans gets it.
   search_exercises: [
     ['workouts', 'view'],
@@ -35,11 +44,24 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   log_workout: ['workouts', 'apply'],
   create_routine: ['plans', 'apply'],
   update_routine: ['plans', 'apply'],
-  delete_routine: ['plans', 'apply']
+  delete_routine: ['plans', 'apply'],
+  log_food: ['nutrition', 'apply'],
+  update_food_entry: ['nutrition', 'apply'],
+  delete_food_entry: ['nutrition', 'apply']
 }
 type Level = 'off' | 'view' | 'apply'
 const RANK: Record<string, number> = { off: 0, view: 1, apply: 2 }
-const WRITES = new Set(['log_workout', 'create_routine', 'update_routine', 'delete_routine'])
+const WRITES = new Set([
+  'log_workout',
+  'create_routine',
+  'update_routine',
+  'delete_routine',
+  ...FOOD_WRITE_TOOLS.map(t => t.name)
+])
+const DELETES = new Set(['delete_routine', 'delete_food_entry'])
+// Sent twice, they are done once: a session logged again is the same one, a food entry set to an
+// amount has it, and a meal is saved by its preview's key.
+const REPEATABLE = new Set(['log_workout', 'log_food', 'update_food_entry'])
 
 const isNeedList = (need: Need | Need[]): need is Need[] => Array.isArray(need[0])
 
@@ -56,8 +78,10 @@ export function toolAllowed(name: string, scopes: Scopes | null | undefined): bo
 /* What the assistant reads once when it connects (MCP `instructions`): how the tools fit together,
    so Claude, ChatGPT or Gemini plan with the library's ids and ask before they write. */
 export const INSTRUCTIONS = [
-  "ForkLift is the user's own gym tracker: their routines, weekly plan, logged workouts and body weight.",
+  "ForkLift is the user's own tracker for training and food: their routines, weekly plan, logged workouts, body weight and food diary.",
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
+  'For food, get_food_day shows one day and get_food_history a range against the targets; both can be read beside list_workouts by date. Food data has gaps: a value that is missing is unknown, not zero, and a day with nothing logged says nothing about what was eaten. get_nutrients is about intake, not a diagnosis.',
+  'To log food, match_meal turns words into foods (search_foods when a match is wrong), then log_food answers a preview: show it, and save with its save_key only after the user agrees. Do not guess an amount silently.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
@@ -84,8 +108,8 @@ export function buildServer({
     const annotations = WRITES.has(t.name)
       ? {
           readOnlyHint: false,
-          destructiveHint: t.name === 'delete_routine',
-          idempotentHint: t.name === 'log_workout',
+          destructiveHint: DELETES.has(t.name),
+          idempotentHint: REPEATABLE.has(t.name),
           openWorldHint: false
         }
       : { readOnlyHint: true, openWorldHint: false }

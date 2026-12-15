@@ -10,14 +10,13 @@ import { pendingSteps, markStepSeen, type PermStep } from '../lib/onboarding-per
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
 
-// What each step says. Literal t() calls, so check-source-strings sees them; a new step adds its
+// What each step says. A new step adds its
 // own entry here and its check/request in onboarding-perms.ts.
 interface StepCopy {
   icon: string
   title: string
   body: string
   lines: string[]
-  foot?: string
 }
 const COPY: Record<string, (() => StepCopy) | undefined> = {
   notifications: () => ({
@@ -25,19 +24,6 @@ const COPY: Record<string, (() => StepCopy) | undefined> = {
     title: t('Never miss the end of a rest'),
     body: t('ForkLift can tap you on the shoulder when a rest is over, even with the phone locked in your pocket.'),
     lines: [t('Rest timer, right on the lock screen'), t('Training reminders, only if you switch them on')]
-  }),
-  appleHealth: () => ({
-    icon: 'heart',
-    title: t('Your workouts in Apple Health'),
-    body: t(
-      'ForkLift can save every workout and weigh-in to Apple Health, and your Apple Watch can show your heart rate while you lift.'
-    ),
-    lines: [
-      t('Workouts and weigh-ins saved to Apple Health'),
-      t('Heart rate per set on your Apple Watch'),
-      t('Switch it off anytime in Settings')
-    ],
-    foot: t('You can change it anytime in Settings.')
   })
 }
 
@@ -102,7 +88,7 @@ export default function PermissionSteps() {
         {t('Continue')}
       </Button>
       <div className="dim small" style={{ marginTop: 18, lineHeight: 1.5 }}>
-        {c.foot || t('You can change it anytime in your phone’s settings.')}
+        {t('You can change it anytime in your phone’s settings.')}
       </div>
     </div>
   )

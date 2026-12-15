@@ -3,10 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
 import BodyMap, { BodyMapLegend } from './BodyMap.tsx'
-import { _setLangState } from '../lib/i18n-core.ts'
 
-const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-const pack = code => packs[`../locales/${code}.js`]
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -161,13 +158,6 @@ function unnamedMaps(text) {
 }
 
 describe('BodyMap as a read-only picture', () => {
-  // Leaving the app in German would send every later test in this file looking for German names.
-  afterEach(() => _setLangState('en', null, null, null))
-
-  // Stable on purpose. An inline literal is a new array every render, so a memo that forgot the
-  // language would be forced to recompute and the language test below would pass while the bug
-  // was present.
-  const HITS = ['chest', 'lats']
   const LOAD = { chest: 12, lats: 8 }
 
   async function renderReadOnly(props = {}) {
@@ -218,19 +208,6 @@ describe('BodyMap as a read-only picture', () => {
     expect(c.querySelector('.bm-v').getAttribute('aria-label')).toBe('Chest')
   })
 
-  // The names come from t(), so a language change made with a map on screen has to reach them.
-  // App.tsx holds the language with useLang() and re-renders the whole shell over it; a label
-  // remembered from the previous language reads as a picture of a different workout.
-  it('renames the muscles when the language changes under it', async () => {
-    const c = await renderReadOnly({ hits: HITS })
-    expect(c.querySelector('.bm-v').getAttribute('aria-label')).toBe('Chest, Lats')
-    // The packs load lazily in the app; handing the German one over is the state a change in
-    // Settings leaves the app in.
-    _setLangState('de', pack('de'), null, null)
-    await act(async () => { root.render(<BodyMap load={LOAD} hits={HITS} />) })
-    expect(c.querySelector('.bm-v').getAttribute('aria-label')).toBe('Brust, Latissimus')
-  })
-
   // A read-only map with no `hits` is silent: its shapes are hidden and nothing replaces them.
   // Right for decoration, a hole for content, so every call site has to say which it is. This
   // walks the tree rather than a list of files so a new one cannot slip in unnamed.
@@ -241,7 +218,7 @@ describe('BodyMap as a read-only picture', () => {
     const files = []
     const walk = dir => fs.readdirSync(dir, { withFileTypes: true }).forEach(e => {
       const p = path.join(dir, e.name)
-      if (e.isDirectory()) { if (e.name !== 'locales') walk(p) } else if (/\.jsx$/.test(e.name) && !/\.test\.jsx$/.test(e.name)) files.push(p)
+      if (e.isDirectory()) { walk(p) } else if (/\.jsx$/.test(e.name) && !/\.test\.jsx$/.test(e.name)) files.push(p)
     })
     walk(src)
     const offenders = []

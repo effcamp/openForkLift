@@ -10,9 +10,8 @@
 // Text size scales the root font size: the type scale (--fs-* in index.css) is in rem.
 //
 // It follows the phone's own text size where the shell tells us (systemTextScale):
-// Android's font scale and iOS Dynamic Type. The shells stop their WebView from scaling text by
-// itself (Android's textZoom pinned to 100 in TextScalePlugin.java; a WKWebView never followed
-// Dynamic Type for our own font), so the page does it once, here, and rem-based spacing grows with
+// Android's font scale. The shell stops its WebView from scaling text by itself (textZoom pinned
+// to 100 in TextScalePlugin.java), so the page does it once, here, and rem-based spacing grows with
 // the words instead of only the glyphs. TEXT_SIZES is the span the phone's size is held to.
 import { textOf } from './text.ts'
 
@@ -21,10 +20,8 @@ const KEY = 'gym_display'
 // What the native shells put on window for the text size (and the page's matchMedia).
 interface DisplayWindow {
   OpenGymText?: { scale?: () => unknown }
-  __ogTextScale?: unknown
   matchMedia?: (q: string) => MediaQueryList
   document?: Document
-  addEventListener?: (type: string, fn: () => void) => void
 }
 export interface DisplayPrefs {
   motion: 'system' | 'less'
@@ -32,17 +29,14 @@ export interface DisplayPrefs {
 }
 export const TEXT_SIZES = { smallest: 0.82, small: 0.9, default: 1, large: 1.12, larger: 1.25, largest: 1.4 }
 // What "Default" may become from the phone: the same span as the picks, so the layouts audited at
-// Smallest and Largest hold for every phone. Android 14 goes up to 200 % and iOS's accessibility
-// sizes past 300 %; those people get Largest, and the system's own zoom for the rest.
+// Smallest and Largest hold for every phone. Android 14 goes up to 200 %; those people get Largest, and the system's own zoom for the rest.
 export const SYSTEM_MIN = 0.82
 export const SYSTEM_MAX = 1.4
-export const TEXT_SCALE_EVENT = 'opengym:text-scale'
 
 /**
  * The phone's text size as a factor (1 = the platform's default), or 1 where nobody says (the web:
  * there the browser's own font size setting already moves the root size, which is in %).
- * Android: window.OpenGymText.scale(), live (TextScalePlugin.java). iOS: window.__ogTextScale, set
- * before the page runs and again when Dynamic Type changes (MainViewController.swift).
+ * Android: window.OpenGymText.scale(), live (TextScalePlugin.java).
  */
 export function systemTextScale(win: DisplayWindow | null | undefined = globalThis): number {
   let k: number | null = null
@@ -52,15 +46,10 @@ export function systemTextScale(win: DisplayWindow | null | undefined = globalTh
   } catch {
     /* the bridge went away */
   }
-  if (!(k !== null && k > 0)) k = Number(win?.__ogTextScale)
-  if (!(k > 0) || !Number.isFinite(k)) return 1
+  if (k === null || !(k > 0) || !Number.isFinite(k)) return 1
   return Math.min(SYSTEM_MAX, Math.max(SYSTEM_MIN, Math.round(k * 100) / 100))
 }
 
-/** Whether the shell tells us the phone's text size (then "Default" reads "Like the phone"). */
-export function followsSystemText(win: DisplayWindow | null | undefined = globalThis): boolean {
-  return typeof win?.OpenGymText?.scale === 'function' || Number(win?.__ogTextScale) > 0
-}
 const MOTIONS: readonly DisplayPrefs['motion'][] = ['system', 'less']
 const QUERY = /prefers-reduced-motion\s*:\s*reduce/
 
@@ -128,14 +117,13 @@ export function applyDisplay(
   return d
 }
 
-// The phone's size changed while the app was open (iOS posts an event, Android is asked again
-// whenever the app comes back to the front): the app follows at once.
+// The phone's size changed while the app was open (asked again whenever the app comes back to the
+// front): the app follows at once.
 let listening = false
 function listenForSystem(win: DisplayWindow): void {
-  if (listening || typeof win?.addEventListener !== 'function') return
+  if (listening) return
   listening = true
   const again = () => applyDisplay(readDisplay(), { win })
-  win.addEventListener(TEXT_SCALE_EVENT, again)
   win.document?.addEventListener?.('visibilitychange', () => {
     if (win.document?.visibilityState === 'visible') again()
   })

@@ -1,5 +1,5 @@
-// nudge-copy.ts is generated from the frontend's English pool and locale packs (the api image has
-// no frontend to read them from at runtime). A string changed on one side only fails here.
+// nudge-copy.ts is generated from the frontend's pool (the api image has no frontend to
+// read it from at runtime). A string changed on one side only fails here.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';

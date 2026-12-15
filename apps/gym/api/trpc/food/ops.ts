@@ -1,7 +1,6 @@
 /* Nutrition's operations, as types: what each one takes (its schema, once parsed) and what it
    answers. apps/nutrition/src/ops.ts implements them and is checked against this; nutrition.ts calls
-   them in the built bundle; router.ts makes the `food.*` procedures of them. The REST route of each
-   answers the same body.
+   them in the built bundle; router.ts makes the `food.*` procedures of them.
 
    The answers are the app's own types (frontend/src/types/food.ts), which describe the fields the
    app reads; the server may send more. Types only: nothing here is in the running server. */
@@ -23,6 +22,7 @@ import type {
   HistoryDay,
   Intake,
   MyServing,
+  NutrientMap,
   NutrientReport,
   NutrientSources,
   Recipe,
@@ -58,6 +58,15 @@ export type TransientFood = Pick<
 /** A row of the stack as a change to it answers: without its product and the day's doses. */
 export type StackRow = Omit<StackItem, 'supplement' | 'today'>
 
+/** A day of the history: the app reads HistoryDay of it, a token (trpc/token-food.ts) the rest too. */
+export interface HistoryRow extends HistoryDay {
+  /** Of the supplements that count toward the totals. */
+  supplements: NutrientMap
+  /** Nutrients whose total is a lower bound: some of the day's foods do not state them. */
+  partial: string[]
+  water: number
+}
+
 export interface FoodOps {
   'me.get': Op<undefined, { user: FoodUser }>
   'me.update': Op<Parsed<'updateMeInput'>, { user: FoodUser }>
@@ -71,7 +80,9 @@ export interface FoodOps {
   'diary.shopping': Op<Parsed<'daysInput'>, { from: string; to: string; items: ShoppingItem[] }>
   'diary.add': Op<Parsed<'addEntryInput'>, { entry: DiaryEntry }>
   'diary.update': Op<Parsed<'updateEntryInput'>, { entry: DiaryEntry }>
-  'diary.remove': Op<Parsed<'entryIdInput'>, Ok>
+  /** Several things at once, all or nothing; with `dryRun`, what it would log. */
+  'diary.logMeal': Op<Parsed<'logMealInput'>, { entries: DiaryEntry[]; digest: string }>
+  'diary.remove': Op<Parsed<'entryIdInput'>, Ok & { entry: DiaryEntry }>
   'diary.duplicate': Op<Parsed<'duplicateEntryInput'>, { entry: DiaryEntry }>
   'diary.copy': Op<Parsed<'copyInput'>, { entries: DiaryEntry[] }>
 
@@ -111,7 +122,7 @@ export interface FoodOps {
 
   'analytics.nutrients': Op<Parsed<'rangeSchema'>, NutrientReport>
   'analytics.sources': Op<Parsed<'nutrientSourcesInput'>, NutrientSources>
-  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryDay[] }>
+  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryRow[] }>
 
   'supplements.search': Op<Parsed<'searchSupplementsInput'>, { items: Supplement[]; hasMore: boolean }>
   'supplements.get': Op<Parsed<'supplementIdInput'>, { supplement: Supplement }>

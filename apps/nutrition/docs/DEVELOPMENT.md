@@ -1,8 +1,8 @@
 # Development
 
-Nutrition's handlers run inside the gym API, so there is no nutrition server to start: `pnpm dev:gym`
-from the repo root builds the bundle (`scripts/build-api.mjs`) and serves it under
-`/api/nutrition/v1/*` (root docs/ENV.md). Restart the gym API after changing a handler.
+Nutrition runs inside the gym API, so there is no nutrition server to start: `pnpm dev:gym`
+from the repo root builds the bundle (`scripts/build-api.mjs`) and loads it
+(root docs/ENV.md). Restart the gym API after changing something here.
 
 From the repo root (pnpm only, one workspace):
 
@@ -24,10 +24,10 @@ records instead of duplicating them. In a deployment the same jobs are bundled i
 The API seeds the bundled catalogue (`seed/`) by itself on its first start in the image.
 
 What the app calls is an operation in `src/ops.ts`, over the `src/modules/*` services that take
-`(db, user, input)`. Route handlers stay thin: they parse with Zod and run the operation; the gym API's
-`food.*` tRPC procedures run the same one through the bundle. The inputs' schemas and the answers'
+`(db, user, input)`. The gym API's `food.*` tRPC procedures check the input and run it
+through the bundle. The inputs' schemas and the answers'
 types are the contract in `apps/gym/api/trpc/food/` (imported as `@contract/*`): a new operation goes
-into its `ops.ts`, `schemas.ts` and `router.ts`, then here, and `pnpm typecheck` says what is missing. In the one API the caller is the owner the gym API signed in
-(`src/server/host.ts`, `modules/account/local.ts`); the tests sign in with a session cookie
-(`tests/helpers.ts`). The training and body data come from the gym's records through
+into its `ops.ts`, `schemas.ts` and `router.ts`, then here, and `pnpm typecheck` says what is missing. The
+caller is the owner the gym API signed in (`modules/account/local.ts`); the tests run operations as
+several people, with the same input check (`run` in `tests/helpers.ts`). The training and body data come from the gym's records through
 `useTrainingSource` and `useBodySource`, which the gym API sets.

@@ -7,7 +7,7 @@ import { describe, it, expect, afterEach } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { registerCustom, EXIDX, isCustomEx } from './lib/exercises.ts'
-import { exerciseNameClass, exerciseNameFor } from './lib/i18n-core.ts'
+import { exerciseNameClass, exerciseNameFor } from './lib/i18n.ts'
 import { exerciseNameText } from './lib/format.ts'
 import { workoutText } from './lib/workout-text.ts'
 
@@ -56,6 +56,5 @@ describe('own exercise names are shown as typed', () => {
     }
     expect(css).not.toMatch(/\.cp-next-l li span:first-child\{text-transform:capitalize\}/)
     expect(read('./views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
-    expect(read('./coach.css')).toMatch(/\.pcard-ex-n\.nocap,\.ins-row-n\.nocap\{text-transform:none\}/)
   })
 })

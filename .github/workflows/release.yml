@@ -136,15 +136,22 @@ jobs:
             run: pnpm -C apps/gym/api test
           - name: gym-mcp
             run: pnpm -C apps/gym/mcp test
+          # The records, sync and login tables, against a real Postgres (Testcontainers; the runner has Docker).
+          - name: database
+            run: |
+              s=0
+              pnpm -C packages/test-postgres test || s=1
+              pnpm -C packages/db test || s=1
+              exit $s
           # Biome's format check, Oxlint against its baseline and tsc in every package (docs/LINTING.md).
           # All of them run, so one failure doesn't hide another.
-          - name: format, lint, typecheck
+          - name: format, lint, typecheck, catalogue
             run: |
               s=0
               pnpm run format:check || s=1
               pnpm run lint || s=1
               pnpm run typecheck || s=1
-              pnpm -C apps/gym/frontend check:native-localizations || s=1
+              node apps/gym/scripts/catalogue/build.mjs --check || s=1
               exit $s
           - { name: gym-frontend 1/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=1/4 }
           - { name: gym-frontend 2/4, run: pnpm -C apps/gym/frontend exec vitest run --shard=2/4 }

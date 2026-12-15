@@ -32,12 +32,10 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(CodeScannerPlugin.class);
         FlavorPlugins.register(this);
         registerPlugin(PrintPlugin.class);
-        registerPlugin(SaveImagePlugin.class);
         registerPlugin(RestAlertPlugin.class);
         registerPlugin(LiveActivityPlugin.class);
         registerPlugin(BackupFolderPlugin.class);
         registerPlugin(BarIconsPlugin.class);
-        registerPlugin(OidcBrowserPlugin.class);
         registerPlugin(NudgeCheckPlugin.class);
         registerPlugin(AppSettingsPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);

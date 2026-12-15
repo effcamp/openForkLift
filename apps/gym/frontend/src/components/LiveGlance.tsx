@@ -1,18 +1,15 @@
 import Icon from './Icon.tsx'
-import { BrandMark } from './BrandLogo.tsx'
 import { t } from '../lib/i18n.ts'
-import { islandChips, type GlanceChip, type GlanceClock, type GlanceStep, type GlanceView } from '../lib/live-glance.ts'
+import type { GlanceChip, GlanceClock, GlanceView } from '../lib/live-glance.ts'
 import type { LiveActivity } from '../lib/live-activity.ts'
 
-export type { GlanceChip, GlanceClock, GlanceStep, GlanceView }
 type Words = Record<string, string | undefined>
 /** The activity's payload (lib/live-activity.ts). */
 export type LiveGlanceData = LiveActivity
 
 // The glance as each surface draws it (lib/live-glance.ts glanceView), for the preview in Settings
-// and the strip on the workout screen. The Swift views (ios/App/App/WidgetViews.swift, the
-// "glance" part) and Android's notification (WorkoutNotification.glanceCard) follow the same
-// rules from the same payload, so what you see here is what the phone shows.
+// and the strip on the workout screen. Android's notification (WorkoutNotification.glanceCard)
+// follows the same rules from the same payload, so what you see here is what the phone shows.
 
 const clockText = (s: number) => {
   const n = Math.max(0, Math.round(s))
@@ -26,23 +23,6 @@ export function clockValue(clock: GlanceClock | null | undefined, now = Date.now
   return clockText(((clock.endsAt || now) - now) / 1000)
 }
 
-// The button's look on the platform: its icon and, for the primary, its word.
-const BTN: Record<string, { icon?: string; text?: string; sub?: string } | undefined> = {
-  log: { icon: 'check' },
-  restSkip: { icon: 'skipForward' },
-  restAdd: { text: '+15' },
-  next: { icon: 'chevronRight' },
-  wDown: { icon: 'minus', sub: 'scale' },
-  wUp: { icon: 'plus', sub: 'scale' },
-  rDown: { icon: 'minus', sub: 'repeat' },
-  rUp: { icon: 'plus', sub: 'repeat' },
-  effort: { icon: 'gauge' },
-  pause: { icon: 'pause' },
-  warm: { icon: 'sunrise' },
-  addSet: { icon: 'plusCircle' },
-  stopAuto: { icon: 'stop' },
-  finish: { icon: 'flag' }
-}
 const btnLabel = (k: string, tl: Words | undefined, labels: Words | undefined) =>
   k === 'log'
     ? labels?.done || t('Log set')
@@ -50,96 +30,9 @@ const btnLabel = (k: string, tl: Words | undefined, labels: Words | undefined) =
       ? labels?.stopAuto || t('Stop auto')
       : tl?.['a.' + k] || ''
 
-interface ButtonsProps {
-  list: string[]
-  tl?: Words | undefined
-  labels?: Words | undefined
-  paused?: boolean
-  effort?: string
-  logWords?: boolean
-  primaryLast?: boolean
-  className?: string
-}
-function Buttons({
-  list,
-  tl,
-  labels,
-  paused,
-  effort = '',
-  logWords = true,
-  primaryLast = true,
-  className = 'gl-btns'
-}: ButtonsProps) {
-  if (!list.length) return null
-  const order = primaryLast
-    ? [...list.filter(k => k !== 'log' && k !== 'finish'), ...list.filter(k => k === 'log' || k === 'finish')]
-    : list
-  return (
-    <div className={className}>
-      {order.map(k => {
-        const d = BTN[k] ?? {}
-        const primary = k === 'log' || k === 'finish'
-        const label = k === 'pause' && paused ? tl?.['a.resume'] || t('Resume') : btnLabel(k, tl, labels)
-        // Log set says its words only when it is the only button (glanceView logWords); the effort
-        // button says where the set stands ("RIR 2"), as on the phone.
-        const words = primary && (k !== 'log' || logWords)
-        return (
-          <span
-            key={k}
-            className={'gl-btn' + (primary ? ' gl-primary' : '') + (primary && !words ? ' gl-icon-only' : '')}
-            role="img"
-            aria-label={label}
-          >
-            {k === 'effort' && effort ? (
-              <bdi>{effort}</bdi>
-            ) : (
-              d.icon && <Icon name={k === 'pause' && paused ? 'play' : d.icon} />
-            )}
-            {d.sub && <Icon name={d.sub} className="gl-btn-sub" />}
-            {d.text && <span>{d.text}</span>}
-            {words && <span>{label}</span>}
-          </span>
-        )
-      })}
-    </div>
-  )
-}
-
-/** iOS's − and + beside the numbers they change: "− 80 kg + × − 8 +". */
-function Steps({ steps, tl, sub }: { steps: GlanceStep[]; tl?: Words | undefined; sub?: string }) {
-  if (!steps?.length) return null
-  return (
-    <div className="gl-steps">
-      {steps.map((x, i) => (
-        <span key={x.f} className="gl-step">
-          {i > 0 && <span className="gl-step-x">×</span>}
-          <span className="gl-btn gl-step-btn" role="img" aria-label={tl?.['a.' + x.f + 'Down'] || ''}>
-            <Icon name="minus" />
-          </span>
-          <span className="gl-step-v">{x.t}</span>
-          <span className="gl-btn gl-step-btn" role="img" aria-label={tl?.['a.' + x.f + 'Up'] || ''}>
-            <Icon name="plus" />
-          </span>
-        </span>
-      ))}
-      {sub && <span className="gl-sub gl-step-sub">{sub}</span>}
-    </div>
-  )
-}
-
-/** The time since the start, small, under a rest's or a hold's clock. */
-const Since = ({ start, now }: { start: number | null; now: number }) =>
-  start ? (
-    <span className="gl-since">
-      <Icon name="stopwatch" />
-      {clockValue({ kind: 'elapsed', start }, now)}
-    </span>
-  ) : null
-
-// The details in one line, as WidgetViews.swift GlanceChips draws them: the chips, then on the Lock
-// Screen the record hint after them (`note`), which gives way with an ellipsis when the line is full.
-function Chips({ chips, hs, note = '' }: { chips: GlanceChip[]; hs?: string | null | undefined; note?: string }) {
-  if (!chips.length && !note) return null
+// The details in one line.
+function Chips({ chips, hs }: { chips: GlanceChip[]; hs?: string | null | undefined }) {
+  if (!chips.length) return null
   return (
     <div className="gl-chips">
       {chips.map(c => (
@@ -148,162 +41,15 @@ function Chips({ chips, hs, note = '' }: { chips: GlanceChip[]; hs?: string | nu
           {c.t}
         </span>
       ))}
-      {note && (
-        <span className="gl-note">
-          <Icon name="trophy" />
-          <span>{note}</span>
-        </span>
-      )}
     </div>
   )
 }
 
-/** The iPhone's Lock Screen (and the Smart Stack of a paired Apple Watch). */
 interface SurfaceProps {
   view: GlanceView
   live: LiveGlanceData
   now?: number
 }
-export function GlanceLock({ view, live, now = Date.now() }: SurfaceProps) {
-  const st = live.state
-  const timed = view.clock && view.clock.kind !== 'elapsed'
-  const effort = live.state.cur?.tv?.effort || ''
-  const stepped = view.steps?.length > 0
-  return (
-    <div className={'gl-lock gl-' + view.phase} aria-hidden="true">
-      {timed ? (
-        <div className="gl-top gl-split">
-          <div className="gl-timer">
-            <span className="gl-kicker">{view.heading}</span>
-            <span className="gl-countdown">{clockValue(view.clock, now)}</span>
-            <Since start={view.since} now={now} />
-          </div>
-          <div className="gl-head">
-            {view.next && <span className="gl-kicker">{view.next}</span>}
-            <span className="gl-title">{view.title}</span>
-            {view.big && <span className="gl-sub gl-strong">{view.big}</span>}
-            {view.sub && <span className="gl-sub">{view.sub}</span>}
-          </div>
-        </div>
-      ) : stepped ? (
-        // − + beside the numbers: the title on one line, the steppers
-        // in place of the big line, the set's line after them while it fits.
-        <div className="gl-top gl-top-line">
-          <span className="gl-title">{view.title}</span>
-          {view.clock && (
-            <div className="gl-elapsed">
-              <Icon name="stopwatch" />
-              {clockValue(view.clock, now)}
-            </div>
-          )}
-        </div>
-      ) : (
-        <div className="gl-top">
-          <div className="gl-head">
-            <span className="gl-title">{view.title}</span>
-            {!view.big && view.sub && <span className="gl-sub">{view.sub}</span>}
-          </div>
-          {view.clock && (
-            <div className="gl-elapsed">
-              <Icon name="stopwatch" />
-              {clockValue(view.clock, now)}
-            </div>
-          )}
-        </div>
-      )}
-      {stepped && <Steps steps={view.steps} tl={st.tl} sub={view.sub} />}
-      {!timed && !stepped && view.big && (
-        <div className="gl-bigrow">
-          <span className={'gl-big' + (view.big.length > 14 ? ' gl-big-long' : '')}>{view.big}</span>
-          {view.sub && <span className="gl-sub">{view.sub}</span>}
-        </div>
-      )}
-      <Chips chips={view.chips} hs={st.hs} note={view.note} />
-      <div className="gl-foot">
-        {view.progress != null ? (
-          <span className="gl-bar">
-            <i style={{ width: Math.round(view.progress * 100) + '%' }} />
-          </span>
-        ) : (
-          <span className="gl-fill" />
-        )}
-        <Buttons
-          list={view.buttons}
-          tl={st.tl}
-          labels={live.attributes.labels}
-          paused={view.paused}
-          effort={effort}
-          logWords={view.logWords}
-        />
-      </div>
-    </div>
-  )
-}
-
-/** The Dynamic Island: the pill beside the camera, then the view a long press opens. */
-export function GlanceIsland({ view, pill, live, now = Date.now() }: SurfaceProps & { pill?: string }) {
-  const st = live.state
-  const timed = view.clock && view.clock.kind !== 'elapsed'
-  const elapsed = view.clock?.kind === 'elapsed'
-  const stepped = view.steps?.length > 0
-  const effort = live.state.cur?.tv?.effort || ''
-  // As WidgetViews.swift GlanceIslandTrailing/Bottom: the clock on the right (the rest's, else the
-  // time since the start when it is on, else the set's numbers), the numbers under it otherwise.
-  return (
-    <div className="gl-island-wrap" aria-hidden="true">
-      <span className="gl-cap">{t('While you use other apps')}</span>
-      <div className="gl-pill">
-        <span className="gl-pill-side">
-          <BrandMark height={11} />
-        </span>
-        <span className="gl-cam" />
-        <span className="gl-pill-side end">
-          <bdi>{timed ? clockValue(view.clock, now) : pill}</bdi>
-        </span>
-      </div>
-      <span className="gl-cap">{t('When you touch and hold it')}</span>
-      <div className="gl-island">
-        <div className="gl-isl-row">
-          <div className="gl-head">
-            {view.next && <span className="gl-kicker">{view.next}</span>}
-            <span className="gl-title">{view.title}</span>
-            {view.sub && <span className="gl-sub">{view.sub}</span>}
-          </div>
-          {timed ? (
-            <div className="gl-timer end">
-              <span className="gl-kicker">{view.heading}</span>
-              <span className="gl-countdown sm">{clockValue(view.clock, now)}</span>
-            </div>
-          ) : elapsed ? (
-            <div className="gl-elapsed">
-              <Icon name="stopwatch" />
-              {clockValue(view.clock, now)}
-            </div>
-          ) : (
-            !stepped && view.big && <div className="gl-isl-big">{view.big}</div>
-          )}
-        </div>
-        {stepped ? (
-          <Steps steps={view.steps} tl={st.tl} />
-        ) : (
-          (timed || elapsed) && view.big && <div className="gl-sub gl-strong">{view.big}</div>
-        )}
-        <div className="gl-foot">
-          <Chips chips={islandChips(view)} hs={st.hs} />
-          <Buttons
-            list={view.buttons}
-            tl={st.tl}
-            labels={live.attributes.labels}
-            paused={view.paused}
-            effort={effort}
-            logWords={view.logWords}
-          />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 /** Android's notification, as a Live Update: text, one clock, a bar, up to three actions. */
 export function GlanceNotification({ view, live, now = Date.now() }: SurfaceProps) {
   const st = live.state
@@ -364,25 +110,22 @@ export function GlanceNotification({ view, live, now = Date.now() }: SurfaceProp
   )
 }
 
-/** The buttons of a surface as words, in the order it draws them (the preview's spoken label). */
-export function buttonWords(view: GlanceView, live: LiveGlanceData, surface: string) {
+/** The notification's buttons as words, in the order it draws them (the preview's spoken label). */
+export function buttonWords(view: GlanceView, live: LiveGlanceData) {
   const st = live.state
-  if (surface === 'android' && (view.phase === 'rest' || view.phase === 'switch'))
-    return [t('Pause'), '+ 15s', t('Skip')]
-  const steps = (view.steps || []).flatMap(x => [st.tl?.['a.' + x.f + 'Down'], st.tl?.['a.' + x.f + 'Up']])
+  if (view.phase === 'rest' || view.phase === 'switch') return [t('Pause'), '+ 15s', t('Skip')]
   const list = view.buttons
     .filter(k => k !== 'log' && k !== 'finish')
     .concat(view.buttons.filter(k => k === 'log' || k === 'finish'))
-  return [
-    ...steps,
-    ...list.map(k =>
+  return list
+    .map(k =>
       k === 'restAdd'
         ? '+15 s'
         : k === 'pause' && view.paused
           ? st.tl?.['a.resume'] || t('Resume')
           : btnLabel(k, st.tl, live.attributes.labels)
     )
-  ].filter(Boolean)
+    .filter(Boolean)
 }
 
 /**

@@ -62,7 +62,6 @@ import { MACHINE_EQ, profileMachines, machinesOf, machineFields, machinesSummary
 import { machinePickerSheet, NotHereButton } from './components/MachinePicker.tsx'
 import { activeGym, gymsOf, gymLabel, copyInventory, gymHasStack, workoutGymLabel } from './lib/gym-inventory.ts'
 import { withDayApart } from './lib/day-sessions.ts'
-import { isoRun } from './lib/bidi.ts'
 import { workoutKcal } from './lib/active-energy.ts'
 import {
   fmtDate,
@@ -146,18 +145,8 @@ import {
 } from './lib/plates.ts'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep } from './lib/sound.ts'
-import {
-  t,
-  tn,
-  dateLocale,
-  instrFor,
-  instrTranslated,
-  descFor,
-  exerciseNameFor,
-  exerciseNameClass,
-  getLang,
-  useLang
-} from './lib/i18n.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass } from './lib/i18n.ts'
+import { instrFor, descFor, useExerciseDetails } from './lib/exercise-details.ts'
 import { nameIn } from './lib/a11y-name.ts'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.ts'
 import Media, { Thumb } from './components/Media.tsx'
@@ -317,7 +306,7 @@ import {
   MAX_PYRAMID_SETS,
   PYRAMID_PRESETS
 } from './lib/pyramid.ts'
-import { MOBILE, nativePlatform } from './lib/mobile.ts'
+import { MOBILE } from './lib/mobile.ts'
 import { loadHealth } from './lib/health-sync.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.ts'
 import {
@@ -1500,13 +1489,6 @@ function DbLoadPicker({
 // Several weights in one go (#926): typed one per line, or pasted from a list or a sheet, comma
 // or space separated (lib/dumbbells.ts parseWeightList). Folded away behind one button until
 // wanted, so the single field stays the simple way in.
-const decimalComma = () => {
-  try {
-    return new Intl.NumberFormat(dateLocale()).format(1.5).includes(',')
-  } catch {
-    return false
-  }
-}
 function WeightListPaste({ unit, onAdd }: { unit: string; onAdd: (ws: number[]) => void }) {
   const [open, setOpen] = useState(false)
   const [text, setText] = useState('')
@@ -1517,7 +1499,7 @@ function WeightListPaste({ unit, onAdd }: { unit: string; onAdd: (ws: number[]) 
       </Button>
     )
   const add = () => {
-    const ws = parseWeightList(text, decimalComma())
+    const ws = parseWeightList(text)
     if (!ws.length) {
       toast(t('Enter a valid weight'))
       return
@@ -2256,7 +2238,7 @@ function FavButton({ id }: { id: string }) {
 }
 
 function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
-  useLang() // the description and steps arrive in their own chunk the first time a sheet asks
+  useExerciseDetails() // the description and steps arrive in their own chunk the first time a sheet asks
   // The best and last time in the exercise's own weight unit (#657).
   const st = exView(
     useStore(s => s.S),
@@ -2403,15 +2385,7 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
       {!isCardio(ex) && !isAssisted(ex) && <OneRM ex={ex} />}
       {instrFor(ex).length > 0 && (
         <>
-          <h4 className="sec">
-            {t('How to')}
-            {getLang() !== 'en' && !instrTranslated(ex) && (
-              <span className="dim" style={{ textTransform: 'none', letterSpacing: 0 }}>
-                {' '}
-                · {t('instructions in English')}
-              </span>
-            )}
-          </h4>
+          <h4 className="sec">{t('How to')}</h4>
           <ol className="steps-list">
             {instrFor(ex).map((s, i) => (
               <li key={i}>{s}</li>
@@ -2419,8 +2393,8 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
           </ol>
         </>
       )}
-      {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle, a clumsy step or a
-        missing translation is one tap from an issue that already names the exercise. */}
+      {/* The catalogue is community-edited (catalogue/README.md): a wrong muscle, or a clumsy step
+        is one tap from an issue that already names the exercise. */}
       {!isCustomEx(ex) && !ex.missing && (
         <a
           className="small dim exfix-link"
@@ -2710,7 +2684,7 @@ function RepRecords({
               </td>
               <td className="dim">
                 {!assisted && r.possible && (!r.best || r.possible > r.best.w)
-                  ? isoRun(`${r.r} × ${fmtNum(r.possible)} ${unit}`)
+                  ? `${r.r} × ${fmtNum(r.possible)} ${unit}`
                   : ''}
               </td>
             </tr>
@@ -6880,8 +6854,8 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
   return (
     <>
       <h3>{w.name}</h3>
-      {/* The estimated active energy (lib/active-energy.ts, #1368): the number Apple Health and Health
-        Connect get, marked as an estimate with ≈ since no watch measured it. The body weight it used
+      {/* The estimated active energy (lib/active-energy.ts, #1368): the number Health
+        Connect gets, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
       <div className="muted small" style={{ marginBottom: 12 }}>
         {[
@@ -7282,8 +7256,6 @@ export function DayNoteRow({ iso, note }: { iso: string; note: DayNoteData }) {
 export interface StartOpts {
   /** The daily-form check-in was shown already. */
   checked?: boolean
-  id?: string | null
-  start?: number | null
   lead?: Leftovers | null
   lighter?: Lighter | null
 }
@@ -7307,8 +7279,8 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.ts).
   const sleep = MOBILE
-    ? Promise.all([loadHealth(), nativePlatform()])
-        .then(([h, platform]) => (h?.readVitals ? { hours: sleepHoursOn(h.vitals, today), platform } : null))
+    ? loadHealth()
+        .then(h => (h?.readVitals ? { hours: sleepHoursOn(h.vitals, today) } : null))
         .catch(() => null)
     : null
   const go = (more: StartOpts) => startFlow(routineIds, { ...opts, checked: true, ...more })
@@ -7331,12 +7303,10 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
     />
   ))
 }
-// `opts` from the Apple Watch (lib/watch-sync.js): a session started there keeps the watch's id,
-// so the sets ticked on it find it, and its start time, however late the phone hears of it.
 export function beginWorkout(
   routineIds: RoutineIds,
   bw: number | null,
-  { id = null, start = null, lead = null, lighter = null }: StartOpts = {}
+  { lead = null, lighter = null }: StartOpts = {}
 ) {
   const st = S()
   const built = buildCombinedEntries(st, routineIds)
@@ -7345,12 +7315,11 @@ export function beginWorkout(
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
   const entries = first.length ? [...first, ...built.entries] : built.entries
-  const startAt = start != null && Number.isFinite(start) && start > 0 ? start : Date.now()
   update(s => {
     s.active = {
-      id: id || uid(),
-      d: id && start ? isoOf(new Date(startAt)) : todayISO(),
-      start: startAt,
+      id: uid(),
+      d: todayISO(),
+      start: Date.now(),
       // A session tracks its routines as a list; per-entry `rid` carries which one each
       // exercise came from. No top-level `excludeFromProgression` — per-entry `noProg` does it.
       routineIds: rids,
@@ -8426,9 +8395,9 @@ export function setsLine(sets: readonly WorkSet[], unit: string) {
   const reps = (s: WorkSet) => s.r + (s.bands?.length ? ' × ' + bandText(s.bands) : '') + (s.f ? ' ' + t('F') : '')
   if (ws.size === 1) {
     const w0 = sets[0]!.w
-    return isoRun((w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(reps).join(', '))
+    return (w0 > 0 ? fmtNum(w0) + ' ' + unit + ' × ' : '') + sets.map(reps).join(', ')
   }
-  return sets.map(s => isoRun((s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s))).join(' · ')
+  return sets.map(s => (s.w > 0 ? fmtNum(s.w) + '×' : '') + reps(s)).join(' · ')
 }
 // The holds of a session the same way: "0:45, 0:45, 0:45", "10 kg × 1:00, 1:00" with weight added,
 // and a per-side hold side by side, "L 0:30, 0:30  ·  R 0:30, 0:25".
@@ -8446,7 +8415,7 @@ export function holdsLine(sets: readonly HoldSet[], unit: string) {
       ['R', sets.filter(s => s.side === 'R')]
     ] as const
   ).filter(g => g[1].length)
-  return groups.map(([k, list]) => isoRun((k ? t(k) + ' ' : '') + one(list))).join('  ·  ')
+  return groups.map(([k, list]) => (k ? t(k) + ' ' : '') + one(list)).join('  ·  ')
 }
 const TREND: Record<Trend, readonly [icon: string, color: string]> = {
   1: ['arrowUp', 'var(--green)'],
@@ -8526,25 +8495,21 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
               {row.next && (
                 <div className="small accent">
                   {t('Next time')}:{' '}
-                  {isoRun(
-                    (row.next.w != null
-                      ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id)
-                      : '') +
-                      (row.next.w != null && row.next.r != null ? ' × ' : '') +
-                      (row.next.r != null ? row.next.r : '') +
-                      (row.next.bands ? ' × ' + bandText(row.next.bands) : '')
-                  )}{' '}
+                  {(row.next.w != null
+                    ? fmtNum(shownWeight(st, row.id, row.next.w)) + ' ' + exUnitOf(st, row.id)
+                    : '') +
+                    (row.next.w != null && row.next.r != null ? ' × ' : '') +
+                    (row.next.r != null ? row.next.r : '') +
+                    (row.next.bands ? ' × ' + bandText(row.next.bands) : '')}{' '}
                   · {nextWord[row.next.kind]}
                 </div>
               )}
               {row.nextHold && (
                 <div className="small accent">
                   {t('Next time')}:{' '}
-                  {isoRun(
-                    (row.nextHold.w != null
-                      ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × '
-                      : '') + fmtSec(row.nextHold.sec)
-                  )}
+                  {(row.nextHold.w != null
+                    ? fmtNum(shownWeight(st, row.id, row.nextHold.w)) + ' ' + exUnitOf(st, row.id) + ' × '
+                    : '') + fmtSec(row.nextHold.sec)}
                   {row.nextHold.side ? ' · ' + t('per side') : ''} · {nextWord[row.nextHold.kind]}
                 </div>
               )}
@@ -8791,20 +8756,18 @@ export function finishWorkoutSheet({ onDiscard }: { onDiscard?: () => void } = {
     ]
   })
 }
-// Finish and save without a question: the Apple Watch's Finish (lib/watch-sync.js) runs exactly
-// what the phone's Finish and save runs.
+// Finish and save without a question, exactly as the Finish and save button does.
 // `end` and `auto` (lib/forgotten-workout.ts): a workout that ended by itself is saved ending at
 // its last set plus the usual rest, marked as such, and can be reopened for 24 hours.
 /** How a finish that did not come from the phone's own button ended (see finishWorkoutNow). */
 export interface FinishOpts {
   end?: number
   auto?: string | false
-  kcal?: number
 }
 // A click event, when it arrives as the argument of an onClick, is not FinishOpts.
 export const finishWorkoutNow = (opts?: unknown) =>
   doFinishWorkout(opts && typeof opts === 'object' && !('nativeEvent' in opts && opts.nativeEvent) ? opts : undefined)
-function doFinishWorkout({ end: endAt, auto, kcal }: FinishOpts = {}) {
+function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
   // A circuit's clock still running (store/useCircuit.ts) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
@@ -8847,8 +8810,6 @@ function doFinishWorkout({ end: endAt, auto, kcal }: FinishOpts = {}) {
     w.autoEnded = reason
     saveReopen(reopenRecord(st, A, w, { reason }))
   }
-  // The calories a Wear OS watch measured (lib/watch-sync.js): Health Connect gets them, not the estimate.
-  if (Number(kcal) > 0) w.kcal = Math.round(Number(kcal))
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
   let shown = w

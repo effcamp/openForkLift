@@ -9,7 +9,6 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 
@@ -49,7 +48,6 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   registerCustom([])
-  _setLangState('en', null, null, null)
   document.body.innerHTML = ''
 })
 afterEach(() => {

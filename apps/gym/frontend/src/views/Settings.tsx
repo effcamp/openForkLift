@@ -28,7 +28,6 @@ import { activeProfile as activeEquipment, benchKindOf, withBench, profileEquipm
 import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
-import { languageOptions } from '../components/LanguageChip.tsx'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
@@ -46,9 +45,8 @@ import { aboutYouSheet } from '../components/StrengthLevel.tsx'
 import { api, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
-import { t, tn, LANGS, EXERCISE_NAME_LANGS, baseLang, dateLocale } from '../lib/i18n.ts'
+import { t, tn, dateLocale } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { effectiveLang } from '../lib/default-lang.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
@@ -139,9 +137,6 @@ const reminderOf = (S: State) => S.reminder as Reminder | undefined
 // goes back to the root.
 export function SettingsRoute() {
   const { page } = useParams()
-  // `ios` now, not after an async platform check: the Apple Watch page is iPhone only, and a route
-  // that did not know yet sent every visit to it straight back to the root.
-  // (Unknown counts as yes inside the phone app: the page itself then says there is no watch.)
   // A page of an area this build lacks (lib/modules.ts) goes back to the root too.
   const apiTokens = useStore(s => !!s.config?.api_tokens)
   const ctx = {
@@ -149,8 +144,7 @@ export function SettingsRoute() {
     mobile: MOBILE,
     demo: DEMO,
     apiTokens,
-    ios: MOBILE && platformNow() !== 'android',
-    android: MOBILE && platformNow() !== 'ios',
+    android: MOBILE, // the health page itself says when there is no Health Connect
     mod: (id: string) => isOn(null, id)
   }
   const meta = page ? PAGES[page] : undefined
@@ -163,7 +157,7 @@ export function SettingsRoute() {
 const foodPreview = (p: { energyUnit?: string; unitSystem?: string }) =>
   (p.energyUnit === 'kj' ? 'kJ' : t('kcal')) + ' · ' + (p.unitSystem === 'imperial' ? 'oz' : 'g')
 
-// "Mon" / "Sun" in the app's language, for the Plan & schedule row's preview.
+// "Mon" / "Sun", for the Plan & schedule row's preview.
 const shortWeekday = (day: number) => {
   try {
     return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' }).format(new Date(2024, 0, day === 0 ? 7 : 1))
@@ -193,9 +187,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const config = useStore(s => s.config)
   // One profile per server: creating it is offered only while the server has none.
   const signupOpen = config?.signup_open === true
-  // What the app is showing, which for a profile that never picked a language is worked out on
-  // this device rather than stored (#303).
-  const lang = effectiveLang(S, config)
   const {
     update,
     importConflict,
@@ -278,9 +269,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
-  const [ios, setIos] = useState(() => MOBILE && platformNow() === 'ios') // the iPhone app: Settings → Apple Watch
   const [play, setPlay] = useState(false) // the Google Play build: no donation links (Play payments policy)
-  const [fdroid, setFdroid] = useState(false) // the F-Droid build: F-Droid updates it, no Wear OS link
+  const [fdroid, setFdroid] = useState(false) // the F-Droid build: F-Droid updates it
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
@@ -289,7 +279,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
     if (!MOBILE) return
     isAndroid().then(async ok => {
       setAndroid(ok)
-      setIos(!ok)
       const channel = ok ? await getChannel() : null
       setPlay(channel === 'play')
       setFdroid(channel === 'fdroid')
@@ -460,7 +449,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
     user,
     mobile: MOBILE,
     android,
-    ios: MOBILE && ios,
     demo: DEMO,
     wakeOK,
     hasMedia,
@@ -472,7 +460,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
     recordHints: recordHintsOn(S),
     effortScale: effortOf(S) !== 'none',
     profiles: (S.equipProfiles || []).length > 0,
-    nameLang: EXERCISE_NAME_LANGS.includes(baseLang(lang)),
     pushOK: !MOBILE && pushSupported(),
     reminderOn: !!reminderOf(S)?.on,
     nudge: !!reminderOf(S)?.nudge,
@@ -506,18 +493,14 @@ export default function Settings({ page = null }: { page?: string | null }) {
         .join(' · ') || t('Silent'),
     reminders: () => (reminderOf(S)?.on ? reminderOf(S)?.time || DEF.reminder?.time || '' : t('Off')),
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
-    units: () => (S.unit || 'kg') + ' · ' + ((LANGS as Record<string, string | undefined>)[lang] || lang),
+    units: () => S.unit || 'kg',
     equipment: () =>
       S.equipFilterOn && activeProfile ? (activeProfile.name ?? '') : activeEquipment(S)?.name || t('Everything'),
     look: () => themeLabel,
     food: () => foodPreview(foodPrefs),
     data: () => '',
     integrations: () => '',
-    about: () => 'v' + __APP_VERSION__,
-    watch: () => '',
-    wear: () => '',
-    garmin: () => '',
-    zepp: () => ''
+    about: () => 'v' + __APP_VERSION__
   }
 
   const open = (id: string) => {
@@ -659,11 +642,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
   )
 
   const pages = {
-    integrations: () => <IntegrationsPage android={android} ios={ios} />,
+    integrations: () => <IntegrationsPage />,
     'api-tokens': () => <ApiTokensPage />,
     // The phone's health store (#200, #544): its switches, moved here from Data & backup in 1.4.4.
-    'apple-health': () => <HealthPage key="apple-health" S={S} toast={toast} android={false} />,
-    'health-connect': () => <HealthPage key="health-connect" S={S} toast={toast} android />,
+    'health-connect': () => <HealthPage S={S} toast={toast} />,
     network: () => <NetworkLogPage />,
     live: () => <LiveWidgetSettings />,
     food: () => <FoodSettings />,
@@ -954,27 +936,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               />
             </Row>
           )}
-          {/* #1535: a workout started on the Apple Watch or Wear OS watch asks a short check-in first.
-            On by default once the check-in is (lib/daily-form.ts watchCheckinOn). */}
-          {on('health') && MOBILE && S.dailyForm === true && (
-            <Row
-              icon="watch"
-              iconTint="var(--indigo)"
-              title={t('Ask on the watch too')}
-              subtitle={t('Starting from your wrist? Three quick taps there first, once a day.')}
-            >
-              <Switch
-                aria-label={t('Ask on the watch too')}
-                checked={S.dailyFormWatch !== false}
-                onChange={v =>
-                  update((s: State) => {
-                    if (v) delete s.dailyFormWatch
-                    else s.dailyFormWatch = false
-                  })
-                }
-              />
-            </Row>
-          )}
           {(wakeOK || !MOBILE) && (
             <Row
               icon="phoneScreen"
@@ -1024,17 +985,15 @@ export default function Settings({ page = null }: { page?: string | null }) {
             </Row>
           )}
         </Section>
-        {/* A workout left running (lib/forgotten-workout.ts): the phone apps ask and end it, and tell the watches. */}
+        {/* A workout left running (lib/forgotten-workout.ts): the phone app asks and ends it. */}
         {MOBILE && <ForgottenRows mobile />}
         <Section>
-          {/* The running workout away from the app: Lock Screen, Dynamic Island, notification (components/LiveWidgetSettings.tsx). */}
+          {/* The running workout away from the app: the phone's notification (components/LiveWidgetSettings.tsx). */}
           <Row
             icon="layout"
             iconTint="var(--green)"
             title={t('Live widget')}
-            subtitle={
-              MOBILE && platformNow() === 'android' ? t('Notification') : t('Lock Screen, Dynamic Island, notification')
-            }
+            subtitle={t('Notification')}
             value={MOBILE && liveOff() ? t('Off') : undefined}
             accessory="chevron"
             onClick={() => open('live')}
@@ -1277,8 +1236,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             {/* iOS only (WebKit's audio-session API, iOS 17+): with it off the ring/silent switch
               mutes the timer. On, in Safari the phone treats the timer like a music player
               (exclusive, and the music app is not told it may resume), so it is a choice, off by
-              default. In the iPhone app only the native end tone rings through, and music keeps
-              playing (lib/sound.ts setPlayOnSilent). */}
+              default (lib/sound.ts setPlayOnSilent). */}
             {S.sound && playOnSilentSupported() && (
               <Row
                 icon="speaker"
@@ -1286,9 +1244,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
                 title={t('Play even on silent')}
                 subtitle={
                   <>
-                    {MOBILE
-                      ? t('The end of a rest rings through silent. Music turns down for it and keeps playing.')
-                      : t('Music playing on this phone stops during a workout and does not resume by itself.')}
+                    {t('Music playing on this phone stops during a workout and does not resume by itself.')}
                     <br />
                     {t('iPhone only')}
                   </>
@@ -1479,56 +1435,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     units: () => (
       <>
-        <Section>
-          <SelectRow
-            icon="globe"
-            iconTint="var(--blue)"
-            title={t('Language')}
-            value={lang}
-            onChange={v =>
-              update((s: State) => {
-                s.lang = v
-                s.langAuto = false
-              })
-            }
-            options={languageOptions()}
-          />
-          {ctx.nameLang && (
-            <>
-              <Row
-                icon="globe"
-                iconTint="var(--purple)"
-                title={t('English exercise names')}
-                subtitle={t('Show the English name in parentheses next to the translated one.')}
-              >
-                <Switch
-                  checked={S.enParens?.[baseLang(lang)] ?? true}
-                  disabled={S.enOnly?.[baseLang(lang)] === true}
-                  onChange={v =>
-                    update((s: State) => {
-                      s.enParens = { ...s.enParens, [baseLang(lang)]: v }
-                    })
-                  }
-                />
-              </Row>
-              <Row
-                icon="globe"
-                iconTint="var(--purple)"
-                title={t('English names only')}
-                subtitle={t('Replace the translated names with the original English ones.')}
-              >
-                <Switch
-                  checked={S.enOnly?.[baseLang(lang)] === true}
-                  onChange={v =>
-                    update((s: State) => {
-                      s.enOnly = { ...s.enOnly, [baseLang(lang)]: v }
-                    })
-                  }
-                />
-              </Row>
-            </>
-          )}
-        </Section>
         <Section footer={t('Switching the unit offers to convert every stored weight.')}>
           <Row icon="scale" iconTint="var(--teal)" title={t('Weight unit')}>
             <Segmented
@@ -1959,11 +1865,11 @@ export default function Settings({ page = null }: { page?: string | null }) {
               />
             </Row>
           )}
-          {/* Android only: the system folder picker (#161). iOS shows Documents in Files already. */}
+          {/* Android only: the system folder picker (#161). */}
           {MOBILE && android && S.autoBackup && <BackupFolderRow />}
         </Section>
-        {/* Apple Health / Health Connect moved to Integrations (1.4.4); the way there stays here. */}
-        {MOBILE && on('health') && <HealthLinkRow android={android} nav={nav} />}
+        {/* Health Connect moved to Integrations (1.4.4); the way there stays here. */}
+        {MOBILE && on('health') && <HealthLinkRow nav={nav} />}
         <Section title={t('Bring data in')}>
           <Row
             icon="download"
@@ -2058,10 +1964,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
             <span>{t('Source code')}</span>
           </a>
           <br />
-          {/* Upstream credit (AGPL attribution, NOTICE.md): the project names are not translated. */}
+          {/* Upstream credit (AGPL attribution, NOTICE.md): the project names as they are. */}
           Based on openGym and openNutrition by Duarte Santos.
           <br />
-          {/* Attribution the media licence asks for word for word (agreement §8c), so it is not translated.
+          {/* Attribution the media licence asks for word for word (agreement §8c).
             The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}
           Exercise media © Aliaksandr Makatserchyk,{' '}
           <a href="https://gymvisual.com/" target="_blank" rel="noopener">
@@ -2993,9 +2899,8 @@ function EquipmentCard({ S, update }: { S: State; update: Update }) {
   )
 }
 
-// The account's id, small and one tap to copy (#219). It is what an admin puts in ADMIN_UIDS,
-// and the one thing that names an account beyond doubt when someone asks their admin for help:
-// display names are free text and need not be unique. copyText also reaches the clipboard on a
+// The account's id, small and one tap to copy (#219): the one thing that names an account beyond
+// doubt, since display names are free text. copyText also reaches the clipboard on a
 // plain-http LAN address, where the Clipboard API is missing and password sign-in (#118) is the
 // usual way in; where no copy works at all the id is still on screen to read out.
 /* After "Reset everything": the photos and videos go too. Signed in, the empty state is pushed
@@ -3081,38 +2986,9 @@ function AccountIdRow({ id }: { id?: string | null }) {
 // own store for health data, where other apps can read them. A fact about this phone, kept in
 // its own file (lib/health-sync.ts) and not in S, so it never switches on anywhere else. The card
 // stays out of the way on a phone without Health Connect, and only points to installing it on
-// Android 13 and lower, where it is an app of its own. The iPhone app's card is the same switch for
-// Apple Health, which the Apple Watch app also goes by (heart rate per set).
-const HEALTH_COPY = {
-  android: () => ({
-    section: t('Health Connect'),
-    write: t('Write to Health Connect'),
-    open: t('Open Health Connect'),
-    footer: t('Workouts and weigh-ins go to Health Connect when you finish or change them.'),
-    on: t('Writing to Health Connect'),
-    denied: t('Health Connect permission not granted'),
-    failed: t('Could not write to Health Connect'),
-    removeFailed: t('Could not remove it from Health Connect'),
-    stop: t('Stop writing to Health Connect?'),
-    stopSub: t('What ForkLift already wrote can stay in Health Connect as your data, or be removed from it.')
-  }),
-  ios: () => ({
-    section: t('Apple Health'),
-    write: t('Write to Apple Health'),
-    open: t('Open Apple Health'),
-    footer: t('Workouts and weigh-ins go to Apple Health when you finish or change them.'),
-    on: t('Writing to Apple Health'),
-    denied: t('Apple Health permission not granted'),
-    failed: t('Could not write to Apple Health'),
-    removeFailed: t('Could not remove it from Apple Health'),
-    stop: t('Stop writing to Apple Health?'),
-    stopSub: t('What ForkLift already wrote can stay in Apple Health as your data, or be removed from it.')
-  })
-}
-
-// Settings → Integrations → Apple Health / Health Connect. On a phone without the store, a line
-// that says so instead of an empty page.
-function HealthPage({ S, toast, android }: { S: State; toast: Toast; android: boolean }) {
+// Android 13 and lower, where it is an app of its own. On a phone without the store, a line says so
+// instead of an empty page (Settings → Integrations → Health Connect).
+function HealthPage({ S, toast }: { S: State; toast: Toast }) {
   if (!MOBILE)
     return (
       <Section>
@@ -3121,7 +2997,7 @@ function HealthPage({ S, toast, android }: { S: State; toast: Toast; android: bo
     )
   return (
     <>
-      <HealthConnectCard S={S} toast={toast} android={android} page />
+      <HealthConnectCard S={S} toast={toast} />
       <p className="sect-f">
         {t(
           'Your watch or scale writes here too? Garmin, COROS, Fitbit, Withings, Oura and friends reach ForkLift this way.'
@@ -3132,7 +3008,7 @@ function HealthPage({ S, toast, android }: { S: State; toast: Toast; android: bo
 }
 
 // Data & backup's way to the health page, shown where the store is.
-function HealthLinkRow({ android, nav }: { android: boolean; nav: (to: string) => void }) {
+function HealthLinkRow({ nav }: { nav: (to: string) => void }) {
   const [st, setSt] = useState<HealthStatus | null>(null)
   useEffect(() => {
     let gone = false
@@ -3146,32 +3022,21 @@ function HealthLinkRow({ android, nav }: { android: boolean; nav: (to: string) =
     }
   }, [])
   if (!st || st.status === 'unsupported') return null
-  const ios = st.platform === 'ios' || (!st.platform && !android)
   return (
     <Section tour="data-health">
       <Row
         icon="heart"
         iconTint="var(--red)"
-        title={ios ? t('Apple Health') : t('Health Connect')}
+        title={t('Health Connect')}
         subtitle={t('Now in Integrations')}
         accessory="chevron"
-        onClick={() => nav('/settings/' + (ios ? 'apple-health' : 'health-connect'))}
+        onClick={() => nav('/settings/health-connect')}
       />
     </Section>
   )
 }
 
-function HealthConnectCard({
-  S,
-  toast,
-  android,
-  page = false
-}: {
-  S: State
-  toast: Toast
-  android: boolean
-  page?: boolean
-}) {
+function HealthConnectCard({ S, toast }: { S: State; toast: Toast }) {
   const getState = () => useStore.getState().S
   const [st, setSt] = useState<HealthStatus | null>(null)
   const [h, setH] = useState<HealthFile | null>(null)
@@ -3194,10 +3059,9 @@ function HealthConnectCard({
       off()
     }
   }, [])
-  const ios = st?.platform === 'ios'
   if (!st || !h) return null
-  if (st.status === 'unsupported' || (!android && !ios)) {
-    return page ? (
+  if (st.status === 'unsupported')
+    return (
       <Section>
         <Row
           icon="info"
@@ -3206,9 +3070,7 @@ function HealthConnectCard({
           subtitle={t('This phone has no health store ForkLift can use.')}
         />
       </Section>
-    ) : null
-  }
-  const c = HEALTH_COPY[ios ? 'ios' : 'android']()
+    )
 
   if (st.status !== 'available')
     return (
@@ -3234,10 +3096,13 @@ function HealthConnectCard({
       const r = await enableHealth(S)
       if (r.health) setH(r.health)
       else setH(await loadHealth())
-      if (r.ok) toast(c.on)
-      else toast(r.reason === 'denied' ? c.denied : c.failed)
+      if (r.ok) toast(t('Writing to Health Connect'))
+      else
+        toast(
+          r.reason === 'denied' ? t('Health Connect permission not granted') : t('Could not write to Health Connect')
+        )
     } catch {
-      toast(c.failed)
+      toast(t('Could not write to Health Connect'))
     }
     setBusy(false)
   }
@@ -3246,7 +3111,7 @@ function HealthConnectCard({
     try {
       setH(await disableHealth({ removeWritten }))
     } catch {
-      toast(c.removeFailed)
+      toast(t('Could not remove it from Health Connect'))
     }
     setBusy(false)
   }
@@ -3258,10 +3123,13 @@ function HealthConnectCard({
       if (v) {
         const r = await enableRead(kind, getState)
         setH(r.health || (await loadHealth()))
-        if (!r.ok) toast(r.reason === 'denied' ? c.denied : c.failed)
+        if (!r.ok)
+          toast(
+            r.reason === 'denied' ? t('Health Connect permission not granted') : t('Could not write to Health Connect')
+          )
       } else setH(await disableRead(kind))
     } catch {
-      toast(c.failed)
+      toast(t('Could not write to Health Connect'))
     }
     setBusy(false)
   }
@@ -3270,8 +3138,8 @@ function HealthConnectCard({
   // Off can mean two things for what is already there, so it asks; closing the sheet keeps it on.
   const askOff = () =>
     menuSheet({
-      title: c.stop,
-      subtitle: c.stopSub,
+      title: t('Stop writing to Health Connect?'),
+      subtitle: t('What ForkLift already wrote can stay in Health Connect as your data, or be removed from it.'),
       items: [
         { icon: 'check', label: t('Stop, keep what it wrote'), onClick: turnOff(false) },
         { icon: 'trash', label: t('Stop and remove what it wrote'), danger: true, onClick: turnOff(true) }
@@ -3280,10 +3148,10 @@ function HealthConnectCard({
 
   return (
     <Section
-      title={c.section}
+      title={t('Health Connect')}
       footer={
         [
-          h.on && c.footer,
+          h.on && t('Workouts and weigh-ins go to Health Connect when you finish or change them.'),
           reading &&
             (h.readWeight && h.wHistory
               ? t(
@@ -3300,7 +3168,7 @@ function HealthConnectCard({
       <Row
         icon="heart"
         iconTint="var(--red)"
-        title={c.write}
+        title={t('Write to Health Connect')}
         subtitle={t('Finished workouts and weigh-ins, from this phone only.')}
       >
         <Switch checked={!!h.on} disabled={busy} onChange={v => (v ? turnOn() : askOff())} />
@@ -3336,15 +3204,9 @@ function HealthConnectCard({
         icon="scale"
         iconTint="var(--purple)"
         title={t('Body composition from your scale')}
-        subtitle={
-          ios
-            ? t(
-                'Body fat and lean mass, as your scale saved them. Shown under Body measurements, never mixed into what you log.'
-              )
-            : t(
-                'Body fat, lean mass, bone mass, body water and BMR, as your scale saved them. Shown under Body measurements, never mixed into what you log.'
-              )
-        }
+        subtitle={t(
+          'Body fat, lean mass, bone mass, body water and BMR, as your scale saved them. Shown under Body measurements, never mixed into what you log.'
+        )}
       >
         <Switch checked={!!h.readBody} disabled={busy} onChange={toggleRead('body')} />
       </Row>
@@ -3365,13 +3227,9 @@ function HealthConnectCard({
             v
               ? confirmSheet({
                   title: t('Read your vitals?'),
-                  message: ios
-                    ? t(
-                        'ForkLift asks Apple Health for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. They stay on this phone, in ForkLift’s own file, and never go to a server.'
-                      )
-                    : t(
-                        'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. They stay on this phone, in ForkLift’s own file, and never go to a server.'
-                      ),
+                  message: t(
+                    'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. They stay on this phone, in ForkLift’s own file, and never go to a server.'
+                  ),
                   confirmText: t('Continue'),
                   onConfirm: () => toggleRead('vitals')(true)
                 })
@@ -3408,7 +3266,7 @@ function HealthConnectCard({
         <Row
           icon="list"
           iconTint="var(--blue)"
-          title={c.open}
+          title={t('Open Health Connect')}
           accessory="chevron"
           onClick={() => openHealthConnect().catch(() => {})}
         />

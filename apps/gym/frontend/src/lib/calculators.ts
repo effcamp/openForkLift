@@ -2,7 +2,7 @@
 // app for. Pure and unit-free in, kilograms and centimetres inside; the page converts lb and in at
 // its edges. Every formula names where it comes from, and the tests check each against published
 // values.
-import { estimate1RM, DEFAULT_FORMULA } from './onerm.ts'
+import { DEFAULT_FORMULA } from './onerm.ts'
 import { repFactor } from './set-records.ts'
 import { snapDown, type Grid } from './warmup-snap.ts'
 
@@ -85,12 +85,6 @@ export function rpeLoad(
   if (pct == null || !ok(oneRm)) return null
   const raw = (oneRm * pct) / 100
   return { pct, raw, w: snapDown(raw, grid) || raw }
-}
-
-/** The 1RM a set says, from weight, reps and RPE: the RTS chart read backwards. */
-export function e1rmFromRpe(w: unknown, reps: unknown, rpe: unknown): number | null {
-  const pct = rpePercent(reps, rpe)
-  return pct && ok(w) ? Math.round((num(w) / pct) * 1000) / 10 : null
 }
 
 // ── Strength scores (bodyweight in kg, total in kg) ────────────────────────────
@@ -237,10 +231,6 @@ export function parseClock(text: unknown): number | null {
 }
 
 // ── helpers ────────────────────────────────────────────────────────────────────
-
-/** A set's 1RM the way the rest of the app estimates it, for the page's own "from a set" field. */
-export const oneRmOf = (w: unknown, r: unknown, formula: string = DEFAULT_FORMULA): number | null =>
-  estimate1RM(w, r, formula)
 
 function round1(v: number): number {
   return Math.round(v * 10) / 10

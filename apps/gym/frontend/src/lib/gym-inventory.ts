@@ -29,7 +29,7 @@
 //     where the field carries its own `_ts`, for the bars by their edit stamps; a tie keeps the
 //     top-level copy, which is what an older app edits.
 // With no profile at all nothing here does anything: the top-level fields are the inventory.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { dropGrid } from './plates.ts'
 import { exConverted } from './ex-unit.ts'
 import { modeOf } from './history.ts'
@@ -38,11 +38,6 @@ import type { EquipProfile, ExCfg, SetRow, State, Workout } from '../types/model
 type Obj = Record<string, unknown>
 /** The profile as this file reads it: the active gym's copy at the top, the gyms' own in equipProfiles. */
 type GymState = Partial<State> & { invGym?: unknown; edited?: Obj | null }
-/** The gym a session or a saved workout was done at. */
-export interface SessionGym {
-  id: unknown
-  name: string
-}
 
 export const INV_KEYS: readonly string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).

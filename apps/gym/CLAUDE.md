@@ -18,7 +18,7 @@ root `pnpm dev:gym*` / `pnpm compose:gym` scripts so the env files and your work
 # frontend (apps/gym/frontend): inner loop first, full run once before you push
 pnpm test:changed                     # or test:related <files>, test:watch
 pnpm exec vitest run src/lib/x.test.js -t "name"
-pnpm test                             # whole suite (3 to 4 min) + native-localization check
+pnpm test                             # whole suite (about 2 min)
 pnpm test:tz [files]                  # the same in UTC, America/Halifax and Australia/Lord_Howe
 pnpm typecheck                        # tsc over the .ts/.tsx files
 pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.md
@@ -27,9 +27,9 @@ pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.m
 cd apps/gym/api && pnpm test          # node --test
 cd apps/gym/mcp && pnpm test
 
-# when you touch strings or the catalogue (from apps/gym; the Release workflow does not run these yet)
-node frontend/scripts/check-locales.mjs && node frontend/scripts/check-source-strings.mjs --strict
-node scripts/catalogue/build.mjs --check
+# from apps/gym
+node scripts/catalogue/build.mjs --check       # when you touch the catalogue (the Release workflow runs it too)
+node frontend/scripts/source-strings.mjs      # every string the app shows; --files says where
 ```
 
 Lint and format from the repo root (root docs/LINTING.md): `pnpm lint` (Oxlint, against its
@@ -49,21 +49,21 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   hand-copied; change both sides together: `lib/nudge.ts` and `api/nudge.ts`, `lib/queue.ts` and
   `api/queue.ts` (mirrored test cases only), and the workout card's buttons in
   `android/.../WorkoutCard.java` and `lib/live-glance.ts`.
-- **Generated files.** `lib/exercises-data.js`, `instr/`, `exercise-names/` and `exercise-desc/` come
+- **Generated files.** `lib/exercises-data.js`, `instr/` and `exercise-desc/` come
   from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
-- **API routes.** `api/server.ts` dispatches through a `routes` object keyed `'METHOD /path'`; a new
-  route also goes into `api/openapi.yaml` (`openapi-routes.test.js` compares them). The same
-  operations are tRPC procedures (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
-  `.describe()` on every field). An operation is written once, in server.ts's `ops`, and refuses
-  with an `HttpError` (`api/http-error.ts`); its REST route and its procedure both call it. A new
-  API call gets a procedure; a REST route only if an existing client needs one.
+- **API calls are tRPC procedures** (`api/trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
+  `.describe()` on every field). Each calls an operation in server.ts's `ops`, which refuses with an
+  `HttpError` (`api/http-error.ts`). A REST route is only for what sets a cookie, carries a file or is
+  called from outside the app (OAuth, the Docker health check, `NudgeCheckJob.java`): those are in
+  the `routes` object of `api/server.ts`, keyed `'METHOD /path'`, and in `api/openapi.yaml`
+  (`openapi-routes.test.js` compares them). Tests call procedures with `rpcQuery` and `rpcMutate`
+  (`api/test/helpers.mjs`).
 - **The app's calls to the API.** Screens ask through TanStack Query: `useQuery(trpc.tokens.list.queryOptions())`
   from `frontend/src/lib/query.ts` (defaults, the account's cache, what is asked again); code outside
   React calls `trpcClient` (`lib/trpc.ts`). Both send over `lib/api.ts`, so errors have `status` and
-  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. `orRest`
-  asks the REST route of a server from before tRPC: for starting, signing out and calls whose failure
-  nobody sees. The REST routes that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
-  on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
+  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch.
+  The routes that are REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a
+  query's `queryFn` on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
   In food, a write then says what it changed (`diaryChanged`, `libraryChanged`, ... in
   `lib/food-queries.ts`), and diary writes go through `diary.*` in `store/useFood.ts`, which keeps
@@ -71,11 +71,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor, the only sync
   there is (`/api/data` and the state files are gone). The app's two calls are in
-  `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures, or
-  `/api/gym/sync` on a server from before tRPC. A new
+  `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
-  profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
+  profile from the records (`api/records.ts` `cachedProfile`); the API tokens and the MCP
   server read and write records too.
 - **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
   of `frontend/src/store/gym-records.ts` (`useWorkouts()`, ...) and edited with its
@@ -96,14 +95,15 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
   tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
-- **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
-  (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
-  build it). Change those handlers in `apps/nutrition`, not here. What the app calls is one operation
-  each in `apps/nutrition/src/ops.ts`, run by its REST handler and by its `food.*` procedure; what it
-  takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`, `ops.ts`), and nutrition
-  does not compile when the two differ.
-- **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
-  `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
+- **Nutrition in this API.** Food runs from a bundle of `apps/nutrition` (`api/nutrition.ts`, built by
+  `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api` build it). Change it there,
+  not here. What the app calls is one operation each in `apps/nutrition/src/ops.ts`, run by its `food.*`
+  procedure; what it takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`,
+  `ops.ts`), and nutrition does not compile when the two differ. The food export is the one route
+  (`GET /api/nutrition/v1/me/export`), because it is a file.
+- **English only** (#215). A string is written where it is used, in `t('…')` (`tn()` for a count), and shown as
+  it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `lib/i18n.ts`).
+  A profile from before may still hold `lang`, `langAuto`, `enParens` or `enOnly`: nothing reads them.
 - **Dependencies stay few.** The frontend is React, Router, Zustand, tRPC, TanStack Query and Zod Mini plus Capacitor plugins; the
   API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
 - **TypeScript step by step.** New files are `.ts`/`.tsx` (strict); imports carry the real extension

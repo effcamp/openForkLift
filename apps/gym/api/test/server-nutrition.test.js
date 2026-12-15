@@ -1,6 +1,5 @@
-/* Nutrition's route handlers served by this API (nutrition.ts, docs/WAVE3.md step 2.4): the owner
-   signs in here once and reaches /api/nutrition/v1/* on the same database; nobody else does, and
-   nutrition's own sign-in is not there. Real server.ts in a child, the run's shared Postgres. */
+/* Nutrition inside this API (nutrition.ts, docs/WAVE3.md step 2.4): the owner signs in here once and
+   reaches food on the same database; nobody else does. Real server.ts in a child, the run's shared Postgres. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -29,7 +28,7 @@ async function startServer(t, env = {}) {
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
+  const api = h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   h.req = async (method, p, { body, cookie, headers = {} } = {}) => {
     const r = await fetch(api + p, {
       method,
@@ -44,10 +43,13 @@ async function startServer(t, env = {}) {
   };
   h.cookie = (await h.req('POST', '/api/login/password', { body: { password: GOOD } })).cookie;
   assert.ok(h.cookie, 'signed in');
+  const trpc = r => ({ ...r, body: r.status === 200 ? r.body.result.data : r.body.error?.data });
+  h.food = async (proc, input) => trpc(await h.req('GET', `/api/trpc/food.${proc}${input ? '?input=' + encodeURIComponent(JSON.stringify(input)) : ''}`, { cookie: h.cookie }));
+  h.write = async (proc, input) => trpc(await h.req('POST', `/api/trpc/food.${proc}`, { cookie: h.cookie, body: input }));
   // The nutrition API migrates in the background: 503 until it is ready.
   h.ready = async () => {
     for (let i = 0; i < 200; i++) {
-      const r = await h.req('GET', '/api/nutrition/v1/me', { cookie: h.cookie });
+      const r = await h.food('me.get');
       if (r.status !== 503) return r;
       await new Promise(res => setTimeout(res, 100));
     }
@@ -56,45 +58,42 @@ async function startServer(t, env = {}) {
   return h;
 }
 
-test('the owner logs food through /api/nutrition/v1 and reads the day back', async t => {
+test('the owner logs food, reads the day back and downloads the export', async t => {
   const h = await startServer(t);
   const me = await h.ready();
   assert.equal(me.status, 200, JSON.stringify(me.body));
   assert.ok(me.body.user.id, 'nutrition has its one local user');
   assert.equal(me.body.user.passwordHash, undefined);
 
-  const day = '2026-12-14';
-  const add = await h.req('POST', '/api/nutrition/v1/diary/entries', {
-    cookie: h.cookie,
-    body: { date: day, mealSlot: 'breakfast', amount: 1, unit: 'serving', sourceKind: 'custom', custom: { name: 'Porridge', nutrients: { energy: 350 } } },
-  });
-  assert.equal(add.status, 201, JSON.stringify(add.body));
-  assert.deepEqual(add.setCookie, [], 'no cookie of nutrition\'s own');
-
-  const read = await h.req('GET', `/api/nutrition/v1/diary/${day}`, { cookie: h.cookie });
+  const date = '2026-12-14';
+  const add = await h.write('diary.add', { date, mealSlot: 'breakfast', amount: 1, unit: 'serving', sourceKind: 'custom', custom: { name: 'Porridge', nutrients: { energy: 350 } } });
+  assert.equal(add.status, 200, JSON.stringify(add.body));
+  const read = await h.food('diary.day', { date });
   assert.equal(read.status, 200);
   assert.match(JSON.stringify(read.body), /Porridge/);
 
-  // A path segment reaches the handler as its param; a bad one is the handler's own 400.
-  const bad = await h.req('GET', '/api/nutrition/v1/diary/yesterday', { cookie: h.cookie });
-  assert.equal(bad.status, 400);
-  assert.equal(bad.body.error.code, 'invalid_date');
-});
-
-test('nobody but the signed-in owner gets in, and what the one API does not serve is a 404', async t => {
-  const h = await startServer(t);
-  await h.ready();
-  assert.equal((await h.req('GET', '/api/nutrition/v1/me')).status, 401, 'no session');
-  // nutrition's own session cookie means nothing here.
-  assert.equal((await h.req('GET', '/api/nutrition/v1/me', { headers: { Cookie: 'on_session=x' } })).status, 401);
-  // A write from another site is refused before any handler runs.
-  const forged = await h.req('POST', '/api/nutrition/v1/diary/entries', { cookie: h.cookie, headers: { 'Sec-Fetch-Site': 'cross-site' }, body: {} });
-  assert.equal(forged.status, 403);
-  for (const p of ['/api/nutrition/v1/auth/login', '/api/nutrition/v1/admin/invites', '/api/nutrition/v1/integration/summary', '/api/nutrition/v1/me/passkeys', '/api/nutrition/v1/nope']) {
-    assert.equal((await h.req('GET', p, { cookie: h.cookie })).status, 404, p);
-  }
-  // Deleting the account is not served (it went with the gym's).
-  assert.equal((await h.req('DELETE', '/api/nutrition/v1/me', { cookie: h.cookie, body: {} })).status, 405);
+  const EXPORT = '/api/nutrition/v1/me/export';
+  const file = async q => {
+    const r = await fetch(h.api + EXPORT + q, { headers: { Cookie: h.cookie } });
+    return { status: r.status, type: r.headers.get('content-type'), as: r.headers.get('content-disposition'), text: await r.text() };
+  };
+  const all = await file('');
+  assert.equal(all.status, 200, all.text);
+  assert.match(all.type, /^application\/json/);
+  assert.match(all.as, /filename="forklift-food-\d{4}-\d\d-\d\d\.json"/);
+  assert.equal(JSON.parse(all.text).diary[0].name, 'Porridge');
+  const csv = await file('?format=csv&kind=diary');
+  assert.match(csv.type, /^text\/csv/);
+  assert.match(csv.as, /forklift-food-diary-/);
+  assert.match(csv.text, /Porridge/);
+  const bad = await h.req('GET', EXPORT + '?format=csv&kind=passwords', { cookie: h.cookie });
+  assert.deepEqual([bad.status, bad.body.code], [400, 'bad_kind']);
+  // A signed-out caller is refused; nutrition's own session cookie of old means nothing here.
+  assert.equal((await h.req('GET', EXPORT)).status, 401);
+  assert.equal((await h.req('GET', EXPORT, { headers: { Cookie: 'on_session=x' } })).status, 401);
+  // The rest of nutrition's old routes are gone.
+  for (const [m, p] of [['GET', 'me'], ['GET', 'foods'], ['GET', 'diary/' + date], ['POST', 'diary/entries'], ['DELETE', 'me'], ['POST', 'me/export'], ['GET', 'auth/login']])
+    assert.equal((await h.req(m, '/api/nutrition/v1/' + p, { cookie: h.cookie, body: m === 'GET' ? undefined : {} })).status, 404, `${m} ${p}`);
 });
 
 // One set of body data (docs/WAVE3.md, step 2.2): nutrition reads the gym's weigh-ins and day
@@ -103,7 +102,7 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
   const h = await startServer(t);
   await h.ready();
   const at = Date.now();
-  const sync = await h.req('POST', '/api/gym/sync', {
+  const sync = await h.req('POST', '/api/trpc/sync.push', {
     cookie: h.cookie,
     body: { changes: [
       { opId: 'u1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
@@ -112,14 +111,11 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
     ] },
   });
   assert.equal(sync.status, 200, JSON.stringify(sync.body));
-  const day = await h.req('GET', '/api/nutrition/v1/diary/2026-12-10', { cookie: h.cookie });
+  const day = await h.food('diary.day', { date: '2026-12-10' });
   assert.equal(day.body.note, 'Flu');
-  const hist = await h.req('GET', '/api/nutrition/v1/analytics/history?from=2026-12-01&to=2026-12-14', { cookie: h.cookie });
+  const hist = await h.food('analytics.history', { from: '2026-12-01', to: '2026-12-14' });
   assert.equal(hist.status, 200, JSON.stringify(hist.body));
   assert.deepEqual(hist.body.bodyWeights, [{ date: '2026-12-10', weightKg: 81.4 }]);
-  for (const [m, p] of [['POST', '/api/nutrition/v1/body-weights'], ['GET', '/api/nutrition/v1/measurements'], ['PUT', '/api/nutrition/v1/diary/2026-12-10/note']]) {
-    assert.equal((await h.req(m, p, { cookie: h.cookie, body: m === 'GET' ? undefined : {} })).status, 404, `${m} ${p}`);
-  }
 });
 
 // Targets and the weekly check-in (docs/WAVE3.md, step 3, area 6): training-day targets, the
@@ -133,7 +129,7 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   const bench = kg => [{ id: '0025', sets: [{ w: kg, r: 5, done: true }] }];
   const workouts = [[-25, 100], [-18, 101], [-9, 95], [-2, 96], [0, 96]].map(([n, kg], i) =>
     ({ opId: 'wk' + i, kind: 'workout', id: 'wk' + i, baseVersion: 0, at, ord: i, data: { id: 'wk' + i, d: iso(n), start: at - 3_600_000, end: at, name: 'Push', entries: bench(kg) } }));
-  const sync = await h.req('POST', '/api/gym/sync', {
+  const sync = await h.req('POST', '/api/trpc/sync.push', {
     cookie: h.cookie,
     body: { changes: [
       { opId: 's1', kind: 'setting', id: 'unit', baseVersion: 0, at, data: 'kg' },
@@ -144,20 +140,20 @@ test('training-day targets, the check-in\'s lifts and the goal weight read the g
   });
   assert.equal(sync.status, 200, JSON.stringify(sync.body));
 
-  const put = await h.req('PUT', '/api/nutrition/v1/me/targets', { cookie: h.cookie, body: { effectiveFrom: iso(-60), targets: { energy: 2000, protein: 150, carbohydrate: 200, fat: 70 } } });
+  const put = await h.write('targets.set', { effectiveFrom: iso(-60), targets: { energy: 2000, protein: 150, carbohydrate: 200, fat: 70 } });
   assert.equal(put.status, 200, JSON.stringify(put.body));
-  const patch = await h.req('PATCH', '/api/nutrition/v1/me', { cookie: h.cookie, body: { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } } });
+  const patch = await h.write('me.update', { settings: { dayTargets: { enabled: true, source: 'gym', weekdays: [], extraKcal: 200 } } });
   assert.equal(patch.status, 200, JSON.stringify(patch.body));
 
   // today has a finished workout: a training day; yesterday has none and no plan: a rest day
-  const today = await h.req('GET', `/api/nutrition/v1/me/targets?date=${iso(0)}`, { cookie: h.cookie });
+  const today = await h.food('targets.get', { date: iso(0) });
   assert.deepEqual(today.body.day, { training: true, delta: 200 });
   assert.equal(today.body.current.energy, 2200);
-  const rest = await h.req('GET', `/api/nutrition/v1/me/targets?date=${iso(-1)}`, { cookie: h.cookie });
+  const rest = await h.food('targets.get', { date: iso(-1) });
   assert.equal(rest.body.day.training, false);
   assert.ok(rest.body.current.energy < 2000);
 
-  const ci = await h.req('GET', `/api/nutrition/v1/checkin?date=${iso(0)}`, { cookie: h.cookie });
+  const ci = await h.food('checkIn.get', { date: iso(0) });
   assert.equal(ci.status, 200, JSON.stringify(ci.body));
   assert.equal(ci.body.goalKg, 75);
   assert.equal(ci.body.training.verdict, 'slipping');
@@ -169,9 +165,9 @@ test('a new server seeds the bundled food catalogue once, in the background', as
   await h.ready();
   let found = null;
   for (let i = 0; i < 300 && !found?.length; i++) {
-    const r = await h.req('GET', '/api/nutrition/v1/foods?q=egg', { cookie: h.cookie });
+    const r = await h.food('foods.search', { q: 'egg' });
     assert.equal(r.status, 200, JSON.stringify(r.body));
-    found = r.body.items ?? r.body.foods ?? r.body;
+    found = r.body.items;
     if (!found?.length) await new Promise(res => setTimeout(res, 100));
   }
   assert.ok(found?.length, 'USDA foods are searchable:\n' + h.log);

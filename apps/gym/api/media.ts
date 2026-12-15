@@ -134,7 +134,7 @@ export function mediaLimits(env: NodeJS.ProcessEnv | Record<string, string | und
     minFreeMB: num('MEDIA_MIN_FREE_MB', 512, 0) // 0 = no floor
   }
 }
-/** The block GET /api/config hands out. Public: the caps are not a secret, and the editor needs
+/** The block system.config hands out. Public: the caps are not a secret, and the editor needs
  *  them before the first upload to refuse a file the server would refuse anyway. */
 // `workouts: true`: this server keeps the files a logged workout's `media` names (its GC walks
 // workouts[].media), so a signed-in client may offer attaching them. A server from before says

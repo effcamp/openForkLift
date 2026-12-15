@@ -1,13 +1,13 @@
 /* How big a photo, GIF or video of a custom exercise may be, and the device-side constants.
  *
- * The caps are the server's to set (MEDIA_* in .env, handed out as `media` in GET /api/config):
+ * The caps are the server's to set (MEDIA_* in .env, handed out as `media` in system.config):
  * when the server says, its numbers win, so the editor refuses a file here rather than after an
  * upload the server would refuse anyway. Without a server — a guest, the demo, a phone in local
  * mode — the defaults below apply; they are the server's defaults too (api/media.js mediaLimits).
  * Every MB is 2^20 bytes on both sides, and the server's values may be fractional.
  */
 
-import { dateLocale } from './i18n-core.ts'
+import { dateLocale } from './i18n.ts'
 
 export const MB = 1024 * 1024
 
@@ -56,8 +56,7 @@ export function limitsFrom(config: unknown): MediaLimits {
   return out
 }
 
-/** "2", "0.5", "40" — a size in MB to one decimal, with the language's own decimal mark ("0,5"
- *  in German and French). `fixed` keeps the one decimal on a whole number ("2.0"), for a line
+/** "2", "0.5", "40" — a size in MB to one decimal, `fixed` keeps the one decimal on a whole number ("2.0"), for a line
  *  that lists sizes. */
 export const fmtMB = (mb: number | null | undefined, { fixed = false }: { fixed?: boolean } = {}): string =>
   (Math.round(Number(mb) * 10) / 10).toLocaleString(dateLocale(), {

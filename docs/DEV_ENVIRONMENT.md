@@ -108,7 +108,7 @@ change can affect, and leave the full run for before you push. From `apps/gym/fr
 
 "Affected" follows the import graph, so a change to a widely used module (`src/lib/api.ts`, the
 store, `src/test-setup.js`, the Vite config) still runs most or all of the suite. `pnpm test` runs
-everything plus the native-localization check.
+everything.
 
 **DOM only where needed.** Test files run in Node by default. A file that needs a browser DOM starts
 with `// @vitest-environment happy-dom`; leave it off for logic, API and storage tests, since setting up

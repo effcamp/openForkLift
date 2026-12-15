@@ -102,11 +102,24 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
 ```
 
-Brazilian Portuguese exercise instructions and names (now in `catalogue/i18n/pt-BR.json`) are original translations of that
+openGym's Brazilian Portuguese exercise instructions and names are original translations of that
 English source produced with OpenAI Codex and Anthropic Claude Code
 language-model assistance. They are not copied from a separate Portuguese
-dataset. Their review status and translation policy are documented alongside
-the source files.
+dataset. ForkLift is English only and no longer ships them (they are in its git history).
+
+## Nutrition label reader
+
+A photographed nutrition label is read on the device, in a web worker, with two third-party parts
+that ship with the app. Nothing is sent anywhere and the photo is not stored.
+
+- The text finder and reader are the **PP-OCRv5 mobile** models (detection, and Latin script
+  recognition) of [**PaddleOCR**](https://github.com/PaddlePaddle/PaddleOCR), © PaddlePaddle Authors,
+  under the **Apache License 2.0** (text at <https://www.apache.org/licenses/LICENSE-2.0>),
+  unchanged. Sources and checksums: `frontend/src/assets/ocr/README.md`. The steps around the models
+  (`frontend/src/lib/ocr.ts`) are this project's own code, following PaddleOCR's method.
+- The models run on [**ONNX Runtime Web**](https://github.com/microsoft/onnxruntime), © Microsoft
+  Corporation, under the **MIT License** (text in the package's repository and the same as under
+  *QR rendering* below, with that copyright line).
 
 ## Gym check-in QR codes and barcodes
 

@@ -22,7 +22,7 @@ const pluginProxy = () => new Proxy({}, {
     if (prop === 'then') return () => new Promise(() => {})
     return (...args) => {
       h.calls.push(String(prop))
-      if (h.platform !== 'android' && h.platform !== 'ios') return Promise.reject(new Error(`"RestAlert.${String(prop)}()" is not implemented on ${h.platform}`))
+      if (h.platform !== 'android') return Promise.reject(new Error(`"RestAlert.${String(prop)}()" is not implemented on ${h.platform}`))
       return Promise.resolve(prop === 'addListener' ? { remove: async () => {} } : undefined)
     }
   },
@@ -64,20 +64,6 @@ beforeEach(() => {
 // afterAll, twenty of them tripped Node's MaxListeners warning in a full run.
 afterEach(() => { process.off('unhandledRejection', onUnhandled) })
 afterAll(() => { vi.unstubAllEnvs() })
-
-describe('the rest alert in the iOS app', () => {
-  it('schedules the end on the phone, like Android, and rejects nothing', async () => {
-    h.platform = 'ios'
-    const alert = await import('./rest-alert.ts')
-    await expect(alert.armRestAlert(Date.now() + 90_000, { totalSec: 90 })).resolves.toBe(true)
-    alert.holdRestAlert(60, 90)
-    alert.disarmRestAlert()
-    await settle()
-    expect(h.registerPlugin).toHaveBeenCalledTimes(1)
-    expect(h.calls).toEqual(expect.arrayContaining(['schedule', 'hold', 'cancel']))
-    expect(unhandled).toEqual([])
-  })
-})
 
 describe('the rest alert in a browser shell', () => {
   it('registers nothing, rejects nothing and leaves the end to the server push', async () => {
@@ -203,7 +189,7 @@ describe('the alarm buzz in the Android app', () => {
     const alert = await import('./rest-alert.ts')
     await expect(alert.toneNative('bell', { at: 1_700_000_000_000.4 })).resolves.toBe(true)
     await expect(alert.toneNative('chime')).resolves.toBe(true)
-    expect(calls.tone).toEqual([{ kind: 'bell', onSilent: false, at: 1_700_000_000_000 }, { kind: 'chime', onSilent: false }])
+    expect(calls.tone).toEqual([{ kind: 'bell', at: 1_700_000_000_000 }, { kind: 'chime' }])
   })
 
   it('answers false in a browser shell without touching any plugin', async () => {

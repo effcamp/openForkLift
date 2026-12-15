@@ -6,7 +6,6 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useUI } from '../store/useUI.ts'
-import { _setLangState } from '../lib/i18n-core.ts'
 
 const cf = vi.hoisted(() => ({ stored: null, save: null }))
 vi.mock('../lib/cf-access.ts', () => ({
@@ -25,7 +24,6 @@ const note = () => host.querySelector('[role="note"]')?.textContent
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  _setLangState('en', null, null, null)
   useUI.setState({ sheets: [], toastMsg: '' })
   cf.stored = null
   cf.save = vi.fn(async c => c)

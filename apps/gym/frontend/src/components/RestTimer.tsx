@@ -64,8 +64,8 @@ export function applyRestLeft(v: number, opened?: number) {
 // clock (tap to set it), then −15 s, +15 s, pause and Skip. The progress runs along its top edge,
 // so it takes no width from the buttons. Elsewhere it sits on top of the tab bar.
 // Skip's label, when the longer of Skip and Dismiss would not fit beside the other buttons
-// (German or Russian on a 390 px phone): an icon then, named in full for a screen reader, rather
-// than "Überspr…". Measured from hidden copies of both labels, so the choice is the same for
+// (large text on a small phone): an icon then, named in full for a screen reader, rather
+// than a cut-off word. Measured from hidden copies of both labels, so the choice is the same for
 // counting and Ready and the row never reflows between them.
 function useSkipFits(actsRef: RefObject<HTMLElement | null>, deps: DependencyList) {
   const [fits, setFits] = useState(true)

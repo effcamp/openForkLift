@@ -16,7 +16,7 @@ import type { DayTargets, DiaryDay } from '../types/food.ts'
 import type { State } from '../types/model.ts'
 import { energyText } from '../lib/food-labels.ts'
 
-/** A clock time for minutes after midnight, in the app's language. */
+/** A clock time for minutes after midnight. */
 const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime())
 
 /** What the gym says about `date`: chips for the sessions done, the one planned, or a rest day. */

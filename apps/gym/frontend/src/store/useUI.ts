@@ -5,7 +5,7 @@ import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
-import { orRest, trpcClient } from '../lib/trpc.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.ts'
 import { MOBILE } from '../lib/mobile.ts'
@@ -143,8 +143,6 @@ export interface UIState {
   shiftRestOwner: (at: number, delta: number) => void
   followNativeRest: (ev: { endsAt: number; left: number; total: number; paused?: boolean }) => void
   backdateRest: (startedAt: number) => void
-  alignRest: (endsAt: number) => void
-  putRest: (tm: RestTimer | null | undefined) => void
   stopRest: () => void
   startWork: (
     sec: number,
@@ -223,10 +221,7 @@ const ALONE = { context: { alone: true } }
 const pushRestTimer = (sec: number, next = '') => {
   if (!useStore.getState().user) return
   const input = { seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }
-  orRest(trpcClient.push.restTimer.mutate(input, ALONE), '/api/push/rest-timer', {
-    method: 'POST',
-    body: JSON.stringify(input)
-  }).catch(() => {})
+  trpcClient.push.restTimer.mutate(input, ALONE).catch(() => {})
 }
 // The set this rest is for, in a line (lib/rest-next.ts): read when the end is booked or shown,
 // so a set edited during the rest is named as it now stands.
@@ -240,10 +235,7 @@ const nextLine = () => {
 const cancelPushRestTimer = () => {
   if (!useStore.getState().user || useStore.getState().tourSandbox) return
   const input = { deviceId: deviceId() }
-  orRest(trpcClient.push.cancelRestTimer.mutate(input, ALONE), '/api/push/rest-timer/cancel', {
-    method: 'POST',
-    body: JSON.stringify(input)
-  }).catch(() => {})
+  trpcClient.push.cancelRestTimer.mutate(input, ALONE).catch(() => {})
 }
 
 // Books the end of a rest with whatever can announce it while the app is not looking: in the
@@ -579,8 +571,7 @@ function endTone(enabled: unknown, kind: string | boolean, at = 0) {
     chime(enabled, kind)
     return
   }
-  const onSilent = useStore.getState().S.soundOnSilent === true
-  toneNative(kind === true ? 'classic' : kind, { onSilent, at }).then(ok => {
+  toneNative(kind === true ? 'classic' : kind, { at }).then(ok => {
     if (!ok) chime(enabled, kind)
   })
 }
@@ -794,59 +785,6 @@ export const useUI = create<UIState>()((set, get) => ({
     set({ timer: { ...tm, endsAt } })
     if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
     timerTick?.()
-  },
-  // A watch moved the rest (+15 or −15 there, or the rest it started for a set it ticked): the
-  // phone's ends when the watch's does (lib/watch-sync.js applyRestStep). Running or paused, it runs
-  // to `endsAt` from here; with none running (or its Ready), one starts for the exercise on screen.
-  // One that would end now is over.
-  alignRest(endsAt) {
-    const now = Date.now()
-    if (!(endsAt > now + 500)) {
-      get().stopRest()
-      return
-    }
-    const left = Math.max(1, Math.round((endsAt - now) / 1000))
-    const tm = get().timer
-    if (!tm || tm.ready) {
-      get().startRest(
-        Math.min(left, REST_MAX),
-        tm ? tm.forIdx : useStore.getState().S.active?.cur,
-        tm ? { forSet: tm.forSet, rest: tm.rk } : {}
-      )
-      const t = get().timer
-      if (!t) return
-      set({ timer: { ...t, endsAt, left } })
-      bookRestEnd(endsAt, t.total, t.kind)
-      return
-    }
-    const { paused, ...rest } = tm
-    const total = Math.max(tm.total || left, left)
-    pageHiddenAt = document.hidden ? Date.now() : null
-    set({ timer: { ...rest, left, total, endsAt } })
-    bookRestEnd(endsAt, total, tm.kind)
-    runRest(set, get)
-  },
-  // A rest put back as it was (lib/watch-sync.js: a late tick from a watch started one over a rest
-  // changed here since): its own end, its own alarm.
-  putRest(tm) {
-    if (!tm || tm.ready) {
-      get().stopRest()
-      return
-    }
-    stopRestTicking()
-    pageHiddenAt = document.hidden ? Date.now() : null
-    if (tm.paused) {
-      set({ timer: { ...tm } })
-      holdRestAlert(tm.left, tm.total)
-      return
-    }
-    if (!(tm.endsAt > Date.now())) {
-      get().stopRest()
-      return
-    }
-    set({ timer: { ...tm, left: Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000)) } })
-    bookRestEnd(tm.endsAt, tm.total, tm.kind)
-    runRest(set, get)
   },
   stopRest() {
     stopRestTicking()

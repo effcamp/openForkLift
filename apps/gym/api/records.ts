@@ -3,8 +3,8 @@
  * At start the database is brought up to date (roll-forward migrations); the server keeps its own
  * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
  * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
- * once (the one-time import). Devices read and write the records one at a time over /api/gym/sync,
- * and a scoped API token through /api/token/data; the server's own readers (reminders, the nudge
+ * once (the one-time import). Devices read and write the records one at a time (sync.pull, sync.push),
+ * and a scoped API token through tokenData.*; the server's own readers (reminders, the nudge
  * check, media) read the profile put back together from the records (cachedProfile).
  *
  * packages/db is TypeScript that Node runs as it is. Node will not strip types inside
@@ -114,8 +114,8 @@ let started = false
 export const recordsStarted = (): boolean => started && !!state.db
 
 /* The owner's profile as the records hold it (packages/db joinProfile), for the server's own
- * readers that cannot wait on the database: the reminder tick, the nudge check, the language of a
- * push, the media store. `cursor` is the place in the change sequence it was read up to. Null until
+ * readers that cannot wait on the database: the reminder tick, the nudge check, the
+ * media store. `cursor` is the place in the change sequence it was read up to. Null until
  * the first read. Brought up to date after every write of records (refreshProfile), and only this
  * server writes them: with the records written since the cursor, so a set logged does not read the
  * whole history again, and read whole every ten minutes all the same, in case a write took its

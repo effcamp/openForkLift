@@ -11,7 +11,6 @@ import { isoOf, weightDecimals } from './format.ts'
 import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'
-import { getVersion } from './i18n-core.ts'
 import type { Segment } from './health-segments.ts'
 import type { Entry, Exercise, State, Workout } from '../types/model.ts'
 
@@ -45,18 +44,15 @@ interface RecordOpts {
 // Health Connect refuses a title or notes over 1000 characters (ExerciseSessionRecord).
 export const TEXT_MAX = 1000
 
-// What Apple Health and Health Connect take (v1.4.5). HealthKit raises an exception the app cannot
-// catch for a sample it will not take, and the iPhone app died at every launch on a workout left
-// open for more than a day (its calories over that stretch, TestFlight 59); Health Connect throws
-// for a record outside its ranges and fails the whole insert with it. So nothing goes out that
-// either would refuse, and the native side checks the same rules again (HealthWriteCore.swift,
-// HealthWrite.java), each record on its own:
-//   a workout     an id, a start from 2001 on (HealthKit's epoch), an end after it and no more than
+// What Health Connect takes (v1.4.5). It throws for a record outside its ranges and fails the whole
+// insert with it. So nothing goes out that it would refuse, and the native side checks the same
+// rules again (HealthWrite.java), each record on its own:
+//   a workout     an id, a start from 2001 on, an end after it and no more than
 //                 a day ahead of this phone's clock (another device's clock may run ahead; a record
 //                 further ahead waits until then); longer than MAX_SESSION_MS it is not written
 //   calories      and the sets as segments, only for a workout of at most ENERGY_SPAN_MS: a longer
 //                 one (forgotten, left running overnight) is written with its real start and end,
-//                 as the log has it, but without them, the same on both phones
+//                 as the log has it, but without them
 export const EPOCH_MS = 978307200000
 export const DAY_MS = 24 * 3600e3
 export const MAX_SESSION_MS = 7 * DAY_MS
@@ -64,17 +60,16 @@ export const ENERGY_SPAN_MS = DAY_MS
 export const MAX_KCAL = 20000
 export const FUTURE_SLACK_MS = DAY_MS
 
-/** Whether a time (ms) is one both health stores take: finite, 2001 or later, not far ahead. */
+/** Whether a time (ms) is one Health Connect takes: finite, 2001 or later, not far ahead. */
 export const healthTime = (t: number, now: number = Date.now()): boolean =>
   Number.isFinite(t) && t >= EPOCH_MS && t <= now + FUTURE_SLACK_MS
 
-// The session type Health Connect (and Apple Health) files a workout under. A workout with any
+// The session type Health Connect files a workout under. A workout with any
 // strength work in it is strength training: ten minutes on the treadmill before the squats do not
 // make it a walk. One that is all cardio takes the type of what was done when the catalogue says
 // (the machine, else the move's name: a run, a row, burpees and jacks as HIIT), stretching at the
 // end of a run leaves it a run, and cardio of two kinds is mixed cardio (#799).
-// The native side maps each name to its ExerciseSessionRecord.EXERCISE_TYPE_* constant, and to an
-// HKWorkoutActivityType on the iPhone and the watch (AppleHealthPlugin, WorkoutManager).
+// The native side maps each name to its ExerciseSessionRecord.EXERCISE_TYPE_* constant.
 const CARDIO_TYPES: Record<string, string> = {
   '3666': 'walking', // walking on incline treadmill
   '0685': 'running',
@@ -204,14 +199,13 @@ export function sessionRecord(
     notes: sessionNotes(w, { unit, nameOf, speedUnit })
   }
   // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
-  // A Wear OS watch's (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
+  // Those an old Wear OS watch measured (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
   // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
   // (lib/active-energy.ts). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
   const measured = Math.round(Number(w.kcal) - ((kg ?? 0) * (end - start)) / 3600e3)
   const kcal = kg == null || !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
   if (kcal != null && Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
-  // Health Connect (Android) takes the sets as segments of a strength session (lib/health-segments.ts).
-  // Only there: Apple Health has no such thing, and an iPhone's records stay as they were written.
+  // The sets as segments of a strength session (lib/health-segments.ts).
   if (segments && !long && rec.type === 'strength_training') {
     const seg = workoutSegments(w, customEx)
     if (seg.length) rec.segments = seg
@@ -263,7 +257,6 @@ export function healthRecords(
     segments,
     customEx: S?.customEx,
     bw: kcal ? S?.bodyweight : null,
-    i18n: getVersion(),
     dec: weightDecimals()
   }
   return {
@@ -280,12 +273,12 @@ export function healthRecords(
 // A save runs this on every set tick, which changes S.active only: update() (store/useStore.ts
 // draftOf) keeps every finished workout the same object, so its record and fingerprint are kept
 // here, and built again once anything they are made from changes: the workout, the unit, the
-// names and the language (i18n's version), the weight decimals (Settings), the body weight log
+// names, the weight decimals (Settings), the body weight log
 // the calories come from. Nothing changes a record once built (the plugin gets a copy), so its
 // fingerprint holds as long as it does.
 const kept = new WeakMap<Workout, { rec: SessionRecord; o: KeptBy }>()
 const keys = new WeakMap<SessionRecord, string>()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'i18n', 'dec']
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'dec']
 function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRecord | null {
   const was = kept.get(w)
   if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec
@@ -321,7 +314,7 @@ export function recordKey(rec: unknown): string {
  * device or on another one whose removal synced in (S.deleted, lib/sync-merge.ts stampDeletions;
  * a negative stamp is an add-back), and everything a "Reset everything" wiped (S.resetIds).
  * Only these are taken out of Health: a copy that merely lacks a workout (signed out, a guest
- * copy, a state not loaded yet) never empties Apple Health or Health Connect.
+ * copy, a state not loaded yet) never empties Health Connect.
  */
 export function goneIds(S: Profile): Set<string> {
   const out = new Set<string>()

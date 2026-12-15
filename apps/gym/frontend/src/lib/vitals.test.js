@@ -35,19 +35,17 @@ describe('merging a read', () => {
     rhr: [{ t: at('2026-11-06', 6), v: 58 }, { t: at('2026-11-06', 9), v: 55 }, { t: at('2026-11-06', 10), v: 400 }],
     hrv: [{ t: at('2026-11-06', 6), v: 40 }, { t: at('2026-11-06', 7), v: 60 }],
     steps: [{ d: '2026-11-06', n: 8123.4 }, { d: '2026-11-05', n: -3 }],
-    hrvKind: 'rmssd',
   }
   it('keeps one value per day: the last resting rate, the mean variability, the store’s step total', () => {
     const v = mergeVitals({}, raw, { from: '2026-11-05', today: '2026-11-06' })
     expect(v.days['2026-11-06']).toEqual({ sleepMin: 480, rhr: 55, hrv: 50, steps: 8123 })
-    expect(v.hrvKind).toBe('rmssd')
   })
   it('drops a sample whose time no calendar can read instead of failing the whole read', () => {
     const bad = { ...raw, hrv: [...raw.hrv, { t: 1.7e18, v: 45 }], rhr: [...raw.rhr, { t: 9e15, v: 50 }] }
     expect(mergeVitals({}, bad, { from: '2026-11-05', today: '2026-11-06' }).days['2026-11-06']).toEqual({ sleepMin: 480, rhr: 55, hrv: 50, steps: 8123 })
   })
   it('rewrites only the days the read covered, keeps a kind it did not bring, and forgets old days', () => {
-    const before = { days: { '2026-11-04': { steps: 100 }, '2026-11-06': { steps: 50, rhr: 60 }, '2026-01-01': { steps: 5 } }, hrvKind: 'rmssd' }
+    const before = { days: { '2026-11-04': { steps: 100 }, '2026-11-06': { steps: 50, rhr: 60 }, '2026-01-01': { steps: 5 } } }
     const v = mergeVitals(before, { steps: [{ d: '2026-11-06', n: 9000 }, { d: '2026-11-04', n: 1 }] }, { from: '2026-11-05', today: '2026-11-06' })
     expect(v.days['2026-11-04'].steps).toBe(100)
     expect(v.days['2026-11-06']).toEqual({ steps: 9000, rhr: 60 })

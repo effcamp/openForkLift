@@ -26,7 +26,7 @@ vi.mock('../store/useUI.ts', () => {
   return { useUI }
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => (...a) => mocks.navs.push(a) }))
-vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, nativePlatform: async () => null }))
+vi.mock('../lib/mobile.ts', () => ({ MOBILE: false, isAndroid: async () => false }))
 vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const { default: LiveWidgetSettings, LiveWidgetCustomise } = await import('./LiveWidgetSettings.tsx')
@@ -50,7 +50,6 @@ beforeEach(() => {
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
 const moment = name => [...host.querySelectorAll('.gl-moments button')].find(b => b.textContent === name)
-const tab = name => [...host.querySelectorAll('.gl-surface button')].find(b => b.textContent === name)
 const rowOf = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 const subOf = title => rowOf(title)?.querySelector('.lrow-s')?.textContent
 const said = () => host.querySelector('.gl-stage').getAttribute('aria-label')
@@ -62,12 +61,12 @@ describe('Live widget settings', () => {
     expect([...host.querySelectorAll('.gl-moments button')].map(b => b.textContent)).toEqual(['Strength set', 'Resting', 'All done'])
     expect(host.querySelector('.gl-sample')).toBeNull()
     expect(moment('Strength set').getAttribute('aria-pressed')).toBe('true')
-    expect(host.querySelector('.gl-lock .gl-big').textContent).toBe('80 kg × 8')
+    expect(host.querySelector('.gl-and-text').textContent).toMatch(/80 kg × 8/)
     await click(moment('Resting'))
-    expect(host.querySelector('.gl-lock.gl-rest')).toBeTruthy()
-    expect(host.querySelector('.gl-countdown').textContent).toMatch(/^\d:\d\d$/)
+    expect(host.querySelector('.gl-and-title').textContent).toBe('Rest')
+    expect(host.querySelector('.gl-and-clock').textContent).toMatch(/^\d:\d\d$/)
     await click(moment('All done'))
-    expect(host.querySelector('.gl-lock.gl-done')).toBeTruthy()
+    expect(host.querySelector('.gl-and-title').textContent).toBe('All sets done')
   })
   it('“Your workout” leads and is picked while a workout runs', async () => {
     mocks.S.active = { id: 'w1', name: 'Push', start: Date.now() - 60e3, cur: 0, entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 70, r: 5 }] }] }
@@ -89,13 +88,11 @@ describe('Live widget settings', () => {
     expect(mocks.S.liveWidget.buttons.adjust).toBe(true)
     expect(JSON.stringify(mocks.S.liveLayout)).toBe(v1)
   })
-  it('the strip switch draws the strip under itself: no tab, the preview stays where it is', async () => {
+  it('the strip switch draws the strip under itself', async () => {
     await render(<LiveWidgetSettings />)
     expect(host.querySelector('.gl-strip-demo')).toBeNull()
     await flip('Show a strip in the workout')
     expect(mocks.S.liveWidget.card).toBe(true)
-    expect([...host.querySelectorAll('.gl-surface button')].map(b => b.textContent)).toEqual(['Lock Screen', 'Dynamic Island', 'Notification'])
-    expect(tab('Lock Screen').getAttribute('aria-pressed')).toBe('true')
     // The strength moment always has an exercise after it: never "Nothing to add".
     expect(host.querySelector('.gl-strip-demo .gl-strip-name').textContent).toBe('Barbell Bent Over Row')
     expect(host.querySelector('.gl-strip-empty')).toBeNull()
@@ -125,14 +122,14 @@ describe('the page, top to bottom', () => {
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Look', 'During a set', 'During a rest', 'The whole workout', 'In the app'])
     const titles = [...host.querySelectorAll('.lrow-t')].map(e => e.textContent)
     expect(titles).toEqual(['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 
-      'What’s next', '+15 s on rests', 'Heart rate', 'Calories', 'Time since start', 'Show a strip in the workout', 'Per exercise type'])
+      'What’s next', 'Heart rate', 'Calories', 'Time since start', 'Show a strip in the workout', 'Per exercise type'])
   })
   it('on the web: one line instead of the status card, no master switch, no test row, no help row', async () => {
     await render(<LiveWidgetSettings />)
     expect(host.querySelector('.gl-status')).toBeNull()
     expect(host.querySelector('.gl-try')).toBeNull()
     expect(rowOf('Not showing up?')).toBeUndefined()
-    expect(host.querySelector('.gl-lede').textContent).toMatch(/come with the phone apps/)
+    expect(host.querySelector('.gl-lede').textContent).toMatch(/comes with the phone app/)
     // The old paragraph about what it follows is gone.
     expect(host.textContent).not.toMatch(/It follows the exercise and the moment by itself/)
   })
@@ -146,18 +143,6 @@ describe('the page, top to bottom', () => {
     expect(host.textContent).not.toMatch(/Effort tracking is off/)
     // Hidden rows never write.
     expect(mocks.S.liveWidget).toBeUndefined()
-  })
-  it('the web rows follow the tab: Android’s words and no +15 s under Notification', async () => {
-    await render(<LiveWidgetSettings />)
-    expect(subOf('Weight and reps')).toBe('− and + on the weight and the reps, and a tap to rate the effort.')
-    await click(tab('Notification'))
-    expect(subOf('Weight and reps')).toMatch(/^Less weight and More weight in the notification/)
-    expect(subOf('Record hints')).toBe('“2 more reps for a record”, on the Home Screen widget.')
-    expect(subOf('Time since start')).toBe('A running clock in the corner while a set is up.')
-    expect(rowOf('+15 s on rests')).toBeUndefined()
-    expect(host.querySelector('.sect-f').textContent).toBe('Adds a progress bar and up to four extras.')
-    await click(tab('Dynamic Island'))
-    expect(rowOf('+15 s on rests')).toBeTruthy()
   })
 })
 
@@ -190,40 +175,17 @@ describe('a switch answers in the preview', () => {
     await rerender(<LiveWidgetSettings />)
     expect(moment('Strength set').getAttribute('aria-pressed')).toBe('true')
   })
-  it('never changes the surface', async () => {
-    await render(<LiveWidgetSettings />)
-    await click(tab('Dynamic Island'))
-    await flip('+15 s on rests')
-    expect(tab('Dynamic Island').getAttribute('aria-pressed')).toBe('true')
-  })
   it('says why not, in the switch’s own subtitle, and the switch is described by it', async () => {
+    mocks.S.liveWidget = { buttons: { adjust: true, nextEx: true, pause: true } }
     await render(<LiveWidgetSettings />)
-    // Record hints: the detailed look only.
-    await click([...host.querySelectorAll('.gl-look button')].find(b => b.textContent === 'Clean'))
-    await rerender(<LiveWidgetSettings />)
-    expect(subOf('Record hints')).toBe('Only in the detailed look.')
-    const sw = rowSwitch('Record hints')
-    expect(document.getElementById(sw.getAttribute('aria-describedby')).textContent).toBe('Only in the detailed look.')
-    await click([...host.querySelectorAll('.gl-look button')].find(b => b.textContent === 'Detailed'))
-    await rerender(<LiveWidgetSettings />)
-    expect(subOf('Record hints')).toBe('“2 more reps for a record”, in the detailed look.')
-    // On the island's tab: the Lock Screen only.
-    await click(tab('Dynamic Island'))
-    expect(subOf('Record hints')).toBe('Lock Screen only.')
-    // Switched off, a row says what it does again.
-    await flip('Record hints')
-    expect(subOf('Record hints')).toBe('“2 more reps for a record”, in the detailed look.')
-  })
-  it('a button with no room says where it does fit', async () => {
-    mocks.S.liveWidget = { buttons: { adjust: true, nextEx: true, pause: true, addRest: true } }
-    await render(<LiveWidgetSettings />)
-    // Lock Screen: Log set, the effort button, Next and Pause fit (− + sit beside the numbers).
-    expect(subOf('Pause')).toBe('Pauses the whole workout, clock and all.')
-    await click(tab('Dynamic Island'))
-    expect(subOf('Pause')).toBe('Lock Screen only.')
-    await click(tab('Notification'))
+    // Log set, Less weight and More weight take the three places.
     expect(subOf('Next exercise')).toBe('No room on the notification.')
     expect(subOf('Pause')).toBe('No room on the notification.')
+    const sw = rowSwitch('Pause')
+    expect(document.getElementById(sw.getAttribute('aria-describedby')).textContent).toBe('No room on the notification.')
+    // Switched off, a row says what it does again.
+    await flip('Pause')
+    expect(subOf('Pause')).toBe('Pauses the whole workout, clock and all.')
   })
   it('a chip cut for room says so', async () => {
     mocks.S.liveWidget = { look: 'clean', show: { calories: true } }
@@ -274,14 +236,13 @@ describe('Per exercise type', () => {
   it('buttons that are drawn never claim “No room”', async () => {
     mocks.S.liveWidget = { kinds: { lift: { d: [], b: ['wDown', 'wUp', 'rDown', 'rUp', 'effort', 'next', 'warm', 'addSet', 'pause'] } } }
     await render(<LiveWidgetCustomise />)
-    const drawn = [...host.querySelectorAll('.gl-lock .gl-btn')].map(b => b.getAttribute('aria-label'))
-    for (const name of ['Warm-up', 'Add set', 'Pause', 'Next exercise']) {
+    const drawn = [...host.querySelectorAll('.gl-and-acts span')].map(b => b.textContent)
+    expect(drawn).toHaveLength(3)
+    for (const name of ['Less weight', 'More weight', 'Warm-up', 'Add set', 'Pause', 'Next exercise']) {
       const note = row(name).querySelector('.lrow-s')?.textContent || ''
       if (drawn.includes(name)) expect(note, name).not.toMatch(/No room/)
-      else expect(note, name).toBe('No room on the Lock Screen.')
+      else expect(note, name).toBe('No room on the notification.')
     }
-    // Something is cut (nine picks, four places), and something picked late is still drawn or said.
-    expect(host.textContent).toMatch(/No room on the Lock Screen\./)
   })
   it('rows that can do nothing are not there: effort tracking off, record hints off', async () => {
     mocks.S.effort = 'none'
@@ -307,54 +268,21 @@ describe('TestFlight 67 and after: the page itself', () => {
     await render(<LiveWidgetSettings />)
     const stage = host.querySelector('.gl-stage')
     expect(stage.getAttribute('role')).toBe('img')
-    expect(said()).toMatch(/^Lock Screen, Strength set: Barbell Bench Press, 80 kg × 8, Set 3 of 4/)
+    expect(said()).toMatch(/^Notification, Strength set: Barbell Bench Press, 80 kg × 8, Set 3 of 4/)
     expect(said()).toMatch(/Buttons: Next exercise, Log set\.$/)
     expect(said()).not.toMatch(/\d:\d\d/)
-    // The two controls are named by what they pick.
+    // The moment picker is named by what it picks.
     const groups = [...host.querySelectorAll('.seg[role="group"]')].map(g => document.getElementById(g.getAttribute('aria-labelledby')).textContent)
-    expect(groups).toEqual(['Preview on', 'Preview a moment'])
+    expect(groups).toEqual(['Preview a moment'])
   })
   it('switching "Time since start" or "Effort" on changes what the preview says', async () => {
-    const lockText = () => host.querySelector('.gl-lock').textContent
     await render(<LiveWidgetSettings />)
-    expect(host.querySelector('.gl-elapsed')).toBeNull()
+    expect(host.querySelector('.gl-and-clock')).toBeNull()
     await flip('Time since start')
-    expect(host.querySelector('.gl-elapsed')).toBeTruthy()
+    expect(host.querySelector('.gl-and-clock')).toBeTruthy()
     expect(said()).toMatch(/Last set: RIR 2/)
     await flip('Effort (RIR)')
-    expect(lockText()).not.toMatch(/Last set/)
-  })
-  it('Strength set and Resting look different', async () => {
-    await render(<LiveWidgetSettings />)
-    await click(moment('Strength set'))
-    expect(host.querySelector('.gl-countdown')).toBeNull()
-    await click(moment('Resting'))
-    expect(host.querySelector('.gl-countdown')).toBeTruthy()
-    expect(host.querySelector('.gl-lock .gl-kicker').textContent).toBe('Rest')
-  })
-  it('everything on: steppers, no record line, Log set as an icon', async () => {
-    mocks.S.liveWidget = { v: 2, look: 'detailed', show: { heart: true, next: true, elapsed: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true }, card: false, kinds: {} }
-    await render(<LiveWidgetSettings />)
-    expect(host.querySelectorAll('.gl-lock .gl-step').length).toBe(2)
-    expect(host.querySelector('.gl-lock .gl-note')).toBeNull()
-    const log = host.querySelector('.gl-lock .gl-primary')
-    expect(log.getAttribute('aria-label')).toBe('Log set')
-    expect(log.textContent).toBe('')
-  })
-  // WidgetViews.swift GlanceLockView hands the record hint to GlanceChips: one line with the
-  // chips, cut with an ellipsis when it is full. The preview drew it on a line of its own, which
-  // no iPhone does.
-  it('the record hint shares the chips’ line, as the Lock Screen draws it', async () => {
-    await render(<LiveWidgetSettings />)
-    const line = host.querySelector('.gl-lock .gl-chips')
-    expect([...line.children].map(x => x.className)).toEqual(['gl-chip', 'gl-chip', 'gl-note'])
-    expect(line.querySelector('.gl-note').textContent).toBe('2 more reps for a record at this weight')
-    expect(host.querySelectorAll('.gl-lock .gl-note')).toHaveLength(1)
-  })
-  it('the island says which view is which', async () => {
-    await render(<LiveWidgetSettings />)
-    await click(tab('Dynamic Island'))
-    expect([...host.querySelectorAll('.gl-cap')].map(e => e.textContent)).toEqual(['While you use other apps', 'When you touch and hold it'])
+    expect(said()).not.toMatch(/Last set/)
   })
   it('kinds with their own picks are named on the main page, before the buttons’ footer', async () => {
     mocks.S.liveWidget = { kinds: { hold: { b: ['pause'] } } }
@@ -363,8 +291,8 @@ describe('TestFlight 67 and after: the page itself', () => {
     expect(foot).toMatch(/^Holds use their own picks from Per exercise type.* Log set is always there/)
   })
   it('strength with its own setup: the set’s switches carry no note that would blame room', async () => {
-    mocks.S.liveWidget = { look: 'clean', kinds: { lift: { d: ['record'], b: [] } } }
+    mocks.S.liveWidget = { buttons: { adjust: true, pause: true }, kinds: { lift: { d: ['record'], b: [] } } }
     await render(<LiveWidgetSettings />)
-    expect(subOf('Record hints')).toBe('“2 more reps for a record”, in the detailed look.')
+    expect(subOf('Pause')).toBe('Pauses the whole workout, clock and all.')
   })
 })

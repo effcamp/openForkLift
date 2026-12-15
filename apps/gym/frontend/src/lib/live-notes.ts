@@ -1,34 +1,21 @@
 // Settings > Workout > Live widget: what a switch that is on but shows nowhere says about itself,
 // and the moment the preview jumps to when a switch is flipped. Both come from the real thing:
-// the sample moments run through glanceView for the surfaces this phone has, so a note is never a
+// the sample moments run through glanceView as the notification draws them, so a note is never a
 // guess from a formula (the old "No room" notes counted buttons that were not even drawn).
 import { t } from './i18n.ts'
-import { glanceView, islandChips, workButtons } from './live-glance.ts'
+import { glanceView, workButtons } from './live-glance.ts'
 import { sampleLive } from './live-samples.ts'
-import { recordHintsOn } from './set-records.ts'
 import type { Glance, GlanceKind, GlanceView } from './live-glance.ts'
 import type { LiveActivity, LiveSet } from './live-activity.ts'
 import type { State } from '../types/model.ts'
 
-export type Os = 'ios' | 'android'
-/** A surface a note answers for. */
-export type NoteSurface = 'lock' | 'island' | 'android'
-/** The sample moments the views are drawn from, for the real thing on every surface asked for. */
-interface Views extends Partial<Record<NoteSurface, GlanceView>> {
+/** The sample moment drawn from: its payload, the notification, and the view with endless room. */
+interface Views {
   live: LiveActivity
   all: GlanceView
+  card: GlanceView
 }
-export type OptionKey =
-  | 'adjust'
-  | 'nextEx'
-  | 'pause'
-  | 'effort'
-  | 'record'
-  | 'heart'
-  | 'calories'
-  | 'elapsed'
-  | 'next'
-  | 'addRest'
+export type OptionKey = 'nextEx' | 'pause' | 'effort' | 'heart' | 'calories'
 export type OptionNotes = Record<OptionKey, string | null>
 
 export const KIND_SAMPLE: Record<GlanceKind, string> = {
@@ -38,31 +25,8 @@ export const KIND_SAMPLE: Record<GlanceKind, string> = {
   cardio: 'cardio',
   carry: 'carry'
 }
-const STEP_KEYS = ['wDown', 'wUp', 'rDown', 'rUp']
 
-/**
- * The surfaces a note has to answer for. A phone: its own (the island only when it has one). The
- * web, which shows them all as a showcase: the tab in view, with the Lock Screen beside the island
- * so "Lock Screen only" can be told from "no room".
- */
-export function noteSurfaces({
-  os = null,
-  island = false,
-  surface = 'lock'
-}: {
-  os?: Os | null
-  island?: boolean
-  surface?: string
-} = {}): NoteSurface[] {
-  if (os === 'android') return ['android']
-  if (os === 'ios') return island ? ['lock', 'island'] : ['lock']
-  return surface === 'android' ? ['android'] : surface === 'island' ? ['lock', 'island'] : ['lock']
-}
-
-/** The platform the rows describe: the phone's own, or on the web the one the tab in view belongs to. */
-export const rowPlatform = (os: Os | null, surface: string): Os => os || (surface === 'android' ? 'android' : 'ios')
-
-function viewsOf(S: State, G: Glance, sample: string, surfaces: readonly NoteSurface[], now: number): Views | null {
+function viewsOf(S: State, G: Glance, sample: string, now: number): Views | null {
   let live: LiveActivity | null = null
   try {
     live = sampleLive(S, sample, { glance: G, now })
@@ -70,29 +34,22 @@ function viewsOf(S: State, G: Glance, sample: string, surfaces: readonly NoteSur
     live = null
   }
   if (!live) return null
-  // `all`: with endless room (no surface trims its row), so "not drawn at all" and "cut" differ.
-  const out: Views = { live, all: glanceView(live.attributes, live.state, 'app', now) }
-  for (const sf of surfaces) out[sf] = glanceView(live.attributes, live.state, sf, now)
-  return out
+  // `all`: with endless room (the app trims no row), so "not drawn at all" and "cut" differ.
+  return {
+    live,
+    all: glanceView(live.attributes, live.state, 'app', now),
+    card: glanceView(live.attributes, live.state, 'android', now)
+  }
 }
 
-// Whether button `k` is drawn on a surface: in its row, or as a − + pair beside its number.
-const drawn = (view: GlanceView | undefined, k: string) =>
-  !!view && (view.buttons.includes(k) || (STEP_KEYS.includes(k) && view.steps.length === 2))
-
-/** Why a button that would be drawn with endless room is missing, or null when it shows everywhere. */
+/** Why a button that would be drawn with endless room is missing, or null when it shows. */
 function roomNote(views: Views | null, k: string): string | null {
-  if (!views || !drawn(views.all, k)) return null
-  if (views.android) return drawn(views.android, k) ? null : t('No room on the notification.')
-  if (!drawn(views.lock, k)) return t('No room on the Lock Screen.')
-  if (views.island && !drawn(views.island, k)) return t('Lock Screen only.')
-  return null
+  if (!views || !views.all.buttons.includes(k)) return null
+  return views.card.buttons.includes(k) ? null : t('No room on the notification.')
 }
 
-const chipsOn = (view: GlanceView, island?: boolean) => (island ? islandChips(view) : view.chips).map(c => c.k)
-/** The same for a chip (heart rate, calories, effort): cut for room, or kept off the island. */
-function chipNote(views: Views | null, keys: readonly string[]): string | null {
-  if (!views) return null
+/** The same for a chip (heart rate, calories, effort). */
+function chipNote(views: Views, keys: readonly string[]): string | null {
   // Not in the payload at all (no heart rate source, nothing rated yet): room is not the reason.
   const st = views.live.state,
     cur: Partial<LiveSet> = st.cur || {}
@@ -100,71 +57,27 @@ function chipNote(views: Views | null, keys: readonly string[]): string | null {
     (cur.ck || []).some(k => keys.includes(k) && cur.tv?.[k]) ||
     (st.g?.sx || []).some(k => keys.includes(k) && st.tv?.[k])
   if (!carried) return null
-  const has = (view: GlanceView, island?: boolean) => chipsOn(view, island).some(k => keys.includes(k))
-  if (views.android) return has(views.android) ? null : t('No room right now.')
-  // views.lock is there whenever android is not (noteSurfaces).
-  if (!has(views.lock!)) return t('No room right now.')
-  if (views.island && !has(views.island, true)) return t('Lock Screen only.')
-  return null
+  return views.card.chips.some(c => keys.includes(c.k)) ? null : t('No room right now.')
 }
 
 /**
- * For each switch of the main page that is on: the note that replaces its subtitle when the widget
- * cannot show it right now, or null when it shows (or is off, or a kind's own setup overrides it).
- * `os` 'ios' | 'android' | null (web), `island` the iPhone has one, `surface` the preview tab.
+ * For each switch of the main page that is on and can lose its place: the note that replaces its
+ * subtitle when the notification cannot show it right now, or null when it shows (or is off, or a
+ * kind's own setup overrides it).
  */
-export function optionNotes(
-  S: State,
-  G: Glance,
-  {
-    os = null,
-    island = false,
-    surface = 'lock',
-    now = Date.now()
-  }: { os?: Os | null; island?: boolean; surface?: string; now?: number } = {}
-): OptionNotes {
-  const surfaces = noteSurfaces({ os, island, surface })
-  const set = viewsOf(S, G, 'strength', surfaces, now)
-  const rest = viewsOf(S, G, 'rest', surfaces, now)
-  const out: OptionNotes = {
-    adjust: null,
-    nextEx: null,
-    pause: null,
-    effort: null,
-    record: null,
-    heart: null,
-    calories: null,
-    elapsed: null,
-    next: null,
-    addRest: null
-  }
+export function optionNotes(S: State, G: Glance, { now = Date.now() }: { now?: number } = {}): OptionNotes {
+  const out: OptionNotes = { nextEx: null, pause: null, effort: null, heart: null, calories: null }
+  const set = viewsOf(S, G, 'strength', now)
   if (!set) return out
   // Strength with its own setup ignores these switches: the footer says so, a note would mislead.
-  const own = !!G.kinds.lift
-  const android = surfaces[0] === 'android'
-  if (!own) {
-    if (G.buttons.adjust) out.adjust = roomNote(set, 'wUp') || roomNote(set, 'rUp')
-    // Android's Less weight and More weight are the whole point there (the row says so itself).
-    if (android) out.adjust = null
+  if (!G.kinds.lift) {
     if (G.buttons.nextEx) out.nextEx = roomNote(set, 'next')
     if (G.buttons.pause) out.pause = roomNote(set, 'pause')
     // With the effort button there, the button says it ("RIR 2") and no chip is owed.
-    if (G.show.effort && !drawn(set.all, 'effort')) out.effort = chipNote(set, ['effort', 'effortLast'])
-    if (G.show.record && recordHintsOn(S) && !android) {
-      const lock = set.lock
-      out.record =
-        G.look === 'clean'
-          ? t('Only in the detailed look.')
-          : lock?.steps.length
-            ? t('Hidden while the − and + buttons are showing.')
-            : surface === 'island' && surfaces.includes('island')
-              ? t('Lock Screen only.')
-              : null
-    }
+    if (G.show.effort && !set.all.buttons.includes('effort')) out.effort = chipNote(set, ['effort', 'effortLast'])
   }
   if (G.show.heart) out.heart = chipNote(set, ['hr'])
   if (G.show.calories) out.calories = chipNote(set, ['kcal'])
-  if (G.buttons.addRest && rest && !android) out.addRest = roomNote(rest, 'restAdd')
   return out
 }
 
@@ -173,7 +86,7 @@ const REST_ONLY = ['next', 'addRest']
 const NOT_DONE = ['heart', 'calories', 'look']
 /**
  * The moment the preview goes to when option `k` is flipped while `sample` is in view, or null to
- * stay: never away from "Your workout", never to another surface.
+ * stay: never away from "Your workout".
  */
 export function jumpFor(k: string, sample: string): string | null {
   if (sample === 'live') return null
@@ -192,31 +105,10 @@ export function kindButtonNotes(
   S: State,
   G: Glance,
   kind: GlanceKind,
-  {
-    os = null,
-    island = true,
-    sample = KIND_SAMPLE[kind],
-    now = Date.now()
-  }: { os?: Os | null; island?: boolean; sample?: string; now?: number } = {}
+  { sample = KIND_SAMPLE[kind], now = Date.now() }: { sample?: string; now?: number } = {}
 ): Record<string, string | null> {
-  const surfaces: NoteSurface[] = os === 'android' ? ['android'] : island ? ['lock', 'island'] : ['lock']
-  const views = viewsOf(S, G, sample, surfaces, now)
+  const views = viewsOf(S, G, sample, now)
   const out: Record<string, string | null> = {}
   for (const k of workButtons(G, kind)) if (k !== 'log') out[k] = roomNote(views, k)
   return out
-}
-
-/**
- * Per exercise type: the record hint is picked for `kind`, but the Lock Screen gives its line to
- * the − and + buttons while they show. The note for that, or null.
- */
-export function kindRecordNote(
-  S: State,
-  G: Glance,
-  kind: GlanceKind,
-  { os = null, sample = KIND_SAMPLE[kind], now = Date.now() }: { os?: Os | null; sample?: string; now?: number } = {}
-): string | null {
-  if (os === 'android') return null
-  const lock = viewsOf(S, G, sample, ['lock'], now)?.lock
-  return lock?.steps.length ? t('Hidden while the − and + buttons are showing.') : null
 }

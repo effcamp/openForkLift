@@ -59,6 +59,7 @@ import {
   scopedState,
   mergeScoped,
   readCategories,
+  allows,
   ScopeError,
   TOKEN_CATEGORIES,
   TOKEN_DAYS,
@@ -66,11 +67,11 @@ import {
   TOKEN_PREFIX
 } from './tokens.ts'
 import * as oauth from './oauth.ts'
-import { PREFIX as NUTRITION, callFood, openNutrition, serveNutrition } from './nutrition.ts'
+import { callFood, exportFood, openNutrition, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
 import type { SessionRow, SessionsDb } from './sessions.ts'
 import type { OAuthClient, OAuthDb, PendingRequest, IssuedCode, MadeToken } from './oauth.ts'
-import type { TokenRow } from './tokens.ts'
+import type { TokenCategory, TokenLevel, TokenRow } from './tokens.ts'
 import type { Profile } from './profile.ts'
 import {
   recordsOn,
@@ -162,12 +163,7 @@ const errCode = (e: unknown): unknown => (e && typeof e === 'object' && 'code' i
 const PORT = +(process.env.PORT || 3000)
 const DATA = process.env.DATA_DIR || '/data'
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080'
-// One person uses this server (openForkLift). ADMIN_UIDS still marks a profile from an older
-// instance as its admin; on a new one the first and only profile is the owner.
-const ADMIN_UIDS = (process.env.ADMIN_UIDS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean)
+// One person uses this server: the first and only profile is the owner.
 // Sign-up is open only while the server has no profile: the first profile is the owner, and once
 // it exists every sign-up route answers 403 'closed'. Checked synchronously right before
 // db.users.push, with no await in between, so two sign-ups racing each other cannot both win.
@@ -183,17 +179,6 @@ function claimOwner(req: ReqInfo, user: User): void {
   user.owner = true
   audit(req, 'admin.first-user', { user })
 }
-// The language the sign-in screen, and every profile that never picked one, starts in (#303) —
-// for an instance whose people share a language. Only a tag's shape is checked here; the app
-// matches it against the languages it has and ignores one it does not know. Unset, it is left
-// out of /api/config and the app behaves as before.
-const DEFAULT_LANG = (() => {
-  const v = (process.env.DEFAULT_LANG || '').trim()
-  if (!v) return ''
-  if (/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(v)) return v
-  console.warn(`DEFAULT_LANG "${v.slice(0, 40)}" is not a language tag such as pt-BR or de — ignored`)
-  return ''
-})()
 // Whether the address a request came from may be read from the headers a proxy sets. Only the
 // sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
 // is reachable there only through the web container, which overwrites those headers.
@@ -320,17 +305,13 @@ for (const u of db.users) {
   delete u.email
   delete u.pwReset
 }
-const isAdmin = (user: User | null | undefined): boolean =>
-  !!user && (user.admin === true || ADMIN_UIDS.includes(user.id))
+const isAdmin = (user: User | null | undefined): boolean => user?.admin === true
 // The owner is the profile the server belongs to: the one that carries `owner: true` (the first and
 // only profile since openForkLift). An instance from before the role has none, so it falls to the
-// first ADMIN_UIDS entry that has a profile, then to the oldest admin record.
+// oldest admin record.
 function ownerId(): string | null {
   const flagged = db.users.find(u => u.owner === true && isAdmin(u))
-  if (flagged) return flagged.id
-  const fromEnv = ADMIN_UIDS.find(id => db.users.some(u => u.id === id))
-  if (fromEnv) return fromEnv
-  return db.users.find(isAdmin)?.id || null
+  return (flagged ?? db.users.find(isAdmin))?.id || null
 }
 const isOwner = (user: User | null | undefined): boolean => !!user && isAdmin(user) && user.id === ownerId()
 // Each profile's sharing log (share/<uid>.json): what scoped tokens read and wrote.
@@ -410,7 +391,7 @@ const VAPID_SUBJECT = process.env.VAPID_SUBJECT || (SECURE ? ORIGIN : 'mailto:ad
 webpush.setVapidDetails(VAPID_SUBJECT, vapid.publicKey, vapid.privateKey)
 
 /* A push subscription's `endpoint` is a URL this server connects out to, chosen by whoever is
-   signed in — so without a check /api/push/* is a request-forgery lever, and the api container
+   signed in — so without a check push.subscribe is a request-forgery lever, and the api container
    sits on the same Docker network as the rest of the self-hoster's stack. Three limits below:
 
    1. PUSH_AGENT rejects any connection to a private/loopback/link-local address at the moment
@@ -539,7 +520,6 @@ function scheduleRestTimer(
   userId: string,
   deviceId: string | undefined,
   sec: number,
-  lang: string | undefined,
   next: string | null = null
 ): void {
   const k = restKey(userId, deviceId)
@@ -555,7 +535,7 @@ function scheduleRestTimer(
     k,
     setTimeout(() => {
       restTimers.delete(k)
-      void sendPush(userId, restTimerPush(lang, next), deviceId)
+      void sendPush(userId, restTimerPush(next), deviceId)
     }, sec * 1000)
   )
 }
@@ -622,7 +602,7 @@ function nudgeTick(user: User, S: Profile, now: Now): void {
   console.log('nudge firing', user.id, rid)
   user.lastNudge = now.date
   void saveDb()
-  void sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date))
+  void sendPush(user.id, nudgePush(toneOf(S.reminder), routine, now.date))
 }
 // What the tick needs to know before it reads the profile: the reminder settings, kept per user
 // for the profile it was read from, so a tick that finds nothing owed costs a lookup. A new read
@@ -676,7 +656,7 @@ function checkinTick(user: User, sum: StateSummary): void {
   console.log('checkin reminder firing', user.id, kind)
   user.lastCheckin = now.date
   void saveDb()
-  void sendPush(user.id, checkinPush(S?.lang, kind))
+  void sendPush(user.id, checkinPush(kind))
 }
 setInterval(() => {
   for (const user of db.users) {
@@ -718,7 +698,7 @@ setInterval(() => {
       console.log('reminder firing', user.id, rid)
       user.lastReminder = now.date
       void saveDb()
-      void sendPush(user.id, dayReminderPush(S.lang, routine))
+      void sendPush(user.id, dayReminderPush(routine))
     } catch (e) {
       console.error('reminder tick', user.id, e)
     }
@@ -733,7 +713,6 @@ setInterval(() => {
 // for the shared parent domain and having it shadow the real one. The prefix also requires
 // Secure, so it only works on an https ORIGIN; over plain http://localhost the plain name is used.
 const COOKIE = SECURE ? '__Host-gymsid' : 'gymsid'
-const LEGACY_COOKIE = 'gymsid'
 // Every value for a given name, in the order the browser sent them.
 function cookieValues(req: ReqInfo, name: string): string[] {
   const out: string[] = []
@@ -744,19 +723,12 @@ function cookieValues(req: ReqInfo, name: string): string[] {
   }
   return out
 }
-// Both names are read on the way in: a proxy that ends TLS in front of a plain-http ORIGIN, and
-// the tests, send the plain one.
 function cookieToken(req: ReqInfo): string | null {
-  for (const name of COOKIE === LEGACY_COOKIE ? [COOKIE] : [COOKIE, LEGACY_COOKIE]) {
-    const vals = cookieValues(req, name)
-    if (!vals.length) continue
-    // Two different values under one name is not something a browser does on its own: somebody
-    // else got to set one. There is no safe way to guess which is the real session, so both are
-    // refused.
-    if (vals.some(v => v !== vals[0])) return null
-    return vals[0] ?? null
-  }
-  return null
+  const vals = cookieValues(req, COOKIE)
+  // Two different values under one name is not something a browser does on its own: somebody else
+  // got to set one. There is no safe way to guess which is the real session, so both are refused.
+  if (vals.some(v => v !== vals[0])) return null
+  return vals[0] ?? null
 }
 // The session behind a request: { user, row, bearer }, `bearer` when it came in an
 // Authorization header (the phone app) rather than the cookie, or null for none at all.
@@ -822,13 +794,9 @@ setInterval(() => {
 }, 3600000).unref()
 // SESSION_SAMESITE=strict keeps the session cookie off every request another site starts.
 const SAME_SITE = /^strict$/i.test(process.env.SESSION_SAMESITE || '') ? 'Strict' : 'Lax'
-const expireCookie = (name: string) => `${name}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
-function sessionCookie(token: string): string[] {
-  const fresh = `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
-  return COOKIE === LEGACY_COOKIE ? [fresh] : [fresh, expireCookie(LEGACY_COOKIE)]
-}
-const clearCookie =
-  COOKIE === LEGACY_COOKIE ? [expireCookie(LEGACY_COOKIE)] : [expireCookie(COOKIE), expireCookie(LEGACY_COOKIE)]
+const sessionCookie = (token: string) =>
+  `${COOKIE}=${token}; Path=/; Max-Age=${SESSION_DAYS * 86400}; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
+const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=${SAME_SITE}`
 
 /* ---------- CSRF ---------- */
 // SameSite=Lax keeps the session cookie off a genuinely cross-*site* request. It does not keep it
@@ -855,7 +823,6 @@ const CSRF_EXEMPT = new Set([
   'POST /api/oauth/register',
   'POST /api/oauth/token',
   'POST /api/oauth/revoke',
-  'PUT /api/token/data',
   'POST /api/login/device',
   'POST /api/register/device'
 ])
@@ -879,11 +846,12 @@ function bearerAuthenticates(req: ReqInfo): boolean {
 function csrfOk(req: Req, key: string): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true
   if (CSRF_EXEMPT.has(key)) return true
-  // The scoped token's tRPC calls, like PUT /api/token/data: the token in the Authorization header is
+  // The scoped token's calls: the token in the Authorization header is
   // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
   // Read as it was sent: tRPC decodes the path before it splits the batch, so an encoded comma
   // (`tokenData.put%2Cauth.logoutAll`) hides a second call, and any encoding keeps the check on.
-  if (key === 'POST /api/trpc/{path}' && /^tokenData\.\w+(,tokenData\.\w+)*$/.test(trpcPath(req.url))) return true
+  if (key === 'POST /api/trpc/{path}' && /^token(Data|Food)\.\w+(,token(Data|Food)\.\w+)*$/.test(trpcPath(req.url)))
+    return true
   // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
   // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
   // That holds only when the Bearer is the credential that acts, so it has to authenticate by
@@ -941,14 +909,6 @@ const gunzipBody = (raw: Buffer): Buffer => {
     if (errCode(e) === 'ERR_BUFFER_TOO_LARGE') throw new HttpError(413, 'body too large')
     throw new HttpError(400, 'invalid gzip')
   }
-}
-// The owner's session in front of the sync routes, and the database behind them.
-async function nutritionRoute(req: Req, res: Res): Promise<void> {
-  const user = readSession(req)
-  if (!user) return json(res, 401, { error: 'not signed in' })
-  if (!isOwner(user)) return json(res, 403, { error: 'only the owner has nutrition data' })
-  if (!(await serveNutrition(req, res, new URL(req.url ?? '', 'http://x'), true)))
-    json(res, 404, { error: 'not found' })
 }
 // Throws the 403 or 503 a sync route answers; the caller has already found the session.
 function syncGate(user: User) {
@@ -1035,7 +995,7 @@ const num = (v: unknown): number => (v !== null && typeof v === 'object' ? NaN :
 const text = (v: unknown): string => (typeof v === 'string' ? v : typeof v === 'number' ? String(v) : '')
 
 /* ---------- live presence (in-memory) ---------- */
-// Clients heartbeat /api/activity while a workout is on screen; the reminders read it, so nobody
+// Clients heartbeat (the `activity` procedure) while a workout is on screen; the reminders read it, so nobody
 // is nudged to train mid-workout. Purely ephemeral — never persisted. Expires shortly after the last ping.
 interface Presence {
   name: string
@@ -1463,9 +1423,16 @@ function logToken(uid: string, ev: string, row: TokenRow): void {
 // client reads before every tool call.
 const tokenLooks = new Set<string>()
 type TokenAuth = { row: TokenRow; user: User }
-function noteTokenRead(t: TokenAuth): void {
+function noteTokenWrite(t: TokenAuth, cat: TokenCategory): void {
+  try {
+    shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
+  } catch (e) {
+    console.error('share log', errMessage(e))
+  }
+}
+function noteTokenRead(t: TokenAuth, cats: TokenCategory[]): void {
   const day = new Date().toISOString().slice(0, 10)
-  for (const cat of readCategories(t.row.scopes)) {
+  for (const cat of cats) {
     const k = `${t.row.id}|${cat}|${day}`
     if (tokenLooks.has(k)) continue
     if (tokenLooks.size > 20000) tokenLooks.clear()
@@ -1718,9 +1685,6 @@ const passwordRoutes: Record<string, Route> = {
   'POST /api/register/password': (req, res) => register(req, res, false),
   'POST /api/register/device': (req, res) => register(req, res, true),
 
-  // What Settings shows about the password.
-  'GET /api/account/password': async (req, res) => json(res, 200, ops.passwordStatus(ops.session(req).user)),
-
   // A new password, with the current one as proof: a session alone may be a cookie someone walked
   // off with. Every other session and device token ends; this one carries on.
   'POST /api/account/password': async (req, res) => {
@@ -1781,7 +1745,7 @@ async function resetPassword(
 /* ---------- photos & videos of custom exercises (api/media.ts) ---------- */
 // One photo, GIF or short video per custom exercise, stored per profile and named by its sha256.
 // The state only ever carries a small ref; the bytes arrive and leave through the routes below.
-// MEDIA_UPLOADS=0 takes the routes and the /api/config block away, but the store is created
+// MEDIA_UPLOADS=0 takes the routes and the system.config block away, but the store is created
 // either way: an admin deleting a profile must still remove files uploaded while it was on.
 const MEDIA_LIMITS = mediaLimits(process.env)
 const MEDIA_ON = MEDIA_LIMITS.enabled
@@ -1896,12 +1860,10 @@ async function sendMediaFile(res: Res, f: NonNullable<ReturnType<typeof MEDIA.fi
 
 // GHSA-699c-6p5r-q574: a device sends the account it means a media request for. A sync started
 // under A that is still sending after this browser signed in as B (another tab) must not land in
-// B's folder. Without the header (an older app) the session alone decides, as before.
-// X-ForkLift-Account; X-OpenGym-Account is what the 0.1.0 app sends, still read.
+// B's folder. Without the header the session alone decides.
 const ACCOUNT_HEADER = 'x-forklift-account'
-const OLD_ACCOUNT_HEADER = 'x-opengym-account'
 const wrongAccount = (req: ReqInfo, user: User) => {
-  const want = req.headers[ACCOUNT_HEADER] ?? req.headers[OLD_ACCOUNT_HEADER]
+  const want = req.headers[ACCOUNT_HEADER]
   return typeof want === 'string' && want !== '' && want !== user.id
 }
 const ACCOUNT_MISMATCH = { error: 'signed in as another account now', code: 'account-mismatch' }
@@ -2210,12 +2172,11 @@ function oauthRoutes(): Record<string, Route> {
   }
 }
 
-/* ---------- what the routes do (REST below, tRPC in trpc/) ---------- */
-// Each operation the app's JSON routes perform, once: the REST routes below read the request
-// (leniently, as they always have) and answer with what these return, and the tRPC procedures
-// (trpc/router.ts) call the same functions with Zod-checked input. A refusal is an HttpError
-// (http-error.ts), which both answer with its status, message and code; a change is in the
-// database before either answers (`settled`, json()).
+/* ---------- what the procedures do (trpc/) ---------- */
+// Each operation of the app and the MCP server, called by its tRPC procedure (trpc/router.ts) with
+// Zod-checked input; the health and nudge checks are REST routes below. A refusal is an HttpError
+// (http-error.ts), answered with its status, message and code; a change is in the database before
+// the answer goes out (`settled`, json()).
 type Session = NonNullable<ReturnType<typeof sessionOf>>
 const notSignedIn = () => new HttpError(401, 'not signed in')
 const ops = {
@@ -2250,6 +2211,11 @@ const ops = {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner has nutrition data')
     return callFood
   },
+  /** The food export as a file, for the owner too. */
+  foodExport(user: User, asked: ExportAsked) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner has nutrition data')
+    return exportFood(asked)
+  },
 
   health() {
     return dataWritable()
@@ -2261,21 +2227,16 @@ const ops = {
     return {
       // One profile per server: sign-up is open only until it exists.
       signup_open: db.users.length === 0,
-      // Whether this request came with a session GET /api/me would accept (the same check). The
+      // Whether this request came with a session auth.me would accept (the same check). The
       // cookie is HttpOnly, so the app cannot look for itself: a signed-out start asked
-      // /api/me only to be told 401, which browsers print in the console as an error. With a
-      // `false` here the app does not ask. /api/me itself answers 401 as it always did: paired
-      // phones, older apps and scripts read that status.
+      // auth.me only to be told 401, which browsers print in the console as an error. With a
+      // `false` here the app does not ask. auth.me itself answers 401: a paired phone reads that
+      // status.
       signed_in: !!s,
       // Only when on, so an instance without passwords answers exactly as it did before (#118).
       // Scoped tokens (Settings → API tokens), and whether /mcp is served beside the app: for a
       // signed-in profile only, which is who can make one, so a stranger's answer stays as it was.
       ...(API_TOKENS && s ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
-      // The app syncs records (GET/POST /api/gym/sync); there is no other sync. Always said, for
-      // an app from before the document sync went, which asks before it syncs.
-      records: true as const,
-      // Public: the sign-in screen is the first thing that reads it.
-      ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {})
@@ -2403,8 +2364,33 @@ const ops = {
   // every write of a record.
   async tokenData(t: TokenAuth) {
     const p = await tokenProfile(t)
-    noteTokenRead(t)
+    // The document has no food in it: that is read, and noted, on its own (tokenFood below).
+    noteTokenRead(
+      t,
+      readCategories(t.row.scopes).filter(c => c !== 'nutrition')
+    )
     return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
+  },
+  /** Nutrition's operations for a token that holds `nutrition` at `level` (trpc/token-food.ts);
+   *  throws the 403 otherwise. */
+  tokenFood(req: ReqInfo, t: TokenAuth, level: TokenLevel): typeof callFood {
+    if (!allows(t.row.scopes, 'nutrition', level)) {
+      auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+      throw new HttpError(403, 'this token may not see or change nutrition', { code: 'scope' })
+    }
+    if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has nutrition data')
+    noteTokenRead(t, ['nutrition'])
+    return callFood
+  },
+  /** A change `write` makes to the food diary for a token: counted, and in both logs once made.
+   *  What it may do, tokenFood has checked. */
+  async tokenFoodWrite<T>(req: ReqInfo, t: TokenAuth, write: () => Promise<T>): Promise<T> {
+    const wait = TOKEN_WRITES.take(t.row.id)
+    if (wait) throw tooManyError(wait)
+    const done = await write()
+    audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: nutrition` })
+    noteTokenWrite(t, 'nutrition')
+    return done
   },
   async tokenRev(t: TokenAuth) {
     const r = recordsOpen() ? recordStore() : null
@@ -2449,21 +2435,15 @@ const ops = {
     }
     await refreshProfile()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
-    for (const cat of merged.touched) {
-      try {
-        shareLog.append(t.user.id, { ev: 'token.write', actor: tokenActor(t.row), cat })
-      } catch (e) {
-        console.error('share log', errMessage(e))
-      }
-    }
+    for (const cat of merged.touched) noteTokenWrite(t, cat)
     return { ok: true as const, rev: await p.r.mod.currentCursor(p.r.db) }
   },
 
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
   // scheduled on itself (frontend lib/nudge-check.ts, the native NudgeCheck plugin): whether the
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
-  // the whole document, which can be megabytes, because iOS gives a background refresh some
-  // seconds and the phone pays for every byte of it: `done` (a workout dated that day, or a day
+  // the whole document, which can be megabytes, because the phone pays for every byte of a
+  // background check: `done` (a workout dated that day, or a day
   // note), `nudge` (whether the server's copy of the nudge rule, api/nudge.ts, would still nudge
   // that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
@@ -2487,7 +2467,6 @@ const ops = {
   // the cursor a device last got; the answer is every record written after it, oldest first, in
   // pages (`more`). A device writes with changes, each made on the version it last saw; a change
   // that lost to a later edit comes back `kept`, with the record as the server has it.
-  syncGate: (user: User) => void syncGate(user),
   async syncPull(user: User, since: number, limit: number) {
     const r = syncGate(user)
     if (!Number.isSafeInteger(since) || since < 0)
@@ -2589,7 +2568,7 @@ const ops = {
 
   async pushTest(user: User) {
     pushThrottle(PUSH_TESTS, user)
-    await sendPush(user.id, testPush(readState(user.id)?.lang))
+    await sendPush(user.id, testPush())
     return { ok: true as const }
   },
 
@@ -2603,13 +2582,7 @@ const ops = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN
     if (!(n >= 1)) throw new HttpError(400, 'seconds required')
     const sec = Math.min(3600, Math.round(n))
-    scheduleRestTimer(
-      user.id,
-      deviceIdOf(input.deviceId),
-      sec,
-      readState(user.id)?.lang,
-      typeof input.next === 'string' ? input.next : null
-    )
+    scheduleRestTimer(user.id, deviceIdOf(input.deviceId), sec, typeof input.next === 'string' ? input.next : null)
     return { ok: true as const }
   },
 
@@ -2654,50 +2627,9 @@ const routes: Record<string, Route> = {
     json(res, h.ok ? 200 : 503, h)
   },
 
-  // Public config the login screen needs before anyone is signed in.
-  'GET /api/config': async (req, res) => json(res, 200, ops.config(sessionOf(req))),
-  'GET /api/me': async (req, res) => json(res, 200, await ops.me(ops.session(req))),
-  'POST /api/logout': async (req, res) =>
-    json(res, 200, ops.logout(req, sessionOf(req)), { 'Set-Cookie': clearCookie }),
-  'POST /api/logout/all': async (req, res) =>
-    json(res, 200, ops.logoutAll(req, ops.session(req)), { 'Set-Cookie': clearCookie }),
-  'GET /api/signins': async (req, res) => json(res, 200, ops.signins(ops.session(req))),
-  'GET /api/sessions': async (req, res) => json(res, 200, ops.sessions(ops.session(req))),
-  'POST /api/sessions/revoke': async (req, res) => {
-    const s = ops.session(req)
-    const body = await readBody(req)
-    json(res, 200, ops.revokeSession(req, s, text(body.id)))
-  },
-
-  /* ---------- scoped tokens (tokens.ts, docs/API_TOKENS.md) ---------- */
-  ...(API_TOKENS
-    ? {
-        'GET /api/tokens': async (req, res) => json(res, 200, ops.tokens(ops.session(req).user)),
-        'POST /api/tokens': async (req, res) => {
-          const { user } = ops.session(req)
-          const body = await readBody(req)
-          json(res, 200, ops.createToken(req, user, { name: text(body.name), scopes: body.scopes, days: body.days }))
-        },
-        'POST /api/tokens/revoke': async (req, res) => {
-          const { user } = ops.session(req)
-          const body = await readBody(req)
-          json(res, 200, ops.revokeTokens(req, user, text(body.id) || null))
-        },
-
-        // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
-        // container on. What it hands out is an ordinary scoped token, made on the consent screen.
-        ...(MCP_ON ? oauthRoutes() : {}),
-
-        'GET /api/token/me': async (req, res) => json(res, 200, ops.tokenMe(ops.token(req))),
-        'GET /api/token/data': async (req, res) => json(res, 200, await ops.tokenData(ops.token(req))),
-        'GET /api/token/data/rev': async (req, res) => json(res, 200, await ops.tokenRev(ops.token(req))),
-        'PUT /api/token/data': async (req, res) => {
-          const t = ops.token(req)
-          const body = await readBody(req)
-          json(res, 200, await ops.tokenWrite(req, t, { state: body.state, baseRev: body.baseRev }))
-        }
-      }
-    : {}),
+  // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
+  // container on. What it hands out is an ordinary scoped token, made on the consent screen.
+  ...(API_TOKENS && MCP_ON ? oauthRoutes() : {}),
 
   // One owner, one password: sign-in, sign-up while the server has no owner, the password
   // change and the sessions list (docs/WAVE2_DESIGN.md).
@@ -2706,63 +2638,23 @@ const routes: Record<string, Route> = {
   'GET /api/nudge-check': async (req, res) =>
     json(res, 200, ops.nudgeCheck(ops.session(req).user, query(req).get('date') || '')),
 
-  'GET /api/gym/sync': async (req, res) => {
-    const q = query(req)
-    const since = Number(q.get('since') || 0)
-    const limit = Number(q.get('limit') || 1000)
-    json(res, 200, await ops.syncPull(ops.session(req).user, since, limit))
-  },
-  'POST /api/gym/sync': async (req, res) => {
+  // The food export, the owner's: ?format=csv&kind=... for one table, everything as JSON without.
+  'GET /api/nutrition/v1/me/export': async (req, res) => {
     const { user } = ops.session(req)
-    // The gate before the body: a stranger's gzipped body is never unzipped.
-    ops.syncGate(user)
-    const body = await readBody(req, { gzip: true })
-    json(res, 200, await ops.syncPush(user, body.changes))
+    const q = query(req)
+    const f = await ops.foodExport(user, { format: q.get('format'), kind: q.get('kind') })
+    res.writeHead(200, {
+      'Content-Type': f.type,
+      'Content-Disposition': `attachment; filename="${f.name}"`,
+      'Cache-Control': 'no-store'
+    })
+    res.end(f.text)
   },
 
-  // Nutrition's route handlers, for the owner (nutrition.ts): one key per method, so the origin
-  // check and the error handling below are the same as for every other route.
-  'GET /api/nutrition/v1/{path}': nutritionRoute,
-  'POST /api/nutrition/v1/{path}': nutritionRoute,
-  'PUT /api/nutrition/v1/{path}': nutritionRoute,
-  'PATCH /api/nutrition/v1/{path}': nutritionRoute,
-  'DELETE /api/nutrition/v1/{path}': nutritionRoute,
-
-  // The same operations as tRPC procedures (trpc/router.ts), beside these routes while the app
-  // moves over. GET for queries, POST for mutations; the origin check below covers the POSTs.
+  // Everything else the app and the MCP server call: the operations above as tRPC procedures
+  // (trpc/router.ts). GET for queries, POST for mutations; the origin check below covers the POSTs.
   'GET /api/trpc/{path}': trpcRoute,
   'POST /api/trpc/{path}': trpcRoute,
-
-  'GET /api/push/public-key': async (req, res) => json(res, 200, ops.pushPublicKey()),
-  'POST /api/push/subscribe': async (req, res) => {
-    const { user } = ops.session(req)
-    const body = await readBody(req)
-    json(res, 200, ops.pushSubscribe(user, { subscription: body.subscription, deviceId: body.deviceId }))
-  },
-  'GET /api/push/status': async (req, res) =>
-    json(res, 200, ops.pushStatus(ops.session(req).user, query(req).get('endpoint') || '')),
-  'POST /api/push/unsubscribe': async (req, res) => {
-    const { user } = ops.session(req)
-    const body = await readBody(req)
-    json(res, 200, ops.pushUnsubscribe(user, body.endpoint))
-  },
-  'POST /api/push/test': async (req, res) => json(res, 200, await ops.pushTest(ops.session(req).user)),
-  'POST /api/push/rest-timer': async (req, res) => {
-    const { user } = ops.session(req)
-    ops.restTimerBudget(user)
-    const body = await readBody(req)
-    json(res, 200, ops.restTimer(user, { seconds: body.seconds, deviceId: body.deviceId, next: body.next }))
-  },
-  'POST /api/push/rest-timer/cancel': async (req, res) => {
-    const { user } = ops.session(req)
-    const body = await readBody(req)
-    json(res, 200, ops.cancelRestTimer(user, body.deviceId))
-  },
-  'POST /api/activity': async (req, res) => {
-    const { user } = ops.session(req)
-    const body = await readBody(req)
-    json(res, 200, ops.activity(user, body))
-  },
 
   /* ---------- photos & videos ---------- */
   // Absent, not refusing, when MEDIA_UPLOADS=0: a 404 is what a server from before the feature
@@ -2781,8 +2673,8 @@ async function trpcRoute(req: Req, res: Res): Promise<void> {
     try {
       const s = sessionOf(req)
       const gzip = ops.gzipFor(s)
-      // A gzipped body is only for the owner's push: anyone else hears why here, as the REST push
-      // says it, instead of "invalid json" about bytes that were never unpacked.
+      // A gzipped body is only for the owner's push: anyone else hears why here, instead of
+      // "invalid json" about bytes that were never unpacked.
       if (!gzip && /gzip/i.test(req.headers['content-encoding'] ?? ''))
         throw s ? new HttpError(403, 'only the owner has records') : new HttpError(401, 'not signed in')
       ;(req as Req & { body?: unknown }).body = await readBody(req, { gzip })
@@ -2821,8 +2713,8 @@ function bodyDeadline(req: Req): void {
   req.allowSlowBody = clear
 }
 
-// The Capacitor WebView origins of the Android and iOS app.
-const APP_ORIGINS = new Set(['https://localhost', 'capacitor://localhost', 'http://localhost'])
+// The Capacitor WebView origins of the phone app.
+const APP_ORIGINS = new Set(['https://localhost', 'http://localhost'])
 
 async function onRequest(req: Req, res: Res): Promise<void> {
   bodyDeadline(req)
@@ -2848,10 +2740,10 @@ async function onRequest(req: Req, res: Res): Promise<void> {
       'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
       // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.ts),
       // for an Access application that passes OPTIONS through to the origin.
-      // X-ForkLift-Account (X-OpenGym-Account from the 0.1.0 app): the account a media upload is meant for (GHSA-699c-6p5r-q574).
+      // X-ForkLift-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
       // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
       'Access-Control-Allow-Headers':
-        'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, X-OpenGym-Account, Content-Encoding',
+        'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, Content-Encoding',
       'Access-Control-Max-Age': '86400',
       ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
     })
@@ -2867,8 +2759,8 @@ async function onRequest(req: Req, res: Res): Promise<void> {
     return json(res, 400, { error: 'bad request' })
   }
   // The path routed on has to be the path that was sent. The URL parser turns a backslash into a
-  // slash and resolves dot segments; nginx does neither, so `/api/media/..\me` matched nginx's
-  // media block (its body size and buffering) and reached `/api/me` here. Any rule the proxy
+  // slash and resolves dot segments; nginx does neither, so `/api/media/..\health` matched nginx's
+  // media block (its body size and buffering) and reached `/api/health` here. Any rule the proxy
   // keys on the path could be stepped around the same way. No client sends such a path.
   const sent = (req.url ?? '').split('?')[0] ?? ''
   if (sent.startsWith('/') && sent !== url.pathname) return json(res, 400, { error: 'bad request' })
@@ -2879,8 +2771,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
   if (mm?.[1]) {
     key = req.method + ' /api/media/{hash}'
     req.mediaHash = mm[1]
-  } else if (url.pathname.startsWith(NUTRITION + '/')) key = req.method + ' ' + NUTRITION + '/{path}'
-  else if (url.pathname.startsWith('/api/trpc/')) key = req.method + ' /api/trpc/{path}'
+  } else if (url.pathname.startsWith('/api/trpc/')) key = req.method + ' /api/trpc/{path}'
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'not found' })
   if (!csrfOk(req, key)) {

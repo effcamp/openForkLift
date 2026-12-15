@@ -8,7 +8,7 @@ import { join } from 'node:path'
 const SRC = join(process.cwd(), 'src')
 const files = dir => readdirSync(dir).flatMap(n => {
   const p = join(dir, n)
-  if (statSync(p).isDirectory()) return ['locales', 'instr', 'exercise-names'].includes(n) ? [] : files(p)
+  if (statSync(p).isDirectory()) return n === 'instr' ? [] : files(p)
   return /\.[jt]sx?$/.test(n) && !n.endsWith('.d.ts') && !/\.test\./.test(n) ? [p] : []
 })
 

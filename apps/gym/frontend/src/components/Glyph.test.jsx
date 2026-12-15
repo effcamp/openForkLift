@@ -7,7 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { describe, expect, it } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { join, resolve } from 'node:path'
-import Glyph, { EmojiText, splitEmoji } from './Glyph.tsx'
+import Glyph from './Glyph.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const render = el => {
@@ -33,16 +33,6 @@ describe('Glyph', () => {
     const h = render(<Glyph icon="flame" emoji="🔥" label="Warm-up" />)
     expect(h.querySelector('.glyph').getAttribute('aria-label')).toBe('Warm-up')
   })
-
-  it('takes an emoji off the end of a translated line', () => {
-    expect(splitEmoji('Your 2026 in ForkLift is ready 🎉')).toEqual({ text: 'Your 2026 in ForkLift is ready', emoji: '🎉' })
-    expect(splitEmoji('No peeking 👀')).toEqual({ text: 'No peeking', emoji: '👀' })
-    expect(splitEmoji('🎄 Advent')).toEqual({ text: 'Advent', emoji: '🎄' })
-    expect(splitEmoji('Plain')).toEqual({ text: 'Plain', emoji: '' })
-    const h = render(<EmojiText text="Ready 🎉" />)
-    expect(h.textContent).toBe('Ready 🎉')
-    expect(h.querySelector('.glyph-e')).toBeTruthy()
-  })
 })
 
 // No emoji drawn as UI in the app's own screens: notifications (the system draws those), share
@@ -52,7 +42,7 @@ describe('no system emoji in the app\'s UI', () => {
   const files = (dir, out = []) => {
     for (const n of readdirSync(dir)) {
       const p = join(dir, n)
-      if (statSync(p).isDirectory()) { if (!['locales', 'exercise-names', 'exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out) } else if (/\.jsx$/.test(n) && !/\.test\./.test(n)) out.push(p)
+      if (statSync(p).isDirectory()) { if (!['exercise-desc', 'instr', 'fixtures'].includes(n)) files(p, out) } else if (/\.jsx$/.test(n) && !/\.test\./.test(n)) out.push(p)
     }
     return out
   }

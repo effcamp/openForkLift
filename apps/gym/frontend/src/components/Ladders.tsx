@@ -28,7 +28,7 @@ interface Ladder {
    the Skill ladder rule (lib/progression.ts), which names the rung after it once every set hits
    the top. Your own chains are made and edited here too. */
 
-// The built-in chains' names, here inside t() so every language has them (check-source-strings).
+// The built-in chains' names.
 const NAME: Record<string, (() => string) | undefined> = {
   'push-up': () => t('Push-up ladder'),
   'pull-up': () => t('Pull-up ladder'),

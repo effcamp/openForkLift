@@ -125,12 +125,12 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
  * an amount the food understands. Lines we cannot place stay in the list for the person to pick.
  * Nothing is saved here; the editor shows the draft and saves it like any recipe.
  */
-export async function importRecipeFromUrl(db: Db, userId: string, url: string, locale?: string) {
+export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
   const page = await fetchPublicText(url)
   const draft = recipeFromHtml(page.text, page.url)
   if (!draft) throw new HttpError(422, 'no_recipe', 'No recipe found on that page')
   const ingredients = []
-  for (const line of draft.ingredients) ingredients.push(await matchLine(db, userId, line, { locale }))
+  for (const line of draft.ingredients) ingredients.push(await matchLine(db, userId, line))
   return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }
 
@@ -145,10 +145,10 @@ export function pastedLines(text: string): string[] {
 }
 
 /** A pasted ingredient list in, the same draft as from a link (no name, no servings). */
-export async function importRecipeFromText(db: Db, userId: string, text: string, locale?: string) {
+export async function importRecipeFromText(db: Db, userId: string, text: string) {
   const lines = pastedLines(text)
   if (!lines.length) throw new HttpError(422, 'no_recipe', 'No ingredients in that text')
   const ingredients = []
-  for (const line of lines) ingredients.push(await matchLine(db, userId, line, { locale }))
+  for (const line of lines) ingredients.push(await matchLine(db, userId, line))
   return { name: '', servings: null, url: null, ingredients }
 }

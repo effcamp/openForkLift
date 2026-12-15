@@ -58,12 +58,6 @@ describe('install channel', () => {
     expect(await getChannel()).toBe('sideload')
   })
 
-  it('the iPhone app is the App Store\'s', async () => {
-    h.platform = 'ios'
-    const { getChannel } = await import('./channel.ts')
-    expect(await getChannel()).toBe('appstore')
-  })
-
   it('only a release APK is held to https (BuildConfig.DEBUG false); debug, old and unknown builds are not', async () => {
     h.answer = { channel: 'sideload', debug: false }
     let m = await import('./channel.ts')

@@ -8,10 +8,8 @@
 //   { v: 1, app: { t: [{ k, s }], a: [k] }, lock: {…}, island: {…}, compact: { t }, android: {…}, widget: { t } }
 //
 // `t` the tiles (`k` a TILES key, `s` its size: 's', 'm' or 'l'), `a` the buttons (ACTIONS keys).
-// The surfaces are the workout screen's own card (unlimited), the iPhone's Lock Screen and Dynamic
-// Island (a Live Activity), Android's workout notification and the Home Screen widget's set
-// logger. Each platform caps what fits; fitSurface says which tiles and buttons show and, for the
-// rest, why not, so the builder can say it and every payload builder sends only what fits.
+// The surfaces were the workout screen's own card, the iPhone's Lock Screen and Dynamic Island
+// (upstream's app; ForkLift has none), Android's notification and the Home Screen widget's set line.
 //
 // normalizeLayout is the one way in: anything stored, synced or imported goes through it and comes
 // out valid (known keys, allowed sizes, no doubles, at most every tile once per surface).
@@ -20,7 +18,6 @@ export const LAYOUT_VERSION = 1
 export type Surface = 'app' | 'lock' | 'island' | 'compact' | 'android' | 'widget'
 export type TileSize = 's' | 'm' | 'l'
 export const SURFACES: readonly Surface[] = ['app', 'lock', 'island', 'compact', 'android', 'widget']
-export const SIZES: readonly TileSize[] = ['s', 'm', 'l']
 
 /** A tile of the catalogue. */
 export interface TileDef {
@@ -52,16 +49,9 @@ export interface SurfaceLayout {
 /** A whole v1 layout, as normalizeLayout returns it. */
 export type LiveLayout = { v: number } & Record<Surface, SurfaceLayout>
 type Preset = Record<Surface, SurfaceLayout>
-/** A tile or a button with whether it fits, and why not. */
-export interface Fitted {
-  k: string
-  s?: TileSize
-  fit: boolean
-  why: 'height' | 'count' | 'buttons' | null
-}
 type Obj = Record<string, unknown>
 
-// `set`: the value belongs to the set shown (it moves on with Log set on the Lock Screen too).
+// `set`: the value belongs to the set shown (it moves on with Log set on the phone too).
 // `native`: drawn by the platform itself (a countdown, a clock, a bar, a picture), not as text.
 // `sizes` the sizes it comes in, first the default. `no` the surfaces it cannot show on.
 export const TILES: Record<string, TileDef> = {
@@ -107,7 +97,7 @@ export const TILES: Record<string, TileDef> = {
 export const TILE_KEYS = Object.keys(TILES)
 
 // `open`: the phone app has to come up for it (finishing asks what to save). Elsewhere a tap
-// runs it in the background: an App Intent on the iPhone, a broadcast on Android.
+// runs it in the background: a broadcast.
 export const ACTIONS: Record<string, ActionDef> = {
   log: { label: 'Log set', icon: 'check' },
   wDown: { label: 'Less weight', icon: 'minus', field: 'w' },
@@ -127,28 +117,8 @@ export const ACTIONS: Record<string, ActionDef> = {
 export const ACTION_KEYS = Object.keys(ACTIONS)
 export const REST_ADD_SEC = 15
 
-/*
- * What each surface can hold. The Lock Screen is measured in points: Apple gives a Live Activity
- * about 160 pt of height there, so the tiles are laid in rows of four columns (s one, m two, l
- * four) and the rows stop where the height runs out. The others count.
- */
-export const LOCK_HEIGHT = 160
-export const LOCK_PAD = 14
-export const LOCK_GAP = 6
-export const LOCK_COLS = 4
-// Heights in points: a label over a value, the set's own words (one line), the bar, the still.
-const LOCK_TILE = 34
-const LOCK_OWN: Record<string, number> = { ex: 24, setOf: 20, target: 20 }
-const LOCK_KIND: Record<string, number> = { progress: 6, still: 44 }
-export const LOCK_ACTION_ROW = 34
-export const LIMITS: Record<Surface, { tiles: number; actions: number }> = {
-  app: { tiles: Infinity, actions: Infinity },
-  lock: { tiles: Infinity, actions: 4 },
-  island: { tiles: 4, actions: 3 },
-  compact: { tiles: 2, actions: 0 },
-  android: { tiles: 6, actions: 3 },
-  widget: { tiles: 3, actions: 0 }
-}
+// Which surfaces had buttons at all.
+const WITH_ACTIONS: readonly Surface[] = ['app', 'lock', 'island', 'android']
 // The Dynamic Island's pill has room for a few characters a side: a clock or a number.
 export const COMPACT_KINDS: readonly string[] = [
   'rest',
@@ -179,7 +149,7 @@ export function tileAllowed(surface: string, k: string): boolean {
 
 /** Whether button `k` can be on `surface`. */
 export const actionAllowed = (surface: string, k: string): boolean =>
-  !!ACTIONS[k] && isSurface(surface) && LIMITS[surface].actions > 0
+  !!ACTIONS[k] && isSurface(surface) && WITH_ACTIONS.includes(surface)
 
 /** The size `s` if tile `k` comes in it, else its default. */
 export function sizeFor(k: string, s?: unknown): TileSize {
@@ -277,11 +247,10 @@ PRESETS.everything = Object.fromEntries(
     sf,
     {
       t: TILE_KEYS.filter(k => tileAllowed(sf, k)).map(k => T(k)),
-      ...(LIMITS[sf].actions > 0 ? { a: ACTION_KEYS.filter(k => actionAllowed(sf, k)) } : {})
+      ...(WITH_ACTIONS.includes(sf) ? { a: ACTION_KEYS.filter(k => actionAllowed(sf, k)) } : {})
     }
   ])
 ) as Preset
-export const PRESET_IDS = ['minimal', 'lifter', 'cardio', 'everything']
 
 function cleanSurface(sf: Surface, raw: unknown, fallback: Partial<SurfaceLayout> | undefined): SurfaceLayout {
   const src: Obj | Partial<SurfaceLayout> | undefined = isObj(raw) ? raw : fallback
@@ -294,7 +263,7 @@ function cleanSurface(sf: Surface, raw: unknown, fallback: Partial<SurfaceLayout
     t.push({ k, s: sizeFor(k, isObj(x) ? x.s : null) })
   }
   const out: SurfaceLayout = { t }
-  if (LIMITS[sf].actions > 0) {
+  if (WITH_ACTIONS.includes(sf)) {
     const seenA = new Set<string>()
     const raw: unknown[] = Array.isArray(src?.a) ? src.a : []
     out.a = raw.filter(
@@ -329,117 +298,3 @@ export function presetMatches(layout: LiveLayout, id: string): boolean {
   const p = presetLayout(id)
   return SURFACES.every(sf => JSON.stringify(layout[sf]) === JSON.stringify(p[sf]))
 }
-
-/* ---------- what fits ---------- */
-
-const lockRowHeight = (row: readonly { k: string }[]): number =>
-  Math.max(...row.map(x => LOCK_KIND[x.k] || LOCK_OWN[x.k] || LOCK_TILE))
-const lockCols = (x: { s?: TileSize }): number => (x.s === 'l' ? LOCK_COLS : x.s === 'm' ? 2 : 1)
-
-/** The Lock Screen's tiles laid in rows of four columns, in order. */
-export function lockRows<T extends { k: string; s?: TileSize }>(tiles: readonly T[]): T[][] {
-  const rows: T[][] = []
-  let row: T[] = []
-  let used = 0
-  for (const x of tiles) {
-    const c = lockCols(x)
-    if (used + c > LOCK_COLS && row.length) {
-      rows.push(row)
-      row = []
-      used = 0
-    }
-    row.push(x)
-    used += c
-  }
-  if (row.length) rows.push(row)
-  return rows
-}
-
-/**
- * What of `surface`'s list shows: `{ tiles, actions }`, each item `{ k, s?, fit, why }` in the
- * user's order. `why` is a reason key for the ones left out: 'height' (Lock Screen full),
- * 'count' (the surface's count is reached), 'buttons' (no more buttons there).
- */
-export function fitSurface(surface: Surface, layout: unknown): { tiles: Fitted[]; actions: Fitted[] } {
-  const L = normalizeLayout(layout)[surface]
-  const lim = LIMITS[surface]
-  const tiles: Fitted[] = L.t.map(x => ({ ...x, fit: true, why: null }))
-  const actions: Fitted[] = (L.a ?? []).map(k => ({ k, fit: true, why: null }))
-  actions.forEach((x, i) => {
-    if (i >= lim.actions) {
-      x.fit = false
-      x.why = 'buttons'
-    }
-  })
-  if (surface === 'lock') {
-    const shownActions = actions.some(x => x.fit)
-    let budget = LOCK_HEIGHT - 2 * LOCK_PAD - (shownActions ? LOCK_ACTION_ROW + LOCK_GAP : 0)
-    let first = true
-    let full = false
-    for (const row of lockRows(tiles)) {
-      const h = lockRowHeight(row) + (first ? 0 : LOCK_GAP)
-      if (full || h > budget) {
-        full = true
-        row.forEach(x => {
-          x.fit = false
-          x.why = 'height'
-        })
-        continue
-      }
-      budget -= h
-      first = false
-    }
-  } else {
-    let n = 0
-    for (const x of tiles) {
-      if (n >= lim.tiles) {
-        x.fit = false
-        x.why = 'count'
-        continue
-      }
-      // Android has one picture per notification (its large icon): a second has nowhere to go.
-      n++
-    }
-  }
-  return { tiles, actions }
-}
-
-/** Only what fits, as the payloads carry it: `{ t: [{ k, s }], a: [k] }`. */
-export function shownOn(surface: Surface, layout: unknown): { t: { k: string; s?: TileSize }[]; a: string[] } {
-  const f = fitSurface(surface, layout)
-  return { t: f.tiles.filter(x => x.fit).map(({ k, s }) => ({ k, s })), a: f.actions.filter(x => x.fit).map(x => x.k) }
-}
-
-/* ---------- editing (the builder) ---------- */
-
-const withSurface = (
-  layout: unknown,
-  sf: Surface,
-  fn: (x: SurfaceLayout) => Partial<SurfaceLayout> | undefined
-): LiveLayout => {
-  const L = normalizeLayout(layout)
-  return normalizeLayout({ ...L, [sf]: fn(L[sf]) })
-}
-type Edit<A extends unknown[]> = (layout: unknown, sf: Surface, ...args: A) => LiveLayout
-export const addTile: Edit<[k: string, s?: TileSize]> = (layout, sf, k, s) =>
-  withSurface(layout, sf, x => ({ ...x, t: [...x.t, { k, s: sizeFor(k, s) }] }))
-export const removeTile: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, t: x.t.filter(y => y.k !== k) }))
-export const resizeTile: Edit<[k: string, s: TileSize]> = (layout, sf, k, s) =>
-  withSurface(layout, sf, x => ({ ...x, t: x.t.map(y => (y.k === k ? { k, s: sizeFor(k, s) } : y)) }))
-export const addAction: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, a: [...(x.a ?? []), k] }))
-export const removeAction: Edit<[k: string]> = (layout, sf, k) =>
-  withSurface(layout, sf, x => ({ ...x, a: (x.a ?? []).filter(y => y !== k) }))
-const move = <T>(list: T[], from: number, to: number): T[] => {
-  if (from < 0 || from >= list.length || to < 0 || to >= list.length) return list
-  const next = [...list]
-  next.splice(to, 0, ...next.splice(from, 1))
-  return next
-}
-export const moveTile: Edit<[from: number, to: number]> = (layout, sf, from, to) =>
-  withSurface(layout, sf, x => ({ ...x, t: move(x.t, from, to) }))
-export const moveAction: Edit<[from: number, to: number]> = (layout, sf, from, to) =>
-  withSurface(layout, sf, x => ({ ...x, a: move(x.a ?? [], from, to) }))
-/** One surface back to the default's. */
-export const resetSurface: Edit<[]> = (layout, sf) => withSurface(layout, sf, () => PRESETS.default[sf])

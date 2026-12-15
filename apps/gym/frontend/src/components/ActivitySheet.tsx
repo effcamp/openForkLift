@@ -21,7 +21,7 @@ import { Button, Stepper } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
 // Activities (lib/activities.ts): a run, a ride, a padel match. Most arrive by themselves from
-// Apple Health or Health Connect, or from an import; this sheet logs one by hand (web, no watch)
+// Health Connect, or from an import; this sheet logs one by hand (web, no watch)
 // and opens an existing one to fix or remove. Opened from History and a day in the calendar.
 
 /** One activity as lib/activities.ts activitiesOf reads it back. */

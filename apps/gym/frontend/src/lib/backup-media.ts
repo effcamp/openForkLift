@@ -31,7 +31,7 @@ import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
 import { mediaStore, type MediaStore } from './media-store.ts'
 import { DEFAULT_LIMITS, MB, type MediaLimits } from './media-limits.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { sanitizeAvatar } from './avatar.ts'
 import { withoutFood } from './backup-food.ts'
 
@@ -147,7 +147,7 @@ const isBackup = (d: unknown): d is Loose & { workouts: unknown[]; routines: unk
 const notBackup = () => Object.assign(new Error('not a ForkLift backup'), { code: 'not-backup' })
 
 /**
- * What to tell someone whose pick did not import, in their language. The thrown messages are for
+ * What to tell someone whose pick did not import. The thrown messages are for
  * a developer ('not-zip', a JSON.parse complaint) and used to be toasted as they were.
  */
 export function backupImportError(e: unknown): string {

@@ -1,5 +1,5 @@
 // Backend helpers: requests to the server, and the owner's sign-in (docs/WAVE2_DESIGN.md).
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { MOBILE } from './mobile.ts'
 import { appBase } from './app-base.ts'
 import { nativeFetch, inAndroidApp, type FetchLike } from './capacitor-fetch.ts'
@@ -20,7 +20,6 @@ type Headers_ = Record<string, string>
 /** What goes out: a fetch init, gzipped on the way if asked (gzipInit). */
 type Sent = RequestInit & { gzip?: boolean }
 
-export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
 // The paired mobile app (lib/remote.ts) is the only caller of these — everywhere else stays on
 // same-origin cookies, so remoteBase/remoteToken stay empty and api() behaves exactly as before.
@@ -302,7 +301,7 @@ export function trpcFetch(
 // Only the web app sends one, to its own origin with its session cookie. A beacon carries no
 // Authorization header, so a paired phone's server could not tell whose it is, and the phone's own
 // origin is Capacitor's asset server, which answers every path with index.html: the phones sent
-// every "left" to https://localhost/api/activity. The tRPC call beside it reaches the server.
+// every "left" to https://localhost. The tRPC call beside it reaches the server.
 // `procedure` is a mutation by its path ('activity'), which takes its input as the plain body.
 export function beacon(procedure: string, body: unknown): boolean {
   if (MOBILE) return false

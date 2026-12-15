@@ -1,0 +1,332 @@
+/* What a scoped token reads and logs of the food diary (`tokenFood.*`): the MCP server's food tools. Each
+   procedure runs the operation the app's own `food.*` one runs (food/router.ts) and answers the part
+   of it a token may have. The token needs the category `nutrition`.
+
+   Some of nutrition's answers carry what other categories cover: the day's note, the weight the
+   check-in works from, the lifts beside it. So an answer is built field by field here, never passed
+   through: a field added to an operation later stays out until somebody lists it. The person's sex,
+   age and height are never in one. */
+import { allows } from '../tokens.ts'
+import type { TokenRow } from '../tokens.ts'
+import { router, tokenProcedure } from './init.ts'
+import {
+  dayInput,
+  describeInput,
+  entryIdInput,
+  logMealInput,
+  rangeSchema,
+  searchFoodsInput,
+  updateEntryInput
+} from './food/schemas.ts'
+import type { FoodOps } from './food/ops.ts'
+
+type Out<K extends keyof FoodOps> = FoodOps[K]['out']
+type Entry = Out<'diary.add'>['entry']
+type Food = Out<'foods.get'>['food']
+type Holds = TokenRow['scopes']
+
+const entry = (e: Entry) => ({
+  id: e.id,
+  date: e.date,
+  mealSlot: e.mealSlot,
+  foodId: e.foodId,
+  recipeId: e.recipeId,
+  name: e.name,
+  brand: e.brand,
+  amount: e.amount,
+  unit: e.unit,
+  /** The food's portions, to say what `serving:<id>` is. */
+  servings: e.snapshot.servings ?? [],
+  nutrients: e.nutrients,
+  flags: e.nutrientFlags,
+  estimated: e.estimated ?? false
+})
+const recipe = (r: Out<'recipes.get'>['recipe']) => ({
+  id: r.id,
+  name: r.name,
+  servings: r.servings,
+  ingredients: r.ingredients.map(i => ({ name: i.name, amount: i.amount, unit: i.unit })),
+  perServing: r.nutrition.perServing,
+  flags: r.nutrition.flags
+})
+const sum = (t: { totals: Entry['nutrients']; flags: Entry['nutrientFlags'] }) => ({
+  nutrients: t.totals,
+  flags: t.flags
+})
+/** `mine` is the portions the person named themselves ("my scoop"), kept beside the catalogue. */
+const food = (f: Food, mine: Out<'servings.list'>['items']) => ({
+  id: f.id,
+  name: f.name,
+  brand: f.brand,
+  source: f.source,
+  category: f.category ?? null,
+  basisUnit: f.basisUnit,
+  nutrients: f.nutrients,
+  servings: [
+    ...f.servings,
+    ...mine
+      .filter(m => m.foodId === f.id && !f.servings.some(s => s.id === m.id))
+      .map(m => ({ id: m.id, label: m.label, quantity: m.quantity, unit: m.unit }))
+  ],
+  defaultServingId: f.defaultServingId,
+  last: f.last ? { amount: f.last.amount, unit: f.last.unit } : null
+})
+
+function day(d: Out<'diary.day'>, targets: Out<'targets.get'>, intakes: Out<'intakes.list'>, scopes: Holds) {
+  return {
+    date: d.date,
+    meals: d.meals.map(m => ({ id: m.id, name: m.name, entries: m.entries.map(entry), subtotal: sum(m.subtotal) })),
+    drinks: { ml: d.drinks.ml, entries: d.drinks.entries.map(e => ({ ...entry(e), ml: e.ml })) },
+    supplements: intakes.items.map(i => ({
+      name: i.snapshot.name,
+      brand: i.snapshot.brand,
+      servings: i.servings,
+      servingQuantity: i.snapshot.servingQuantity,
+      servingUnit: i.snapshot.servingUnit,
+      counted: i.countsTowardTotals
+    })),
+    /** Food and the supplements that count. */
+    totals: sum(d.totals.combined),
+    targets: targets.current,
+    trainingDay: targets.day.training,
+    ...(allows(scopes, 'notes', 'view') ? { note: d.note } : {})
+  }
+}
+
+/** Food and the supplements that count, as a day's totals are. */
+function eaten(d: Out<'analytics.history'>['days'][number]) {
+  const all: Entry['nutrients'] = { ...d.food }
+  for (const [code, v] of Object.entries(d.supplements)) if (v !== undefined) all[code] = (all[code] ?? 0) + v
+  return all
+}
+function history(h: Out<'analytics.history'>) {
+  return {
+    days: h.days.map(d => ({
+      date: d.date,
+      logged: d.logged,
+      nutrients: eaten(d),
+      partial: d.partial,
+      waterMl: d.water,
+      targets: d.targets
+    }))
+  }
+}
+
+function targets(t: Out<'targets.get'>) {
+  return {
+    current: t.current,
+    base: t.base,
+    day: { training: t.day.training, delta: t.day.delta },
+    history: t.history.map(h => ({ effectiveFrom: h.effectiveFrom, targets: h.targets }))
+  }
+}
+
+const checkInRow = (r: Out<'checkIn.decide'>['checkIn']) => ({
+  date: r.date,
+  tdee: r.tdee,
+  status: r.status,
+  applied: r.applied,
+  previous: r.previous
+})
+function checkIn(c: Out<'checkIn.get'>, scopes: Holds) {
+  const basis = c.estimate.basis
+  return {
+    ready: c.ready,
+    due: c.due,
+    paused: c.paused,
+    estimate: {
+      tdee: c.estimate.tdee,
+      confidence: c.estimate.confidence,
+      basis: basis && { days: basis.days, completeDays: basis.completeDays, meanIntake: basis.meanIntake }
+    },
+    current: c.current,
+    proposal: c.proposal && {
+      energy: c.proposal.energy,
+      protein: c.proposal.protein,
+      carbohydrate: c.proposal.carbohydrate,
+      fat: c.proposal.fat
+    },
+    missingDays: c.missing?.completeDays ?? 0,
+    history: c.history.map(checkInRow),
+    ...(allows(scopes, 'bodyweight', 'view')
+      ? {
+          weight: {
+            goalKg: c.goalKg,
+            goalReached: c.pace.reached,
+            paceKgPerWeek: c.pace.kgPerWeek,
+            trendKg: c.trendKg,
+            trendChangeKg: basis?.trendChangeKg ?? null,
+            weighIns: basis?.weighIns ?? 0,
+            missingWeighIns: c.missing?.weighIns ?? 0
+          }
+        }
+      : {}),
+    ...(allows(scopes, 'workouts', 'view') && c.training
+      ? {
+          training: {
+            sessions: c.training.sessions,
+            verdict: c.training.verdict,
+            lifts: c.training.trends.map(l => ({ exerciseId: l.id, name: l.name ?? l.key, changePct: l.pct }))
+          }
+        }
+      : {})
+  }
+}
+
+function nutrients(r: Out<'analytics.nutrients'>) {
+  return {
+    from: r.from,
+    to: r.to,
+    days: r.days,
+    items: r.items.map(i => ({
+      code: i.code,
+      unit: i.unit,
+      avg: i.avg,
+      avgSupplements: i.avgSupp,
+      reference: i.reference,
+      upperLimit: i.ul,
+      limit: i.limit,
+      pct: i.pct,
+      coverage: i.coverage,
+      status: i.status,
+      sources: i.sources.map(s => ({ name: s.name, share: s.share }))
+    }))
+  }
+}
+
+/** A token that holds `nutrition`, with nutrition's operations at hand: a 403 `scope` for one that
+ * does not, a 403 for a profile that is not the owner's. */
+const read = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'view') } }))
+/** The same at `apply`. Changes go through `ops.tokenFoodWrite`, which counts and logs them. */
+const write = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'apply') } }))
+
+// An entry's own note is not among what a token reads, so it does not write one either.
+const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true })
+
+// Never files the words among the person's own recent searches, which the app shows them.
+const tokenSearchInput = searchFoodsInput.pick({ q: true, page: true, pageSize: true, sort: true, mine: true })
+
+export const tokenFoodRouter = router({
+  // GET /me
+  settings: read
+    .meta({ description: 'The hour a food day starts (a snack at 01:30 can belong to the evening) and its meals.' })
+    .query(async ({ ctx }) => {
+      const { settings } = (await ctx.food('me.get')).user
+      return {
+        dayStartHour: settings.dayStartHour ?? 0,
+        mealSlots: (settings.mealSlots ?? []).map(s => ({ id: s.id, name: s.name }))
+      }
+    }),
+  // GET /diary/{date}, /me/targets, /intakes
+  day: read
+    .meta({
+      description: 'One day: its meals with their entries, drinks, supplements, totals and the targets of that day.'
+    })
+    .input(dayInput)
+    .query(async ({ ctx, input }) => {
+      const [d, t, i] = await Promise.all([
+        ctx.food('diary.day', input),
+        ctx.food('targets.get', input),
+        ctx.food('intakes.list', { from: input.date, to: input.date })
+      ])
+      return day(d, t, i, ctx.t.row.scopes)
+    }),
+  // GET /analytics/history
+  history: read
+    .meta({ description: 'Each day of a range: what was eaten, supplements that count included, and its targets.' })
+    .input(rangeSchema)
+    .query(async ({ ctx, input }) => history(await ctx.food('analytics.history', input))),
+  // GET /me/targets
+  targets: read
+    .meta({ description: 'The targets that hold on a day, the ones set, and every change.' })
+    .input(dayInput)
+    .query(async ({ ctx, input }) => targets(await ctx.food('targets.get', input))),
+  // GET /checkin
+  checkIn: read
+    .meta({
+      description:
+        'The estimate of what the person burns, this week’s proposal and the check-ins before. The weight and the lifts behind it only for a token that may see those.'
+    })
+    .input(dayInput)
+    .query(async ({ ctx, input }) => checkIn(await ctx.food('checkIn.get', input), ctx.t.row.scopes)),
+  // GET /analytics/nutrients
+  nutrients: read
+    .meta({ description: 'Vitamins and minerals over a range: a day’s average against the reference.' })
+    .input(rangeSchema)
+    .query(async ({ ctx, input }) => nutrients(await ctx.food('analytics.nutrients', input))),
+  // GET /foods
+  search: read
+    .meta({ description: 'Searches the food catalogue on the server, a page at a time. Nothing goes online.' })
+    .input(tokenSearchInput)
+    .query(async ({ ctx, input }) => {
+      const [r, mine] = await Promise.all([
+        ctx.food('foods.search', { ...input, remember: false }),
+        ctx.food('servings.list')
+      ])
+      return { items: r.items.map(f => food(f, mine.items)), hasMore: r.hasMore, page: r.page }
+    }),
+  // GET /foods/recent, /saved-meals, /recipes
+  library: read
+    .meta({ description: 'What the person logs from: recent foods, saved meals and recipes.' })
+    .query(async ({ ctx }) => {
+      const [mine, recent, saved, recipes] = await Promise.all([
+        ctx.food('servings.list'),
+        ctx.food('foods.recent'),
+        ctx.food('savedMeals.list'),
+        ctx.food('recipes.list')
+      ])
+      return {
+        recent: recent.items.map(f => food(f, mine.items)),
+        savedMeals: saved.items.map(m => ({
+          id: m.id,
+          name: m.name,
+          items: m.items.map(i => ({ name: i.name, amount: i.amount, unit: i.unit })),
+          totals: sum(m.totals)
+        })),
+        recipes: recipes.items.map(recipe)
+      }
+    }),
+  // POST /diary/entries, /saved-meals/{id}/log, several at once
+  log: write
+    .meta({
+      description:
+        'Logs one or several things into a meal, all or nothing. With dryRun it saves nothing and answers what it would log.'
+    })
+    .input(logMealInput)
+    .mutation(async ({ ctx, input }) => {
+      // A dry run is no change, and its answer is nobody's to repeat.
+      const { entries, digest } = input.dryRun
+        ? await ctx.food('diary.logMeal', { ...input, key: undefined })
+        : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.logMeal', input))
+      return { entries: entries.map(entry), digest }
+    }),
+  // PATCH /diary/entries/{id}
+  update: write
+    .meta({ description: 'Changes the amount of a diary entry, or moves it to another meal or day.' })
+    .input(tokenUpdateInput)
+    .mutation(async ({ ctx, input }) => ({
+      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.update', input))).entry)
+    })),
+  // DELETE /diary/entries/{id}
+  remove: write
+    .meta({ description: 'Deletes a diary entry, and answers what it was.' })
+    .input(entryIdInput)
+    .mutation(async ({ ctx, input }) => ({
+      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.remove', input))).entry)
+    })),
+  // POST /foods/describe: a mutation, so a meal is never in an address or a log of them
+  match: read
+    .meta({ description: 'Reads a meal in words into foods and amounts. Nothing is logged and nothing goes online.' })
+    .input(describeInput)
+    .mutation(async ({ ctx, input }) => {
+      const [r, mine] = await Promise.all([ctx.food('foods.describe', input), ctx.food('servings.list')])
+      return {
+        items: r.items.map(l => ({
+          line: l.line,
+          food: l.food && food(l.food, mine.items),
+          amount: l.amount,
+          unit: l.unit
+        }))
+      }
+    })
+})

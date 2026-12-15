@@ -1,10 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import * as L from './live-layout.ts'
 
-// The live widget's layout (lib/live-layout.ts): one model for every surface, always valid,
-// and each platform's room enforced, with a reason for what does not fit.
-
-const lay = over => L.normalizeLayout({ ...L.PRESETS.default, ...over })
+// The live widget's layout (lib/live-layout.ts): v1's model, read to carry its
+// choices over, always valid.
 
 describe('normalizeLayout', () => {
   it('gives the default for nothing, junk, or a layout from nowhere', () => {
@@ -47,87 +45,16 @@ describe('normalizeLayout', () => {
     expect(JSON.stringify(L.presetLayout('everything')).length).toBeLessThan(6000)
   })
   it('is stable: normalising twice changes nothing', () => {
-    for (const id of [...L.PRESET_IDS, 'default']) {
+    for (const id of [...Object.keys(L.PRESETS), 'default']) {
       const once = L.presetLayout(id)
       expect(L.normalizeLayout(once)).toEqual(once)
     }
   })
 })
 
-describe('fitSurface', () => {
-  it('has no limit in the app', () => {
-    const f = L.fitSurface('app', L.presetLayout('everything'))
-    expect(f.tiles.every(x => x.fit)).toBe(true)
-    expect(f.actions.every(x => x.fit)).toBe(true)
-  })
-  it('keeps the Lock Screen inside about 160 points and says why the rest is left out', () => {
-    const f = L.fitSurface('lock', L.presetLayout('everything'))
-    const shown = f.tiles.filter(x => x.fit)
-    const out = f.tiles.filter(x => !x.fit)
-    expect(shown.length).toBeGreaterThan(0)
-    expect(out.length).toBeGreaterThan(0)
-    expect(out.every(x => x.why === 'height')).toBe(true)
-    // Once one row does not fit, nothing after it does either: the order is the user's.
-    const firstOut = f.tiles.findIndex(x => !x.fit)
-    expect(f.tiles.slice(firstOut).every(x => !x.fit)).toBe(true)
-    expect(f.actions.filter(x => x.fit).length).toBe(4)
-    expect(f.actions.filter(x => !x.fit).every(x => x.why === 'buttons')).toBe(true)
-  })
-  it('fits the classic card and every preset but Everything whole, on every surface', () => {
-    for (const id of ['default', 'minimal', 'lifter', 'cardio']) {
-      for (const sf of L.SURFACES) {
-        const f = L.fitSurface(sf, L.presetLayout(id))
-        expect([...f.tiles, ...f.actions].filter(x => !x.fit).map(x => x.k), id + ' ' + sf).toEqual([])
-      }
-    }
-  })
-  it('gives the rows back the room the buttons do not take', () => {
-    const tiles = ['ex', 'weight', 'reps', 'effort', 'setOf', 'rest', 'hr', 'time'].map(k => ({ k, s: 'm' }))
-    const withBtn = L.fitSurface('lock', lay({ lock: { t: tiles, a: ['log'] } })).tiles.filter(x => x.fit).length
-    const without = L.fitSurface('lock', lay({ lock: { t: tiles, a: [] } })).tiles.filter(x => x.fit).length
-    expect(without).toBeGreaterThan(withBtn)
-  })
-  it('caps the Dynamic Island, its pill, Android and the widget by count', () => {
-    const e = L.presetLayout('everything')
-    expect(L.fitSurface('island', e).tiles.filter(x => x.fit).length).toBe(4)
-    expect(L.fitSurface('compact', e).tiles.filter(x => x.fit).length).toBe(2)
-    const and = L.fitSurface('android', e)
-    expect(and.tiles.filter(x => x.fit).length).toBe(6)
-    expect(and.actions.filter(x => x.fit).length).toBe(3)
-    expect(and.tiles.filter(x => !x.fit).every(x => x.why === 'count')).toBe(true)
-    expect(L.fitSurface('widget', e).tiles.filter(x => x.fit).length).toBe(3)
-  })
-  it('sends only what fits', () => {
-    const s = L.shownOn('android', L.presetLayout('everything'))
-    expect(s.t.length).toBe(6)
-    expect(s.a.length).toBe(3)
-  })
-})
-
 describe('editing', () => {
-  it('adds, resizes, moves and removes, and stays valid all along', () => {
-    let x = L.presetLayout('minimal')
-    x = L.addTile(x, 'app', 'hr', 's')
-    x = L.addTile(x, 'app', 'hr', 'm')
-    expect(x.app.t.filter(y => y.k === 'hr')).toEqual([{ k: 'hr', s: 's' }])
-    x = L.resizeTile(x, 'app', 'hr', 'm')
-    x = L.moveTile(x, 'app', x.app.t.length - 1, 0)
-    expect(x.app.t[0]).toEqual({ k: 'hr', s: 'm' })
-    x = L.moveTile(x, 'app', 0, 99)
-    expect(x.app.t[0].k).toBe('hr')
-    x = L.removeTile(x, 'app', 'hr')
-    expect(x.app.t.some(y => y.k === 'hr')).toBe(false)
-    x = L.addAction(x, 'lock', 'restAdd')
-    x = L.moveAction(x, 'lock', 1, 0)
-    expect(x.lock.a).toEqual(['restAdd', 'log'])
-    x = L.removeAction(x, 'lock', 'log')
-    expect(x.lock.a).toEqual(['restAdd'])
-    x = L.resetSurface(x, 'lock')
-    expect(x.lock).toEqual(L.presetLayout('default').lock)
-  })
   it('knows which preset is in use', () => {
     expect(L.presetMatches(L.presetLayout('lifter'), 'lifter')).toBe(true)
-    expect(L.presetMatches(L.addTile(L.presetLayout('lifter'), 'app', 'gym'), 'lifter')).toBe(false)
   })
 })
 
@@ -136,14 +63,4 @@ describe('the catalogue', () => {
     for (const k of ['ex', 'still', 'setOf', 'next', 'weight', 'reps', 'effort', 'warm', 'time', 'dist', 'speed', 'incline', 'level', 'band', 'rest', 'elapsed', 'sets', 'volume', 'hr', 'hrZone', 'kcal', 'equip', 'partner', 'notes', 'pr', 'gym', 'clock']) expect(L.TILES[k]).toBeTruthy()
     for (const k of ['log', 'wDown', 'wUp', 'rDown', 'rUp', 'effort', 'warm', 'restAdd', 'restSkip', 'next', 'prev', 'pause', 'finish', 'addSet']) expect(L.ACTIONS[k]).toBeTruthy()
   })
-  it('has every label in every language pack (they are passed to t() by name)', async () => {
-    const { readdirSync } = await import('node:fs')
-    const { join } = await import('node:path')
-    const dir = join(__dirname, '..', 'locales')
-    const labels = [...Object.values(L.TILES), ...Object.values(L.ACTIONS)].map(x => x.label)
-    for (const f of readdirSync(dir).filter(n => n.endsWith('.js'))) {
-      const pack = (await import(join(dir, f))).default
-      expect(labels.filter(k => !(k in pack)), f).toEqual([])
-    }
-  }, 60000)
 })

@@ -6,7 +6,6 @@ import { t } from '../lib/i18n.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { useState, useEffect, type CSSProperties } from 'react'
 import BrandLogo from '../components/BrandLogo.tsx'
-import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.tsx'
 import { openLostAccess } from '../components/LostAccess.tsx'
@@ -37,8 +36,6 @@ export default function Login() {
   const register = () => useUI.getState().openSheet((close: () => void) => <RegisterSheet close={close} />)
   const head = (
     <>
-      {/* #1037: the language before anything else, in the corner where it stays out of the way. */}
-      <LanguageChip />
       <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}>
         <BrandLogo size={36} />
       </h1>

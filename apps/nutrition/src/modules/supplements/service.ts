@@ -8,12 +8,12 @@ import type { Db } from '@/db'
 import { supplementIngredients, supplementIntakes, supplements, userSupplements, type SupplementSnapshot } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
 import { HttpError, notFound } from '@/server/http'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { searchKey } from '../foods/text'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
 import { normalizeIngredient, supplementContribution } from './normalize'
-import type { intakeSchema, stackSchema, stackUpdateSchema, userSupplementSchema } from '@contract/schemas'
+import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@contract/schemas'
 
 export type Supplement = typeof supplements.$inferSelect
 export type SupplementIngredient = typeof supplementIngredients.$inferSelect
@@ -74,17 +74,9 @@ export function supplementDto(s: Supplement, ingredients: SupplementIngredient[]
   return { ...rest, ingredients: ingredients.map(({ supplementId: _id, ...i }) => i) }
 }
 
-export const supplementSearchSchema = z.object({
-  q: z.string().trim().max(120).default(''),
-  category: z.string().max(40).optional(),
-  page: z.coerce.number().int().min(1).max(200).default(1),
-  pageSize: z.coerce.number().int().min(1).max(50).default(20),
-})
-
-export async function searchSupplements(db: Db, userId: string, input: z.infer<typeof supplementSearchSchema>) {
+export async function searchSupplements(db: Db, userId: string, input: z.infer<typeof searchSupplementsInput>) {
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId)]
-  if (input.category) where.push(eq(supplements.category, input.category as Supplement['category']))
   if (key) where.push(sql`(${supplements.searchText} like ${'%' + key.replace(/[\\%_]/g, (c) => '\\' + c) + '%'} or word_similarity(${key}, ${supplements.searchText}) >= 0.45)`)
   const rows = await db
     .select()
@@ -101,6 +93,7 @@ export async function searchSupplements(db: Db, userId: string, input: z.infer<t
   }
 }
 
+/** A supplement by its barcode, for the scanner (planned: FEATURES.md, NIH DSLD label database). */
 export async function supplementByBarcode(db: Db, userId: string, raw: string) {
   const n = normalizeBarcode(raw)
   if (!n) throw new HttpError(400, 'invalid_barcode', 'Not a valid EAN/UPC code')

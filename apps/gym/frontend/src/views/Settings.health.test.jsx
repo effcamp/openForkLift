@@ -26,7 +26,6 @@ const mocks = vi.hoisted(() => {
     return { ok: true, health: state.health }
   })
   state.disableRead = vi.fn(async kind => { state.health = { ...state.health, [kind === 'hr' ? 'readHr' : 'readWeight']: false }; return state.health })
-  state.allowBirthDate = vi.fn(async () => {})
   state.menuSheet = vi.fn()
   state.toast = vi.fn()
   return state
@@ -61,7 +60,6 @@ vi.mock('../lib/health-sync.ts', () => ({
   onHealthChange: () => () => {},
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
-  allowBirthDate: (...a) => mocks.allowBirthDate(...a),
 }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
@@ -79,7 +77,7 @@ beforeEach(() => {
   mocks.status = { status: 'available', granted: false }
   mocks.health = { on: false, written: {}, error: null }
   mocks.readGrant = true
-  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead', 'allowBirthDate']) mocks[k].mockClear()
+  for (const k of ['enableHealth', 'disableHealth', 'openHealthConnect', 'menuSheet', 'toast', 'enableRead', 'disableRead']) mocks[k].mockClear()
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -90,25 +88,20 @@ afterEach(() => {
 })
 
 const mount = async () => {
-  // Since 1.4.4 the card is a page of its own under Integrations, one per platform.
-  await act(async () => { root.render(<Settings page={mocks.android ? 'health-connect' : 'apple-health'} />) })
+  // Since 1.4.4 the card is a page of its own under Integrations.
+  await act(async () => { root.render(<Settings page="health-connect" />) })
   await act(async () => { await Promise.resolve(); await Promise.resolve() })
 }
 const row = text => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes(text))
 const writeSwitch = () => row('Write to Health Connect')?.querySelector('[role="switch"]')
 
 describe('Settings — Health Connect', () => {
-  it('is not there on the web build, on iOS, or on a phone without Health Connect', async () => {
+  it('is not there on the web build, or on a phone without Health Connect', async () => {
     mocks.MOBILE = false
     await mount()
     expect(row('Health Connect')).toBeUndefined()
 
     mocks.MOBILE = true
-    mocks.android = false
-    await mount()
-    expect(row('Health Connect')).toBeUndefined()
-
-    mocks.android = true
     mocks.status = { status: 'unsupported', granted: false }
     await mount()
     expect(row('Health Connect')).toBeUndefined()
@@ -151,63 +144,14 @@ describe('Settings — Health Connect', () => {
   })
 })
 
-// The iPhone app: the same card for Apple Health, the switch the Apple Watch app goes by too.
-describe('Settings — Apple Health', () => {
-  beforeEach(() => { mocks.android = false; mocks.status = { status: 'available', granted: false, platform: 'ios' } })
-  const appleSwitch = () => row('Write to Apple Health')?.querySelector('[role="switch"]')
-
-  it('is there on the iPhone app, in Apple Health words', async () => {
-    await mount()
-    expect(appleSwitch().getAttribute('aria-checked')).toBe('false')
-    expect(row('Health Connect')).toBeUndefined()
-    await act(async () => { appleSwitch().click() })
-    expect(mocks.enableHealth).toHaveBeenCalledTimes(1)
-    expect(mocks.toast).toHaveBeenCalledWith('Writing to Apple Health')
-    expect(row('Open Apple Health')).toBeTruthy()
-  })
-
-  it('asks in Apple Health words before turning it off', async () => {
-    mocks.health = { on: true, written: {}, error: null }
-    await mount()
-    act(() => { appleSwitch().click() })
-    expect(mocks.menuSheet.mock.calls[0][0].title).toBe('Stop writing to Apple Health?')
-  })
-
-
-  // watch-apple (#1108 review): the row belongs to the Apple Watch, so it goes with the Watch module.
-  it('leaves the birth date row out with the Watch module off', async () => {
-    mocks.S.modules = { watch: false }
-    await mount()
-    expect(appleSwitch()).toBeTruthy()
-    expect(row('Birth date, for heart-rate zones')).toBeFalsy()
-  })
-
-  it('is not there on an iPhone without Apple Health', async () => {
-    mocks.status = { status: 'unsupported', granted: false, platform: 'ios' }
-    await mount()
-    expect(appleSwitch()).toBeUndefined()
-  })
-
-  // The "Export & import" tutorial stops on Data & backup: its health stop is the row that leads here.
-  it('gives the tour its health stop on Data & backup', async () => {
-    await act(async () => { root.render(<Settings page="data" />) })
-    await act(async () => { await Promise.resolve(); await Promise.resolve() })
-    expect(host.querySelector('[data-tour="data-health"]').textContent).toContain('Apple Health')
-  })
-})
-
 // v1.4.3: reading heart rate and weigh-ins back, each its own switch, independent of writing.
 describe('Settings — reading back', () => {
   const sw = text => row(text)?.querySelector('[role="switch"]')
 
-  it('offers both reads, off, next to the write switch on Android and iPhone', async () => {
+  it('offers both reads, off, next to the write switch', async () => {
     await mount()
     expect(sw('Heart rate from your watch').getAttribute('aria-checked')).toBe('false')
     expect(sw('Weigh-ins from other apps').getAttribute('aria-checked')).toBe('false')
-    mocks.android = false
-    mocks.status = { status: 'available', granted: false, platform: 'ios' }
-    await mount()
-    expect(sw('Heart rate from your watch')).toBeTruthy()
   })
 
   it('turns one on without the write switch and without the other read', async () => {

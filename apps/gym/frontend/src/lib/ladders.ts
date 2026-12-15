@@ -4,8 +4,7 @@
 // into the routine with one tap.
 //
 // The built-in chains are our own picks from our own catalogue (catalogue/exercises), easiest
-// first. Their names are English source strings looked up through t() in components/Ladders.tsx
-// (check-source-strings.mjs only finds literals written inside t()).
+// first. Their names are in components/Ladders.tsx.
 //
 // Your own chains: S.ladders = [{ id, name, steps: [exerciseId, …] }], one whole setting
 // (lib/sync-merge.ts: the last change wins whole), at most OWN_MAX chains of STEPS_MAX rungs. An
@@ -91,12 +90,6 @@ export function ladderOf(S: LadderState | null | undefined, exId: string): { lad
 export function nextRung(S: LadderState | null | undefined, exId: string): string | null {
   const at = ladderOf(S, exId)
   return at && at.index < at.ladder.steps.length - 1 ? (at.ladder.steps[at.index + 1] ?? null) : null
-}
-
-/** The rung below, or null. */
-export function prevRung(S: LadderState | null | undefined, exId: string): string | null {
-  const at = ladderOf(S, exId)
-  return at && at.index > 0 ? (at.ladder.steps[at.index - 1] ?? null) : null
 }
 
 /** The highest rung of `ladder` you logged a done set of: its index, or -1 for none yet. */

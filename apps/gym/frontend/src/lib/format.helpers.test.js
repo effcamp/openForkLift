@@ -1,29 +1,8 @@
 // The small formatting helpers most screens lean on and no other test pins down: a span of days,
 // a duration that may be unknown, names cased for a toast, volume and plain numbers.
 import { afterEach, describe, expect, it } from 'vitest'
-import { fmtDateRange, durPart, capWords, fmtVol, fmtNum, setWeightDecimals } from './format.ts'
+import { durPart, capWords, fmtVol, fmtNum, setWeightDecimals } from './format.ts'
 
-const NOW = new Date('2026-10-19T12:00:00')
-
-describe('fmtDateRange', () => {
-  it('leaves the year out for a span inside the current year', () => {
-    expect(fmtDateRange('2026-02-03', '2026-12-21', false, NOW)).toBe('3 Feb – 21 Dec')
-  })
-  it('shows the year on both ends when the span crosses one', () => {
-    expect(fmtDateRange('2025-12-30', '2026-01-02', false, NOW)).toBe('30 Dec 2025 – 2 Jan 2026')
-  })
-  it('shows the year for a span that lies in another year', () => {
-    expect(fmtDateRange('2025-03-01', '2025-03-04', false, NOW)).toBe('1 Mar 2025 – 4 Mar 2025')
-  })
-  it('is a single date when both ends are the same day or there is no end', () => {
-    expect(fmtDateRange('2025-03-01', '2025-03-01', true, NOW)).toBe('Sat, 1 Mar 2025')
-    expect(fmtDateRange('2026-03-01', null, false, NOW)).toBe('1 Mar')
-  })
-  it('is empty with no start', () => {
-    expect(fmtDateRange('', '2026-03-01', false, NOW)).toBe('')
-    expect(fmtDateRange(null, null, false, NOW)).toBe('')
-  })
-})
 
 describe('durPart', () => {
   it('leaves an unknown or sub-minute duration out instead of saying "0 min"', () => {

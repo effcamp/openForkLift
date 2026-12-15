@@ -3,7 +3,7 @@
 // back at boot while its end is ahead, without booking its end a second time.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
+vi.mock('../lib/trpc.ts', () => ({ trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 const { chime } = vi.hoisted(() => ({ chime: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime, vibrate: vi.fn(), alertBuzz: vi.fn() }))
 

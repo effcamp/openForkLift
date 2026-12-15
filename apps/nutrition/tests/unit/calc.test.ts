@@ -9,7 +9,7 @@ import {
   sumNutrients,
   type NutritionBasis,
 } from '@/lib/nutrients/calc'
-import { ConversionError, kcalToKj, kjToKcal, convertNutrientMass, parseNutrientUnit } from '@/lib/nutrients/units'
+import { ConversionError, convertNutrientMass, parseNutrientUnit } from '@/lib/nutrients/units'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 
 const oats: NutritionBasis = {
@@ -144,9 +144,7 @@ describe('recipes', () => {
 })
 
 describe('units and registry helpers', () => {
-  it('converts energy and nutrient mass', () => {
-    expect(kcalToKj(100)).toBeCloseTo(418.4)
-    expect(kjToKcal(418.4)).toBeCloseTo(100)
+  it('converts nutrient mass', () => {
     expect(convertNutrientMass(1, 'g', 'mg')).toBe(1000)
     expect(convertNutrientMass(2500, 'µg', 'mg')).toBeCloseTo(2.5)
   })

@@ -15,8 +15,8 @@
 //                                 workout, the same path as the MCP log_workout tool, so limits,
 //                                 PR badges, duplicates and backfill behave the same.
 //
-// Numbers and units read the same in every app language (decimal commas included); the name goes
-// through the library search, which knows the translated names and your own other names.
+// Numbers and units take a decimal point or comma; the name goes
+// through the library search, which knows your own other names.
 import { allExercises, searchExercises, everydayScore, isCardio, isHold, EXIDX, canonicalExId } from './exercises.ts'
 import { exerciseCandidates, aliasMatches, nameKey } from './exercise-match.ts'
 import { LOG_LIMITS } from './log-workout.ts'
@@ -464,7 +464,7 @@ const MATCHES = new WeakMap<object, Map<string, TypedMatch>>()
  *  3. the catalogue's own answer for a gym name, as an import and the MCP log_workout read it
  *     (exercise-match exerciseCandidates: "dips" is the triceps dip), when it is a curated alias or
  *     the exact name;
- *  4. the library search's hits, which know typos, shorthand and translated names: of its first
+ *  4. the library search's hits, which know typos, and shorthand: of its first
  *     few, the most everyday one, so "bench" is the bench press and not the bench dip.
  * `options`: the next likeliest few, for a quick change in the sheet.
  */

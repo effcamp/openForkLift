@@ -1,22 +1,19 @@
 // Historical insights from logged data only. Averages are taken over days that have at least
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
-import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
-import { MEASURE_KINDS } from '@/lib/measurements'
-import { z } from 'zod'
+import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
-import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
+import { diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
-import { HttpError, notFound } from '@/server/http'
-import type { User } from '@/server/session'
+import { HttpError } from '@/server/http'
+import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
-import { rangeSchema } from '@contract/schemas'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
@@ -228,7 +225,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     let taken = 0
     for (const s of stack) {
       const sch = s.schedule
-      if (!s.active || !sch || !sch.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
+      if (!s.active || !sch?.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
       if (sch.days.length && !sch.days.includes(weekday)) continue
       due += sch.times.length
       taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
@@ -239,66 +236,6 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     }
     return { date, logged: food.length > 0, values, targets: target, partial }
   })
-}
-
-// ---------------------------------------------------------------- body weight --
-
-export const weightSchema = z.object({ date: z.iso.date(), weightKg: z.number().min(20).max(400), note: z.string().max(200).nullish() })
-
-export async function upsertWeight(db: Db, userId: string, input: z.infer<typeof weightSchema>) {
-  const [row] = await db
-    .insert(bodyWeights)
-    .values({ userId, date: input.date, weightKg: input.weightKg, note: input.note ?? null })
-    .onConflictDoUpdate({ target: [bodyWeights.userId, bodyWeights.date], set: { weightKg: input.weightKg, note: input.note ?? null, source: 'manual' } })
-    .returning()
-  return row
-}
-
-export async function listWeights(db: Db, userId: string, from: string, to: string) {
-  return db
-    .select({ id: bodyWeights.id, date: bodyWeights.date, weightKg: bodyWeights.weightKg, note: bodyWeights.note, source: bodyWeights.source })
-    .from(bodyWeights)
-    .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
-    .orderBy(asc(bodyWeights.date))
-}
-
-export async function deleteWeight(db: Db, userId: string, id: string) {
-  if (!z.uuid().safeParse(id).success) throw notFound('weight')
-  const r = await db.delete(bodyWeights).where(and(eq(bodyWeights.id, id), eq(bodyWeights.userId, userId))).returning({ id: bodyWeights.id })
-  if (!r.length) throw notFound('weight')
-}
-
-export const measurementSchema = z
-  .object({ date: z.iso.date(), kind: z.enum(MEASURE_KINDS), value: z.number().positive().max(400) })
-  .refine((m) => m.kind !== 'bodyFat' || m.value <= 75, { message: 'Body fat is a percentage', path: ['value'] })
-
-export async function upsertMeasurement(db: Db, userId: string, input: z.infer<typeof measurementSchema>) {
-  const [row] = await db
-    .insert(bodyMeasurements)
-    .values({ userId, ...input })
-    .onConflictDoUpdate({ target: [bodyMeasurements.userId, bodyMeasurements.date, bodyMeasurements.kind], set: { value: input.value } })
-    .returning({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
-  return row
-}
-
-export async function listMeasurements(db: Db, userId: string, from: string, to: string) {
-  return db
-    .select({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
-    .from(bodyMeasurements)
-    .where(and(eq(bodyMeasurements.userId, userId), gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
-    .orderBy(asc(bodyMeasurements.date), asc(bodyMeasurements.kind))
-}
-
-export async function deleteMeasurement(db: Db, userId: string, id: string) {
-  if (!z.uuid().safeParse(id).success) throw notFound('measurement')
-  const r = await db.delete(bodyMeasurements).where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId))).returning({ id: bodyMeasurements.id })
-  if (!r.length) throw notFound('measurement')
-}
-
-export function parseRange(params: URLSearchParams) {
-  const r = rangeSchema.safeParse({ from: params.get('from'), to: params.get('to') })
-  if (!r.success) throw new HttpError(400, 'invalid_range', r.error.issues[0]?.message ?? 'Invalid range')
-  return r.data
 }
 
 /** Sex and age for the reference values: the gym's profile first, when it is plugged in. */

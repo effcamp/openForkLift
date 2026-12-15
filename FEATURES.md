@@ -19,7 +19,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
   coach and the extra deployment targets. Deployment stays a basic docker compose for one server,
   with nothing hard-coded.
 - 2026-12-13: exercise media (catalogue pictures and animations) and AI meal photos / label scanner:
-  **cut**.
+  **cut**. The label scanner came back on 2026-12-15 without AI: the phone reads the label itself (#223).
 - 2026-12-13: second round of answers recorded in each row and in [Open questions](#open-questions).
   Training modes (circuits, bands, tempo, ladders) are kept for now, **to be revisited after a few
   weeks of real use**. Charts and progress views stay; only the gamification and recaps are cut.
@@ -192,7 +192,7 @@ Health Connect (openScale) and manual entry.
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |
-| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | cut | Decided 2026-12-13: no AI photo features |
+| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | rewrite | Decided 2026-12-15 (#223): back without AI or a server. The phone reads the photo itself (`gym/lib/label-scan.ts`) and you check the filled form |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
 | Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | cut | Decided 2026-12-13: cut; USDA + Open Food Facts only. Removed in Wave 1 |
@@ -351,7 +351,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Modules (switch areas on/off) | Hide whole feature areas | `lib/modules.ts`, `docs/MODULES.md` | cut | Single user: don't build what you don't want. Removed in #67: every area is on; `lib/modules.ts` keeps only what a build lacks (Offline: Integrations) |
-| i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only, strings kept in a catalogue |
+| i18n | 26 languages (gym), 9 (nutrition) | `gym/frontend/src/locales/`, `nut/src/…` | rewrite | Decided 2026-12-13: English only. Landed with #215: no packs, `t('…')` shows the string it is given and `frontend/scripts/source-strings.mjs` lists them all |
 | Units | kg/lb, cm/in, kcal/kJ, metric/imperial | `lib/units.ts`; nutrition settings | keep | Needed whichever you use. Food: kcal/kJ and metric/imperial in Settings → Food (#109) |
 | Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3. Nutrition's welcome deleted with its app in #110 |
 | Demo mode / demo seed | Example data | `lib/demo.ts`, `lib/demoSeed.ts`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only. Nutrition's `scripts/demo.ts` went with its app in #110 |
@@ -394,7 +394,7 @@ All answered (2026-12-13).
 10. Supplements: keep, with the DSLD label database for now.
 11. Allergens: cut.
 12. Food databases: USDA + Open Food Facts only.
-13. ~~AI meal photos / label scanner~~ Decided: cut.
+13. ~~AI meal photos / label scanner~~ Decided: cut; the label scanner is back without AI (#223).
 14. Patterns: leave to Claude via MCP.
 
 **Body and health**

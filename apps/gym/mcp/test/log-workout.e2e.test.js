@@ -9,7 +9,7 @@ import os from 'node:os'
 import path from 'node:path'
 import { spawn } from 'node:child_process'
 import { fileURLToPath } from 'node:url'
-import { tokenFor, withSessions, recordsReady, readProfile, putProfile } from '../../api/test/helpers.mjs'
+import { tokenFor, withSessions, recordsReady, readProfile, putProfile, rpcMutate, rpcQuery } from '../../api/test/helpers.mjs'
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..', 'api')
 const HAVE_API = fs.existsSync(path.join(API, 'node_modules', 'web-push'))
@@ -65,8 +65,8 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     })
     base = `http://127.0.0.1:${port}`
     await recordsReady(base, owner())
-    const made = await fetch(base + '/api/tokens', { method: 'POST', headers: { ...owner(), 'Content-Type': 'application/json' }, body: JSON.stringify({ name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }) })
-    TOKEN = (await made.json()).token
+    const made = await rpcMutate(base, 'tokens.create', { name: 'mcp', scopes: { workouts: 'apply', plans: 'view', bodyweight: 'view' } }, owner())
+    TOKEN = made.body.token
     ;({ logWorkout } = await import('../src/write-tools.ts'))
     ;({ withProfile } = await import('../src/state.ts'))
     ;({ TOOLS } = await import('../src/tools.ts'))
@@ -77,7 +77,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     if (dataDir) fs.rmSync(dataDir, { recursive: true, force: true })
   })
 
-  const env = () => ({ OPENGYM_URL: base, OPENGYM_TOKEN: TOKEN })
+  const env = () => ({ FORKLIFT_URL: base, FORKLIFT_TOKEN: TOKEN })
   const CURLS = { exercises: [{ exercise: 'dumbbell curl', sets: [{ reps: 12, weight: 12 }, { reps: 12, weight: 12 }, { reps: 10, weight: 12 }] }] }
 
   test('stored: the device document as it was, plus one workout, at a new revision', async () => {
@@ -91,7 +91,7 @@ describe.skipIf(!HAVE_API)('log_workout against the real api', () => {
     expect(after.workouts.map(w => w.id)).toEqual(['w-old', r.workout_id])
     for (const k of ['unit', 'restSec', 'effort', 'targetW', 'routines', 'week', 'bodyweight']) expect(after[k]).toEqual(DOC[k])
     // Only the workout (and the confirmed weight it moved) was written.
-    const changed = await (await fetch(`${base}/api/gym/sync?since=${before.cursor}`, { headers: owner() })).json()
+    const { body: changed } = await rpcQuery(base, 'sync.pull', { since: before.cursor }, owner())
     expect(changed.records.map(x => x.kind + ':' + x.id).sort()).toEqual([`map_entry:exWeights:0294`, `workout:${r.workout_id}`].sort())
     const w = after.workouts[1]
     expect(w.entries[0]).toMatchObject({ id: '0294', sets: [{ w: 12, r: 12, done: true }, { w: 12, r: 12, done: true }, { w: 12, r: 10, done: true }] })

@@ -1,4 +1,4 @@
-// A tap on a Home Screen or Lock Screen widget opens the app with a link of its own:
+// A tap on a Home Screen widget opens the app with a link of its own:
 //
 //   forklift://home          Home
 //   forklift://stats         Stats (the streak, the records, the volume)
@@ -6,12 +6,11 @@
 //   forklift://start?r=a,b   starts the next planned workout (those routines), or goes back to
 //                           the one already running
 //   forklift://weigh-in?w=78.2[&u=kg]   the weigh-in sheet with that weight in (Assistant, lib/voice.ts)
-//   forklift://start?today=1 today's plan as the app has it (Siri, Assistant, the long-press shortcut)
+//   forklift://start?today=1 today's plan as the app has it (Assistant, the long-press shortcut)
 //   forklift://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
 //
-// iOS: the widget's widgetURL / Link (ios/App/App/WidgetViews.swift), the scheme registered in
-// Info.plist. Android: the widget's PendingIntent, an explicit intent to MainActivity carrying the
+// Android: the widget's PendingIntent, an explicit intent to MainActivity carrying the
 // same link as its data (OpenGymWidgetProvider.java). Capacitor's App plugin hands it to the page
 // as appUrlOpen, or as the launch URL when the tap started the app.
 //
@@ -42,8 +41,6 @@ export interface WidgetLinkDeps {
   todayIds?: ((S: Partial<State>) => string[]) | null
   finishSheet?: (() => void) | null
 }
-
-export const WIDGET_SCHEME = 'forklift'
 
 /** What a link asks for, or null for anything that is not one of ours. */
 export function parseWidgetLink(url: unknown): WidgetTarget | null {

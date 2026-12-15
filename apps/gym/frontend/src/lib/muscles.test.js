@@ -1,9 +1,8 @@
 import { describe, it, expect } from 'vitest'
 import { EXIDX, EXDB, smOf } from './exercises.ts'
-import { LANGS, DERIVED_LOCALES } from './i18n-core.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
-  loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
+  loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow, muscleGroupsOf,
   musclesOf, muscleWeightsOf, rankOf
 } from './muscles.ts'
 
@@ -30,20 +29,12 @@ describe('multi-muscle exercise metadata', () => {
 
   it('falls back to the legacy body-part map when an optional multi-group field is empty', () => {
     expect(muscleGroupsOf({ bp: 'back', muscleGroups: [] })).toEqual(['lats', 'upper-back', 'lower-back'])
-    expect(matchesMuscleGroups({ bp: 'back', muscleGroups: [] }, ['lower-back'])).toBe(true)
   })
 
   it('falls back consistently when explicit groups contain only unknown names', () => {
     const ex = { bp: 'back', muscleGroups: ['not-a-drawable-name'] }
     expect(muscleGroupsOf(ex)).toEqual(['lats', 'upper-back', 'lower-back'])
     expect(musclesOf(ex)).toEqual({ lats: 0.4, 'upper-back': 0.4, 'lower-back': 0.2 })
-  })
-
-  it('matches an exercise when any requested muscle group matches', () => {
-    const ex = { muscleGroups: ['chest', 'triceps'] }
-    expect(matchesMuscleGroups(ex, ['hamstring', 'triceps'])).toBe(true)
-    expect(matchesMuscleGroups(ex, ['hamstring', 'gluteal'])).toBe(false)
-    expect(matchesMuscleGroups(ex, [])).toBe(true)
   })
 
   it('counts one effective set per unique group instead of double counting duplicates', () => {
@@ -350,23 +341,6 @@ describe('muscle balance windows and ranking', () => {
     const deleted = { id: 'deleted', muscleSnapshot: { muscleWeights: { chest: 1 } }, sets: [{ done: true }] }
     expect(loadOfWorkouts([{ entries: [known] }])).toEqual({ chest: 1, triceps: 0.4, 'front-delts': 0.4 })
     expect(loadOfWorkouts([{ entries: [deleted] }])).toEqual({ chest: 1 })
-  })
-})
-
-// MUSCLE_NAME values are the i18n keys — a value no pack defines renders English in every
-// language. The Library list showed "Cardiovascular system" untranslated for every cardio
-// exercise (QA copy): the packs only ever had the dataset's own lowercase spelling.
-describe('MUSCLE_NAME as i18n keys', () => {
-  const packs = import.meta.glob('../locales/*.js', { eager: true })
-  // One pack per non-English language, except a derived locale such as de-CH — counted from
-  // LANGS rather than hardcoded, so adding a language cannot silently shrink this check.
-  const packCount = Object.keys(LANGS).filter(code => code !== 'en' && !DERIVED_LOCALES[code]).length
-  it('every display name is a key in every locale pack', () => {
-    expect(Object.keys(packs).length).toBe(packCount)
-    for (const [file, mod] of Object.entries(packs)) {
-      const missing = Object.values(MUSCLE_NAME).filter(name => !(name in mod.default))
-      expect(missing, file).toEqual([])
-    }
   })
 })
 

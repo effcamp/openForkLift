@@ -15,13 +15,12 @@ import {
 } from './history.ts'
 import { isWarmupRow, hasCompletedWork } from './workout-model.ts'
 import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from './format.ts'
-import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
+import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from './i18n.ts'
 import { speedUnitOf } from './speed.ts'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.ts'
 import { reportData, workSetsOf } from './report.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import { SPORT_LABEL } from './activities.ts'
-import { isoRun } from './bidi.ts'
 import type { ProbeMarks } from './print-doc.ts'
 import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
@@ -29,20 +28,10 @@ import type { Entry, Exercise, SetRow, State, Workout } from '../types/model.ts'
 type Report = ReturnType<typeof reportData>
 type Day = { d: string; level: number }
 
-/**
- * An exercise's printed name: the display name, and on a line of its own the English title the
- * app adds in parentheses to a translated one ("Bankdrücken mit Langhantel (barbell bench press)"),
- * so a long German name wraps once instead of three times.
- */
-export function printedName(
-  ex: Exercise | null | undefined,
-  fallback?: string | null
-): { name: string; en: string; cls: string } {
-  if (!ex) return { name: fallback || t('Unknown exercise'), en: '', cls: '' }
-  const full = exerciseNameFor(ex)
-  const suffix = ` (${ex.n})`
-  const split = ex.n && full !== ex.n && full.endsWith(suffix)
-  return { name: split ? full.slice(0, -suffix.length) : full, en: split ? ex.n : '', cls: exerciseNameClass(ex) }
+/** An exercise's printed name, with the class that cases it as the screen does. */
+export function printedName(ex: Exercise | null | undefined, fallback?: string | null): { name: string; cls: string } {
+  if (!ex) return { name: fallback || t('Unknown exercise'), cls: '' }
+  return { name: exerciseNameFor(ex), cls: exerciseNameClass(ex) }
 }
 
 /* ----------------------------------- pieces ----------------------------------- */
@@ -52,14 +41,11 @@ const nameParts = (e: Named) => printedName(EXIDX[e.id], e.n || e.muscleSnapshot
 
 function nameHTML(e: Named, { pr = false, short = false }: { pr?: boolean; short?: boolean } = {}) {
   const ex = EXIDX[e.id]
-  const { name, en, cls } = nameParts(e)
+  const { name, cls } = nameParts(e)
   const part = ex && ex.bp && ex.bp !== 'cardio' ? ` <span class="part">${esc(t(ex.bp))}</span>` : ''
-  // `short`: a row in a long list, where the English line and the spelled-out badge cost a line each.
+  // `short`: a row in a long list, where the spelled-out badge would cost a line.
   const badge = pr ? ` <span class="pr">${short ? 'PR' : esc(t('New best'))}</span>` : ''
-  return (
-    `<div class="ex-n ${cls}">${esc(name)}${part}${badge}</div>` +
-    (en && !short ? `<div class="ex-en">${esc(en)}</div>` : '')
-  )
+  return `<div class="ex-n ${cls}">${esc(name)}${part}${badge}</div>`
 }
 
 // Short day + date for lists: "Thu 15 Oct".
@@ -352,7 +338,6 @@ const REPORT_CSS = `
   .ex-n .part { display: inline-block; text-transform: none; color: var(--faint); font-weight: 400; font-size: 8pt; margin-inline-start: 2pt; }
   .ex-n .part::first-letter { text-transform: uppercase; }
   td.num + td.num, th.num + th.num { padding-inline-start: 12pt; }
-  .ex-en { color: var(--faint); font-size: 8pt; text-transform: capitalize; overflow-wrap: anywhere; }
   .pr { display: inline-block; font-size: 6.5pt; letter-spacing: .06em; text-transform: uppercase; font-weight: 700;
     color: #3f6212; background: var(--lime-soft); border: 1px solid #d3eba4; border-radius: 3pt; padding: 0 3pt; vertical-align: 1pt; margin-inline-start: 3pt; }
 
@@ -366,7 +351,6 @@ const REPORT_CSS = `
   th.wk-h .t { font-weight: 700; overflow-wrap: anywhere; }
   th.wk-h .t span { color: var(--muted); font-weight: 500; margin-inline-end: 6pt; }
   th.wk-h .f { float: right; font-size: 8pt; color: var(--muted); font-weight: 400; white-space: nowrap; margin-inline-start: 8pt; }
-  [dir="rtl"] th.wk-h .f { float: left; }
   table.wk td { font-size: 8.5pt; padding: 2.5pt 6pt 2.5pt 0; }
   table.wk td.n { width: 38%; }
   table.wk td.n .ex-n { font-weight: 500; }
@@ -380,19 +364,15 @@ const REPORT_CSS = `
   .wx-main { flex: 1; min-width: 0; }
   .wx-sum { flex: none; font-size: 8pt; color: var(--muted); white-space: nowrap; text-align: end; }
   .sets { margin: 4pt 0 0 22pt; font-size: 0; }
-  [dir="rtl"] .sets { margin: 4pt 22pt 0 0; }
   .set { display: inline-block; vertical-align: top; min-width: 23mm; margin: 0 4pt 4pt 0; padding: 3pt 6pt; border: 1px solid var(--rule); border-radius: 4pt; font-size: 8.5pt; }
-  [dir="rtl"] .set { margin: 0 0 4pt 4pt; }
   .set .k { display: block; font-size: 6.5pt; letter-spacing: .06em; text-transform: uppercase; color: var(--faint); font-weight: 700; }
   .set .v { font-weight: 600; white-space: nowrap; }
   /* "100×5 (RIR 2)" reads left to right in every language, Arabic included. */
   .set .v, table.wk td.s { unicode-bidi: isolate; direction: ltr; }
-  [dir="rtl"] table.wk td.s { text-align: right; }
   .set.warm { border-style: dashed; color: var(--muted); }
   .set.warm .v { font-weight: 500; }
   .set.skip { color: var(--faint); }
   .wx-note { margin: 2pt 0 0 22pt; font-size: 8.5pt; color: var(--ink-2); font-style: italic; }
-  [dir="rtl"] .wx-note { margin: 2pt 22pt 0 0; }
   .ss { border-inline-start: 2.5pt solid var(--lime); padding-inline-start: 8pt; margin: 4pt 0; }
   .ss-tag { font-size: 7pt; letter-spacing: .1em; text-transform: uppercase; color: var(--lime-ink); font-weight: 700; padding-top: 5pt; }
   .ss .wx:last-child { border-bottom: 0; }
@@ -658,7 +638,7 @@ function prsHTML(R: Report, unit: string, m: ProbeMarks) {
     .map((p, i) => {
       const e = p.entry || { id: p.id }
       const set = p.best
-        ? isoRun(`${fmtNum(p.best.w)} ${unit} × ${p.best.r}`)
+        ? `${fmtNum(p.best.w)} ${unit} × ${p.best.r}`
         : p.entry
           ? (p.entry.sets || [])
               .filter(s => !isWarmupRow(s) && hasCompletedWork(s))
@@ -787,11 +767,6 @@ export function reportPrintHTML(
     body: parts.join(''),
     css: REPORT_CSS
   })
-}
-
-/** Print the report (see printDocument): the dialog on the web, the print sheet in the app. */
-export function printReport(S: State, opts?: ReportOpts): Promise<void> {
-  return printDocument(reportPrintHTML(S, opts), t('Performance report'))
 }
 
 /** Print one finished workout. */

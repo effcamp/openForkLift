@@ -263,33 +263,19 @@ export const playOnSilentSupported = (): boolean => {
   if (typeof navigator === 'undefined' || !session()) return false
   return appleTouchDevice()
 }
-// An iPhone or iPad, in Safari, a home-screen web app or the iOS app (an iPad reports itself as
+// An iPhone or iPad, in Safari, or a home-screen web app (an iPad reports itself as
 // a Mac with a touch screen). Settings says "Not on iPhone" on the Vibrate row here.
 export const appleTouchDevice = (): boolean => {
   if (typeof navigator === 'undefined') return false
   const ua = navigator.userAgent || ''
   return /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1)
 }
-// In the iPhone app the page never takes 'playback' (Discord, baodor: "the app pauses my music").
-// The end of a rest rings natively there (RestAlertPlugin.swift tone), which can play through the
-// switch and only turns the music down for a moment, so the page stays 'ambient': it mixes with
-// whatever plays, and its small beeps (3-2-1, a set tick) keep to the ring/silent switch. In Safari
-// and PWAs when "play on silent" is off, 'ambient' avoids WebKit promoting 'auto' to 'playback'
-// (mixing without interrupting music; ducking is unavailable to web pages on iOS).
-const inApp = (): boolean => import.meta.env.VITE_MOBILE === '1'
+// In Safari and PWAs when "play on silent" is off, 'ambient' avoids WebKit promoting 'auto' to
+// 'playback' (mixing without interrupting music; ducking is unavailable to web pages on iOS).
 export function setPlayOnSilent(on: unknown): void {
-  // In the app any WebKit with the API stays 'ambient', whatever it says it is (an iPad, a Mac).
   const s = typeof navigator !== 'undefined' ? session() : undefined
-  if (inApp() && s) {
-    try {
-      s.type = 'ambient'
-    } catch {
-      /* */
-    }
-    return
-  }
   if (!playOnSilentSupported() || !s) return
-  const target = !inApp() && on ? 'playback' : 'ambient'
+  const target = on ? 'playback' : 'ambient'
   try {
     s.type = target
   } catch {
@@ -311,26 +297,12 @@ export function setVibrate(on: unknown): void {
   buzz = on !== false
 }
 // Offered where the browser can buzz at all: iOS has no navigator.vibrate. The Android app needs
-// android.permission.VIBRATE in its manifest, without which the WebView drops every call. The
-// iPhone app buzzes through its native side instead (RestAlertPlugin.swift buzz), which App.tsx
-// hands in here as the native buzzer.
+// android.permission.VIBRATE in its manifest, without which the WebView drops every call.
 type Buzzer = (p: BuzzPattern) => unknown
-let nativeBuzzer: Buzzer | null = null
-export function setNativeBuzzer(fn: unknown): void {
-  nativeBuzzer = typeof fn === 'function' ? (fn as Buzzer) : null
-}
 export const vibrateSupported = (): boolean =>
-  !!nativeBuzzer || (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function')
+  typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
 export function vibrate(p: BuzzPattern): void {
   if (!buzz) return
-  if (nativeBuzzer) {
-    try {
-      Promise.resolve(nativeBuzzer(p)).catch(() => {})
-    } catch {
-      /* */
-    }
-    return
-  }
   try {
     if (typeof navigator.vibrate === 'function') navigator.vibrate(p)
   } catch {

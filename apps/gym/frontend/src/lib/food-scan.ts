@@ -2,7 +2,7 @@
 // nothing leaves the phone). On the web there is no plugin: the barcode screen takes a typed code.
 import { scanCode } from './scan.ts'
 import { MOBILE } from './mobile.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { FOOD_SCAN_FORMATS, formatOf, type BarcodeFormat } from './food-barcode.ts'
 
 /** Whether this build has a camera scanner (the app); the web types the code. */

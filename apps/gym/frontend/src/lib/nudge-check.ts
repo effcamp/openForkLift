@@ -2,15 +2,12 @@
 // syncReminder). Both are local notifications, worked out from this phone's copy of the profile:
 // a workout logged on the web or on another phone, with this one left in a pocket, used to be
 // followed at 20:00 by "you missed it". So a paired phone also hands the native NudgeCheck plugin
-// (ios/App/App/NudgeCheckPlugin.swift: BGAppRefreshTask; android/.../NudgeCheckPlugin.java:
-// JobScheduler) the days it has something scheduled for. Shortly before each one fires, the
+// (android/.../NudgeCheckPlugin.java: JobScheduler) the days it has something scheduled for. Shortly before each one fires, the
 // plugin asks the server how that day stands (GET /api/nudge-check, a few bytes) and takes back
 // what no longer applies. Offline, the server down, an answer it cannot read: nothing changes.
 // When the app comes back to the foreground it resyncs from the full state as before.
 //
-// iOS decides when a background refresh actually runs (how much the app is used, battery, Low
-// Power Mode), so there the check is a good chance, not a promise; Android runs it in the window
-// asked for unless the phone is in deep sleep. See docs/MOBILE.md.
+// Android runs the check in the window asked for unless the phone is in deep sleep. See docs/MOBILE.md.
 import { MOBILE } from './mobile.ts'
 import { dayOf } from './time.ts'
 import { remoteAuth } from './api.ts'
@@ -59,21 +56,6 @@ export function nudgeCheckPlan(
     byDate.set(date, e)
   }
   return [...byDate.values()].sort((a, b) => a.at - b.at)
-}
-
-/**
- * What one answer from GET /api/nudge-check takes back for its day: everything once the day was
- * trained or excused (`done`), only the nudge when the server would not nudge it (its plan moved),
- * nothing on anything else. No answer (offline, an error) or one that is not the server's for this
- * day: nothing, the phone keeps what it planned. The native plugins apply the same rule.
- */
-export function idsToCancel(entry: CheckDay | null | undefined, answer: unknown): number[] {
-  if (!entry || !answer || typeof answer !== 'object') return []
-  const a = answer as { date?: unknown; done?: unknown; nudge?: unknown }
-  if (a.date !== entry.date) return []
-  if (a.done === true) return [...entry.reminder, ...entry.nudge]
-  if (a.nudge === false) return [...entry.nudge]
-  return []
 }
 
 // Registered once, and handed out inside an object: a Capacitor plugin proxy answers `then` with

@@ -23,7 +23,7 @@ pnpm compose:gym down -v
 ```
 
 With the defaults: the app is on <http://localhost:8080> (Vite, proxying `/api` to gym-api on
-3000, which also serves nutrition's handlers under `/api/nutrition/v1`). Local data goes to `.data/`
+3000, which runs nutrition's operations too). Local data goes to `.data/`
 (gitignored). `nutrition` is not a server any more: it is there for `pnpm with-env nutrition -- …`, to
 run nutrition's scripts (migrate, seed, catalogue imports) against the same Postgres.
 

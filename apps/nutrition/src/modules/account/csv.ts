@@ -4,7 +4,7 @@ import { asc, eq } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries, supplementIntakes } from '@/db/schema'
 import { NUTRIENT_BY_CODE, NUTRIENT_CODES, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 
 // Weigh-ins, measurements and day notes are the gym's records now (docs/WAVE3.md, step 2.2): the
 // gym app's own CSV export has them.

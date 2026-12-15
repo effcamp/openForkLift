@@ -33,7 +33,7 @@ import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
 import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import type { Best1RM } from './onerm.ts'
 import type { ProgrammeRun, State } from '../types/model.ts'
 

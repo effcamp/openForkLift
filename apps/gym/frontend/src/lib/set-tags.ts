@@ -5,7 +5,7 @@
 // side. It syncs with the workout, shows in the set row and History, and goes into the CSV
 // export (`set_color`). Never colour alone: every tag has a shape and a name too, so it reads
 // without colour vision and to a screen reader.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 
 /** A colour tag: its id, colour and the shape that stands for it without colour. */
 export interface SetTag {
@@ -24,7 +24,7 @@ export const SET_TAGS: SetTag[] = [
 ]
 const BY_ID = new Map(SET_TAGS.map(x => [x.id, x]))
 
-/** The tag's name in the app's language. */
+/** The tag's name. */
 export function setTagName(id: unknown): string {
   switch (id) {
     case 'red':

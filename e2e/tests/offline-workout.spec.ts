@@ -2,6 +2,7 @@
 // ticked, the app can be closed and opened again meanwhile, and once the server answers the
 // workout is there once, with every set. Runs against the whole dev stack, like the food specs.
 import { expect, test, type Page } from '@playwright/test'
+import { openApp } from '../open-app.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const API = /\/api\//
@@ -17,9 +18,10 @@ async function records(page: Page): Promise<SyncRecord[]> {
   const out: SyncRecord[] = []
   let since = 0
   for (;;) {
-    const r = await page.request.get(`/api/gym/sync?since=${since}`)
+    const r = await page.request.get('/api/trpc/sync.pull', { params: { input: JSON.stringify({ since }) } })
     expect(r.ok()).toBe(true)
-    const b = (await r.json()) as { records: SyncRecord[]; cursor: number; more: boolean }
+    const b = ((await r.json()) as { result: { data: { records: SyncRecord[]; cursor: number; more: boolean } } })
+      .result.data
     out.push(...b.records)
     since = b.cursor
     if (!b.more) return out.filter(x => !x.deleted)
@@ -38,7 +40,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
   const name = `Offline ${Date.now()}`
   const id = `e2e-${Date.now()}`
-  const put = await page.request.post('/api/gym/sync', {
+  const put = await page.request.post('/api/trpc/sync.push', {
     headers,
     data: {
       changes: [
@@ -56,8 +58,9 @@ test('a workout logged offline survives a restart and reaches the server once', 
   })
   expect(put.ok()).toBe(true)
 
-  await page.goto('/#/workout')
-  await page.getByText(name).first().click()
+  const routine = page.getByText(name).first()
+  await openApp(page, '/#/workout', routine)
+  await routine.click()
   await expect(page.getByText('0/2 sets')).toBeVisible()
 
   // In the basement: no network at all for the first set.
@@ -70,9 +73,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
   // they do from the phone or the service worker).
   await page.route(API, r => r.abort())
   await context.setOffline(false)
-  await page.reload()
-  await page.goto('/#/workout')
-  await expect(page.getByText('1/2 sets')).toBeVisible()
+  await openApp(page, '/#/workout', page.getByText('1/2 sets'))
   await expect(page.getByRole('textbox', { name: 'Set 1: Reps' })).toHaveValue('9')
   await page.getByRole('checkbox', { name: 'Set 2 done' }).click()
   // the last set done, the app offers to finish
@@ -95,8 +96,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
     [true, 8]
   ])
   // Nothing is sent a second time: another sync leaves the record at the version it has.
-  await page.reload()
-  await expect(page.getByText(name).first()).toBeVisible()
+  await openApp(page, '/#/history', page.getByText(name).first())
   await page.waitForLoadState('networkidle')
   expect((await mine()).map(r => r.version)).toEqual([w?.version])
 })

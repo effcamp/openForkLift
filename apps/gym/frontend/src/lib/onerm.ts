@@ -84,14 +84,6 @@ const WEIGHTS: Record<Formula | 'rir', { a: number; v: (r: number) => number }> 
   rir: { a: 1.0, v: r => (r <= 10 ? 1 : Math.max(0.4, 1 - (r - 10) * 0.15)) }
 }
 
-// Coefficient of variation across the seven formula estimates (scale-invariant).
-function ensembleCV(w: number, effectiveReps: number): number {
-  const vals = Object.values(FORMULAS).map(f => f(w, effectiveReps))
-  const mean = vals.reduce((a, b) => a + b, 0) / vals.length
-  const variance = vals.reduce((a, e) => a + (e - mean) ** 2, 0) / vals.length
-  return Math.sqrt(variance) / mean
-}
-
 // Weighted average of all formula estimates and the RIR %1RM map. Exported unrounded so
 // internal consumers (e.g. the fatigue model's intensity anchor) keep the precise blend;
 // the public estimate1RM() applies display rounding.
@@ -261,30 +253,4 @@ export function is1RMRecord(
     entryDbLoad(entry ? { id: entry.id ?? '', target: entry.target ? { dbLoad: entry.target.dbLoad } : null } : null)
   )
   return !prev || now.est > prev.est ? { ...now, prev: prev ? prev.est : 0 } : null
-}
-
-// Confidence index (0–1) of a 1RM estimate. Accounts for rep-count decay, RIR
-// subjectivity, and (for the weighted ensemble) inter-formula disagreement.
-export function calculate1RMAccuracy(reps: unknown, rir: unknown = null, formula: string = 'weighted'): number {
-  const r = Number(reps)
-  if (!isFinite(r) || r < 1) return 0
-  if (r === 1 && rir === 0) return 1
-  if (r > WEIGHTED_REP_CAP) return 0
-
-  // Rep-count decay: 1.0 at 1 rep → 0.5 at WEIGHTED_REP_CAP
-  const repFactor = r === 1 ? 1 : 1 - (0.5 * (r - 1)) / (WEIGHTED_REP_CAP - 1)
-
-  // Reps left in reserve introduce subjective uncertainty (~8% penalty). RIR 0
-  // (to failure) is the objective end of the scale and carries no penalty.
-  const rirVal = Number(rir)
-  const rirFactor = rir != null && isFinite(rirVal) && rirVal > 0 ? 0.92 : 1
-
-  // Inter-formula spread (weighted only): higher CV → lower confidence
-  let spreadFactor = 1
-  if (formula === 'weighted' && r >= 2) {
-    const cv = ensembleCV(100, r)
-    spreadFactor = Math.max(0.5, 1 - (cv / 0.15) * 0.5)
-  }
-
-  return Math.round(repFactor * rirFactor * spreadFactor * 100) / 100
 }

@@ -27,13 +27,7 @@ export class ConversionError extends Error {
   }
 }
 
-export const KJ_PER_KCAL = 4.184
-export const kcalToKj = (kcal: number) => kcal * KJ_PER_KCAL
-export const kjToKcal = (kj: number) => kj / KJ_PER_KCAL
-
 export const SODIUM_TO_SALT = 2.5
-export const kgToLb = (kg: number) => kg / 0.45359237
-export const lbToKg = (lb: number) => lb * 0.45359237
 
 /** Convert between canonical nutrient units (mass only). */
 export function convertNutrientMass(value: number, from: 'g' | 'mg' | 'µg', to: 'g' | 'mg' | 'µg'): number {

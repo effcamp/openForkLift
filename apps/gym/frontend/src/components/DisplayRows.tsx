@@ -20,7 +20,7 @@ export default function DisplayRows() {
         icon="sparkles"
         iconTint="var(--teal)"
         title={t('Motion')}
-        subtitle={t('Less: no sliding, bouncing or snow. Things just appear.')}
+        subtitle={t('Less: no sliding or bouncing. Things just appear.')}
       >
         <Segmented
           className="seg-inline"

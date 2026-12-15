@@ -297,31 +297,6 @@ export function supersetFlowStep(
 }
 
 /**
- * Where Cards and Focus move on their own once the rest after a timed exercise's last set has run
- * out (#532): a plank or an L-sit has nothing to adjust before the next exercise, so the screen
- * goes there without a tap. Only when every exercise of the unit the rest was for is timed
- * (`isTimed(idx)`) and finished, and that unit is still the one on screen; then the next unit with
- * work left (nextUnfinishedUnit), its first exercise. null for anything else: weighted work still
- * waits for Next, as before, unless the profile asked for it to move on too (#1017, Settings →
- * Workout → "Next exercise when the rest ends", on by default): the caller then passes an `isTimed` that says yes
- * to every exercise. A superset still only moves on once its whole round is done.
- */
-export function advanceAfterTimedRest(
-  entries: Entries | null | undefined,
-  units: readonly Unit[] | null | undefined,
-  forIdx: number,
-  cur: number,
-  isTimed: (idx: number) => boolean
-): number | null {
-  if (!isList(entries) || !isList(units) || !Number.isInteger(forIdx)) return null
-  const unit = units.find(u => u.includes(forIdx))
-  if (!unit || !unit.includes(cur)) return null
-  if (!unit.every(idx => isTimed(idx) && (entries[idx]?.sets ?? []).length > 0 && !hasWork(entries, idx))) return null
-  const next = nextUnfinishedUnit(entries, units, forIdx)
-  return next ? (next[0] ?? null) : null
-}
-
-/**
  * The kind of rest a ticked set starts (#165), for the sound at its end: 'exercise' once the unit
  * is done and another one follows, 'superset' between the rounds of a superset, 'warmup' after a
  * warm-up set, 'work' between working sets. Settings → Sound can give each its own.

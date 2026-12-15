@@ -3,6 +3,20 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
+## After 0.4.0: update the app, the server and the MCP server together
+
+The REST routes that the app and the MCP server stopped using are gone (`/api/me`, `/api/config`,
+`/api/gym/sync`, `/api/token/*`, `/api/nutrition/v1/*` except the export, and others). Update the phone app and the server at about the same
+time, whichever first. Nothing on the phone is lost in between: what you log waits there and syncs
+once both are new.
+
+- **Phone app 0.4.0 with the new server:** it signs in and syncs, but photos and videos don't
+  upload until the app is updated. An app from before 0.4.0 can't talk to the new server at all.
+- **MCP server:** update its image with the API's. The settings named `OPENGYM_*` are no longer
+  read: rename them to `FORKLIFT_URL`, `FORKLIFT_TOKEN` and so on.
+- **Your own scripts with an API token:** the calls are now `/api/trpc/tokenData.*`, with examples
+  in [API_TOKENS.md](../apps/gym/docs/API_TOKENS.md#the-calls).
+
 ## After 0.1.0: the compose project is `forklift`, not `opengym`
 
 0.1.0's `apps/gym/docker-compose.yml` named the project `opengym`, so Docker made the containers

@@ -105,8 +105,8 @@ export default function QueueRow({
   return (
     <div className="queue">
       <div className="row between" style={{ marginBottom: 8 }}>
-        {/* Your own loop is called 'Rotation' in the language on screen: its saved name is only ever
-          the word itself, which older saves kept in the language the loop was made in. */}
+        {/* Your own loop is called 'Rotation' : its saved name is only ever
+          the word itself, which older saves may hold in another language. */}
         <div className="small muted" style={{ fontWeight: 500 }}>
           {managed ? t('Rotation') : v.label}
         </div>

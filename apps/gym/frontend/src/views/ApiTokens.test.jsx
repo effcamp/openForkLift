@@ -70,7 +70,7 @@ describe('API tokens page', () => {
     await click(byText(host, 'New token'))
     const sheet = await openSheet()
     await click(byText(sheet, 'Make token'))
-    expect(mocks.calls.at(-1)).toEqual(['tokens.create', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 }])
+    expect(mocks.calls.at(-1)).toEqual(['tokens.create', { name: 'API token', scopes: { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' }, days: 90 }])
     expect(sheet.querySelector('.intg-secret').textContent).toBe('ogt_' + 'x'.repeat(43))
     expect(sheet.textContent).toContain('only time ForkLift shows it')
     expect(host.textContent).toContain('Claude')
