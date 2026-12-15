@@ -67,7 +67,7 @@ is none. Targets, check-in decisions, foods, recipes and supplements are changed
 
 A `tokenData` call is both a tRPC procedure (`/api/trpc/tokenData.get`, a POST with a JSON body for
 `tokenData.put`; api/trpc/router.ts) and a REST route, answering alike. The MCP server uses the
-procedures, and the REST routes when the server is older than them.
+procedures.
 
 A write takes every key the token holds at Change directly. A key it may only see has to come back
 unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.
