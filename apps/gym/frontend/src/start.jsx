@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import App from './App.jsx'
 import { MOBILE } from './lib/mobile.ts'
 import { useStore } from './store/useStore.js'
-import { startMediaSync } from './lib/media-sync.js'
+import { startMediaSync } from './lib/media-sync.ts'
 import { startNativeKeyboard } from './lib/native-keyboard.ts'
 import { registerDailyFormSource } from './lib/daily-form.js'
 // The Coach's styles stay in the main stylesheet, in the place they always had (before

@@ -19,7 +19,7 @@ import { setSystemAccent, setSystemBarsLight } from './lib/system-bars.ts'
 import { applyProfileSteps, profileStep } from './lib/weight-step.ts'
 import { stepPlaces } from './lib/progression.ts'
 import { applyOrientation } from './lib/orientation.ts'
-import { initBackButton } from './lib/back.js'
+import { initBackButton } from './lib/back.ts'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 import { pageMotion } from './lib/page-motion.ts'
 import { startWidgetSync } from './lib/widgets.js'
@@ -426,7 +426,7 @@ export default function App() {
   const ready = useStore(s => s.ready)
   useEffect(() => { boot() }, [boot])
   useEffect(() => { prefetchViews() }, [])
-  // Android system back — sheet, then page, then press-again-to-exit (see lib/back.js)
+  // Android system back — sheet, then page, then press-again-to-exit (see lib/back.ts)
   useEffect(() => {
     let stop = null, gone = false
     initBackButton().then(fn => { if (gone) fn(); else stop = fn })

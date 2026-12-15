@@ -15,7 +15,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 /**
  * Minimal local Capacitor plugin that hands a self-contained HTML document to the Android
  * system print flow (Save as PDF, Save to Drive, a real printer). Android WebView has no
- * window.print(), so the printable workout page (lib/report-print.js) can only reach
+ * window.print(), so the printable workout page (lib/report-print.ts) can only reach
  * a PDF this way. No PDF library is bundled — the OS renders it.
  *
  * Usage from JS:
@@ -39,7 +39,7 @@ public class PrintPlugin extends Plugin {
             return;
         }
         final String jobName = call.getString("name", "ForkLift");
-        // The sheet starts on the paper people use where the phone is (lib/print-doc.js paperFor);
+        // The sheet starts on the paper people use where the phone is (lib/print-doc.ts paperFor);
         // it can be changed there. Page numbers and margins come from the document's own @page
         // rules, which this WebView (Chromium) prints.
         final PrintAttributes.MediaSize media = "letter".equals(call.getString("paper", "a4"))

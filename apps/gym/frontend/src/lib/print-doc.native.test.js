@@ -10,7 +10,7 @@ vi.mock('./mobile.ts', () => ({
 }))
 vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: msg => h.toasts.push(msg) }) } }))
 
-const { printDocument } = await import('./print-doc.js')
+const { printDocument } = await import('./print-doc.ts')
 const settle = () => new Promise(r => setTimeout(r, 20))
 
 describe('printing on the phone (#991)', () => {

@@ -3,7 +3,7 @@ import { isGymSplit, brandAt, withExGym, gymSplitView, matchesContext, splitLabe
 import { lastEntryFor } from './history.ts'
 import { nextPrescription } from './progression.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 
 // 0160 is a cable row in the catalogue; the numbers are what matters here.
 const EX = '0160'

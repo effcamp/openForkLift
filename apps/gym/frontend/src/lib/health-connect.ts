@@ -180,7 +180,7 @@ export function healthRecords(S, { nameOf, speedUnit, kcal = false, segments = f
   return {
     sessions: (S?.workouts || []).filter(w => !isImportedWorkout(w)).map(w => keptSession(S, w, o, now)).filter(Boolean),
     // No weigh-ins: the scale's own app (openScale) owns body weight in Health Connect, and
-    // openGym only reads it (lib/health-read.js).
+    // openGym only reads it (lib/health-read.ts).
     weights: [],
   }
 }
@@ -222,7 +222,7 @@ export function recordKey(rec) {
 
 /**
  * The record ids openGym has on record as deleted: a workout or a weigh-in day removed on this
- * device or on another one whose removal synced in (S.deleted, lib/sync-merge.js stampDeletions;
+ * device or on another one whose removal synced in (S.deleted, lib/sync-merge.ts stampDeletions;
  * a negative stamp is an add-back), and everything a "Reset everything" wiped (S.resetIds).
  * Only these are taken out of Health: a copy that merely lacks a workout (signed out, a guest
  * copy, a state not loaded yet) never empties Apple Health or Health Connect.

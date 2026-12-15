@@ -14,7 +14,7 @@
 //   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', _ts }, … }
 //
 // Each answer is 1 to 5. Sleep and energy: 5 is great. Soreness and stress: 5 is a lot of it, so
-// the score turns those two round. A stamped map (lib/sync-merge.js STAMPED_MAPS), so the phone and
+// the score turns those two round. A stamped map (lib/sync-merge.ts STAMPED_MAPS), so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
 //
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout

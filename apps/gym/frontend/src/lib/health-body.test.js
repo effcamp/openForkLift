@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { mergeBodyComp, bodyCompSummary, BODY_KEEP, addBodyComp, bodyCompLists, bodyCompKey } from './health-read.js'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeBodyComp, bodyCompSummary, BODY_KEEP, addBodyComp, bodyCompLists, bodyCompKey } from './health-read.ts'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { splitProfile } from './profile-records.ts'
 import { bodyCompValue } from '../components/HealthBodyCard.tsx'
 

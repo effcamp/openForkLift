@@ -13,20 +13,51 @@ import { MOBILE } from './mobile.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from './i18n.ts'
 
+export type BackAction = 'ignore' | 'sheet' | 'history' | 'exit' | 'arm-exit'
+/** The sheet on top, as much of it as back reads. */
+interface TopSheet {
+  id: string
+  locked?: boolean
+}
+interface BackLocation {
+  pathname?: string
+  key?: unknown
+  idx?: number
+}
+interface BackDeps {
+  getSheets: () => readonly TopSheet[]
+  getLocation?: () => BackLocation
+  closeSheet: (id: string) => void
+  toast: (msg: string) => void
+  goBack: () => void
+  exit: () => void
+  now?: () => number
+}
+
 // How long a first back press stays armed as "press again to exit" (the toast shows 2.2s).
 export const EXIT_WINDOW = 2000
 
 // What a back press means, given what is on screen. Pure, so the table below is testable.
-export function decideBack({ top, pathname, canGoBack, exitArmed }) {
+export function decideBack({
+  top,
+  pathname,
+  canGoBack,
+  exitArmed
+}: {
+  top: TopSheet | undefined
+  pathname: string | undefined
+  canGoBack: boolean
+  exitArmed: boolean
+}): BackAction {
   if (top) return top.locked ? 'ignore' : 'sheet'   // a locked sheet swallows back on purpose
   // A root tab must not replay older tabs or abandoned detail pages before it can exit.
-  const atRoot = pathname === '/' || /^\/(home|plan|stats|library)\/?$/i.test(pathname)
+  const atRoot = pathname === '/' || /^\/(home|plan|stats|library)\/?$/i.test(String(pathname))
   if (canGoBack && !atRoot) return 'history'
   return exitArmed ? 'exit' : 'arm-exit'
 }
 
-export function makeBackHandler({ getSheets, getLocation = () => ({}), closeSheet, toast, goBack, exit, now = Date.now }) {
-  let armedAt = -Infinity, armedKey
+export function makeBackHandler({ getSheets, getLocation = () => ({}), closeSheet, toast, goBack, exit, now = Date.now }: BackDeps): (ev?: { canGoBack?: boolean }) => BackAction {
+  let armedAt = -Infinity, armedKey: unknown
   return (ev = {}) => {
     const sheets = getSheets()
     const { pathname, key, idx } = getLocation()
@@ -36,12 +67,13 @@ export function makeBackHandler({ getSheets, getLocation = () => ({}), closeShee
       // The WebView's own answer can be false on a page the app pushed (Android 16: Settings →
       // Data & backup offered to exit). The router's position counts too: past its first entry,
       // there is an app page to go back to.
-      canGoBack: !!ev.canGoBack || idx > 0,
+      canGoBack: !!ev.canGoBack || (idx ?? 0) > 0,
       // A tab switch, even away and back, cancels the warning from the previous entry.
       exitArmed: key === armedKey && now() - armedAt < EXIT_WINDOW,
     })
     if (action !== 'arm-exit') armedAt = -Infinity
-    if (action === 'sheet') closeSheet(sheets[sheets.length - 1].id)
+    const top = sheets[sheets.length - 1]
+    if (action === 'sheet' && top) closeSheet(top.id)
     else if (action === 'history') goBack()
     else if (action === 'arm-exit') { armedAt = now(); armedKey = key; toast(t('Press back again to exit')) }
     else if (action === 'exit') exit()
@@ -51,34 +83,38 @@ export function makeBackHandler({ getSheets, getLocation = () => ({}), closeShee
 
 // A full-screen layer that is not a sheet (the circuit player, components/CircuitPlayer.tsx) takes a
 // back press while it is up and no sheet sits on it: `fn` closes it and answers true.
-let overlayBack = null
-export function setOverlayBack(fn) { overlayBack = typeof fn === 'function' ? fn : null }
-export function overlayTakesBack() {
+let overlayBack: (() => unknown) | null = null
+export function setOverlayBack(fn: unknown): void { overlayBack = typeof fn === 'function' ? (fn as () => unknown) : null }
+export function overlayTakesBack(): boolean {
   if (!overlayBack || useUI.getState().sheets.length) return false
   try { return overlayBack() === true } catch { return false }
 }
 
 // Registers the listener for the native shell. No-op in web builds, where the browser
 // (or the PWA shell) walks history on its own and there is no plugin to talk to.
-export async function initBackButton() {
+export async function initBackButton(): Promise<() => void> {
   if (!MOBILE) return () => {}
   try {
     const { App } = await import('@capacitor/app')
     const handler = makeBackHandler({
       getSheets: () => useUI.getState().sheets,
-      getLocation: () => ({
-        pathname: window.location.hash.slice(1).split('?')[0] || '/',
-        key: window.history.state?.key ?? window.location.hash,
-        idx: window.history.state?.idx ?? 0,   // react-router's place in its own history
-      }),
+      getLocation: () => {
+        // react-router's own entry: its key, and its place in its own history
+        const st = window.history.state as { key?: unknown; idx?: number } | null
+        return {
+          pathname: window.location.hash.slice(1).split('?')[0] || '/',
+          key: st?.key ?? window.location.hash,
+          idx: st?.idx ?? 0,
+        }
+      },
       closeSheet: id => useUI.getState().closeSheet(id),
       toast: msg => useUI.getState().toast(msg),
       goBack: () => window.history.back(),
-      exit: () => App.exitApp(),
+      exit: () => void App.exitApp(),
     })
     const sub = await App.addListener('backButton', ev => (overlayTakesBack() ? 'overlay' : handler(ev)))
-    return () => sub.remove()
-  } catch (e) {
+    return () => void sub.remove()
+  } catch {
     return () => {}   // no plugin (older install): leave back to the default behaviour
   }
 }

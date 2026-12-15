@@ -12,9 +12,9 @@
 //     replacing one typed into openGym; the daily-value setting picks the day's number;
 //   - openGym's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
-//     lib/health-connect.js healthRecords leaves it out).
+//     lib/health-connect.ts healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { isoOf } from './format.ts'
 import { addWeighIn, readingsOf, timeOf, hashId } from './weigh-ins.ts'
 
@@ -159,7 +159,7 @@ export function mergeBodyComp(store, records) {
 }
 
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
-   now goes into the profile as `S.bodyComp`, a stamped map (lib/sync-merge.js STAMPED_MAPS, a
+   now goes into the profile as `S.bodyComp`, a stamped map (lib/sync-merge.ts STAMPED_MAPS, a
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
    { k: kind, t, v, src, _ts }, keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.

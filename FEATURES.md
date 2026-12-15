@@ -259,7 +259,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.ts` | rewrite | Into the merged plugin (PLAN Phase 6) |
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
-| Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |
+| Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.ts` | rewrite | Becomes the general reader (changes token, background) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.ts` | keep | Pure matching logic; data via the new reader |
 | Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
 | Read activities (other workouts) | Runs and rides from other apps | `lib/activities.ts`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |
@@ -272,7 +272,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Offline-first local store | Zustand store in localStorage, mirrored to a file on the phone | `gym/frontend/src/store/useStore.js`, `lib/mobile.ts` | rewrite | Keep the idea; data model splits per service and needs an outbox for nutrition/health |
-| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.js`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
+| Document sync with per-field merge | Whole profile doc, revision, 409 → merge → retry | `lib/sync-merge.ts`, `gym/api/sync-stamps.js` | rewrite | Decided 2026-12-13: move to per-record sync with an outbox, same as nutrition |
 | Queued writes with idempotency keys | Nutrition's offline queue, duplicates dropped | `nut/src/lib/client` | keep | The pattern for every module's outbox |
 | Offline banner, connection states | Shows when working offline | `components/SyncBanner.tsx` | keep | Small |
 | Phone-only mode (no server) | gym: local store; nutrition: embedded server on PGlite | `nut/local/`, `nut/mobile/…/OnServerPlugin.java` | cut | We always have the NAS; the outbox covers offline. PGlite-in-app is heavy. Nutrition's `local/` and the shell deleted in #110; the gym's "Use on this device" and the ForkLift Offline flavour went after 0.1.0 |

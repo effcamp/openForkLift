@@ -129,7 +129,7 @@ ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
 # frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). No frames at all
-# (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.js, has no
+# (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.ts, has no
 # address, so frame-src never applies to it. connect-src stays open to any https: and http: address: the device talks
 # to servers the person chose (WebDAV backup, the openNutrition link). Behind a proxy that injects a script of its own (analytics), set this to a
 # policy that allows it, or to "frame-ancestors 'none'" for the old header.

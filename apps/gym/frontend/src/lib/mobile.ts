@@ -432,7 +432,7 @@ export async function shareExport(json: string, filename: string): Promise<void>
   await Share.share({ title: filename, url: w.uri })
 }
 
-// The same for a binary export — the backup with photos and videos (lib/backup-media.js). The
+// The same for a binary export — the backup with photos and videos (lib/backup-media.ts). The
 // file crosses the native bridge as base64 in 3 MB pieces, never as one string the size of the
 // whole zip, which could be a few hundred MB.
 export async function shareExportBlob(blob: Blob, filename: string): Promise<void> {
@@ -474,13 +474,13 @@ export async function saveImageToPhotos(blob: Blob, filename: string): Promise<'
   }
 }
 
-// Hand a self-contained HTML document (lib/report-print.js) to the OS print flow.
+// Hand a self-contained HTML document (lib/report-print.ts) to the OS print flow.
 // Android routes it through the system PrintManager — "Save as PDF", "Save to Drive", a real
 // printer; iOS through the print sheet — "Save to Files" (as PDF), share, print. Either way the
 // platform renders the PDF, so no PDF library rides in the bundle. The local `Print` plugin is
 // registered natively (android MainActivity, ios PrintPlugin.m); on the web build this file's
 // callers gate on MOBILE and never reach here.
-// `paper` ('a4' | 'letter') is the size the sheet starts on (lib/print-doc.js paperFor); Android
+// `paper` ('a4' | 'letter') is the size the sheet starts on (lib/print-doc.ts paperFor); Android
 // uses it, iOS takes the printer's or the region's own default. `footer` is the bottom line the
 // iOS plugin draws itself, since WebKit has no @page margin boxes: { left, page } with {0}/{1}
 // in `page` for the page number and the page count.

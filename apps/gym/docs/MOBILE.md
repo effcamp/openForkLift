@@ -238,7 +238,7 @@ that.
   Each weigh-in as a weight record, in kilograms, at its own time: a day from before (one weigh-in,
   no time) keeps the id `opengym-bw-<day>`, every other weigh-in is `opengym-bw-<day>-<id>`. Removing
   one weigh-in removes its record; removing a day removes all of them. A workout without a real start and end is left
-  out rather than given made-up times. `src/lib/health-connect.js` works this out; its tests
+  out rather than given made-up times. `src/lib/health-connect.ts` works this out; its tests
   pin it.
   Since v1.4.5 each set of a strength session is an `ExerciseSegment` too (its move from
   `src/lib/health-segments.ts`, else weightlifting, with its reps, ending at the set's tick); a
@@ -297,7 +297,7 @@ default, each independent of writing and of the other:
   every 10 minutes (2 after coming back to the foreground) until the 24 hours are over.
 - **Weigh-ins from other apps.** `HC.readWeights({ since })` → `{ records: [{ t, kg, id, origin,
   clientId }] }`: 30 days back the first time (what Health Connect gives without the history
-  permission), afterwards from the newest seen minus two days. `lib/health-read.js` `mergeWeighIns`
+  permission), afterwards from the newest seen minus two days. `lib/health-read.ts` `mergeWeighIns`
   keeps every sample with its time as a weigh-in of its day (#859, `lib/weigh-ins.ts`), under an id
   made from the hub's own record id, so two phones reading the same sample add it once. It skips
   openGym's own records (`clientRecordId` `opengym-*`, origin `io.github.effcamp.forklift*`), a sample

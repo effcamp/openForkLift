@@ -155,7 +155,7 @@ export function buildDemoState(): DemoState {
   const workouts: Workout[] = []
   const bodyweight: Weighin[] = []
   const measurements: MeasurementEntry[] = []
-  // What a smart scale saved to Health Connect with the weigh-ins (lib/health-read.js addBodyComp).
+  // What a smart scale saved to Health Connect with the weigh-ins (lib/health-read.ts addBodyComp).
   const bodyComp: Record<string, BodyCompRecord> = {}
   const exWeights: Record<string, { w: number; d: string }> = {}
   const best: Record<string, number> = {}

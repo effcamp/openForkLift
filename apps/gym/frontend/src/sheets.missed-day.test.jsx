@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.ts'
 import { dayOverrideSheet, logPastWorkoutSheet, finishWorkout } from './sheets.jsx'
-import { markAllSetsDone } from './lib/backfill.js'
+import { markAllSetsDone } from './lib/backfill.ts'
 import { EXDB } from './lib/exercises-data.js'
 
 const BENCH = '0025'

@@ -9,7 +9,7 @@
  * in the device's media store (lib/media-store.ts), and signed in on the server under the profile's
  * own uploads folder (api/media.js, whose GC keeps state.avatar.m). Only the hash travels in the
  * state, so the picture follows the account to every device, and the stamped settings merge
- * (lib/sync-merge.js stampEdits) keeps the one set last. A server that does not say it keeps
+ * (lib/sync-merge.ts stampEdits) keeps the one set last. A server that does not say it keeps
  * avatars (media.avatar in GET /api/config), or one with uploads off, never gets the file: the
  * picture stays on the device that has it, and the others show the letter.
  *
@@ -104,7 +104,7 @@ export function clearAvatar(s: Draft): void {
   delete s.avatar
 }
 
-/** A backup's avatar through the same gate as everywhere else (lib/backup-media.js); mutates. */
+/** A backup's avatar through the same gate as everywhere else (lib/backup-media.ts); mutates. */
 export function sanitizeAvatar<T>(state: T): T {
   if (!state || typeof state !== 'object' || !('avatar' in state)) return state
   const s = state as Draft

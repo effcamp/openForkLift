@@ -54,7 +54,7 @@ import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '.
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
 import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
-import { syncMedia, fetchToStore } from '../lib/media-sync.js'
+import { syncMedia, fetchToStore } from '../lib/media-sync.ts'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.ts'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
@@ -346,10 +346,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
     toast(t('Backup exported'))
   }
   // "Export with photos & videos": the same JSON plus every file the state refers to, in a zip
-  // (lib/backup-media.js). Signed in, a file this device never downloaded is fetched for it; one
+  // (lib/backup-media.ts). Signed in, a file this device never downloaded is fetched for it; one
   // nobody has is left out and counted. The sign-out sheet offers it while media are waiting.
   const doExportZip = async () => {
-    const { exportBackupZip } = await import('../lib/backup-media.js')
+    const { exportBackupZip } = await import('../lib/backup-media.ts')
     const st = useStore.getState()
     const signedIn = !!(st.user && st.config?.media)
     let out
@@ -381,17 +381,17 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
   // Import takes the JSON backup and the zip alike, told apart by their first bytes. A zip's
   // files go into the local store only once the import is confirmed, each checked against its
-  // name first; the state's media refs and links pass the usual gates (lib/backup-media.js).
+  // name first; the state's media refs and links pass the usual gates (lib/backup-media.ts).
   const doImport = async (ev: React.ChangeEvent<HTMLInputElement>) => {
     const f = ev.target.files![0]
     if (!f) return
     ev.target.value = ''
     let read
     try {
-      const { readBackupFile } = await import('../lib/backup-media.js')
+      const { readBackupFile } = await import('../lib/backup-media.ts')
       read = await readBackupFile(f)
     } catch (e) {
-      const { backupImportError } = await import('../lib/backup-media.js')
+      const { backupImportError } = await import('../lib/backup-media.ts')
       toast(backupImportError(e))
       return
     }

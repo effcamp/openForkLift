@@ -61,7 +61,7 @@ const unitOf = (S: Profile): WeightUnit => (S?.unit === 'lb' ? 'lb' : 'kg')
 // `{ [size]: pairs, …, _ts }`. Going back to the default — the equipment's own loading, the
 // standard plate set — is written as a stamped entry too (`kind: null`; a list with no sizes)
 // rather than a deleted key, so it wins a sync against the other device's older choice instead
-// of coming back from it (lib/sync-merge.js keeps whichever side set a key last).
+// of coming back from it (lib/sync-merge.ts keeps whichever side set a key last).
 
 /** The sizes of a stored plate list with their counts, `_ts` and junk keys left out. */
 const sizesOf = (entry: unknown): [string, unknown][] =>

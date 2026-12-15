@@ -1,5 +1,5 @@
 // The performance report: everything a stretch of training adds up to, as plain data. The PDF
-// (lib/report-print.js) draws it; this file only counts, so every number on the paper is tested
+// (lib/report-print.ts) draws it; this file only counts, so every number on the paper is tested
 // here without a browser.
 //
 // The rules are the app's own, read through the same helpers the Stats screen uses:

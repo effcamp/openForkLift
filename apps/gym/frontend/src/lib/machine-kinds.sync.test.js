@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { mergeStates, stampChange, stampEntries } from './sync-merge.js'
+import { mergeStates, stampChange, stampEntries } from './sync-merge.ts'
 import { syncGymInventory, switchGym } from './gym-inventory.ts'
 
 // The machine list (#923) is one more field of an equipment profile: it merges field by field
-// like the profile's name and equipment (sync-merge.js mergeEntry), and the gym switching that
+// like the profile's name and equipment (sync-merge.ts mergeEntry), and the gym switching that
 // copies inventories in and out of profiles (gym-inventory.ts) carries it along untouched.
 const clone = o => JSON.parse(JSON.stringify(o))
 const base = (over = {}) => ({

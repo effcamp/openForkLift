@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { EXIDX } from './exercises.ts'
 import { bodyKgFor } from './active-energy.ts'
-import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.js'
+import { exerciseType, goneIds, healthRecords, planSync, plannedType, recordKey, sessionRecord, sessionType, SESSION_TYPES, TEXT_MAX, writtenIds } from './health-connect.ts'
 
 // #200: what the Android app writes to Health Connect, worked out from the state alone.
 const nameOf = e => ({ '0025': 'barbell bench press', '3666': 'walking on incline treadmill', '2138': 'stationary bike run v. 3' })[e.id] || e.id
@@ -221,7 +221,7 @@ describe('writtenIds', () => {
 // #881: Hevy history imported on the iPhone was written to Apple Health again, beside Hevy's own.
 // ForkLift has no importer, but a history brought over from upstream may still hold such workouts.
 describe('imported workouts and the health hub (#881)', async () => {
-  const { isImportedWorkout } = await import('./health-connect.js')
+  const { isImportedWorkout } = await import('./health-connect.ts')
   const opts = { nameOf: () => 'x' }
   const mine = { id: 'mh2k3j4abcd', d: '2026-10-01', start: Date.UTC(2026, 9, 1, 8), end: Date.UTC(2026, 9, 1, 9), entries: [] }
   it('a workout from another app\'s export is never written; one done here is', () => {

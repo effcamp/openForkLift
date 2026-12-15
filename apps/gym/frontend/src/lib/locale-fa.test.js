@@ -8,7 +8,7 @@ import {
 } from './i18n.ts'
 import { _setDetails } from './i18n-core.ts'
 import { EXDB } from './exercises-data.js'
-import { printShell } from './print-doc.js'
+import { printShell } from './print-doc.ts'
 import fa from '../locales/fa.js'
 import persianCatalogue from '../../../catalogue/i18n/fa.json'
 import arabicCatalogue from '../../../catalogue/i18n/ar.json'

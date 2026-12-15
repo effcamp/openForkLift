@@ -9,7 +9,7 @@
 // Each edit is an edit of the saved workout, so it is stamped (stampWorkout) the way a corrected
 // note or a moved date is: a conflict between two copies keeps the version edited last, and a
 // photo added on the phone is not lost to the desktop's copy just because that one logged a
-// weigh-in since (lib/sync-merge.js). Only a real change stamps — a stamp outranks whatever
+// weigh-in since (lib/sync-merge.ts). Only a real change stamps — a stamp outranks whatever
 // another device wrote since.
 //
 // Both edit the list as it stands on the record — take one hash out, put one ref on the end —
@@ -19,7 +19,7 @@
 // can. The cap only decides what shows and whether Add still has room.
 import { normalizeMediaRef, workoutMediaOf, WORKOUT_MEDIA_MAX } from './media-refs.ts'
 import { sameWorkout } from './workout-date.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 
 const recordOf = (state, w) => (Array.isArray(state?.workouts) ? state.workouts.find(x => x && sameWorkout(x, w)) : null) || null
 

@@ -160,7 +160,7 @@ export function exAvailable(S: EquipState, ex: KitEx): boolean {
 //   equipProfile.kit = ['Sandbag', 'Rings']   what that gym or home has
 //   customEx.kit     = ['Sandbag']            what one of your exercises needs
 // Names match without case or extra spaces. Both fields sync with their entry, field by field
-// (lib/sync-merge.js), and an older app keeps them as it keeps any key it does not know.
+// (lib/sync-merge.ts), and an older app keeps them as it keeps any key it does not know.
 export const KIT_MAX = 24
 export const KIT_NAME_MAX = 30
 export const cleanKitName = (v: unknown): string =>

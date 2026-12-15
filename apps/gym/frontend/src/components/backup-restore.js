@@ -6,16 +6,16 @@ import { useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
-import { syncMedia } from '../lib/media-sync.js'
+import { syncMedia } from '../lib/media-sync.ts'
 import { limitsFrom } from '../lib/media-limits.ts'
 
-/** `read`: what lib/backup-media.js readBackupFile answered. `onDone` after the import. */
+/** `read`: what lib/backup-media.ts readBackupFile answered. `onDone` after the import. */
 export async function confirmBackupImport(read, { onDone } = {}) {
   const toast = m => useUI.getState().toast(m)
   const { importConflict, importBackup } = useStore.getState()
   const apply = async mergeWith => {
     if (read.files.length) {
-      const { storeBackupMedia } = await import('../lib/backup-media.js')
+      const { storeBackupMedia } = await import('../lib/backup-media.ts')
       await storeBackupMedia(read.files, { limits: limitsFrom(useStore.getState().config) })
     }
     importBackup(read.state, { mergeWith })

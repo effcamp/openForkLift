@@ -59,7 +59,7 @@ import { refusalsFor, markUsed } from './lib/session-targets.ts'
 import { isGymSplit, brandAt, withExGym, currentGymId, cleanBrand, BRAND_MAX, placesOf, onlyPlace } from './lib/gym-split.ts'
 import { exerciseMuscleSnapshot, loadOfWorkouts, rankOf, MUSCLES, MUSCLE_NAME, muscleWeightsOf, muscleGroupsOf, hasExplicitMuscleMetadata, inMuscleOrder, canonicalMuscle, MUSCLE_MODEL } from './lib/muscles.ts'
 import { addWeighIn, editWeighIn, removeWeighIn, restoreWeighIn, readingsOf, readingTime, allReadings, defaultTimeFor, cleanTime, timeOf, dailyModeOf, DEFAULT_TIME } from './lib/weigh-ins.ts'
-import { printWorkout } from './lib/report-print.js'
+import { printWorkout } from './lib/report-print.ts'
 import { estimate1RM, best1RM, is1RMRecord, REP_CAP, formulaOf, FORMULA_NAMES } from './lib/onerm.ts'
 import { setTrendOn, setTrendsFor, lastTimeBefore, trendGlyph, trendLabel } from './lib/set-trend.ts'
 import { mergeExercise, undoMerge, mergePreview, mergeBlocked } from './lib/exercise-merge.ts'
@@ -100,10 +100,10 @@ import { finishCompare, finishCardio } from './lib/finish-compare.js'
 import { joinSessionNoProg } from './lib/session-noprog.ts'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
 import { leadEntries } from './lib/leftovers.js'
-import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.js'
+import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.ts'
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.js'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
-import { stampWorkout } from './lib/sync-merge.js'
+import { stampWorkout } from './lib/sync-merge.ts'
 import { hrLabel } from './lib/heart-rate.ts'
 import { weeklyWeights } from './lib/bodyweight.ts'
 import { workoutText } from './lib/workout-text.ts'
@@ -4188,7 +4188,7 @@ function doFinishWorkout({ end: endAt, auto, kcal } = {}) {
   update(s => {
     if (past) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
-      // merge after a reset elsewhere asks of it (lib/sync-merge.js sinceReset).
+      // merge after a reset elsewhere asks of it (lib/sync-merge.ts sinceReset).
       stampWorkout(w)
       const replaced = A.backfill.replaceId ? s.workouts.find(x => x.id === A.backfill.replaceId) : null
       const touched = [...new Set([...(replaced?.entries || []), ...w.entries].map(e => e?.id).filter(id => id != null))]

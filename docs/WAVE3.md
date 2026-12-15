@@ -68,7 +68,7 @@ gets there in four steps, each a series of small PRs that each leave `main` work
    once on start and kept aside as `state-<uid>.json.imported`. The MCP server reads and writes
    only through the token routes (its data-folder mode and paired-session tokens went).
    `api/sync-stamps.js` is out of the server and its image, kept only while frontend tests still
-   compare `lib/sync-merge.js` against it._
+   compare `lib/sync-merge.ts` against it._
 
 ## Step 3, in order
 

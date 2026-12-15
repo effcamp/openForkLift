@@ -23,7 +23,7 @@ import org.json.JSONObject;
  * after the start, a weight over 1000 kg, energy over a million kcal, a segment outside its session)
  * and throws IllegalArgumentException; one such record in an insert fails the whole insert. So each
  * record is built on its own here, and one that is not valid is left out, named in `skipped`. The
- * rules are the iPhone's (HealthWriteCore.swift) and lib/health-connect.js's:
+ * rules are the iPhone's (HealthWriteCore.swift) and lib/health-connect.ts's:
  *
  *   a workout     needs an id, a start from 2001 on, an end after it and no later than a day from
  *                 now; one longer than 7 days is not written
@@ -42,7 +42,7 @@ final class HealthWrite {
     static final long ENERGY_SPAN_MS = DAY_MS;
     static final double MAX_KCAL = 20_000;
     static final long FUTURE_SLACK_MS = DAY_MS;
-    /** Health Connect's limit for a title or notes (lib/health-connect.js TEXT_MAX). */
+    /** Health Connect's limit for a title or notes (lib/health-connect.ts TEXT_MAX). */
     static final int TEXT_MAX = 1000;
     static final int MAX_REPS = 10_000;
 

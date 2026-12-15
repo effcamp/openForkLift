@@ -56,7 +56,7 @@ import org.json.JSONException;
  * Writes finished workouts to Health Connect (#200), the phone's own store for
  * health data, so other apps can read them. Write-only and off until the user turns it on in
  * Settings: no permission is asked for before that. What to write is worked out in JS
- * (lib/health-connect.js); this side only turns those plain objects into records.
+ * (lib/health-connect.ts); this side only turns those plain objects into records.
  *
  * Every record carries openGym's own id as its clientRecordId, so writing it again replaces it,
  * and "remove" finds exactly the records openGym wrote. The version is the time of the write:

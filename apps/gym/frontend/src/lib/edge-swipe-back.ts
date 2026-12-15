@@ -7,7 +7,7 @@
 //
 // Only on iOS and only where nothing else does it: the iPhone/iPad app (Capacitor, whose web
 // view has no back gesture of its own) and the home-screen web app (standalone, where Safari's
-// edge swipe is gone). Android has its system back (lib/back.js), a Safari tab has its own.
+// edge swipe is gone). Android has its system back (lib/back.ts), a Safari tab has its own.
 //
 // Only from the edge (EDGE_PX), so the swipe cards, the set rows, the chip strips and the sliders
 // keep every touch that starts anywhere else. A touch that does start at the edge is claimed
