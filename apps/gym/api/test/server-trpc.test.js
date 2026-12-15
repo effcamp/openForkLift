@@ -252,4 +252,30 @@ void test('a scoped token writes over tRPC whatever origin headers come with it,
     method: 'POST', headers: { ...me, ...bearer(made.token), 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' }, body: '{}'
   });
   assert.equal(mixed.status, 403);
+  // Nor does an encoded comma hide it: tRPC decodes the path before it splits the batch.
+  const hidden = await fetch(`${h.api}/api/trpc/tokenData.put%2Cauth.logoutAll?batch=1`, {
+    method: 'POST', headers: { ...me, 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' }, body: '{}'
+  });
+  assert.equal(hidden.status, 403);
+  assert.equal((await h.query('auth.me', undefined, me)).status, 200, 'still signed in');
+});
+
+void test('a gzipped push without the owner\'s session is a 401 or a 403, not a body error', async t => {
+  const h = await startServer(t);
+  const body = zlib.gzipSync(JSON.stringify({ changes: [] }));
+  const push = headers => fetch(`${h.api}/api/trpc/sync.push`, {
+    method: 'POST', headers: { 'Content-Type': 'application/json', 'Content-Encoding': 'gzip', 'Sec-Fetch-Site': 'same-origin', ...headers }, body
+  });
+  const out = await push({});
+  assert.equal(out.status, 401);
+  assert.equal((await out.json()).error.message, 'not signed in');
+  assert.equal((await push(page('u_r_2'))).status, 403);
+});
+
+void test('revoking a token with an empty id is refused, and revokes nothing', async t => {
+  const h = await startServer(t);
+  const me = page('u_r_1');
+  await h.mutate('tokens.create', { scopes: { plans: 'view' } }, me);
+  assert.equal((await h.mutate('tokens.revoke', { id: '' }, me)).status, 400);
+  assert.equal(data(await h.query('tokens.list', undefined, me)).tokens.length, 1);
 });

@@ -855,7 +855,7 @@ paths:
       operationId: trpcQuery
       summary: Call tRPC queries
       parameters:
-        - { name: input, in: query, required: false, description: The input as JSON (with batch=1, an object keyed by index)., schema: { type: string } }
+        - { name: input, in: query, required: false, description: 'The input as JSON (with batch=1, an object keyed by index).', schema: { type: string } }
         - { name: batch, in: query, required: false, schema: { type: string, enum: ['1'] } }
       responses:
         '200': { description: 'The result, `{ result: { data } }`, or a list of them for a batch.' }

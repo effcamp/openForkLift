@@ -881,13 +881,9 @@ function csrfOk(req: Req, key: string): boolean {
   if (CSRF_EXEMPT.has(key)) return true
   // The scoped token's tRPC calls, like PUT /api/token/data: the token in the Authorization header is
   // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
-  if (
-    key === 'POST /api/trpc/{path}' &&
-    trpcPath(req.url)
-      .split(',')
-      .every(p => p.startsWith('tokenData.'))
-  )
-    return true
+  // Read as it was sent: tRPC decodes the path before it splits the batch, so an encoded comma
+  // (`tokenData.put%2Cauth.logoutAll`) hides a second call, and any encoding keeps the check on.
+  if (key === 'POST /api/trpc/{path}' && /^tokenData\.\w+(,tokenData\.\w+)*$/.test(trpcPath(req.url))) return true
   // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
   // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
   // That holds only when the Bearer is the credential that acts, so it has to authenticate by
@@ -2777,7 +2773,13 @@ async function trpcRoute(req: Req, res: Res): Promise<void> {
   let bodyError: HttpError | null = null
   if (req.method === 'POST') {
     try {
-      ;(req as Req & { body?: unknown }).body = await readBody(req, { gzip: ops.gzipFor(sessionOf(req)) })
+      const s = sessionOf(req)
+      const gzip = ops.gzipFor(s)
+      // A gzipped body is only for the owner's push: anyone else hears why here, as the REST push
+      // says it, instead of "invalid json" about bytes that were never unpacked.
+      if (!gzip && /gzip/i.test(req.headers['content-encoding'] ?? ''))
+        throw s ? new HttpError(403, 'only the owner has records') : new HttpError(401, 'not signed in')
+      ;(req as Req & { body?: unknown }).body = await readBody(req, { gzip })
     } catch (e) {
       if (!(e instanceof HttpError)) throw e
       bodyError = e

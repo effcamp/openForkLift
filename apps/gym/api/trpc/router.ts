@@ -110,7 +110,7 @@ export const appRouter = router({
     revoke: sessionProcedure
       .meta({ description: 'Revokes one scoped token, or all of them.' })
       .input(revokeTokensInput)
-      .mutation(({ ctx, input }) => ctx.ops.revokeTokens(ctx.req, ctx.user, input.id || null))
+      .mutation(({ ctx, input }) => ctx.ops.revokeTokens(ctx.req, ctx.user, input.id ?? null))
   }),
 
   // What a scoped token reads and writes: the MCP server's way in.

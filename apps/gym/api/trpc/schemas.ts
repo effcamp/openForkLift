@@ -42,7 +42,7 @@ export const createTokenInput = z.object({
     .describe('How many days the token lasts: 7, 30, 90 or 365, or 0 for until revoked. 90 if left out.')
 })
 export const revokeTokensInput = z.object({
-  id: z.string().optional().describe('The token to revoke, from tokens.list. Left out, every token is revoked.')
+  id: z.string().min(1).optional().describe('The token to revoke, from tokens.list. Left out, every token is revoked.')
 })
 
 export const tokenWriteInput = z.object({
@@ -98,10 +98,12 @@ export const pushSubscribeInput = z.object({
   subscription: z
     .object({
       endpoint: z.string().describe('The push service address the browser gave.'),
-      keys: z.object({
-        p256dh: z.string().describe('The subscription’s public key, base64url.'),
-        auth: z.string().describe('The subscription’s auth secret, base64url.')
-      })
+      keys: z
+        .object({
+          p256dh: z.string().describe('The subscription’s public key, base64url.'),
+          auth: z.string().describe('The subscription’s auth secret, base64url.')
+        })
+        .describe('The keys the pushes are encrypted with.')
     })
     .describe('The browser’s push subscription (PushSubscription.toJSON()).'),
   deviceId
