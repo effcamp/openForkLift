@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Settings v1.3.11: the root, the pages, the search and the rest wheels. Every row the search
+// Settings v1.3.11: the root, the pages, the search and the rest times. Every row the search
 // knows has to be a row on its page, and every page and row title has a word in each pack.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -239,7 +239,7 @@ describe('the pages', () => {
 
 })
 
-describe('the rest wheels', () => {
+describe('the rest times', () => {
   const doneIn = sheet => {
     const close = vi.fn()
     const h = document.createElement('div'); document.body.appendChild(h)
@@ -247,22 +247,21 @@ describe('the rest wheels', () => {
     act(() => r.render(sheet(close)))
     return { h, r, close }
   }
-  it('Rest after accessories opens the wheel and stores any value as seconds in restSec', () => {
+  it('Rest after accessories opens the picker and stores any value as seconds in restSec', () => {
     mount('workout')
     expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:30')
     act(() => rowTitled('Rest after accessories').click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
     expect(h.querySelector('h3').textContent).toBe('Rest after accessories')
-    const [min, sec] = h.querySelectorAll('[role="spinbutton"]')
-    expect(min.getAttribute('aria-valuemax')).toBe('15')
-    act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'PageUp', bubbles: true })) })
-    act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
+    const time = h.querySelector('[role="spinbutton"]')
+    expect(time.getAttribute('aria-valuemax')).toBe('900')
+    act(() => { time.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
-    expect(mocks.S.restSec).toBe(101)
+    expect(mocks.S.restSec).toBe(105)
     expect('compoundRestSec' in mocks.S).toBe(false)
     act(() => r.unmount()); h.remove()
     mount('workout')
-    expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:41')
+    expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:45')
   })
 
   it('switching the accessories’ timer off leaves the compounds’ rest where it was', () => {
@@ -282,13 +281,13 @@ describe('the rest wheels', () => {
     expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('Off')
   })
 
-  it('Rest-pause rest uses the wheel too, 5 s to 5 minutes', () => {
+  it('Rest-pause rest uses the picker too, 5 s to 5 minutes', () => {
     mount('workout')
     act(() => rowTitled('Rest-pause rest').click())
     const { h, r } = doneIn(mocks.sheets.at(-1))
-    const [min, sec] = h.querySelectorAll('[role="spinbutton"]')
-    expect(min.getAttribute('aria-valuemax')).toBe('5')
-    act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
+    const time = h.querySelector('[role="spinbutton"]')
+    expect([time.getAttribute('aria-valuemin'), time.getAttribute('aria-valuemax')]).toEqual(['5', '300'])
+    act(() => { time.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restPauseSec).toBe(5)
     act(() => r.unmount()); h.remove()

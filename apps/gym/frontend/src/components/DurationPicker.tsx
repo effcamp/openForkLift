@@ -123,6 +123,7 @@ function DurationSheet({
         display={
           <span
             className="dp-read"
+            // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- it shows a time such as 1:30, which no number input does
             role="spinbutton"
             tabIndex={0}
             aria-label={title}

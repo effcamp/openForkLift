@@ -49,7 +49,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.ts`, `lib/workout-model.ts` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.ts` | keep | Core training logic, well tested |
 | Card / list / focus views | Three layouts of the workout screen | `views/Workout.tsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
-| Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.ts`, `lib/rest-next.ts` | keep | Used every set |
+| Rest timer | Per-exercise rest up to 15 min, picked from the usual times, with − / + or typed (#166), screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.ts`, `lib/rest-next.ts` | keep | Used every set |
 | Rest timer in the notification shade | Foreground service with countdown and buttons (log set, skip rest) | `gym/frontend/android/…/RestTimerService.java`, `WorkoutCard.java`, `WorkoutNotification.java` | keep | Android-native, works with the screen off |
 | Supersets, drop sets, rest-pause, pyramids | Grouped exercises and set intensifiers | `lib/supersetFlow.ts`, `lib/superset-meta.ts`, `lib/pyramid.ts` | keep | Common training structures |
 | Circuits, AMRAP, EMOM, intervals | A group that runs on the clock | `lib/circuit.ts`, `components/CircuitPlayer.tsx` | keep | Decided 2026-12-13: keep; revisit after real use |

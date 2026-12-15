@@ -24,7 +24,7 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  void act(() => root.unmount())
   host.remove()
   vi.useRealTimers()
 })
@@ -32,20 +32,20 @@ afterEach(() => {
 const open = opts => {
   const onDone = vi.fn(), close = vi.fn()
   durationSheet({ title: 'Rest', value: 90, onDone, ...opts })
-  act(() => root.render(mocks.sheets.at(-1)(close)))
+  void act(() => root.render(mocks.sheets.at(-1)(close)))
   return { onDone, close }
 }
 const read = () => host.querySelector('.dp-read')
 const button = name => [...host.querySelectorAll('button')].find(b => b.textContent === name)
-const tap = name => act(() => button(name).click())
-const step = name => act(() => host.querySelector(`button[aria-label^="${name}"]`).click())
+const tap = name => { void act(() => button(name).click()) }
+const step = name => { void act(() => host.querySelector(`button[aria-label^="${name}"]`).click()) }
 const chips = () => [...host.querySelectorAll('.dp-times .chip')].map(b => b.textContent)
 const key = k => act(() => { read().dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true })) })
-const type = text => act(() => {
+const type = text => { act(() => {
   const el = host.querySelector('.dp-type')
   Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, text)
   el.dispatchEvent(new Event('input', { bubbles: true }))
-})
+}) }
 
 describe('durationSheet', () => {
   it('offers the usual rests and saves one with a single tap', () => {
