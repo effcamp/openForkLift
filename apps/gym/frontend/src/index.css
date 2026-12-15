@@ -158,6 +158,10 @@
 :root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+/* Body fat beside body weight (Home). The weight line is the accent, so this one steps aside where
+   purple would be the same colour or, to a colour-blind eye, too close to it. */
+:root { --fat-line:var(--purple) }
+:root[data-accent="sky"],:root[data-accent="violet"] { --fat-line:var(--pink) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.ts (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */

@@ -384,6 +384,7 @@ export default {
   'Goal removed': 'लक्ष्य हटाया गया',
   'Remove goal': 'लक्ष्य हटाएँ',
   'Body weight': 'शरीर का वज़न',
+  'Body weight and body fat': 'शरीर का वज़न और बॉडी फैट',
   'reached!': 'पूरा हुआ!',
   '{0} to gain': '{0} बढ़ाना बाकी',
   '{0} to lose': '{0} घटाना बाकी',

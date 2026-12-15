@@ -391,6 +391,7 @@ export default {
   "Goal removed": "هدف حذف شد",
   "Remove goal": "حذف هدف",
   "Body weight": "وزن بدن",
+  "Body weight and body fat": "وزن بدن و چربی بدن",
   "reached!": "رسید!",
   "{0} to gain": "{0} تا افزایش وزن هدف",
   "{0} to lose": "{0} تا کاهش وزن هدف",

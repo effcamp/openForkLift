@@ -382,6 +382,7 @@ export default {
   'Goal removed': '目標已移除',
   'Remove goal': '移除目標',
   'Body weight': '體重',
+  'Body weight and body fat': '體重和體脂',
   'reached!': '已達成！',
   '{0} to gain': '還需增重 {0}',
   '{0} to lose': '還需減重 {0}',

@@ -384,6 +384,7 @@ export default {
   'Goal removed': 'Meta removida',
   'Remove goal': 'Remover meta',
   'Body weight': 'Peso corporal',
+  'Body weight and body fat': 'Peso corporal e gordura corporal',
   'reached!': 'alcançado!',
   '{0} to gain': '{0} por ganhar',
   '{0} to lose': '{0} por perder',

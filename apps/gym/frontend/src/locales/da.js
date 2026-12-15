@@ -411,6 +411,7 @@ export default {
   "Goal removed": "Mål fjernet",
   "Remove goal": "Fjern mål",
   "Body weight": "Kropsvægt",
+  "Body weight and body fat": "Kropsvægt og kropsfedt",
   "reached!": "nået!",
   "{0} to gain": "{0} at tage på",
   "{0} to lose": "{0} at tabe",

@@ -404,6 +404,7 @@ export default {
   'Goal removed': 'تمت إزالة الهدف',
   'Remove goal': 'إزالة الهدف',
   'Body weight': 'وزن الجسم',
+  'Body weight and body fat': 'وزن الجسم ودهون الجسم',
   'reached!': 'تم بلوغه!',
   '{0} to gain': 'متبقٍ {0} للزيادة',
   '{0} to lose': 'متبقٍ {0} للإنقاص',

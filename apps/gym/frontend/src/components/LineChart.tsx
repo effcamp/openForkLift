@@ -18,6 +18,15 @@ export interface ChartSeries {
   label?: string
 }
 
+/** A second line on its own scale, read off the right edge. Its points must lie within the
+    chart's own days, oldest first. */
+export interface RightLine {
+  points: ChartPoint[]
+  color: string
+  unit?: string
+  label: string
+}
+
 export interface LineChartProps {
   points: ChartPoint[] | null | undefined
   h?: number
@@ -27,6 +36,7 @@ export interface LineChartProps {
   goal?: number | null
   invert?: boolean
   series?: ChartSeries[] | null
+  right?: RightLine | null
   yHint?: { hi?: string } | null
   tickPrefix?: string
   ariaLabel?: string | null
@@ -43,18 +53,56 @@ interface HoverPoint {
   y: number
   t: number
   iso: string
-  v: number
+  /** The value, or null on a day only the right line has. */
+  v: number | null
   note?: string
+  /** The right line's value and height that day. */
+  right?: { v: number; y: number }
 }
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
+
+/** The lowest and highest value with a little room around them, never an empty range. `least` is
+    the smallest span worth filling the plot with. */
+function paddedRange(ys: number[], least = 0): [number, number] {
+  let lo = Math.min(...ys),
+    hi = Math.max(...ys)
+  if (hi - lo < least) {
+    const mid = (lo + hi) / 2
+    lo = mid - least / 2
+    hi = mid + least / 2
+  }
+  if (lo === hi) {
+    lo -= 1
+    hi += 1
+  }
+  const pad = (hi - lo) * 0.12
+  return [lo - pad, hi + pad]
+}
+
+/** Round values to label an axis with, about three of them. */
+function axisValues(min: number, max: number): number[] {
+  const raw = (max - min) / 3
+  const pow = Math.pow(10, Math.floor(Math.log10(raw)))
+  let step = 10 * pow
+  for (const m of [1, 2, 2.5, 5, 10])
+    if (raw <= m * pow) {
+      step = m * pow
+      break
+    }
+  const out: number[] = []
+  // Snapped to the step, so adding it up never drifts, and `|| 0` turns the -0 that
+  // Math.ceil gives a range just under zero into a plain 0 instead of a "-0" label.
+  for (let v = Math.ceil(min / step) * step; v <= max + 1e-9; v += step) out.push(Math.round(v / step) * step || 0)
+  return out
+}
 
 // points: [{ t: ms, y: num, d?: iso, m?: 0..1, note?: str }] sorted by t.
 //   m    marks the point — a second reading carried by the same dot (bigger and more solid =
 //        more of it). Used for effort on the weight curve, where the two belong on one line:
 //        the same weight with less left in the tank is not the same session.
 //   note extra text for that point's tooltip.
-// opts: { h, unit, color, axes, goal, invert, series }
+// opts: { h, unit, color, axes, goal, invert, series, right }
 //   invert flips the y axis, for a scale that counts down as it gets harder (RIR). Without it
 //   a curve of reps-in-reserve reads upside down, with the hardest sets at the floor.
 //   yHint names the direction of the y axis in words ({ hi: 'Harder' }), drawn over the axis, for a
@@ -63,6 +111,8 @@ const W = 340 // viewBox width; the svg stretches to its container, height comes
 //   series draws several lines instead of one: [{ points, color, label? }] (issue #145, one per set
 //   number). `points` then only anchors the hover — one per date, its `note` the tooltip — and
 //   the y axis spans every series. A `label` names that line to a screen reader.
+//   right draws a second line with a scale and unit of its own, ticks on the right edge (body fat
+//   beside body weight). Without points in it the chart is drawn as if it was not given.
 //   ariaLabel names the whole chart out loud (role="img"), the way StackBar names its bar. Without
 //   it the chart is shapes and axis ticks: the numbers only come out of a hover, which needs a
 //   pointer. Same prop name and same reading as StackBar, so the two chart kinds say themselves
@@ -76,6 +126,7 @@ export default function LineChart({
   goal = null,
   invert = false,
   series = null,
+  right = null,
   yHint = null,
   tickPrefix = '',
   ariaLabel = null
@@ -89,7 +140,7 @@ export default function LineChart({
   // point selection into it. Layout timing removes the marker before the new chart paints.
   useLayoutEffect(() => {
     setHover(null)
-  }, [points])
+  }, [points, right?.points])
 
   // The tooltip is placed after layout, from its measured size, because the chart
   // lives in an overflow-clipped box: a fixed half-width offset (what this used to
@@ -117,25 +168,20 @@ export default function LineChart({
   const first = points?.[0]
   if (!points || !first) return <div className="empty small">{t('No data yet')}</div>
   const H = h
-  const P = { l: axes ? (tickPrefix ? 44 : 34) : 8, r: 12, t: yHint?.hi ? 24 : 10, b: axes ? 22 : 8 }
+  const rightPts = right?.points ?? []
+  const P = {
+    l: axes ? (tickPrefix ? 44 : 34) : 8,
+    r: axes && rightPts.length ? 34 : 12,
+    t: yHint?.hi ? 24 : 10,
+    b: axes ? 22 : 8
+  }
   const single = points.length === 1
   const pts = single ? [first, first] : points
   const multi = Array.isArray(series) && series.length > 0
   const lines = series ?? []
   const ys = multi ? lines.flatMap(s => s.points.map(p => p.y)) : pts.map(p => p.y)
-  let ymin = Math.min(...ys),
-    ymax = Math.max(...ys)
-  if (goal != null && isFinite(goal)) {
-    ymin = Math.min(ymin, goal)
-    ymax = Math.max(ymax, goal)
-  }
-  if (ymin === ymax) {
-    ymin -= 1
-    ymax += 1
-  }
-  const pad = (ymax - ymin) * 0.12
-  ymin -= pad
-  ymax += pad
+  if (goal != null && isFinite(goal)) ys.push(goal)
+  const [ymin, ymax] = paddedRange(ys)
   const t0 = first.t,
     t1 = (pts[pts.length - 1] ?? first).t || t0 + 1
   const X = (t: number) => (t1 === t0 ? (P.l + W - P.r) / 2 : P.l + ((t - t0) / (t1 - t0)) * (W - P.l - P.r))
@@ -143,22 +189,19 @@ export default function LineChart({
     const f = (y - ymin) / (ymax - ymin)
     return P.t + (invert ? f : 1 - f) * (H - P.t - P.b)
   }
+  // At least one whole unit high: a tenth up or down is not drawn as a cliff, and the ticks stay
+  // apart once they are rounded to the one decimal they are written with.
+  const [rmin, rmax] = rightPts.length
+    ? paddedRange(
+        rightPts.map(p => p.y),
+        1
+      )
+    : [0, 1]
+  const YR = (y: number) => P.t + (1 - (y - rmin) / (rmax - rmin)) * (H - P.t - P.b)
 
   const gridlines: JSX.Element[] = []
   if (axes) {
-    const range = ymax - ymin,
-      raw = range / 3
-    const pow = Math.pow(10, Math.floor(Math.log10(raw)))
-    let step = 10 * pow
-    for (const m of [1, 2, 2.5, 5, 10])
-      if (raw <= m * pow) {
-        step = m * pow
-        break
-      }
-    for (let v0 = Math.ceil(ymin / step) * step; v0 <= ymax + 1e-9; v0 += step) {
-      // Snapped to the step, so adding it up never drifts, and `|| 0` turns the -0 that
-      // Math.ceil gives a range just under zero into a plain 0 instead of a "-0" label.
-      const v = Math.round(v0 / step) * step || 0
+    for (const v of axisValues(ymin, ymax)) {
       const y = Y(v)
       gridlines.push(
         <g key={'y' + v}>
@@ -170,6 +213,25 @@ export default function LineChart({
         </g>
       )
     }
+    // The right line's scale: labels only, the grid stays the left one's. Tinted with the line's
+    // colour, so it says which line it belongs to (plain where color-mix is unknown).
+    if (rightPts.length)
+      for (const v of axisValues(rmin, rmax))
+        gridlines.push(
+          <text
+            key={'r' + v}
+            className="cax-r"
+            x={W - P.r + 5}
+            y={YR(v) + 3.5}
+            textAnchor="start"
+            fontSize="9.5"
+            fill="var(--label-2)"
+            style={{ fill: `color-mix(in srgb, ${right?.color} 60%, var(--label))` }}
+          >
+            {fmtNum(v)}
+            {right?.unit ?? ''}
+          </text>
+        )
     const d0 = new Date(t0),
       d1 = new Date(t1)
     const ticks: Tick[] = []
@@ -223,32 +285,43 @@ export default function LineChart({
   const last = pts[pts.length - 1] ?? first
   const gid = 'g' + Math.round(t0 % 1e7) + '_' + H
   const hoverSource = single ? [first] : points
-  const hoverDates = hoverSource.map(p => p.d || isoOf(new Date(p.t)))
-  const showYear = new Set(hoverDates.map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
-  const hoverPts: HoverPoint[] = hoverSource.map((p, i) => ({
-    x: X(p.t),
-    y: Y(p.y),
-    t: p.t,
-    iso: hoverDates[i] ?? '',
-    v: p.y,
-    note: p.note
-  }))
+  const isoAt = (p: ChartPoint) => p.d || isoOf(new Date(p.t))
+  const rightByDay = new Map(rightPts.map(p => [isoAt(p), p]))
+  const hoverDays = new Set(hoverSource.map(isoAt))
+  const showYear =
+    new Set([...hoverDays, ...rightByDay.keys()].map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
+  const hoverPts: HoverPoint[] = hoverSource.map(p => {
+    const r = rightByDay.get(isoAt(p))
+    return {
+      x: X(p.t),
+      y: Y(p.y),
+      t: p.t,
+      iso: isoAt(p),
+      v: p.y,
+      note: p.note,
+      right: r && { v: r.y, y: YR(r.y) }
+    }
+  })
+  // The days only the right line has can be pointed at too.
+  for (const [iso, p] of rightByDay)
+    if (!hoverDays.has(iso))
+      hoverPts.push({ x: X(p.t), y: YR(p.y), t: p.t, iso, v: null, right: { v: p.y, y: YR(p.y) } })
   const marked = points.some(p => p.m != null)
 
   // Spoken for a screen reader: the two ends of the line, not every point. A year of weigh-ins
   // read point by point is a minute of numbers that says what the curve already said in a second,
   // and the points in between are still reachable by hover. Endpoints and the goal line, because
   // those are what the eye takes in; the goal is drawn, so it is said too.
-  const withUnit = (v: number) => fmtNum(v) + (unit ? ' ' + unit : '')
-  const day = (p: ChartPoint, withYear = showYear) => fmtDate(p.d || isoOf(new Date(p.t)), true, withYear)
-  const yearOf = (p: ChartPoint) => new Date((p.d || isoOf(new Date(p.t))) + 'T12:00:00').getFullYear()
+  const withUnit = (v: number, u = unit) => fmtNum(v) + (u ? ' ' + u : '')
+  const day = (p: ChartPoint, withYear = showYear) => fmtDate(isoAt(p), true, withYear)
+  const yearOf = (p: ChartPoint) => new Date(isoAt(p) + 'T12:00:00').getFullYear()
   const ends = (a: ChartPoint, b: ChartPoint, say: (p: ChartPoint) => string) =>
     a === b ? say(a) : t('{0} to {1}', say(a), say(b))
   // One line: date and value together, since nothing else anchors the value to a day.
-  const lineRun = (ps: ChartPoint[]) => {
+  const lineRun = (ps: ChartPoint[], u = unit) => {
     const a = ps[0] ?? first,
       b = ps[ps.length - 1] ?? first
-    return ends(a, b, p => day(p) + ' ' + withUnit(p.y))
+    return ends(a, b, p => day(p) + ' ' + withUnit(p.y, u))
   }
   // Several lines share one x axis, so the days are said once for all of them and each line brings
   // only its own two values. Repeating them per line, the five sets of a 5×5 read as ten dates and
@@ -262,10 +335,10 @@ export default function LineChart({
   // measurementSeries drops the missing key, so a series can arrive empty: nothing drawn, nothing
   // to say, and no value to reach for.
   const drawn = multi ? lines.filter(s => s.points?.length) : []
-  const valueRun = (ps: ChartPoint[], name?: string) => {
+  const valueRun = (ps: ChartPoint[], name?: string, u = unit) => {
     const a = ps[0] ?? first,
       b = ps[ps.length - 1] ?? first
-    return (name ? name + ' ' : '') + ends(a, b, p => withUnit(p.y))
+    return (name ? name + ' ' : '') + ends(a, b, p => withUnit(p.y, u))
   }
   const spanOf = (ps: ChartPoint[]) => {
     const p0 = ps[0] ?? first
@@ -282,7 +355,17 @@ export default function LineChart({
   }
   const spoken = multi ? drawn.map(s => valueRun(s.points, s.label)).join(', ') : lineRun(pts)
   const span = multi && drawn.length ? ' (' + spanOf(drawn.flatMap(s => s.points)) + ')' : ''
-  const said = [spoken, goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : '']
+  // The right line brings its own days only when it does not start and end with the first one.
+  const firstR = rightPts[0],
+    lastR = rightPts[rightPts.length - 1]
+  const sameDays = !!firstR && !!lastR && isoAt(firstR) === isoAt(first) && isoAt(lastR) === isoAt(last)
+  const spokenRight =
+    !right || !firstR
+      ? ''
+      : sameDays
+        ? valueRun(rightPts, right.label, right.unit)
+        : right.label + ' ' + lineRun(rightPts, right.unit)
+  const said = [spoken, spokenRight, goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : '']
     .filter(Boolean)
     .join(', ')
   // A name with nothing to report stays the bare label: "Blood pressure:" and then silence reads
@@ -345,10 +428,11 @@ export default function LineChart({
               strokeWidth="1.6"
               strokeDasharray="7 4"
             />
+            {/* on the left when a second line ends on the right */}
             <text
-              x={W - P.r - 2}
+              x={rightPts.length ? P.l + 3 : W - P.r - 2}
               y={Y(goal) - 5}
-              textAnchor="end"
+              textAnchor={rightPts.length ? 'start' : 'end'}
               fontSize="9.5"
               fontWeight="700"
               fill="var(--gold-ink)"
@@ -356,6 +440,23 @@ export default function LineChart({
               {fmtNum(goal)}
             </text>
           </>
+        )}
+        {right && rightPts.length > 0 && (
+          <g className="cright">
+            {rightPts.length > 1 && (
+              <polyline
+                points={rightPts.map(p => X(p.t).toFixed(1) + ',' + YR(p.y).toFixed(1)).join(' ')}
+                fill="none"
+                stroke={right.color}
+                strokeWidth="2"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+              />
+            )}
+            {rightPts.slice(-1).map(p => (
+              <circle key={p.t} cx={X(p.t)} cy={YR(p.y)} r="3.5" fill={right.color} />
+            ))}
+          </g>
         )}
         {/* The first series is drawn widest and underneath, each next one thinner on top, so
             lines that share their values show as nested stripes instead of hiding each other. */}
@@ -447,8 +548,13 @@ export default function LineChart({
                   strokeWidth="1"
                   strokeDasharray="3 3"
                 />
-                <circle cx={hover.x} cy={hover.y} r="5" fill={color} stroke="var(--bg)" strokeWidth="2" />
+                {hover.v != null && (
+                  <circle cx={hover.x} cy={hover.y} r="5" fill={color} stroke="var(--bg)" strokeWidth="2" />
+                )}
               </>
+            )}
+            {right && hover.right && (
+              <circle cx={hover.x} cy={hover.right.y} r="4.5" fill={right.color} stroke="var(--bg)" strokeWidth="2" />
             )}
           </g>
         )}
@@ -462,11 +568,12 @@ export default function LineChart({
             </>
           ) : (
             <>
-              {fmtDate(hover.iso, true, showYear)} · {fmtNum(hover.v)}
-              {unit ? ' ' + unit : ''}
+              {fmtDate(hover.iso, true, showYear)}
+              {hover.v != null && ' · ' + withUnit(hover.v)}
               {hover.note ? ' · ' + hover.note : ''}
             </>
           )}
+          {right && hover.right && ' · ' + right.label + ' ' + withUnit(hover.right.v, right.unit)}
         </div>
       )}
     </div>
