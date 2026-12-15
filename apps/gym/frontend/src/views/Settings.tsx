@@ -354,9 +354,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     const signedIn = !!(st.user && st.config?.media)
     let out
     try {
-      out = await exportBackupZip(await backupWithFood(), { fetchOne: signedIn ? fetchToStore : null } as {
-        fetchOne?: null
-      })
+      out = await exportBackupZip(await backupWithFood(), { fetchOne: signedIn ? fetchToStore : null })
     } catch {
       toast(t('Something went wrong'))
       return

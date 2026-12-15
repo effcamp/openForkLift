@@ -18,12 +18,12 @@
  * and links go through the same gates as everywhere else (sanitizeCustomMedia).
  */
 import { dropBrokenRows } from './backup-sane.ts'
-import { zipStore, readZip, looksLikeZip } from './zip.ts'
-import { referencedFiles, normalizeMediaRef, workoutMediaOf, cleanUrl, MEDIA_MIMES } from './media-refs.ts'
+import { zipStore, readZip, looksLikeZip, type ZipEntry } from './zip.ts'
+import { referencedFiles, normalizeMediaRef, workoutMediaOf, cleanUrl, MEDIA_MIMES, type MediaFile } from './media-refs.ts'
 import { sniffKind } from './media-sniff.ts'
 import { sha256Hex } from './sha256.ts'
-import { mediaStore } from './media-store.ts'
-import { DEFAULT_LIMITS, MB } from './media-limits.ts'
+import { mediaStore, type MediaStore } from './media-store.ts'
+import { DEFAULT_LIMITS, MB, type MediaLimits } from './media-limits.ts'
 import { t } from './i18n-core.ts'
 import { sanitizeAvatar } from './avatar.ts'
 import { withoutFood } from './backup-food.ts'
@@ -53,17 +53,25 @@ Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
  *  logged workout's photos and videos — kept only where they pass the same checks as anywhere
  *  else (a workout's list also deduplicated, but not capped: workoutMediaOf caps what shows);
  *  the rest of the state is left as it is. Mutates and returns it. */
-export function sanitizeCustomMedia(state) {
-  for (const c of Array.isArray(state?.customEx) ? state.customEx : []) {
+/** An imported state as read here: anything at all, its lists looked at one by one. */
+interface Loose {
+  [key: string]: unknown
+  customEx?: unknown
+  workouts?: unknown
+}
+type Rec = Record<string, unknown>
+const recs = (v: unknown): Rec[] => (Array.isArray(v) ? (v as Rec[]) : [])
+export function sanitizeCustomMedia<T extends Loose | null | undefined>(state: T): T {
+  for (const c of recs(state?.customEx)) {
     if (!c || typeof c !== 'object') continue
     if ('media' in c) { const m = normalizeMediaRef(c.media); if (m) c.media = m; else delete c.media }
     if ('url' in c) { const u = cleanUrl(c.url); if (u) c.url = u; else delete c.url }
   }
-  for (const w of Array.isArray(state?.workouts) ? state.workouts : []) {
+  for (const w of recs(state?.workouts)) {
     if (!w || typeof w !== 'object') continue
     // A set's form video is cut (FEATURES.md, 2026-12-13): an older backup's are not brought in.
-    for (const e of Array.isArray(w.entries) ? w.entries : []) {
-      for (const st of Array.isArray(e?.sets) ? e.sets : []) if (st && typeof st === 'object') delete st.media
+    for (const e of recs(w.entries)) {
+      for (const st of recs(e?.sets)) if (st && typeof st === 'object') delete st.media
     }
     if (!('media' in w)) continue
     // Every ref that passes, not only the ones shown: a file with more than the cap keeps them
@@ -81,7 +89,14 @@ export function sanitizeCustomMedia(state) {
  * local store, or — signed in — is fetched into it first (`fetchOne`, lib/media-sync.ts
  * fetchToStore). `missing` counts those that could not be had; the export goes ahead without them.
  */
-export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, now } = {}) {
+export async function exportBackupZip(
+  S: unknown,
+  {
+    media = mediaStore,
+    fetchOne = null,
+    now
+  }: { media?: MediaStore; fetchOne?: ((hash: string, file: MediaFile) => Promise<unknown>) | null; now?: Date } = {}
+): Promise<{ blob: Blob; included: number; missing: number }> {
   const entries = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
   let missing = 0
   for (const f of referencedFiles(S)) {
@@ -89,15 +104,16 @@ export async function exportBackupZip(S, { media = mediaStore, fetchOne = null, 
     if (!rec && fetchOne) {
       try { await fetchOne(f.hash, f); rec = await media.get(f.hash) } catch { /* counted below */ }
     }
-    if (!rec || !MEDIA_MIMES[rec.mime]) { missing++; continue }
-    entries.push({ name: `media/${f.hash}.${MEDIA_MIMES[rec.mime].ext}`, blob: rec.blob })
+    const type = rec?.mime ? MEDIA_MIMES[rec.mime] : undefined
+    if (!rec || !type) { missing++; continue }
+    entries.push({ name: `media/${f.hash}.${type.ext}`, blob: rec.blob })
   }
   entries.push({ name: 'README.txt', blob: new Blob([README], { type: 'text/plain' }) })
   const blob = await zipStore(entries, now ? { now } : undefined)
   return { blob, included: entries.length - 2, missing }
 }
 
-const isBackup = d => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray(d.workouts) && Array.isArray(d.routines)
+const isBackup = (d: unknown): d is Loose & { workouts: unknown[]; routines: unknown[] } => !!d && typeof d === 'object' && !Array.isArray(d) && Array.isArray((d as Loose).workouts) && Array.isArray((d as Loose).routines)
 
 const notBackup = () => Object.assign(new Error('not a ForkLift backup'), { code: 'not-backup' })
 
@@ -105,9 +121,10 @@ const notBackup = () => Object.assign(new Error('not a ForkLift backup'), { code
  * What to tell someone whose pick did not import, in their language. The thrown messages are for
  * a developer ('not-zip', a JSON.parse complaint) and used to be toasted as they were.
  */
-export function backupImportError(e) {
-  if (e?.code === 'compressed') return t('That zip was repacked. Import the original backup file.')
-  if (e?.code === 'not-backup' || e?.code === 'not-zip' || e?.code === 'encrypted' || e instanceof SyntaxError) return t('That file isn’t a ForkLift backup.')
+export function backupImportError(e: unknown): string {
+  const code = (e as { code?: unknown } | null | undefined)?.code
+  if (code === 'compressed') return t('That zip was repacked. Import the original backup file.')
+  if (code === 'not-backup' || code === 'not-zip' || code === 'encrypted' || e instanceof SyntaxError) return t('That file isn’t a ForkLift backup.')
   return t('Couldn’t read that file.')
 }
 
@@ -117,8 +134,12 @@ export function backupImportError(e) {
  * to, not yet checked or stored — storeBackupMedia does that, once the import is confirmed.
  * Throws on anything that is not a ForkLift (or openGym) backup.
  */
-export async function readBackupFile(file) {
-  let state, files = []
+export interface BackupFile {
+  hash: string
+  entry: ZipEntry
+}
+export async function readBackupFile(file: Blob): Promise<{ state: Loose; files: BackupFile[]; zip: boolean }> {
+  let state: unknown, files: BackupFile[] = []
   const zip = await looksLikeZip(file)
   if (zip) {
     const entries = await readZip(file)
@@ -130,9 +151,10 @@ export async function readBackupFile(file) {
     const seen = new Set()
     for (const e of entries) {
       const m = MEDIA_ENTRY.exec(e.name)
-      if (!m || !wanted.has(m[1]) || seen.has(m[1])) continue
-      seen.add(m[1])
-      files.push({ hash: m[1], entry: e })
+      const hash = m?.[1]
+      if (!hash || !wanted.has(hash) || seen.has(hash)) continue
+      seen.add(hash)
+      files.push({ hash, entry: e })
     }
   } else {
     state = JSON.parse(await file.text())
@@ -148,9 +170,12 @@ export async function readBackupFile(file) {
  * kind's cap, and hash to its name. Kept as pending — the server has not seen them from this
  * device. Resolves { stored, skipped }.
  */
-export async function storeBackupMedia(files, { media = mediaStore, limits = DEFAULT_LIMITS } = {}) {
+export async function storeBackupMedia(
+  files: readonly BackupFile[],
+  { media = mediaStore, limits = DEFAULT_LIMITS }: { media?: MediaStore; limits?: Readonly<MediaLimits & { audioMB?: number }> } = {}
+): Promise<{ stored: number; skipped: number }> {
   let stored = 0, skipped = 0
-  const cap = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
+  const cap: Record<string, number> = { image: limits.imageMB, gif: limits.gifMB, video: limits.videoMB, audio: limits.audioMB || AUDIO_MB }
   for (const { hash, entry } of files) {
     try {
       const head = new Uint8Array(await entry.blob.slice(0, 64).arrayBuffer())
