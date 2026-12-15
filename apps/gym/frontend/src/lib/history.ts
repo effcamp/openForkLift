@@ -689,7 +689,7 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
 export function lastWarmupsFor(S: State, exId: string, rid?: Maybe<string>): Row[] {
   S = gymSplitView(S, exId)
   const find = (from: Maybe<string>): Row[] | null => {
-    const workouts = S.workouts || []
+    const workouts = S.workouts ?? []
     for (let i = workouts.length - 1; i >= 0; i--) {
       const w = workouts[i]
       const en = w && entryIn(w, exId, from)
@@ -699,7 +699,7 @@ export function lastWarmupsFor(S: State, exId: string, rid?: Maybe<string>): Row
     }
     return null
   }
-  return (rid && !lastAcrossRoutines(S) ? find(rid) : null) || find(null) || []
+  return (rid && !lastAcrossRoutines(S) ? find(rid) : null) ?? find(null) ?? []
 }
 
 /** How long any single note may get: a few paragraphs, so the long form cues people keep in Hevy or

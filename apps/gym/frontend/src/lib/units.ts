@@ -119,7 +119,7 @@ export const mapTargetWeights = <T extends ExCfg | null | undefined>(
   if (own)
     out.warmupRows = own.map((row, i) => {
       const o = objOf(row)
-      return o && o.w != null ? { ...o, w: c(o.w, objOf(listOf(p.warmupRows)?.[i])?.w) } : row
+      return o?.w != null ? { ...o, w: c(o.w, objOf(listOf(p.warmupRows)?.[i])?.w) } : row
     })
   // A pyramid's own weight per set; 0 ("no plan for this set") stays 0.
   const pw = listOf(out.pyramidWeight)
@@ -212,7 +212,7 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
         ? {
             ins: (b.ins as unknown[]).map(r => {
               const o = objOf(r)
-              return o && o.w != null ? { ...o, w: bw(o.w) } : r
+              return o?.w != null ? { ...o, w: bw(o.w) } : r
             })
           }
         : {})

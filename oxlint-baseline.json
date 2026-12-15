@@ -1607,7 +1607,7 @@
   },
   "apps/gym/frontend/src/lib/units.ts": {
    "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 3
+   "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/use-list-reorder.test.jsx": {
    "typescript(no-floating-promises)": 5
