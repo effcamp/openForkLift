@@ -66,8 +66,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
-  a device pushes the records it changed and pulls those written since its cursor over
-  `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new
+  a device pushes the records it changed and pulls those written since its cursor, the only sync
+  there is (`/api/data` and the state files are gone). The app's two calls are in
+  `frontend/src/lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures, or
+  `/api/gym/sync` on a server from before tRPC. A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/src/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP

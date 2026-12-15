@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const calls = []
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(async path => { calls.push(path); return { ok: true } }), setRemoteAuth: vi.fn() }))
+vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.js'))
 vi.mock('../lib/push.ts', async orig => ({ ...(await orig()), pushSupported: () => true, disablePush: vi.fn(async () => { calls.push('disablePush') }) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))

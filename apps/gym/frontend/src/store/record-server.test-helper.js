@@ -108,3 +108,17 @@ export function recordServer(api, initial = null, { fallback } = {}) {
   })
   return server
 }
+
+/** The same two calls as the tRPC procedures the app sends (sync.pull, sync.push), for a test that
+    stands in for fetch: `call` is the api() stand-in recordServer answers through. Null for any
+    other path. */
+export async function trpcSync(call, path, init) {
+  const url = new URL(path, 'http://x')
+  if (url.pathname === '/api/trpc/sync.pull') {
+    const { since } = JSON.parse(url.searchParams.get('input'))
+    return { result: { data: await call(`/api/gym/sync?since=${since}`) } }
+  }
+  if (url.pathname === '/api/trpc/sync.push')
+    return { result: { data: await call('/api/gym/sync', { method: 'POST', body: init.body }) } }
+  return null
+}

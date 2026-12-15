@@ -12,7 +12,7 @@
    Capacitor plugins (an in-memory Directory.Data), and fetch, which plays the self-hosted server
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordServer } from './record-server.test-helper.js'
+import { recordServer, trpcSync } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -70,7 +70,7 @@ function installFetch() {
 }
 const refusing = () => json(401, { error: 'not signed in' })
 // The paired server: sign-in answers, and the owner's records (record-server.test-helper.js)
-// behind /api/gym/sync, starting from `doc` over the defaults. `posts` are the batches devices sent.
+// behind sync.pull and sync.push, starting from `doc` over the defaults. `posts` are the batches devices sent.
 const serverDoc = doc => ({ ...clone(DEF), ...clone(doc) })
 function serverWith(doc) {
   const records = vi.fn()
@@ -79,7 +79,8 @@ function serverWith(doc) {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
     if (path === '/api/login/device') return json(200, { token: 'TOKEN-NEW', user: USER })
-    if (path.startsWith('/api/gym/sync')) return json(200, await records(path, { method, body: init.body }))
+    const synced = await trpcSync(records, path, init)
+    if (synced) return json(200, synced)
     if (path === '/api/logout') return json(200, { ok: true })
     return json(404, { error: 'not found' })
   }
@@ -182,7 +183,7 @@ describe('boot when the server refuses the pairing token', () => {
     await useStore.getState().pushState()
 
     expect(localCalls()).toHaveLength(0)
-    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/gym/sync', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
+    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/trpc/sync.push', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
     expect(localStorage.getItem('gym_dirty')).toBe('1')
     expect(useStore.getState().sync).toMatchObject({ status: 'auth', pending: true, lastSynced: 0 })
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })

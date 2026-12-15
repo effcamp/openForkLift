@@ -13,8 +13,6 @@
 // happy-dom is imported only when the file runs in a DOM environment: a top-level import loaded it
 // into every test file, node-environment ones included, which cost about 0.1 s per file.
 
-import { vi } from 'vitest'
-
 // `in`, not reading s.getItem: happy-dom binds a method onto the instance the first time it is
 // read, and then a test that patches Storage.prototype.setItem (the multi-tab and quota tests)
 // never sees the calls.
@@ -36,19 +34,3 @@ if (typeof document !== 'undefined') {
   const { Storage } = await import('happy-dom')
   ensureWebStorage(globalThis, Storage)
 }
-
-// Many screen tests stand a plain function in for the store (useStore(sel) over a fixed S), with
-// none of its subscribe(), which the gym records' queries follow. For those the record hooks read
-// the stand-in directly; a test on the real store gets the real queries.
-vi.mock('./data/gym-records.ts', async importActual => {
-  const { useStore } = await import('./store/useStore.ts')
-  if (typeof useStore.subscribe === 'function') return importActual()
-  const list = field => () => useStore(s => s.S)?.[field] ?? []
-  return {
-    useWorkouts: list('workouts'),
-    useRoutines: list('routines'),
-    useWeighIns: list('bodyweight'),
-    useMeasurements: list('measurements'),
-    editGymRecords: edit => useStore.getState().update(edit)
-  }
-})
