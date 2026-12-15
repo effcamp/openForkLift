@@ -52,7 +52,7 @@
    "typescript(no-floating-promises)": 7
   },
   "apps/gym/api/test/push-messages.test.js": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-floating-promises)": 4
   },
   "apps/gym/api/test/queue.test.js": {
    "typescript(no-floating-promises)": 31
@@ -76,7 +76,7 @@
   },
   "apps/gym/api/test/server-config-session.test.js": {
    "typescript(no-base-to-string)": 2,
-   "typescript(no-floating-promises)": 3,
+   "typescript(no-floating-promises)": 2,
    "typescript(restrict-template-expressions)": 2
   },
   "apps/gym/api/test/server-cors.test.js": {

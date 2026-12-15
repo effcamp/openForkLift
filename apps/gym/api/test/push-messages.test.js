@@ -2,51 +2,19 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dayReminderPush, restTimerPush, routineEmoji, testPush, cleanNext } from '../push-messages.ts';
 
-test('localizes every server-generated notification in pt-BR', () => {
-  assert.deepEqual(restTimerPush('pt-BR'), {
-    title: 'Descanso terminado 💪',
-    body: 'Hora da próxima série.',
-    tag: 'rest-timer',
-  });
-  assert.deepEqual(testPush('pt-BR'), {
+test('writes every server-generated notification', () => {
+  assert.deepEqual(restTimerPush(), { title: 'Rest over 💪', body: 'Time for your next set.', tag: 'rest-timer' });
+  assert.deepEqual(testPush(), {
     title: 'ForkLift',
-    body: 'Notificação de teste ✅ É assim que os alertas aparecem.',
+    body: 'Test notification ✅ This is what alerts look like.',
     tag: 'test',
   });
-  assert.deepEqual(dayReminderPush('pt-BR', { name: 'Treino A', emoji: '💪' }), {
-    title: '💪 Treino A hoje',
-    body: 'Está no seu plano. Bora treinar 💪',
+  assert.deepEqual(dayReminderPush({ name: 'Push Day', emoji: '💪' }), {
+    title: '💪 Push Day today',
+    body: "It's on your plan. Let's go 💪",
     tag: 'day-reminder',
   });
-});
-
-test('localizes every server-generated notification in id', () => {
-  assert.deepEqual(restTimerPush('id'), {
-    title: 'Istirahat selesai 💪',
-    body: 'Saatnya set berikutnya.',
-    tag: 'rest-timer',
-  });
-  assert.deepEqual(testPush('id'), {
-    title: 'ForkLift',
-    body: 'Notifikasi uji coba ✅ Begini tampilan notifikasinya.',
-    tag: 'test',
-  });
-  assert.deepEqual(dayReminderPush('id', { name: 'Latihan A', emoji: '💪' }), {
-    title: '💪 Latihan A hari ini',
-    body: 'Sudah ada di jadwalmu. Ayo mulai latihan 💪',
-    tag: 'day-reminder',
-  });
-  assert.deepEqual(dayReminderPush('id', null), {
-    title: 'Jadwal latihan hari ini',
-    body: 'Sudah ada di jadwalmu. Ayo mulai latihan 💪',
-    tag: 'day-reminder',
-  });
-});
-
-test('keeps the existing English copy as the fallback', () => {
-  assert.deepEqual(restTimerPush('fr'), restTimerPush('en'));
-  assert.equal(dayReminderPush('unknown', null).title, 'Workout planned today');
-  assert.equal(testPush(undefined).body, 'Test notification ✅ This is what alerts look like.');
+  assert.equal(dayReminderPush(null).title, 'Workout planned today');
 });
 
 // Routines stopped storing a literal emoji when the glyph picker landed: `emoji` now holds an
@@ -57,8 +25,8 @@ test('renders a routine glyph key as an emoji, never as its name', () => {
   assert.equal(routineEmoji('figureRun'), '🏃');
   assert.equal(routineEmoji('legs'), '🦵');
   assert.equal(
-    dayReminderPush('pt-BR', { name: 'Costas e Bíceps', emoji: 'dumbbell' }).title,
-    '🏋️ Costas e Bíceps hoje',
+    dayReminderPush({ name: 'Back and Biceps', emoji: 'dumbbell' }).title,
+    '🏋️ Back and Biceps today',
   );
 });
 
@@ -73,9 +41,9 @@ test('leaves a literal emoji alone and falls back for anything else', () => {
 });
 
 test('the rest push names the next set when the app sent one, as one clean line', () => {
-  assert.deepEqual(restTimerPush('de', 'Bankdrücken, 80 kg × 8'), { title: restTimerPush('de').title, body: 'Bankdrücken, 80 kg × 8', tag: 'rest-timer' });
-  assert.equal(restTimerPush('en', '   ').body, restTimerPush('en').body);
-  assert.equal(restTimerPush('en', { evil: true }).body, restTimerPush('en').body);
+  assert.deepEqual(restTimerPush('Bench press, 80 kg × 8'), { title: 'Rest over 💪', body: 'Bench press, 80 kg × 8', tag: 'rest-timer' });
+  assert.equal(restTimerPush('   ').body, restTimerPush().body);
+  assert.equal(restTimerPush({ evil: true }).body, restTimerPush().body);
   assert.equal(cleanNext('Plank,\n45 s\u202e'), 'Plank, 45 s');
   assert.equal(cleanNext('x'.repeat(300)).length, 120);
 });

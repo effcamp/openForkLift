@@ -46,9 +46,8 @@ test('settings keep their defaults and drop junk', () => {
 });
 
 test('the push speaks the profile language, de-CH without ß', () => {
-  assert.equal(checkinPush('en', 'photos').tag, 'checkin');
-  assert.ok(checkinPush('xx', 'both').body.length > 0);
-  assert.ok(!/ß/.test(checkinPush('de-CH', 'measure').body + checkinPush('de-CH', 'measure').title));
+  assert.equal(checkinPush('photos').tag, 'checkin');
+  assert.ok(checkinPush('both').body.length > 0);
 });
 
 test('api/checkin-copy.ts matches the frontend strings (node scripts/build-checkin-copy.mjs)', async t => {

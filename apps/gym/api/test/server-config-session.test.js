@@ -85,15 +85,3 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
     if (yes) assert.equal(r.body.user.id, UID); else assert.deepEqual(r.body, { error: 'not signed in' });
   }
 });
-
-test('GET /api/config: DEFAULT_LANG is public when set, absent when unset or malformed (#303)', async t => {
-  const set = await startServer(t, { DEFAULT_LANG: 'pt-BR' });
-  const anon = await fetch(`${set.api}/api/config`).then(r => r.json());
-  assert.deepEqual(anon, { signup_open: false, signed_in: false, records: true, default_lang: 'pt-BR' }, 'the sign-in screen can read it');
-
-  const bad = await startServer(t, { DEFAULT_LANG: '<script>' });
-  assert.equal('default_lang' in await fetch(`${bad.api}/api/config`).then(r => r.json()), false);
-
-  const unset = await startServer(t, { DEFAULT_LANG: '' });
-  assert.equal('default_lang' in await fetch(`${unset.api}/api/config`).then(r => r.json()), false);
-});

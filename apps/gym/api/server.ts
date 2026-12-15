@@ -183,17 +183,6 @@ function claimOwner(req: ReqInfo, user: User): void {
   user.owner = true
   audit(req, 'admin.first-user', { user })
 }
-// The language the sign-in screen, and every profile that never picked one, starts in (#303) —
-// for an instance whose people share a language. Only a tag's shape is checked here; the app
-// matches it against the languages it has and ignores one it does not know. Unset, it is left
-// out of /api/config and the app behaves as before.
-const DEFAULT_LANG = (() => {
-  const v = (process.env.DEFAULT_LANG || '').trim()
-  if (!v) return ''
-  if (/^[A-Za-z]{2,3}([-_][A-Za-z0-9]{2,8})?$/.test(v)) return v
-  console.warn(`DEFAULT_LANG "${v.slice(0, 40)}" is not a language tag such as pt-BR or de — ignored`)
-  return ''
-})()
 // Whether the address a request came from may be read from the headers a proxy sets. Only the
 // sign-in throttle asks (limitAddress below); the bundled compose file sets it, because the API
 // is reachable there only through the web container, which overwrites those headers.
@@ -539,7 +528,6 @@ function scheduleRestTimer(
   userId: string,
   deviceId: string | undefined,
   sec: number,
-  lang: string | undefined,
   next: string | null = null
 ): void {
   const k = restKey(userId, deviceId)
@@ -555,7 +543,7 @@ function scheduleRestTimer(
     k,
     setTimeout(() => {
       restTimers.delete(k)
-      void sendPush(userId, restTimerPush(lang, next), deviceId)
+      void sendPush(userId, restTimerPush(next), deviceId)
     }, sec * 1000)
   )
 }
@@ -622,7 +610,7 @@ function nudgeTick(user: User, S: Profile, now: Now): void {
   console.log('nudge firing', user.id, rid)
   user.lastNudge = now.date
   void saveDb()
-  void sendPush(user.id, nudgePush(S.lang, toneOf(S.reminder), routine, now.date))
+  void sendPush(user.id, nudgePush(toneOf(S.reminder), routine, now.date))
 }
 // What the tick needs to know before it reads the profile: the reminder settings, kept per user
 // for the profile it was read from, so a tick that finds nothing owed costs a lookup. A new read
@@ -676,7 +664,7 @@ function checkinTick(user: User, sum: StateSummary): void {
   console.log('checkin reminder firing', user.id, kind)
   user.lastCheckin = now.date
   void saveDb()
-  void sendPush(user.id, checkinPush(S?.lang, kind))
+  void sendPush(user.id, checkinPush(kind))
 }
 setInterval(() => {
   for (const user of db.users) {
@@ -718,7 +706,7 @@ setInterval(() => {
       console.log('reminder firing', user.id, rid)
       user.lastReminder = now.date
       void saveDb()
-      void sendPush(user.id, dayReminderPush(S.lang, routine))
+      void sendPush(user.id, dayReminderPush(routine))
     } catch (e) {
       console.error('reminder tick', user.id, e)
     }
@@ -2274,8 +2262,6 @@ const ops = {
       // The app syncs records (GET/POST /api/gym/sync); there is no other sync. Always said, for
       // an app from before the document sync went, which asks before it syncs.
       records: true as const,
-      // Public: the sign-in screen is the first thing that reads it.
-      ...(DEFAULT_LANG ? { default_lang: DEFAULT_LANG } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {})
@@ -2589,7 +2575,7 @@ const ops = {
 
   async pushTest(user: User) {
     pushThrottle(PUSH_TESTS, user)
-    await sendPush(user.id, testPush(readState(user.id)?.lang))
+    await sendPush(user.id, testPush())
     return { ok: true as const }
   },
 
@@ -2603,13 +2589,7 @@ const ops = {
     const n = typeof raw === 'number' || typeof raw === 'string' ? Number(raw) : NaN
     if (!(n >= 1)) throw new HttpError(400, 'seconds required')
     const sec = Math.min(3600, Math.round(n))
-    scheduleRestTimer(
-      user.id,
-      deviceIdOf(input.deviceId),
-      sec,
-      readState(user.id)?.lang,
-      typeof input.next === 'string' ? input.next : null
-    )
+    scheduleRestTimer(user.id, deviceIdOf(input.deviceId), sec, typeof input.next === 'string' ? input.next : null)
     return { ok: true as const }
   },
 
