@@ -5,10 +5,10 @@
 // photos filed under a day as they are. The next weights (exWeights) stay too: they are where
 // your routines stand, not a record of the past.
 //
-// It is an ordinary change through the store, so stampDeletions (lib/sync-merge.js) records every
+// It is an ordinary change through the store, so stampDeletions (lib/sync-merge.ts) records every
 // workout it removed and the other devices drop them on their next sync; the Undo puts the very same
 // records back, which stamps them as added back.
-// The same key lib/sync-merge.js names a workout by.
+// The same key lib/sync-merge.ts names a workout by.
 import type { Workout } from '../types/model.ts'
 
 const workoutKey = (w: Partial<Workout>): string => w.id ?? `${String(w.d)}|${String(w.start)}`

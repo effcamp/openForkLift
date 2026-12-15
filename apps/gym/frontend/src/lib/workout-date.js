@@ -5,15 +5,15 @@
 // date order, the session has to keep the length it had, and the PR badges have to be
 // re-derived, because "this was a personal record" is a claim about what came before it.
 //
-// Kept pure and separate from backfill.js (which is about logging a session that never
+// Kept pure and separate from backfill.ts (which is about logging a session that never
 // existed) so the date arithmetic and the badge surgery are testable without the UI.
-import { insertChronological, backfillStart } from './backfill.js'
+import { insertChronological, backfillStart } from './backfill.ts'
 import { bestWeightForEntry } from './history.ts'
 import { beatsWeight } from './exercises.ts'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 
 // Before ids existed a workout was keyed for sync by its day and start time
-// (`workoutKey` in sync-merge.js). That is exactly what this edit changes, so moving such a
+// (`workoutKey` in sync-merge.ts). That is exactly what this edit changes, so moving such a
 // record would give it a new key and the other device's untouched copy would come back from
 // the merge as a second workout. Freezing the old key as the id keeps both sides agreeing on
 // which record this is, and the union-by-id then lets the newer copy win.
@@ -29,7 +29,7 @@ export const startTimeOf = w => {
 
 // Which workout an edit is about. Ids are the identity everywhere else, but a legacy record
 // has none and `x.id === undefined` would happily match the wrong one, so it is compared by the
-// key the sync gives it (`workoutKey` in sync-merge.js). That is also what a move or an edit
+// key the sync gives it (`workoutKey` in sync-merge.ts). That is also what a move or an edit
 // freezes as its id — so a sheet still holding the copy from before that (the detail sheet, when
 // a sync brings the frozen record in while it is open) still finds its workout.
 const syncKeyOf = w => (w?.id != null ? w.id : legacySyncKey(w))

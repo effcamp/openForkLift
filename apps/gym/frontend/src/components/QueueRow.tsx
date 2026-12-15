@@ -1,7 +1,7 @@
 import { queueView, queueRemaining } from '../lib/queue.ts'
 import { effectiveRoutineIds } from '../lib/history.ts'
 import { fmtDate, isoOf } from '../lib/format.ts'
-import { workoutsOn } from '../lib/backfill.js'
+import { workoutsOn } from '../lib/backfill.ts'
 import { t } from '../lib/i18n.ts'
 import { sequenceOf, isSimpleSequence } from '../lib/rotation.ts'
 import Icon from './Icon.tsx'

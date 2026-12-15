@@ -3,7 +3,7 @@
    the list jumped back. The order is now a choice of its own (`edited.routineOrder`), merged like
    a setting; a routine only one copy has still goes next to its neighbour there. */
 import { describe, expect, it } from 'vitest'
-import { mergeStates, orderMoved, stampChange } from './sync-merge.js'
+import { mergeStates, orderMoved, stampChange } from './sync-merge.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const T = 1_800_000_000_000

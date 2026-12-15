@@ -1,5 +1,5 @@
 // Health Connect on the Android app (#200): turning it on, and keeping it in step with the log.
-// What gets written is worked out in lib/health-connect.js; this file owns the native plugin
+// What gets written is worked out in lib/health-connect.ts; this file owns the native plugin
 // (HealthConnectPlugin.java) and the phone's own record of what it wrote.
 //
 // It is a fact about this phone, not about the training log: kept in its own file in the app's
@@ -15,15 +15,15 @@
 // off by default: the heart rate during a finished workout (for any watch that saves to the hub,
 // not just the Apple Watch), and weigh-ins other apps saved there. Only while the app is open, only
 // the workouts of the last day and the weigh-ins since the last read (30 days the first time), so
-// no background or history permission is asked for. What it decides is in lib/health-read.js.
+// no background or history permission is asked for. What it decides is in lib/health-read.ts.
 //
 // The web build never gets here (MOBILE is a build-time flag).
-import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.js'
+import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
 import { isoOf } from './format.ts'
 import { MOBILE, nativePlatform, readJsonFile, writeJsonFile } from './mobile.ts'
-import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.js'
+import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
 import { isOn } from './modules.ts'
 import { exerciseNameFor } from './i18n-core.ts'
 import { EXIDX } from './exercises.ts'
@@ -409,7 +409,7 @@ async function readOnce(getState, force, now, applyFn) {
     } catch (e) { fail(e) }
   }
 
-  // Body composition: into the profile (S.bodyComp, lib/health-read.js addBodyComp), so it syncs.
+  // Body composition: into the profile (S.bodyComp, lib/health-read.ts addBodyComp), so it syncs.
   // From the newest reading seen, with the same margin as weigh-ins; the first read as far back as
   // they go. What an older version kept in this phone's file moves into the profile once.
   if (h.body && applyFn) {

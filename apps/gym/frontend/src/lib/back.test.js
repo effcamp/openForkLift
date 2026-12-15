@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { decideBack, makeBackHandler, EXIT_WINDOW } from './back.js'
+import { decideBack, makeBackHandler, EXIT_WINDOW } from './back.ts'
 
 // Back on Android has to serve three layers with one event: the sheet stack on top, the
 // page history under it, and — because a registered listener stops the plugin from ever
@@ -171,7 +171,7 @@ describe('back from a root tab', () => {
 
 describe('a full-screen layer takes back first', () => {
   it('closes the layer when no sheet sits on it, and lets a sheet go first', async () => {
-    const { setOverlayBack, overlayTakesBack } = await import('./back.js')
+    const { setOverlayBack, overlayTakesBack } = await import('./back.ts')
     const { useUI } = await import('../store/useUI.ts')
     let closed = 0
     setOverlayBack(() => { closed++; return true })

@@ -8,7 +8,7 @@
 // (check-source-strings.mjs only finds literals written inside t()).
 //
 // Your own chains: S.ladders = [{ id, name, steps: [exerciseId, …] }], one whole setting
-// (lib/sync-merge.js: the last change wins whole), at most OWN_MAX chains of STEPS_MAX rungs. An
+// (lib/sync-merge.ts: the last change wins whole), at most OWN_MAX chains of STEPS_MAX rungs. An
 // exercise in one of your chains follows yours first, so you can reorder a built-in one by making
 // your own copy.
 import { EXIDX } from './exercises.ts'

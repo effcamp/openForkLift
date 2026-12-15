@@ -40,7 +40,7 @@ function hash(v: unknown): string {
 const text = textOf
 const workoutKey = (w: unknown): unknown => field(w, 'id') ?? `${text(field(w, 'd'))}|${text(field(w, 'start'))}`
 type ListKey = 'w' | 'b' | 'r' | 'c'
-// The lists counted entry by entry, keyed the way lib/sync-merge.js unions them.
+// The lists counted entry by entry, keyed the way lib/sync-merge.ts unions them.
 const LISTS: Record<ListKey, [string, (x: unknown) => unknown]> = {
   w: ['workouts', workoutKey],
   b: ['bodyweight', e => field(e, 'd')],

@@ -27,39 +27,58 @@ import { t, getLang, RTL_LANGS, dateLocale } from './i18n-core.ts'
 import { MOBILE, printHtml } from './mobile.ts'
 import { todayISO } from './format.ts'
 
-export const esc = str => String(str == null ? '' : str)
-  .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+export const esc = (str: unknown): string =>
+  String(str == null ? '' : str)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
 
 // A CSS string literal: for the page-number line in @page, which is CSS, not HTML.
-const cssStr = s => '"' + String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"').replace(/[\n\r]/g, ' ') + '"'
+const cssStr = (s: unknown): string =>
+  '"' +
+  String(s)
+    .replace(/\\/g, '\\\\')
+    .replace(/"/g, '\\"')
+    .replace(/[\n\r]/g, ' ') +
+  '"'
 
 /**
  * Probe marks for the layout check. `m.s(id)` / `m.e(id)` open and close a block that must stay on
  * one page, `m.h(id)` marks a heading that belongs with block `id`. All empty strings unless
  * `probe` is on, so the app's printouts never carry them.
  */
-export function probeMarks(probe) {
+export interface ProbeMarks {
+  s: (id: unknown) => string
+  e: (id: unknown) => string
+  h: (id: unknown) => string
+}
+export function probeMarks(probe: unknown): ProbeMarks {
   if (!probe) return { s: () => '', e: () => '', h: () => '' }
-  const mark = (k, id) => `<i class="probe">~${k}:${String(id).replace(/[^A-Za-z0-9_.-]/g, '_')}~</i>`
+  const mark = (k: string, id: unknown) => `<i class="probe">~${k}:${String(id).replace(/[^A-Za-z0-9_.-]/g, '_')}~</i>`
   return { s: id => mark('s', id), e: id => mark('e', id), h: id => mark('h', id) }
 }
 
 // The logo's mark (assets/logo/opengym-mark.svg): five plain rectangles in brand green, beside "open"
 // plus "Gym" in brand green, the light lockup of assets/logo/opengym-logo-light.svg.
-export const LOGO_SVG = '<svg class="logo-mark" viewBox="80 169 352 174" aria-hidden="true">'
-  + '<g fill="#a3e635"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>'
-  + '<rect x="131" y="169" width="47" height="174"/><rect x="334" y="169" width="47" height="174"/>'
-  + '<rect x="396" y="199" width="36" height="114"/></g></svg>'
+export const LOGO_SVG =
+  '<svg class="logo-mark" viewBox="80 169 352 174" aria-hidden="true">' +
+  '<g fill="#a3e635"><rect x="80" y="242" width="352" height="28"/><rect x="80" y="199" width="36" height="114"/>' +
+  '<rect x="131" y="169" width="47" height="174"/><rect x="334" y="169" width="47" height="174"/>' +
+  '<rect x="396" y="199" width="36" height="114"/></g></svg>'
 
 // "Page {0} of {1}" in the reader's language, as the content of an @page margin box: the text
 // around the two numbers comes from the translation, the numbers from CSS counters.
-export function pageNumberContent() {
+export function pageNumberContent(): string {
   const parts = t('Page {0} of {1}').split(/(\{0\}|\{1\})/)
-  return parts.filter(p => p !== '').map(p => p === '{0}' ? 'counter(page)' : p === '{1}' ? 'counter(pages)' : cssStr(p)).join(' ')
+  return parts
+    .filter(p => p !== '')
+    .map(p => (p === '{0}' ? 'counter(page)' : p === '{1}' ? 'counter(pages)' : cssStr(p)))
+    .join(' ')
 }
 
 // A day as people write it on paper, in the reader's language: "15 Oct 2026".
-export function paperDate(iso) {
+export function paperDate(iso: string | null | undefined): string {
   if (!iso) return ''
   const d = new Date(iso + 'T12:00:00')
   if (Number.isNaN(d.getTime())) return iso
@@ -140,7 +159,26 @@ export const PRINT_CSS = `
  *  - `credit`  a line printed under the closing line: the media licence's attribution when the
  *              page carries catalogue pictures
  */
-export function printShell({ title, kicker = '', facts = [], owner = '', date, body, css = '', credit = '' }) {
+export interface ShellParts {
+  title: string
+  kicker?: string
+  facts?: readonly (string | null | undefined | false)[]
+  owner?: string
+  date?: string | null
+  body: string
+  css?: string
+  credit?: string
+}
+export function printShell({
+  title,
+  kicker = '',
+  facts = [],
+  owner = '',
+  date,
+  body,
+  css = '',
+  credit = ''
+}: ShellParts): string {
   const lang = getLang()
   const made = paperDate(date || todayISO())
   const meta = [owner ? `<b>${esc(owner)}</b>` : '', esc(made)].filter(Boolean).join('<br>')
@@ -166,43 +204,66 @@ ${css}</style></head>
 // Letter paper where people use it (the US, Canada, Mexico, the Philippines, parts of Latin
 // America), A4 everywhere else: only a hint for the phone's print sheet, which lets you change it.
 const LETTER = new Set(['US', 'CA', 'MX', 'PH', 'CL', 'CO', 'VE', 'GT', 'CR', 'PA', 'DO', 'PR', 'SV', 'NI'])
-export function paperFor(locale) {
-  const region = String(locale || '').split(/[-_]/)[1]?.toUpperCase()
+export function paperFor(locale: string | null | undefined): 'letter' | 'a4' {
+  const region = String(locale || '')
+    .split(/[-_]/)[1]
+    ?.toUpperCase()
   return region && LETTER.has(region) ? 'letter' : 'a4'
 }
 
 /** What the phone's print sheet needs besides the page: the paper it starts on and the footer
  * the iOS plugin draws (lib/mobile.ts printHtml). */
-export function printOptions() {
+export function printOptions(): { paper: 'letter' | 'a4'; footer: { left: string; page: string } } {
   let locale = ''
-  try { locale = navigator.language || '' } catch (e) { /* */ }
+  try {
+    locale = navigator.language || ''
+  } catch {
+    /* */
+  }
   return { paper: paperFor(locale), footer: { left: '', page: t('Page {0} of {1}') } }
 }
 
 // The web: a hidden iframe and the browser's own print dialog (→ Save as PDF), so we never
 // navigate away or trip a popup blocker.
-function printInFrame(html) {
+function printInFrame(html: string) {
   const ifr = document.createElement('iframe')
   ifr.setAttribute('aria-hidden', 'true')
   ifr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;opacity:0;'
   document.body.appendChild(ifr)
-  const cleanup = () => { try { ifr.remove() } catch (e) { /* */ } }
+  const cleanup = () => {
+    try {
+      ifr.remove()
+    } catch {
+      /* */
+    }
+  }
   const run = () => {
     const w = ifr.contentWindow
-    if (!w) { cleanup(); return }
+    if (!w) {
+      cleanup()
+      return
+    }
     w.onafterprint = cleanup
-    setTimeout(cleanup, 60000)   // safety net if afterprint never fires
+    setTimeout(cleanup, 60000) // safety net if afterprint never fires
     w.focus()
-    try { w.print() } catch (e) { cleanup() }
+    try {
+      w.print()
+    } catch {
+      cleanup()
+    }
   }
-  const doc = ifr.contentWindow.document
-  doc.open(); doc.write(html); doc.close()
+  // An iframe in the page always has its window.
+  const doc = (ifr.contentWindow as Window).document
+  doc.open()
+  doc.write(html)
+  doc.close()
   // Give the iframe a tick to lay out (and its fonts to load) before printing, and its pictures
   // (#817, data: URLs) their decode, a few seconds at most: one that does not decode prints blank.
-  const pictures = () => Promise.race([
-    Promise.all([...(doc.images || [])].map(img => (img.decode ? img.decode().catch(() => {}) : null))),
-    new Promise(resolve => setTimeout(resolve, 3000)),
-  ])
+  const pictures = () =>
+    Promise.race([
+      Promise.all([...(doc.images || [])].map(img => (img.decode ? img.decode().catch(() => {}) : null))),
+      new Promise(resolve => setTimeout(resolve, 3000))
+    ])
   const go = () => pictures().then(() => setTimeout(run, 150))
   if (doc.readyState === 'complete') go()
   else ifr.onload = go
@@ -213,13 +274,18 @@ function printInFrame(html) {
  * sheet in the app (Android's WebView has no window.print()). `name` names the print job and the
  * suggested PDF file; Android refuses a job without one.
  */
-export function printDocument(html, name) {
-  if (MOBILE) return printHtml(html, name || 'ForkLift', printOptions()).catch(err => {
-    // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
-    // store comes in through a dynamic import, since plain Node tests load this file too.
-    if (err?.code !== 'no-service') return
-    import('../store/useUI.ts').then(({ useUI }) => useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))).catch(() => {})
-  })
+export function printDocument(html: string, name?: string): Promise<void> {
+  if (MOBILE)
+    return printHtml(html, name || 'ForkLift', printOptions()).catch(err => {
+      // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
+      // store comes in through a dynamic import, since plain Node tests load this file too.
+      if (err?.code !== 'no-service') return
+      import('../store/useUI.ts')
+        .then(({ useUI }) =>
+          useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))
+        )
+        .catch(() => {})
+    })
   printInFrame(html)
   return Promise.resolve()
 }

@@ -1,6 +1,6 @@
 // What is left of upstream's Settings → Modules (v1.4.4), which ForkLift cut (FEATURES.md §21):
 // every feature area is on, in every build. A `modules` map in an older profile or backup is
-// ignored, and syncs untouched (lib/sync-merge.js).
+// ignored, and syncs untouched (lib/sync-merge.ts).
 //
 // The views still ask isOn(S, id) where an area used to be switchable; those calls go with the
 // areas themselves as later phases rewrite or cut them.

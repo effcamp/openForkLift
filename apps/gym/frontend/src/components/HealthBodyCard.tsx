@@ -1,8 +1,8 @@
-// Body composition from the phone's health hub (lib/health-read.js bodyCompSummary): the latest body
+// Body composition from the phone's health hub (lib/health-read.ts bodyCompSummary): the latest body
 // fat, lean mass, bone mass, body water and BMR a scale saved there, with the change over about a
 // month. Read on the phone (switch in Settings → Integrations → Health Connect) into the profile's
 // S.bodyComp, which syncs, so every device signed in to the account shows it. Read-only.
-import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.js'
+import { bodyCompSummary, bodyCompLists, LB_PER_KG } from '../lib/health-read.ts'
 import { fmtDate, fmtNum, isoOf } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import type { BodyCompRecord, WeightUnit } from '../types/model.ts'

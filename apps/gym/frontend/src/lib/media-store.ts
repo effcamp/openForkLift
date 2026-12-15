@@ -2,7 +2,7 @@
  *
  * Every mode shows media from here: a signed-in browser, a paired phone, a phone in local mode, a
  * guest and the demo. A file gets here either from the editor (picked on this device) or from the
- * server (lib/media-sync.js fetchToStore, checked against its sha256 first); it is then shown from
+ * server (lib/media-sync.ts fetchToStore, checked against its sha256 first); it is then shown from
  * here, offline included. That one path is also what lets a paired phone show a file at all — an
  * <img src> cannot carry the phone's Authorization header, a fetch can.
  *

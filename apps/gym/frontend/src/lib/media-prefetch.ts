@@ -77,7 +77,7 @@ export function planMediaUrls(
   for (const id of ids) {
     const ex = index[id]
     // A custom exercise's photo or video is not a file of the shipped dataset: it lives in the
-    // local media store and has its own prefetch (lib/media-sync.js). An unknown id has nothing.
+    // local media store and has its own prefetch (lib/media-sync.ts). An unknown id has nothing.
     if (!ex || isCustomEx(ex)) continue
     for (const src of [ex.gif && gifSrc(ex, figureOf(S)), ex.img && imgSrc(ex, figureOf(S))]) {
       if (!src) continue

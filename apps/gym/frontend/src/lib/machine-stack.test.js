@@ -9,7 +9,7 @@ import { nextPrescription } from './progression.ts'
 import { buildPlannedEntry } from './session-start.js'
 import { dropGrid } from './plates.ts'
 import { nextDropWeight } from './workout-model.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { EXIDX } from './exercises.ts'
 
 const FLY = '0596'       // lever seated fly

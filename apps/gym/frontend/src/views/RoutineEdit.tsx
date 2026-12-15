@@ -40,7 +40,7 @@ import {
   deleteRoutine,
   replaceSlotExercise as replaceSlotExerciseJs
 } from '../lib/routines.ts'
-import { markEntryUndone } from '../lib/sync-merge.js'
+import { markEntryUndone } from '../lib/sync-merge.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import {
   POLICIES_FOR,
@@ -568,7 +568,7 @@ export function undoRemoveRoutineExercise({
   useStore.getState().update((s: State) => {
     const routine = s.routines.find(x => x.id === routineId) as Routine
     // Put back exactly, so a change another device made to these exercises before it saw the
-    // removal still wins (lib/sync-merge.js, "Undo").
+    // removal still wins (lib/sync-merge.ts, "Undo").
     if (JSON.stringify(routine.ex) === after) {
       routine.ex = structuredClone(before)
       if (del) markEntryUndone(routine, 'ex', base, del)

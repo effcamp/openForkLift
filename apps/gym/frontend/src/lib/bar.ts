@@ -59,7 +59,7 @@ export const barPicks = (unit: unknown): number[] => BAR_PICKS[unit === 'lb' ? '
  * Your own weight for a bar type, set once for the whole profile (Discord: the 15 kg short
  * olympic bar). S.barDefaults = { kg: { 'olympic barbell': 15 }, lb: { … } }: kept per unit like
  * the plate inventory, so a unit switch finds the other unit's bars instead of a 33.07 lb one.
- * A plain setting, synced and stamped as a whole (lib/sync-merge.js stampEdits). null when you
+ * A plain setting, synced and stamped as a whole (lib/sync-merge.ts stampEdits). null when you
  * kept the built-in weight.
  */
 export function ownBarDefault(S: BarState | null | undefined, eq: string): number | null {

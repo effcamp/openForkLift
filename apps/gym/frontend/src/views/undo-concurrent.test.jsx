@@ -16,7 +16,7 @@ import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
 import { removeRoutineExercise } from './RoutineEdit.tsx'
-import { mergeStates, stampChange } from '../lib/sync-merge.js'
+import { mergeStates, stampChange } from '../lib/sync-merge.ts'
 import { saveRotation } from '../lib/rotation.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))

@@ -10,8 +10,8 @@ import { stateJson } from '../lib/state-json.ts'
 import { MOBILE, initReminderSync, nativeLoad, nativeSave, onAppActive, readJsonFile, syncReminder, writeAutoBackup, writeJsonFile } from '../lib/mobile.ts'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.js'
 import { refillIfComplete } from '../lib/rotation.ts'
-import { liftLegacy } from '../lib/sync-legacy.js'
-import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
+import { liftLegacy } from '../lib/sync-legacy.ts'
+import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.ts'
 import { convertStateUnit } from '../lib/units.ts'
 import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
 import { keptHashes } from '../lib/media-refs.ts'
@@ -48,7 +48,7 @@ const WID_KEY = 'gym_state_wid'
 const WID_OWNER_KEY = 'gym_state_owner'
 const DIRTY_KEY = 'gym_dirty'          // the saved copy owes the server a change
 // An owed copy an older app (v1.3.9) left behind: its first sync stamps what it changed
-// (lib/sync-legacy.js), holding the fingerprint that app last agreed on with the server.
+// (lib/sync-legacy.ts), holding the fingerprint that app last agreed on with the server.
 const LEGACY_KEY = 'gym_legacy_owed'
 const SYNCED_AT_KEY = 'gym_synced_at'  // when this device and the server last held the same copy
 const SYNCED_FP_KEY = 'gym_synced_fp'  // a fingerprint of that copy (lib/sync-changes.ts)
@@ -99,14 +99,14 @@ export const DEF = {
   rateGoal: null,
   bodyweight: [], routines: [], week: {}, dayPlan: {},
   // A note per day off (#261): { [iso]: { tag, text, _ts } } (lib/day-notes.ts). A noted day is
-  // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.js).
+  // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.ts).
   dayNotes: {},
   // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, sore, stress, lighter, _ts } }
   // (lib/daily-form.js), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to
-  // the field's unit (lib/measurements.ts); merged like weigh-ins (lib/sync-merge.js).
+  // the field's unit (lib/measurements.ts); merged like weigh-ins (lib/sync-merge.ts).
   measurements: [], measurementEnabled: null, customMeasurements: [],
   // Lengths in 'cm' or 'in' (#932), whatever the weight unit; null goes with it (lb → in).
   measureUnit: null,
@@ -184,7 +184,7 @@ export const DEF = {
   // like restSec for the sync (stamped as a whole in `edited`).
   // Plate inventory, per unit: { lb: { 45: 1, 35: 1, …, _ts }, kg: { … } } — pairs of each size
   // you own (lib/plates.ts), stamped with when the list was last changed so a sync keeps the
-  // later one (lib/sync-merge.js). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
+  // later one (lib/sync-merge.ts). Kept per unit: a 45 lb plate is not a 20.4 kg one, so a unit
   // switch shows the other unit's inventory instead of converting this one. Absent for a unit,
   // or a list with no sizes = the standard set, plenty of each. Display only, like barWeights.
   plates: {},
@@ -269,7 +269,7 @@ export const DEF = {
   // and per-role exercise overrides keyed by `${templateId}:${roleId}` — see
   // lib/structuralBalance.ts's overrideKey(). An override (`{ id, _ts }`, `id: null` once
   // cleared) replaces that role's curated exercise-id whitelist with a single user-chosen
-  // exercise id; the stamp is what lets a sync keep the choice made last (lib/sync-merge.js).
+  // exercise id; the stamp is what lets a sync keep the choice made last (lib/sync-merge.ts).
   balanceTemplate: DEFAULT_TEMPLATE_ID, balanceOverrides: {},
 }
 const clone = o => JSON.parse(JSON.stringify(o))
@@ -622,7 +622,7 @@ export const useStore = create((set, get) => {
   }
 
   // `_ts` is when this device last changed the data; the entry stamps the merges of two copies
-  // read (lib/sync-merge.js) build on it. A copy merely adopted from the server or the file mirror
+  // read (lib/sync-merge.ts) build on it. A copy merely adopted from the server or the file mirror
   // keeps the stamp it came with: re-stamping a read would make an unchanged copy look newer than
   // a real change made on another device. A change is never stamped
   // before the revision it builds on: that stamp came from the clock of whichever device wrote
@@ -807,14 +807,14 @@ export const useStore = create((set, get) => {
   schedulePoll()
 
   // Both copies changed: keep both sides' entries, let the newer copy decide the rest
-  // (lib/sync-merge.js), and remember the server's revision so the push that follows is
+  // (lib/sync-merge.ts), and remember the server's revision so the push that follows is
   // conditional on exactly the document that was merged. The merged copy is stamped — it is a
   // real change this device now holds — while `ts` in the base stays old, so a pull that
   // happens before the push lands still sees it as unsent.
   const mergeInto = (local, remote, rev) => {
     const ts = metaOf().base?.ts || 0
     // The first merge of an older app's owed copy: what that app changed besides its lists is
-    // stamped so the merge keeps it (lib/sync-legacy.js). When that cannot be told, the copy as
+    // stamped so the merge keeps it (lib/sync-legacy.ts). When that cannot be told, the copy as
     // it was is kept aside before the merge, to be saved from Settings, so nothing is lost.
     const legacy = readLegacy()
     if (legacy && legacy.owner === get().user?.id) {
@@ -1203,7 +1203,7 @@ export const useStore = create((set, get) => {
     // when the copy refers to no media any more: a photo removed in the last hour, or one whose
     // exercise was deleted, is still in the store until the local clean-up's grace has passed,
     // and on a shared device it must not outlast the sign-out. The app's sync opens the store at
-    // start (lib/media-sync.js), so there this always runs; only a store nothing has opened is
+    // start (lib/media-sync.ts), so there this always runs; only a store nothing has opened is
     // left alone, since nothing can have been put into it.
     if (hadMedia || mediaStoreInUse()) {
       const since = Date.now()
@@ -1342,7 +1342,7 @@ export const useStore = create((set, get) => {
   }
 
   // Back on the server and account a forced sign-out or disconnect left: the kept changes are
-  // merged in like a conflict (lib/sync-merge.js), marked owed and pushed, and the stash goes.
+  // merged in like a conflict (lib/sync-merge.ts), marked owed and pushed, and the stash goes.
   // If the push does not land, the copy itself owes them from here and nothing wipes it.
   const applyStash = async () => {
     const user = get().user
@@ -1664,7 +1664,7 @@ export const useStore = create((set, get) => {
       // What the change removed, and which routines, workouts, settings and plan days it touched,
       // each with one time that comes after every stamp the copy already carries: a conflict then
       // keeps a removal and the edit made last, even from a device whose clock runs behind
-      // (lib/sync-merge.js stampChange).
+      // (lib/sync-merge.ts stampChange).
       S._ts = stampChange(prev, S, Date.now())
       if (prevJson !== null && JSON.stringify(prev) !== prevJson) throw new Error('update(): the previous state was changed in place')
       persist(S, push)
@@ -1694,7 +1694,7 @@ export const useStore = create((set, get) => {
     },
     // Settings → unit. `convert` walks every stored weight into the new unit (lib/units.ts); off,
     // only the label changes. Either way the choice is stamped (`unitSet`), so a merge with a
-    // copy still in the old unit brings that copy over rather than mixing the two (lib/sync-merge.js),
+    // copy still in the old unit brings that copy over rather than mixing the two (lib/sync-merge.ts),
     // and a conversion goes to the server at once, as an ordinary conditional push: another device
     // still logging in the old unit meets it on its very next push, and a copy it pushed first is
     // converted before it is merged in.
@@ -1709,7 +1709,7 @@ export const useStore = create((set, get) => {
     // Settings → Reset everything: a new profile (restartedState), stamped with when (`resetAt`).
     // Pushed as a replace, and the stamp is what makes it hold: a device that has not seen the
     // reset and still pushes a change of its own gets the 409, and its merge keeps only what that
-    // device made after the reset instead of bringing the whole profile back (lib/sync-merge.js).
+    // device made after the reset instead of bringing the whole profile back (lib/sync-merge.ts).
     //
     // With it goes `resetIds`, the names of every entry the reset wiped: this copy's, the earlier
     // resets' (a copy older than those too is still judged right), and the server's once it
@@ -1769,7 +1769,7 @@ export const useStore = create((set, get) => {
     // preferred, in the backup's unit), pushed against that revision like any other change, so a
     // workout logged meanwhile elsewhere, or here, is not lost either.
     //
-    // Either way the backup is a deliberate add-back (lib/sync-merge.js stampRestore): what it holds
+    // Either way the backup is a deliberate add-back (lib/sync-merge.ts stampRestore): what it holds
     // stays, though this device or the server recorded it as deleted since, and its settings and
     // plan are the latest choice, on every device. The replace goes against the revision the check
     // read (or this copy's own): a change another device synced meanwhile is merged in, not wiped.
@@ -1797,7 +1797,7 @@ export const useStore = create((set, get) => {
       if (!mergeWith?.state || !uid) {
         stampRestore(next, [cur, server], now)
         // …and like a reset of what it replaces: an unsent change of another device from before it
-        // no longer brings the replaced workouts back (lib/sync-merge.js stampReplace).
+        // no longer brings the replaced workouts back (lib/sync-merge.ts stampReplace).
         stampReplace(next, [cur, server].filter(Boolean), now)
         next._ts = now
         next.active = running
@@ -2033,7 +2033,7 @@ export const useStore = create((set, get) => {
       return writeStashes(all)
     },
     // Every photo and video file the stashes refer to: they are kept on this device for as long
-    // as the stash is (lib/media-sync.js localMediaGc, Reset everything).
+    // as the stash is (lib/media-sync.ts localMediaGc, Reset everything).
     async stashedMediaHashes() {
       const all = await readStashes()
       return new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)]))

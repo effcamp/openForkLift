@@ -4,7 +4,7 @@ import { REST_MAX as APP_REST_MAX } from './duration.ts'
 import { buildSessionEntries } from './session-start.js'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { modeOf, isPerSide } from './history.ts'
-import { mergeStates, STAMPED_MAPS } from './sync-merge.js'
+import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 
 const helpers = { modeOf, isPerSide }
 const DAY = '2026-11-09'

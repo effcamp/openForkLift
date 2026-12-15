@@ -101,7 +101,7 @@ are joined with " · " and the gym's tag is kept. Nothing is thrown away.
 ## 3. Per-record gym sync
 
 **Now.** The gym app pushes its whole profile (`PUT /api/data`, often megabytes, gzip) with the
-revision it last saw. On a 409 it merges the two copies field by field (`lib/sync-merge.js`,
+revision it last saw. On a 409 it merges the two copies field by field (`lib/sync-merge.ts`,
 1,300 lines, mirrored in `api/sync-stamps.js`) and pushes again. The server stores one JSON file.
 
 **Model.**

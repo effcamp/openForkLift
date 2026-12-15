@@ -25,7 +25,7 @@ vi.mock('../store/useUI.ts', () => {
   useUI.getState = snap
   return { useUI }
 })
-vi.mock('../lib/media-sync.js', () => ({ syncMedia: vi.fn() }))
+vi.mock('../lib/media-sync.ts', () => ({ syncMedia: vi.fn() }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false }))
 vi.mock('../lib/api.ts', () => ({ passkeyLogin: vi.fn(), webauthnOK: () => true }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: vi.fn() }))

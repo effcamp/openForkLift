@@ -1,7 +1,7 @@
 /* The smallest zip this app needs: store-only (no compression), written from Blob parts and read
  * back as Blob slices.
  *
- * "Export with photos & videos" writes one (lib/backup-media.js), and "Import backup" reads one.
+ * "Export with photos & videos" writes one (lib/backup-media.ts), and "Import backup" reads one.
  * Photos, GIFs and videos are already compressed, so deflate would cost a dependency and buy
  * nothing; the JSON beside them is small. Nothing is ever joined into one big string or buffer:
  * the zip is a Blob made of header bytes and the original file Blobs, and reading one only slices

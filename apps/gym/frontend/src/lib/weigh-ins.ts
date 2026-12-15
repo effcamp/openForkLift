@@ -14,7 +14,7 @@
 //     reading was last edited, `src` when it was read from the health hub or a file (the same
 //     mark the day used to carry), `sid` the hub's own id of the sample.
 //   - `gone`, the readings removed from a day that still has others: id → when. A reading edited
-//     after its removal comes back, as everywhere else in the sync (lib/sync-merge.js).
+//     after its removal comes back, as everywhere else in the sync (lib/sync-merge.ts).
 //   - `w` is a mirror: the day's one value as the profile's "Daily value" setting
 //     (S.bwDaily: 'first', the default, since a morning weight is the one worth comparing,
 //     'avg' or 'last') picks it from the readings. Every chart, the trend, the goal line, the
@@ -435,7 +435,7 @@ export function editWeighIn(
 }
 
 /**
- * Two copies of one day, merged (lib/sync-merge.js mergeBodyweight). Two days from before
+ * Two copies of one day, merged (lib/sync-merge.ts mergeBodyweight). Two days from before
  * (no readings) keep the old rule: the one edited later, a typed one over one read in. Otherwise
  * the readings of both, by id, each as edited last; the removals of both; nothing removed after
  * its last edit. Returns the merged day, or null when no reading is left.

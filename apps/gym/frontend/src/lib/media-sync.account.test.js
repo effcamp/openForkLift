@@ -2,7 +2,7 @@
 // signed in as B (another tab) used to send A's files in B's session, and a late download could
 // put A's file back after the sign-out cleared it. Network and storage are simulated here.
 import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { createMediaSync } from './media-sync.js'
+import { createMediaSync } from './media-sync.ts'
 import { createMediaStore, memoryBackend } from './media-store.ts'
 import { sha256Hex } from './sha256.ts'
 import { _resetMediaOwed } from './media-owed.ts'

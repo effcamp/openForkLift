@@ -5,7 +5,7 @@
  * "Import backup" on another device, leave the same workouts, routines, weigh-ins and custom
  * exercises in the store, and the same once more after the app restarts from what it saved.
  *
- * Everything on the way is the real code: exportBackupZip and readBackupFile (lib/backup-media.js),
+ * Everything on the way is the real code: exportBackupZip and readBackupFile (lib/backup-media.ts),
  * the store's importBackup and its persist to localStorage. Only the server is left out: this is
  * the device with no account, where the backup file is the only copy there is.
  */
@@ -16,7 +16,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(async () => { throw new Error('offl
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { DEF, useStore } from './useStore.js'
-import { exportBackupZip, readBackupFile } from '../lib/backup-media.js'
+import { exportBackupZip, readBackupFile } from '../lib/backup-media.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const RUNS = { numRuns: Number(process.env.PROPERTY_RUNS) || 40 }

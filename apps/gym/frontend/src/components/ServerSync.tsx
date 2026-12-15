@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtAgo, changeCount, todayISO } from '../lib/format.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
-import * as mediaSyncJs from '../lib/media-sync.js'
+import * as mediaSyncJs from '../lib/media-sync.ts'
 import { DEMO } from '../lib/demo.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { ConnectSheet, CfAccessSheet } from '../views/MobileOnboarding.tsx'
@@ -64,7 +64,7 @@ interface SyncStore {
 }
 const store = () => useStore.getState() as SyncStore
 
-// Typed views, until lib/media-sync.js is TypeScript.
+// Typed views, until lib/media-sync.ts is TypeScript.
 const syncMedia = (o: { force: boolean; retryRejected: boolean }) => mediaSyncJs.syncMedia(o) as Promise<unknown>
 
 const ui = () => useUI.getState()

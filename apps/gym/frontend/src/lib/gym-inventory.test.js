@@ -8,7 +8,7 @@ import { syncGymInventory, switchGym, copyInventory, reRoundOpenSets, gymView, s
 import { inventoryFor, rowLoad, baseWeightFor, loadKindFor } from './plates.ts'
 import { dumbbellsOf, ownsNoDumbbells, stackOf, ownedWeightsFor } from './dumbbells.ts'
 import { barTypeWeight } from './bar.ts'
-import { mergeStates, stampChange } from './sync-merge.js'
+import { mergeStates, stampChange } from './sync-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 
 const BENCH = EXDB.find(e => e.eq === 'barbell' && /bench press/.test(e.n)).id

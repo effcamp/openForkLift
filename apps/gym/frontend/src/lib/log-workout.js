@@ -17,9 +17,9 @@ import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './hist
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { insertChronological, backfillStart } from './backfill.js'
+import { insertChronological, backfillStart } from './backfill.ts'
 import { rebuildPrHistory } from './workout-date.js'
-import { stampWorkout } from './sync-merge.js'
+import { stampWorkout } from './sync-merge.ts'
 import { exerciseMuscleSnapshot } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
@@ -258,7 +258,7 @@ export function buildLoggedWorkout(S, input, { now = Date.now(), unit: fallbackU
   const timedMin = entries.reduce((m, e) => m + e.sets.reduce((a, r) => a + (Number(r.min) || 0) + (Number(r.sec) || 0) / 60, 0), 0)
   if (dur != null && dur < timedMin) return { problems: [{ field: 'durationMin', problem: `the timed work alone is ${Math.ceil(timedMin)} minutes, longer than the session` }] }
   const fallMin = Math.max(60, Math.ceil(timedMin))
-  // A length nobody gave is the backfill's hour (backfill.js), as when a session is logged in the
+  // A length nobody gave is the backfill's hour (backfill.ts), as when a session is logged in the
   // app. Into the past without a start: the backfill's 18:00. Today without one it is "just did":
   // it ended now. A length the caller gave is kept as given; the hour that stands in for a missing
   // one is only as long as fits after today's last session (and after midnight), so a "just did"

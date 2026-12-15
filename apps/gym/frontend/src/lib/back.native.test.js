@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initBackButton } from './back.js'
+import { initBackButton } from './back.ts'
 
 const { App, ui, remove } = vi.hoisted(() => ({
   App: { addListener: vi.fn(), exitApp: vi.fn() },

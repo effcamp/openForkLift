@@ -16,7 +16,7 @@
 //     gym that is active, while the other gyms' copies sit in profile fields it never touches
 //     (its merge keeps an entry's unknown fields);
 //   - the sync needs no new rule: the profile fields merge field by field like any other entry
-//     field (sync-merge.js mergeEntry), the top-level ones as they always did.
+//     field (sync-merge.ts mergeEntry), the top-level ones as they always did.
 //
 // `S.invGym` names the profile the top-level copy belongs to. When it differs from
 // `activeEquipId` (an older app switched the profile, which knows nothing of inventories), the

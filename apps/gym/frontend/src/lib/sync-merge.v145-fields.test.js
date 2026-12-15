@@ -2,7 +2,7 @@
 // the store does it (stampChange on every update), then meet in the 409 merge. Nothing either side
 // did may be lost, whichever copy is newer.
 import { describe, expect, it } from 'vitest'
-import { stampChange, mergeStates } from './sync-merge.js'
+import { stampChange, mergeStates } from './sync-merge.ts'
 import { withForm } from './daily-form.js'
 
 const clone = o => JSON.parse(JSON.stringify(o))

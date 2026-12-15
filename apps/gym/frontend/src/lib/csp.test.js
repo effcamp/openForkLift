@@ -26,7 +26,7 @@ describe('web Content-Security-Policy', () => {
     expect(directive('img-src')).toContain('blob:')
     expect(directive('media-src')).toContain('blob:')
     // No frames at all: the YouTube player was removed (security cleanup). The print frame
-    // (lib/print-doc.js) has no address, so frame-src never applies to it.
+    // (lib/print-doc.ts) has no address, so frame-src never applies to it.
     expect(directive('frame-src')).toEqual(["'none'"])
     expect(directive('frame-ancestors')).toEqual(["'none'"])
     expect(directive('object-src')).toEqual(["'none'"])

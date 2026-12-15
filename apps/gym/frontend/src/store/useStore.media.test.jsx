@@ -4,7 +4,7 @@
    change that has not: a sign-out refuses while any are waiting, going ahead anyway keeps them in
    the stash with the state (and their files on this device), a different account signing in
    keeps them aside for the previous one, and the attempt before a sign-out includes them. The
-   local media store is the in-memory one; lib/media-sync.js is not started, so settle() only
+   local media store is the in-memory one; lib/media-sync.ts is not started, so settle() only
    reads what is pending — except in the test that registers a runner of its own. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 

@@ -5,10 +5,10 @@
  * disconnect or an account switch wipe the device: how many of the state's media are still
  * waiting (pendingRefCount), and to try once more to send them (settleMedia). Media that have not
  * reached the server are never deleted silently — they go into the stash with the state, whose
- * refs then keep the files alive (lib/media-sync.js localMediaGc).
+ * refs then keep the files alive (lib/media-sync.ts localMediaGc).
  *
  * Kept tiny on purpose: the store imports it at start-up, so it must not pull the sync, the
- * ingest or any screen along. lib/media-sync.js registers itself here once it runs, and
+ * ingest or any screen along. lib/media-sync.ts registers itself here once it runs, and
  * publishes what it last learned (usage on the server, what is waiting) for Settings and the
  * sign-out sheet.
  */
@@ -24,7 +24,7 @@ export interface MediaStatus {
   unavailable: number
   at: number
 }
-/** lib/media-sync.js, once started. */
+/** lib/media-sync.ts, once started. */
 export interface MediaRunner {
   settle: () => Promise<unknown>
 }
@@ -98,7 +98,7 @@ export function localOnlyRefCount(S: unknown): number {
   return seen.size
 }
 
-/** lib/media-sync.js, once started: { settle() } — one more forced run, bounded in time. */
+/** lib/media-sync.ts, once started: { settle() } — one more forced run, bounded in time. */
 export function registerMediaRunner(r: MediaRunner | null): void {
   runner = r
 }

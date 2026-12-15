@@ -25,7 +25,7 @@ import { glyphOf, DEFAULT_GLYPH } from '../lib/glyphs.ts'
 import { queueOf as queueOfJs, queueView as queueViewJs } from '../lib/queue.ts'
 import { deriveSessionName } from '../lib/session-merge.js'
 import { programmeChip } from '../lib/programmes.ts'
-import { markUndone, undoMarks } from '../lib/sync-merge.js'
+import { markUndone, undoMarks } from '../lib/sync-merge.ts'
 import {
   scheduleModeOf,
   queueRecovery,
@@ -126,7 +126,7 @@ const readView = () => {
 }
 
 /* Undo for Plan's two removals (v1.3.11). Both go through the store's normal update, so sync
-   sees an ordinary edit (a routine put back clears its own removal stamp, lib/sync-merge.js). */
+   sees an ordinary edit (a routine put back clears its own removal stamp, lib/sync-merge.ts). */
 
 /** Deletes a routine with an Undo toast in place of a confirm: the toast puts it back exactly,
  *  list place, weekdays, reschedules and loop included (lib/routines.ts routineSnapshot). */

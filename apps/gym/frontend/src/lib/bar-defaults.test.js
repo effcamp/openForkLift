@@ -6,7 +6,7 @@ import { barWeightFor, barTypeWeight, ownBarDefault, withBarDefault, withStandar
 import { baseWeightFor, rowLoad, dropGrid } from './plates.ts'
 import { barFloor } from './history.ts'
 import { convertStateUnit } from './units.ts'
-import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.js'
+import { mergeStates, stampChange, stampEdits, stampRestore } from './sync-merge.ts'
 import { EXDB } from './exercises-data.js'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id

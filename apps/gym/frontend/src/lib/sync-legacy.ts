@@ -18,7 +18,7 @@
  * offline comes back after the merge. One tap removes it again; a wanted entry dropped by a wrong
  * guess would be gone.
  */
-import { stampEdits } from './sync-merge.js'
+import { stampEdits, type Doc } from './sync-merge.ts'
 
 // v1.3.9's fingerprint left these out of `s` (lib/sync-changes.ts at v1.3.9).
 const NOT_CONTENT_139 = new Set(['_ts', '_rev', 'active', 'workouts', 'bodyweight', 'routines', 'customEx'])
@@ -28,15 +28,18 @@ const KEEP_LOCAL = new Set(['deleted', 'edited', '_wid', '_wids'])
 const MAX_KEYS = 12
 
 const FNV0 = 0x811c9dc5
-const fnv = (h, s) => {
-  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0 }
+const fnv = (h: number, s: string): number => {
+  for (let i = 0; i < s.length; i++) {
+    h ^= s.charCodeAt(i)
+    h = Math.imul(h, 0x01000193) >>> 0
+  }
   return h
 }
 
 /** v1.3.9's `s` hash of a copy: the rest of it, keys sorted, FNV-1a over the JSON. */
-export function restHash139(S) {
-  const rest = {}
-  for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT_139.has(f)) rest[f] = S[f]
+export function restHash139(S: Doc | null | undefined): string {
+  const rest: Doc = {}
+  for (const f of Object.keys(S || {}).sort()) if (!NOT_CONTENT_139.has(f)) rest[f] = S?.[f]
   return fnv(FNV0, JSON.stringify(rest) ?? '').toString(36)
 }
 
@@ -45,26 +48,33 @@ export function restHash139(S) {
  * value of the side that did not change it. null when no way round, or more than one, matches
  * `fpS`, or too many settings differ to try.
  */
-export function legacyBase(local, server, fpS) {
+export function legacyBase(local: Doc | null | undefined, server: Doc | null | undefined, fpS: unknown): Doc | null {
   if (typeof fpS !== 'string' || !local || !server) return null
   const keys = [...new Set([...Object.keys(local), ...Object.keys(server)])].filter(k => !NOT_CONTENT_139.has(k)).sort()
   // Per key: the candidates for its value in the start copy, as [value, JSON] (JSON undefined: absent).
-  const opts = keys.map(k => {
-    const l = local[k], lj = JSON.stringify(l)
+  const opts = keys.map((k): [unknown, string | undefined][] => {
+    const l = local[k],
+      lj = JSON.stringify(l)
     if (KEEP_LOCAL.has(k)) return [[l, lj]]
-    const s = server[k], sj = JSON.stringify(s)
-    return lj === sj ? [[l, lj]] : [[l, lj], [s, sj]]
+    const s = server[k],
+      sj = JSON.stringify(s)
+    return lj === sj
+      ? [[l, lj]]
+      : [
+          [l, lj],
+          [s, sj]
+        ]
   })
   if (opts.filter(o => o.length > 1).length > MAX_KEYS) return null
-  const found = []
-  const pick = []
-  const walk = (i, h, first) => {
+  const found: unknown[][] = []
+  const pick: unknown[] = []
+  const walk = (i: number, h: number, first: boolean) => {
     if (found.length > 1) return
     if (i === keys.length) {
       if (fnv(h, '}').toString(36) === fpS) found.push([...pick])
       return
     }
-    for (const [v, j] of opts[i]) {
+    for (const [v, j] of opts[i] ?? []) {
       pick[i] = v
       if (j === undefined) walk(i + 1, h, first)
       else walk(i + 1, fnv(h, (first ? '' : ',') + JSON.stringify(keys[i]) + ':' + j), false)
@@ -72,8 +82,11 @@ export function legacyBase(local, server, fpS) {
   }
   walk(0, fnv(FNV0, '{'), true)
   if (found.length !== 1) return null
-  const base = {}
-  keys.forEach((k, i) => { if (found[0][i] !== undefined) base[k] = found[0][i] })
+  const base: Doc = {}
+  const one = found[0] ?? []
+  keys.forEach((k, i) => {
+    if (one[i] !== undefined) base[k] = one[i]
+  })
   return base
 }
 
@@ -83,9 +96,14 @@ export function legacyBase(local, server, fpS) {
  * could not be told and the device changed something besides its lists: the caller keeps the
  * copy aside. Returns a new object for `state`.
  */
-export function liftLegacy(local, server, fp, now = Date.now()) {
-  const state = JSON.parse(JSON.stringify(local))
-  const fpS = fp && typeof fp === 'object' ? fp.s : null
+export function liftLegacy(
+  local: Doc,
+  server: Doc | null | undefined,
+  fp: unknown,
+  now: number = Date.now()
+): { state: Doc; resolved: boolean } {
+  const state = JSON.parse(JSON.stringify(local)) as Doc
+  const fpS = fp && typeof fp === 'object' ? (fp as { s?: unknown }).s : null
   // Nothing besides the lists changed here: there is nothing to stamp, and nothing to lose.
   if (typeof fpS === 'string' && restHash139(local) === fpS) return { state, resolved: true }
   const base = legacyBase(local, server || {}, fpS)

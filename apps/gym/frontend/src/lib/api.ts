@@ -256,7 +256,7 @@ const notPaired = () => failure(t('This phone is not connected to a server.'), '
 const timedOut = () => failure(t('The server did not answer in time.'), 'timeout')
 
 /**
- * GET a file as a Blob (lib/media-sync.js fetchToStore, which checks its hash before keeping it).
+ * GET a file as a Blob (lib/media-sync.ts fetchToStore, which checks its hash before keeping it).
  * An answer that announces more than `expectSize` (+1 KB) is refused before a byte is read, and
  * one that turns out longer is cut off: a login page or a proxy's error is never read into
  * memory. There is no total time limit — a video on a slow line takes what it takes — only an
