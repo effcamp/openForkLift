@@ -296,6 +296,9 @@ importers:
       '@forklift/db':
         specifier: workspace:*
         version: link:../../packages/db
+      '@forklift/theme':
+        specifier: workspace:*
+        version: link:../../packages/theme
       '@tanstack/react-query':
         specifier: ^5.108.0
         version: 5.108.6(@types/react@19.3.3)(react@19.3.1)
@@ -493,6 +496,15 @@ importers:
       pg:
         specifier: 'catalog:'
         version: 8.23.1
+    devDependencies:
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
+  src/packages/theme:
     devDependencies:
       '@types/node':
         specifier: 'catalog:'

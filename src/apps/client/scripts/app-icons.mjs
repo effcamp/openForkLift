@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* Every ForkLift icon, drawn from one picture: resources/icon.svg, the forklift pressing a barbell
- * in lime (#a3e635) on the app's near-black (#0c0e12). There is one icon: no alternates to pick.
+ * in the logo's lime on its near-black (src/packages/theme). There is one icon: no alternates to pick.
  *
  * The renderer below knows the little SVG the pictures may use (rect, circle, line, polyline,
  * polygon, one radial gradient) and draws it itself, 4x4 samples per pixel, then writes the PNGs
@@ -24,6 +24,7 @@ import { deflateSync } from 'node:zlib'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { logo } from '@forklift/theme'
 
 export const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const RES = '../android/app/src/main/res'
@@ -31,7 +32,7 @@ const RES = '../android/app/src/main/res'
 // Launcher icon in px per density (48 dp), and the adaptive layer (108 dp) beside it.
 export const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
 /** The two colours of resources/icon.svg. */
-export const BG = '#0c0e12', FG = '#a3e635'
+export const BG = logo.night, FG = logo.green
 /** The launcher icon: the picture as it is. */
 export const ICON = { id: 'default', bg: BG, fg: FG }
 

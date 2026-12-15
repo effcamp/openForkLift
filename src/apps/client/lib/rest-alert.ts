@@ -10,7 +10,7 @@
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
 import { t } from '@forklift/core/i18n'
 import { argb } from '@forklift/core/format'
-import { accentPair } from '@forklift/core/accent'
+import { accentPair } from '@forklift/theme'
 import { MOBILE, isAndroid } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
 import type { PluginListenerHandle } from '@capacitor/core'
@@ -25,7 +25,6 @@ export interface RestAlertOpts {
   title?: string | null
   countdownTitle?: string | null
   totalSec?: number | null
-  accent?: unknown
   sound?: boolean
   classic?: boolean
   tone?: string | null
@@ -83,9 +82,9 @@ export const REST_QUIET_CHANNEL_ID = 'rest-over-quiet'
 
 // One object the native side schedules. Public + high is what the notification shade can show.
 // The lock screen follows the user's notification settings.
-// `key` is a preset's key or the user's own colour as '#rrggbb' (core/accent.ts accentValue).
-export function accentColors(key: unknown): { accent: number; ink: number } {
-  const { accent, ink } = accentPair(key)
+// The theme's accent and the text on it (src/packages/theme).
+export function accentColors(): { accent: number; ink: number } {
+  const { accent, ink } = accentPair()
   return { accent: argb(accent), ink: argb(ink) }
 }
 
@@ -109,7 +108,6 @@ export function buildRestAlert({
   title,
   countdownTitle,
   totalSec,
-  accent,
   sound = true,
   classic = false,
   tone = null,
@@ -130,7 +128,7 @@ export function buildRestAlert({
         ? 'classic'
         : 'chime'
   const totalMs = Math.max(1000, Math.round((totalSec != null && totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
-  const colors = accentColors(accent)
+  const colors = accentColors()
   return {
     id: REST_ALERT_ID,
     channelId: vibrate ? REST_CHANNEL_ID : REST_QUIET_CHANNEL_ID,
@@ -204,7 +202,6 @@ export function armRestAlert(at: number, opts: RestAlertOpts = {}): Promise<bool
     title: opts.title,
     countdownTitle: opts.countdownTitle,
     totalSec: opts.totalSec,
-    accent: opts.accent,
     sound: opts.sound,
     classic: opts.classic === true,
     tone: opts.tone,

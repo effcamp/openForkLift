@@ -233,7 +233,7 @@ public class OpenGymWidgetProvider extends AppWidgetProvider {
         } catch (Exception e) {
             // the default below
         }
-        return 0xFFA3E635;
+        return ThemeColors.ACCENT;
     }
 
     /**

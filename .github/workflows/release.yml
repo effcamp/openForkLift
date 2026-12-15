@@ -148,11 +148,15 @@ jobs:
               exit $s
           # Biome's format check, Oxlint against its baseline and tsc in every package (docs/LINTING.md).
           # All of them run, so one failure doesn't hide another.
-          - name: format, lint, typecheck, catalogue
+          # The colours: none outside the theme, the generated files current, every theme readable.
+          - name: format, lint, typecheck, catalogue, theme
             run: |
               s=0
               pnpm run format:check || s=1
               pnpm run lint || s=1
+              pnpm run lint:colours || s=1
+              pnpm run theme --check || s=1
+              pnpm -C src/packages/theme test || s=1
               pnpm run typecheck || s=1
               node scripts/catalogue/build.mjs --check || s=1
               exit $s

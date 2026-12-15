@@ -59,7 +59,7 @@ import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
-import { sanitizeAccent, NEW_ACCENT } from '@forklift/core/accent'
+import { sanitizeAccent } from '@forklift/core/accent'
 import { checkProfile, checkRecords, type Broken } from '../lib/saved-data.ts'
 import { dropSetAside, listSetAside, saveUnsaved, setAside, setAsideText, type Source } from '../lib/set-aside.ts'
 import { parseAs, readStored } from '../lib/stored.ts'
@@ -342,11 +342,7 @@ export const DEF = {
   timerFlash: false,
   timedSetOvertime: false,
   keepAwake: true,
-  // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
-  // a server document, a backup) keeps the green it always had; a new profile starts on the
-  // brand's green instead (freshState, core/accent.ts NEW_ACCENT).
   theme: 'dark',
-  accent: 'lime',
   body: 'male',
   targetW: null,
   // The weekly-rate corridor on the body-weight card (#759, core/bodyweight.ts rateCorridor).
@@ -587,10 +583,7 @@ export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
 
 // A copy started from nothing on this device.
 export function freshState(): State {
-  const s = asState(clone(DEF))
-  // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
-  s.accent = NEW_ACCENT
-  return s
+  return asState(clone(DEF))
 }
 
 const ownerNow = () => {
@@ -3111,7 +3104,7 @@ export const useStore = create<StoreState>()((set, get) => {
     async resetDemo() {
       const { buildDemoState } = await import('@forklift/core/demoSeed')
       markOwed(false)
-      persist(asState(Object.assign(clone(DEF), { accent: NEW_ACCENT }, buildDemoState())), false)
+      persist(asState(Object.assign(clone(DEF), buildDemoState())), false)
       // The demo's photos and videos were only ever in this browser, and the reset takes them too.
       await mediaStore.clearAll().catch(() => {})
     },

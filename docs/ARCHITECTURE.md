@@ -47,6 +47,7 @@ on plain `node:http` with one Postgres.
 | `src/packages/food` | The food backend, bundled into the API | `contract`, `env` |
 | `src/packages/db` | The Drizzle schema, migrations and record storage of the profile | Drizzle |
 | `src/packages/test-postgres` | A throwaway Postgres for tests | Testcontainers |
+| `src/packages/theme` | The colours: a palette, the roles the UI uses, the dark and light themes, and the generator of the CSS, Android colours and manifest | nothing |
 
 `scripts/layout.test.mjs` fails when an import goes the wrong way. Packages never import an app or a
 service, and `core` needs neither a browser nor Node, so the app, the API and the MCP server give the

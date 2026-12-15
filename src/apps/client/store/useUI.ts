@@ -13,7 +13,6 @@ import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.ts'
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
-import { accentValue } from '@forklift/core/accent'
 import type { ForecastHold } from '../lib/auto-holds.ts'
 import { COUNT_IN_SEC, chainCues, heldSec, phaseLeft, resumedEnd, shouldWait } from '../lib/auto-holds.ts'
 import { restNextLine, restOverTitle } from '../lib/rest-next.ts'
@@ -283,7 +282,6 @@ const bookRestEnd = (endsAt: number, totalSec: number, kind: string | undefined)
 // `tone`: the rest's sound, a built-in one or one of one's own (lib/user-sounds.ts toneFor).
 // `rk`: the kind of rest (#165), whose own sound the native alarm plays when it was given one.
 const alertPrefs = (S: State, rk: string | null | undefined = null) => ({
-  accent: accentValue(S),
   sound: !!S.sound,
   classic: restSoundOf(S) === 'classic',
   tone: toneFor(S, 'rest', rk),

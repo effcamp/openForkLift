@@ -9,7 +9,6 @@ import { MOBILE } from './mobile.ts'
 // call that never settles, so a promise resolved with the bare proxy would hang (the Coach hang, #42).
 interface Bars {
   setLight(light: boolean): Promise<void>
-  setAccent(accent: string): Promise<void>
 }
 let pluginP: Promise<Bars | null> | null = null
 const barsPlugin = (): Promise<Bars | null> =>
@@ -20,11 +19,9 @@ const barsPlugin = (): Promise<Bars | null> =>
     if (Capacitor.getPlatform() !== 'android') return null
     const icons = registerPlugin<{
       setStyle(o: { light: boolean }): Promise<void>
-      setAccent(o: { accent: string }): Promise<void>
     }>('BarIcons')
     return {
-      setLight: (light: boolean) => icons.setStyle({ light }),
-      setAccent: (accent: string) => icons.setAccent({ accent })
+      setLight: (light: boolean) => icons.setStyle({ light })
     }
   })().catch(() => null))
 
@@ -39,20 +36,5 @@ export async function setSystemBarsLight(lightIn: unknown): Promise<void> {
     if (p) await p.setLight(light)
   } catch {
     // An older APK without the plugin: the bars stay as they were.
-  }
-}
-
-// The accent for what Android draws itself on top of the page: the text selection handles and a
-// native field's caret (#980; BarIconsPlugin.setAccent, AccentTheme.java). A preset key or the
-// user's own '#rrggbb'.
-let lastAccent: string | null = null
-export async function setSystemAccent(accent: unknown): Promise<void> {
-  if (typeof accent !== 'string' || lastAccent === accent) return
-  lastAccent = accent
-  try {
-    const p = await barsPlugin()
-    if (p) await p.setAccent(accent)
-  } catch {
-    // An APK from before setAccent: the handles keep the theme's green.
   }
 }

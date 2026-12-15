@@ -67,7 +67,7 @@ number.
 ```
 src/apps/       client (the app), android (its native shell)
 src/services/   api, mcp
-src/packages/   core, contract, food, db, env, test-postgres
+src/packages/   core, contract, food, db, env, test-postgres, theme
 deploy/         docker-compose.yml, .env.example, docker/ (Dockerfiles), gateway/ (nginx)
 catalogue/      the exercise and food data the app and the server are built from
 scripts/        repo tooling (dev, worktrees, lint, release), and catalogue/
@@ -78,6 +78,7 @@ e2e/            browser tests
 | You are adding… | It goes in |
 |---|---|
 | a screen, or part of one | `src/apps/client/views`, `components` |
+| a colour | `src/packages/theme` (then `pnpm theme`); the app's CSS and code only use its roles |
 | code that talks to the phone, the browser or the server | `src/apps/client/lib` |
 | a rule about training (what to lift next, a record, a total) | `src/packages/core` |
 | a native Android feature | `src/apps/android` |

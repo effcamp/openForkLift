@@ -167,9 +167,9 @@ export function drawBarsToCanvas(
   canvas.height = 1
   const ctx = canvas.getContext('2d')
   if (!ctx) return 0
-  ctx.fillStyle = '#ffffff'
+  ctx.fillStyle = '#ffffff' // colour-ok: a barcode is black on white for a scanner
   ctx.fillRect(0, 0, canvas.width, 1)
-  ctx.fillStyle = '#000000'
+  ctx.fillStyle = '#000000' // colour-ok
   mods.forEach((m, x) => {
     if (m) ctx.fillRect(x * k, 0, k, 1)
   })

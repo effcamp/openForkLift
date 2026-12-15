@@ -23,7 +23,7 @@ import { deriveSessionName } from './session-merge.ts'
 import { queueOf, weekTally } from '@forklift/core/queue'
 import { workoutsLeft } from '@forklift/core/week-left'
 import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from '@forklift/core/format'
-import { accentPair, accentValue } from '@forklift/core/accent'
+import { accentPair } from '@forklift/theme'
 import { speedUnitOf } from '@forklift/core/speed'
 import { isOn } from '@forklift/core/modules'
 import { viewTarget, exUnitOf, shownWeight } from '@forklift/core/ex-unit'
@@ -254,15 +254,15 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
   }
   const ws = weekStartOf(st)
   const weekFrom = isoOf(startOfWeek(today, ws))
-  const pair = accentPair(accentValue(st))
+  const pair = accentPair()
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     today,
     weekFrom,
     weekUntil: shift(weekFrom, 7),
     unit: st.unit === 'lb' ? 'lb' : 'kg',
-    accent: pair?.accent || '#a3e635',
-    ink: pair?.ink || '#0c0e12',
+    accent: pair.accent,
+    ink: pair.ink,
     days,
     week: { done: week.done || 0, planned: week.planned || 0 },
     // v1.4.5 (#753): what is left of the week's plan, { left, of }, or null with no plan (a

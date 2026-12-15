@@ -1,13 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The Home Screen widget (OpenGymWidgetProvider): its colours in light mode (values-night has
-     the dark ones), the words of the widget picker, and the configure screen's fallbacks. What a
+<!-- The Home Screen widget (OpenGymWidgetProvider): the words of the widget picker and the
+     configure screen's fallbacks (its colours are in colors.xml, from src/packages/theme). What a
      widget shows comes from the app, which writes those words with the data. -->
 <resources>
-    <color name="widget_bg">#FFFFFFFF</color>
-    <color name="widget_text">#FF000000</color>
-    <color name="widget_text_2">#993C3C43</color>
-    <color name="widget_line">#1F3C3C43</color>
-
     <string name="widget_name">ForkLift</string>
     <string name="widget_desc">Your week, weight goal, next workout, records or volume. You pick.</string>
     <string name="widget_what">What to show</string>

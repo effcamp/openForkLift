@@ -6,6 +6,7 @@ import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import { lazyAssets, stampSw } from './scripts/sw-stamp.mjs'
 import { mobileViewport } from './lib/viewport-zoom.ts'
+import { themeHtml } from '@forklift/theme'
 
 const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // The API refuses a state-changing request that a browser sent from anywhere other than its own
@@ -26,6 +27,12 @@ const apiOrigin = process.env.API_ORIGIN || 'http://localhost:8080'
 // main.ts loads the app (start.tsx) with a dynamic import, after Temporal is there. Its chunks are
 // then only asked for once main.ts has run: one round trip more than when the app was the entry
 // itself. index.html preloads them instead, so they download beside main.ts as they used to.
+// index.html's boot screen and theme-color take the theme's colours (src/packages/theme BOOT).
+const themeColours = {
+  name: 'forklift-theme-colours',
+  transformIndexHtml: { order: 'pre', handler: html => themeHtml(html) }
+}
+
 const appPreload = {
   name: 'forklift-app-preload',
   apply: 'build',
@@ -93,7 +100,7 @@ const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), flavor, swStamp, appPreload],
+  plugins: [react(), themeColours, flavor, swStamp, appPreload],
   base: './',
   server: {
     // The app imports a few files from outside this package; vite build and vitest already reach them,
