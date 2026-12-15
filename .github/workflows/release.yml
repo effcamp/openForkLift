@@ -1,6 +1,8 @@
 # Release: ships what's on `main` (PLAN.md, "Releases").
 #
-# Run it from the Actions tab (or `gh workflow run release.yml`, or the GitHub app) on `main`:
+# It runs on every push to `main`, so on every merged PR, while the repository variable AUTO_RELEASE is
+# `true`; merges that come during a run share the next one. Or run it from the Actions tab (or
+# `gh workflow run release.yml`, or the GitHub app) on `main`:
 #   1. plan    works out the version from the Conventional Commits since the last vX.Y.Z tag and
 #              checks that `main` merges into `release` cleanly. Stops if there's nothing to release.
 #   2. checks  checks.yml: format check, lint, typecheck, unit tests and e2e, as on every PR.
@@ -14,7 +16,7 @@
 #              the GitHub Release with android.json and the APK attached, then moves every image's :stable tag to X.Y.Z.
 # A red step stops the run: `release`, the tag, the GitHub Release and :stable only change once
 # everything before them passed. Images already pushed as :X.Y.Z are harmless; the next run reuses
-# the same number and overwrites them.
+# the same number and overwrites them. A red run nobody started by hand opens an issue (or adds to it).
 #
 # test_release: a dry run that publishes for real but out of the way: version X.Y.Z-rc.<run>,
 # images tagged with that, a GitHub *pre-release*, no change to `release` and no :stable. Its APK is
@@ -22,6 +24,8 @@
 name: Release
 
 on:
+  push:
+    branches: [main]
   workflow_dispatch:
     inputs:
       test_release:
@@ -29,8 +33,10 @@ on:
         type: boolean
         default: false
 
+# One at a time, and GitHub keeps only the newest of the runs that wait: a busy hour of merges becomes a
+# few releases. Test runs queue apart, so they never take a release's place.
 concurrency:
-  group: release
+  group: release${{ inputs.test_release && '-test' || '' }}
   cancel-in-progress: false
 
 permissions:
@@ -39,11 +45,12 @@ permissions:
 env:
   REGISTRY: ghcr.io
   IMAGE_PREFIX: ghcr.io/${{ github.repository_owner }}/forklift-
-  # Booleans from workflow_dispatch arrive as strings; anything but "false" is a test run.
-  TEST_RELEASE: ${{ github.event_name != 'workflow_dispatch' || inputs.test_release }}
+  # A push to main is a release; by hand, the box says. Anything but "false" is a test run.
+  TEST_RELEASE: ${{ github.event_name != 'push' && inputs.test_release }}
 
 jobs:
   plan:
+    if: github.event_name != 'push' || vars.AUTO_RELEASE == 'true'
     runs-on: ubuntu-latest
     outputs:
       release: ${{ steps.version.outputs.release }}
@@ -107,7 +114,7 @@ jobs:
       - name: Summary
         run: |
           if [ "${{ steps.version.outputs.release }}" != true ]; then
-            echo "Nothing to release: no feat, fix or breaking commit since ${{ steps.version.outputs.previous || 'the start' }}." >> "$GITHUB_STEP_SUMMARY"
+            echo "Nothing to release: nothing that runs has changed since ${{ steps.version.outputs.previous || 'the start' }}." >> "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           label=""; if [ "$TEST_RELEASE" != false ]; then label=" (test release)"; fi
@@ -367,3 +374,29 @@ jobs:
             done
             if [ "${{ needs.plan.outputs.test }}" = false ]; then echo; echo ":stable now points at $VERSION."; fi
           } >> "$GITHUB_STEP_SUMMARY"
+
+  # Nobody watches a release that started by itself. The next good one closes the issue.
+  report:
+    needs: [plan, checks, images, apk, publish]
+    if: always() && github.event_name == 'push' && needs.plan.result != 'skipped'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TITLE: The automatic release is failing
+      FAILED: ${{ contains(needs.*.result, 'failure') }}
+      PUBLISHED: ${{ needs.publish.result == 'success' }}
+      VERSION: ${{ needs.plan.outputs.version }}
+      RUN: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - run: |
+          issue=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "map(select(.title == \"$TITLE\"))[0].number // empty")
+          if [ "$FAILED" = true ]; then
+            body="The release of ${GITHUB_SHA::7} failed: $RUN. Servers and phones stay on the last version until a release goes through."
+            if [ -n "$issue" ]; then gh issue comment "$issue" --body "$body"
+            else gh issue create --title "$TITLE" --body "$body" --assignee "$GITHUB_REPOSITORY_OWNER"; fi
+          elif [ "$PUBLISHED" = true ] && [ -n "$issue" ]; then
+            gh issue close "$issue" --comment "$VERSION went out: $RUN."
+          fi

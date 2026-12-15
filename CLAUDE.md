@@ -51,9 +51,11 @@ number.
 - **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
 - **Android builds** (JDK, SDK, debug APKs, installing on a phone):
   [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).
-- **Releases** ship by running the *Release* workflow ([docs/RELEASES.md](docs/RELEASES.md)). It runs
-  the full checks, then publishes images, a tag and a GitHub Release, so run a real release only when
-  asked; a test release (`-rc`) is fine for checking the pipeline.
+- **Releases** ([docs/RELEASES.md](docs/RELEASES.md)): while the repository variable `AUTO_RELEASE` is
+  `true`, every merge into `main` is released and reaches the server and the phone by itself, so
+  merge only what is finished, and have a new image start with the last release's compose file and
+  `.env`. Run the *Release* workflow by hand only when asked; a test release (`-rc`) is fine for
+  checking the pipeline.
 - Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
   Commits (the squash-merged PR title is the commit that counts), small commits. Database changes are Drizzle
   migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. The

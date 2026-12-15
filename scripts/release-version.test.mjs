@@ -14,12 +14,13 @@ test('parses Conventional Commit headers', () => {
   assert.equal(parseCommit(c('Merge stuff')).type, null);
 });
 
-test('bump level: breaking > feat > fix, other types release nothing', () => {
+test('bump level: breaking > feat > anything else that changes what runs; the rest releases nothing', () => {
   const p = (...s) => s.map((x) => parseCommit(c(x)));
   assert.equal(bumpLevel(p('fix: a', 'feat: b', 'chore!: c')), 'major');
   assert.equal(bumpLevel(p('fix: a', 'feat: b')), 'minor');
   assert.equal(bumpLevel(p('docs: a', 'fix: b')), 'patch');
-  assert.equal(bumpLevel(p('docs: a', 'chore: b', 'perf: c', 'ci: d')), null);
+  for (const s of ['perf: c', 'refactor(api): d', 'build: e', 'revert: f', 'chore(deps): bump zod']) assert.equal(bumpLevel(p('docs: a', s)), 'patch', s);
+  assert.equal(bumpLevel(p('docs: a', 'chore: b', 'ci: d', 'test: e', 'style: f', 'chore(depot): g')), null);
   assert.deepEqual(bump([1, 4, 6], 'major'), [2, 0, 0]);
   assert.deepEqual(bump([1, 4, 6], 'minor'), [1, 5, 0]);
   assert.deepEqual(bump([1, 4, 6], 'patch'), [1, 4, 7]);
@@ -55,12 +56,13 @@ test('plans the first release from 0.0.0 and test pre-releases', () => {
 
 test('release notes group user-facing commits', () => {
   const notes = renderNotes(
-    [c('feat(app): one', '', 'aaaaaaa111'), c('fix: two', '', 'bbbbbbb222'), c('chore: hidden'), c('feat!: big', '', 'ccccccc333')].map(parseCommit),
+    [c('feat(app): one', '', 'aaaaaaa111'), c('fix: two', '', 'bbbbbbb222'), c('chore: hidden'), c('chore(deps): bump zod', '', 'ddddddd444'), c('feat!: big', '', 'ccccccc333')].map(parseCommit),
     { repoUrl: 'https://github.com/o/r' },
   );
   assert.match(notes, /### Breaking changes\n\n- big \(\[ccccccc\]\(https:\/\/github.com\/o\/r\/commit\/ccccccc333\)\)/);
   assert.match(notes, /### Features\n\n- \*\*app:\*\* one/);
   assert.match(notes, /### Fixes\n\n- two/);
+  assert.match(notes, /### Under the hood\n\n- \*\*deps:\*\* bump zod/);
   assert.doesNotMatch(notes, /hidden/);
   assert.equal(renderNotes([parseCommit(c('chore: x'))]), 'No user-facing changes.\n');
 });

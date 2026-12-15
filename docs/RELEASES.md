@@ -2,7 +2,21 @@
 
 Why it works this way is in [PLAN.md, Releases](../PLAN.md#releases). This page is the how.
 
-## Ship a release
+## Releases happen by themselves
+
+While the repository variable `AUTO_RELEASE` is `true`, every merge into `main` releases (#272): the
+*Release* workflow starts on the push, and a server that follows `:stable` and the phones pick the new
+version up on their own. So **merging is shipping**: what is not ready stays in its PR.
+
+- Merges that come while a release runs share the next one.
+- Only docs, tests, CI or chores since the last release: the run ends green after *plan*.
+- A red run changes nothing for servers and phones, and opens the issue *The automatic release is
+  failing*. The next good release closes it. Fix forward with another PR.
+- A server updates without anyone looking, so a new image has to start with the compose file and
+  `.env` of the release before: give a new setting a default, and keep one-time steps for what can wait.
+- To hold releases for a while: `gh variable set AUTO_RELEASE --body false`.
+
+## Ship a release by hand
 
 1. Merge what should ship into `main` (PR titles in Conventional Commits: they make the version and notes).
 2. Run the **Release** workflow on `main`: GitHub → *Actions* → *Release* → *Run workflow*, or
@@ -13,7 +27,7 @@ Why it works this way is in [PLAN.md, Releases](../PLAN.md#releases). This page 
 A change that needs a one-time step on an existing deployment goes in [UPGRADING.md](UPGRADING.md);
 after the run, add a line to the GitHub Release's notes pointing at it.
 
-Nothing to release (only `docs:`, `chore:`, `ci:`, … since the last tag) ends the run green after *plan*.
+Nothing to release (only `docs:`, `test:`, `chore:`, `ci:` since the last tag) ends the run green after *plan*.
 
 What a release publishes:
 
@@ -41,7 +55,8 @@ versions under each package's *Package settings → Manage versions* (or leave t
 ## Versions
 
 `scripts/release-version.mjs` (tests beside it): highest `vX.Y.Z` tag, bumped by the commits since then.
-`fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major. It also prints the Android
+`feat` → minor, `!` or `BREAKING CHANGE:` → major, and `fix`, `perf`, `refactor`, `build`, `revert` and
+`chore(deps)` → patch. It also prints the Android
 `version_code` (`major*1000000 + minor*1000 + patch`) the APK carries. Try it locally:
 
 ```sh
