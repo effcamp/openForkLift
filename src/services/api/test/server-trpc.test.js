@@ -308,6 +308,7 @@ void test('reports.send keeps the owner’s problem report, and nobody else’s'
   assert.equal((await h.mutate('reports.send', report, { 'Sec-Fetch-Site': 'same-origin' })).status, 401);
   assert.equal((await h.mutate('reports.send', report, page('u_r_2'))).status, 403);
   assert.deepEqual(data(await h.mutate('reports.send', report, page('u_r_1'))), { ok: true });
+  assert.deepEqual(data(await h.query('reports.status', undefined, page('u_r_1'))), { repo: null, waiting: 1, problem: null });
   // Read back with a token, and only with one that holds `reports`.
   const bearer = async scopes => ({ Authorization: 'Bearer ' + data(await h.mutate('tokens.create', { name: 'x', scopes }, page('u_r_1'))).token });
   const other = await bearer({ workouts: 'apply', nutrition: 'apply', notes: 'view' });

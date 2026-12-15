@@ -15,6 +15,7 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
   the matching app from this project's GitHub releases. GitHub sees your phone's address, as with
   any download. Nothing about you is sent along.
 - **Problem reports.** Only when you send one: your note, a picture of the screen unless you leave it
-  out, the last screens and taps, errors, versions and your phone's model go to your own server
-  and stay there. An assistant or agent reads them only with a token you made for that.
+  out, the last screens and taps, errors, versions and your phone's model go to your own server.
+  They stay there unless whoever runs it set up GitHub for reports: then each one becomes an issue there,
+  public if the repository is. The app says which before you send.
 - **Leave any time.** Export everything from Settings and delete it from your server.

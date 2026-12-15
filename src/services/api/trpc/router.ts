@@ -185,9 +185,12 @@ export const appRouter = router({
   // Problem reports from the app (reports.ts).
   reports: router({
     send: sessionProcedure
-      .meta({ description: 'Keeps a problem report on this server.' })
+      .meta({ description: 'Keeps a problem report, and files it as a GitHub issue when that is set up.' })
       .input(reportInput)
-      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input))
+      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input)),
+    status: sessionProcedure
+      .meta({ description: 'The GitHub repository problem reports are published in, if any, and how many wait.' })
+      .query(({ ctx }) => ctx.ops.reportsStatus(ctx.user))
   }),
   // Read and closed by whoever works on them, with a token.
   tokenReports: tokenReportsRouter,

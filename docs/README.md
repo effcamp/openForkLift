@@ -13,7 +13,7 @@ things live* in the root [CLAUDE.md](../CLAUDE.md) for where a change goes.
 | [MCP_REMOTE.md](MCP_REMOTE.md) | Claude or another assistant should use ForkLift's tools at `/mcp` |
 | [API_TOKENS.md](API_TOKENS.md) | A program should see or change only some of your data |
 | [FOOD_DATA.md](FOOD_DATA.md) | You want to import foods, or know where the food data comes from |
-| [PROBLEM_REPORTS.md](PROBLEM_REPORTS.md) | You report a problem from the app, let an agent read reports, or work on one |
+| [PROBLEM_REPORTS.md](PROBLEM_REPORTS.md) | You report a problem from the app, have reports filed on GitHub, or work on one |
 
 Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/.env.example).
 

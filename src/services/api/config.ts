@@ -109,6 +109,12 @@ export const apiShape = {
   /** Open client registration (RFC 7591), for assistants without a metadata document. */
   OAUTH_REGISTRATION: onOff().default(false),
 
+  /** Makes each problem report from the app an issue of the repository (report-filing.ts). */
+  REPORTS_GITHUB_TOKEN: text().optional(),
+  REPORTS_GITHUB_REPO: parsed<string>(s =>
+    /^[\w.-]+\/[\w.-]+$/.test(s) ? { value: s } : { not: 'is not a repository like owner/name' }
+  ).default('effcamp/openForkLift'),
+
   VAPID_SUBJECT: contact().optional(), // unset: ORIGIN
   /** Private addresses push messages may be sent to all the same (net-guard.ts). */
   ALLOWED_PRIVATE_IPS: privateIps().optional(),
@@ -186,6 +192,7 @@ export const features = (c: ApiConfig): string =>
     'public MCP address': !!c.MCP_PUBLIC_URL,
     'open client registration': c.OAUTH_REGISTRATION,
     'activity log': c.AUDIT_LOG,
+    'problem reports to GitHub': !!c.REPORTS_GITHUB_TOKEN,
     'Open Food Facts': c.OFF_ENABLED,
     'USDA search': c.USDA_ENABLED && !!c.USDA_API_KEY,
     'NIH supplement labels': c.DSLD_ENABLED

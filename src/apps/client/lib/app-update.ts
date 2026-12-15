@@ -11,13 +11,12 @@
 // install apps at all, and a phone may refuse a silent install: then the app offers it (UpdateCard).
 import { create } from 'zustand'
 import { t } from '@forklift/core/i18n'
-import { textOf } from '@forklift/core/text'
 import { api } from './api.ts'
 import { nativeFetch } from './capacitor-fetch.ts'
 import { getChannel } from './channel.ts'
 import { MOBILE, onAppActive } from './mobile.ts'
 import { logRequest } from './net-log.ts'
-import { note } from './trail.ts'
+import { errorText, note } from './trail.ts'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 
@@ -149,7 +148,7 @@ async function update(byHand: boolean): Promise<boolean> {
 export function checkForUpdate(byHand = false): Promise<boolean> {
   running ??= update(byHand)
     .catch((e: unknown) => {
-      note(`app update: ${textOf((e as Error | null)?.message ?? e)}`)
+      note(`app update: ${errorText(e)}`)
       return false
     })
     .finally(() => {

@@ -44,6 +44,7 @@ it('scrubs addresses, tokens, e-mails and what JSON.parse quotes', () => {
     'Unable to resolve host <server>: No address'
   )
   expect(scrub('Chrome/143.0.0.0 Mobile')).toBe('Chrome/143.0.0.0 Mobile')
+  expect(scrub('gym.home.example/192.0.2.7 refused')).toBe('gym.home.example/<ip> refused')
   expect(scrub('fls_0123456789abcdefghijABCDEFGHIJ')).toBe('<id>')
   expect(scrub(`Unexpected token 'w', "weight 82"... is not valid JSON`)).toBe(
     "Unexpected token 'w', <text> is not valid JSON"

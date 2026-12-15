@@ -69,7 +69,7 @@ export function scrub(text: string, own: string = globalThis.location?.origin ??
       // JSON.parse quotes the start of what it could not read
       .replace(/"[^"]*"(\.\.\.)? is not valid JSON/g, '<text> is not valid JSON')
       // not a version, as in Chrome/143.0.0.0
-      .replace(/(?<![/\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])/g, '<ip>')
+      .replace(/(?<!Chrome\/)(?<![\d.])\d{1,3}(\.\d{1,3}){3}(?![\d.])/g, '<ip>')
       .replace(/\bBearer\s+\S+/gi, 'Bearer <token>')
       .replace(/[\w-]{24,}/g, m => (/\d/.test(m) ? '<id>' : m))
   )
