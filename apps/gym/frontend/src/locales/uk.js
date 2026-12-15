@@ -375,6 +375,7 @@ export default {
   'Goal removed': 'Ціль видалено',
   'Remove goal': 'Видалити ціль',
   'Body weight': 'Вага тіла',
+  'Body weight and body fat': 'Вага тіла та жир у тілі',
   'reached!': 'досягнуто!',
   '{0} to gain': 'набрати {0}',
   '{0} to lose': 'скинути {0}',

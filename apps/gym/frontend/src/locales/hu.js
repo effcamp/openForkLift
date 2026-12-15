@@ -385,6 +385,7 @@ export default {
   'Goal removed': 'Cél eltávolítva',
   'Remove goal': 'Cél eltávolítása',
   'Body weight': 'Testsúly',
+  'Body weight and body fat': 'Testsúly és testzsír',
   'reached!': 'elérve!',
   '{0} to gain': 'még {0} felszedendő',
   '{0} to lose': 'még {0} leadandó',

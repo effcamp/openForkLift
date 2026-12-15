@@ -402,6 +402,7 @@ export default {
   'Goal removed': 'Cíl odebrán',
   'Remove goal': 'Odebrat cíl',
   'Body weight': 'Tělesná váha',
+  'Body weight and body fat': 'Tělesná váha a tělesný tuk',
   'reached!': 'splněno!',
   '{0} to gain': 'zbývá nabrat {0}',
   '{0} to lose': 'zbývá shodit {0}',

@@ -140,6 +140,7 @@ export default {
   "Goal removed": "目標を削除しました",
   "Remove goal": "目標を削除",
   "Body weight": "体重",
+  "Body weight and body fat": "体重と体脂肪率",
   "reached!": "達成！",
   "{0} to gain": "あと{0}増量",
   "{0} to lose": "あと{0}減量",

@@ -415,6 +415,7 @@ export default {
   "Goal removed": "Target dihapus",
   "Remove goal": "Hapus target",
   "Body weight": "Berat badan",
+  "Body weight and body fat": "Berat badan dan lemak tubuh",
   "reached!": "Tercapai!",
   "{0} to gain": "Target naik: {0}",
   "{0} to lose": "Target turun: {0}",

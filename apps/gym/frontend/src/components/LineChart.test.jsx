@@ -273,6 +273,60 @@ describe('LineChart accessible name', () => {
   })
 })
 
+// Body fat beside body weight on Home (#176): two measures that share their days but not a scale.
+describe('LineChart right axis', () => {
+  const weights = [point(2026, 1, 1, 80), point(2026, 1, 8, 81), point(2026, 1, 15, 82)]
+  const fat = [point(2026, 1, 1, 20), point(2026, 1, 4, 19), point(2026, 1, 15, 18)]
+  const show = (right, props = {}) => {
+    void act(() => root.render(<LineChart points={weights} unit="kg" ariaLabel="Both" right={right} {...props} />))
+  }
+  const line = points => ({ points, color: 'var(--purple)', unit: '%', label: 'Body fat' })
+  const rightTicks = () => [...container.querySelectorAll('.cax-r')].map(n => n.textContent)
+  const leftTicks = () =>
+    [...container.querySelectorAll('text[text-anchor="end"]')].filter(n => n.getAttribute('x') === '29').map(n => n.textContent)
+
+  it('gives each line its own scale', () => {
+    show(null)
+    const alone = leftTicks()
+    show(line(fat))
+    expect(rightTicks()).toEqual(['18%', '19%', '20%'])
+    expect(leftTicks()).toEqual(alone)
+    expect(alone.length).toBeGreaterThan(1)
+    // highest first, lowest last: the fat line falls across the plot instead of lying on its floor
+    const ys = container.querySelector('.cright polyline').getAttribute('points').split(' ').map(p => Number(p.split(',')[1]))
+    expect(ys[0]).toBeLessThan(40)
+    expect(ys[2]).toBeGreaterThan(90)
+  })
+
+  it('draws the same chart as before without points for it', () => {
+    show(null)
+    const before = container.innerHTML
+    show(line([]))
+    expect(container.innerHTML).toBe(before)
+    expect(container.querySelector('.cright')).toBeNull()
+  })
+
+  it('says both values of a day, and the one there is on a day with one', () => {
+    show(line(fat), { axes: false })
+    expect(hoverAt(0)).toBe(`${fmtDate('2026-01-01', true)} · 80 kg · 20 %`)
+    expect(hoverAt(170)).toBe(`${fmtDate('2026-01-08', true)} · 81 kg`)
+    expect(hoverAt(78)).toBe(`${fmtDate('2026-01-04', true)} · 19 %`)
+  })
+
+  it('reads the second line out with its name and unit, and the goal in the first one\'s', () => {
+    show(line(fat), { goal: 75 })
+    const aria = container.querySelector('svg').getAttribute('aria-label')
+    expect(aria).toContain('Body fat 20 % to 18 %')
+    expect(aria).toContain('Goal 75 kg')
+  })
+
+  it('draws a dot for a single reading', () => {
+    show(line([fat[0]]))
+    expect(container.querySelector('.cright polyline')).toBeNull()
+    expect(container.querySelectorAll('.cright circle')).toHaveLength(1)
+  })
+})
+
 // Every chart on screen has to carry a name; a new call site that forgets one is what this stops.
 // Walked from the tree rather than a list of files, so a chart added in a new file cannot slip in
 // unnamed the way four view files here did (sheets.tsx and five Stats branches were among them).

@@ -415,6 +415,7 @@ export default {
   'Goal removed': 'লক্ষ্য সরানো হয়েছে',
   'Remove goal': 'লক্ষ্য সরান',
   'Body weight': 'শরীরের ওজন',
+  'Body weight and body fat': 'শরীরের ওজন ও শরীরের চর্বি',
   'reached!': 'পৌঁছে গেছেন!',
   '{0} to gain': '{0} বাড়াতে হবে',
   '{0} to lose': '{0} কমাতে হবে',
