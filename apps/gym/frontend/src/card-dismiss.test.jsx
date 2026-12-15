@@ -17,6 +17,7 @@ import MuscleExplorer from './components/MuscleExplorer.tsx'
 import Home from './views/Home.tsx'
 
 const { navSpy } = vi.hoisted(() => ({ navSpy: vi.fn() }))
+vi.mock('./components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => navSpy, useLocation: () => ({ pathname: '/', state: null, search: '' }), useSearchParams: () => [new URLSearchParams()] }))
 vi.mock('./sheets.tsx', async orig => ({ ...(await orig()), calendarSheet: vi.fn() }))
 

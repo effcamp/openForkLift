@@ -27,6 +27,7 @@ import StructuralBalance from './views/StructuralBalance.tsx'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
+vi.mock('./components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('./lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('./lib/api.ts', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.resolve({})), beacon: vi.fn() }))
 

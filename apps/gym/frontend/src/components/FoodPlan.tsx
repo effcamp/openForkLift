@@ -3,9 +3,10 @@
 // their meal until eaten. The rules are in lib/food-fits.ts and lib/food-plan.ts; the day is
 // views/Food.tsx.
 import { useEffect, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { diary, patchSettings } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.ts'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
@@ -22,8 +23,8 @@ import {
 import { MAX_PLAN, newPlanId, toggleDay, weekdayOf } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, energyText, mealLabel } from '../lib/food-labels.ts'
-import { recentFoods } from '../lib/food-api.ts'
-import { historyDays } from '../lib/food-numbers-api.ts'
+import { foodUser } from '../lib/food-queries.ts'
+import { queryClient, trpc } from '../lib/query.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { DayTargets, DiaryMeal, Food, MealPlanItem, NutrientTotals, SavedMeal } from '../types/food.ts'
@@ -44,20 +45,11 @@ export function WhatFits({
   targets: DayTargets | null
   meals: { id: string; name: string }[]
 }) {
-  const [recent, setRecent] = useState<Food[] | null>(null)
+  const recent = useQuery(trpc.food.foods.recent.queryOptions(undefined, { select: r => r.items })).data
   const [hidden, setHidden] = useState(false)
   // read again after each log: the list's last portions and what is left both change
   useEffect(() => {
-    let live = true
-    recentFoods().then(
-      r => {
-        if (live) setRecent(r)
-      },
-      () => {}
-    )
-    return () => {
-      live = false
-    }
+    void queryClient.refetchQueries({ ...trpc.food.foods.recent.queryFilter(), stale: true }, { cancelRefetch: false })
   }, [totals.count])
   if (hidden || !recent || !targets || totals.count === 0) return null
   const left = remaining(totals.totals, targets)
@@ -66,15 +58,12 @@ export function WhatFits({
   const proteinFirst = left.protein !== undefined && left.protein >= PROTEIN_GAP
   const log = async (f: Food) => {
     try {
-      const e = await useFood.getState().logLast(f, date, mealFor(meals, null, new Date().getHours()))
+      const e = await diary.logLast(f, date, mealFor(meals, null, new Date().getHours()))
       if (e)
         toast(t('Logged {0}', f.name), {
           action: t('Undo'),
           onAction: () => {
-            useFood
-              .getState()
-              .remove(e)
-              .catch(err => toast(errText(err)))
+            diary.remove(e).catch(err => toast(errText(err)))
           }
         })
     } catch (err) {
@@ -133,37 +122,23 @@ export function WhatFits({
 
 /** The week so far against the target, Monday to yesterday: room for a bigger weekend, or a heads-up. */
 export function WeekSoFar({ today }: { today: string }) {
-  const [b, setB] = useState<{ kcal: number; days: number } | null>(null)
   const from = mondayOf(today)
   const to = shiftDay(today, -1)
-  useEffect(() => {
-    if (from >= to) {
-      setB(null)
-      return
-    } // Monday and Tuesday have under two whole days before them
-    let live = true
-    historyDays(from, to).then(
-      days => {
-        if (live)
-          setB(
-            weekSoFar(
-              days.map(d => ({
-                date: d.date,
-                logged: d.logged,
-                incomplete: d.incomplete,
-                energy: d.food.energy,
-                target: d.targets?.energy ?? null
-              })),
-              today
-            )
-          )
-      },
-      () => {}
-    )
-    return () => {
-      live = false
-    }
-  }, [from, to, today])
+  const { data: days } = useQuery(
+    // Monday and Tuesday have under two whole days before them
+    trpc.food.analytics.history.queryOptions({ from, to }, { enabled: from < to, select: r => r.days })
+  )
+  if (!days || from >= to) return null
+  const b = weekSoFar(
+    days.map(d => ({
+      date: d.date,
+      logged: d.logged,
+      incomplete: d.incomplete,
+      energy: d.food.energy,
+      target: d.targets?.energy ?? null
+    })),
+    today
+  )
   if (!b) return null
   const v = energyText(Math.abs(b.kcal))
   const on = Math.abs(b.kcal) <= ON_TARGET_KCAL
@@ -207,14 +182,11 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
   const log = async () => {
     setBusy(true)
     try {
-      const made = await useFood.getState().logSavedMeal(meal.id, date, p.slot)
+      const made = await diary.logMeal(meal.id, date, p.slot)
       toast(t('Logged {0}', meal.name), {
         action: t('Undo'),
         onAction: () => {
-          useFood
-            .getState()
-            .removeMany(made)
-            .catch(e => toast(errText(e)))
+          diary.removeMany(made).catch(e => toast(errText(e)))
         }
       })
     } catch (e) {
@@ -283,15 +255,13 @@ export function PlanMeal({ meal, date, close }: { meal: DiaryMeal; date: string;
   const plan = async () => {
     setBusy(true)
     try {
-      const food = useFood.getState()
-      const user = food.user ?? (await food.loadUser())
-      const current = user.settings.mealPlan ?? []
+      const current = (await foodUser()).settings.mealPlan ?? []
       if (current.length >= MAX_PLAN) {
         toast(t('The meal plan is full.'))
         return
       }
-      const saved = await food.saveMeal(mealLabel(meal), meal.entries)
-      await food.patchSettings({ mealPlan: [...current, { id: newPlanId(), mealId: saved.id, slot: meal.id, days }] })
+      const saved = await diary.saveMeal(mealLabel(meal), meal.entries)
+      await patchSettings({ mealPlan: [...current, { id: newPlanId(), mealId: saved.id, slot: meal.id, days }] })
       toast(t('Planned. It waits in {0} on its days.', mealLabel(meal)), {
         action: t('See plan'),
         onAction: () => nav('/food/plan')

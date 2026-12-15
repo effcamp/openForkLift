@@ -1,10 +1,12 @@
 // The meal plan (nutrition's Settings, Meals, Meal plan; root docs/WAVE3.md step 3, area 7): saved
 // meals on certain weekdays. Each waits in its meal on the Food tab on its days until it is eaten,
 // and one tap on its circle logs it. Every change is saved at once, in nutrition's mealPlan setting.
-import { useEffect, useState, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood, dayState } from '../store/useFood.ts'
+import { patchSettings, useDiaryDay } from '../store/useFood.ts'
+import { useSavedMeals, userQuery } from '../lib/food-queries.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.ts'
 import { energyText, mealLabel } from '../lib/food-labels.ts'
@@ -42,28 +44,24 @@ function Pick({ label, children }: { label: string; children: ReactNode }) {
 
 export default function FoodMealPlan() {
   const nav = useNavigate()
-  const food = useFood()
   const today = foodToday()
-  const { day } = useFood(dayState(today))
+  const day = useDiaryDay(today)
+  const userQ = useQuery(userQuery())
+  const savedQ = useSavedMeals()
+  const user = userQ.data
+  const saved = savedQ.data
+  const error = (!user && userQ.error) || (!saved && savedQ.error)
   const [mealId, setMealId] = useState('')
   const [slot, setSlot] = useState('')
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5])
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    const f = useFood.getState()
-    Promise.all([f.user ? null : f.loadUser(), f.loadSavedMeals(), f.days[today]?.day ? null : f.load(today)]).catch(
-      e => setError((e as Error).message)
-    )
-  }, [])
-  const plan = food.user?.settings.mealPlan ?? []
-  const saved = food.savedMeals
+  const plan = user?.settings.mealPlan ?? []
   const slots = (day?.meals ?? []).map(m => ({ value: m.id, label: mealLabel(m) }))
   const slotName = (id: string) => slots.find(s => s.value === id)?.label ?? id
   const pick = mealId || saved?.[0]?.id || ''
   const into = slot || slots[0]?.value || ''
   const save = async (next: MealPlanItem[]) => {
     try {
-      await food.patchSettings({ mealPlan: next })
+      await patchSettings({ mealPlan: next })
     } catch (e) {
       toast((e as Error).message)
     }
@@ -86,9 +84,9 @@ export default function FoodMealPlan() {
           <h1>{t('Meal plan')}</h1>
         </div>
       </div>
-      {error && <div className="card food-error">{error}</div>}
-      {(!food.user || !saved) && !error && <div className="muted food-loading">{t('Loading…')}</div>}
-      {food.user && saved && (
+      {error && <div className="card food-error">{error.message}</div>}
+      {(!user || !saved) && !error && <div className="muted food-loading">{t('Loading…')}</div>}
+      {user && saved && (
         <>
           {lines.length > 0 && (
             <Section

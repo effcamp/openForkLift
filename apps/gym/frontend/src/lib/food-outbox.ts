@@ -3,6 +3,7 @@
 // waiting shows in its meal as "Waiting to send", without numbers: the server works those out.
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
 // the food once when it is sent again (nutrition's server/idempotency.ts).
+import { notServed } from './food-error.ts'
 import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '../types/food.ts'
 
 export type OutboxItem =
@@ -137,8 +138,8 @@ export interface FlushResult {
 }
 
 /**
- * Sends what waits, oldest first. It stops at the first item the server cannot be reached for
- * (the rest waits with it, in order); an item the server refuses is dropped and reported, since
+ * Sends what waits, oldest first. It stops at the first item the server cannot be reached for, or
+ * is too old to take (the rest waits with it, in order); an item the server refuses is dropped and reported, since
  * sending it again would be refused again.
  */
 export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise<void>): Promise<FlushResult> {
@@ -151,7 +152,7 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
       await send(x)
       sent.push(x)
     } catch (e) {
-      if (isOffline(e)) break
+      if (isOffline(e) || notServed(e as { status?: number; code?: string })) break
       // a change or delete of an entry the server no longer has is already as good as done
       if ((e as { status?: number }).status === 404 && x.op !== 'add') {
         sent.push(x)
@@ -161,6 +162,32 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
     }
   }
   return { left: list.slice(i), sent, refused }
+}
+
+/**
+ * The list once `sent` is done with. `made` has the entries the sent adds became: one changed or
+ * deleted here while it was on its way still needs that change sent, now to the server's entry.
+ */
+export function settle(
+  list: OutboxItem[],
+  done: { sent: OutboxItem[]; refused: OutboxItem[] },
+  made: Map<string, Pick<DiaryEntry, 'id' | 'date'>>,
+  newKey: () => string
+): OutboxItem[] {
+  const now = new Map(list.map(x => [x.key, x]))
+  const gone = new Set([...done.sent, ...done.refused].map(x => x.key))
+  let out = list.filter(x => !gone.has(x.key))
+  for (const was of done.sent) {
+    const e = made.get(was.key)
+    const x = now.get(was.key)
+    if (was.op !== 'add' || !e || x === was) continue
+    if (!x) out = enqueueDelete(out, e, newKey())
+    else if (x.op === 'add') {
+      const { date, mealSlot, amount, unit } = x.body
+      out = enqueueUpdate(out, e, { date, mealSlot, amount, unit }, newKey())
+    }
+  }
+  return out
 }
 
 const KEY = 'forklift_food_outbox'

@@ -5,7 +5,7 @@
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { diary, useFoodPrefs } from '../store/useFood.ts'
 import { glassesMl, mlFrom, volumeIn } from '../lib/food-prefs.ts'
 import { energyNum, energyUnitLabel, volumeText, volumeUnitLabel } from '../lib/food-labels.ts'
 import { t } from '../lib/i18n.ts'
@@ -31,12 +31,11 @@ const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) =
 /** Logs a drink and says so, with Undo. */
 async function logDrink(d: DrinkKind, ml: number, date: string): Promise<void> {
   const name = drinkName(d.id)
-  const food = useFood.getState()
-  const entry: DiaryEntry = await food.add(drinkEntry(d, ml, date, name, t('Typical values per 100 ml, an estimate')))
+  const entry: DiaryEntry = await diary.add(drinkEntry(d, ml, date, name, t('Typical values per 100 ml, an estimate')))
   toast(t('{0}: {1} logged', name, volumeText(ml)), {
     action: t('Undo'),
     onAction: () => {
-      food.remove(entry).catch(err => toast((err as Error).message))
+      diary.remove(entry).catch(err => toast((err as Error).message))
     }
   })
 }

@@ -3,7 +3,7 @@
 // (lib/food-shortcuts.ts). It is logged as an estimate, since nothing was weighed.
 import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
-import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { diary, useFoodPrefs } from '../store/useFood.ts'
 import { energyIn, kcalFrom } from '../lib/food-prefs.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
@@ -38,7 +38,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
     const label = name.trim() || t('Quick entry')
     setBusy(true)
     try {
-      await useFood.getState().add({
+      await diary.add({
         date,
         mealSlot: meal,
         amount: 1,

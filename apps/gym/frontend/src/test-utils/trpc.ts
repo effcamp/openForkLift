@@ -37,11 +37,18 @@ export const fakeTrpcFetch =
     return { ok: !parts.some(p => 'error' in p), json: async () => (batch ? parts : parts[0]) }
   }
 
-/** Inside act(): lets what was asked be sent (a batch leaves on the next tick), answered and shown. */
-export const answered = (): Promise<void> =>
-  new Promise(r => {
+const tick = () =>
+  new Promise<void>(r => {
     setTimeout(r, 10)
   })
+/** Inside act(): lets what was asked be sent (a batch leaves on the next tick), answered and shown.
+ * Waits for it on a busy machine, but not for long: a test may hold an answer back. */
+export async function answered(): Promise<void> {
+  const { queryClient } = await import('../lib/query.ts') // not at the top: lib/api.ts's stand-ins load this file
+  await tick()
+  for (let i = 0; i < 20 && queryClient.isFetching() + queryClient.isMutating() > 0; i++) await tick()
+  await tick()
+}
 
 const post = (path: string) => ({ method: 'POST', path })
 const REST: Record<string, { path: string; method?: string }> = {

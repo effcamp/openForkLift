@@ -2,7 +2,7 @@
 // result: the amount sheet at the food's own start, into the meal of the hour or the one asked
 // for, then back to the day.
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { diary } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { mealLabel } from '../lib/food-labels.ts'
@@ -34,7 +34,7 @@ export function logSheet(
     meals: o.meals,
     action: t('Log'),
     onSave: async c => {
-      await useFood.getState().add({
+      await diary.add({
         date: o.date,
         mealSlot: c.meal,
         amount: c.amount,
