@@ -17,6 +17,7 @@ import { handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
 import { startNetLog } from './lib/net-log.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
+import { resumeScan } from './lib/label-scan.ts'
 import { startCatalogueUpdates } from './lib/catalogue-update.ts'
 
 handOverFromLaunchScreen()
@@ -59,6 +60,8 @@ const render = () =>
       </QueryClientProvider>
     </StrictMode>
   )
+// The phone closed the app behind its camera: back to the form the label was photographed for.
+await resumeScan().catch(() => {})
 render()
 
 // The photos and videos of custom exercises, in every build (the phone and the demo included):
