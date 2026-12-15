@@ -88,7 +88,8 @@ import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
 import { pinState } from '../lib/queue.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { api, beacon } from '../lib/api.ts'
+import { beacon } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
   insertionIndexAfterCurrentUnit,
@@ -4207,9 +4208,8 @@ function ActiveWorkout() {
       const c = Math.min(A2.cur, Math.max(0, A2.entries.length - 1))
       const ui = u.findIndex(x => x.includes(c))
       const tot = setUnitsTotal(A2.entries)
-      api('/api/activity', {
-        method: 'POST',
-        body: JSON.stringify({
+      trpcClient.activity
+        .mutate({
           active,
           name: A2.name,
           exIdx: ui + 1,
@@ -4218,7 +4218,7 @@ function ActiveWorkout() {
           setsTotal: tot,
           startedAt: A2.start
         })
-      }).catch(() => {})
+        .catch(() => {})
     }
     // The cleanup below runs on in-app navigation only. A closed tab, or a home-screen app swiped
     // away or killed by the phone, unmounts nothing, so "training now" kept the athlete until the
@@ -4238,7 +4238,7 @@ function ActiveWorkout() {
     const leave = (reason: string) => {
       if (sent === 'closed' || sent === reason) return
       sent = reason
-      beacon('/api/activity', { active: false, reason })
+      beacon('activity', { active: false, reason })
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') leave('hidden')
@@ -4262,10 +4262,8 @@ function ActiveWorkout() {
       window.removeEventListener('pagehide', onHide)
       window.removeEventListener('pageshow', onShow)
       // best-effort "left" signal: the beacon survives a tab close, fetch covers in-app nav
-      beacon('/api/activity', { active: false, reason: 'navigated' })
-      api('/api/activity', { method: 'POST', body: JSON.stringify({ active: false, reason: 'navigated' }) }).catch(
-        () => {}
-      )
+      beacon('activity', { active: false, reason: 'navigated' })
+      trpcClient.activity.mutate({ active: false, reason: 'navigated' }).catch(() => {})
     }
   }, [])
 

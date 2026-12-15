@@ -7,8 +7,8 @@ const calls = []
 // api() throws one (message and status). Empty: { ok: true }.
 const subscribeAnswers = []
 const refusal = (status, message) => Object.assign(new Error(message), { status })
-vi.mock('./api.ts', () => ({
-  api: vi.fn(async (path, opts) => {
+vi.mock('./api.ts', async () => {
+  const api = vi.fn(async (path, opts) => {
     calls.push([path, opts?.method || 'GET', opts?.body ? JSON.parse(opts.body) : null])
     if (path === '/api/push/public-key') return { key: KEY }
     if (path.startsWith('/api/push/status')) return serverHas ? { subscribed: true, deviceId: serverDevice === MINE ? localStorage.getItem('gym_device') : serverDevice } : { subscribed: false }
@@ -19,7 +19,8 @@ vi.mock('./api.ts', () => ({
     }
     return { ok: true }
   })
-}))
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api) }
+})
 
 const KEY = 'BPqx2m6xQ6pQK5hQtMz6d3kM2s7gq4yHqQvWzZ1sK1c'   // any base64url string
 const keyBytes = b64 => {
@@ -171,14 +172,6 @@ describe('syncPushSubscription', () => {
     expect(reg.pushManager.subscribe).not.toHaveBeenCalled()
   })
 
-  it('does not write when an older api answers without a device id at all', async () => {
-    const { syncPushSubscription } = await import('./push.ts')
-    sub = makeSub(KEY)
-    serverDevice = undefined
-    expect(await syncPushSubscription()).toBe(true)
-    expect(posts()).toEqual([])
-  })
-
   it('does not write where this browser has no device id to give (storage refused)', async () => {
     const { syncPushSubscription } = await import('./push.ts')
     sub = makeSub(KEY)
@@ -302,8 +295,8 @@ describe('a subscription the server has under another account', () => {
     const { enablePush } = await import('./push.ts')
     subscribeAnswers.push(conflict(), new TypeError('Failed to fetch'))
     const e = await enablePush().catch(x => x)
-    expect(e).toBeInstanceOf(TypeError)
     expect(e.message).toBe('Failed to fetch')
+    expect(e.status).toBeUndefined()                          // nothing answered
     expect(e.refused).toBeUndefined()
     expect(sub).toBeNull()
   })

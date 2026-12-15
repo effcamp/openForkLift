@@ -3,16 +3,16 @@
 // back at boot while its end is ahead, without booking its end a second time.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/trpc.ts', () => ({ trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 const { chime } = vi.hoisted(() => ({ chime: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime, vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-import { api } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { useUI, restoreRest, REST_KEY } from './useUI.ts'
 import { useStore } from './useStore.ts'
 
 const saved = () => JSON.parse(localStorage.getItem(REST_KEY) || 'null')
-const pushes = () => api.mock.calls.filter(([p]) => p === '/api/push/rest-timer')
+const pushes = () => trpcClient.push.restTimer.mutate.mock.calls.map(([b]) => b)
 
 describe('the rest timer across a reload', () => {
   let original
@@ -22,7 +22,7 @@ describe('the rest timer across a reload', () => {
     useStore.setState({ S: { ...original.S, sound: true, active: { id: 'a', entries: [] } }, user: { id: 'u1' } })
     useUI.setState({ timer: null, work: null, toastMsg: '' })
     localStorage.clear()
-    api.mockClear(); chime.mockClear()
+    trpcClient.push.restTimer.mutate.mockClear(); chime.mockClear()
   })
   afterEach(() => {
     useUI.getState().stopRest()
@@ -34,7 +34,7 @@ describe('the rest timer across a reload', () => {
     useStore.setState({ S: { ...useStore.getState().S, unit: 'kg', active: { id: 'a', cur: 0, entries: [
       { id: 'x1', n: 'Plank', target: { mode: 'time', sec: 45 }, sets: [{ done: true }, { done: false }] }] } } })
     useUI.getState().startRest(60, 0)
-    expect(JSON.parse(pushes().at(-1)[1].body)).toMatchObject({ seconds: 60, next: 'Plank, 45 s' })
+    expect(pushes().at(-1)).toMatchObject({ seconds: 60, next: 'Plank, 45 s' })
   })
 
   it('keeps the running rest, and forgets it once it is skipped', () => {

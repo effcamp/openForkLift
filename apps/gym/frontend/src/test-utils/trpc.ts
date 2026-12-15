@@ -42,3 +42,55 @@ export const answered = (): Promise<void> =>
   new Promise(r => {
     setTimeout(r, 10)
   })
+
+const post = (path: string) => ({ method: 'POST', path })
+const REST: Record<string, { path: string; method?: string }> = {
+  'system.config': { path: '/api/config' },
+  'auth.me': { path: '/api/me' },
+  'auth.logout': post('/api/logout'),
+  'auth.logoutAll': post('/api/logout/all'),
+  'push.publicKey': { path: '/api/push/public-key' },
+  'push.status': { path: '/api/push/status' },
+  'push.subscribe': post('/api/push/subscribe'),
+  'push.unsubscribe': post('/api/push/unsubscribe')
+}
+/**
+ * A trpcFetch for a test whose fake server answers api() by path, as the sync tests' does
+ * (store/record-server.test-helper.js): each call is asked of it as the REST route it mirrors, so
+ * one fake holds one server. `api` may be replaced later: it is read at each call.
+ */
+export const trpcOverRest = (api: (path: string, init?: RequestInit) => unknown): typeof trpcFetch =>
+  fakeTrpcFetch((procedure, input) => {
+    const route = REST[procedure]
+    if (!route) throw new Error('No REST route named for ' + procedure)
+    return route.method ? api(route.path, { method: route.method, body: JSON.stringify(input ?? {}) }) : api(route.path)
+  })
+
+/** What a stubbed fetch answers, as far as lib/api.ts reads it. */
+type FakeResponse = Pick<Response, 'ok' | 'status' | 'headers' | 'json' | 'text'>
+type Rest = (path: string, init: RequestInit) => Promise<FakeResponse>
+/**
+ * The same for a test that stubs fetch itself: the answer to a request for `/api/trpc/...` (`path`,
+ * without the server's address), asked of `rest` route by route. A page that is not the server's
+ * JSON comes back as it is, as a proxy would answer any address.
+ */
+export async function trpcHttpOverRest(path: string, init: RequestInit, rest: Rest): Promise<FakeResponse> {
+  let page: FakeResponse | undefined
+  const answer = await fakeTrpcFetch(async (procedure, input) => {
+    const route = REST[procedure]
+    if (!route) throw new Error('No REST route named for ' + procedure)
+    const sent = route.method ? { method: route.method, body: JSON.stringify(input ?? {}) } : {}
+    const r = await rest(route.path, { headers: init.headers ?? {}, ...sent })
+    let body: { error?: string; code?: string }
+    try {
+      body = JSON.parse(await r.text()) as typeof body
+    } catch {
+      page = r
+      return null
+    }
+    if (!r.ok) throw Object.assign(new Error(body.error), { status: r.status, code: body.code })
+    return body
+  })(path, init)
+  const body = JSON.stringify(await answer.json())
+  return page ?? new Response(body, { status: answer.ok ? 200 : 207, headers: { 'content-type': 'application/json' } })
+}

@@ -4,7 +4,10 @@
 // relies on that, because the admin may have switched something on since boot.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
+vi.mock('../lib/api.ts', async () => {
+  const api = vi.fn()
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api) }
+})
 
 import { api } from '../lib/api.ts'
 import { useStore } from './useStore.ts'
