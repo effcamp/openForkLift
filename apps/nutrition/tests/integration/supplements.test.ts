@@ -2,33 +2,36 @@ import { readFileSync } from 'node:fs'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { eq } from 'drizzle-orm'
 import { supplements } from '@/db/schema'
-import { freshDb, run, runMigration, signUp } from '../helpers'
+import { freshDb, run, runMigration, signUp, userOf } from '../helpers'
+import { rings } from '@/modules/analytics/service'
 import { normalizeDsldLabel } from '@/modules/sources/dsld'
 import { upsertFoods } from '@/modules/foods/service'
-import { upsertSupplements } from '@/modules/supplements/service'
+import { supplementByBarcode, upsertSupplements } from '@/modules/supplements/service'
 
 const label = (id: string) => normalizeDsldLabel(JSON.parse(readFileSync(new URL(`../../seed/dsld/${id}.json`, import.meta.url), 'utf8')))!
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
 let bob: Awaited<ReturnType<typeof signUp>>
-let wheyId: string, d3Id: string
+let wheyId: string, d3Id: string, mgCatalogId: string
 
 beforeAll(async () => {
   h = await freshDb()
   alice = await signUp('alice')
   bob = await signUp('bob')
-  ;[wheyId, d3Id] = await upsertSupplements(h.db, [label('258811'), label('62813')])
+  ;[wheyId, d3Id, mgCatalogId] = await upsertSupplements(h.db, [label('258811'), label('62813'), label('204235')])
 })
 afterAll(() => h.close())
 
 const D = '2026-10-06' // a Tuesday
 
 describe('catalogue', () => {
-  it('searches the catalogue', async () => {
+  it('searches the catalogue and finds by barcode', async () => {
     const r = await run(alice, 'supplements.search', { q: 'whey' })
     expect(r.json.items[0].id).toBe(wheyId)
     expect(r.json.items[0].ingredients.find((i: { name: string }) => i.name === 'Protein').elementalAmount).toBe(20)
+    const b = await supplementByBarcode(h.db, alice.id, '743715007291')
+    expect(b?.supplement.id).toBe(mgCatalogId)
   })
   it('converts vitamin D IU (the one form-independent IU) and marks it calculated', async () => {
     const r = await run(alice, 'supplements.get', { id: d3Id })
@@ -103,6 +106,15 @@ describe('stack, schedule and intake history', () => {
     expect((await run(bob, 'intakes.list', { from: D, to: D })).json.items).toEqual([])
     expect((await run(bob, 'intakes.remove', { id: r.json.items[0].id })).status).toBe(404)
     expect((await run(bob, 'stack.update', { id: stackId, active: false })).status).toBe(404)
+  })
+  it('feeds the supplements ring: doses taken against doses due, from the day it joined the stack', async () => {
+    const today = new Date().toISOString().slice(0, 10)
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+    await run(bob, 'stack.add', { supplementId: d3Id, schedule: { times: ['08:00', '20:00'], days: [], servings: 1 } })
+    await run(bob, 'intakes.take', { supplementId: d3Id, servings: 1, date: today, scheduledTime: '08:00' })
+    const [y, t] = await rings(h.db, await userOf(bob), yesterday, today)
+    expect(y.targets.supplements).toBeUndefined()
+    expect(t).toMatchObject({ values: { supplements: 1 }, targets: { supplements: 2 } })
   })
 })
 
