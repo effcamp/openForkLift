@@ -5074,7 +5074,9 @@ function ExConfig({
       {/* Planned warm-ups: the session used to start at the work weight and you added every
         warm-up by hand, every time. Rest-pause is excluded because it builds its own warm-up
         row, and cardio because an interval plan has no load to ramp. */}
-      {!cardio && c.intensifier?.type !== 'restpause' && <WarmupConfig st={st} ex={ex} c={c} setC={setC} />}
+      {!cardio && c.intensifier?.type !== 'restpause' && (
+        <WarmupConfig st={st} ex={ex} c={c} setC={setC} rid={routine?.id} />
+      )}
       {mode === 'time' && !bw && (
         <div className="small dim" style={{ marginBottom: 18 }}>
           {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}

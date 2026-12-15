@@ -1554,7 +1554,7 @@
   },
   "apps/gym/frontend/src/lib/units.ts": {
    "typescript(prefer-nullish-coalescing)": 3,
-   "typescript(prefer-optional-chain)": 3
+   "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/use-list-reorder.test.jsx": {
    "typescript(no-floating-promises)": 5
@@ -1609,7 +1609,7 @@
    "eslint(no-unused-vars)": 1
   },
   "apps/gym/frontend/src/lib/warmup-ramp.ts": {
-   "typescript(prefer-nullish-coalescing)": 5
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/week-left.ts": {
    "typescript(prefer-nullish-coalescing)": 3,
