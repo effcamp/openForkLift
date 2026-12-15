@@ -14,7 +14,7 @@ vi.mock('./useUI.js', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
-import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.js'
+import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.ts'
 import { DEF, useStore } from './useStore.js'
 import { recordServer } from './record-server.test-helper.js'
 

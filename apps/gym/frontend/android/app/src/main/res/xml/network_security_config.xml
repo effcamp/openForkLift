@@ -2,7 +2,7 @@
 <!-- Release builds talk to their server over HTTPS only: no cleartext anywhere in the app. A debug
      build replaces this file (src/debug/res/xml/network_security_config.xml) and allows plain
      http for development. MainActivity likewise stops the WebView loading http content from its
-     https page in a release build, and lib/remote.js refuses to pair with an http:// server.
+     https page in a release build, and lib/remote.ts refuses to pair with an http:// server.
 
      Issue #213: a self-hosted server behind a private CA (Caddy "tls internal", a home PKI).
      Since API 24 an app trusts system CAs only, so the WebView refused the handshake while

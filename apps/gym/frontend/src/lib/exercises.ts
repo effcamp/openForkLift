@@ -199,7 +199,7 @@ export function healCustomEx<L>(list: L): L {
 }
 // Full searchable catalogue — customs first so your own exercises are easy to find.
 // Every exercise you can pick: yours, then the catalogue's, less any merged into another (#656,
-// lib/exercise-merge.js): a catalogue exercise cannot be removed, so a merge hides it instead.
+// lib/exercise-merge.ts): a catalogue exercise cannot be removed, so a merge hides it instead.
 export const allExercises = (st: ExState | null | undefined): Exercise[] => {
   const all: Exercise[] = [...(st?.customEx ?? []), ...CATALOGUE]
   const m = st?.exMerged as Record<string, { into?: unknown } | null | undefined> | null | undefined
@@ -893,7 +893,7 @@ const STRETCHY = new Set(['stretching', 'mobility', 'rehab', 'yoga', 'pilates'])
 /**
  * How everyday an exercise is: a gym staple, the classic core of the catalogue, the common kit
  * and a lift before a stretch, the same signals the search breaks ties with. Higher is more
- * familiar; the session builder (lib/session-builder.js) leans on it.
+ * familiar; the session builder (lib/session-builder.ts) leans on it.
  */
 export const everydayScore = (e: Exercise | null | undefined): number =>
   e ? (STAPLES.has(e.id) ? 6 : 0) + priorOf(e) : 0

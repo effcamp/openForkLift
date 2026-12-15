@@ -44,7 +44,7 @@ export async function getChannel(): Promise<string> {
 }
 
 /** Whether this is a release APK (BuildConfig.DEBUG false), which pairs with https:// servers
- *  only (lib/remote.js, res/xml/network_security_config.xml). A debug APK, the browser and the
+ *  only (lib/remote.ts, res/xml/network_security_config.xml). A debug APK, the browser and the
  *  mobile bundle in a dev browser are not held to it. */
 export async function httpsOnlyBuild(): Promise<boolean> {
   return (await channelInfo()).httpsOnly === true

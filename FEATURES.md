@@ -97,7 +97,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Routine folders, favourites, backups | Organise routines, keep copies before edits | `lib/routine-folders.ts`, `lib/routine-favs.ts`, `lib/routine-backups.ts` | keep | Decided 2026-12-13: keep, for organising own routines |
 | Routine from a workout | Save a logged session as a routine | `components/RoutineFromWorkout.tsx` | keep | Small |
 | Muscle map per session | Tiny body map of what a routine works | `components/MiniBodyMap.tsx`, `lib/muscles.ts` | keep | Cheap with the body map (§4) |
-| Session builder | Build an ad-hoc session | `components/SessionBuilder.tsx`, `lib/session-builder.js` | keep | Unplanned days |
+| Session builder | Build an ad-hoc session | `components/SessionBuilder.tsx`, `lib/session-builder.ts` | keep | Unplanned days |
 | Share a plan (file, link, QR) | Export/import a routine for someone else | `lib/plan-share.js`, `lib/routine-link.js`, `components/RoutineShare.jsx` | cut | Single user. JSON export covers backup. Removed in #62 |
 | Print a plan as PDF | Printable plan | `components/PrintPlanSheet.jsx`, `PrintPlugin.java` | cut | Rarely needed |
 | Routines library (opengym.ch) and server community library | Browse and copy others' routines | `views/Community.jsx`, `gym/api/library/`, `docs/ROUTINES_LIBRARY.md` | cut | Multi-user / upstream service |
@@ -109,8 +109,8 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Exercise catalogue (text) | 5,632 exercises: names, muscles, equipment, instructions, i18n | `gym/catalogue/exercises`, `scripts/catalogue/build.mjs`, `lib/exercises.ts` | keep | AGPL text, the base of the library. Moves into Postgres (gym schema) or stays a bundled JSON |
 | Exercise media (stills, animations) | 180 px in repo; bigger only in packaged apps | `gym/catalogue/media`, `lib/anim-packs.js` | cut (done, #40) | Decided 2026-12-13: not needed. Also licensed from Gym visual, not AGPL, so dropping them simplifies the licence |
 | Library browse and search | Search with typo tolerance, filter by equipment, browse by muscle on a body map | `views/Library.tsx`, `views/Muscles.tsx`, `components/BodyMap.tsx`, `lib/typo-check.ts` | keep | Core |
-| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.js`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
-| Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.js`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
+| Custom exercises with photo/GIF/video | Own exercises, EXIF location stripped | `components/CustomMediaField.tsx`, `lib/media-ingest.ts`, `gym/api/media.ts` | rewrite | Custom exercises yes; their own photos/videos **ask** (catalogue media are cut) |
+| Aliases, merge, similar exercises | Own names for exercises; merge duplicates; "similar" suggestions | `lib/exercise-aliases.ts`, `lib/exercise-merge.ts`, `lib/similar-exercises.ts` | keep | Small, useful after imports |
 | kg or lb per exercise | Unit per exercise | `lib/ex-unit.ts` | keep | Some machines are in lb |
 | Calisthenics ladders | Easier→harder chains; progression names the next rung | `lib/ladders.ts` | keep | Decided 2026-12-13: keep; revisit after real use |
 | YouTube links | Link a video to an exercise | `lib/youtube.js` | cut | Security cleanup (item 8): the embedded player and "Watch on YouTube" search are removed; a video link of an exercise still opens outside the app |
@@ -137,7 +137,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Weekly sets per muscle | Sets per muscle this week vs target | `components/WeeklySets.tsx` | keep | Also an MCP summary |
 | Structural balance | Poliquin / Thibaudeau / ATG ratios | `views/StructuralBalance.tsx`, `lib/structuralBalance.ts` | keep | Pure, cheap |
 | Strength levels | Level per lift vs body weight | `lib/strength-level.ts`, `lib/levels.js` | keep | Pure, cheap |
-| Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.js`, `lib/lifetime.ts` | keep | Cheap |
+| Relative strength, lifetime volume | Lifts as % of body weight; total ever lifted | `lib/relative-strength.ts`, `lib/lifetime.ts` | keep | Cheap |
 | Tools: calculators | %1RM, plate, body calculators | `views/Tools.tsx`, `lib/calculators.ts` | keep | Pure, tested |
 | Daily form insights | Compare sleep/energy days with how workouts went | `lib/form-insights.js` | rewrite | Belongs to "useless tracking" (Phase 8), from health-api data |
 | Week/month recap, month story, Wrapped (year) | Summaries and a yearly recap with share cards | `lib/recap.js`, `lib/month-story.js`, `lib/wrapped.js`, `gym/api/wrapped.js` | cut | Decided 2026-12-13: cut; Claude writes recaps via MCP. Charts and progress views (Stats page etc.) stay. Removed in Wave 1 |
@@ -256,7 +256,7 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.js` | rewrite | Into the merged plugin (PLAN Phase 6) |
+| Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.ts` | rewrite | Into the merged plugin (PLAN Phase 6) |
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.js` | rewrite | Becomes the general reader (changes token, background) |

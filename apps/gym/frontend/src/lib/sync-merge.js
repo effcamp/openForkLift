@@ -79,7 +79,7 @@ import { convertStateUnit, convertBodyWeight } from './units.ts'
 import { sanitizeAccent } from './accent.ts'
 import { readDayNote as readNote } from './day-notes.ts'
 import { mergeDay, dailyModeOf, settleAll } from './weigh-ins.ts'
-import { applyExerciseMerges } from './exercise-merge.js'
+import { applyExerciseMerges } from './exercise-merge.ts'
 
 const clone = o => JSON.parse(JSON.stringify(o))
 const list = v => (Array.isArray(v) ? v : [])
@@ -995,7 +995,7 @@ export function mergeStates(a0, b0, { prefer } = {}) {
   sanitizeAccent(out)
   // The day's value of a day with several weigh-ins follows the daily-value setting as merged.
   settleAll(out)
-  // An exercise merged into another on either copy (#656, lib/exercise-merge.js exMerged): what
+  // An exercise merged into another on either copy (#656, lib/exercise-merge.ts exMerged): what
   // the other copy still logged against it moves over too.
   applyExerciseMerges(out)
   return out

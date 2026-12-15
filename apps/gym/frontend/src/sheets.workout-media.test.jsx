@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // A logged workout's photos and videos in its detail sheet and the history row: a picked file
-// goes through the same ingest as an exercise's picture (mocked here — lib/media-ingest.js has its
+// goes through the same ingest as an exercise's picture (mocked here — lib/media-ingest.ts has its
 // own tests), lands in the local store as pending and on the saved record, stamped; the grid shows
 // posters and opens the full-screen viewer, where one can be removed; a seventh is refused.
 import React, { act } from 'react'
@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 
 const h = vi.hoisted(() => ({ ingest: null }))
-vi.mock('./lib/media-ingest.js', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
+vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
 
 import { DEF, useStore } from './store/useStore.js'
 import { useUI } from './store/useUI.js'

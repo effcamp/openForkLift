@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const h = vi.hoisted(() => ({ toast: vi.fn(), seen: [], tooBig: false, labels: [] }))
-vi.mock('../lib/media-ingest.js', () => ({
+vi.mock('../lib/media-ingest.ts', () => ({
   ingestMediaFile: async file => {
     h.seen.push(file)
     if (h.tooBig) throw Object.assign(new Error('too-large'), { code: 'too-large', mb: 100 })

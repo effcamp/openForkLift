@@ -280,7 +280,6 @@
    "jsx-a11y(role-supports-aria-props)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-unsafe-argument)": 3,
    "typescript(no-unsafe-assignment)": 6,
    "typescript(no-unsafe-call)": 6,
    "typescript(no-unsafe-member-access)": 10,
@@ -1009,6 +1008,10 @@
   "apps/gym/frontend/src/lib/accent.test.js": {
    "typescript(no-base-to-string)": 1
   },
+  "apps/gym/frontend/src/lib/active-energy.ts": {
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
   "apps/gym/frontend/src/lib/activities.ts": {
    "typescript(no-base-to-string)": 4,
    "typescript(prefer-nullish-coalescing)": 3,
@@ -1046,7 +1049,8 @@
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-optional-chain)": 8
   },
-  "apps/gym/frontend/src/lib/avatar.js": {
+  "apps/gym/frontend/src/lib/avatar.ts": {
+   "typescript(no-base-to-string)": 1,
    "typescript(prefer-optional-chain)": 2
   },
   "apps/gym/frontend/src/lib/back.js": {
@@ -1221,13 +1225,14 @@
    "typescript(no-non-null-assertion)": 2,
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "apps/gym/frontend/src/lib/exercise-merge.js": {
-   "typescript(no-dynamic-delete)": 7,
-   "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/lib/exercise-merge.test.js": {
    "vitest(require-to-throw-message)": 1
+  },
+  "apps/gym/frontend/src/lib/exercise-merge.ts": {
+   "typescript(no-base-to-string)": 3,
+   "typescript(no-dynamic-delete)": 7,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 7
   },
   "apps/gym/frontend/src/lib/exercise-muscle-batch-1.test.js": {
    "typescript(no-dynamic-delete)": 2,
@@ -1517,15 +1522,16 @@
   "apps/gym/frontend/src/lib/measurements.bp.test.js": {
    "eslint(no-unused-vars)": 3
   },
-  "apps/gym/frontend/src/lib/media-ingest.js": {
-   "eslint(no-unused-expressions)": 1,
-   "promise(no-multiple-resolved)": 1,
-   "typescript(prefer-optional-chain)": 1
-  },
   "apps/gym/frontend/src/lib/media-ingest.test.js": {
    "eslint(no-unused-vars)": 2
   },
-  "apps/gym/frontend/src/lib/media-owed.js": {
+  "apps/gym/frontend/src/lib/media-ingest.ts": {
+   "eslint(no-unused-expressions)": 1,
+   "promise(no-multiple-resolved)": 1,
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "apps/gym/frontend/src/lib/media-owed.ts": {
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/lib/media-prefetch.test.js": {
@@ -1705,15 +1711,14 @@
    "typescript(prefer-nullish-coalescing)": 7,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "apps/gym/frontend/src/lib/relative-strength.js": {
-   "eslint(no-unused-vars)": 1
+  "apps/gym/frontend/src/lib/relative-strength.ts": {
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/lib/reminder-sounds.ts": {
    "typescript(no-dynamic-delete)": 1
   },
-  "apps/gym/frontend/src/lib/remote.js": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-unnecessary-type-conversion)": 2,
+  "apps/gym/frontend/src/lib/remote.ts": {
+   "typescript(no-base-to-string)": 4,
    "typescript(prefer-optional-chain)": 3
   },
   "apps/gym/frontend/src/lib/rename-workout.test.jsx": {
@@ -1780,11 +1785,12 @@
   "apps/gym/frontend/src/lib/scan.module.test.js": {
    "typescript(only-throw-error)": 1
   },
-  "apps/gym/frontend/src/lib/session-builder.js": {
-   "typescript(prefer-nullish-coalescing)": 1
-  },
   "apps/gym/frontend/src/lib/session-builder.test.js": {
    "unicorn(no-array-fill-with-reference-type)": 1
+  },
+  "apps/gym/frontend/src/lib/session-builder.ts": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/lib/session-changes.js": {
    "eslint(no-unused-vars)": 9,
@@ -2997,8 +3003,8 @@
    "typescript(no-misused-promises)": 8,
    "typescript(no-non-null-assertion)": 16,
    "typescript(no-unnecessary-type-conversion)": 4,
-   "typescript(no-unsafe-argument)": 28,
-   "typescript(no-unsafe-assignment)": 34,
+   "typescript(no-unsafe-argument)": 30,
+   "typescript(no-unsafe-assignment)": 33,
    "typescript(no-unsafe-call)": 9,
    "typescript(no-unsafe-member-access)": 58,
    "typescript(no-unsafe-return)": 10,

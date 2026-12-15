@@ -1,4 +1,4 @@
-// The profile picture (lib/avatar.js): the round face on the Settings account card, and the
+// The profile picture (lib/avatar.ts): the round face on the Settings account card, and the
 // editor on the Account page. A photo is picked with a plain file input (the camera or the library
 // on a phone, through the WebView's own chooser: no plugin), framed in a round crop (drag, pinch,
 // the wheel, the slider or the keyboard), drawn into a 256 px square and kept in the media store
@@ -18,66 +18,31 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import {
-  avatarOf as avatarOfJs,
+  avatarOf,
   initialOf,
   setAvatarPhoto,
   setAvatarPreset,
   clearAvatar,
   AVATAR_PRESETS,
-  clampCrop as clampCropJs,
+  clampCrop,
   coverScale,
-  zoomAround as zoomAroundJs,
+  zoomAround,
   ZOOM_MAX,
-  openAvatarImage as openAvatarImageJs,
-  renderAvatar as renderAvatarJs
-} from '../lib/avatar.js'
+  openAvatarImage,
+  renderAvatar
+} from '../lib/avatar.ts'
+import type { AvatarPic, Crop } from '../lib/avatar.ts'
 import { useMediaUrl } from './CustomMedia.tsx'
 import { mediaErrorText } from './CustomMediaField.tsx'
 import Glyph from './Glyph.tsx'
 import Icon from './Icon.tsx'
 import { Section, Row, Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
-import type { MediaRef } from '../lib/media-refs.ts'
-
-/** The picture as lib/avatar.js reads it back: a photo, or a built-in one. */
-type Avatar = { type: 'photo'; m: MediaRef } | { type: 'preset'; id: string; icon: string; emoji: string }
-
-/** A picked photo, opened for the crop (lib/avatar.js openAvatarImage). */
-interface AvatarPic {
-  source: CanvasImageSource
-  width: number
-  height: number
-  close: () => void
-}
-
-interface Crop {
-  x: number
-  y: number
-  zoom: number
-}
 
 interface Point {
   x: number
   y: number
 }
-
-// Typed views, until those lib files are TypeScript.
-const avatarOf = avatarOfJs as (S: State) => Avatar | null
-const clampCrop = clampCropJs as (pic: AvatarPic, view: number, crop: Crop) => Crop
-const zoomAround = zoomAroundJs as (
-  pic: AvatarPic,
-  view: number,
-  crop: Crop,
-  factor: number,
-  px?: number,
-  py?: number
-) => Crop
-const openAvatarImage = openAvatarImageJs as (file: File) => Promise<AvatarPic>
-const renderAvatar = renderAvatarJs as (
-  pic: AvatarPic,
-  view: number,
-  crop: Crop
-) => Promise<{ media: MediaRef; blob: Blob }>
 
 const toast = (m: string) => useUI.getState().toast(m)
 const VIEW = 264 // px, the crop viewport: fits a 320 px phone inside the sheet's padding

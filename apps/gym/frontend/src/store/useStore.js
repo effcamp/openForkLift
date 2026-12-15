@@ -13,14 +13,14 @@ import { refillIfComplete } from '../lib/rotation.ts'
 import { liftLegacy } from '../lib/sync-legacy.js'
 import { mergeStates, localExtras, stampChange, highestStamp, stampRestore, stampReplace, inUnitOf, keepReset, resetIdsOf, mergeResetIds, entryKey } from '../lib/sync-merge.js'
 import { convertStateUnit } from '../lib/units.ts'
-import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.js'
+import { pendingRefCount, settleMedia, loadPending } from '../lib/media-owed.ts'
 import { keptHashes } from '../lib/media-refs.ts'
 import { mediaStore, mediaStoreInUse } from '../lib/media-store.ts'
 import { countChanges, syncFingerprint } from '../lib/sync-changes.ts'
 import { applyPulled, applyResults, clockOffset, countPending, fromRecords, pendingChanges } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.js'
 import { appBase } from '../lib/app-base.ts'
-import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.js'
+import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
 import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
@@ -1155,7 +1155,7 @@ export const useStore = create((set, get) => {
 
   // Before a sign-out decides anything: the pull on its way has landed, and every push asked
   // for — including one queued behind the push in flight — has run. Then the photos and videos
-  // still waiting get one more try (lib/media-owed.js, at most a minute): they are owed exactly
+  // still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
   // like a change is.
   const settle = async () => {
     syncFromSaved()   // what another tab of this browser saved and has not sent counts too
@@ -1589,7 +1589,7 @@ export const useStore = create((set, get) => {
   registerCustom(S0.customEx)
   registerExerciseAliases(S0.exAliases, S0.exShownName)
   // Which photos and videos are still waiting for the server, known before the first sign-out
-  // check has to ask (lib/media-owed.js). A copy without any leaves the media store unopened.
+  // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.
   if (keptHashes(S0).size) loadPending()
   meta.set(S0, { base: readStoredSync(), owed: storedOwed() })
   const user0 = (() => { try { return JSON.parse(localStorage.getItem('gym_user')) || null } catch { return null } })()
@@ -1996,7 +1996,7 @@ export const useStore = create((set, get) => {
     // version), and then only `owed` is known.
     //
     // `media` counts the custom exercises whose photo or video the server has not confirmed
-    // (lib/media-owed.js); present only when there are any, and they are owed on their own.
+    // (lib/media-owed.ts); present only when there are any, and they are owed on their own.
     unsyncedChanges() {
       if (!get().user) return { owed: false, count: 0 }
       const media = pendingRefCount(get().S)
@@ -2177,7 +2177,7 @@ export const useStore = create((set, get) => {
 
     // Boot: ask the server who we are, then pull.
     async boot() {
-      // Mobile build: paired to a server (lib/remote.js), it behaves like the signed-in web flow
+      // Mobile build: paired to a server (lib/remote.ts), it behaves like the signed-in web flow
       // below, restoring from the file mirror first (the durable copy; localStorage may have been
       // evicted since the last run). Not paired, it restores the mirror and shows the connect screen.
       if (MOBILE) {

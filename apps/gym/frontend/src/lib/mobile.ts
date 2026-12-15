@@ -1,6 +1,6 @@
 // Mobile build (VITE_MOBILE=1) — the standalone app-store version (Capacitor native shell).
 //
-// The phone syncs with its server (lib/remote.js), but logs without a connection, so what it
+// The phone syncs with its server (lib/remote.ts), but logs without a connection, so what it
 // holds is often the only copy of the newest changes: it can't depend on WebView localStorage
 // alone (evicted under storage pressure). Every persist() therefore also lands in a JSON file in
 // the app's private data directory, and boot() restores from it. The workout reminder uses native local notifications scheduled per future
@@ -132,7 +132,7 @@ export async function nativeSave(state: unknown): Promise<void> {
   }
 }
 
-// "Connect to my server" mode (lib/remote.js): which of local-only / a paired remote account this
+// "Connect to my server" mode (lib/remote.ts): which of local-only / a paired remote account this
 // device chose, kept in its own file — never inside opengym-state.json, since that file's content
 // is exactly what pushState() PUTs to a server, and a device's own connection secret must never
 // travel as if it were training data.
@@ -163,7 +163,7 @@ export async function writeJsonFile(name: string, data: unknown): Promise<void> 
   }
 }
 
-// Where the pairing lives. The device token itself is in secure storage (lib/remote.js), but
+// Where the pairing lives. The device token itself is in secure storage (lib/remote.ts), but
 // the file still holds it while that store will not, so on iOS it stays out of iCloud and
 // computer backups: Library/NoCloud (Directory.LibraryNoCloud) is excluded from them, where
 // Documents (Directory.Data on iOS) is not. Android keeps it in the app's files and excludes it

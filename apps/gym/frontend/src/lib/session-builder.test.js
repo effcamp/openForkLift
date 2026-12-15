@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.js'
+import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.ts'
 import { EXIDX } from './exercises.ts'
 import { musclesOf } from './muscles.ts'
 import { exAvailable } from './equipment.ts'

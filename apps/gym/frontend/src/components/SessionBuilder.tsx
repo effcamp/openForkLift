@@ -6,51 +6,21 @@ import { uid } from '../lib/format.ts'
 import { exOr } from '../lib/exercises.ts'
 import { MUSCLE_NAME } from '../lib/muscles.ts'
 import { groupOfTerm } from '../lib/muscle-filter.ts'
-import {
-  buildSession as buildSessionJs,
-  swapPick as swapPickJs,
-  sessionRoutine as sessionRoutineJs,
-  DURATIONS
-} from '../lib/session-builder.js'
+import { buildSession, swapPick, sessionRoutine, DURATIONS } from '../lib/session-builder.ts'
+import type { SessionPick } from '../lib/session-builder.ts'
 import { startBuiltSession, exerciseDetailSheet } from '../sheets.jsx'
 import { nav } from '../lib/nav.ts'
 import { Thumb } from './Media.tsx'
 import Icon from './Icon.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { isoRun } from '../lib/bidi.ts'
-import type { Routine, RoutineSlot, State } from '../types/model.ts'
+import type { State } from '../types/model.ts'
 
-/* Tap muscles, get a session (lib/session-builder.js). Opened from Exercises → By muscle once a
+/* Tap muscles, get a session (lib/session-builder.ts). Opened from Exercises → By muscle once a
    muscle or a group is picked: how long you have, the session it makes with a line on why each
    exercise is there, one exercise swapped or the whole thing shuffled, then Start or Save as
    routine. It reads the active gym, the bench, your own kit and what is still recovering. */
 
-/** One routine entry the builder picked, and why (lib/session-builder.js). */
-interface SessionPick {
-  id: string
-  cfg: RoutineSlot & { mode?: string }
-  muscles: string[]
-  /** i18n keys with their arguments. */
-  why: [string, ...(string | number)[]][]
-  compound?: boolean
-}
-
-interface BuiltSession {
-  picks: SessionPick[]
-  minutes: number
-  tired: string[]
-  allTired: boolean
-  profileName?: string | null
-  muscles: string[]
-}
-
-// Typed views of the builder, until lib/session-builder.js is TypeScript.
-const buildSession = buildSessionJs as unknown as (
-  S: State,
-  opts: { terms: readonly string[]; minutes: number; seed: number }
-) => BuiltSession
-const swapPick = swapPickJs as (S: State, session: BuiltSession, index: number, opts: { seed: number }) => BuiltSession
-const sessionRoutine = sessionRoutineJs as (session: BuiltSession, opts: { id: string; name: string }) => Routine
 const MUSCLE: Record<string, string | undefined> = MUSCLE_NAME
 
 const termName = (term: string) => {

@@ -198,7 +198,7 @@ export function stateMediaRefs(state: unknown): RawRef[] {
   if (isObj(state.exMedia)) {
     for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) out.push(e.m)
   }
-  // The profile picture (lib/avatar.js): avatar = { m } (a preset has no file).
+  // The profile picture (lib/avatar.ts): avatar = { m } (a preset has no file).
   if (isObj(state.avatar) && isObj(state.avatar.m)) out.push(state.avatar.m)
   return out
 }

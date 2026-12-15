@@ -4,7 +4,7 @@
    the request in hand; two requests at once never see each other's (AsyncLocalStorage follows
    each one through its awaits). */
 import { AsyncLocalStorage } from 'node:async_hooks'
-import { applyExerciseMerges } from '../../frontend/src/lib/exercise-merge.js'
+import { applyExerciseMerges } from '../../frontend/src/lib/exercise-merge.ts'
 import type { State } from '../../frontend/src/types/model.ts'
 import type { ApiConfig } from './api-client.ts'
 
@@ -104,7 +104,7 @@ export function _seedStateForTests(state: State | null): void {
 }
 
 // A stored profile as the tools read it: the app's defaults under it, and an exercise merged into
-// another in the app (#656, lib/exercise-merge.js) read as the one it went into wherever a copy
+// another in the app (#656, lib/exercise-merge.ts) read as the one it went into wherever a copy
 // still names it, the way the app's own copies are brought in line when they meet.
 function shaped(stored: State): State {
   const st: State = Object.assign({}, defaultsShape(), stored)

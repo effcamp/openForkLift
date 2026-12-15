@@ -20,7 +20,7 @@ type Headers_ = Record<string, string>
 
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
-// The paired mobile app (lib/remote.js) is the only caller of these — everywhere else stays on
+// The paired mobile app (lib/remote.ts) is the only caller of these — everywhere else stays on
 // same-origin cookies, so remoteBase/remoteToken stay empty and api() behaves exactly as before.
 let remoteBase = ''
 let remoteToken: string | null = null

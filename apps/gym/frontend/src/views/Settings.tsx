@@ -55,7 +55,7 @@ import { NUDGE_COPY, NUDGE_TONES, toneOf } from '../lib/nudge.ts'
 import { referencedFiles } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { syncMedia, fetchToStore } from '../lib/media-sync.js'
-import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.js'
+import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.ts'
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
@@ -2144,7 +2144,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     account: () => (
       <>
-        {/* The profile picture (lib/avatar.js): every mode but the demo, kept like any other photo. */}
+        {/* The profile picture (lib/avatar.ts): every mode but the demo, kept like any other photo. */}
         {!DEMO && <AvatarSection name={user?.name || null} signedIn={!!user} />}
         {/* The server: which one, which account, how that stands, "Sync now". A paired phone's
           Disconnect sits in the same block; a browser's account rows follow in their own. */}
@@ -3102,7 +3102,7 @@ function MediaRow() {
   // Set videos kept on this phone (lib/set-videos.js) are pending for good: not waiting, kept.
   const phoneOnly = remote ? localOnlyRefCount(S) : 0
   const pending = remote ? Math.max(0, pendingRefCount(S) - phoneOnly) : 0
-  const u = (status as { usage: { bytes?: number; quotaBytes: number } | null }).usage
+  const u = status.usage
   const usage =
     remote && u && u.quotaBytes > 0
       ? t('{0} of {1} MB used on your server', fmtMB((u.bytes || 0) / MB), fmtMB(Math.round(u.quotaBytes / MB)))

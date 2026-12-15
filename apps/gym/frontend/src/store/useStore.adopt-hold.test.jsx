@@ -9,7 +9,7 @@
    Now nothing syncs between the pairing and the answer, the answer is applied to the server's
    copy as it is when the question closes, and a start with the question still open asks it again.
 
-   Real modules: store/useStore.js, lib/api.ts, lib/remote.js, lib/mobile.ts. Mocked: the Capacitor
+   Real modules: store/useStore.js, lib/api.ts, lib/remote.ts, lib/mobile.ts. Mocked: the Capacitor
    plugins (an in-memory Directory.Data), the question sheet, and fetch, which plays the server. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
