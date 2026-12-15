@@ -116,10 +116,6 @@ vi.mock('../sheets.tsx', () => ({
   addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
-vi.mock('../components/WorkoutThumb.tsx', () => ({
-  default: ({ onExpand }) => React.createElement('button', { className: 'wthumb', 'aria-label': 'Expand', onClick: onExpand }),
-  hasWorkoutMedia: () => true,
-}))
 vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: mocks.durationSheet }))
 vi.mock('../components/WorkoutSettingsSheet.tsx', () => ({ workoutSettingsSheet: mocks.workoutSettingsSheet }))
 // api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
@@ -147,7 +143,7 @@ function exercise(id, sets, extra = {}) {
 function workout(entries, cur = 0, overrides = {}) {
   const { active: activeOverrides = {}, ...stateOverrides } = overrides
   return {
-    unit: 'kg', restSec: 90, sound: false, effort: 'none', gifSize: 'full',
+    unit: 'kg', restSec: 90, sound: false, effort: 'none',
     workouts: [], exWeights: {}, routines: [],
     active: { id: 'active', name: 'Test workout', start: Date.now(), cur, entries, ...activeOverrides },
     ...stateOverrides,
@@ -2702,13 +2698,13 @@ describe('set-row column header', () => {
     const names = namesIn(container).filter(n => /Set \d|More|Add set/.test(n))
     expect(repeated(names)).toEqual([])
     const more = [...container.querySelectorAll('.exhd button.iconbtn')].map(b => b.getAttribute('aria-label'))
-    expect(more).toHaveLength(2)
-    expect(more.every(n => /^More, \S/.test(n))).toBe(true)
+    expect(more).toHaveLength(4)
+    expect(more.every(n => /^(Search the web|More), \S/.test(n))).toBe(true)
     expect(names.filter(n => /^input\|Set 1: Reps, /.test(n))).toEqual(['input|Set 1: Reps, Barbell Bench Press', 'input|Set 1: Reps, Barbell Bent Over Row'])
     // One exercise on screen: the short names, no exercise in them.
     await unmount()
     await mount([exercise('0025', [false, false])])
-    expect(container.querySelector('.exhd button.iconbtn').getAttribute('aria-label')).toBe('More')
+    expect(container.querySelector('.exhd button.iconbtn:last-child').getAttribute('aria-label')).toBe('More')
     expect(namesIn(container)).toContain('input|Set 1: Reps')
   })
   it('tells the same exercise twice in one session apart by its place', async () => {
@@ -3180,20 +3176,15 @@ describe('the workout screen chrome (v1.3.11)', () => {
     ])
   })
 
-  it('shows a thumbnail instead of the animation when animations are Small, and a tap brings it back', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { gifSize: 'mini' })
-    const thumb = container.querySelector('.wthumb')
-    expect(thumb).toBeTruthy()
-    await click(thumb)
-    expect(mocks.S.gifSize).toBe('full')
+  it('looks the exercise up on Google from its card, in the browser (#163)', async () => {
+    await mount([exercise('plain-bench', [false])])
+    const open = window.open = vi.fn()
+    await click(container.querySelector('button[aria-label="Search the web"]'))
+    expect(open).toHaveBeenCalledTimes(1)
+    const [url, target, features] = open.mock.calls[0]
+    expect(url).toMatch(/^https:\/\/www\.google\.com\/search\?q=\S+%20exercise%20form$/)
+    expect([target, features]).toEqual(['_blank', 'noopener,noreferrer'])
   })
-
-  it('has no thumbnail with full animations', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { gifSize: 'full' })
-    expect(container.querySelector('.wthumb')).toBeNull()
-  })
-
-  // Discord 11-02: the compact layout showed no picture at all. Now a small still, unless off.
 })
 
 describe('the Lock Screen\'s Done (Live Activity)', () => {

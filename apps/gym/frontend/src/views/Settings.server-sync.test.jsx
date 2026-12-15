@@ -79,7 +79,7 @@ function mount(el) {
 }
 const settle = () => act(() => new Promise(r => setTimeout(r, 0)))
 beforeEach(() => {
-  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
+  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', workouts: [], routines: [], exWeights: {} }
   mocks.user = USER
   mocks.MOBILE = true
   mocks.sync = sync('ok', { lastSynced: Date.now() - 5 * 60000 })

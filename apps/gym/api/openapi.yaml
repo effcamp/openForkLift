@@ -1939,7 +1939,7 @@ components:
         settings:
           type: object
           description: >-
-            Catch-all note: the remaining top-level keys (sound, keepAwake, gifSize,
+            Catch-all note: the remaining top-level keys (sound, keepAwake,
             targetW, autoBackup, …) are flat settings values like the ones above.
           additionalProperties: true
       additionalProperties: true

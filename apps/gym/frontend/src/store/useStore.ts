@@ -392,7 +392,6 @@ export const DEF = {
   workouts: [],
   active: null,
   customEx: [],
-  gifSize: 'full',
   // Stats activity heatmap metric. Profiles without this key continue to open on time.
   heatmapMetric: 'time',
   // Settings → Units → "Count warm-ups in volume" (#719): off keeps volume to work sets.
@@ -615,16 +614,13 @@ export function freshState(): State {
   const s = asState(clone(DEF))
   s.lang = detectedLang()
   s.langAuto = true
-  // Exercise animations: Small (v1.3.11), a thumbnail beside the exercise name that a tap opens,
-  // so the first set is on screen without scrolling. DEF stays 'full' for a profile saved before.
-  s.gifSize = 'mini'
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
   return s
 }
 
 // A copy that starts over on this device: Reset everything, or another account signing in here.
-// It is a new profile like freshState's (weigh-in off, small animations), but in the language
+// It is a new profile like freshState's (weigh-in off), but in the language
 // already on screen, and still marked as never picked when it never was.
 export function restartedState(cur: Partial<State> | null | undefined): State {
   const s = freshState()

@@ -22,7 +22,6 @@ export function WorkoutSettings({ close }: { close: () => void }) {
   const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   const wakeOK = wakeLockSupported()
-  const gif = S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'
   const allSettings = () => closeThenNav(close, '/settings/workout')
   return (
     <div className="ws-sheet">
@@ -150,22 +149,6 @@ export function WorkoutSettings({ close }: { close: () => void }) {
             onChange={v =>
               update((s: State) => {
                 s.wc = { ...workoutControls(s), swipeSets: v }
-              })
-            }
-          />
-        </Row>
-        <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
-          <Segmented
-            className="seg-inline"
-            options={[
-              { value: 'full', label: t('Full') },
-              { value: 'mini', label: t('Small') },
-              { value: 'off', label: t('Hidden') }
-            ]}
-            value={gif}
-            onChange={v =>
-              update((s: State) => {
-                s.gifSize = v
               })
             }
           />

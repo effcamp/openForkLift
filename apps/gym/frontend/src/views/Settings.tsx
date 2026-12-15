@@ -29,7 +29,6 @@ import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { languageOptions } from '../components/LanguageChip.tsx'
-import { figureOf } from '../lib/exercises.ts'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
@@ -1020,25 +1019,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               />
             </Row>
           )}
-          {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
-            workout media entirely (library, detail sheet and picker thumbs are unaffected).
-            Legacy/unknown values read as 'full'. */}
-          <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
-            <Segmented
-              className="seg-inline"
-              options={[
-                { value: 'full', label: t('Full') },
-                { value: 'mini', label: t('Small') },
-                { value: 'off', label: t('Hidden') }
-              ]}
-              value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-              onChange={v =>
-                update((s: State) => {
-                  s.gifSize = v
-                })
-              }
-            />
-          </Row>
         </Section>
         {/* A workout left running (lib/forgotten-workout.ts): the phone apps ask and end it, and tell the watches. */}
         {MOBILE && <ForgottenRows mobile />}
@@ -1821,29 +1801,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               onChange={v =>
                 update((s: State) => {
                   s.body = v
-                })
-              }
-            />
-          </Row>
-          {/* Which figure the exercise animations show where both exist (about 940 exercises; the
-            rest are drawn once). Only the picture changes: the exercise and its id stay the same,
-            so nothing logged is touched, on this device or any other. */}
-          <Row
-            icon="figureStrength"
-            iconTint="var(--teal)"
-            title={t('Exercise drawings')}
-            subtitle={t('Where an exercise is drawn on both figures. Your workouts stay exactly as they are.')}
-          >
-            <Segmented
-              className="seg-inline"
-              options={[
-                { value: 'male', label: t('Male') },
-                { value: 'female', label: t('Female') }
-              ]}
-              value={figureOf(S)}
-              onChange={v =>
-                update((s: State) => {
-                  s.exFigure = v
                 })
               }
             />

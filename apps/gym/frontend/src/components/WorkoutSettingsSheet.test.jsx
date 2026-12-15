@@ -27,7 +27,7 @@ beforeEach(() => {
   originalS = useStore.getState().S
   useStore.setState({ S: {
     ...originalS, restSec: 90, sound: false, vibrate: true, timerFlash: false, keepAwake: true,
-    effort: 'none', gifSize: 'full',
+    effort: 'none',
     active: { id: 'a', name: 'Push', start: Date.now(), cur: 0, entries: [] },
   } })
   useUI.setState({ sheets: [] })
@@ -54,11 +54,10 @@ describe('the in-workout settings sheet', () => {
   it('has the rows people change at the gym, then All settings', () => {
     expect([...host.querySelectorAll('.lrow-t')].map(e => e.textContent)).toEqual([
       'Rest timer', 'Play a sound', 'Vibrate', 'Flash the screen', 'Keep screen awake',
-      'Effort per set', 'Swipe actions', 'Exercise animations', 'All settings',
+      'Effort per set', 'Swipe actions', 'All settings',
     ])
     expect(row('Rest timer').querySelector('.lrow-v').textContent).toBe('1:30')
     expect(row('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
-    expect(row('Exercise animations').querySelector('.lrow-s')).toBeNull()
   })
 
   it('writes the same fields as Settings', () => {
@@ -67,8 +66,7 @@ describe('the in-workout settings sheet', () => {
     act(() => row('Flash the screen').querySelector('[role=switch]').click())
     act(() => row('Keep screen awake').querySelector('[role=switch]').click())
     act(() => [...row('Effort per set').querySelectorAll('button')].find(b => b.textContent === 'RIR').click())
-    act(() => [...row('Exercise animations').querySelectorAll('button')].find(b => b.textContent === 'Small').click())
-    expect(S()).toMatchObject({ sound: true, vibrate: false, timerFlash: true, keepAwake: false, effort: 'rir', gifSize: 'mini' })
+    expect(S()).toMatchObject({ sound: true, vibrate: false, timerFlash: true, keepAwake: false, effort: 'rir' })
   })
 
   it('sets the rest timer on the wheel, 0:00 being off', () => {

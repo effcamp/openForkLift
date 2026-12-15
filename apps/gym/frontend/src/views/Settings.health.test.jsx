@@ -73,7 +73,7 @@ globalThis.__APP_VERSION__ ??= 'test'
 
 let host, root
 beforeEach(() => {
-  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
+  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', workouts: [], routines: [], exWeights: {} }
   mocks.MOBILE = true
   mocks.android = true
   mocks.status = { status: 'available', granted: false }

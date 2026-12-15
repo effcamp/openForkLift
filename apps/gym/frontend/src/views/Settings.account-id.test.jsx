@@ -72,7 +72,7 @@ const idRow = el => [...el.querySelectorAll('.lrow')].find(r => r.querySelector(
 
 let writeText
 beforeEach(() => {
-  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
+  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', workouts: [], routines: [], exWeights: {} }
   mocks.user = { id: ID, name: 'andi' }
   mocks.MOBILE = false
   mocks.toast.mockClear()
