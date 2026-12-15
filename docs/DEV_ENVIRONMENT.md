@@ -172,8 +172,8 @@ can't show (a link leaving the app, notifications, plugins). Once: add yourself 
 then
 
 ```sh
-sdkmanager "emulator" "system-images/android-36/google_apis/x86_64"
-echo no | avdmanager create avd -n s24 -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+sdkmanager "emulator" "system-images/android-37.0/google_apis/x86_64"
+echo no | avdmanager create avd -n s24 -k "system-images;android-37.0;google_apis;x86_64" -d pixel_7
 ```
 
 Start it with `emulator -avd s24 -no-window -no-audio -gpu swiftshader_indirect -no-snapshot`, then

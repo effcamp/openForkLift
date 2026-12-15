@@ -23,6 +23,7 @@ import { useUI } from './store/useUI.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
 import { resumeScan } from './lib/label-scan.ts'
 import { startCatalogueUpdates } from './lib/catalogue-update.ts'
+import { startAppUpdates } from './lib/app-update.ts'
 
 // What happens from here on, for a problem report (lib/trail.ts).
 startTrail()
@@ -51,6 +52,9 @@ startQuerySync(useStore)
 
 // A newer exercise catalogue from the server, kept for the next start (lib/catalogue-update.ts).
 startCatalogueUpdates(useStore)
+
+// The sideloaded Android app's own updates (lib/app-update.ts).
+if (MOBILE) void startAppUpdates().catch(() => {})
 
 // TanStack Query's panel, in the dev server only and only when asked (VITE_QUERY_DEVTOOLS=1 in
 // .env.local): its button sits over the tab bar. A build has neither the panel nor its code.

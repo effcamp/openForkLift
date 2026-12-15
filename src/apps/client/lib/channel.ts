@@ -1,5 +1,5 @@
 // Where this copy of the app came from, which decides who installs its updates:
-//   'sideload' the APK built from this repository: whoever installed it updates it
+//   'sideload' the APK built from this repository, which updates itself (lib/app-update.ts)
 //   'play'     Google Play, which updates it
 //   'fdroid'   F-Droid, which builds it from source and updates it. Nothing from Google Play
 //              services in it: the check-in scanner is the browser's

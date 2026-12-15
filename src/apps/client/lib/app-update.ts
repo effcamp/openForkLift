@@ -1,0 +1,267 @@
+// The sideloaded Android app keeping itself up to date (docs/design/APP_UPDATES.md). Google Play and
+// F-Droid update their own builds, and the web app comes from the server, so this is idle there.
+//
+// The server goes first: the app asks it which version it runs, reads that release's android.json on
+// GitHub (scripts/app-release.mjs), and downloads the APK named there when it is newer than this one.
+// So a phone is never offered an app its server does not know yet, and a release that changed only
+// the server brings nothing.
+//
+// Android replaces the app once it has been out of sight for a while (AppUpdate.java), at most once a
+// day and never during a workout or a rest. The first time Android wants to know whether ForkLift may
+// install apps at all, and a phone may refuse a silent install: then the app offers it (UpdateCard).
+import { create } from 'zustand'
+import { t } from '@forklift/core/i18n'
+import { textOf } from '@forklift/core/text'
+import { api } from './api.ts'
+import { nativeFetch } from './capacitor-fetch.ts'
+import { getChannel } from './channel.ts'
+import { MOBILE, onAppActive } from './mobile.ts'
+import { logRequest } from './net-log.ts'
+import { note } from './trail.ts'
+import { useStore } from '../store/useStore.ts'
+import { useUI } from '../store/useUI.ts'
+
+const RELEASES = import.meta.env.VITE_UPDATES_URL || 'https://github.com/effcamp/openForkLift/releases/download'
+const HOUR = 3600000
+/** How often an app that stays open looks; it also looks at every start. */
+const CHECK_EVERY = 3 * HOUR
+/** At most one silent install a day: a little less, so it does not creep later every day. */
+const INSTALL_EVERY = 20 * HOUR
+
+/** A release's android.json: the app that goes with that server version. */
+export interface AppRelease {
+  version: string
+  versionCode: number
+  url: string
+  sha256: string
+}
+
+/** What the phone says (AppUpdatePlugin.state). */
+interface PhoneState {
+  versionCode: number
+  /** When this app was installed or last updated. */
+  updatedAt: number
+  /** The downloaded version that waits to be installed, or 0. */
+  ready: number
+  /** Android would not install that one without asking. */
+  refused: boolean
+  /** Android lets ForkLift install apps. */
+  allowed: boolean
+  /** On mobile data, or a Wi-Fi that counts as it. */
+  metered: boolean
+}
+interface AppUpdatePlugin {
+  state(): Promise<PhoneState>
+  download(o: { url: string; sha256: string; versionCode: number }): Promise<void>
+  plan(o: { allowed: boolean; notBefore: number }): Promise<void>
+  install(): Promise<void>
+  allow(): Promise<void>
+  addListener(e: 'progress', fn: (p: { done: number; total: number }) => void): Promise<unknown>
+  addListener(e: 'failed', fn: (p: { cancelled: boolean; message: string }) => void): Promise<unknown>
+}
+
+export interface AppUpdateState {
+  /** This build updates itself. */
+  on: boolean
+  /** The newer app the server goes with, once found. */
+  release: AppRelease | null
+  step: 'idle' | 'checking' | 'downloading' | 'installing'
+  /** 0 to 1 while downloading. */
+  progress: number
+  /** It is on the phone, checked. */
+  ready: boolean
+  /** Android will not put it in silently: somebody has to tap. */
+  needsTap: boolean
+  /** The server's version, as it last said. */
+  server: string | null
+}
+const IDLE: AppUpdateState = {
+  on: false,
+  release: null,
+  step: 'idle',
+  progress: 0,
+  ready: false,
+  needsTap: false,
+  server: null
+}
+export const useAppUpdate = create<AppUpdateState>(() => IDLE)
+const set = (s: Partial<AppUpdateState>) => useAppUpdate.setState(s)
+
+/** A release's android.json, or null for anything else. */
+export function releaseOf(v: unknown): AppRelease | null {
+  const r = v as Partial<AppRelease> | null
+  if (!r || typeof r !== 'object') return null
+  const { version, versionCode, url, sha256 } = r
+  if (typeof version !== 'string' || typeof url !== 'string' || typeof sha256 !== 'string') return null
+  if (!Number.isSafeInteger(versionCode) || !/^[0-9a-f]{64}$/i.test(sha256)) return null
+  return { version, versionCode: versionCode as number, url, sha256 }
+}
+
+/** When a silent install may come: a day after the last, or right away when syncing waits for it. */
+export const notBefore = (updatedAt: number, syncWaits: boolean): number => (syncWaits ? 0 : updatedAt + INSTALL_EVERY)
+
+let plugin: AppUpdatePlugin | null = null
+let checkedAt = 0
+let running: Promise<boolean> | null = null
+// Update was tapped, and Android's page with the switch is open: carry on when it is on.
+let afterAllow = false
+
+const syncWaits = () => useStore.getState().sync.lastError?.code === 'app-old'
+const toast = (m: string) => useUI.getState().toast(m)
+
+async function look(phone: PhoneState): Promise<AppRelease | null> {
+  const { version } = await api<{ version?: unknown }>('/api/health')
+  // A server from before it said so, or one run from a checkout.
+  if (typeof version !== 'string' || !/^\d+\.\d+\.\d+(-[\w.]+)?$/.test(version)) return null
+  set({ server: version })
+  const r = await nativeFetch(`${RELEASES}/v${version}/android.json`)
+  // 404: a release from before android.json.
+  const release = r.ok ? releaseOf(await r.json()) : null
+  return release && release.versionCode > phone.versionCode ? release : null
+}
+
+async function update(byHand: boolean): Promise<boolean> {
+  if (!plugin) return false
+  set({ step: 'checking' })
+  try {
+    let phone = await plugin.state()
+    const release = await look(phone)
+    checkedAt = Date.now()
+    set({ release, ready: false, needsTap: false })
+    if (!release) return true
+    if (phone.ready !== release.versionCode && (byHand || !phone.metered)) {
+      set({ step: 'downloading', progress: 0 })
+      // Past the WebView, like nativeFetch: the network log shows it.
+      logRequest(release.url, { via: 'native' })
+      await plugin.download({ url: release.url, sha256: release.sha256, versionCode: release.versionCode })
+      phone = await plugin.state()
+    }
+    const ready = phone.ready === release.versionCode
+    set({ ready, needsTap: !phone.allowed || (ready && phone.refused) })
+    await plan(phone)
+    return true
+  } finally {
+    set({ step: 'idle' })
+  }
+}
+
+/** Looks for a newer app and downloads it; true when it could look. One at a time. */
+export function checkForUpdate(byHand = false): Promise<boolean> {
+  running ??= update(byHand)
+    .catch((e: unknown) => {
+      note(`app update: ${textOf((e as Error | null)?.message ?? e)}`)
+      return false
+    })
+    .finally(() => {
+      running = null
+    })
+  return running
+}
+
+// Whether the app may be replaced while nobody looks, kept by the phone (AppUpdate.plan).
+async function plan(phone?: PhoneState): Promise<void> {
+  if (!plugin) return
+  const { updatedAt } = phone ?? (await plugin.state())
+  const busy = !!useStore.getState().S.active || !!useUI.getState().timer
+  await plugin.plan({ allowed: !busy, notBefore: notBefore(updatedAt, syncWaits()) })
+}
+
+/** "Update": downloads what is missing and installs it. Android closes the app for that. */
+export async function updateNow(): Promise<void> {
+  if (!plugin) return
+  // A check that is running may have left the download out (mobile data): it is asked for now.
+  await running
+  const looked = await checkForUpdate(true)
+  const { release, ready } = useAppUpdate.getState()
+  if (looked && !release) {
+    toast(
+      syncWaits()
+        ? t('There is no newer app for your server yet. Try again in a few minutes.')
+        : t('This is the newest app for your server.')
+    )
+    return
+  }
+  if (!ready) {
+    toast(t('The update could not be downloaded. Try again later.'))
+    return
+  }
+  if (!(await plugin.state()).allowed) {
+    afterAllow = true
+    toast(t('Turn on “Allow from this source” for ForkLift, then come back.'))
+    await plugin.allow().catch(() => {
+      afterAllow = false
+    })
+    return
+  }
+  await install()
+}
+
+async function install(): Promise<void> {
+  if (!plugin) return
+  set({ step: 'installing' })
+  try {
+    await plugin.install()
+  } catch {
+    set({ step: 'idle' })
+    toast(t('The update could not be installed.'))
+  }
+}
+
+async function onActive(): Promise<void> {
+  if (!plugin) return
+  if (afterAllow) {
+    afterAllow = false
+    if ((await plugin.state()).allowed) {
+      await install()
+      return
+    }
+  }
+  if (Date.now() - checkedAt > CHECK_EVERY) await checkForUpdate()
+}
+
+/** Starts the updater (start.tsx). */
+export async function startAppUpdates(): Promise<void> {
+  if (!MOBILE || plugin || (await getChannel()) !== 'sideload') return
+  const { Capacitor, registerPlugin } = await import('@capacitor/core')
+  if (!Capacitor.isPluginAvailable('AppUpdate')) return
+  const p = registerPlugin<AppUpdatePlugin>('AppUpdate')
+  plugin = p
+  set({ on: true })
+  void p.addListener('progress', ({ done, total }) => set({ progress: total > 0 ? done / total : 0 }))
+  void p.addListener('failed', ({ cancelled }) => {
+    const asked = useAppUpdate.getState().step === 'installing'
+    set({ step: 'idle', needsTap: true })
+    if (asked && !cancelled) toast(t('Android did not install the update.'))
+  })
+
+  // After the first sync of this start: the server is there and knows this phone (lastSynced alone is
+  // kept from the last start, when there is no server to ask yet). And at once when the server says
+  // this app is too old for it.
+  const started = Date.now()
+  let synced = false
+  let old = false
+  const onStore = () => {
+    const { user, sync } = useStore.getState()
+    const tooOld = syncWaits()
+    if (user && ((!synced && sync.lastSynced >= started) || (tooOld && !old))) {
+      synced = true
+      void checkForUpdate()
+    }
+    old = tooOld
+  }
+  let busy: boolean | null = null
+  const onBusy = () => {
+    const now = !!useStore.getState().S.active || !!useUI.getState().timer
+    if (now === busy) return
+    busy = now
+    plan().catch(() => {})
+  }
+  useStore.subscribe(() => {
+    onStore()
+    onBusy()
+  })
+  useUI.subscribe(onBusy)
+  onStore()
+  onBusy()
+  onAppActive(() => void onActive().catch(() => {}))
+}

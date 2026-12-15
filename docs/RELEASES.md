@@ -2,7 +2,21 @@
 
 Why it works this way is in [PLAN.md, Releases](../PLAN.md#releases). This page is the how.
 
-## Ship a release
+## Releases happen by themselves
+
+While the repository variable `AUTO_RELEASE` is `true`, every merge into `main` releases (#272): the
+*Release* workflow starts on the push, and a server that follows `:stable` and the phones pick the new
+version up on their own. So **merging is shipping**: what is not ready stays in its PR.
+
+- Merges that come while a release runs share the next one.
+- Only docs, tests, CI or chores since the last release: the run ends green after *plan*.
+- A red run changes nothing for servers and phones, and opens the issue *The automatic release is
+  failing*. The next good release closes it. Fix forward with another PR.
+- A server updates without anyone looking, so a new image has to start with the compose file and
+  `.env` of the release before: give a new setting a default, and keep one-time steps for what can wait.
+- To hold releases for a while: `gh variable set AUTO_RELEASE --body false`.
+
+## Ship a release by hand
 
 1. Merge what should ship into `main` (PR titles in Conventional Commits: they make the version and notes).
 2. Run the **Release** workflow on `main`: GitHub → *Actions* → *Release* → *Run workflow*, or
@@ -13,7 +27,7 @@ Why it works this way is in [PLAN.md, Releases](../PLAN.md#releases). This page 
 A change that needs a one-time step on an existing deployment goes in [UPGRADING.md](UPGRADING.md);
 after the run, add a line to the GitHub Release's notes pointing at it.
 
-Nothing to release (only `docs:`, `chore:`, `ci:`, … since the last tag) ends the run green after *plan*.
+Nothing to release (only `docs:`, `test:`, `chore:`, `ci:` since the last tag) ends the run green after *plan*.
 
 What a release publishes:
 
@@ -23,7 +37,8 @@ What a release publishes:
 | Tag `vX.Y.Z` | on that merge commit |
 | GitHub Release, notes from the commits | Releases page, marked *latest* |
 | `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
-| Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed ([below](#the-apk)) | attached to the GitHub Release |
+| Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed, when the app changed ([below](#the-apk)) | attached to the GitHub Release |
+| `android.json`: which app goes with this server version | attached to the GitHub Release |
 
 The checks are the ones every PR runs: both workflows call `.github/workflows/checks.yml`. On a PR
 (`pr.yml`) the last job, **checks passed**, is the one the ruleset on `main` requires before merging.
@@ -40,7 +55,8 @@ versions under each package's *Package settings → Manage versions* (or leave t
 ## Versions
 
 `scripts/release-version.mjs` (tests beside it): highest `vX.Y.Z` tag, bumped by the commits since then.
-`fix` → patch, `feat` → minor, `!` or `BREAKING CHANGE:` → major. It also prints the Android
+`feat` → minor, `!` or `BREAKING CHANGE:` → major, and `fix`, `perf`, `refactor`, `build`, `revert` and
+`chore(deps)` → patch. It also prints the Android
 `version_code` (`major*1000000 + minor*1000 + patch`) the APK carries. Try it locally:
 
 ```sh
@@ -124,14 +140,25 @@ The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the 
    versionCode, and with `apksigner` that it is signed;
 4. writes `openforklift-<version>.apk` and its `.sha256`.
 
-`publish` attaches both to the GitHub Release, and the job summary prints the signing certificate's
+**Only when the app changed.** Before building, `scripts/app-release.mjs source` makes a fingerprint of
+what would go into the APK: the built page (with the version left out), the Android project's files and
+the Capacitor plugins' versions. The last release's `android.json` holds the fingerprint of its app. The
+same one means nothing changed for phones: the release gets no APK, and its `android.json` is a copy of the
+last one. So every release, with an APK or not, says which app goes with it:
+
+```json
+{ "version": "0.7.0", "versionCode": 7000, "url": "https://github.com/…/openforklift-0.7.0.apk",
+  "sha256": "…", "size": 26115157, "source": "<fingerprint>" }
+```
+
+`publish` attaches the files to the GitHub Release, and the job summary prints the signing certificate's
 SHA-256. Compare it with the last release's: it must never change. A real release refuses to start
 without the `ANDROID_*` secrets. A test release without them still builds and attaches
 `openforklift-<version>-unsigned.apk`.
 
-Phones get it through [Obtainium](https://github.com/ImranR98/Obtainium): add the repository's
-Releases page as the source, and it offers each new APK. Pre-releases (test runs) are off unless you
-tick them.
+The first install is by hand, from the Releases page. From then on the app updates itself once its
+server runs the new version ([design/APP_UPDATES.md](design/APP_UPDATES.md)). Test releases are never
+offered: no server runs them.
 
 Build it on a dev machine the same way (docs/DEV_ENVIRONMENT.md, *Building the Android app*). With a
 throwaway key it shows the signing works without touching the real one:

@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { DEMO } from '../lib/demo.ts'
+import { updateNow } from '../lib/app-update.ts'
 import { t } from '@forklift/core/i18n'
 import {
   connectionView,
@@ -120,6 +121,7 @@ export default function SyncBanner() {
       void syncNowWithToast()
     },
     reload: () => location.reload(),
+    update: () => void updateNow(),
     pair: pairAgain,
     connect: connectServer,
     // Signed in, or with a session the server ended: the password right here. A guest goes to

@@ -330,7 +330,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Gym check-in (membership card codes) | Show membership barcode/QR at the door | `views/CheckIn.tsx`, `lib/barcode.ts`, `lib/qr.ts` | keep | Decided 2026-12-13: keep for now; revisit |
 | NFC stickers | Tap a sticker to start a workout / check in | `NfcTagsPlugin.java`, `lib/nfc.js` | cut (done, #45) | Gimmick for one user |
 | Google Assistant / shortcuts | "Start my workout", "log my weight" | `lib/voice.ts`, `components/VoiceShortcuts.jsx` | cut | Low value |
-| Self-update from inside the app | Checks GitHub releases | `lib/update.js` | cut | Obtainium does this (PLAN) |
+| Self-update from inside the app | Checks GitHub releases | `lib/update.js` | rewrite | Cut at first, for Obtainium. Back with continuous deployment (#272): the app follows its server's version and installs by itself (docs/design/APP_UPDATES.md) |
 | App icon variants, accent colour, text size | Personalisation | `AppIconPlugin.java`, `lib/accent.ts`, `TextScalePlugin.java`; `nut/src/lib/accent.ts` | cut | Pick one look. Gym: removed in #65 (one launcher icon, the logo green, text follows the phone's size); nutrition's accent picker and text size went in #71 |
 | Dark/light theme | System, dark, light | both | keep | Expected |
 | Edge swipe back, page stack | Navigation feel | `lib/edge-swipe-back.ts`; `nut/docs/architecture.md` | keep | Android back gesture must work properly |

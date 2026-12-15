@@ -37,8 +37,11 @@ export async function checkCatalogue(client = trpcClient): Promise<CheckResult> 
 /** Checks after the first sync of this start that reaches the server, and once only. */
 export function startCatalogueUpdates(store: Pick<StoreApi<StoreState>, 'getState' | 'subscribe'>): () => void {
   let started = false
+  // lastSynced is kept from the start before. At that moment a phone has not read its pairing yet, and
+  // a check then failed before it was sent: only a sync from here on says the server is there.
+  const from = Date.now()
   const run = (s: StoreState): void => {
-    if (started || !s.user || !s.sync.lastSynced) return
+    if (started || !s.user || s.sync.lastSynced < from) return
     started = true
     const t0 = performance.now()
     void checkCatalogue()
