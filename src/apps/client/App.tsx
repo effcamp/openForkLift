@@ -74,8 +74,11 @@ function lazyView(load: () => Promise<{ default: Screen }>) {
   const Lazy = lazy(fetchIt)
   views.push(fetchIt)
   return function LazyView(props: Record<string, unknown>) {
-    return View ? (
-      <View {...props} />
+    // Chosen once: swapping Lazy for the fetched screen on a later render would mount it again, and
+    // a form opened by the start itself would lose what it holds (lib/label-scan.ts resumeScan).
+    const [Ready] = useState(() => View)
+    return Ready ? (
+      <Ready {...props} />
     ) : (
       <Suspense fallback={null}>
         <Lazy {...props} />
