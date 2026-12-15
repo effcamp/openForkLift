@@ -52,6 +52,11 @@ So Docker must be running. The API seeds the food catalogue on its first start
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
 
+Open the app in a spec with `openApp(page, path, ready)` (`open-app.ts`), not a bare `page.goto`.
+Starting or stopping any container on the machine makes Chromium drop the requests in flight
+(`net::ERR_NETWORK_CHANGED`), and an app that lost a module on the way stays a blank page. `openApp`
+starts over on that error only; every other failure still fails the test.
+
 `pnpm browse` and `pnpm app` still run the frontend alone on `E2E_PORT`, for quick checks.
 
 ## Environment
