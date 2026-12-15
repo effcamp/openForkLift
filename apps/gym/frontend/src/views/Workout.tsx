@@ -116,7 +116,7 @@ import { circuitOf } from '../lib/circuit.ts'
 import { circuitLine } from '../lib/circuit-copy.ts'
 import CircuitCard from '../components/CircuitCard.tsx'
 import { useCircuit } from '../store/useCircuit.ts'
-import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
+import ExerciseSearch from '../components/ExerciseSearch.tsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
 import { durationSheet } from '../components/DurationWheel.tsx'
@@ -694,7 +694,6 @@ function ExerciseBlock({
       return { ...setClusterAt(row, ci, { r: v }), r: Math.max(0, (row.r || 0) + delta) }
     })
   const ex = exOr(entry.id)
-  const thumb = S.gifSize === 'mini' && hasWorkoutMedia(ex)
   const mode = modeOf({ ...entry.target, id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
@@ -1862,21 +1861,8 @@ function ExerciseBlock({
   }
   return (
     <>
-      {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
-        first set is on screen without scrolling; a tap brings the full animation back. */}
-      {!thumb && <Media ex={ex} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
+      <Media ex={ex} key={entry.id} compact={compact} mini />
       <div className="row between exhd" style={{ marginBottom: 8 }}>
-        {thumb && (
-          <WorkoutThumb
-            ex={ex}
-            sayAs={exSay}
-            onExpand={() =>
-              update((s: Live) => {
-                s.gifSize = 'full'
-              })
-            }
-          />
-        )}
         <div
           style={{
             flex: 1,
@@ -1890,7 +1876,7 @@ function ExerciseBlock({
         >
           {exerciseNameFor(ex)}
         </div>
-        <div className="row" style={{ gap: 2, flex: 'none' }}>
+        <div className="row" style={{ gap: 6, flex: 'none' }}>
           {entry.note && (
             <button
               className="iconbtn"
@@ -1902,6 +1888,7 @@ function ExerciseBlock({
               <Icon name="note" />
             </button>
           )}
+          <ExerciseSearch ex={ex} label={inEx(t('Search the web'))} />
           <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}>
             <Icon name="more" />
           </button>

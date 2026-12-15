@@ -133,7 +133,6 @@ function defaultsShape(): State {
     exWeights: {},
     workouts: [],
     customEx: [],
-    gifSize: 'full',
     reminder: { on: false, time: '08:00', tz: null }
   }
 }

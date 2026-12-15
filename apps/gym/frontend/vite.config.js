@@ -14,30 +14,6 @@ const backend = process.env.API_TARGET || 'http://127.0.0.1:3000'
 // presenting the expected Origin here covers the ones that don't send it. Match your .env if you
 // changed ORIGIN: API_ORIGIN=https://gym.example.com npm run dev
 const apiOrigin = process.env.API_ORIGIN || 'http://localhost:8080'
-// Exercise media: the repository has none (upstream's are licensed for openGym only), so by default
-// every exercise shows a plain tile. In dev, APP_MEDIA_DIR serves a private copy that holds still/
-// and clip/ (see catalogueMedia below), or MEDIA_TARGET proxies them from a server of your choice.
-const media = process.env.MEDIA_TARGET
-const appMediaDir = process.env.APP_MEDIA_DIR
-const catalogueMedia = {
-  name: 'opengym-catalogue-media',
-  configureServer(server) {
-    if (media || !appMediaDir) return
-    const dirs = { '/exercise-media/still/': ['still', '.webp'], '/exercise-media/clip/': ['clip', '.mp4'] }
-    const root = resolve(appMediaDir)
-    server.middlewares.use((req, res, next) => {
-      const prefix = Object.keys(dirs).find(p => req.url.startsWith(p))
-      if (!prefix) return next()
-      const [dir, ext] = dirs[prefix]
-      const name = decodeURIComponent(req.url.slice(prefix.length).split('?')[0])
-      const file = join(root, dir, name)
-      if (!/^\d{4,5}\.(webp|mp4)$/.test(name) || !name.endsWith(ext) || !existsSync(file)) { res.statusCode = 404; return res.end() }
-      res.setHeader('Content-Type', ext === '.mp4' ? 'video/mp4' : 'image/webp')
-      res.end(readFileSync(file))
-    })
-  }
-}
-
 // Optional web analytics (Umami). Injected only when BOTH vars are set at build time,
 // so a plain `npm run build` — and every self-hosted install — stays telemetry-free.
 // Set for the public instance: VITE_UMAMI_SRC=https://stats.example/script.js VITE_UMAMI_ID=<uuid>
@@ -134,7 +110,7 @@ const appVersion = process.env.APP_BUILD || pkgVersion
 
 export default defineConfig({
 define: { __APP_VERSION__: JSON.stringify(appVersion) },
-  plugins: [react(), umami, flavor, swStamp, catalogueMedia, appPreload],
+  plugins: [react(), umami, flavor, swStamp, appPreload],
   base: './',
   server: {
     // The app imports a few files from outside frontend/; vite build and vitest already reach them,
@@ -142,9 +118,6 @@ define: { __APP_VERSION__: JSON.stringify(appVersion) },
     fs: { allow: ['..'] },
     proxy: {
       '/api': { target: backend, changeOrigin: true, headers: { Origin: apiOrigin } },
-      ...(media ? {
-        '/exercise-media': { target: media, changeOrigin: true }
-      } : {})
     }
   },
   // The iOS app's deployment target is 15.5 (ios/App), so its WebView is Safari 15.5, and the web

@@ -161,6 +161,7 @@ import {
 import { nameIn } from './lib/a11y-name.ts'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.ts'
 import Media, { Thumb } from './components/Media.tsx'
+import ExerciseSearch from './components/ExerciseSearch.tsx'
 import CustomMediaField from './components/CustomMediaField.tsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.tsx'
 import { cleanUrl, workoutMediaOf } from './lib/media-refs.ts'
@@ -2266,7 +2267,10 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
     <>
       <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
         <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-        <FavButton id={ex.id} />
+        <div className="row ex-acts">
+          <ExerciseSearch ex={ex} />
+          <FavButton id={ex.id} />
+        </div>
       </div>
       <Media ex={ex} />
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
@@ -4714,8 +4718,11 @@ function ExConfig({
         <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
       ) : (
         <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
-          <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-          <FavButton id={ex.id} />
+          <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
+          <div className="row ex-acts">
+            <ExerciseSearch ex={ex} />
+            <FavButton id={ex.id} />
+          </div>
         </div>
       )}
       <Media ex={ex} />

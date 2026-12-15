@@ -137,14 +137,6 @@ describe('the Live Activity with the glance', () => {
     expect(st.tl['a.wUp']).toBe('More weight')
     expect(st.lay).toBeUndefined()
   })
-  it('carries the 180 px still the app ships, by its path in the package, only when the picture is on', () => {
-    const A = { id: 'w', start: 1, cur: 0, entries: [entry('0025', [set()])] }
-    const on = LA.buildLiveActivity(S(A, { liveWidget: { show: { picture: true } } }))
-    expect(on.state.cur.img).toMatch(/^exercise-media\/still\/[\w-]+\.(webp|png|jpe?g)$/)
-    expect(on.state.g.pic).toBe(true)
-    const off = LA.buildLiveActivity(S(A))
-    expect(off.state.cur.img).toBeUndefined()
-  })
   it('falls back to the classic card rather than going over', () => {
     const live = { attributes: {}, state: { cur: { exName: 'x'.repeat(5000) }, ahead: [], unitStarts: [], g: { lk: 'clean' }, tl: {} } }
     LA.fitLive(live)

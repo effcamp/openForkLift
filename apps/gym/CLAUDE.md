@@ -39,10 +39,9 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 ## Rules that the code won't tell you
 
 - **No exercise media.** Upstream's stills and animations are licensed from Gym visual for openGym
-  only, so ForkLift removed them (and scrubbed them from git history). The app shows a plain tile
-  per exercise. Never add exercise media to the repository, an image or a build in CI; a private,
-  licensed copy may be used locally through `APP_MEDIA_DIR` (still/ and clip/). Never feed such
-  media to an AI tool.
+  only, so ForkLift removed them (and scrubbed them from git history) and the code that showed them:
+  a search button looks an exercise up on the web instead (#163). Never add exercise media to the
+  repository, an image or a build, and never feed such media to an AI tool.
 - **Training logic is a pure helper with a unit test beside it.** Anything that decides what you lift
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `frontend/src/lib/` with a same-folder `*.test.js`.

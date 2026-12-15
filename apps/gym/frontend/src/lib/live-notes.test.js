@@ -17,7 +17,7 @@ const said = o => Object.fromEntries(Object.entries(o).filter(([, v]) => v))
 const iphone = { os: 'ios', island: true }
 const plain = { os: 'ios', island: false }
 const android = { os: 'android' }
-const HIDDEN = 'Hidden while the picture or the − and + buttons are showing.'
+const HIDDEN = 'Hidden while the − and + buttons are showing.'
 
 afterEach(() => { LA._resetLiveActivity(); localStorage.clear() })
 
@@ -42,15 +42,14 @@ describe('optionNotes', () => {
     for (const ctx of [iphone, plain, android, { os: null, surface: 'lock' }]) expect(said(N.optionNotes(S(), glance(), ctx)), JSON.stringify(ctx)).toEqual({})
   })
   it('names every switch of the page, so a row never reads undefined', () => {
-    expect(Object.keys(N.optionNotes(S(), glance(), iphone)).sort()).toEqual(['addRest', 'adjust', 'calories', 'effort', 'elapsed', 'heart', 'next', 'nextEx', 'pause', 'picture', 'record'])
+    expect(Object.keys(N.optionNotes(S(), glance(), iphone)).sort()).toEqual(['addRest', 'adjust', 'calories', 'effort', 'elapsed', 'heart', 'next', 'nextEx', 'pause', 'record'])
   })
 
   describe('record hints', () => {
     it('clean look: only in the detailed look', () => {
       expect(N.optionNotes(S(), glance(g => { g.look = 'clean' }), plain).record).toBe('Only in the detailed look.')
     })
-    it('the picture or the − and + buttons take its line', () => {
-      expect(N.optionNotes(S(), glance(g => { g.show.picture = true }), plain).record).toBe(HIDDEN)
+    it('the − and + buttons take its line', () => {
       expect(N.optionNotes(S(), glance(g => { g.buttons.adjust = true }), plain).record).toBe(HIDDEN)
     })
     it('on the Dynamic Island tab: Lock Screen only; on the Lock Screen tab of the same phone: nothing', () => {
@@ -61,7 +60,7 @@ describe('optionNotes', () => {
     it('no note where the row is not there or says it itself: switched off, hints off in the profile, Android', () => {
       expect(N.optionNotes(S(), glance(g => { g.look = 'clean'; g.show.record = false }), plain).record).toBeNull()
       expect(N.optionNotes(S({ recordHints: false }), glance(g => { g.look = 'clean' }), plain).record).toBeNull()
-      expect(N.optionNotes(S(), glance(g => { g.look = 'clean'; g.show.picture = true }), android).record).toBeNull()
+      expect(N.optionNotes(S(), glance(g => { g.look = 'clean' }), android).record).toBeNull()
     })
   })
 
@@ -110,7 +109,7 @@ describe('optionNotes', () => {
 
 describe('where the preview goes when a switch is flipped', () => {
   it('a set’s switches go to the strength set', () => {
-    for (const k of ['adjust', 'nextEx', 'pause', 'effort', 'record', 'picture']) {
+    for (const k of ['adjust', 'nextEx', 'pause', 'effort', 'record']) {
       expect(N.jumpFor(k, 'rest'), k).toBe('strength')
       expect(N.jumpFor(k, 'done'), k).toBe('strength')
       expect(N.jumpFor(k, 'strength'), k).toBeNull()
@@ -163,12 +162,11 @@ describe('Per exercise type: where a picked button fits', () => {
   })
 })
 
-describe('Per exercise type: the record hint behind the picture or the − and + buttons', () => {
+describe('Per exercise type: the record hint behind the − and + buttons', () => {
   const own = b => glance(x => { x.kinds.lift = { d: ['record'], b } })
   it('says so while the Lock Screen gives its line away, and nothing once the line is back', () => {
     expect(N.kindRecordNote(S(), own(['wDown', 'wUp', 'rDown', 'rUp']), 'lift', plain)).toBe(HIDDEN)
     expect(N.kindRecordNote(S(), own(['next']), 'lift', plain)).toBeNull()
-    expect(N.kindRecordNote(S(), glance(x => { x.show.picture = true; x.kinds.lift = { d: ['record'], b: ['next'] } }), 'lift', plain)).toBe(HIDDEN)
   })
   it('is not Android’s business: the row says where the hint goes there', () => {
     expect(N.kindRecordNote(S(), own(['wDown', 'wUp']), 'lift', android)).toBeNull()

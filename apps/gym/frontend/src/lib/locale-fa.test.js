@@ -68,9 +68,8 @@ describe('Persian language selection', () => {
     expect(html).toContain('62.5 kg')
   })
 
-  it('keeps small and coach separate when reviewing Persian terminology', async () => {
+  it('keeps coach and smaller separate when reviewing Persian terminology', async () => {
     await setLang('fa')
-    expect(t('Small')).toBe('کوچک')
     expect(t('Coach')).toBe('مربی')
     expect(t('Make the box smaller')).toContain('کوچک')
     const strings = [

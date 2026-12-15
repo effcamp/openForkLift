@@ -68,7 +68,7 @@ beforeEach(() => {
   mocks.user = { id: 'u1', name: 'One' }
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    workouts: [], routines: [], exWeights: {},
     reminder: { on: true, time: '08:00', tz: 'Europe/Zurich' },
   }
   host = document.createElement('div')

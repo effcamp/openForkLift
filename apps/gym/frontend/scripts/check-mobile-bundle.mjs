@@ -8,16 +8,12 @@
  * copy is checked for
  *   - the flavour tag the mobile build writes into index.html (vite.config.js, `forklift-flavor`),
  *   - every script and stylesheet index.html loads, present beside it,
- *   - a stamped service worker (no `__BUILD__` left in sw.js),
- *   - every exercise still and animation the bundle asks for, by name (check-app-media.mjs, #962),
- *     when the build has exercise media: with APP_MEDIA_DIR set, or an exercise-media folder in a
- *     copy. The repository has none, so a plain build ships without and skips this.
+ *   - a stamped service worker (no `__BUILD__` left in sw.js).
  *
  * Usage: node scripts/check-mobile-bundle.mjs [frontend dir]   — exit code 1 on any problem. */
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { checkAppMedia, loadCatalogue } from './check-app-media.mjs'
 
 const COPIES = [
   'dist',
@@ -44,22 +40,12 @@ export function checkMobileBundle(root) {
   return copies.flatMap(checkCopy)
 }
 
-/** The exercise media of every copy, against the catalogue (check-app-media.mjs). A build without
- * media (no APP_MEDIA_DIR, no exercise-media folder) has nothing to check. */
-export function checkMobileMedia(root, exdb, staged = Boolean(process.env.APP_MEDIA_DIR)) {
-  const copies = COPIES.map(rel => join(root, rel)).filter(existsSync)
-  if (!staged && !copies.some(dir => existsSync(join(dir, 'exercise-media')))) return []
-  return copies.flatMap(dir => checkAppMedia(dir, exdb))
-}
-
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   const root = resolve(process.argv[2] || join(dirname(fileURLToPath(import.meta.url)), '..'))
   const problems = checkMobileBundle(root)
-  if (!problems.length) problems.push(...checkMobileMedia(root, await loadCatalogue()))
   if (problems.length) {
     for (const p of problems) console.error('✗ ' + p)
     process.exit(1)
   }
-  console.log('Mobile bundle OK in ' + COPIES.filter(rel => existsSync(join(root, rel))).join(', ') + '.' +
-    (existsSync(join(root, 'dist', 'exercise-media')) ? '' : ' No exercise media.'))
+  console.log('Mobile bundle OK in ' + COPIES.filter(rel => existsSync(join(root, rel))).join(', ') + '.')
 }

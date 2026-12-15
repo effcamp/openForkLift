@@ -69,7 +69,7 @@ describe('migration from the v1 builder', () => {
   it('keeps every hand-picked choice that still means something, switches nothing off', () => {
     const custom = LL.normalizeLayout({ lock: { t: ['ex', 'still', 'kcal'], a: ['restAdd', 'rUp', 'log'] }, island: { t: ['hrZone'] }, widget: { t: ['pr'] }, app: { t: [], a: [] } })
     const g = G.migrateV1(custom)
-    expect(g.show.picture && g.show.calories && g.show.heart && g.show.record).toBe(true)
+    expect(g.show.calories && g.show.heart && g.show.record).toBe(true)
     expect(g.buttons.adjust && g.buttons.addRest).toBe(true)
     expect(g.card).toBe(false)
     for (const k of G.SHOW_KEYS) if (G.DEFAULTS.show[k]) expect(g.show[k]).toBe(true)
@@ -193,13 +193,6 @@ describe('each kind and moment, on every surface', () => {
     const rated = view('strength', { liveWidget: { kinds: { lift: { b: ['effort'] } } } }).v
     expect(rated.buttons).toContain('effort')
   })
-  it('the picture rides along only when asked for, and is never an animation', () => {
-    const off = view('strength').live
-    expect(off.state.cur.img).toBeUndefined()
-    const pic = view('strength', { liveWidget: { show: { picture: true } } }).live
-    expect(pic.state.cur.img).toMatch(/\.(webp|png|jpe?g)$/)
-    expect(pic.state.cur.img).not.toMatch(/\.(mp4|gif|webm)$/)
-  })
 })
 
 describe('the payload', () => {
@@ -257,7 +250,7 @@ describe('buttons are events applied once, from any surface', () => {
 
 // Owner's report on TestFlight 67 (Settings > Workout > Live widget), one test per point.
 describe('TestFlight 67: what the switches change', () => {
-  const ALL = { look: 'detailed', show: { heart: true, next: true, elapsed: true, picture: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true } }
+  const ALL = { look: 'detailed', show: { heart: true, next: true, elapsed: true, effort: true, record: true, calories: true }, buttons: { adjust: true, addRest: true, nextEx: true, pause: true } }
   it('time since start shows in a set and through a rest, on the Lock Screen and the island', () => {
     const on = { liveWidget: { show: { elapsed: true } } }
     expect(view('strength', on).v.clock).toMatchObject({ kind: 'elapsed' })
@@ -314,12 +307,6 @@ describe('TestFlight 67: what the switches change', () => {
     const and = view('strength', { liveWidget: ALL }, 'android').v
     expect(and.steps).toEqual([])
     expect(and.buttons).toEqual(['log', 'wDown', 'wUp'])
-  })
-  it('the picture alone drops the record line, never the numbers', () => {
-    const v = view('strength', { liveWidget: { show: { picture: true, record: true } } }).v
-    expect(v.still).toBeTruthy()
-    expect(v.big).toBe('80 kg × 8')
-    expect(v.note).toBe('')
   })
   it('Log set says its words only when it is the only button', () => {
     expect(view('strength', { liveWidget: { buttons: { nextEx: false } } }).v).toMatchObject({ buttons: ['log'], logWords: true })

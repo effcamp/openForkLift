@@ -2,13 +2,13 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Media from './Media.tsx'
+import Media, { Thumb } from './Media.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => {
-  const state = { S: { gifSize: 'full' } }
+  const state = { S: {} }
   state.snapshot = () => ({
     S: state.S,
     update: mut => {
@@ -25,12 +25,12 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 
-const EX = { id: 'bench', n: 'bench press', gif: 'bench.gif', img: 'bench.jpg' }
+const EX = { id: 'bench', n: 'bench press' }
 
 let host, root
 beforeEach(() => {
   window.happyDOM.settings.disableIframePageLoading = true
-  mocks.S = { gifSize: 'full' }
+  mocks.S = {}
   host = document.createElement('div')
   document.body.appendChild(host)
   root = createRoot(host)
@@ -51,36 +51,18 @@ describe('no YouTube player', () => {
   })
 })
 
-describe('Media gifSize', () => {
-  it('renders the full animation by default and toggles to mini in the workout', () => {
-    mount({ minimizable: true })
-    expect(host.querySelector('.exmedia img')).toBeTruthy()
-    expect(host.querySelector('.exmedia.mini')).toBeFalsy()
-    act(() => { host.querySelector('.giftoggle').click() })
-    expect(mocks.S.gifSize).toBe('mini')
-    mount({ minimizable: true })
-    expect(host.querySelector('.exmedia.mini')).toBeTruthy()
-  })
-
-  it("renders nothing at all in the workout when gifSize is 'off'", () => {
-    mocks.S = { gifSize: 'off' }
-    mount({ minimizable: true })
-    expect(host.querySelector('.exmedia')).toBeFalsy()
-    expect(host.querySelector('img')).toBeFalsy()
+describe('Media: a built-in exercise', () => {
+  it('shows nothing, in a card or a sheet: the app has no exercise pictures', () => {
+    mount({ ex: { ...EX, gif: 'bench.mp4', img: 'bench.webp' } })
+    expect(host.innerHTML).toBe('')
+    mount({ compact: true, mini: true })
     expect(host.innerHTML).toBe('')
   })
 
-  it("'off' only applies to the workout — the detail sheet (not minimizable) still shows media", () => {
-    mocks.S = { gifSize: 'off' }
-    mount({})
-    expect(host.querySelector('.exmedia img')).toBeTruthy()
-  })
-
-  it('treats a legacy/unknown value as full', () => {
-    mocks.S = { gifSize: 'huge' }
-    mount({ minimizable: true })
-    expect(host.querySelector('.exmedia img')).toBeTruthy()
-    expect(host.querySelector('.exmedia.mini')).toBeFalsy()
+  it('has the plain tile in a list, without asking for a picture', () => {
+    act(() => root.render(<Thumb ex={{ ...EX, img: 'bench.webp' }} />))
+    expect(host.querySelector('.thumb.thumb-x')).toBeTruthy()
+    expect(host.querySelector('img')).toBeNull()
   })
 })
 
@@ -138,54 +120,5 @@ describe('Media — a custom exercise', () => {
   it('shows no photo, GIF or video of its own, even one an older version kept', async () => {
     await mountCustom(custom({ media: { kind: 'image', hash: 'a'.repeat(64), type: 'image/jpeg', size: 1000 } }))
     expect(host.innerHTML).toBe('')
-  })
-})
-
-describe('Media — built-in exercise tap to pause', () => {
-  const VIDEO_EX = { id: 'squat', n: 'squat', gif: 'squat.mp4', img: 'squat.jpg' }
-  let origPlay, origPause
-
-  beforeEach(() => {
-    origPlay = HTMLMediaElement.prototype.play
-    origPause = HTMLMediaElement.prototype.pause
-    HTMLMediaElement.prototype.play = vi.fn(() => Promise.resolve())
-    HTMLMediaElement.prototype.pause = vi.fn()
-  })
-
-  afterEach(() => {
-    HTMLMediaElement.prototype.play = origPlay
-    HTMLMediaElement.prototype.pause = origPause
-  })
-
-  it('pauses a built-in video in place on the current frame and resumes on the next tap', () => {
-    mount({ ex: VIDEO_EX })
-    const v = host.querySelector('.exmedia video')
-    expect(v).toBeTruthy()
-    expect(host.querySelector('.exmedia img')).toBeNull()
-    expect(host.querySelector('.gifhint').textContent).toContain('tap to pause')
-    const playsBefore = HTMLMediaElement.prototype.play.mock.calls.length
-
-    act(() => { host.querySelector('.exmedia').click() })
-    expect(host.querySelector('.exmedia video')).toBe(v)
-    expect(host.querySelector('.exmedia img')).toBeNull()
-    expect(HTMLMediaElement.prototype.pause).toHaveBeenCalled()
-    expect(v.dataset.paused).toBe('1')
-    expect(host.querySelector('.gifhint').textContent).toContain('tap to play')
-
-    act(() => { host.querySelector('.exmedia').click() })
-    expect(host.querySelector('.exmedia video')).toBe(v)
-    expect(v.dataset.paused).toBeUndefined()
-    expect(HTMLMediaElement.prototype.play.mock.calls.length).toBeGreaterThan(playsBefore)
-    expect(host.querySelector('.gifhint').textContent).toContain('tap to pause')
-  })
-
-  it('still swaps a built-in GIF to its still image on tap', () => {
-    mount({ ex: EX })
-    const img = () => host.querySelector('.exmedia img')
-    const animated = img().getAttribute('src')
-    expect(animated).toContain('bench.gif')
-    act(() => { host.querySelector('.exmedia').click() })
-    expect(img().getAttribute('src')).toContain('bench.jpg')
-    expect(host.querySelector('.gifhint').textContent).toContain('tap to play')
   })
 })

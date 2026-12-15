@@ -29,7 +29,6 @@ openGym ships in two flavors from the same codebase:
 | Accounts | passkey sign-in, one profile per person | none, the phone *is* the account |
 | Data | synced to your server, readable on desktop | stays on the device (file in the app's private storage) |
 | Reminders | Web Push from your server | native local notifications, no server involved |
-| Exercise media | served by your server (`exercise-media/`) | packed into the app (`exercise-media/`) |
 
 The mobile flavor never talks to a backend by default: no sign-in screen, no sync, no
 telemetry. State is mirrored from `localStorage` into `opengym-state.json` in the app's
@@ -470,8 +469,7 @@ npx cap open android        # opens Android Studio → run on emulator or device
 npx cap open ios            # opens Xcode (Mac only) → set your signing team, then run
 ```
 
-`npm run build:mobile` builds the app, puts the 180 px exercise media from `catalogue/media` next
-to it (`scripts/catalogue/stage-media.mjs`) and copies the result into both native projects. Re-run
+`npm run build:mobile` builds the app and copies the result into both native projects. Re-run
 it after every web-code change before building natively.
 
 > **Heads-up:** after `build:mobile`, `frontend/dist` contains the *mobile* bundle.
