@@ -27,7 +27,7 @@ pnpm build:mobile                     # then gradle: root docs/DEV_ENVIRONMENT.m
 cd apps/gym/api && pnpm test          # node --test
 cd apps/gym/mcp && pnpm test
 
-# when you touch strings or the catalogue (from apps/gym; the Release workflow does not run these yet)
+# when you touch strings or the catalogue (from apps/gym; the Release workflow runs only the catalogue check)
 node frontend/scripts/check-locales.mjs && node frontend/scripts/check-source-strings.mjs --strict
 node scripts/catalogue/build.mjs --check
 ```
