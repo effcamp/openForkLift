@@ -67,7 +67,6 @@ const askLiveNotifications = (): Promise<boolean> => liveActivityJs.askLiveNotif
 // nothing on this phone or profile is not there at all. Per exercise type control lives one level
 // down (LiveWidgetCustomise), for the people who want it.
 
-// Words as literal t() calls, so scripts/check-source-strings.mjs sees every one of them.
 const SURFACES: { id: string; label: () => string; os?: Os }[] = [
   { id: 'lock', label: () => t('Lock Screen'), os: 'ios' },
   { id: 'island', label: () => t('Dynamic Island'), os: 'ios' },

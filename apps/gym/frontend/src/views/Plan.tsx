@@ -306,8 +306,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
   const looped = ownLoop && fullSeq.length > 0 && !isSimpleSequence(fullSeq)
   const seq = looped ? fullSeq : (liveQ?.ids ?? rotationIds(S))
   const seg = looped && liveQ ? segmentAt(fullSeq, S.rotation?.at) : null
-  // A loop the app makes has no name of its own: Home shows it as 'Rotation' in the language on
-  // screen. Stored as text, it stayed in the language it was made in (QA 2026-10-06).
+  // A loop the app makes has no name of its own: Home shows it as 'Rotation'.
   const seqLabel = liveQ?.label || S.rotation?.label || ''
   // Ownership, not presence: a planner's queue has no rotationId, or one that does not match the
   // saved rotation here — that's what makes it someone else's to write, not this app's.

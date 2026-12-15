@@ -1,4 +1,4 @@
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { EXDB } from './exercises-data.js'
 import { ownsNoDumbbells } from './dumbbells.ts'
 import { machineKindOf, profileMachines, NO_MACHINE } from './machine-kinds.ts'

@@ -129,7 +129,8 @@ function meaning(word: string): Meaning | null {
   return best
 }
 
-const num = (s: string) => Number(s.replace(',', '.'))
+/** "1,5" is one and a half, "1,200" twelve hundred. */
+const num = (s: string) => Number(/^[1-9]\d{0,2},\d{3}$/.test(s) ? s.replace(',', '') : s.replace(',', '.'))
 
 // A word, or a number with what follows it ("1.5 g", "< 1 g", "65mg", "8 %", "0").
 const TOKEN = /(?:(<|less than |moins de )\s*)?(\d+(?:[.,]\d+)?)\s*(mcg|ug|µg|mg|g|%)?(?![a-z0-9])|([a-z]{2,})/g
@@ -312,11 +313,12 @@ export function parseLabel(boxes: readonly TextBox[]): LabelReading | null {
         )
           serving = { ...one, box: b }
     }
-    if (/calories (a|par) (day|jour)|calories from|calories des/.test(plain(b.text))) continue
-    const s = scan(b.text)
+    if (/calories (a|par) (day|jour)/.test(plain(b.text))) continue
+    // older US tables: "Calories 250 Calories from Fat 110"
+    const s = scan(plain(b.text).replace(/calories (from|des)\D*\d*/, ''))
     s.found.forEach(keep)
     if (s.open) {
-      const next = row().filter(o => /^\W*[\doO<]/.test(o.text))
+      const next = row().filter(o => /^\W*([\do<]|less than|moins de)/i.test(o.text))
       // a table set as running text breaks its lines anywhere: "Trans Fat" / "0g, Cholesterol 0mg"
       const under = all.find(
         o =>

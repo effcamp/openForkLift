@@ -27,7 +27,7 @@ import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
-import { askPhoto, readLabelPhoto, takePhoto } from '../lib/label-scan.ts'
+import { askPhoto, forgetPhoto, keptPhoto, readLabelPhoto } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
@@ -211,9 +211,10 @@ export default function OwnFood() {
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
   const [scan, setScan] = useState<Scan | null>(() => {
-    const photo = isNew ? takePhoto() : null
+    const photo = isNew ? keptPhoto() : null
     return photo && { photo, state: 'reading' }
   })
+  useEffect(forgetPhoto, [])
   const reading = scan?.state === 'reading' ? scan.photo : null
   useEffect(() => {
     if (!reading) return undefined
@@ -423,50 +424,53 @@ export default function OwnFood() {
               ]}
             />
           </div>
-          <Section
-            footer={
-              form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
-            }
-          >
-            {form.per === 'serving' && (
-              <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit} check={doubtful('serving')}>
-                <NumberField
-                  id="of-ss"
-                  className="food-form-n"
-                  value={form.servingSize}
-                  nullable
-                  onChange={v => {
-                    settle('serving')
-                    set({ servingSize: v })
-                  }}
-                />
-              </FormRow>
-            )}
-            {LABEL_FIELDS.map(f => (
-              <FormRow
-                key={f.key}
-                label={fieldLabel(f.key)}
-                htmlFor={'of-' + f.key}
-                unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
-                check={doubtful(f.key)}
-              >
-                {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
-                <NumberField
-                  id={'of-' + f.key}
-                  className="food-form-n"
-                  value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
-                  nullable
-                  placeholder="–"
-                  onChange={v =>
-                    setValue(
-                      f.key,
-                      f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
-                    )
-                  }
-                />
-              </FormRow>
-            ))}
-          </Section>
+          {/* not while the photo is read: what it says replaces these */}
+          <fieldset className="food-form-set" disabled={!!reading}>
+            <Section
+              footer={
+                form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
+              }
+            >
+              {form.per === 'serving' && (
+                <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit} check={doubtful('serving')}>
+                  <NumberField
+                    id="of-ss"
+                    className="food-form-n"
+                    value={form.servingSize}
+                    nullable
+                    onChange={v => {
+                      settle('serving')
+                      set({ servingSize: v })
+                    }}
+                  />
+                </FormRow>
+              )}
+              {LABEL_FIELDS.map(f => (
+                <FormRow
+                  key={f.key}
+                  label={fieldLabel(f.key)}
+                  htmlFor={'of-' + f.key}
+                  unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
+                  check={doubtful(f.key)}
+                >
+                  {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
+                  <NumberField
+                    id={'of-' + f.key}
+                    className="food-form-n"
+                    value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
+                    nullable
+                    placeholder="–"
+                    onChange={v =>
+                      setValue(
+                        f.key,
+                        f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
+                      )
+                    }
+                  />
+                </FormRow>
+              ))}
+            </Section>
+          </fieldset>
 
           <Section title={t('Portions')} footer={t('A serving and the package become choices when you log it.')}>
             <FormRow label={t('Serving name')} htmlFor="of-sl">

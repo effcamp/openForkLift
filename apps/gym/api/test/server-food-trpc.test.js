@@ -21,12 +21,12 @@ const NOBODY = '00000000-0000-4000-8000-000000000000';
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-food-trpc-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
-  const users = ['o1', 'u2'].map(id => ({ id, name: id, created: new Date().toISOString() }));
+  const users = ['o1', 'u2'].map(id => ({ id, name: id, created: new Date().toISOString(), admin: id === 'o1' }));
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users, subs: [] })));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     // No online lookups: a barcode nobody has stays a miss, whatever the network does.
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'o1', OFF_ENABLED: 'false', USDA_ENABLED: 'false', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', OFF_ENABLED: 'false', USDA_ENABLED: 'false', ...env }
   });
   const h = { log: '' };
   child.stdout.on('data', d => h.log += d);
@@ -145,11 +145,13 @@ void test('the food procedures answer what their REST routes answer', async t =>
   }
   assert.equal(data(await h.query('diary.day', { date: DAY })).totals.food.totals.energy, 63 + 126 + 63);
 
-  // And all of it goes again.
+  // And all of it goes again. A diary entry answers what it was.
+  const gone = data(await h.mutate('diary.remove', { id: entry.id }));
+  assert.deepEqual([gone.ok, gone.entry.id, gone.entry.name], [true, entry.id, 'Test skyr']);
   const stackId = data(await h.query('stack.list', { date: DAY })).items[0].id;
   const intakeId = data(await h.query('intakes.list', range)).items[0].id;
   const servingId = data(await h.query('servings.list')).items[0].id;
-  for (const [proc, id] of [['intakes.remove', intakeId], ['stack.remove', stackId], ['supplements.remove', supp.id], ['servings.remove', servingId], ['savedMeals.remove', meal.id], ['recipes.remove', recipe.id], ['diary.remove', entry.id], ['foods.remove', food.id]])
+  for (const [proc, id] of [['intakes.remove', intakeId], ['stack.remove', stackId], ['supplements.remove', supp.id], ['servings.remove', servingId], ['savedMeals.remove', meal.id], ['recipes.remove', recipe.id], ['foods.remove', food.id]])
     assert.deepEqual(data(await h.mutate(proc, { id })), { ok: true }, proc);
 });
 
@@ -238,8 +240,8 @@ void test('a token reads food with the nutrition category only, and never what o
   data(await h.mutate('targets.set', { effectiveFrom: '2026-12-01', targets: { energy: 2100, protein: 150, carbohydrate: 200, fat: 70 } }));
   data(await h.mutate('diary.add', custom('Porridge', { note: 'private words' })));
   const bearer = async (scopes, who = h.me) => {
-    const r = await fetch(h.api + '/api/tokens', { method: 'POST', headers: { ...who, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes }) });
-    return { Authorization: 'Bearer ' + (await r.json()).token };
+    const r = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...who, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes }) });
+    return { Authorization: 'Bearer ' + (await r.json()).result.data.token };
   };
   // As a program asks: no cookie, and whatever origin headers.
   const ask = async (proc, input, headers, post) => {
@@ -256,14 +258,14 @@ void test('a token reads food with the nutrition category only, and never what o
     { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'settings' }, { proc: 'match', input: { text: 'porridge' }, post: true }
   ];
   const own = Object.keys(appRouter._def.procedures).filter(n => n.startsWith('tokenFood.')).map(n => n.slice('tokenFood.'.length));
-  assert.deepEqual(new Set(calls.map(c => c.proc)), new Set(own), 'every procedure is tried here');
+  assert.deepEqual(new Set([...calls.map(c => c.proc), 'log', 'update', 'remove']), new Set(own), 'every procedure is tried here or below');
 
   const food = await bearer({ nutrition: 'view' });
   const gym = await bearer({ workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' });
   const other = await bearer({ nutrition: 'view' }, h.cookie('u2'));
   for (const { proc, input, post } of calls) {
     const text = JSON.stringify(data(await ask(proc, input, food, post)));
-    assert.doesNotMatch(text, /171|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
+    assert.doesNotMatch(text, /\b171\b|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
     assert.deepEqual(refused(await ask(proc, input, gym, post)), { status: 403, code: 'scope' }, proc);
     assert.equal((await ask(proc, input, other, post)).status, 403, `${proc}: only the owner has food`);
     assert.equal((await ask(proc, input, {}, post)).status, 401, proc);
@@ -276,13 +278,66 @@ void test('a token reads food with the nutrition category only, and never what o
   assert.ok('note' in data(await ask('day', { date: DAY }, wide)));
   assert.ok('weight' in data(await ask('checkIn', { date: DAY }, wide)));
 
-  // The app's own food procedures are not a token's, and nutrition cannot be asked to write yet.
+  // The app's own food procedures are not a token's, and one that may only see cannot write.
   assert.equal((await h.query('diary.day', { date: DAY }, food)).status, 401);
+  const item = { date: DAY, mealSlot: 'lunch', items: [{ custom: { name: 'Soup', nutrients: { energy: 200 } } }] };
+  const writes = { log: item, update: { id: NOBODY, amount: 2 }, remove: { id: NOBODY } };
+  for (const [proc, input] of Object.entries(writes)) {
+    assert.deepEqual(refused(await ask(proc, input, food, true)), { status: 403, code: 'scope' }, proc);
+  }
+  assert.equal((await ask('log', { ...item, dryRun: true }, food, true)).status, 403);
   // A call that reads the cookie keeps its origin check beside a token's.
   const mixed = await fetch(`${h.api}/api/trpc/tokenFood.match,auth.logoutAll?batch=1`, {
     method: 'POST', headers: { ...h.me, ...food, 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' }, body: '{}'
   });
   assert.equal(mixed.status, 403);
+});
+
+void test('a token that may change nutrition logs a meal, all or nothing, once per key', async t => {
+  const h = await startServer(t, { TOKEN_WRITES_PER_HOUR: '6' });
+  await h.ready();
+  const made = await fetch(h.api + '/api/trpc/tokens.create', { method: 'POST', headers: { ...h.me, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes: { nutrition: 'apply' } }) });
+  const headers = { Authorization: 'Bearer ' + data({ status: made.status, body: await made.json() }).token, 'Content-Type': 'application/json' };
+  const ask = async (proc, input) => {
+    const r = await fetch(`${h.api}/api/trpc/tokenFood.${proc}`, { method: 'POST', headers, body: JSON.stringify(input) });
+    return { status: r.status, body: await r.json() };
+  };
+  const diary = async () => data(await h.query('diary.day', { date: DAY })).meals.flatMap(m => m.entries);
+
+  const food = data(await h.mutate('foods.create', { name: 'Oats', brand: null, category: null, barcode: null, basisUnit: 'g', nutrients: { energy: 380, protein: 13 }, servings: [], packageQuantity: null })).food;
+  const recipe = data(await h.mutate('recipes.create', { name: 'Bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: food.id, amount: 100, unit: 'g' }] })).recipe;
+  const seed = data(await h.mutate('diary.add', { date: '2026-12-01', mealSlot: 'breakfast', amount: 50, unit: 'g', sourceKind: 'search', foodId: food.id })).entry;
+  const meal = data(await h.mutate('savedMeals.create', { name: 'Usual', entryIds: [seed.id] })).meal;
+  const items = [{ foodId: food.id, amount: 80, unit: 'g' }, { recipeId: recipe.id }, { savedMealId: meal.id }, { custom: { name: 'Coffee', nutrients: { energy: 5 } }, estimated: true }];
+  const input = { date: DAY, mealSlot: 'breakfast', items };
+
+  const dry = data(await ask('log', { ...input, dryRun: true, key: 'k1' })).entries;
+  assert.deepEqual(dry.map(e => [e.name, e.nutrients.energy]), [['Oats', 304], ['Bowl', 190], ['Oats', 190], ['Coffee', 5]]);
+  assert.equal((await diary()).length, 0, 'a dry run saves nothing');
+
+  // One bad item and none is saved; the answer says which.
+  const bad = await ask('log', { ...input, items: [items[0], { foodId: food.id, amount: 1, unit: 'serving' }] });
+  assert.equal(bad.status, 422);
+  assert.match(bad.body.error.message, /^Item 2: /);
+  assert.equal((await ask('log', { ...input, items: [items[0], { foodId: NOBODY, amount: 1, unit: 'g' }] })).status, 404);
+  assert.equal((await ask('log', { ...input, items: [{ amount: 1, unit: 'g' }] })).status, 400);
+  assert.equal((await diary()).length, 0);
+
+  const saved = data(await ask('log', { ...input, key: 'k1' })).entries;
+  assert.deepEqual(saved.map(e => e.nutrients), dry.map(e => e.nutrients), 'what the dry run showed');
+  assert.deepEqual(data(await ask('log', { ...input, key: 'k1' })).entries, saved, 'sent twice, logged once');
+  assert.equal((await diary()).length, 4);
+  assert.equal((await diary()).find(e => e.name === 'Coffee').estimated, true);
+
+  const changed = data(await ask('update', { id: saved[0].id, amount: 40, mealSlot: 'lunch' })).entry;
+  assert.deepEqual([changed.nutrients.energy, changed.mealSlot], [152, 'lunch']);
+  // Six an hour here: two refused logs, two saves, a change, and this.
+  assert.equal(data(await ask('remove', { id: changed.id })).entry.name, 'Oats');
+  assert.equal((await diary()).length, 3);
+  const late = await ask('remove', { id: saved[1].id });
+  assert.equal(late.status, 429);
+  assert.ok(late.body.error.data.extra.retryAfter > 0);
+  assert.equal((await ask('log', { ...input, dryRun: true })).status, 200, 'a preview is no write');
 });
 
 void test('too many online searches: a 429 that says how long to wait, as everywhere in this API', async t => {

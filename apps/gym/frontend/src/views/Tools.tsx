@@ -15,7 +15,6 @@ import { currentDbLoad } from '../lib/dumbbells.ts'
 import { sexOf } from '../lib/strength-level.ts'
 import { lengthUnitOf } from '../lib/measurements.ts'
 import { distUnitOf, distLabel } from '../lib/distance.ts'
-import { isoRun } from '../lib/bidi.ts'
 import {
   LB_PER_KG,
   CM_PER_IN,
@@ -212,7 +211,7 @@ function PercentCard({ S, lifts, unit, formula }: { S: State; lifts: Lift[]; uni
       </div>
       <div className="small dim" style={{ marginBottom: 8 }}>
         {L.best && !L.typed
-          ? t('Your best estimate, from {0} × {1}.', isoRun(fmtNum(L.best.w) + ' ' + unit), L.best.r)
+          ? t('Your best estimate, from {0} × {1}.', fmtNum(L.best.w) + ' ' + unit, L.best.r)
           : t('Rounded down to what your plates can load.')}
       </div>
       <table className="reptable tools-table">

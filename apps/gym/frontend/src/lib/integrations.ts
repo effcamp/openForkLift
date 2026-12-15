@@ -5,7 +5,7 @@
 // The directory is meant to stay short: a card shows only where it can do something or where
 // knowing it exists helps. Webhooks, Strava and the calendar feed were removed (security cleanup).
 //
-// Names of services are names, not translated. Everything else is an English key for t().
+// Names of services are names. Everything else is a string for t().
 
 export type CardId = 'apple-health' | 'health-connect' | 'csv' | 'mcp'
 export interface Card {

@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 // Render the PDF exports of a stress-test profile (scripts/pdf/fixture.mjs) with headless Chrome,
-// in several languages and paper sizes, and (with --check) assert that no exercise block, chart or
+// in one or more paper sizes, and (with --check) assert that no exercise block, chart or
 // list row is split across a page, that no heading is left alone at the bottom of a page and that
 // nothing runs past the page edge. The check reads the PDF itself (scripts/pdf/check-pdf.py, PyMuPDF):
 // the documents are rendered with invisible probe marks at the top and bottom of every block that
 // must stay whole, and the check finds the page each mark landed on.
 //
-//   node scripts/pdf/render-samples.mjs --out /tmp/pdf [--langs en,de,ar] [--paper A4,Letter] [--check] [--png]
+//   node scripts/pdf/render-samples.mjs --out /tmp/pdf [--paper A4,Letter] [--check] [--png]
 //
 // Needs Node 22, a Chrome (CHROME=… or the Puppeteer cache) and, for --check/--png, python3 with
 // PyMuPDF (pip install pymupdf). Runs one browser, one page at a time: light on the machine.
@@ -26,7 +26,6 @@ const arg = (name, def) => {
 }
 const flag = name => process.argv.includes('--' + name)
 const out = resolve(arg('out', join(root, 'pdf-samples')))
-const langs = arg('langs', 'en,de,ar').split(',').filter(Boolean)
 const papers = arg('paper', 'A4').split(',').filter(Boolean)
 const only = arg('only', '')
 const owner = arg('owner', 'Ana Duarte')
@@ -38,18 +37,9 @@ const server = await createServer({
   define: { __APP_VERSION__: JSON.stringify('dev') },
 })
 const load = p => server.ssrLoadModule(p)
-const core = await load('/src/lib/i18n-core.js')
-const { registerCustom } = await load('/src/lib/exercises.js')
+const { registerCustom } = await load('/src/lib/exercises.ts')
 const { buildDemoState } = await load('/src/lib/demoSeed.ts')
 const report = await load('/src/lib/report-print.ts')
-
-async function useLang(l) {
-  const base = core.baseLang(l)
-  const pack = async p => { try { return (await load(p)).default } catch { return null } }
-  const dict = base === 'en' ? {} : await pack(`/src/locales/${base}.js`)
-  const names = base === 'en' || !core.EXERCISE_NAME_LANGS.includes(base) ? null : await pack(`/src/exercise-names/${base}.js`)
-  core._setLangState(l, core.derivePack(l, dict || {}), null, core.derivePack(l, names), true, false)
-}
 
 // A fixed "now" keeps the samples comparable from run to run.
 const S = addStressCase(buildDemoState())
@@ -66,18 +56,15 @@ const docs = [
 const chrome = await launchChrome()
 const made = []
 try {
-  for (const l of langs) {
-    await useLang(l)
-    for (const [name, html] of docs) {
-      if (only && !only.split(',').includes(name)) continue
-      const file = join(out, `${name}-${l}.html`)
-      writeFileSync(file, html())
-      for (const paper of papers) {
-        const pdf = join(out, `${name}-${l}-${paper}.pdf`)
-        await chrome.print('file://' + file, pdf, { paper })
-        made.push(pdf)
-        console.log('wrote', pdf)
-      }
+  for (const [name, html] of docs) {
+    if (only && !only.split(',').includes(name)) continue
+    const file = join(out, `${name}.html`)
+    writeFileSync(file, html())
+    for (const paper of papers) {
+      const pdf = join(out, `${name}-${paper}.pdf`)
+      await chrome.print('file://' + file, pdf, { paper })
+      made.push(pdf)
+      console.log('wrote', pdf)
     }
   }
 } finally {

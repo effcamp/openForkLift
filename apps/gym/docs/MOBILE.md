@@ -197,7 +197,7 @@ uses the same file input, ingest, folder and sync as the photos above; what is p
   action in the manifest since Android 11 (without it the button opens the file picker). On
   Android the camera app may also keep its own copy in the gallery; that copy is the camera
   app's, not openGym's.
-- **Length and size:** the server's `videoSec` and `videoMB` from `/api/config`, or 60 s and
+- **Length and size:** the server's `videoSec` and `videoMB` from `system.config`, or 60 s and
   100 MB in local mode. A longer video is refused before it is kept. A big one is first made
   smaller on the device (lib/video-shrink.ts, v1.4.5): it plays once, unseen, onto a canvas at
   most 1280 px on its long side, and the WebView's own MediaRecorder writes it again at a bitrate

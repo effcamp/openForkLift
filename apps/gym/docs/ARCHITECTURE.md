@@ -52,12 +52,11 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 |---|---|
 | `frontend/src/` | The app. `App.tsx` routes to `views/` (one file per screen), `sheets.tsx` holds the bottom sheets, `components/` the shared UI, `store/` the two Zustand stores, `lib/` the logic |
 | `frontend/src/lib/` | Pure helpers, each with a `*.test.js` beside it: progression, 1RM, recovery, sync merge, imports, media, the native bridges |
-| `frontend/src/locales/` | One pack per language. The key is the English text, English itself has no pack |
-| `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
+| `frontend/src/{instr,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
 | `api/` | `server.ts` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
 | `web/` | The nginx image: builds the frontend, proxies `/api` |
-| `catalogue/` | The exercise database: one JSON per exercise, translations |
+| `catalogue/` | The exercise database: one JSON per exercise |
 | `mcp/` | Optional MCP server for AI clients: reads and writes through the API with a scoped token |
 | `scripts/` | Build and release helpers, see [scripts/README.md](../scripts/README.md) |
 
@@ -87,10 +86,9 @@ flowchart TB
 
 The server keeps the profile as records in Postgres, one per workout, routine, setting and so on
 (root docs/WAVE3.md). A device sends the records it changed (tRPC `sync.push`), each made on the
-version it last saw, and pulls every record written since its cursor (`sync.pull`); on a server from
-before tRPC, the same two over `/api/gym/sync`. A change made on an older version wins only when it
-was made after the record's last edit. `lib/record-sync.ts` is the app's side (what to send),
-`lib/sync-transport.ts` its two calls, `packages/db` the server's.
+version it last saw, and pulls every record written since its cursor (`sync.pull`). A change made on
+an older version wins only when it was made after the record's last edit. `lib/record-sync.ts` is the
+app's side (what to send), `lib/sync-transport.ts` its two calls, `packages/db` the server's.
 
 Screens read workouts, routines, weigh-ins and measurements with the hooks of `store/gym-records.ts`:
 TanStack Query over the store, which stays the truth and works offline.

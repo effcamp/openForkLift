@@ -7,7 +7,6 @@
 // them with each set it may move on to; the session's (heart rate, volume, the gym) are about
 // now. A tile with nothing to say is left out (no heart rate without a source, no band on a set
 // without one) and the surface simply does not draw it.
-import { stripBidi } from './bidi.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
 import { exerciseNameText, fmtNum, fmtVol } from './format.ts'
@@ -219,7 +218,7 @@ export function setValues(
           )
           break
         case 'target':
-          put(k, stripBidi(setLabel(e.id, row, cfg, speedUnitOf(S))) + exUnitTag(S, e.id))
+          put(k, setLabel(e.id, row, cfg, speedUnitOf(S)) + exUnitTag(S, e.id))
           break
         case 'weight': {
           if (mode !== 'reps') break
@@ -330,7 +329,7 @@ export function sessionValues(
         }
         case 'volume': {
           const v = num(sessionVolume(A, S))
-          if (v != null && v > 0) put(k, stripBidi(fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg')))
+          if (v != null && v > 0) put(k, fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg'))
           break
         }
         case 'hr': {

@@ -33,7 +33,7 @@ const g = globalThis as {
 
 // Two defaults since 1.4.5, when the app took on the logo's green:
 // - NEW_ACCENT is what a profile started from nothing on a device wears (useStore freshState and
-//   restartedState, the demo). It is written into that copy, so it travels with it like a pick.
+//   the demo). It is written into that copy, so it travels with it like a pick.
 // - DEFAULT_ACCENT is what every other copy draws when it carries no usable choice: one saved
 //   before accents existed, a server document, a backup, another profile, junk. Every loaded copy
 //   is laid over useStore's DEF, whose accent is this, so a profile that never picked one keeps the

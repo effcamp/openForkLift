@@ -34,7 +34,6 @@
 //
 // No animations, ever (Gym visual licence). Phone apps only, apart from the in-app card.
 import { readStored, strings } from './stored.ts'
-import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t } from './i18n.ts'
@@ -318,7 +317,7 @@ function setView(
   let label = ''
   // An exercise in a weight unit of its own (#657) reads in it, and says which.
   try {
-    label = stripBidi(setLabel(e.id, viewRow(S, e.id, s), target, speedUnitOf(S))) + exUnitTag(S, e.id)
+    label = setLabel(e.id, viewRow(S, e.id, s), target, speedUnitOf(S)) + exUnitTag(S, e.id)
   } catch {
     label = ''
   }
@@ -506,8 +505,8 @@ export function fitLive<L extends { state: Partial<LiveState> & Pick<LiveState, 
   return live
 }
 
-// The words the glance needs beyond the activity's fixed labels, in the page's language (`tl`),
-// so the surfaces never need translations of their own: each button's name (for VoiceOver and
+// The words the glance needs beyond the activity's fixed labels (`tl`),
+// so the surfaces need none of their own: each button's name (for VoiceOver and
 // Android's action titles) and a few headings.
 function labelsFor(G: Glance): Record<string, string> {
   const tl: Record<string, string> = {}

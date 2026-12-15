@@ -39,10 +39,10 @@ import type {
 import Icon from './Icon.tsx'
 import { sheetKeyboardInsets } from '../lib/use-sheet-keyboard.ts'
 import { NATIVE_KEYBOARD_EVENT } from '../lib/native-keyboard.ts'
-import { t, useLang } from '../lib/i18n.ts'
+import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { cleanNum } from '../lib/format.ts'
-import { canonicalNumber, localiseNumber } from '../lib/number-input.ts'
+import { canonicalNumber } from '../lib/number-input.ts'
 
 /* ============================ text ============================ */
 
@@ -56,8 +56,7 @@ export const numWidthCh = (s: string): number =>
 
 // Numeric input. A text field with a decimal keypad rather than type="number": that one reports
 // "" for a comma in half the browsers and locales (value snaps to 0), and iOS decimal keypads in
-// many regions only offer a comma. Typing "," or "." both work in every language, and the field
-// shows the separator the text beside it uses ("72,5" in German, "72.5" in English), whichever
+// many regions only offer a comma. Typing "," or "." both work, and the field shows a point whichever
 // key was pressed (lib/number-input.ts). What it hands to onChange is a plain number, unchanged.
 // Keeps a local string draft while focused so partial input like "33," survives.
 // `nullable` is for fields where "nothing entered" and 0 mean different things (RIR: a
@@ -86,8 +85,6 @@ export function NumberField({
   onKeyDown,
   ...rest
 }: NumberFieldProps) {
-  // Re-render on a language switch even under a memoised parent: the separator shown is the language's.
-  useLang()
   const [draft, setDraft] = useState<string | null>(null)
   const committed = useRef<number | null>(null)
   // Focus selects the number so typing replaces it. In WebKit (Safari, the iOS app) the release
@@ -137,7 +134,7 @@ export function NumberField({
     committed.current = null
   }
   // Shown clean (lib/format.ts cleanNum), so a stored 20.4117 never fills the field; typing replaces it.
-  const shown = localiseNumber(draft ?? (typeof value === 'number' ? cleanNum(value, step) : (value ?? '')))
+  const shown = String(draft ?? (typeof value === 'number' ? cleanNum(value, step) : (value ?? '')))
   const commit = (e: ChangeEvent<HTMLInputElement>) => {
     const raw = e.target.value
     const kind = (e.nativeEvent as Partial<InputEvent> | undefined)?.inputType ?? ''
@@ -152,8 +149,7 @@ export function NumberField({
     // counts only the part before it: cutting the separator off at each keystroke read 8.5 as 85.
     const whole = !decimal && i !== -1 ? s.slice(0, i) : s
     const n = whole === '' || whole === '.' ? (nullable ? null : 0) : Math.max(0, parseFloat(whole))
-    const next = localiseNumber(s)
-    if (next !== raw && next.length === raw.length && typeof e.target.selectionStart === 'number')
+    if (s !== raw && s.length === raw.length && typeof e.target.selectionStart === 'number')
       caret.current = { el: e.target, at: e.target.selectionStart }
     committed.current = n
     setDraft(s)
@@ -546,10 +542,7 @@ export function Slider({
       const el = ref.current
       if (!el) return value
       const r = el.getBoundingClientRect()
-      // The fraction is read from the physical left edge, then mirrored in RTL where the
-      // minimum sits at the inline-start (right) end of the track.
-      let f = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
-      if (document.documentElement.dir === 'rtl') f = 1 - f
+      const f = Math.min(1, Math.max(0, (clientX - r.left) / r.width))
       const raw = min + f * (max - min)
       const snapped = Math.round(raw / step) * step
       // step can be fractional (0.1) — round away binary noise
@@ -580,10 +573,8 @@ export function Slider({
 
   const key = (e: KeyboardEvent<HTMLDivElement>) => {
     if (disabled) return
-    // The arrow pointing at the inline-end (max) end still increases; in RTL that is Left.
-    const inc = document.documentElement.dir === 'rtl' ? 'ArrowLeft' : 'ArrowRight'
-    const dec = document.documentElement.dir === 'rtl' ? 'ArrowRight' : 'ArrowLeft'
-    const d = e.key === inc || e.key === 'ArrowUp' ? step : e.key === dec || e.key === 'ArrowDown' ? -step : 0
+    const d =
+      e.key === 'ArrowRight' || e.key === 'ArrowUp' ? step : e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? -step : 0
     if (!d) return
     e.preventDefault()
     onChange(Math.min(max, Math.max(min, Math.round((value + d) * 1000) / 1000)))
@@ -609,10 +600,7 @@ export function Slider({
         if (disabled) return
         e.currentTarget.setPointerCapture?.(e.pointerId)
         const r = e.currentTarget.getBoundingClientRect()
-        // The knob is measured from inline-start: left in LTR, right in RTL.
-        const knobX =
-          document.documentElement.dir === 'rtl' ? r.right - (pct / 100) * r.width : r.left + (pct / 100) * r.width
-        const d = e.clientX - knobX
+        const d = e.clientX - (r.left + (pct / 100) * r.width)
         offset.current = Math.abs(d) <= SLIDER_GRAB_PX ? d : 0
         setDrag(true)
         if (!offset.current) onChange(posToValue(e.clientX))

@@ -5,8 +5,8 @@
  * vitest resolves modules through Vite — `import.meta.glob`, `?raw`, a stray `.jsx` import all
  * work there. The server does not run under Vite. So a Vite-only import can land in a shared
  * lib module, leave all 33 tests green, and still kill the server at startup. That is exactly
- * what happened once: `history.js` began importing `t` from `i18n.js` (import.meta.glob over
- * the locale packs, plus React), and the server died on `import` with the suite none the wiser.
+ * what happened once: `history.js` began importing `t` from `i18n.js` (import.meta.glob and
+ * React then), and the server died on `import` with the suite none the wiser.
  *
  * Run by bare `node` on purpose — being outside vitest IS the check. Do not port this to a
  * vitest test file; that would make it pass unconditionally.
@@ -21,7 +21,7 @@ const LIB = new URL('../../frontend/src/lib/', import.meta.url)
 // Every frontend/src/lib module the server reaches today. Named individually so a failure says
 // which one, rather than which import chain.
 const MODULES = [
-  'i18n-core.ts', 'format.ts', 'exercises.ts', 'exercises-data.js',
+  'i18n.ts', 'format.ts', 'exercises.ts', 'exercises-data.js',
   'history.ts', 'muscles.ts', 'onerm.ts', 'progression.ts', 'queue.ts',
   'exercise-match.ts', 'log-workout.ts', 'finish-workout.ts', 'dumbbells.ts', 'backfill.ts', 'workout-date.ts', 'sync-merge.ts',
   'routine-write.ts', 'routines.ts', 'time.ts', 'food-prefs.ts'
@@ -40,7 +40,7 @@ for (const m of MODULES) {
 
 // The real assertion: the server's own entry points, which pull the whole graph transitively.
 // A module added to the graph later is covered by this even if the list above never learns it.
-for (const entry of ['../src/state.ts', '../src/tools.ts', '../src/write-tools.ts', '../src/routine-tools.ts', '../src/food-tools.ts', '../src/server.ts', '../src/remote.ts', '../src/http.ts']) {
+for (const entry of ['../src/state.ts', '../src/tools.ts', '../src/write-tools.ts', '../src/routine-tools.ts', '../src/food-tools.ts', '../src/food-write-tools.ts', '../src/server.ts', '../src/remote.ts', '../src/http.ts']) {
   try {
     await import(new URL(entry, import.meta.url))
     console.log(`  ok    mcp/${entry.replace('../', '')}`)

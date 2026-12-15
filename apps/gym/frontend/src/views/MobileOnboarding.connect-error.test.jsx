@@ -6,7 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { _setLangState } from '../lib/i18n-core.ts'
 import { ConnectSheet } from './MobileOnboarding.tsx'
 
 let root, host
@@ -18,7 +17,6 @@ const connectButton = () => [...host.querySelectorAll('button')].find(b => b.tex
 
 beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
-  _setLangState('en', null, null, null)
   useUI.setState({ sheets: [], toastMsg: '' })
   host = document.createElement('div')
   document.body.appendChild(host)

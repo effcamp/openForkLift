@@ -1,7 +1,7 @@
 // Reads the text in a picture with PaddleOCR's small models (PP-OCRv5 mobile, Apache-2.0): one finds
 // the lines of text, the other reads each line. All of it runs on this device; the picture goes
 // nowhere. This file is the arithmetic around the two models and knows nothing of who runs them
-// (lib/ocr-engine.ts does, with ONNX Runtime), so it runs in Node for the tests.
+// (lib/ocr.worker.ts does, with ONNX Runtime), so it runs in Node for the tests.
 //
 // The steps and numbers are PaddleOCR's own (the models' inference.yml): DBPostProcess for the
 // finder, CTCLabelDecode for the reader.

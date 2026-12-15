@@ -297,15 +297,6 @@ describe('the swipe on a rendered set row', () => {
     expect(sets().map(s => s.w)).toEqual([80, 80, 70])
   })
 
-  it('mirrors in Arabic: a swipe to the right removes', () => {
-    document.documentElement.dir = 'rtl'
-    setActive([entry('1001', [row(80), row(70)])])
-    render()
-    swipe(swrows()[1], 60, 330)
-    act(() => vi.advanceTimersByTime(800))
-    expect(sets().map(s => s.w)).toEqual([80])
-  })
-
   it('rubber-bands the last set back and says why', () => {
     setActive([entry('1001', [row(80)])])
     render()
@@ -384,13 +375,6 @@ describe('the swipe on a timed per-side pair', () => {
 })
 
 describe('the swipe panes’ words', () => {
-  // QA 10-06: the Copy pane used the noun a copied routine is named with ("Kopie", "Copie").
-  const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-  it('the copy pane says the verb in every pack where the noun is another word', () => {
-    const verb = { de: 'Kopieren', fr: 'Copier', es: 'Copiar', pt: 'Copiar', pl: 'Kopiuj', ru: 'Копировать', uk: 'Копіювати', tr: 'Kopyala' }
-    for (const [lang, want] of Object.entries(verb)) expect(packs[`../locales/${lang}.js`]['Copy set'], lang).toBe(want)
-    for (const [path, pack] of Object.entries(packs)) if (!/(ar|hi|it)\.js$/.test(path) && pack['Copy set']) expect(pack['Copy set'], path).not.toBe(pack.Copy)
-  })
   it('renders the copy pane with that key', () => {
     setActive([entry('1001', [row(80), row(80)])])
     render()

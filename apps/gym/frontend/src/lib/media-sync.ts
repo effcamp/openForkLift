@@ -34,7 +34,7 @@ import {
 } from './media-limits.ts'
 import { MOBILE, nativeLoad } from './mobile.ts'
 import { registerMediaRunner, publishMediaStatus, pendingRefCount, loadPending } from './media-owed.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import type { ApiError } from './api.ts'
 import type { MediaFile } from './media-refs.ts'
 import type { MediaStore } from './media-store.ts'

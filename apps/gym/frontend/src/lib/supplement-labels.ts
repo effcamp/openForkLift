@@ -1,6 +1,6 @@
 // Words for drinks and supplements that come from codes: the drink presets, a supplement's
 // category and form, the nutrients a label line can be, and a serving's unit.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import type { DrinkId } from './drinks.ts'
 import type { SupplementCategory, SupplementForm } from '../types/food.ts'
 

@@ -18,7 +18,7 @@
 // A kind spans equipment values but never kit: a Smith leg press is done in a Smith machine, so it
 // is "smith". "none" is an "assisted" row that needs no machine at all (a partner, a band, a towel);
 // it stays available under a refined profile, the way body weight does.
-import { t, tn } from './i18n-core.ts'
+import { t, tn } from './i18n.ts'
 import { EXDB } from './exercises-data.js'
 import { textOf } from './text.ts'
 
@@ -49,7 +49,7 @@ export const MACHINE_GROUPS: { id: string; label: () => string }[] = [
 ]
 
 // One card per kind: its group, an equipment icon (no exercise pictures, on purpose) and the words
-// people type for it. Aliases are matched as typed, in English and lowercase; the translated label
+// people type for it. Aliases are matched as typed, in lowercase; the label
 // is searched too.
 export const MACHINE_KINDS: MachineKind[] = [
   {
@@ -286,7 +286,7 @@ export function machinesSummary(p: Gym | null | undefined): string {
   return tn('{0} machine', '{0} machines', n)
 }
 
-/** Kinds matching a search: the translated name, the English one, or an alias. */
+/** Kinds matching a search: by name or alias. */
 export function searchKinds(q: unknown): MachineKind[] {
   const s = textOf(q || '')
     .trim()

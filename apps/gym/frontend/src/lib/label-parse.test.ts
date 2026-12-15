@@ -146,6 +146,22 @@ describe('the wording of a table', () => {
       unit: 'g'
     })
   })
+
+  it('takes a comma before three digits for thousands', () => {
+    const r = table('Calories 300', 'Total Fat 0,125g', 'Sodium 1,200mg', 'Potassium | 1,050 mg', 'Protein 2,5 g')
+    expect(r?.values).toEqual({ energy: 300, fat: 0.125, sodium: 1200, potassium: 1050, protein: 2.5 })
+  })
+
+  it('keeps the calories that share a line with "Calories from Fat"', () => {
+    expect(table('Calories 250 Calories from Fat 110', 'Total Fat 12g')?.values).toEqual({ energy: 250, fat: 12 })
+    expect(table('Calories 250', 'Calories from Fat | 110', 'Total Fat 12g')?.values).toEqual({ energy: 250, fat: 12 })
+  })
+
+  it('reads "less than 1g" in a column of its own', () => {
+    const r = table('Calories 100', 'Dietary Fiber | less than 1g | 3%')
+    expect(r?.values.fibre).toBe(0.5)
+    expect(r?.check).toContain('fibre')
+  })
 })
 
 describe('the food form from a label', () => {

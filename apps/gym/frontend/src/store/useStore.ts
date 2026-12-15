@@ -7,7 +7,6 @@ import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
 import { syncGymInventory } from '../lib/gym-inventory.ts'
 import { DEMO, DEMO_SEEDED } from '../lib/demo.ts'
-import { rememberDefaultLang } from '../lib/default-lang.ts'
 import { stateJson } from '../lib/state-json.ts'
 import {
   MOBILE,
@@ -58,7 +57,6 @@ import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
 import { loadRemote, forgetRemote, connect, normalizeServerUrl, adoptDeviceToken } from '../lib/remote.ts'
 import { loadCfAccess, reloadCfAccess } from '../lib/cf-access.ts'
-import { RTL_LANGS } from '../lib/i18n-core.ts'
 import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
@@ -103,7 +101,6 @@ export interface Sync {
 /** The instance's public config (system.config). */
 export interface Config {
   signed_in?: boolean
-  default_lang?: unknown
   /** Whether the server stores the API tokens (lib/api-tokens.ts). */
   api_tokens?: unknown
   /** Which kinds of photos and videos the server keeps (lib/media-sync.ts). */
@@ -346,7 +343,6 @@ export const DEF = {
   timerFlash: false,
   timedSetOvertime: false,
   keepAwake: true,
-  lang: 'en',
   // accent: the old iOS green on purpose. A loaded copy that never picked one (saved before accents,
   // a server document, a backup) keeps the green it always had; a new profile starts on the
   // brand's green instead (freshState, lib/accent.ts NEW_ACCENT).
@@ -529,15 +525,6 @@ export const DEF = {
   // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, lib/progression.ts
   // profileRule). Absent reads as 'linear' too, the way the app always behaved.
   progDefault: 'linear',
-  // Per-language choice for translated exercise names: whether the original English name is
-  // shown in parentheses next to the translation. Map { '<lang>': boolean }; a missing key
-  // (any profile written before this setting existed) reads as shown.
-  enParens: {},
-  // Per-language choice for translated exercise names: whether the translation is replaced
-  // entirely by the original English name. Independent of enParens and keyed by the same base
-  // language, so e.g. Italian can keep its parens while German pins names to English. Map
-  // { '<lang>': boolean }; a missing key reads as off (translation shown as usual).
-  enOnly: {},
   // What the line under an exercise holds today's rows against (#173, views/Workout.tsx): 'last'
   // is the last time in that routine, 'best' the best set of the exercise ever logged. Tapping
   // the line switches it. Absent reads as 'last', the line as it always was.
@@ -595,42 +582,11 @@ export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
   }
 }
 
-// First run on a device whose language renders right-to-left starts in that language
-// rather than English; the boot script in index.html mirrors this check for the
-// pre-paint direction. The choice is persisted like any other setting once the user
-// picks a language.
-const detectedLang = () => {
-  try {
-    const base = (navigator.language || '').toLowerCase().split('-')[0]
-    if (base && RTL_LANGS.has(base)) return base
-  } catch {
-    /* ignore */
-  }
-  return 'en'
-}
-
-// A copy started from nothing on this device. `langAuto` marks its language as one nobody has
-// picked yet, so the instance's DEFAULT_LANG or the browser's language may set it
-// (lib/default-lang.ts, #303); picking one in Settings clears it. DEF does not carry the mark:
-// merged under a saved copy it would claim that every existing profile never chose.
+// A copy started from nothing on this device.
 export function freshState(): State {
   const s = asState(clone(DEF))
-  s.lang = detectedLang()
-  s.langAuto = true
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
-  return s
-}
-
-// A copy that starts over on this device: Reset everything, or another account signing in here.
-// It is a new profile like freshState's (weigh-in off), but in the language
-// already on screen, and still marked as never picked when it never was.
-export function restartedState(cur: Partial<State> | null | undefined): State {
-  const s = freshState()
-  if (cur?.lang) {
-    s.lang = cur.lang
-    s.langAuto = cur.langAuto === true
-  }
   return s
 }
 
@@ -666,7 +622,6 @@ function loadState(): State {
   }
   const { state, broken } = checkProfile(saved as Record<string, unknown>)
   const s = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
-  if (!state.lang) s.lang = detectedLang()
   if (broken.length) asideAtStart += setAside(broken, 'device', ownerNow())
   return mendRecords(s, broken)
 }
@@ -1743,7 +1698,7 @@ export const useStore = create<StoreState>()((set, get) => {
         )
         .catch(() => {})
     }
-    const S = restartedState(get().S)
+    const S = freshState()
     meta.set(S, { base: null, owed: false })
     seenWid = readWid()
     seenOwner = owner
@@ -1892,7 +1847,7 @@ export const useStore = create<StoreState>()((set, get) => {
     localStorage.removeItem('gym_owner')
     seenOwner = null // a guest's tab now: it joins what other signed-out tabs save (as setUser)
     handedOver = false
-    // Signed out, this device is nobody's: the sign-in screen is in the instance's language.
+    // Signed out, this device is nobody's.
     persist(freshState(), false)
     setSync({ offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
     // On a phone the file is wiped with it, now rather than after the usual wait: a start in
@@ -2585,7 +2540,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(S, true)
       return convert && get().ready ? get().pushState() : null
     },
-    // Settings → Reset everything: a new profile (restartedState), stamped with when (`resetAt`).
+    // Settings → Reset everything: a new profile (freshState), stamped with when (`resetAt`).
     // Pushed as a replace, and the stamp is what makes it hold: a device that has not seen the
     // reset and still pushes a change of its own gets the 409, and its merge keeps only what that
     // device made after the reset instead of bringing the whole profile back (lib/sync-merge.ts).
@@ -2597,7 +2552,7 @@ export const useStore = create<StoreState>()((set, get) => {
     // Resolves once the server's names are in (or could not be had).
     resetEverything() {
       const cur = get().S
-      const S = restartedState(cur)
+      const S = freshState()
       S.resetAt = Math.max(Date.now(), highestStamp(cur) + 1)
       S.resetIds = mergeResetIds(cur.resetIds, resetIdsOf(cur))
       get().replaceState(S, !!get().user)
@@ -2762,7 +2717,6 @@ export const useStore = create<StoreState>()((set, get) => {
       configFetch = (async () => {
         try {
           const c: Config = await trpcClient.system.config.query()
-          rememberDefaultLang(c)
           set({ config: c })
           return c
         } catch {
@@ -2815,7 +2769,7 @@ export const useStore = create<StoreState>()((set, get) => {
           localStorage.setItem('gym_owner_name', u.name || '')
           localStorage.setItem('gym_owner', u.id)
           seenOwner = u.id
-          persist(restartedState(get().S), false)
+          persist(freshState(), false)
           setSync({ pending: false, lastSynced: 0, lastError: null })
         }
         // The mark, with the names of what this copy holds now (`pre`) — what the question is

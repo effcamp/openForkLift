@@ -2628,20 +2628,6 @@ describe('Workout exercise tags', () => {
       expect(tags).not.toContain('gluteal')
     } finally { registerCustom([]) }
   })
-
-  // The cardio target "cardiovascular system" is a translated key of its own; mapping it through
-  // MUSCLE_NAME must not turn "Herz-Kreislauf" back into English for every built-in cardio exercise.
-  it('keeps the cardio target translated (burpee, de)', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.ts')
-    const { default: de } = await import('../locales/de.js')
-    _setLangState('de', de, null, null)
-    try {
-      await mount([exercise('1160', [false])])
-      const tags = [...container.querySelectorAll('.tag')].map(tag => tag.textContent.trim())
-      expect(tags).toContain('Herz-Kreislauf')
-      expect(tags).not.toContain('Cardiovascular system')
-    } finally { _setLangState('en', null, null, null) }
-  })
 })
 
 describe('set-row column header', () => {
@@ -2857,37 +2843,11 @@ describe('the reference line: last time or best set', () => {
     expect(container.textContent).toContain('Best: 80 kg')
   })
 
-  // Arabic: a set right after the label took the label's direction and read 8×60, while the
-  // sets after a Latin "RIR" read 60×8. Each set is its own left-to-right island.
-  it('isolates every set from the text around it', async () => {
+  it('lists every set after the label', async () => {
     const two = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
       entries: [{ id: 'plain-bench', rid: 'A', target: { reps: 8, weight: 60 }, sets: [{ w: 60, r: 8, rir: 3, done: true }, { w: 60, r: 8, rir: 2, done: true }] }] }]
     await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: two })
-    const sets = [...line().querySelectorAll('bdi')]
-    expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', '60×8 (RIR 3)'], ['ltr', '60×8 (RIR 2)']])
     expect(line().textContent).toMatch(/^Last time \(.+\): 60×8 \(RIR 3\), 60×8 \(RIR 2\)$/)
-  })
-
-  // A per-side set in Arabic carries its side words ("يسار 15×8 · يمين 15×7"). Forced left to
-  // right, each word stood on the wrong side of its numbers and the numbers after it turned
-  // round; isolated in its own direction it reads as before, next to sets that are forced.
-  it('leaves a set with right-to-left words in its own direction', async () => {
-    const { _setLangState } = await import('../lib/i18n-core.ts')
-    const { default: ar } = await import('../locales/ar.js')
-    const side = r => ({ w: 15, r, done: true })
-    const sided = [{ d: '2026-08-26', start: Date.parse('2026-08-26T18:00:00'), routineIds: ['A'],
-      entries: [{ id: 'plain-bench', rid: 'A', target: { mode: 'reps', side: true, reps: 16, weight: 15, bodyweight: false },
-        sets: [{ w: 15, r: 15, done: true, sides: { L: side(8), R: side(7) } }] }] }]
-    _setLangState('ar', ar, null, null)
-    try {
-      await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
-      const sets = [...line().querySelectorAll('bdi')]
-      // the label carries its own isolates now (lib/bidi.js): first-strong around it, each
-      // weight×reps a left-to-right run inside it
-      expect(sets.map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['auto', `\u2068${ar.L} \u206615×8\u2069 · ${ar.R} \u206615×7\u2069\u2069`]])
-    } finally { _setLangState('en', null, null, null) }
-    await mount([exercise('plain-bench', [false], { rid: 'A' })], 0, { workouts: sided })
-    expect([...line().querySelectorAll('bdi')].map(b => [b.getAttribute('dir'), b.textContent])).toEqual([['ltr', 'L 15×8 · R 15×7']])
   })
 
   // The text is the reference; the name also says what a tap does, after the text it shows.

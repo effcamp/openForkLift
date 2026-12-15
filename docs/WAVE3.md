@@ -282,18 +282,17 @@ included, oldest first, in pages (`more`), and the `cursor` to ask from next tim
 migrates the database and imports the owner's document once, retrying every 5 s until the
 database answers. Devices use:
 
-- `GET /api/gym/sync?since=<cursor>&limit=` the records written after a cursor;
-- `POST /api/gym/sync` `{ changes }` one result per change and the newest cursor.
+- `sync.pull` `{ since, limit }` the records written after a cursor;
+- `sync.push` `{ changes }` one result per change and the newest cursor.
 
-Both are the owner's alone, and answer 503 until the import has run and the profile was read.
-`GET /api/config` always says `records: true` (for an app from before the document sync went,
-which asks before it syncs).
+Both are tRPC procedures (the REST pair they began as, `/api/gym/sync`, went in #218). They are the
+owner's alone, and answer 503 until the import has run and the profile was read.
 
 The server's own readers (the reminder tick, the nudge check, the language of a push, the media
 store's bookkeeping) read the owner's profile from memory: put back together from the records at
 start, then brought up to date with the records written since its cursor after every write of
 records, before the write is answered, and read whole again every ten minutes. Only this server
-writes the records. A scoped API token reads the profile from the records (`/api/token/data`, its
+writes the records. A scoped API token reads the profile from the records (`tokenData.get`, its
 `rev` the cursor) and its write goes in as records: only what differs from the profile it read
 (`writeDiff`); a list item that moved or is new takes a place between its neighbours.
 

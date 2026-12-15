@@ -1,7 +1,7 @@
 // What went wrong with food, in words a person can read. Nutrition's own messages are English and
 // meant for developers, so the app says what happened in its own. The tRPC client puts these on
 // every error of a `food.*` call (lib/trpc.ts), so a screen shows `error.message` as it is.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import type { ApiError } from './api.ts'
 
 /** A server from before these calls: a 404 that is not nutrition's own answer, which has a code. */

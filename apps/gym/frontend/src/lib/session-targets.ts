@@ -56,8 +56,7 @@ export interface TargetHelpers {
 }
 type TargetRoutine = Pick<Routine, 'id' | 'ex'> & { name?: string }
 
-// The longest rest a row may ask for: lib/duration.ts REST_MAX (that file pulls in the locales,
-// this one is read while a session is built; session-targets.test.js holds the two together).
+// The longest rest a row may ask for: lib/duration.ts REST_MAX (this one is read while a session is built: session-targets.test.js holds the two together).
 export const REST_MAX = 15 * 60
 const isMap = (v: unknown): v is Rec => !!v && typeof v === 'object' && !Array.isArray(v)
 const ISO = /^\d{4}-\d{2}-\d{2}$/

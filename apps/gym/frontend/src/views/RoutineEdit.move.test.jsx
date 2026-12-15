@@ -2,15 +2,12 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import React, { act } from 'react'
-import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.ts'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
-import { _setLangState } from '../lib/i18n-core.ts'
 import { registerCustom } from '../lib/exercises.ts'
-import de from '../locales/de.js'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'src/index.css'), 'utf8')
 
@@ -81,7 +78,6 @@ function pointerActivateArea(button) {
 beforeEach(() => {
   localStorage.clear()
   mocks.exConfigSheet.mockClear()
-  _setLangState('en', null, null, null)
   root = null
   container = null
 })
@@ -89,7 +85,6 @@ beforeEach(() => {
 afterEach(() => {
   if (root) act(() => root.unmount())
   if (container) container.remove()
-  _setLangState('en', null, null, null)
 })
 
 describe('routine move controls', () => {
@@ -251,16 +246,15 @@ describe('routine move controls', () => {
     expect(localStorage.getItem('gym_state_v1')).toBeNull()
   })
 
-  it('uses localized accessible names and titles, retains button focus, and does not open config', () => {
-    _setLangState('de', de, null, null)
+  it('uses accessible names and titles, retains button focus, and does not open config', () => {
     setRoutine([entry('c1', 10), entry('c2', 20)])
     renderRoutine()
-    const button = moveButton('c2', 'Nach oben')
+    const button = moveButton('c2', 'Move up')
 
-    expect(button.title).toBe('Nach oben')
-    // Each row's button says which exercise it moves, in the language's own word order.
-    expect(button.getAttribute('aria-label')).toMatch(/^c2 nach oben$/i)
-    expect(moveButton('c1', 'Nach unten').getAttribute('aria-label')).toMatch(/^c1 nach unten$/i)
+    expect(button.title).toBe('Move up')
+    // Each row's button says which exercise it moves.
+    expect(button.getAttribute('aria-label')).toMatch(/^Move c2 up$/i)
+    expect(moveButton('c1', 'Move down').getAttribute('aria-label')).toMatch(/^Move c1 down$/i)
     button.focus()
     act(() => button.click())
 
@@ -268,16 +262,4 @@ describe('routine move controls', () => {
     expect(mocks.exConfigSheet).not.toHaveBeenCalled()
   })
 
-})
-
-describe('routine move-control locale coverage', () => {
-  const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'default' })
-
-  it('defines both accessible names in every non-English locale pack', () => {
-    expect(Object.keys(packs)).toHaveLength(Object.keys(LANGS).filter(c => c !== 'en' && !DERIVED_LOCALES[c]).length)
-    Object.entries(packs).forEach(([path, pack]) => {
-      expect(pack, `${path} is missing Move up`).toHaveProperty('Move up')
-      expect(pack, `${path} is missing Move down`).toHaveProperty('Move down')
-    })
-  })
 })

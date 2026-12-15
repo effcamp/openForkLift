@@ -6,7 +6,6 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { NEW_EX_DEFAULTS, newExDefaultsOf, fmtSec } from '../lib/history.ts'
 import { Stepper, Button } from './ui.tsx'
-import { isoRun } from '../lib/bidi.ts'
 import type { State } from '../types/model.ts'
 
 const defaultsOf = (S: State) => newExDefaultsOf(S)
@@ -14,7 +13,7 @@ const defaultsOf = (S: State) => newExDefaultsOf(S)
 /** "3 × 10 · 3 × 0:45", as the settings row shows it. */
 export const newExLine = (S: State): string => {
   const d = defaultsOf(S)
-  return `${isoRun(`${d.sets} × ${d.reps}`)} · ${isoRun(`${d.sets} × ${fmtSec(d.sec)}`)}`
+  return `${d.sets} × ${d.reps} · ${d.sets} × ${fmtSec(d.sec)}`
 }
 
 export default function NewExDefaultsSheet({ close }: { close: () => void }) {

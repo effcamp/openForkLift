@@ -8,7 +8,6 @@ import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.tsx'
 import { CATALOGUE, registerCustom, searchExercises } from './lib/exercises.ts'
 import { registerExerciseAliases } from './lib/exercise-aliases.ts'
-import { _setLangState } from './lib/i18n-core.ts'
 
 bindUI(useUI)
 let root, host
@@ -16,7 +15,7 @@ beforeEach(() => {
   globalThis.IS_REACT_ACT_ENVIRONMENT = true
   useStore.setState({ S: structuredClone(DEF), user: null, config: null })
   useUI.setState({ sheets: [], toastMsg: '' })
-  registerCustom([]); registerExerciseAliases({}); _setLangState('en', null, null, null)
+  registerCustom([]); registerExerciseAliases({})
   host = document.createElement('div'); document.body.append(host); root = createRoot(host)
 })
 afterEach(() => { act(() => root.unmount()); host.remove(); registerCustom([]); registerExerciseAliases({}) })

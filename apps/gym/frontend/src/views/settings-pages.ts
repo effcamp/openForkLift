@@ -30,7 +30,7 @@ export const PAGES: Partial<Record<string, Page>> = {
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
   reminders: { title: 'Reminders', icon: 'bell', tint: 'var(--red)' },
   plan: { title: 'Plan & schedule', icon: 'calendar', tint: 'var(--orange)' },
-  units: { title: 'Units & language', icon: 'ruler', tint: 'var(--teal)' },
+  units: { title: 'Units', icon: 'ruler', tint: 'var(--teal)' },
   equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
   look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
   // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the

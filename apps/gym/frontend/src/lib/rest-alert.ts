@@ -12,7 +12,7 @@
 // there is no countdown card and no buttons there, so hold() just calls the notification off.
 //
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { argb } from './format.ts'
 import { accentPair } from './accent.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'

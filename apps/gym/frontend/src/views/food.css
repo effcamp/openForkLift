@@ -176,3 +176,6 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .food-home-water .muted{margin-inline-start:auto;font-variant-numeric:tabular-nums}
 .food-home .card-head{margin-bottom:10px}
 .food-home>.pbar i{background:var(--acc)}
+
+.food-form-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.food-form-set:disabled { opacity: .5; }

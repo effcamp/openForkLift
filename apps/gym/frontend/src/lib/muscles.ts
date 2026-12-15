@@ -113,9 +113,8 @@ export function slugWeight(
 // Drawn as the silhouette, never shaded: they carry no training load.
 export const INERT: readonly string[] = ['head', 'hair', 'neck', 'hands', 'feet', 'knees', 'ankles']
 
-// English display names; these strings are the i18n keys (see lib/i18n.ts). The packs know
-// the cardio pseudo-muscle only under the dataset's own lowercase spelling, and every place
-// that shows it capitalises with CSS — a capitalised key here rendered English everywhere.
+// Display names. The cardio pseudo-muscle keeps the dataset's lowercase spelling: every place that
+// shows it capitalises with CSS.
 export const MUSCLE_NAME: Record<string, string> = {
   trapezius: 'Traps',
   deltoids: 'Shoulders',

@@ -1,5 +1,7 @@
 // Photographing a food label and reading it on this device (lib/ocr.worker.ts). The photo comes
 // from the phone's own camera app, or is chosen; it is never stored or sent.
+import { useUI } from '../store/useUI.ts'
+import { t } from './i18n.ts'
 import { MOBILE } from './mobile.ts'
 import type { LabelReading } from './label-parse.ts'
 import type { Picture } from './ocr.ts'
@@ -29,18 +31,30 @@ async function sweepCamera(): Promise<void> {
   }
 }
 
-/** Asks for a photo. Null when the person backed out. Call it from a tap: the browser insists. */
+/**
+ * Asks for a photo. Null when the person backed out, or refused the camera, which is then explained.
+ * Call it from a tap: the browser insists.
+ */
 export function askPhoto(from: 'camera' | 'files'): Promise<File | null> {
   return new Promise(resolve => {
     const input = document.createElement('input')
     input.type = 'file'
     input.accept = 'image/*'
     if (from === 'camera') input.setAttribute('capture', 'environment')
+    // Capacitor says nothing of a refused camera. The camera app covers this page; a refusal does not.
+    let covered = false
+    const onHidden = () => {
+      if (document.visibilityState === 'hidden') covered = true
+    }
+    document.addEventListener('visibilitychange', onHidden)
     const answer = async () => {
+      document.removeEventListener('visibilitychange', onHidden)
       const f = input.files?.[0]
       // into memory, because the file itself goes
       const photo = f ? new File([await f.arrayBuffer()], f.name, { type: f.type }) : null
       if (from === 'camera') await sweepCamera()
+      if (MOBILE && from === 'camera' && !photo && !covered)
+        useUI.getState().toast(t('Camera permission is needed to scan. Enable it in Settings.'))
       return photo
     }
     const done = () => {
@@ -58,10 +72,10 @@ let waiting: File | null = null
 export const keepPhoto = (f: File): void => {
   waiting = f
 }
-export function takePhoto(): File | null {
-  const f = waiting
+export const keptPhoto = (): File | null => waiting
+/** Once the form has it. Apart from reading it, because a render may be started over. */
+export const forgetPhoto = (): void => {
   waiting = null
-  return f
 }
 
 /** The photo's pixels, upright, no larger than they need to be. */

@@ -13,6 +13,8 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
 import { DEF, hasData, useStore } from './useStore.ts'
+import { exerciseNameFor, t } from '../lib/i18n.ts'
+import { checkProfile } from '../lib/saved-data.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -67,7 +69,22 @@ describe('the first pull and the pulls after it', () => {
 
     expect(rids(useStore.getState().S)).toEqual(['remote'])
     expect(useStore.getState().S.restSec).toBe(90)
-    expect(useStore.getState().S.lang).toBe('en')
+  })
+
+  // The app had 27 languages once; a profile from then still holds the one that was picked.
+  it('loads a profile saved in another language, and shows it in English', async () => {
+    const old = { ...clone(DEF), lang: 'de', langAuto: false, enParens: false, enOnly: true, routines: [routine('remote')] }
+    recordServer(api, old)
+    useStore.setState({ user: { id: 'user-1' }, ready: true })
+    await useStore.getState().pullState()
+    expect(rids(useStore.getState().S)).toEqual(['remote'])
+    expect(t('{0} sets', 3)).toBe('3 sets')
+    expect(exerciseNameFor({ id: '0025', n: 'barbell bench press' })).toBe('barbell bench press')
+
+    // The copy saved on the phone, read at start.
+    const { state, broken } = checkProfile(old)
+    expect(broken).toEqual([])
+    expect(state.routines).toEqual(old.routines)
   })
 
   it('keeps the local saved state when the pull fails', async () => {

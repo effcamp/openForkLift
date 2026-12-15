@@ -5,7 +5,6 @@ import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { rampOf, cleanOwnRow, MAX_OWN_WARMUPS } from '../lib/warmup-ramp.ts'
-import { isoRun } from '../lib/bidi.ts'
 import { OwnWarmupRows, type WarmupRow as RampRow } from './WarmupConfig.tsx'
 import { Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
@@ -22,7 +21,7 @@ const STARTER: RampRow[] = [
 export function rampLine(S: State): string {
   const rows = rampOf(S) as RampRow[]
   if (!rows.length) return t('Built-in')
-  return rows.map(r => isoRun((r.wb ? t('Bar') : r.wp + '%') + ' × ' + r.r)).join(' · ')
+  return rows.map(r => (r.wb ? t('Bar') : r.wp + '%') + ' × ' + r.r).join(' · ')
 }
 
 export default function WarmupRampSheet({ close }: { close: () => void }) {

@@ -3,8 +3,8 @@
  * At start the database is brought up to date (roll-forward migrations); the server keeps its own
  * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
  * While the records have no profile yet, the owner's state-<uid>.json from before records goes in
- * once (the one-time import). Devices read and write the records one at a time over /api/gym/sync,
- * and a scoped API token through /api/token/data; the server's own readers (reminders, the nudge
+ * once (the one-time import). Devices read and write the records one at a time (sync.pull, sync.push),
+ * and a scoped API token through tokenData.*; the server's own readers (reminders, the nudge
  * check, media) read the profile put back together from the records (cachedProfile).
  *
  * packages/db is TypeScript that Node runs as it is. Node will not strip types inside

@@ -31,11 +31,11 @@ export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: s
   }
 }
 
-/** The label of a food nobody has: photographed first, then the form opens and reads it. */
+/** The label of a food nobody has: photographed first, then the form opens and reads it. Without a
+ *  photo the form opens too: there a photo can be chosen, or the label typed. */
 export async function startLabel(nav: Nav, to: string): Promise<void> {
   const photo = await askPhoto('camera')
-  if (!photo) return
-  keepPhoto(photo)
+  if (photo) keepPhoto(photo)
   nav(to)
 }
 

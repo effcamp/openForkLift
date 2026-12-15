@@ -1,5 +1,4 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { _setLangState } from './i18n-core.ts'
+import { describe, expect, it } from 'vitest'
 import { readTypedLine, readTypedWorkout, splitTypedLine, matchTypedName, typedWorkoutInput } from './typed-workout.ts'
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate, LOG_LIMITS } from './log-workout.ts'
 
@@ -77,7 +76,7 @@ describe('reading a line: name and sets', () => {
 
   it('decimal commas, as most of Europe types them, and groups split by commas', () => {
     expect(sets('Bankdrücken 62,5x6')).toEqual([{ w: 62.5, u: null, reps: 6 }])
-    expect(sets('Bankdrücken 60x8, 62,5x6')).toEqual([{ w: 60, u: null, reps: 8 }, { w: 62.5, u: null, reps: 6 }])
+    expect(sets('Bench press 60x8, 62,5x6')).toEqual([{ w: 60, u: null, reps: 8 }, { w: 62.5, u: null, reps: 6 }])
     expect(sets('Curl 22,5 kg: 10, 10')).toEqual([{ w: 22.5, u: 'kg', reps: 10 }, { w: 22.5, u: 'kg', reps: 10 }])
     expect(sets('Développé 3x8 @ 42,5')).toEqual(rep(3, { w: 42.5, u: null, reps: 8 }))
     expect(sets('Curl 12 kg: 12,12,10')).toEqual([{ w: 12, u: 'kg', reps: 12 }, { w: 12, u: 'kg', reps: 12 }, { w: 12, u: 'kg', reps: 10 }])
@@ -144,12 +143,10 @@ describe('matching the name', () => {
     expect(matchTypedName(S, 'hotel gym press').id).toBe('c1')
   })
 
-  it('the name as the app shows it in your language: a German line, decimal comma and all', () => {
-    _setLangState('de', {}, null, { '0025': 'Bankdrücken mit der Langhantel' })
-    const q = typedWorkoutInput(profile(), readTypedWorkout('Bankdrücken 60x8, 62,5x6'))
+  it('a decimal comma in a line of sets', () => {
+    const q = typedWorkoutInput(profile(), readTypedWorkout('Bench press 60x8, 62,5x6'))
     expect(q.rows[0]).toMatchObject({ id: '0025', problem: null, sets: [{ reps: 8, weight: 60 }, { reps: 6, weight: 62.5 }] })
   })
-  afterEach(() => _setLangState('en', null, null, null))
 
   it('nothing found is no match, not a guess', () => {
     expect(matchTypedName(profile(), 'qwzxv').id).toBe(null)

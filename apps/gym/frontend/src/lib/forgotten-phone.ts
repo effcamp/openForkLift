@@ -8,7 +8,7 @@
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
 // either way, so a late finish loses nothing. A notification that went out counts as asked.
 import { MOBILE } from './mobile.ts'
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { fmtClock } from './format.ts'
 import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
@@ -120,7 +120,7 @@ const ln = async (): Promise<{ L: Notifications } | null> => {
   }
 }
 
-/** The texts, in the app's language (also handed to the native gym reminder for its notification). */
+/** The texts (also handed to the native gym reminder for its notification). */
 export function forgottenCopy(prefs: ForgottenPrefs = readForgottenPrefs()) {
   return {
     askTitle: t('Still training?'),

@@ -36,7 +36,7 @@ async function startServer(t, allowedPrivateIps) {
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
   h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
-  h.subscribe = async endpoint => (await fetch(`${h.api}/api/push/subscribe`, {
+  h.subscribe = async endpoint => (await fetch(`${h.api}/api/trpc/push.subscribe`, {
     method: 'POST', headers: { ...cookie, 'Content-Type': 'application/json' }, body: JSON.stringify({ subscription: { endpoint, keys } })
   })).status;
   return h;

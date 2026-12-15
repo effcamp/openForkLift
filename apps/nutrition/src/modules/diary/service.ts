@@ -4,6 +4,7 @@
 // amount recomputes from that snapshot, so a catalogue update (or a re-import) never changes
 // what a past day shows.
 
+import { createHash } from 'node:crypto'
 import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
@@ -13,13 +14,13 @@ import { body } from '@/modules/body/source'
 import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
-import { HttpError, notFound } from '@/server/http'
+import { HttpError, notFound, refusal } from '@/server/http'
 import { localName } from '@/i18n/locales'
 import type { User } from '@/server/session'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
-import type { addEntrySchema, copySchema, savedMealSchema, updateEntrySchema } from '@contract/schemas'
+import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema } from '@contract/schemas'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
@@ -186,9 +187,11 @@ export async function updateEntry(db: Db, user: User, id: string, input: z.infer
   return row
 }
 
-export async function deleteEntry(db: Db, userId: string, id: string) {
-  await ownEntry(db, userId, id)
+/** Answers the entry it deleted, so whoever asked can say what is gone. */
+export async function deleteEntry(db: Db, userId: string, id: string): Promise<DiaryEntry> {
+  const e = await ownEntry(db, userId, id)
   await db.delete(diaryEntries).where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, userId)))
+  return e
 }
 
 function cloneValues(e: DiaryEntry, date: string, slot: string, position: number, kind: EntrySourceKind) {
@@ -410,6 +413,53 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
     out.push(row)
   }
   return out
+}
+
+type MealInput = z.infer<typeof logMealInput>
+/** Thrown to take a dry run's rows back out. */
+class DryRun extends Error {}
+
+/** What a person sees of the rows before they agree: a food or a recipe edited since gives another. */
+const digestOf = (rows: DiaryEntry[]) =>
+  createHash('sha256')
+    .update(JSON.stringify(rows.map((r) => [r.date, r.mealSlot, r.name, r.brand, r.amount, r.unit, Object.entries(r.nutrients).sort(([a], [b]) => (a < b ? -1 : 1))])))
+    .digest('base64url')
+    .slice(0, 16)
+
+/**
+ * Logs several things into one meal, all or nothing. A dry run writes the same rows and takes them
+ * back, so what it answers is what a save would log, down to the rounding. A save given the dry
+ * run's `digest` is refused when a food, recipe or saved meal has changed since.
+ */
+export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRun, digest: agreed }: MealInput): Promise<{ rows: DiaryEntry[]; digest: string }> {
+  const out: DiaryEntry[] = []
+  try {
+    await db.transaction(async (txRaw) => {
+      const tx = txRaw as unknown as Db
+      for (const [n, i] of items.entries()) {
+        try {
+          if (i.savedMealId) {
+            const rows = await logSavedMeal(tx, user, i.savedMealId, date, mealSlot)
+            if (!rows.length) throw new HttpError(400, 'nothing_to_log', 'This saved meal is empty')
+            out.push(...rows)
+            continue
+          }
+          const sourceKind = i.recipeId ? 'recipe' : i.custom ? 'custom' : 'search'
+          const portion = i.custom ? { amount: 1, unit: 'serving' } : { amount: i.amount, unit: i.unit }
+          out.push(await addEntry(tx, user, { date, mealSlot, sourceKind, ...portion, foodId: i.foodId, recipeId: i.recipeId, custom: i.custom, estimated: i.estimated }))
+        } catch (e) {
+          // which of them it was, for a caller that sent several
+          const r = refusal(e)
+          throw r ? new HttpError(r.status, r.code, `Item ${n + 1}: ${r.message}`, r.details) : e
+        }
+      }
+      if (dryRun) throw new DryRun()
+      if (agreed && agreed !== digestOf(out)) throw new HttpError(409, 'changed', 'A food, recipe or saved meal in this meal has changed since')
+    })
+  } catch (e) {
+    if (!(e instanceof DryRun)) throw e
+  }
+  return { rows: out, digest: digestOf(out) }
 }
 
 export const noteSchema = z.object({ text: z.string().trim().max(1000) })
