@@ -118,6 +118,8 @@ export const apiShape = {
   /** Fill an empty food catalogue at the start. Unset: only in the image. */
   NUTRITION_SEED_ON_START: onOff().optional(),
   NODE_ENV: text().optional(),
+  /** The release this is, set in the image by the Release workflow. */
+  APP_BUILD: text().default('dev'),
 
   // The tests shorten these two.
   REMINDER_TICK_MS: whole({ min: 50 }).default(10_000),

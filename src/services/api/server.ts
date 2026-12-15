@@ -55,7 +55,7 @@ import {
 import { createGrants, clientHostAllowed, ALL_SCOPES } from './grants.ts'
 import type { Grant } from './grants.ts'
 import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
-import { callFood, exportFood, openNutrition, type ExportAsked } from './nutrition.ts'
+import { callFood, exportFood, nutritionReady, openNutrition, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
 import type { TokenCategory, TokenLevel } from './tokens.ts'
 import type { Profile } from './profile.ts'
@@ -2324,10 +2324,13 @@ const ops = {
     return exportFood(asked)
   },
 
+  // `version` and `food` are for whatever updates the server (#272): is the new release the one that
+  // answers, and is all of it up. Food starts after the port is open, so it is not part of `ok`.
   health() {
+    const about = { version: config.APP_BUILD, food: nutritionReady() }
     return dataWritable()
-      ? { ok: true as const, users: db.users.length, writable: true as const }
-      : { ok: false as const, writable: false as const }
+      ? { ok: true as const, users: db.users.length, writable: true as const, ...about }
+      : { ok: false as const, writable: false as const, ...about }
   },
 
   config(s: Session | null) {
