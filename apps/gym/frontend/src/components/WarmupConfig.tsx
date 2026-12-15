@@ -267,7 +267,7 @@ export function OwnWarmupRows({ rows, setRows, lowest = 5, bar = false, weights 
           {weights ? (
             <Stepper
               label={t('Warm-up {0}', i + 1)}
-              ariaLabel={t('Warm-up {0}', i + 1) + ': ' + fmtNum(r.w ?? 0) + ' ' + weights.unit}
+              ariaLabel={t('Warm-up {0}', i + 1) + ' (' + weights.unit + ')'}
               value={r.w ?? 0}
               step={weights.step}
               unit={weights.unit}
