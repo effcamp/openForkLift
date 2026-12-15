@@ -90,7 +90,7 @@ deployment and is kept outside this repo; real hostnames and addresses live only
 ```
 feature branch ──PR──► main ──(every merge, #272)──► checks ──► images ──► merge into release,
                                                             tag vX.Y.Z, GitHub Release, :stable
-                                                            (later: signed APK on the Release ──► Obtainium)
+                                                            signed APK ──► the app updates itself
 ```
 
 How to run one, and the one-time setup, are in [docs/RELEASES.md](docs/RELEASES.md).
@@ -156,26 +156,15 @@ A server learns about a new version from the GitHub Release (feed or notificatio
    app, syncs it, runs `assembleSideloadRelease` with `versionName` = the version and `versionCode` = the
    plan step's `version_code` (`major*1000000 + minor*1000 + patch`, so it always rises), checks the signature,
    and `publish` attaches `openforklift-<version>.apk` to the GitHub Release (docs/RELEASES.md, *The APK*).
-4. **Obtainium** (see below) watches the repo's Releases and installs the new APK.
-5. Phone settings: allow Obtainium to *install unknown apps*, and turn off Play Protect's scanning
-   warnings for it if they nag.
-
-### How Obtainium works
-
-[Obtainium](https://github.com/ImranR98/Obtainium) is a free Android app that installs and updates apps
-directly from where they're published (here GitHub Releases), with no Play Store.
-
-1. Install it once from its GitHub releases or F-Droid, and allow it to *install unknown apps*.
-2. *Add App* → paste `https://github.com/effcamp/openForkLift` → save. With the repo **public** it needs
-   no token. (If it's private, Obtainium needs a fine-grained token with read-only *Contents* access.)
-3. It checks the repo's Releases in the background. When a newer release has an APK attached, it notifies
-   you and installs it with a tap. Test releases are pre-releases, which Obtainium skips by default.
+4. **The app updates itself** (#272, [docs/design/APP_UPDATES.md](docs/design/APP_UPDATES.md)): it follows
+   the version its server runs and installs the new APK while nobody uses it. Decided 2026-12-15, in
+   place of Obtainium, which knows nothing of the server's version and asks for a tap each time.
+5. Phone settings: allow ForkLift to *install unknown apps* once.
 
 ### Later, optional: a beta channel
 
 If test builds on the phone become useful: test releases also attach an APK built with app ID
-`io.github.effcamp.forklift.beta` (installs beside the real app, own data). Add it in Obtainium as a
-second entry from the same repo, with *include pre-releases* on and an APK filter for `-beta`.
+`io.github.effcamp.forklift.beta` (installs beside the real app, own data).
 
 ## Getting test builds onto the phone
 
@@ -293,7 +282,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →
       merge into `release`, tag, GitHub Release (docs/RELEASES.md)
 - [x] `apk` job in `release.yml` (#74): signed APK with the release's version on the GitHub Release
-- [ ] Obtainium installed and tracking the repo; first install on the phone
+- [x] First install on the phone; updates come from the app itself (#272)
 - [ ] App connects to `gym.example.com` at home and over the VPN
 
 ### Phase 3: gut

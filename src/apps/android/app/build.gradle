@@ -102,8 +102,8 @@ android {
             ]
         }
     }
-    // Where the app is installed from. "sideload" is the APK built from this repository; it does
-    // not update itself (no updater, no REQUEST_INSTALL_PACKAGES): whoever installed it updates it.
+    // Where the app is installed from. "sideload" is the APK built from this repository; it updates
+    // itself from the GitHub Releases (src/sideload, docs/design/APP_UPDATES.md), the others don't.
     // "play" is the Google Play build: Play installs the updates. Same
     // applicationId and the same signing key, so a phone can move from one to the other without
     // losing its data. The page asks which one it runs in (ChannelPlugin, lib/channel.ts).

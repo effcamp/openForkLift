@@ -58,6 +58,8 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
+import { useAppUpdate } from '../lib/app-update.ts'
+import { UpdateRow } from '../components/UpdateCard.tsx'
 import { RestRows, restSummary } from '../components/RestRows.tsx'
 import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '@forklift/core/rest-defaults'
 import {
@@ -272,6 +274,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
   const [play, setPlay] = useState(false) // the Google Play build: no donation links (Play payments policy)
+  const selfUpdate = useAppUpdate(s => s.on)
   const [fdroid, setFdroid] = useState(false) // the F-Droid build: F-Droid updates it
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
@@ -1912,18 +1915,21 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     about: () => (
       <>
-        {/* Updates: the server image and the APK are updated by whoever runs them; the app does not
-          check for or install updates itself. */}
+        {/* Updates: the web app comes with the server, the APK from this repository updates itself
+          (lib/app-update.ts), and a store updates its own build. */}
         <Section
           footer={
             MOBILE
               ? fdroid
                 ? t('F-Droid installs the updates for this build.')
-                : null
+                : selfUpdate
+                  ? t('Updates install by themselves while you are not using ForkLift, never during a workout.')
+                  : null
               : t('The web app updates together with your server.')
           }
         >
           <Row icon="info" iconTint="var(--grey)" title={t('Version')} value={'v' + __APP_VERSION__} />
+          <UpdateRow />
           {/* Which exercise catalogue this start runs on (#252): built in, or a newer one from the server. */}
           <Row
             icon="info"

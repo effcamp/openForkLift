@@ -491,7 +491,7 @@
    "vitest(require-to-throw-message)": 2
   },
   "src/apps/client/lib/channel.test.js": {
-   "vitest(no-conditional-expect)": 3
+   "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/lib/channel.ts": {
    "typescript(prefer-nullish-coalescing)": 1
