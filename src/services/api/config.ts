@@ -109,6 +109,14 @@ export const apiShape = {
   /** Open client registration (RFC 7591), for assistants without a metadata document. */
   OAUTH_REGISTRATION: onOff().default(false),
 
+  /** Where problem reports from the app are filed as issues (reports.ts): a private repository. */
+  REPORTS_GITHUB_REPO: parsed<string>(s =>
+    /^[\w.-]+\/[\w.-]+$/.test(s) ? { value: s } : { not: 'is not a repository like owner/name' }
+  ).optional(),
+  REPORTS_GITHUB_TOKEN: text().optional(),
+  /** The release the image was built as (deploy/docker/api.Dockerfile). */
+  FORKLIFT_RELEASE: text().default('dev'),
+
   VAPID_SUBJECT: contact().optional(), // unset: ORIGIN
   /** Private addresses push messages may be sent to all the same (net-guard.ts). */
   ALLOWED_PRIVATE_IPS: privateIps().optional(),
@@ -167,6 +175,10 @@ export function readConfig(env: Env = process.env, warn: (message: string) => vo
     warn(
       `gym-api: ORIGIN is not set, so only a browser at ${config.ORIGIN} can sign in. Set it to the address you open ForkLift at.`
     )
+  if (!config.REPORTS_GITHUB_REPO !== !config.REPORTS_GITHUB_TOKEN)
+    warn(
+      'gym-api: problem reports need both REPORTS_GITHUB_REPO and REPORTS_GITHUB_TOKEN. With one of them, reports stay on this server.'
+    )
   return config
 }
 
@@ -184,6 +196,7 @@ export const features = (c: ApiConfig): string =>
     'public MCP address': !!c.MCP_PUBLIC_URL,
     'open client registration': c.OAUTH_REGISTRATION,
     'activity log': c.AUDIT_LOG,
+    'problem reports to GitHub': !!c.REPORTS_GITHUB_REPO && !!c.REPORTS_GITHUB_TOKEN,
     'Open Food Facts': c.OFF_ENABLED,
     'USDA search': c.USDA_ENABLED && !!c.USDA_API_KEY,
     'NIH supplement labels': c.DSLD_ENABLED

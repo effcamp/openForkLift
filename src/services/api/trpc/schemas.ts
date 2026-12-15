@@ -124,3 +124,19 @@ export const activityInput = z.object({
   setsTotal: z.number().optional().describe('Sets in the whole workout.'),
   startedAt: z.number().optional().describe('When the workout started, ms since the epoch.')
 })
+
+export const reportInput = z.object({
+  id: z.string().describe('The report’s id, made on the device, so sending it twice keeps it once.'),
+  at: z.number().describe('When it was made, ms since the epoch.'),
+  when: z.string().max(60).describe('The same moment as the device’s own clock shows it, with its zone.'),
+  note: z.string().max(5000).optional().describe('What the person wrote about the problem.'),
+  route: z.string().max(300).describe('The screen it happened on.'),
+  info: z
+    .record(z.string().max(60), z.string().max(500))
+    .describe('Versions, the device and how the app’s last run ended, by name.'),
+  trail: z.array(z.string().max(1000)).max(300).describe('What happened before it, oldest first, a line each.'),
+  screenshot: z
+    .object({ data: z.string().max(4_200_000).describe('A JPEG, PNG or WebP, base64.') })
+    .optional()
+    .describe('The screen, left out when the person did not want to send it.')
+})

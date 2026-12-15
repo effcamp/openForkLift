@@ -18,6 +18,7 @@ import {
   createTokenInput,
   pushEndpointInput,
   pushSubscribeInput,
+  reportInput,
   restTimerInput,
   revokeSessionInput,
   revokeTokensInput,
@@ -179,6 +180,17 @@ export const appRouter = router({
 
   // Nutrition's operations, the owner's only.
   food: foodRouter,
+
+  // Problem reports from the app (reports.ts).
+  reports: router({
+    send: sessionProcedure
+      .meta({ description: 'Keeps a problem report, and files it as a GitHub issue when that is set up.' })
+      .input(reportInput)
+      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input)),
+    status: sessionProcedure
+      .meta({ description: 'Whether problem reports are filed on GitHub, and how many wait on the server.' })
+      .query(({ ctx }) => ctx.ops.reportsStatus(ctx.user))
+  }),
 
   activity: sessionProcedure
     .meta({ description: 'The live-workout heartbeat: what is being trained now, or that it stopped.' })

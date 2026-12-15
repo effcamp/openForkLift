@@ -42,6 +42,7 @@ import { features, readConfig } from './config.ts'
 import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT } from './net-guard.ts'
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
+import { createReports, type ReportInput } from './reports.ts'
 import {
   scopedState,
   mergeScoped,
@@ -312,6 +313,15 @@ const shareLog = createShareLog({
   dir: path.join(DATA, 'share'),
   keepDays: config.SHARE_LOG_DAYS
 })
+// Problem reports from the app, filed as GitHub issues when that is set up (docs/PROBLEM_REPORTS.md).
+const reports = createReports({
+  dir: path.join(DATA, 'reports'),
+  repo: config.REPORTS_GITHUB_REPO,
+  token: config.REPORTS_GITHUB_TOKEN,
+  version: config.FORKLIFT_RELEASE
+})
+void reports.tick()
+setInterval(() => void reports.tick(), 5 * 60_000).unref()
 // Saving to core is asynchronous: one save at a time, the next one covering every change made
 // meanwhile. json() holds a response until the save in flight is done, so a client is never told
 // of a change the database does not have yet. A save that fails stays owed: the next one writes
@@ -2322,6 +2332,16 @@ const ops = {
   foodExport(user: User, asked: ExportAsked) {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner has nutrition data')
     return exportFood(asked)
+  },
+
+  /** A problem report from the app (reports.ts), the owner's. */
+  sendReport(user: User, report: ReportInput) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
+    return reports.receive(report)
+  },
+  reportsStatus(user: User) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
+    return reports.status()
   },
 
   health() {

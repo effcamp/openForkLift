@@ -300,3 +300,12 @@ void test('the exercise catalogue (#252): its version, the list and the texts, w
   assert.equal(data(x).serial, BUILT_IN_VERSION.serial);
   assert.ok(Object.keys(data(x).steps).length > 1000);
 });
+
+void test('reports.send keeps the owner’s problem report, and nobody else’s', async t => {
+  const h = await startServer(t);
+  const report = { id: 'bbbbbbbb-1', at: 1, when: 'now', route: '/food', info: { App: 'x' }, trail: ['a'] };
+  assert.equal((await h.mutate('reports.send', report, { 'Sec-Fetch-Site': 'same-origin' })).status, 401);
+  assert.equal((await h.mutate('reports.send', report, page('u_r_2'))).status, 403);
+  assert.deepEqual(data(await h.mutate('reports.send', report, page('u_r_1'))), { ok: true });
+  assert.deepEqual(data(await h.query('reports.status', undefined, page('u_r_1'))), { waiting: 1, problem: 'not-set-up' });
+});

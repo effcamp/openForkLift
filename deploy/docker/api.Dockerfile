@@ -97,6 +97,8 @@ WORKDIR /app/src/services/api
 # the data folder; on the host it must be writable by uid 1000 (server.ts says so and stops if not).
 RUN mkdir -p /data && chown node:node /data
 ENV NODE_ENV=production
+# Named in problem reports (src/services/api/reports.ts).
+ENV FORKLIFT_RELEASE=$VERSION
 ENV PORT=3000
 EXPOSE 3000
 CMD ["node", "server.ts"]
