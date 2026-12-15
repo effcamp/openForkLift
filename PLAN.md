@@ -347,7 +347,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 
 ### Phase 7: Claude
-- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools; logging meals is next
+- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete
 - [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 
