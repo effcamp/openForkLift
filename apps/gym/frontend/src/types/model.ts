@@ -142,6 +142,8 @@ export interface Workout {
   excludeFromProgression?: boolean
   /** The running session is an edit of this logged one (lib/session-edit.ts). */
   editingWorkoutId?: string | null
+  /** The running session's entry on screen. */
+  cur?: number
   [key: string]: unknown
 }
 
@@ -262,6 +264,9 @@ export interface State {
   layout?: unknown
   /** The Stats links switched off, by id (lib/page-layout.ts). */
   statsLinksOff?: unknown
+  /** The accent colour's key, and the hex of one's own (lib/accent.ts). */
+  accent?: string
+  accentCustom?: string | null
   /** The sound at the end of a rest, and of a hold (lib/user-sounds.ts, lib/sound.ts). */
   restSound?: unknown
   holdSound?: unknown

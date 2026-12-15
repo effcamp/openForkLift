@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { beginWorkout } from './sheets.jsx'
 import { EXDB } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = EXDB.filter(e => e.bp !== 'cardio').slice(0, 3).map(e => e.id)

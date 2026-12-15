@@ -12,7 +12,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = () => st
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const ui = { openSheet: render => { m.sheets.push(render); return { close: vi.fn() } }, toast: vi.fn() }
   const useUI = sel => (sel ? sel(ui) : ui)
   useUI.getState = () => ui
@@ -24,7 +24,7 @@ vi.mock('../lib/i18n.ts', async orig => {
 })
 import LanguageChip, { languageOptions } from './LanguageChip.tsx'
 import { bindUI } from './ui.tsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 bindUI(useUI)
 

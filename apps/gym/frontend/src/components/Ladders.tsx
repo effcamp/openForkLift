@@ -1,6 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { uid, exerciseNameText } from '../lib/format.ts'

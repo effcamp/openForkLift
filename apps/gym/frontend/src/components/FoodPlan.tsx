@@ -4,7 +4,7 @@
 // views/Food.tsx.
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.ts'

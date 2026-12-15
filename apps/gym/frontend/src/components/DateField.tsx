@@ -12,7 +12,7 @@
 import { useEffect, useRef, useState } from 'react'
 import type { KeyboardEvent, ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtDate, todayISO, DAYS, MONTHS, MONTHS_LONG, weekOrder, weekStartOf, weekDayOffset } from '../lib/format.ts'
 import Icon from './Icon.tsx'

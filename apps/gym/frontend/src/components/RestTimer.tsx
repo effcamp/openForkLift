@@ -7,7 +7,7 @@ import {
   type DependencyList,
   type RefObject
 } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { REST_MAX } from '../lib/duration.ts'
 import { durationSheet } from './DurationWheel.tsx'
@@ -135,7 +135,7 @@ export default function RestTimer() {
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
   const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
-  const on = countIn || work || timer
+  const on = countIn ?? work ?? timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
@@ -220,6 +220,7 @@ export default function RestTimer() {
   // (both labels share one cell, one of them hidden), and the clock keeps room for the other of
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
+  if (!timer) return say
   const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).

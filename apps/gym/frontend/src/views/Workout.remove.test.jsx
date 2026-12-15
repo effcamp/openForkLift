@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout, { removeActiveExercise } from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { LANGS, DERIVED_LOCALES } from '../lib/i18n-core.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))

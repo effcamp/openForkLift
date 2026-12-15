@@ -9,7 +9,7 @@ const { App, ui, remove } = vi.hoisted(() => ({
 }))
 vi.mock('@capacitor/app', () => ({ App }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true }))
-vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ui } }))
+vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ui } }))
 
 let back
 beforeEach(() => {

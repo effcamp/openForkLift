@@ -300,6 +300,7 @@ function labelsFor (G) {
  * The activity's fixed part (`attributes`: what stays the same for the workout) and its state, or
  * null when no workout is running here. `timer` is the rest as useUI holds it; `hold` the hold
  * (`work`) and the count-in before one that starts by itself (`countIn`), also from useUI.
+ * @param {import('../store/useUI.ts').RestTimer | null} [timer]
  */
 export function buildLiveActivity (S, timer = null, hold = {}, ctx = {}) {
   const A = S && S.active

@@ -10,7 +10,7 @@
 // back can then ONLY leave the app through App.exitApp(), which is why the last step is
 // an explicit press-again-to-exit rather than a silent no-op.
 import { MOBILE } from './mobile.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from './i18n.ts'
 
 // How long a first back press stays armed as "press again to exit" (the toast shows 2.2s).

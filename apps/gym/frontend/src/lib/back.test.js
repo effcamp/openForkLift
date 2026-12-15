@@ -172,7 +172,7 @@ describe('back from a root tab', () => {
 describe('a full-screen layer takes back first', () => {
   it('closes the layer when no sheet sits on it, and lets a sheet go first', async () => {
     const { setOverlayBack, overlayTakesBack } = await import('./back.js')
-    const { useUI } = await import('../store/useUI.js')
+    const { useUI } = await import('../store/useUI.ts')
     let closed = 0
     setOverlayBack(() => { closed++; return true })
     useUI.setState({ sheets: [] })

@@ -8,7 +8,7 @@ import { createRoot } from 'react-dom/client'
 
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { customExSheet, exerciseDetailSheet } from './sheets.jsx'

@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { EXDB, EXIDX } from './lib/exercises.ts'
 import { modeOf } from './lib/history.ts'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.jsx'
 
 const HIGH_KNEES = '3556'

@@ -25,7 +25,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = mocks.snapshot
   return { useStore, DEF: { reminder: { time: '17:30' } }, hasData: () => false }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: mocks.toast, openSheet: render => { mocks.sheets.push(render); return { close: vi.fn() } } })
   const useUI = selector => selector ? selector(snap()) : snap()
   useUI.getState = snap
@@ -44,7 +44,7 @@ vi.mock('../sheets.jsx', () => ({
 
 import Settings from './Settings.tsx'
 import { bindUI } from '../components/ui.tsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 globalThis.__APP_VERSION__ ??= 'test'
 

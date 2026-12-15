@@ -1,7 +1,7 @@
 import { useEffect, useState, type CSSProperties, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { DEMO } from '../lib/demo.ts'
 import { MOBILE } from '../lib/mobile.ts'
@@ -208,7 +208,7 @@ export default function IntegrationsPage({ android = false, ios = false }: { and
         <div key={cat.id}>
           <Section title={t(cat.title)}>
             {cat.cards.map(card => (
-              <Card key={card.id} card={card} onOpen={() => open(card)} onAction={() => act(card)} />
+              <Card key={card.id} card={card} onOpen={() => void open(card)} onAction={() => void act(card)} />
             ))}
           </Section>
           {cat.id === 'health' && <WorksWith platform={platform} nav={nav} />}

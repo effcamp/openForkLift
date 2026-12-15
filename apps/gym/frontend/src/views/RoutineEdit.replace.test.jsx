@@ -16,7 +16,7 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

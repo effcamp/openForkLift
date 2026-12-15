@@ -4,7 +4,7 @@
 // A catalogue food also offers this person's own portions ("my scoop"), saving the amount as one,
 // and the star that makes it a favourite.
 import { useEffect, useState, type FormEvent } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'

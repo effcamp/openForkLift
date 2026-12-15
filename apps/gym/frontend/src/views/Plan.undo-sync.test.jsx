@@ -5,7 +5,7 @@
 // in the list and on its weekdays. An edit another device made meanwhile still wins its field.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo } from './Plan.tsx'
 import { mergeStates, stampChange } from '../lib/sync-merge.js'
 

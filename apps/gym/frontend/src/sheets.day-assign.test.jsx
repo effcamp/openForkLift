@@ -7,7 +7,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { dayAssignSheet } from './sheets.jsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))

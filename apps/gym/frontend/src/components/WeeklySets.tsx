@@ -2,7 +2,7 @@
 // and the sheet that sets each muscle's range. On Stats the ranges are drawn in the Muscles card
 // (Stats.jsx MusclesCard), the bars beside the map.
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import {

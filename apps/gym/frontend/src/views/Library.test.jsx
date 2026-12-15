@@ -227,7 +227,7 @@ describe('Library gym filter while searching', () => {
 // shows one chip per pick to clear.
 describe('Library filters, several picks', () => {
   it('filters by any of two equipment picks and clears them one at a time', async () => {
-    const { useUI } = await import('../store/useUI.js')
+    const { useUI } = await import('../store/useUI.ts')
     useUI.setState({ sheets: [] })
     const host = render()
     act(() => { host.querySelector('.lib-fbtn').click() })

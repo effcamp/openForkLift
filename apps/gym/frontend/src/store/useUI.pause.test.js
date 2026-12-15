@@ -8,7 +8,7 @@ const { beep, chime } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
 import { api } from '../lib/api.ts'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { useStore } from './useStore.js'
 
 const posts = path => api.mock.calls.filter(([p]) => p === path).map(([, o]) => JSON.parse(o.body))

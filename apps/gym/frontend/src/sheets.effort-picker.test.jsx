@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { effortPickerSheet } from './sheets.jsx'
 
 const mounted = []

@@ -66,7 +66,7 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 ```mermaid
 flowchart TB
   V["views/ and sheets.jsx<br/>(screens and bottom sheets)"] --> S["store/useStore.js<br/>persisted state S"]
-  V --> U["store/useUI.js<br/>modals, toasts, timers"]
+  V --> U["store/useUI.ts<br/>modals, toasts, timers"]
   V --> L["lib/ (pure logic)"]
   S --> L
   S -- "debounced push, pull, merge" --> API["lib/api.ts<br/>the only fetch wrapper"]
@@ -76,7 +76,7 @@ flowchart TB
 
 - **State.** `useStore.js` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
   settings. It is saved to `localStorage`, mirrored to a file on the phones (WebView storage can be
-  evicted), and pushed to the server when signed in. `useUI.js` is everything that should not
+  evicted), and pushed to the server when signed in. `useUI.ts` is everything that should not
   survive a reload.
 - **Logic in `lib/`.** Anything that decides what you lift next, or reads a logged session back, is
   a pure function with a test beside it. Views stay thin.

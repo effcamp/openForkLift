@@ -9,7 +9,7 @@
 // so this file does not import the big sheets module back.
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtNum, exerciseNameText } from '../lib/format.ts'
 import { fmtSec, EFFORT } from '../lib/history.ts'

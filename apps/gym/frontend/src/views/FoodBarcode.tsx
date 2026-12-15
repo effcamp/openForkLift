@@ -6,7 +6,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useFood, dayState } from '../store/useFood.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'

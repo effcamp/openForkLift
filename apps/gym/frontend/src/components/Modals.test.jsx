@@ -26,7 +26,7 @@ const mocks = vi.hoisted(() => {
   }
 })
 
-vi.mock('../store/useUI.js', async () => {
+vi.mock('../store/useUI.ts', async () => {
   const React = await import('react')
   const useUI = (selector = state => state) => React.useSyncExternalStore(
     mocks.subscribe,

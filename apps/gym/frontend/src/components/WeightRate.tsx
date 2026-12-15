@@ -4,7 +4,7 @@
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import {
   weightRate,

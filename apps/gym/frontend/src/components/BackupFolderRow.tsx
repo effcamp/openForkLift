@@ -7,7 +7,7 @@ import {
   onBackupFolderChange,
   type BackupFolderState
 } from '../lib/mobile.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { Row } from './ui.tsx'
 
 const DEFAULT_FOLDER = 'Documents/ForkLift'

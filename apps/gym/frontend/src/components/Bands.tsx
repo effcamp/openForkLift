@@ -3,7 +3,7 @@
 // (Settings → Equipment → Resistance bands).
 import { useState, type CSSProperties, type InputHTMLAttributes } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import {

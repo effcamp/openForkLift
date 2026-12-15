@@ -1098,7 +1098,7 @@ function MultiSelectSheet<V extends OptionValue>({
 
 // Late import keeps this module free of a cycle at load time (useUI pulls in the
 // store, which pulls in helpers that import controls).
-/** What these controls need of the UI store (store/useUI.js): a way to open a sheet. */
+/** What these controls need of the UI store (store/useUI.ts): a way to open a sheet. */
 export interface SheetHost {
   getState(): { openSheet: (render: (close: SheetClose) => ReactNode) => unknown }
 }

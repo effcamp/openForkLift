@@ -2,7 +2,7 @@
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { useStore } from './useStore.js'
 import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { buildLiveActivity } from '../lib/live-activity.js'
 import { PREP_SEC } from '../lib/circuit.ts'

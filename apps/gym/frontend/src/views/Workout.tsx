@@ -5,7 +5,7 @@ import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { workoutControls } from '../lib/workout-controls.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.ts'
 import { EXIDX, exOr, betterWeight, isAssisted } from '../lib/exercises.ts'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
@@ -2404,7 +2404,7 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
     ui.toast(t('Keep at least one set, champ'))
     return false
   }
-  const inSpan = (j: number) => j != null && j >= start && j < start + count
+  const inSpan = (j: number | null | undefined) => j != null && j >= start && j < start + count
   let stopped = false
   const holdHere =
     ui.work &&
@@ -3657,7 +3657,7 @@ function ActiveWorkout() {
       }
       useUI.getState().autoAfterHold?.(late || Date.now())
     }
-  // What the chain needs from this screen (store/useUI.js bindAuto): the next hold that starts by
+  // What the chain needs from this screen (store/useUI.ts bindAuto): the next hold that starts by
   // itself, the move to its exercise, its start, and the holds after it for the locked phone.
   const timedAt = (idx: number) => {
     const live = useStore.getState().S.active
@@ -3688,11 +3688,7 @@ function ActiveWorkout() {
         },
         startHold: (owner: Owner, startedAt: number | null) => autoStartRef.current?.(owner, startedAt),
         forecast: (owner: Owner) =>
-          (forecastHolds as (S: State, from: Owner, o: { isTimed: unknown; switchSec: number }) => unknown)(
-            useStore.getState().S,
-            owner,
-            { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }
-          ),
+          forecastHolds(useStore.getState().S, owner, { isTimed: timedAt, switchSec: SWITCH_SIDES_SEC }),
         stop: () =>
           update((s: Live) => {
             if (s.active) s.active.autoHoldsOff = true
@@ -3714,7 +3710,7 @@ function ActiveWorkout() {
   }, [])
 
   // `quiet`: the hold that ticks this set has just ended with the chime and its buzz pattern
-  // (store/useUI.js). The tick's own beep would sound over the chime's first note and clip it,
+  // (store/useUI.ts). The tick's own beep would sound over the chime's first note and clip it,
   // and its short buzz would cut the pattern off: a new vibrate call replaces the running one.
   // A set that just set a record (lib/set-records.ts) gets its own buzz and, with sounds on, two
   // bright notes after the tick's beep: the trophy on the row says which record it was.

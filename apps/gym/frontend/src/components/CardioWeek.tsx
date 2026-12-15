@@ -5,7 +5,7 @@
 // The sums and the goals are lib/cardio-goals.ts.
 import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum, fmtDate } from '../lib/format.ts'
 import {

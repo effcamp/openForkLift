@@ -5,7 +5,7 @@
 // (lib/food-training.ts has the rules).
 import type { CSSProperties } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtClock, fmtNum, todayISO } from '../lib/format.ts'
 import { effectiveRoutines } from '../lib/history.ts'

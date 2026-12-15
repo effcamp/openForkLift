@@ -2,7 +2,7 @@
 // QuickSheet). Typing protein, carbs and fat with the energy left empty works the energy out
 // (lib/food-shortcuts.ts). It is logged as an estimate, since nothing was weighed.
 import { useState } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { energyIn, kcalFrom } from '../lib/food-prefs.ts'
 import { t } from '../lib/i18n.ts'

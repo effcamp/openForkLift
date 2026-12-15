@@ -4,7 +4,7 @@
 // (useStore.js, `sync` — see statusOf there); this file only words it and offers what to do.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtAgo, changeCount, todayISO } from '../lib/format.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'

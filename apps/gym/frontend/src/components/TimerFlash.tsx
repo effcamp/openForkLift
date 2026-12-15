@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 // Flips the app's real light/dark theme on and off twice (~2.4s) instead of laying an
 // opaque black/white rectangle over the screen — the alert reads as the app itself

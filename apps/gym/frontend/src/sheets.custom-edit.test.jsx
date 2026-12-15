@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 
 import { registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { Thumb } from './components/Media.tsx'

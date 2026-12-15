@@ -3,7 +3,7 @@
 // and one tap on its circle logs it. Every change is saved at once, in nutrition's mealPlan setting.
 import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYS, fmtNum } from '../lib/format.ts'

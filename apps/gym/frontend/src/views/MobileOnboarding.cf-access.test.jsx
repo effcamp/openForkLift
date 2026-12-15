@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { _setLangState } from '../lib/i18n-core.ts'
 
 const cf = vi.hoisted(() => ({ stored: null, save: null }))

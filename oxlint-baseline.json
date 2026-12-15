@@ -258,16 +258,16 @@
    "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/card-dismiss.test.jsx": {
-   "typescript(no-floating-promises)": 12,
+   "typescript(no-floating-promises)": 11,
    "vitest(no-conditional-expect)": 1
   },
   "apps/gym/frontend/src/components/ActivitySheet.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 6
+   "typescript(no-unsafe-assignment)": 3,
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 3
   },
   "apps/gym/frontend/src/components/Avatar.test.jsx": {
    "typescript(no-floating-promises)": 3
@@ -281,16 +281,12 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-unsafe-assignment)": 6,
-   "typescript(no-unsafe-call)": 6,
-   "typescript(no-unsafe-member-access)": 10,
-   "typescript(no-unsafe-return)": 9
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 7,
+   "typescript(no-unsafe-return)": 6
   },
   "apps/gym/frontend/src/components/BackupFolderRow.test.jsx": {
    "typescript(no-floating-promises)": 1
-  },
-  "apps/gym/frontend/src/components/BackupFolderRow.tsx": {
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
   },
   "apps/gym/frontend/src/components/Bands.test.jsx": {
    "typescript(no-floating-promises)": 5
@@ -299,9 +295,9 @@
    "jsx-a11y(prefer-tag-over-role)": 2,
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 9,
-   "typescript(no-unsafe-return)": 13
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 11
   },
   "apps/gym/frontend/src/components/BodyMap.test.jsx": {
    "typescript(no-floating-promises)": 4,
@@ -318,9 +314,9 @@
    "jsx-a11y(prefer-tag-over-role)": 4,
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 3
   },
   "apps/gym/frontend/src/components/ChatInput.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -331,9 +327,9 @@
   "apps/gym/frontend/src/components/CheckinReminder.tsx": {
    "typescript(no-unsafe-argument)": 5,
    "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 7,
-   "typescript(no-unsafe-return)": 5
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 6,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/CircuitCard.tsx": {
    "typescript(no-unsafe-argument)": 4,
@@ -359,10 +355,9 @@
   },
   "apps/gym/frontend/src/components/CsvExportSheet.tsx": {
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/CustomMedia.tsx": {
    "jsx-a11y(click-events-have-key-events)": 3,
@@ -389,9 +384,8 @@
   },
   "apps/gym/frontend/src/components/CustomMediaField.tsx": {
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 3,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 2,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/DailyCheckin.tsx": {
@@ -419,17 +413,16 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react(refs)": 3,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/DeleteWorkouts.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-assignment)": 2,
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/DeloadCard.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -437,26 +430,19 @@
   "apps/gym/frontend/src/components/DeloadCard.tsx": {
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 7
+   "typescript(no-unsafe-call)": 4,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 6
   },
   "apps/gym/frontend/src/components/DescribeSheet.tsx": {
    "eslint(no-unused-vars)": 1,
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 2,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-non-null-assertion)": 3
   },
   "apps/gym/frontend/src/components/DevicesSheet.test.jsx": {
    "typescript(no-floating-promises)": 1
-  },
-  "apps/gym/frontend/src/components/DevicesSheet.tsx": {
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
   },
   "apps/gym/frontend/src/components/DisplayRows.tsx": {
    "typescript(no-unsafe-argument)": 1,
@@ -469,10 +455,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 2,
    "react(memo-dependencies)": 1,
-   "react(refs)": 5,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "react(refs)": 5
   },
   "apps/gym/frontend/src/components/ErrorBoundary.tsx": {
    "typescript(no-unsafe-assignment)": 1,
@@ -499,27 +482,18 @@
    "jsx-a11y(prefer-tag-over-role)": 2,
    "react(hooks)": 1,
    "typescript(no-deprecated)": 1,
-   "typescript(no-misused-promises)": 4,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/components/FoodHome.tsx": {
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 12
   },
-  "apps/gym/frontend/src/components/FoodLog.ts": {
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
-  },
   "apps/gym/frontend/src/components/FoodPickerSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "promise(always-return)": 1,
    "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
+   "typescript(consistent-return)": 1
   },
   "apps/gym/frontend/src/components/FoodPlan.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
@@ -528,42 +502,25 @@
    "react(set-state-in-effect)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-non-null-assertion)": 1
   },
   "apps/gym/frontend/src/components/FoodProductCard.tsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
+   "eslint(no-unused-vars)": 1
   },
   "apps/gym/frontend/src/components/FoodSupplements.tsx": {
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 4,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 2
-  },
-  "apps/gym/frontend/src/components/FoodTrack.tsx": {
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-misused-promises)": 4
   },
   "apps/gym/frontend/src/components/FoodTraining.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/FoodWater.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-misused-promises)": 3,
-   "typescript(no-non-null-assertion)": 5,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 2,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-non-null-assertion)": 5
   },
   "apps/gym/frontend/src/components/Glyph.test.jsx": {
    "typescript(no-floating-promises)": 1,
@@ -575,10 +532,10 @@
   "apps/gym/frontend/src/components/Ladders.tsx": {
    "react(hooks)": 2,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-assignment)": 7,
-   "typescript(no-unsafe-call)": 9,
-   "typescript(no-unsafe-member-access)": 11,
-   "typescript(no-unsafe-return)": 10
+   "typescript(no-unsafe-assignment)": 5,
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 5,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/LanguageChip.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -601,10 +558,10 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/components/LiveCard.tsx": {
-   "typescript(no-unsafe-argument)": 3,
-   "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-member-access)": 7,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-argument)": 2,
+   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-member-access)": 6,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/LiveGlance.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3,
@@ -627,25 +584,20 @@
    "react-hooks(exhaustive-deps)": 3,
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-unsafe-argument)": 13,
-   "typescript(no-unsafe-assignment)": 11,
-   "typescript(no-unsafe-call)": 9,
-   "typescript(no-unsafe-member-access)": 15,
-   "typescript(no-unsafe-return)": 15
+   "typescript(no-unsafe-assignment)": 9,
+   "typescript(no-unsafe-call)": 6,
+   "typescript(no-unsafe-member-access)": 10,
+   "typescript(no-unsafe-return)": 11
   },
   "apps/gym/frontend/src/components/LiveWidgetTry.test.jsx": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "apps/gym/frontend/src/components/LostAccess.tsx": {
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
-  },
   "apps/gym/frontend/src/components/MachinePicker.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/Media.clip-memory.test.jsx": {
    "react(immutability)": 1,
@@ -694,10 +646,7 @@
    "jsx-a11y(click-events-have-key-events)": 2,
    "jsx-a11y(no-static-element-interactions)": 3,
    "react(exhaustive-effect-dependencies)": 2,
-   "react-hooks(exhaustive-deps)": 3,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(no-unsafe-return)": 3
+   "react-hooks(exhaustive-deps)": 3
   },
   "apps/gym/frontend/src/components/MuscleExplorer.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -731,9 +680,9 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-unsafe-argument)": 5,
    "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 5
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 3
   },
   "apps/gym/frontend/src/components/PasswordAuth.test.jsx": {
    "eslint(no-unused-vars)": 1,
@@ -743,61 +692,54 @@
    "react(exhaustive-effect-dependencies)": 3,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 11,
-   "typescript(no-unsafe-member-access)": 14,
-   "typescript(no-unsafe-return)": 9,
+   "typescript(no-unsafe-call)": 5,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 2,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/QuickEntrySheet.tsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 2
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/components/RecoveryHint.test.jsx": {
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/frontend/src/components/RecoveryHint.tsx": {
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/ReminderSounds.tsx": {
    "typescript(no-unsafe-argument)": 4,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/RestTimer.auto.test.jsx": {
    "typescript(no-floating-promises)": 10
   },
   "apps/gym/frontend/src/components/RestTimer.dock.test.jsx": {
-   "typescript(no-floating-promises)": 42,
+   "typescript(no-floating-promises)": 26,
    "typescript(no-misused-spread)": 1,
    "typescript(require-array-sort-compare)": 1,
    "typescript(unbound-method)": 1
   },
   "apps/gym/frontend/src/components/RestTimer.ready.test.jsx": {
-   "typescript(no-floating-promises)": 24
+   "typescript(no-floating-promises)": 18
   },
   "apps/gym/frontend/src/components/RestTimer.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
    "react(exhaustive-effect-dependencies)": 1,
    "react(hooks)": 1,
-   "react-hooks(exhaustive-deps)": 3,
-   "typescript(no-unsafe-argument)": 4,
-   "typescript(no-unsafe-assignment)": 22,
-   "typescript(no-unsafe-call)": 12,
-   "typescript(no-unsafe-member-access)": 64,
-   "typescript(no-unsafe-return)": 11
+   "react-hooks(exhaustive-deps)": 3
   },
   "apps/gym/frontend/src/components/RoutineFolder.tsx": {
    "typescript(no-unsafe-argument)": 3,
    "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/RoutineFromWorkout.test.jsx": {
    "typescript(no-floating-promises)": 2
@@ -805,9 +747,9 @@
   "apps/gym/frontend/src/components/RoutineFromWorkout.tsx": {
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/ScrollTopButton.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -822,24 +764,22 @@
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 8,
-   "typescript(no-unsafe-member-access)": 17,
-   "typescript(no-unsafe-return)": 12,
+   "typescript(no-unsafe-member-access)": 9,
+   "typescript(no-unsafe-return)": 8,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "apps/gym/frontend/src/components/SessionBuilder.tsx": {
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 12,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 10,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/SessionMuscles.tsx": {
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/StartSheets.test.jsx": {
    "typescript(no-floating-promises)": 15
@@ -847,9 +787,9 @@
   "apps/gym/frontend/src/components/StartSheets.tsx": {
    "typescript(no-unsafe-argument)": 6,
    "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 10,
-   "typescript(no-unsafe-return)": 8
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 5
   },
   "apps/gym/frontend/src/components/StatBars.test.jsx": {
    "typescript(no-floating-promises)": 8
@@ -862,9 +802,9 @@
    "react(purity)": 1,
    "typescript(no-unsafe-argument)": 4,
    "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 9,
-   "typescript(no-unsafe-return)": 7
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 6
   },
   "apps/gym/frontend/src/components/SwipeRow.layout.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -906,20 +846,9 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react(purity)": 1,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(no-unsafe-return)": 4
-  },
-  "apps/gym/frontend/src/components/TimerFlash.tsx": {
-   "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
-  },
-  "apps/gym/frontend/src/components/Toast.tsx": {
-   "typescript(no-unsafe-assignment)": 10,
-   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-call)": 2,
    "typescript(no-unsafe-member-access)": 4,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/TypedWorkoutSheet.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -927,10 +856,10 @@
   "apps/gym/frontend/src/components/TypedWorkoutSheet.tsx": {
    "react(purity)": 1,
    "typescript(no-unsafe-argument)": 3,
-   "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 8,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-assignment)": 3,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/components/WarmupRampSheet.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -948,18 +877,18 @@
   "apps/gym/frontend/src/components/WeeklySets.tsx": {
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 7
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 6
   },
   "apps/gym/frontend/src/components/WeightRate.test.jsx": {
    "typescript(no-floating-promises)": 8
   },
   "apps/gym/frontend/src/components/WeightRate.tsx": {
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/components/WorkoutMedia.tsx": {
    "jsx-a11y(no-noninteractive-element-interactions)": 1,
@@ -968,9 +897,9 @@
    "react-hooks(exhaustive-deps)": 2,
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 8,
-   "typescript(no-unsafe-return)": 5
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 6,
+   "typescript(no-unsafe-return)": 4
   },
   "apps/gym/frontend/src/components/WorkoutSettingsSheet.test.jsx": {
    "typescript(no-floating-promises)": 14
@@ -978,9 +907,9 @@
   "apps/gym/frontend/src/components/WorkoutSettingsSheet.tsx": {
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 9,
-   "typescript(no-unsafe-member-access)": 12,
-   "typescript(no-unsafe-return)": 11
+   "typescript(no-unsafe-call)": 8,
+   "typescript(no-unsafe-member-access)": 11,
+   "typescript(no-unsafe-return)": 9
   },
   "apps/gym/frontend/src/components/WorkoutThumb.tsx": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -2189,7 +2118,7 @@
    "typescript(no-floating-promises)": 7
   },
   "apps/gym/frontend/src/sheets.merge.test.jsx": {
-   "typescript(no-floating-promises)": 5
+   "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/sheets.missed-day.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -2349,13 +2278,13 @@
   "apps/gym/frontend/src/store/useUI.auto-holds.test.js": {
    "typescript(prefer-nullish-coalescing)": 2
   },
-  "apps/gym/frontend/src/store/useUI.js": {
+  "apps/gym/frontend/src/store/useUI.ts": {
    "eslint(no-new)": 1,
    "eslint(no-unused-vars)": 4,
    "promise(always-return)": 2,
    "typescript(no-floating-promises)": 5,
-   "typescript(prefer-nullish-coalescing)": 2,
-   "typescript(prefer-optional-chain)": 2,
+   "typescript(prefer-nullish-coalescing)": 7,
+   "typescript(prefer-optional-chain)": 3,
    "vitest(no-commented-out-tests)": 1
   },
   "apps/gym/frontend/src/tap-targets.test.js": {
@@ -2377,10 +2306,9 @@
    "promise(always-return)": 3,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 4,
-   "typescript(no-unsafe-assignment)": 4,
-   "typescript(no-unsafe-call)": 7,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(no-unsafe-return)": 9,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/views/Assistants.test.jsx": {
@@ -2396,10 +2324,10 @@
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 3,
    "typescript(no-misused-promises)": 4,
-   "typescript(no-unsafe-assignment)": 6,
-   "typescript(no-unsafe-call)": 6,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 5,
+   "typescript(no-unsafe-assignment)": 5,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 3,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "apps/gym/frontend/src/views/CheckIn.test.jsx": {
@@ -2411,10 +2339,10 @@
    "react(exhaustive-effect-dependencies)": 1,
    "typescript(no-misused-promises)": 3,
    "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 17,
-   "typescript(no-unsafe-member-access)": 10,
-   "typescript(no-unsafe-return)": 10,
+   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-call)": 6,
+   "typescript(no-unsafe-member-access)": 6,
+   "typescript(no-unsafe-return)": 8,
    "typescript(prefer-nullish-coalescing)": 5,
    "typescript(switch-exhaustiveness-check)": 1
   },
@@ -2437,9 +2365,8 @@
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 10
+   "typescript(no-unsafe-member-access)": 1,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/views/FoodAdd.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -2451,10 +2378,7 @@
    "react-hooks(exhaustive-deps)": 4,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 5,
-   "typescript(no-misused-promises)": 7,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-misused-promises)": 7
   },
   "apps/gym/frontend/src/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -2466,9 +2390,7 @@
    "typescript(consistent-return)": 1,
    "typescript(no-deprecated)": 1,
    "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 5,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
+   "typescript(no-misused-promises)": 5
   },
   "apps/gym/frontend/src/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
@@ -2478,9 +2400,9 @@
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 6,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 5,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 3,
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/views/FoodHow.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
@@ -2502,25 +2424,16 @@
    "eslint(no-unused-vars)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-misused-promises)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-misused-promises)": 1
   },
   "apps/gym/frontend/src/views/FoodNutrients.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 3,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-misused-promises)": 3
   },
   "apps/gym/frontend/src/views/FoodSettings.tsx": {
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-non-null-assertion)": 1
   },
   "apps/gym/frontend/src/views/FoodSetup.tsx": {
    "jsx-a11y(label-has-associated-control)": 2,
@@ -2531,8 +2444,8 @@
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 3,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 2,
    "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/views/FoodShopping.tsx": {
@@ -2540,10 +2453,7 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-misused-promises)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-misused-promises)": 2
   },
   "apps/gym/frontend/src/views/FoodSources.tsx": {
    "promise(always-return)": 1,
@@ -2551,9 +2461,7 @@
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 2,
    "typescript(no-misused-promises)": 1,
-   "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1
+   "typescript(no-unnecessary-type-assertion)": 2
   },
   "apps/gym/frontend/src/views/FoodTargets.tsx": {
    "promise(always-return)": 1,
@@ -2563,9 +2471,8 @@
    "typescript(no-non-null-assertion)": 4,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 3
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/views/History.grow.test.jsx": {
    "typescript(no-floating-promises)": 3,
@@ -2579,7 +2486,7 @@
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 1,
    "typescript(no-unsafe-member-access)": 2,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unsafe-return)": 1
   },
   "apps/gym/frontend/src/views/Home.done-today.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -2598,7 +2505,7 @@
    "typescript(no-unsafe-assignment)": 19,
    "typescript(no-unsafe-call)": 4,
    "typescript(no-unsafe-member-access)": 63,
-   "typescript(no-unsafe-return)": 7,
+   "typescript(no-unsafe-return)": 3,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "apps/gym/frontend/src/views/Home.week-left.test.jsx": {
@@ -2618,14 +2525,13 @@
   },
   "apps/gym/frontend/src/views/Integrations.tsx": {
    "promise(always-return)": 1,
-   "typescript(consistent-return)": 3,
+   "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 2,
-   "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(no-unsafe-return)": 11,
+   "typescript(no-misused-promises)": 4,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(no-unsafe-assignment)": 4,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 3,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2641,9 +2547,9 @@
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(no-unsafe-argument)": 7,
    "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 15,
-   "typescript(no-unsafe-member-access)": 23,
-   "typescript(no-unsafe-return)": 17,
+   "typescript(no-unsafe-call)": 7,
+   "typescript(no-unsafe-member-access)": 15,
+   "typescript(no-unsafe-return)": 6,
    "typescript(prefer-nullish-coalescing)": 3,
    "unknown": 1
   },
@@ -2659,9 +2565,9 @@
    "typescript(no-misused-promises)": 1,
    "typescript(no-unsafe-argument)": 14,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 2,
-   "typescript(no-unsafe-member-access)": 9,
-   "typescript(no-unsafe-return)": 6,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 8,
+   "typescript(no-unsafe-return)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Login.test.jsx": {
@@ -2669,9 +2575,9 @@
   },
   "apps/gym/frontend/src/views/Login.tsx": {
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-return)": 2
   },
   "apps/gym/frontend/src/views/Measurements.test.jsx": {
    "typescript(no-floating-promises)": 7
@@ -2681,9 +2587,9 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 7,
-   "typescript(no-unsafe-return)": 18,
+   "typescript(no-unsafe-call)": 1,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 13,
    "typescript(prefer-nullish-coalescing)": 4,
    "typescript(prefer-optional-chain)": 1
   },
@@ -2711,9 +2617,7 @@
    "typescript(no-misused-promises)": 3,
    "typescript(no-misused-spread)": 1,
    "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-call)": 8,
-   "typescript(no-unsafe-member-access)": 7,
-   "typescript(no-unsafe-return)": 4
+   "typescript(no-unsafe-call)": 1
   },
   "apps/gym/frontend/src/views/Muscles.tsx": {
    "typescript(no-misused-promises)": 1,
@@ -2740,10 +2644,7 @@
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
    "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 2
+   "typescript(no-unnecessary-type-assertion)": 2
   },
   "apps/gym/frontend/src/views/PermissionSteps.test.jsx": {
    "typescript(no-floating-promises)": 3
@@ -2776,10 +2677,10 @@
    "typescript(no-floating-promises)": 2
   },
   "apps/gym/frontend/src/views/Plan.routine-order.test.jsx": {
-   "typescript(no-floating-promises)": 15
+   "typescript(no-floating-promises)": 14
   },
   "apps/gym/frontend/src/views/Plan.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 21,
+   "typescript(no-floating-promises)": 10,
    "typescript(unbound-method)": 1
   },
   "apps/gym/frontend/src/views/Plan.tsx": {
@@ -2790,9 +2691,9 @@
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-call)": 8,
-   "typescript(no-unsafe-member-access)": 16,
-   "typescript(no-unsafe-return)": 5,
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 11,
+   "typescript(no-unsafe-return)": 2,
    "typescript(prefer-nullish-coalescing)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2805,9 +2706,9 @@
    "typescript(no-misused-promises)": 5,
    "typescript(no-unsafe-argument)": 14,
    "typescript(no-unsafe-assignment)": 9,
-   "typescript(no-unsafe-call)": 13,
-   "typescript(no-unsafe-member-access)": 11,
-   "typescript(no-unsafe-return)": 25,
+   "typescript(no-unsafe-call)": 11,
+   "typescript(no-unsafe-member-access)": 9,
+   "typescript(no-unsafe-return)": 23,
    "typescript(prefer-nullish-coalescing)": 5,
    "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-fallback-in-spread)": 2
@@ -2819,10 +2720,7 @@
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1
+   "typescript(no-unnecessary-type-assertion)": 2
   },
   "apps/gym/frontend/src/views/RoutineEdit.add-top.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -2844,7 +2742,7 @@
    "typescript(no-floating-promises)": 13
   },
   "apps/gym/frontend/src/views/RoutineEdit.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 10,
+   "typescript(no-floating-promises)": 7,
    "typescript(unbound-method)": 1
   },
   "apps/gym/frontend/src/views/RoutineEdit.tsx": {
@@ -2857,10 +2755,10 @@
    "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 12,
-   "typescript(no-unsafe-member-access)": 20,
-   "typescript(no-unsafe-return)": 7,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-call)": 3,
+   "typescript(no-unsafe-member-access)": 14,
+   "typescript(no-unsafe-return)": 3,
    "typescript(prefer-nullish-coalescing)": 2,
    "typescript(prefer-optional-chain)": 1
   },
@@ -2928,10 +2826,10 @@
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(no-unsafe-argument)": 50,
-   "typescript(no-unsafe-assignment)": 45,
-   "typescript(no-unsafe-call)": 85,
-   "typescript(no-unsafe-member-access)": 130,
-   "typescript(no-unsafe-return)": 102,
+   "typescript(no-unsafe-assignment)": 39,
+   "typescript(no-unsafe-call)": 65,
+   "typescript(no-unsafe-member-access)": 122,
+   "typescript(no-unsafe-return)": 80,
    "typescript(prefer-nullish-coalescing)": 11,
    "unicorn(no-useless-fallback-in-spread)": 3
   },
@@ -3007,7 +2905,7 @@
    "typescript(no-unsafe-assignment)": 33,
    "typescript(no-unsafe-call)": 9,
    "typescript(no-unsafe-member-access)": 58,
-   "typescript(no-unsafe-return)": 10,
+   "typescript(no-unsafe-return)": 5,
    "typescript(prefer-nullish-coalescing)": 10,
    "typescript(prefer-optional-chain)": 1,
    "unknown": 1
@@ -3021,10 +2919,10 @@
   "apps/gym/frontend/src/views/StructuralBalance.tsx": {
    "typescript(no-misused-promises)": 1,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-assignment)": 3,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 5,
-   "typescript(no-unsafe-return)": 7
+   "typescript(no-unsafe-assignment)": 2,
+   "typescript(no-unsafe-call)": 2,
+   "typescript(no-unsafe-member-access)": 4,
+   "typescript(no-unsafe-return)": 6
   },
   "apps/gym/frontend/src/views/SupplementEdit.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -3035,9 +2933,6 @@
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 1,
-   "typescript(no-unsafe-return)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "apps/gym/frontend/src/views/Supplements.tsx": {
@@ -3049,10 +2944,7 @@
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 4,
    "typescript(no-misused-promises)": 10,
-   "typescript(no-non-null-assertion)": 2,
-   "typescript(no-unsafe-call)": 3,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 5
+   "typescript(no-non-null-assertion)": 2
   },
   "apps/gym/frontend/src/views/Tools.test.jsx": {
    "typescript(no-floating-promises)": 3
@@ -3061,14 +2953,13 @@
    "react(memo-dependencies)": 3,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unsafe-argument)": 8,
-   "typescript(no-unsafe-assignment)": 10,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 12,
+   "typescript(no-unsafe-assignment)": 9,
+   "typescript(no-unsafe-member-access)": 11,
    "typescript(no-unsafe-return)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "apps/gym/frontend/src/views/Workout.auto-holds.test.jsx": {
-   "typescript(no-floating-promises)": 12
+   "typescript(no-floating-promises)": 10
   },
   "apps/gym/frontend/src/views/Workout.distance.test.jsx": {
    "typescript(no-floating-promises)": 4
@@ -3087,7 +2978,7 @@
    "typescript(unbound-method)": 3
   },
   "apps/gym/frontend/src/views/Workout.hold.test.jsx": {
-   "typescript(no-floating-promises)": 5
+   "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/views/Workout.incline.test.jsx": {
    "typescript(no-floating-promises)": 7
@@ -3106,13 +2997,13 @@
    "typescript(no-floating-promises)": 18
   },
   "apps/gym/frontend/src/views/Workout.pause.test.jsx": {
-   "typescript(no-floating-promises)": 12
+   "typescript(no-floating-promises)": 11
   },
   "apps/gym/frontend/src/views/Workout.plates.test.jsx": {
    "typescript(no-floating-promises)": 12
   },
   "apps/gym/frontend/src/views/Workout.remove.test.jsx": {
-   "typescript(no-floating-promises)": 10
+   "typescript(no-floating-promises)": 9
   },
   "apps/gym/frontend/src/views/Workout.session-volume.test.jsx": {
    "typescript(no-floating-promises)": 3
@@ -3133,7 +3024,7 @@
    "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/views/Workout.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 35,
+   "typescript(no-floating-promises)": 29,
    "typescript(unbound-method)": 1,
    "vitest(no-conditional-expect)": 1
   },
@@ -3163,11 +3054,11 @@
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 51,
    "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unsafe-argument)": 247,
-   "typescript(no-unsafe-assignment)": 214,
-   "typescript(no-unsafe-call)": 133,
-   "typescript(no-unsafe-member-access)": 626,
-   "typescript(no-unsafe-return)": 111,
+   "typescript(no-unsafe-argument)": 243,
+   "typescript(no-unsafe-assignment)": 182,
+   "typescript(no-unsafe-call)": 87,
+   "typescript(no-unsafe-member-access)": 524,
+   "typescript(no-unsafe-return)": 85,
    "typescript(prefer-nullish-coalescing)": 22,
    "typescript(prefer-optional-chain)": 11,
    "unicorn(no-useless-fallback-in-spread)": 13

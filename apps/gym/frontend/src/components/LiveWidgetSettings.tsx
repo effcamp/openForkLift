@@ -11,7 +11,7 @@ import {
 } from './LiveGlance.tsx'
 import { t } from '../lib/i18n.ts'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { ACTIONS } from '../lib/live-layout.ts'

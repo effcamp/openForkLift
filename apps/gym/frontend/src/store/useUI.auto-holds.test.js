@@ -8,7 +8,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })
 const { beep, chime, vibrate } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate, alertBuzz: vi.fn() }))
 
-import { useUI, bindAuto } from './useUI.js'
+import { useUI, bindAuto } from './useUI.ts'
 import { useStore } from './useStore.js'
 import { nextAutoHold } from '../lib/auto-holds.ts'
 

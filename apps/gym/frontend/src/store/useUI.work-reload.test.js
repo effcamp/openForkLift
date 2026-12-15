@@ -7,7 +7,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-import { useUI, restoreWork, WORK_KEY } from './useUI.js'
+import { useUI, restoreWork, WORK_KEY } from './useUI.ts'
 import { useStore } from './useStore.js'
 
 const saved = () => JSON.parse(localStorage.getItem(WORK_KEY) || 'null')

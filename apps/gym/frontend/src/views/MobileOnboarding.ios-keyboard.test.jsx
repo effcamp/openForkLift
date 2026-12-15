@@ -10,7 +10,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { _setLangState } from '../lib/i18n-core.ts'
 import { ConnectSheet, CfAccessSheet, SHEET_SETTLE_MS } from './MobileOnboarding.tsx'
 

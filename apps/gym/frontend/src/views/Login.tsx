@@ -1,7 +1,7 @@
 // The sign-in screen of a browser on the server: the owner's password, or, while the server has
 // no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { useState, useEffect, type CSSProperties } from 'react'

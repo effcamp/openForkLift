@@ -3,7 +3,7 @@
 // not, and the person chooses to replace or to merge; with nothing at stake, one confirm. Kept in
 // one place so both ways in ask the very same questions.
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { menuSheet, confirmSheet } from '../sheets.jsx'
 import { syncMedia } from '../lib/media-sync.js'

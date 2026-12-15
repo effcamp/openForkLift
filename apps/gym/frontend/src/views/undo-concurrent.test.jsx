@@ -13,7 +13,7 @@ vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { deleteRoutineWithUndo, takeOutOfLoop } from './Plan.tsx'
 import { removeRoutineExercise } from './RoutineEdit.tsx'
 import { mergeStates, stampChange } from '../lib/sync-merge.js'
