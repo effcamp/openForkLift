@@ -1,4 +1,5 @@
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
+import type { Location } from 'react-router-dom'
 import { DEMO } from './lib/demo.ts'
 import { hideBoot } from './lib/boot.ts'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
@@ -60,14 +61,27 @@ import Workout from './views/Workout.tsx'
 // of the main bundle. They are fetched once the app is idle after the start (the service worker
 // and the phone build hold them locally anyway), so by the time one is opened it renders at once,
 // in the same frame, as before; only a tap within the first moments can see one empty frame.
-const views = []
-function lazyView(load) {
-  let View = null
-  const fetchIt = () => load().then(m => { View = m.default; return m })
+// Each screen takes its own props (or none); the routes pass what that screen asks for.
+// oxlint-disable-next-line typescript/no-explicit-any
+type Screen = ComponentType<any>
+const views: (() => Promise<unknown>)[] = []
+function lazyView(load: () => Promise<{ default: Screen }>) {
+  let View: Screen | null = null
+  const fetchIt = () =>
+    load().then(m => {
+      View = m.default
+      return m
+    })
   const Lazy = lazy(fetchIt)
   views.push(fetchIt)
-  return function LazyView(props) {
-    return View ? <View {...props} /> : <Suspense fallback={null}><Lazy {...props} /></Suspense>
+  return function LazyView(props: Record<string, unknown>) {
+    return View ? (
+      <View {...props} />
+    ) : (
+      <Suspense fallback={null}>
+        <Lazy {...props} />
+      </Suspense>
+    )
   }
 }
 const Connect = lazyView(() => import('./views/Connect.tsx'))
@@ -108,28 +122,37 @@ let viewsPrefetched = false
 const prefetchViews = () => {
   if (viewsPrefetched) return
   viewsPrefetched = true
-  const run = () => { for (const f of views) f().catch(() => {}) }
+  const run = () => {
+    for (const f of views) f().catch(() => {})
+  }
   if (typeof globalThis.requestIdleCallback === 'function') globalThis.requestIdleCallback(run, { timeout: 4000 })
   else setTimeout(run, 1500)
 }
 
 // last known scrollY per route, so back-navigation can put the page where it was
-const scrollPositions = new Map()
+const scrollPositions = new Map<string | null, number>()
 
-bindUI(useUI)   // lets the shared controls open sheets without importing the store at module scope
+bindUI(useUI) // lets the shared controls open sheets without importing the store at module scope
 
 // theme === 'system' follows the OS/browser preference instead of a fixed choice.
-const resolveTheme = theme => theme === 'light' || theme === 'dark'
-  ? theme
-  : (window.matchMedia?.('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')
+const resolveTheme = (theme: string | undefined) =>
+  theme === 'light' || theme === 'dark'
+    ? theme
+    : window.matchMedia?.('(prefers-color-scheme: dark)').matches
+      ? 'dark'
+      : 'light'
 
-function applyPrefs(theme, accent) {
+function applyPrefs(theme: string | undefined, accent: string | null) {
   const de = document.documentElement
-  de.dataset.theme = resolveTheme(theme)
-  applyAccent(de, accent, de.dataset.theme)
-  const meta = document.querySelector('meta[name="theme-color"]')
+  const resolved = resolveTheme(theme)
+  de.dataset.theme = resolved
+  applyAccent(de, accent, resolved)
+  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
   if (meta) meta.content = de.dataset.theme === 'light' ? '#f2f2f7' : '#000000'
-  if (MOBILE) { setSystemBarsLight(de.dataset.theme === 'light'); setSystemAccent(accent) }
+  if (MOBILE) {
+    setSystemBarsLight(de.dataset.theme === 'light')
+    setSystemAccent(accent)
+  }
 }
 
 function Shell() {
@@ -139,28 +162,49 @@ function Shell() {
   const { S, user, ready } = useStore()
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
-  useEffect(() => { setPlayOnSilent(!!S.soundOnSilent) }, [S.soundOnSilent])
+  useEffect(() => {
+    setPlayOnSilent(!!S.soundOnSilent)
+  }, [S.soundOnSilent])
   // The band names the set lines read (lib/bands.ts), in step before this render's set lines.
   setKnownBands(S.bands)
   // Settings → Vibrate, the same way: one page-level switch rather than a check at each buzz.
-  useEffect(() => { setVibrate(S.vibrate !== false) }, [S.vibrate])
+  useEffect(() => {
+    setVibrate(S.vibrate !== false)
+  }, [S.vibrate])
   // Display and voice, kept in the profile so every device signed in
   // shares them (lib/device-prefs-sync.ts): a profile from another device is applied here.
-  useEffect(() => { syncPrefs(useStore.getState().S, useStore.getState().update) }, [S.prefs])
+  useEffect(() => {
+    syncPrefs(useStore.getState().S, useStore.getState().update)
+  }, [S.prefs])
   // Android app: "Vibrate when the phone is on silent" sends the end-of-rest buzz through the
   // native side as an alarm (#375). buzzAsAlarm answers false off Android, so iOS buzzes as before.
-  useEffect(() => { setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null) }, [S.vibrate, S.vibrateOnSilent])
+  useEffect(() => {
+    setAlarmBuzzer(MOBILE && S.vibrate !== false && S.vibrateOnSilent ? buzzAsAlarm : null)
+  }, [S.vibrate, S.vibrateOnSilent])
   // iPhone app: the page cannot buzz (no navigator.vibrate), its native side can.
-  useEffect(() => { if (MOBILE) nativePlatform().then(p => { if (p === 'ios') setNativeBuzzer(buzzAsAlarm) }) }, [])
+  useEffect(() => {
+    if (MOBILE)
+      nativePlatform().then(p => {
+        if (p === 'ios') setNativeBuzzer(buzzAsAlarm)
+      })
+  }, [])
   // A circuit's clock that was running before a reload carries on from where it is now.
-  useEffect(() => { if (!ready) return; wireCircuit(); restoreCircuit() }, [ready])
+  useEffect(() => {
+    if (!ready) return
+    wireCircuit()
+    restoreCircuit()
+  }, [ready])
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
   const permSteps = useStore(s => s.permSteps)
-  const langV = useLang()   // re-renders the whole shell when the language (pack) changes
-  useEffect(() => { setNav(navigate) }, [navigate])
+  const langV = useLang() // re-renders the whole shell when the language (pack) changes
+  useEffect(() => {
+    setNav(navigate)
+  }, [navigate])
   // Android: Settings → Screen orientation (#821), this device's own choice.
-  useEffect(() => { if (MOBILE) applyOrientation() }, [])
+  useEffect(() => {
+    if (MOBILE) applyOrientation()
+  }, [])
   const lastEditPath = useRef(loc.pathname)
   // Any in-app route exit, browser back included, returns to the persisted draft and asks for a
   // save decision. Reload needs no prompt because the draft itself is already in local storage.
@@ -169,16 +213,21 @@ function Shell() {
     lastEditPath.current = loc.pathname
     // The live store, not this render's S: a save that just closed the editor may not have
     // reached this render yet, and asking again would offer to delete the workout it saved.
-    if (previous !== '/workout' || !useStore.getState().S.active?.editingWorkoutId || loc.pathname === '/workout') return
+    if (previous !== '/workout' || !useStore.getState().S.active?.editingWorkoutId || loc.pathname === '/workout')
+      return
     const destination = loc.pathname + loc.search
     navigate('/workout', { replace: true })
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
   }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
   // A preset key, or the user's own colour as '#rrggbb' (lib/accent.ts), already checked.
   const accent = accentValue(S)
-  useEffect(() => { applyPrefs(S.theme, accent) }, [S.theme, accent])
+  useEffect(() => {
+    applyPrefs(S.theme, accent)
+  }, [S.theme, accent])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
-  useEffect(() => { document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym' }, [S.icons])
+  useEffect(() => {
+    document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym'
+  }, [S.icons])
   // 'system' needs to react live if the OS theme flips while the app is open, not just on
   // the next mount — a fixed 'dark'/'light' choice never re-fires this since matchMedia
   // isn't consulted for those.
@@ -193,7 +242,9 @@ function Shell() {
   // worked out here, on this device, and never written into the synced state (lib/default-lang.ts).
   const config = useStore(s => s.config)
   const lang = effectiveLang(S, config)
-  useEffect(() => { setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true) }, [lang, S.enParens, S.enOnly])
+  useEffect(() => {
+    setLang(lang, S.enParens?.[baseLang(lang)] ?? true, S.enOnly?.[baseLang(lang)] === true)
+  }, [lang, S.enParens, S.enOnly])
   // Same shape as the language: a module-level display setting, pushed when it changes (#139).
   // The profile's weight step (Settings → Weight step, lib/weight-step.ts) stands in for each lift's
   // default step. Set while the shell renders, before the screens under it work out a step, and
@@ -201,12 +252,16 @@ function Shell() {
   // 52.25 would read 52.3.
   applyProfileSteps(S)
   const ownStep = profileStep(S)
-  useEffect(() => { setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec) }, [S.wdec, ownStep])
-  useEffect(() => { document.documentElement.lang = lang }, [langV, lang])
+  useEffect(() => {
+    setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec)
+  }, [S.wdec, ownStep])
+  useEffect(() => {
+    document.documentElement.lang = lang
+  }, [langV, lang])
   // Forward navigation starts at the top; going back lands where you left off.
   // The position is recorded from scroll events rather than read at route
   // change, because by then a shorter page may already have clamped it.
-  const pathRef = useRef(null)
+  const pathRef = useRef<string | null>(null)
   // iOS leaves the page displaced after the keyboard goes away (see lib/viewport-guard.ts).
   useEffect(() => installViewportGuard(), [])
   // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.ts) — on a desktop
@@ -231,12 +286,13 @@ function Shell() {
   // The edge swipe back (lib/edge-swipe-back.ts) asks for the page it goes back to underneath
   // while the finger moves (`preview`), and says where it is going as it lets go (`returning`):
   // that page comes back where it was scrolled to.
-  const [preview, setPreview] = useState(null)
-  const returning = useRef(null)
+  const [preview, setPreview] = useState<string | null>(null)
+  const returning = useRef<string | null>(null)
   useEffect(() => {
-    const on = e => {
-      const d = e.detail || {}
-      if ('commit' in d) returning.current = d.commit
+    const on = (e: Event) => {
+      const d: { commit?: string; path?: string } =
+        (e as CustomEvent<{ commit?: string; path?: string } | null>).detail || {}
+      if ('commit' in d) returning.current = d.commit ?? null
       else setPreview(d.path || null)
     }
     window.addEventListener(BACK_PREVIEW_EVENT, on)
@@ -247,15 +303,19 @@ function Shell() {
   // which presses this very button, came back to where it was. Capture phase, so this is known
   // before the button's own handler navigates.
   useEffect(() => {
-    const onClick = e => {
-      const to = e.target.closest?.('#app > .page:not(.under) [data-back]')?.getAttribute('data-back')
+    const onClick = (e: MouseEvent) => {
+      const to = (e.target as Element | null)
+        ?.closest?.('#app > .page:not(.under) [data-back]')
+        ?.getAttribute('data-back')
       if (to) returning.current = to
     }
     document.addEventListener('click', onClick, true)
     return () => document.removeEventListener('click', onClick, true)
   }, [])
   // Any navigation ends a preview: promoted (it is the page now) or not needed any more.
-  useEffect(() => { setPreview(null) }, [loc.pathname])
+  useEffect(() => {
+    setPreview(null)
+  }, [loc.pathname])
   useLayoutEffect(() => {
     const first = pathRef.current === null
     const samePath = pathRef.current === loc.pathname
@@ -266,7 +326,10 @@ function Shell() {
       const y = scrollPositions.get(loc.pathname) || 0
       // Promoted from the preview it is laid out already: back at y in this same frame. A page
       // mounted fresh (no preview) needs its layout pass first, as a POP does.
-      if (document.querySelector('#app > .page[data-promoted]')) { window.scrollTo(0, y); return }
+      if (document.querySelector('#app > .page[data-promoted]')) {
+        window.scrollTo(0, y)
+        return
+      }
       const frame = window.requestAnimationFrame(() => window.scrollTo(0, y))
       return () => window.cancelAnimationFrame(frame)
     }
@@ -277,7 +340,11 @@ function Shell() {
     // scrollTo is simply gone.
     // Remembered as the top too. When the window is at the top already no scroll event comes, and
     // a back to this page would land where an earlier visit had left it.
-    if (navType !== 'POP' || first) { window.scrollTo(0, 0); scrollPositions.set(loc.pathname, 0); return }
+    if (navType !== 'POP' || first) {
+      window.scrollTo(0, 0)
+      scrollPositions.set(loc.pathname, 0)
+      return
+    }
     // A POP that stays on the route we are on is not a back-navigation: it is the history
     // entry a sheet pushed (Modals.jsx, #63) being unwound as the sheet closes. Nothing new
     // mounted, Modals puts the page back where it was itself, and a view that scrolled on
@@ -312,58 +379,68 @@ function Shell() {
 
   const authed = user || isGuest
   // The boot screen in index.html covers the start; it goes once there is something to show.
-  useEffect(() => { if (ready || authed) hideBoot() }, [ready, authed])
-  if (!ready && !authed) return (
-    <div id="app">
-      <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>
-        <BrandMark height={28} />
+  useEffect(() => {
+    if (ready || authed) hideBoot()
+  }, [ready, authed])
+  if (!ready && !authed)
+    return (
+      <div id="app">
+        <div style={{ paddingTop: '44vh', display: 'flex', justifyContent: 'center' }}>
+          <BrandMark height={28} />
+        </div>
       </div>
-    </div>
-  )
+    )
 
-  const view = l => (!authed ? <Login /> : needsMobileOnboarding ? <MobileOnboarding /> : permSteps ? <PermissionSteps /> : (
-    <Routes location={l}>
-      <Route path="/home" element={<Home />} />
-      {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
-      <Route path="/plan" element={<Plan />} />
-      <Route path="/plan/r/:id" element={<RoutineEdit />} />
-      <Route path="/plan/programmes" element={<Programmes />} />
-      <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
-      <Route path="/workout" element={<Workout />} />
-      <Route path="/food" element={<Food />} />
-      <Route path="/food/add" element={<FoodAdd />} />
-      <Route path="/food/library" element={<FoodLibrary />} />
-      <Route path="/food/foods/:id" element={<OwnFood />} />
-      <Route path="/food/recipes/:id" element={<RecipeEdit />} />
-      <Route path="/food/targets" element={<FoodTargets />} />
-      <Route path="/food/targets/setup" element={<FoodSetup />} />
-      <Route path="/food/checkin" element={<FoodCheckIn />} />
-      <Route path="/food/supplements" element={<Supplements />} />
-      <Route path="/food/supplements/:id" element={<SupplementEdit />} />
-      <Route path="/food/barcode" element={<FoodBarcode />} />
-      <Route path="/food/barcode/:code" element={<FoodBarcode />} />
-      <Route path="/food/nutrients" element={<FoodNutrients />} />
-      <Route path="/food/nutrients/:code" element={<FoodSources />} />
-      <Route path="/food/how" element={<FoodHow />} />
-      <Route path="/food/shopping" element={<FoodShopping />} />
-      <Route path="/food/plan" element={<FoodMealPlan />} />
-      <Route path="/stats" element={<Stats />} />
-      <Route path="/history" element={<History />} />
-      <Route path="/library" element={<Library />} />
-      <Route path="/muscles" element={<Muscles />} />
-      <Route path="/structural-balance" element={<StructuralBalance />} />
-      <Route path="/tools" element={<Tools />} />
-      <Route path="/journal" element={<Journal />} />
-      {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
-      {/* The MCP connector's consent screen (api/oauth.js): an assistant sent the browser here. */}
-      <Route path="/connect/:id" element={<Connect />} />
-      {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
-      <Route path="/assistants" element={<Assistants />} />
-      <Route path="/settings" element={<SettingsRoute />} />
-      <Route path="/settings/:page" element={<SettingsRoute />} />
-      <Route path="*" element={<Navigate to="/home" replace />} />
-    </Routes>
-  ))
+  const view = (l: Location) =>
+    !authed ? (
+      <Login />
+    ) : needsMobileOnboarding ? (
+      <MobileOnboarding />
+    ) : permSteps ? (
+      <PermissionSteps />
+    ) : (
+      <Routes location={l}>
+        <Route path="/home" element={<Home />} />
+        {isOn(S, 'checkin') && <Route path="/checkin" element={<CheckIn />} />}
+        <Route path="/plan" element={<Plan />} />
+        <Route path="/plan/r/:id" element={<RoutineEdit />} />
+        <Route path="/plan/programmes" element={<Programmes />} />
+        <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
+        <Route path="/workout" element={<Workout />} />
+        <Route path="/food" element={<Food />} />
+        <Route path="/food/add" element={<FoodAdd />} />
+        <Route path="/food/library" element={<FoodLibrary />} />
+        <Route path="/food/foods/:id" element={<OwnFood />} />
+        <Route path="/food/recipes/:id" element={<RecipeEdit />} />
+        <Route path="/food/targets" element={<FoodTargets />} />
+        <Route path="/food/targets/setup" element={<FoodSetup />} />
+        <Route path="/food/checkin" element={<FoodCheckIn />} />
+        <Route path="/food/supplements" element={<Supplements />} />
+        <Route path="/food/supplements/:id" element={<SupplementEdit />} />
+        <Route path="/food/barcode" element={<FoodBarcode />} />
+        <Route path="/food/barcode/:code" element={<FoodBarcode />} />
+        <Route path="/food/nutrients" element={<FoodNutrients />} />
+        <Route path="/food/nutrients/:code" element={<FoodSources />} />
+        <Route path="/food/how" element={<FoodHow />} />
+        <Route path="/food/shopping" element={<FoodShopping />} />
+        <Route path="/food/plan" element={<FoodMealPlan />} />
+        <Route path="/stats" element={<Stats />} />
+        <Route path="/history" element={<History />} />
+        <Route path="/library" element={<Library />} />
+        <Route path="/muscles" element={<Muscles />} />
+        <Route path="/structural-balance" element={<StructuralBalance />} />
+        <Route path="/tools" element={<Tools />} />
+        <Route path="/journal" element={<Journal />} />
+        {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
+        {/* The MCP connector's consent screen (api/oauth.js): an assistant sent the browser here. */}
+        <Route path="/connect/:id" element={<Connect />} />
+        {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
+        <Route path="/assistants" element={<Assistants />} />
+        <Route path="/settings" element={<SettingsRoute />} />
+        <Route path="/settings/:page" element={<SettingsRoute />} />
+        <Route path="*" element={<Navigate to="/home" replace />} />
+      </Routes>
+    )
   const showPreview = !!preview && preview !== loc.pathname && authed && !needsMobileOnboarding && !permSteps
 
   return (
@@ -375,7 +452,15 @@ function Shell() {
           the route again. */}
       <div id="app">
         <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
-        {showPreview && <Page key={preview} loc={previewLoc(preview)} render={view} under scrollY={scrollPositions.get(preview) || 0} />}
+        {showPreview && (
+          <Page
+            key={preview}
+            loc={previewLoc(preview)}
+            render={view}
+            under
+            scrollY={scrollPositions.get(preview) || 0}
+          />
+        )}
       </div>
       {/* Outside #app: the view's fade-in animates a transform, and a fixed element inside it
           would ride along with the page for the length of it. Decides for itself when to show —
@@ -394,7 +479,13 @@ function Shell() {
 }
 
 // The location the page underneath renders with: the entry it will be, when history knows it.
-const previewLoc = pathname => ({ pathname, search: '', hash: '', state: null, key: keyBefore(pathname) || 'back-preview' })
+const previewLoc = (pathname: string): Location => ({
+  pathname,
+  search: '',
+  hash: '',
+  state: null,
+  key: keyBefore(pathname) || 'back-preview'
+})
 
 /* One route's page. `under`: the page an edge swipe back is about to return to, drawn beneath
    the current one (index.css .page.under): fixed, at the scroll position it was left at, inert
@@ -402,35 +493,80 @@ const previewLoc = pathname => ({ pathname, search: '', hash: '', state: null, k
    only shows. When the swipe lands it becomes the page in place (same element, same state, no
    second mount, no fade): the styles the gesture painted on it go, and App puts the window back
    at that scroll position in the same frame. */
-function Page({ loc, render, under = false, scrollY = 0, motion = 'fade' }) {
-  const ref = useRef(null)
+function Page({
+  loc,
+  render,
+  under = false,
+  scrollY = 0,
+  motion = 'fade'
+}: {
+  loc: Location
+  render: (l: Location) => ReactNode
+  under?: boolean
+  scrollY?: number
+  motion?: string
+}) {
+  const ref = useRef<HTMLDivElement>(null)
   const wasUnder = useRef(under)
   const arrival = useRef(motion)
   const promoted = wasUnder.current && !under
   useLayoutEffect(() => {
     if (under || !wasUnder.current) return
     const el = ref.current
-    if (el) { el.style.transform = ''; el.style.transition = ''; el.style.visibility = '' }
+    if (el) {
+      el.style.transform = ''
+      el.style.transition = ''
+      el.style.visibility = ''
+    }
   }, [under])
-  return <div ref={ref} className={'page' + (under ? ' under' : wasUnder.current ? '' : arrival.current === 'push' ? ' vpush' : arrival.current === 'pop' ? ' vpop' : ' vfade')}
-    data-path={loc.pathname} data-promoted={promoted ? '' : undefined}
-    aria-hidden={under || undefined} inert={under || undefined}>
-    <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>
-      <ErrorBoundary>{render(loc)}</ErrorBoundary>
+  return (
+    <div
+      ref={ref}
+      className={
+        'page' +
+        (under
+          ? ' under'
+          : wasUnder.current
+            ? ''
+            : arrival.current === 'push'
+              ? ' vpush'
+              : arrival.current === 'pop'
+                ? ' vpop'
+                : ' vfade')
+      }
+      data-path={loc.pathname}
+      data-promoted={promoted ? '' : undefined}
+      aria-hidden={under || undefined}
+      inert={under || undefined}
+    >
+      <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>
+        <ErrorBoundary>{render(loc)}</ErrorBoundary>
+      </div>
     </div>
-  </div>
+  )
 }
 
 export default function App() {
   const boot = useStore(s => s.boot)
   const ready = useStore(s => s.ready)
-  useEffect(() => { boot() }, [boot])
-  useEffect(() => { prefetchViews() }, [])
+  useEffect(() => {
+    boot()
+  }, [boot])
+  useEffect(() => {
+    prefetchViews()
+  }, [])
   // Android system back — sheet, then page, then press-again-to-exit (see lib/back.ts)
   useEffect(() => {
-    let stop = null, gone = false
-    initBackButton().then(fn => { if (gone) fn(); else stop = fn })
-    return () => { gone = true; stop?.() }
+    let stop: (() => void) | null = null,
+      gone = false
+    void initBackButton().then(fn => {
+      if (gone) fn()
+      else stop = fn
+    })
+    return () => {
+      gone = true
+      stop?.()
+    }
   }, [])
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.ts)
   useEffect(() => installEdgeSwipeBack(), [])
@@ -439,39 +575,80 @@ export default function App() {
   useEffect(() => {
     if (!ready) return
     return startForgotten({
-      useStore, useUI,
+      useStore,
+      useUI,
       finish: opts => finishWorkoutNow(opts),
       // Discard from the card asks once more, as the workout screen's Discard does.
-      discard: () => confirmSheet({
-        title: t('Discard workout?'), message: t('The sets you logged in this session will be lost.'), confirmText: t('Discard'), danger: true,
-        onConfirm: () => {
-          useStore.getState().update(s => { s.active = null })
-          useUI.getState().stopRest(); useUI.getState().stopWork()
-          nav('/home')
-        },
-      }),
-      openPrompt: openForgottenPrompt(useUI),
+      discard: () =>
+        confirmSheet({
+          title: t('Discard workout?'),
+          message: t('The sets you logged in this session will be lost.'),
+          confirmText: t('Discard'),
+          danger: true,
+          onConfirm: () => {
+            useStore.getState().update(s => {
+              s.active = null
+            })
+            useUI.getState().stopRest()
+            useUI.getState().stopWork()
+            nav('/home')
+          }
+        }),
+      openPrompt: openForgottenPrompt(useUI)
     })
   }, [ready])
   // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.ts, iPhone and Android) and
   // the workout's Live Activity (lib/live-activity.ts, iPhone). Nothing at all on the web.
   useEffect(() => {
     if (!MOBILE) return
-    const stops = [], gone = { v: false }
-    const keep = fn => { if (gone.v) fn(); else stops.push(fn) }
-    startWidgetSync({ useStore }).then(keep).catch(() => {})
+    const stops: (() => void)[] = [],
+      gone = { v: false }
+    const keep = (fn: () => void) => {
+      if (gone.v) fn()
+      else stops.push(fn)
+    }
+    startWidgetSync({ useStore })
+      .then(keep)
+      .catch(() => {})
     // Sets logged from the widget while the app was away (lib/widget-logger.ts).
-    startWidgetActions({ useStore }).then(keep).catch(() => {})
-    startLiveActivitySync({ useStore, useUI, useCircuit }).then(keep).catch(() => {})
-    return () => { gone.v = true; stops.forEach(fn => fn()) }
+    startWidgetActions({ useStore })
+      .then(keep)
+      .catch(() => {})
+    startLiveActivitySync({ useStore, useUI, useCircuit })
+      .then(keep)
+      .catch(() => {})
+    return () => {
+      gone.v = true
+      stops.forEach(fn => fn())
+    }
   }, [])
   // Phone app: a tap on a widget opens the screen it is about (lib/widget-links.ts).
   useEffect(() => {
     if (!MOBILE) return
-    let stop = null, gone = false
-    startWidgetLinks({ getS: () => useStore.getState().S, nav, navToWorkout, startFlow, bwSheet, todayIds: todayRoutineIds, finishSheet: requestLiveFinish })
-      .then(fn => { if (gone) fn(); else stop = fn }).catch(() => {})
-    return () => { gone = true; stop?.() }
+    let stop: (() => void) | null = null,
+      gone = false
+    startWidgetLinks({
+      getS: () => useStore.getState().S,
+      nav,
+      navToWorkout,
+      startFlow,
+      bwSheet,
+      todayIds: todayRoutineIds,
+      finishSheet: requestLiveFinish
+    })
+      .then(fn => {
+        if (gone) fn()
+        else stop = fn
+      })
+      .catch(() => {})
+    return () => {
+      gone = true
+      stop?.()
+    }
   }, [])
-  return <HashRouter><Shell /></HashRouter>
+  return (
+    <HashRouter>
+      <Shell />
+    </HashRouter>
+  )
 }

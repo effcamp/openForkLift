@@ -26,7 +26,7 @@ beforeEach(() => {
   window.matchMedia = vi.fn(q => ({ matches: reduce && q.includes('reduced-motion'), addEventListener() {}, removeEventListener() {} }))
   window.scrollTo = vi.fn()
   at(0)
-  // The page as App.jsx draws it, with the Library's search field in it.
+  // The page as App.tsx draws it, with the Library's search field in it.
   page = document.createElement('div'); page.id = 'app'
   page.innerHTML = '<div class="page"><div class="search"><input class="input"></div></div>'
   document.body.appendChild(page)

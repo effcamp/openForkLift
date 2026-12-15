@@ -13,7 +13,7 @@ export const nav = (to: string, opts?: NavOpts): void => {
   else _nav(to)
 }
 
-// The route each history entry showed, by the router's index for it (App.jsx notes every one), so a
+// The route each history entry showed, by the router's index for it (App.tsx notes every one), so a
 // back button that walks history (Settings) can say where it goes: the edge swipe back shows that
 // page underneath while the finger moves (lib/edge-swipe-back.ts).
 const pathAt = new Map<number, { path: string; key: string | null }>()

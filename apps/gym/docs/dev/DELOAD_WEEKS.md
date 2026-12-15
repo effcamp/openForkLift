@@ -39,5 +39,5 @@ low form plus numbers that are not climbing. With no source registered, or fewer
 falling numbers alone trigger it. A source that throws reads as no data.
 
 The daily check-in (lib/daily-form.ts, v1.4.5) is that source: `registerDailyFormSource()` runs in
-main.jsx and hands over each answered day's form score (sleep, energy, soreness and stress, the last
+main.ts and hands over each answered day's form score (sleep, energy, soreness and stress, the last
 two turned round) as `(score - 1) / 4`. Nothing with the Health module off.

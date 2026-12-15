@@ -108,7 +108,7 @@ export const exerciseNameText = (ex: Parameters<typeof exerciseNameFor>[0]): str
 /* How many decimals a weight is shown with. One is enough for plate-loadable numbers, but a
  * per-side figure from kg plates lands on .25 and .75 and reading those as .3 and .8 is the
  * complaint in issue #139 — as is microplate work. The setting is read here rather than passed
- * through sixty-odd call sites, the same way the date locale is; App.jsx pushes it whenever
+ * through sixty-odd call sites, the same way the date locale is; App.tsx pushes it whenever
  * `S.wdec` changes.
  *
  * It only ever adds precision that is really there: a whole number still prints whole, and

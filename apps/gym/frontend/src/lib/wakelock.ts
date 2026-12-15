@@ -6,7 +6,7 @@
 // exactly once and then silently dies, which is why our own intent is kept (`holders`)
 // and the lock is re-acquired on every visibilitychange for as long as it holds.
 //
-// Two places hold it, each on its own: the running workout (App.jsx) and the circuit player's
+// Two places hold it, each on its own: the running workout (App.tsx) and the circuit player's
 // clock. One letting go must not switch the screen off under the other, so every
 // requestWakeLock() is one hold and needs its own releaseWakeLock().
 import { useEffect } from 'react'

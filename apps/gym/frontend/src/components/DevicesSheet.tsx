@@ -7,10 +7,10 @@ import { closeThenNav } from '../lib/nav.ts'
 import Icon from './Icon.tsx'
 import { Button, Section, Row } from './ui.tsx'
 import { actionLabel, syncNowWithToast, pairAgain, connectServer, signInAgain } from './ServerSync.tsx'
-import { useDeviceLink } from './useDeviceLink.js'
+import { useDeviceLink } from './useDeviceLink.ts'
 
 // Every state has its own glyph as well as its word: never colour alone.
-/** One row of the devices list (components/useDeviceLink.js). */
+/** One row of the devices list (components/useDeviceLink.ts). */
 interface DeviceRow {
   id: string
   kind: 'server'

@@ -219,7 +219,7 @@ describe('BodyMap as a read-only picture', () => {
   })
 
   // The names come from t(), so a language change made with a map on screen has to reach them.
-  // App.jsx holds the language with useLang() and re-renders the whole shell over it; a label
+  // App.tsx holds the language with useLang() and re-renders the whole shell over it; a label
   // remembered from the previous language reads as a picture of a different workout.
   it('renames the muscles when the language changes under it', async () => {
     const c = await renderReadOnly({ hits: HITS })

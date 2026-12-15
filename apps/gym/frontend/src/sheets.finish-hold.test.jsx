@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Finishing a workout while a timed hold counts down. Discard has stopped the hold since GL!59;
-// Finish stopped only the rest timer, so the hold bar (app-wide, App.jsx) went on counting over
+// Finish stopped only the rest timer, so the hold bar (app-wide, App.tsx) went on counting over
 // the summary and Home, chimed at zero, and its callback then wrote into a workout that was gone.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

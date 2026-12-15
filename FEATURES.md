@@ -317,7 +317,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Body-weight import (Apple Health export) | Weight history | `gym/lib/import-*` | cut | Health Connect + openScale history covers it. Removed in #62 |
 | Export everything as JSON | Full backup per app | gym settings, `nut/api/v1/me/export` | rewrite | One export across all schemas. The food export (JSON, diary and supplements CSV) is in Settings → Food since #109 |
 | CSV export | Workouts and body data as spreadsheet | `lib/export-csv.ts`, `components/CsvExportSheet.tsx` | keep | Cheap, handy |
-| Import openGym's own backups | Restore from upstream JSON | `components/backup-restore.js`, `lib/state-json.ts` | keep | Needed to migrate your upstream data in Phase 1–4 |
+| Import openGym's own backups | Restore from upstream JSON | `components/backup-restore.ts`, `lib/state-json.ts` | keep | Needed to migrate your upstream data in Phase 1–4 |
 
 ## 19. Phone app extras (Android)
 
@@ -357,7 +357,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Demo mode / demo seed | Example data | `lib/demo.ts`, `lib/demoSeed.ts`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only. Nutrition's `scripts/demo.ts` went with its app in #110 |
 | Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the Halloween app icon, the pumpkin, gift and Santa-hat glyphs and the last seasonal comments went in #65 |
 | Bug report, sponsor links, sister-apps card | Community chrome | `lib/bug-report.js`, `components/SisterApps.jsx` | cut | Not ours. Bug report and the openRunning line removed in #64; `SisterApps.jsx` stays as the ForkLift Nutrition link |
-| Settings search | Search all settings | `views/settings-pages.js` | cut | Fewer settings, no need. Removed in #64 |
+| Settings search | Search all settings | `views/settings-pages.ts` | cut | Fewer settings, no need. Removed in #64 |
 
 ## 22. Deployment and project infrastructure
 

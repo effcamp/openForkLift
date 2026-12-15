@@ -2766,7 +2766,7 @@ function ActiveWorkout() {
   // itself under your thumb is worse than one that stays put. List ↔ Compact counts as a way
   // in: the rows change height, so the same scroll offset lands somewhere else.
   //
-  // The scroll waits for the next frame rather than running in the effect itself. App.jsx
+  // The scroll waits for the next frame rather than running in the effect itself. App.tsx
   // restores the route's remembered position in a frame it asked for during the same commit
   // (a back navigation), and a sheet closing (⋯ → Layout → List) puts the page back
   // where it was before the sheet opened, in an effect cleanup that runs before this one —

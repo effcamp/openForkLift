@@ -1,14 +1,14 @@
-// The app itself, started by main.jsx once Temporal is there.
+// The app itself, started by main.ts once Temporal is there.
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import App from './App.jsx'
+import App from './App.tsx'
 import { MOBILE } from './lib/mobile.ts'
 import { useStore } from './store/useStore.ts'
 import { startMediaSync } from './lib/media-sync.ts'
 import { startNativeKeyboard } from './lib/native-keyboard.ts'
 import { registerDailyFormSource } from './lib/daily-form.ts'
 // The Coach's styles stay in the main stylesheet, in the place they always had (before
-// index.css), although their screens are now loaded on demand (App.jsx).
+// index.css), although their screens are now loaded on demand (App.tsx).
 import './coach.css'
 import './index.css'
 import { handOverFromLaunchScreen } from './lib/boot.ts'
@@ -18,7 +18,7 @@ import { applyDisplay } from './lib/display-prefs.ts'
 
 handOverFromLaunchScreen()
 
-// App.jsx restores per-route scroll itself; the browser's own attempt races it.
+// App.tsx restores per-route scroll itself; the browser's own attempt races it.
 if ('scrollRestoration' in history) history.scrollRestoration = 'manual'
 
 // The web build lets people pinch to zoom; on iOS a focused small field must not zoom the page.

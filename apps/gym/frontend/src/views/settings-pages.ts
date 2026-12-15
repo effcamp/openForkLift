@@ -4,8 +4,28 @@
 // /settings/<page>. Rare things hang one level further down (Workout → Fine-tuning). Titles here
 // are the English keys the pages render with t().
 
+/** One settings page: its title (an English key), icon and tint, and where it hangs. */
+export interface Page {
+  title: string
+  icon: string
+  tint: string
+  parent?: string
+  mod?: string
+}
+/** What decides whether a page shows (pageVisible). */
+export interface PageCtx {
+  /** isOn for this profile's modules; absent: all on. */
+  mod?: (m: string) => boolean
+  user?: unknown
+  mobile?: boolean
+  demo?: boolean
+  apiTokens?: boolean
+  ios?: boolean
+  android?: boolean
+}
+
 // `mod`: the module (lib/modules.ts) a page belongs to; with it off the page is gone (pageVisible).
-export const PAGES = {
+export const PAGES: Partial<Record<string, Page>> = {
   workout: { title: 'Workout', icon: 'play', tint: 'var(--green)' },
   alerts: { title: 'Timer alerts', icon: 'speaker', tint: 'var(--pink)' },
   reminders: { title: 'Reminders', icon: 'bell', tint: 'var(--red)' },
@@ -28,32 +48,45 @@ export const PAGES = {
   live: { title: 'Live widget', icon: 'layout', tint: 'var(--green)', parent: 'workout' },
   'live-custom': { title: 'Per exercise type', icon: 'slider', tint: 'var(--grey)', parent: 'live' },
   // Settings → Integrations → API tokens (docs/API_TOKENS.md): scoped tokens for MCP and scripts.
-  'api-tokens': { title: 'API tokens', icon: 'key', tint: 'var(--purple)', parent: 'integrations', mod: 'integrations' },
+  'api-tokens': {
+    title: 'API tokens',
+    icon: 'key',
+    tint: 'var(--purple)',
+    parent: 'integrations',
+    mod: 'integrations'
+  },
   // The phone's health store, one page per platform (until 1.4.4 a section of Data & backup).
   'apple-health': { title: 'Apple Health', icon: 'heart', tint: 'var(--red)', parent: 'integrations', mod: 'health' },
-  'health-connect': { title: 'Health Connect', icon: 'heart', tint: 'var(--red)', parent: 'integrations', mod: 'health' },
+  'health-connect': {
+    title: 'Health Connect',
+    icon: 'heart',
+    tint: 'var(--red)',
+    parent: 'integrations',
+    mod: 'health'
+  }
 }
 export const PAGE_IDS = Object.keys(PAGES)
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
 // what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
-export const ROOT_GROUPS = [
+export const ROOT_GROUPS: { title?: string; ids: string[] }[] = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
   { title: 'Set once', ids: ['units', 'food', 'equipment', 'look'] },
   { title: 'Connections', ids: ['integrations'] },
-  { ids: ['data', 'about'] },
+  { ids: ['data', 'about'] }
 ]
 
 /** Whether a page has its own row on the root. */
-export const onRoot = (page, ctx) => pageVisible(page, ctx)
+export const onRoot = (page: string, ctx: PageCtx) => pageVisible(page, ctx)
 
 /**
  * Whether a page exists for this device and profile. Reminders need a push server (signed in) or
  * the phone's own notifications.
  */
-export function pageVisible(page, ctx) {
+export function pageVisible(page: string, ctx: PageCtx): boolean {
   // A page of a module that is off (ctx.mod answers isOn for this profile; absent: all on).
-  if (PAGES[page]?.mod && ctx.mod && !ctx.mod(PAGES[page].mod)) return false
+  const mod = PAGES[page]?.mod
+  if (mod && ctx.mod && !ctx.mod(mod)) return false
   if (page === 'reminders') return !!(ctx.user || ctx.mobile)
   if (page === 'food') return !!ctx.user && !ctx.demo
   // The phone app's network log: there only (a browser has its own developer tools for that).

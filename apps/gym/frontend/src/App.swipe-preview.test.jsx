@@ -7,7 +7,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import App from './App.jsx'
+import App from './App.tsx'
 import { DEF, useStore } from './store/useStore.ts'
 import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 
@@ -39,7 +39,7 @@ beforeEach(async () => {
   scrolls = []
   window.scrollTo = vi.fn((x, y) => { scrolls.push([x, y]); Object.defineProperty(window, 'scrollY', { configurable: true, value: y }) })
   await act(async () => { root.render(<App />) })
-  // Settings is its own chunk (App.jsx lazyView); the app fetches it right after the start. On a
+  // Settings is its own chunk (App.tsx lazyView); the app fetches it right after the start. On a
   // busy machine the first import of that chunk outlasts waitFor's default second.
   await vi.waitFor(() => expect(document.querySelector('#app [data-back], #app .page-in > *')).not.toBeNull(), { timeout: 8000 })
   await act(async () => {})

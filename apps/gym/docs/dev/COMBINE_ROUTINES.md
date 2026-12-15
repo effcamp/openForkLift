@@ -190,7 +190,7 @@ export function beginWorkout(routineIds, bw) {
 - `routineIds` accepts `string | string[] | null`; `buildCombinedEntries` normalises with
   `[].concat(x ?? [])`. The ~6 `startFlow` / `onStart` call sites
   (`components/TabBar.jsx:21`, `views/Home.tsx:56`, `views/Workout.tsx:44,47,52`,
-  `App.jsx:143`) pass `[r.id]` for a specific routine, `effectiveRoutineIds(...)` for
+  `App.tsx:143`) pass `[r.id]` for a specific routine, `effectiveRoutineIds(...)` for
   "today's planned session", `[]` for explicit freestyle.
 - **`beginBackfill` stays single-routine** — `LogPastWorkout` UI is unchanged (one
   `SelectRow`). It still emits the new shape: `buildCombinedEntries(st, routineId ? [routineId] : [])`,

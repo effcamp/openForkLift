@@ -1,6 +1,6 @@
 // The status bar (and on Android the navigation bar) draws on top of the page: Android 15 runs the
 // page edge to edge, iOS always does. The icons are white unless the native side is told the page
-// is light, and on the light theme the clock and the battery all but vanished on #f2f2f7. App.jsx
+// is light, and on the light theme the clock and the battery all but vanished on #f2f2f7. App.tsx
 // calls this with every theme it resolves to. Android: BarIconsPlugin.java flips the icons dark on
 // light and back (from Android 15, where the page is under the bars). iOS: Capacitor's own
 // SystemBars plugin does the same for the status bar.

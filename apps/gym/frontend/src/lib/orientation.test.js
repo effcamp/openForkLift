@@ -63,7 +63,7 @@ describe('screen orientation (#821)', () => {
     expect(plugin).toContain('@CapacitorPlugin(name = "Orientation")')
     expect(plugin).toMatch(/SCREEN_ORIENTATION_SENSOR_PORTRAIT/)
     expect(plugin).toMatch(/SCREEN_ORIENTATION_UNSPECIFIED/)
-    const app = readFileSync(new URL('../App.jsx', import.meta.url), 'utf8')
+    const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8')
     expect(app).toMatch(/if \(MOBILE\) applyOrientation\(\)/)
   })
 })

@@ -6,7 +6,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
-import { PAGES, ROOT_GROUPS } from './settings-pages.js'
+import { PAGES, ROOT_GROUPS } from './settings-pages.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

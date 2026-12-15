@@ -51,13 +51,13 @@ interface UIState {
   work?: Run | null
 }
 type ForgottenCopy = ReturnType<typeof forgottenCopy>
-interface PromptProps {
+export interface PromptProps {
   state: ForgottenDecision['state']
   deadline: number | undefined
   copy: ForgottenCopy
   clock: typeof fmtClock
 }
-interface PromptHandle {
+export interface PromptHandle {
   close?: () => void
 }
 interface Notification {

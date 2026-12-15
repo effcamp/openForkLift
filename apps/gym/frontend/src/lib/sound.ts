@@ -257,7 +257,7 @@ export function unlock(enabled: unknown): void {
 // screen). macOS Safari has the API but no switch, and other browsers have neither.
 // 'playback' ignores the switch (and pauses other apps' music); 'ambient' (falling back to 'auto'
 // if unsupported) mixes with background audio while keeping to the switch. WebKit sets no ducking
-// option for web pages on iOS, so timer tones cannot duck other apps' audio. Applied by App.jsx
+// option for web pages on iOS, so timer tones cannot duck other apps' audio. Applied by App.tsx
 // whenever the setting is loaded or changed.
 export const playOnSilentSupported = (): boolean => {
   if (typeof navigator === 'undefined' || !session()) return false
@@ -305,14 +305,14 @@ export function setPlayOnSilent(on: unknown): void {
 
 // Settings → "Vibrate" (Discord, asierlama): the buzz at the end of a rest or a hold and on a set
 // tick, switched on its own the way Sounds is. A page-level switch like setPlayOnSilent, applied
-// by App.jsx, so the places that buzz do not each have to read the profile. On by default.
+// by App.tsx, so the places that buzz do not each have to read the profile. On by default.
 let buzz = true
 export function setVibrate(on: unknown): void {
   buzz = on !== false
 }
 // Offered where the browser can buzz at all: iOS has no navigator.vibrate. The Android app needs
 // android.permission.VIBRATE in its manifest, without which the WebView drops every call. The
-// iPhone app buzzes through its native side instead (RestAlertPlugin.swift buzz), which App.jsx
+// iPhone app buzzes through its native side instead (RestAlertPlugin.swift buzz), which App.tsx
 // hands in here as the native buzzer.
 type Buzzer = (p: BuzzPattern) => unknown
 let nativeBuzzer: Buzzer | null = null
@@ -340,7 +340,7 @@ export function vibrate(p: BuzzPattern): void {
 
 // Settings → "Vibrate when the phone is on silent" (#375), Android app only. The page's buzz is an
 // ordinary one, and a phone on silent drops it; the end of a rest or a hold then goes through the
-// native side as an alarm (lib/rest-alert.ts buzzAsAlarm), which silent mode lets through. App.jsx
+// native side as an alarm (lib/rest-alert.ts buzzAsAlarm), which silent mode lets through. App.tsx
 // hands that buzzer in while the setting is on; it answers false when it could not buzz, and the
 // page's own buzz stands in. A set tick never comes here: it should not override silent.
 let alarmBuzzer: Buzzer | null = null

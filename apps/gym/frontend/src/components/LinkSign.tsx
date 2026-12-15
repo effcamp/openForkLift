@@ -5,7 +5,7 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import { t } from '../lib/i18n.ts'
 import { signFace } from '../lib/device-link-status.ts'
-import { useDeviceLink } from './useDeviceLink.js'
+import { useDeviceLink } from './useDeviceLink.ts'
 
 // Nothing live to sync in the editor of a saved workout or a backfill, or in the tour's sandbox.
 export const showLinkSign = (A: { backfill?: unknown }, editing: unknown, tour: unknown): boolean =>

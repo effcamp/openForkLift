@@ -271,7 +271,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.hm-c,.lrow,.seg button,.stp button,.sld
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
 /* A glyph (components/Glyph.jsx): openGym's icon by default, the system emoji with Settings →
-   Icons on Emoji (data-icons on <html>, set by App.jsx). Both sit in the page, one shows. */
+   Icons on Emoji (data-icons on <html>, set by App.tsx). Both sit in the page, one shows. */
 .glyph{display:inline-flex;align-items:center;vertical-align:-.125em;line-height:1}
 .glyph > svg{display:block}
 .glyph-e{display:none;font-style:normal}
@@ -325,7 +325,7 @@ body::before{content:'';position:fixed;inset-inline:0;top:0;height:var(--sat);z-
 /* Keep the last workout controls clear of the mobile overlays without adding a second
    screenful of blank scroll space. The stacked rest timer needs the larger reserve. */
 body.resting #app{padding-bottom:calc(166px + var(--sab))}
-/* The workout screen has no tab bar (App.jsx): only the docked rest bar, when it is there. */
+/* The workout screen has no tab bar (App.tsx): only the docked rest bar, when it is there. */
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .workout-end-spacer{height:0}
@@ -339,7 +339,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .wk-end .lrow+.lrow::before{inset-inline-start:46px}
 @keyframes viewfade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
 #app > .page.vfade{animation:viewfade var(--med) var(--ease)}
-/* Drilling into a settings page and back (App.jsx pageMotion): the iPhone's own push and pop.
+/* Drilling into a settings page and back (App.tsx pageMotion): the iPhone's own push and pop.
    The page slides, the window never scrolls sideways while it does. */
 /* Only the page moves: no background and no edge shadow, not even during the slide. The page sits
    inside #app's side padding and is only as tall as its rows, so either one drew a floating, inset
@@ -353,7 +353,7 @@ body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 @keyframes viewpush-rtl{from{transform:translateX(-100%)}to{transform:none}}
 @keyframes viewpop-rtl{from{transform:translateX(28%);opacity:.7}to{transform:none;opacity:1}}
 #app:has(> .page.vpush),#app:has(> .page.vpop){overflow-x:clip}
-/* The page an edge swipe back returns to (App.jsx Page `under`, lib/edge-swipe-back.ts): laid
+/* The page an edge swipe back returns to (App.tsx Page `under`, lib/edge-swipe-back.ts): laid
    out where #app lays out a page, fixed under the current one, at the scroll position it was
    left at (.page-in is moved up by it), hidden until the finger has committed to the swipe. */
 #app > .page.under{
@@ -2212,7 +2212,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 /* --- rest timer --- */
 /* One row: the clock (a button, tap to set the time left), then the controls; the progress is a
    thin line along the top edge, so it takes no width from them. On the workout screen, which has
-   no tab bar (body.no-tabbar, App.jsx), the bar is docked to the bottom edge; anywhere else it
+   no tab bar (body.no-tabbar, App.tsx), the bar is docked to the bottom edge; anywhere else it
    sits just above the tab bar. */
 #timer{
   position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
@@ -2738,7 +2738,7 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 .flame-o,.flame-i{transform-box:fill-box;transform-origin:50% 100%}
 /* Your own flame or freeze (Settings → Icons, lib/streak-icons.js): an openGym icon in its own
    colour or the emoji itself, in the same 1em box. The tints around it come from its colour
-   (App.jsx writes --streak-ink, --flame-soft, --frost, --frost-soft per theme). */
+   (App.tsx writes --streak-ink, --flame-soft, --frost, --frost-soft per theme). */
 .flame-own,.frz-own{display:inline-grid;place-items:center;width:1em;height:1em;line-height:1;flex:none;vertical-align:-.12em}
 .flame-own .icn,.frz-own .icn{width:1em;height:1em;--icon-stroke:2}
 .flame-own.own-icon{color:var(--streak-ink)}

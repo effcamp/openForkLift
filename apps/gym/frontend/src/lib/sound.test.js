@@ -495,7 +495,7 @@ describe('vibrate switch', () => {
 })
 
 // #375: the end of a rest or a hold, with "Vibrate when the phone is on silent" on in the Android
-// app, buzzes through the native alarm buzz App.jsx hands in; anything else is an ordinary buzz.
+// app, buzzes through the native alarm buzz App.tsx hands in; anything else is an ordinary buzz.
 describe('alertBuzz', () => {
   let calls
   const flush = async () => { for (let i = 0; i < 5; i++) await Promise.resolve() }
