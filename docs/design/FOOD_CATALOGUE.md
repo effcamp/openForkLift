@@ -41,15 +41,15 @@ Your own foods keep random ids: they are only ever in your data.
 
 ## Backups
 
-The catalogue's rows can be left out of a backup:
+A backup should hold the whole database, catalogue included (docs/SELF_HOSTING.md): 125,000 foods make
+a file of 27 MB.
 
-```sh
-pg_dump -Fc --exclude-table-data='food_catalogue.*' …
-```
-
-On a restore the API finds the catalogue empty and loads the bundled data again (`loadMissing`), under
-the same ids. Open Food Facts products come back with the next import of `OFF_COUNTRY`, or the next
-time they are looked up; until then a favourite of one is left out of the list.
+A backup without the catalogue's rows (`--exclude-table-data='food_catalogue.*'`) restores too, but not
+all of it comes back. The API finds the catalogue empty and loads the bundled data again
+(`loadMissing`) and the products of `OFF_COUNTRY`, under the same ids. An Open Food Facts product saved
+from a scan is gone until it is looked up again: the diary and recipes keep their numbers, but a
+favourite of it is left out of the list, and nothing fetches it by itself, since a link holds only an
+id that can't be turned back into a barcode.
 
 ## The migration
 
