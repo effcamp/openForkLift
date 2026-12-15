@@ -12,7 +12,7 @@ import { createTRPCClient, httpBatchLink, httpLink, routerType, splitLink, TRPCC
 import type { TRPCLink } from '@trpc/client'
 import { observable } from '@trpc/server/observable'
 import type { AppRouter, AppRouterInputs, AppRouterOutputs } from '../../../api/trpc/router.ts'
-import { trpcFetch, type ApiError } from './api.ts'
+import { api, trpcFetch, type ApiError } from './api.ts'
 import { foodMessage } from './food-error.ts'
 
 export type { AppRouter, AppRouterInputs, AppRouterOutputs }
@@ -93,3 +93,18 @@ export const trpcClient = createTRPCClient({
     })
   ]
 })
+
+/**
+ * What a call answered, or the same answer from its REST route when the server is from before tRPC
+ * (0.3.0). For what an app must be able to do with such a server (start, sign out) and what fails
+ * without a word (the rest timer's push, the workout heartbeat). The rest says that the server is
+ * older than the app.
+ */
+export async function orRest<T>(call: Promise<T>, path: string, init?: RequestInit): Promise<T> {
+  try {
+    return await call
+  } catch (e) {
+    if ((e as ApiError).code !== 'no-trpc') throw e
+    return api<T>(path, init)
+  }
+}

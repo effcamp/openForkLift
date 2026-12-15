@@ -3,15 +3,15 @@
 // the old time, and resuming books the push again for the new one. The timed hold is its own timer.
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 const { beep, chime } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn() }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
-import { api } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { useUI } from './useUI.ts'
 import { useStore } from './useStore.ts'
 
-const posts = path => api.mock.calls.filter(([p]) => p === path).map(([, o]) => JSON.parse(o.body))
+const { restTimer, cancelRestTimer } = trpcClient.push
 
 describe('pausing the rest timer', () => {
   let original
@@ -20,7 +20,8 @@ describe('pausing the rest timer', () => {
     original = { S: useStore.getState().S, user: useStore.getState().user }
     useStore.setState({ S: { ...original.S, sound: true, timerFlash: true }, user: { id: 'u1' } })
     useUI.setState({ timer: null, work: null, timerFlashId: 0, toastMsg: '' })
-    api.mockClear()
+    restTimer.mutate.mockClear()
+    cancelRestTimer.mutate.mockClear()
     beep.mockClear()
     chime.mockClear()
   })
@@ -56,22 +57,26 @@ describe('pausing the rest timer', () => {
 
   it('cancels the push booked for the old end and books it again on resume', () => {
     useUI.getState().startRest(90)
-    expect(posts('/api/push/rest-timer').map(b => b.seconds)).toEqual([90])
+    expect(restTimer.mutate.mock.calls.map(([b]) => b.seconds)).toEqual([90])
     vi.advanceTimersByTime(20000)
     useUI.getState().pauseRest()
-    expect(posts('/api/push/rest-timer/cancel')).toHaveLength(1)
+    expect(cancelRestTimer.mutate).toHaveBeenCalledTimes(1)
+    // Not held for a batch: a sign-out right after would end the session before it left.
+    expect(cancelRestTimer.mutate).toHaveBeenCalledWith(expect.anything(), { context: { alone: true } })
     vi.advanceTimersByTime(60000)
     useUI.getState().resumeRest()
-    expect(posts('/api/push/rest-timer').map(b => b.seconds)).toEqual([90, 70])
+    expect(restTimer.mutate.mock.calls.map(([b]) => b.seconds)).toEqual([90, 70])
   })
 
   it('adds and takes off time while paused without booking anything', () => {
     useUI.getState().startRest(60)
     useUI.getState().pauseRest()
-    api.mockClear()
+    restTimer.mutate.mockClear()
+    cancelRestTimer.mutate.mockClear()
     useUI.getState().addRest(15)
     expect(useUI.getState().timer).toMatchObject({ left: 75, total: 75, paused: true })
-    expect(api).not.toHaveBeenCalled()
+    expect(restTimer.mutate).not.toHaveBeenCalled()
+    expect(cancelRestTimer.mutate).not.toHaveBeenCalled()
     useUI.getState().addRest(-90)
     expect(useUI.getState().timer).toBeNull()
   })

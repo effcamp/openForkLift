@@ -16,11 +16,11 @@ vi.mock('../lib/rest-alert.ts', () => ({
   toneNative: vi.fn(() => Promise.resolve(true)),
 }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
-vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { push: { restTimer: { mutate: vi.fn(async () => ({ ok: true })) }, cancelRestTimer: { mutate: vi.fn(async () => ({ ok: true })) } } } }))
 
 import { useUI } from './useUI.ts'
 import { useStore } from './useStore.ts'
-import { api } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { armRestAlert, disarmRestAlert, holdRestAlert } from '../lib/rest-alert.ts'
 import { beep, chime } from '../lib/sound.ts'
 import { toneNative } from '../lib/rest-alert.ts'
@@ -30,7 +30,7 @@ const hide = hidden => {
   Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => hidden ? 'hidden' : 'visible' })
   document.dispatchEvent(new Event('visibilitychange'))
 }
-const pushes = () => api.mock.calls.filter(([p]) => p === '/api/push/rest-timer').map(([, o]) => JSON.parse(o.body).seconds)
+const pushes = () => trpcClient.push.restTimer.mutate.mock.calls.map(([b]) => b.seconds)
 // What the notification's buttons send (RestTimerService.emit).
 const fromNotification = (type, leftSec, totalSec, paused = false) =>
   h.native({ type, leftMs: leftSec * 1000, totalMs: totalSec * 1000, endsAt: paused ? 0 : Date.now() + leftSec * 1000, paused })
@@ -41,7 +41,7 @@ beforeEach(() => {
   originalSettings = useStore.getState().S
   useStore.setState({ S: { ...originalSettings, sound: true, timerFlash: false }, user: null })
   useUI.setState({ timer: null, timerFlashId: 0 })
-  for (const f of [armRestAlert, holdRestAlert, disarmRestAlert, beep, chime, api, toneNative]) f.mockClear()
+  for (const f of [armRestAlert, holdRestAlert, disarmRestAlert, beep, chime, trpcClient.push.restTimer.mutate, toneNative]) f.mockClear()
   hide(false)
 })
 afterEach(() => {
@@ -166,7 +166,7 @@ describe('the server push in the Android app', () => {
     await vi.advanceTimersByTimeAsync(0)
     expect(pushes()).toEqual([90])
 
-    api.mockClear()
+    trpcClient.push.restTimer.mutate.mockClear()
     armRestAlert.mockResolvedValueOnce(false)
     useUI.getState().startRest(60)
     useUI.getState().stopRest()   // skipped before the schedule came back

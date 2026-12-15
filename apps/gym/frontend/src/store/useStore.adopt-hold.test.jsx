@@ -40,6 +40,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } 
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
 
 import { recordServer } from './record-server.test-helper.js'
+import { trpcHttpOverRest } from '../test-utils/trpc.ts'
 
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi' }
@@ -56,17 +57,22 @@ const json = (status, body) => res(status, JSON.stringify(body))
 // "wait for the debounce" is a clock moved past it rather than seconds of real sleep, and
 // a busy machine cannot make it late. Promises still settle for real between the steps.
 const sleep = ms => vi.advanceTimersByTimeAsync(ms)
+// The tRPC client gathers a batch until the next tick, a timer of 0 ms: those run without the clock moving.
+let ticking
 const ids = xs => (xs || []).map(x => x.id)
 const deferred = () => { let resolve; const p = new Promise(r => { resolve = r }); return { p, resolve } }
 
 function installFetch() {
   h.calls = []
-  globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) => {
+  const answer = async (url, init = {}) => {
+    const path = String(url).slice(BASE.length)
+    if (String(url).startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
     const method = (init.method || 'GET').toUpperCase()
     h.calls.push({ url: String(url), method })
     if (String(url).startsWith(BASE)) return h.server(String(url).slice(BASE.length), method, init)
     return res(404, '{}')
-  })
+  }
+  globalThis.fetch = window.fetch = vi.fn(answer)
 }
 // The server: sign-in answers, and the owner's records (record-server.test-helper.js) behind
 // /api/gym/sync. `posts` are the batches of changes devices sent.
@@ -116,13 +122,14 @@ async function everySyncTrigger(useStore) {
   await sleep(1700)
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.ask = null })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); ticking = setInterval(() => vi.advanceTimersByTime(0), 1); installFetch(); h.ask = null })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
   for (const s of stores) s.setState({ user: null, ready: false })
   stores = []
   localStorage.clear()
+  clearInterval(ticking)
   vi.useRealTimers()
 })
 

@@ -61,8 +61,9 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **The app's calls to the API.** Screens ask through TanStack Query: `useQuery(trpc.tokens.list.queryOptions())`
   from `frontend/src/lib/query.ts` (defaults, the account's cache, what is asked again); code outside
   React calls `trpcClient` (`lib/trpc.ts`). Both send over `lib/api.ts`, so errors have `status` and
-  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. The REST routes
-  that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
+  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. `orRest`
+  asks the REST route of a server from before tRPC: for starting, signing out and calls whose failure
+  nobody sees. The REST routes that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
   on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
   In food, a write then says what it changed (`diaryChanged`, `libraryChanged`, ... in

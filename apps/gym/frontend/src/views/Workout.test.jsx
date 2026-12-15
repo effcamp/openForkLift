@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
-import { api, beacon } from '../lib/api.ts'
+import { beacon } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
@@ -127,6 +128,7 @@ vi.mock('../lib/api.ts', () => ({
   beacon: vi.fn(),
   IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { activity: { mutate: vi.fn(() => Promise.resolve({ ok: true })) } } }))
 
 let dom
 let root
@@ -907,23 +909,23 @@ describe('Workout discard timer lifecycle', () => {
 })
 
 // The live-presence "left" signal goes through lib/api.js beacon() (upstream's: the web app's
-// own origin, nothing on a phone, where the api() call beside it reaches the server).
+// own origin, nothing on a phone, where the tRPC call beside it reaches the server).
 describe('Workout live-presence heartbeat', () => {
   it('leaving the screen signed in sends the "left" signal through beacon() and the API, as navigated', async () => {
     mocks.user = { id: 'u1', name: 'Boris' }
     await mount([exercise('plain-bench', [false])])
-    expect(api).toHaveBeenCalledWith('/api/activity', expect.objectContaining({ method: 'POST' }))
+    expect(trpcClient.activity.mutate).toHaveBeenCalledWith(expect.objectContaining({ active: true }))
     await unmount()
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'navigated' })
-    expect(api).toHaveBeenLastCalledWith('/api/activity', { method: 'POST', body: JSON.stringify({ active: false, reason: 'navigated' }) })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'navigated' })
+    expect(trpcClient.activity.mutate).toHaveBeenLastCalledWith({ active: false, reason: 'navigated' })
   })
 
   it('a guest has no server session, so there is no heartbeat and no signal', async () => {
     await mount([exercise('plain-bench', [false])])
     await unmount()
     expect(beacon).not.toHaveBeenCalled()
-    expect(api).not.toHaveBeenCalledWith('/api/activity', expect.anything())
+    expect(trpcClient.activity.mutate).not.toHaveBeenCalled()
   })
 })
 
@@ -941,7 +943,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
   const pageshow = async persisted => {
     await act(async () => { window.dispatchEvent(Object.assign(new dom.Event('pageshow'), { persisted })) })
   }
-  const heartbeats = () => vi.mocked(api).mock.calls.filter(([path, opts]) => path === '/api/activity' && JSON.parse(opts.body).active === true).length
+  const heartbeats = () => vi.mocked(trpcClient.activity.mutate).mock.calls.filter(([body]) => body.active).length
   const reasons = () => vi.mocked(beacon).mock.calls.map(([, body]) => body.reason)
   const signedInMount = async () => {
     mocks.user = { id: 'u1', name: 'Boris' }
@@ -955,7 +957,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
     await signedInMount()
     await pagehide()
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'closed' })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'closed' })
   })
 
   it('an iOS home-screen app going hidden sends it as hidden, once, however many hidden events follow', async () => {
@@ -963,7 +965,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
     await setVisibility('hidden')
     await setVisibility('hidden')
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'hidden' })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'hidden' })
   })
 
   it('a close whose pagehide follows the hidden visibilitychange still sends closed, once', async () => {

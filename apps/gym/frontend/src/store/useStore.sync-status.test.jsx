@@ -7,11 +7,14 @@
    belongs to merges instead of asking. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+vi.mock('../lib/api.ts', async () => {
+  const api = vi.fn()
+  return { api, trpcFetch: vi.fn((await import('../test-utils/trpc.ts')).trpcOverRest(api)), setRemoteAuth: vi.fn() }
+})
 const { toast, stopRest, abandonWork } = vi.hoisted(() => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest, abandonWork }) } }))
 
-import { api } from '../lib/api.ts'
+import { api, trpcFetch } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 
@@ -177,6 +180,7 @@ describe('the web boot', () => {
   describe('with a server that says whether anyone is signed in', () => {
     const bootWith = async (config, me, user = null) => {
       api.mockReset()
+      trpcFetch.mockClear()
       api.mockImplementation(async path => {
         if (path === '/api/config') return config
         if (path === '/api/me') return me()
@@ -204,8 +208,8 @@ describe('the web boot', () => {
 
     it('a session that ended is still told as one: the copy stays with its owner and the screen says why', async () => {
       useStore.setState({ S: { ...clone(DEF), _ts: 100, workouts: [workout('w1')] } })
-      await bootWith({ allow_guest: true, signed_in: false }, never, USER)
-      expect(paths()).toEqual(['GET /api/config'])
+      await bootWith({ allow_guest: true, signed_in: false }, () => { throw httpError(401) }, USER)
+      expect(trpcFetch).toHaveBeenCalledTimes(1)
       expect(useStore.getState().user).toBeNull()
       expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
       expect(localStorage.getItem('gym_owner')).toBe(USER.id)
@@ -216,6 +220,31 @@ describe('the web boot', () => {
       await bootWith({ allow_guest: true, signed_in: true, coach: null }, () => ({ user: USER }))
       expect(paths().slice(0, 2)).toEqual(['GET /api/config', 'GET /api/me'])
       expect(useStore.getState().user).toEqual(USER)
+      expect(trpcFetch.mock.calls.slice(0, 2).map(([url]) => url.split('?')[0])).toEqual(['/api/trpc/system.config', '/api/trpc/auth.me'])
+    })
+
+    it('a browser that has an account asks both in one request', async () => {
+      await bootWith({ allow_guest: true, signed_in: true }, () => ({ user: USER }), USER)
+      expect(trpcFetch).toHaveBeenCalledTimes(1)
+      expect(trpcFetch.mock.calls[0][0].split('?')[0]).toBe('/api/trpc/system.config,auth.me')
+      expect(useStore.getState().user).toEqual(USER)
+    })
+
+    it('a server from before tRPC is asked over REST, and starts and signs out as before', async () => {
+      const before = trpcFetch.getMockImplementation()
+      trpcFetch.mockImplementation(async () => { throw Object.assign(new Error('older server'), { status: 404, code: 'no-trpc' }) })
+      try {
+        await bootWith({ allow_guest: true, signed_in: true }, () => ({ user: USER }), USER)
+        expect(paths().slice(0, 2)).toEqual(['GET /api/config', 'GET /api/me'])
+        expect(useStore.getState()).toMatchObject({ user: USER, config: { signed_in: true } })
+
+        serving()
+        await useStore.getState().signOut({ force: true })
+        expect(paths()).toContain('POST /api/logout')
+        expect(localStorage.getItem('gym_logout_owed')).toBeNull()
+      } finally {
+        trpcFetch.mockImplementation(before)
+      }
     })
 
     // The other direction: this app against a server from before the flag, or one that did not
