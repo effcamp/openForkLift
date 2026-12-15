@@ -16,51 +16,19 @@ import { fmtSec, EFFORT } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { nameKey } from '../lib/exercise-match.ts'
-import { readTypedWorkout, typedWorkoutInput as typedWorkoutInputJs, TYPED_MAX_CHARS } from '../lib/typed-workout.ts'
+import {
+  readTypedWorkout,
+  typedWorkoutInput,
+  TYPED_MAX_CHARS,
+  type TypedRow,
+  type TypedSet
+} from '../lib/typed-workout.ts'
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.ts'
 import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'
 import type { Exercise, State } from '../types/model.ts'
-
-/** One set as a typed line was read (lib/typed-workout.ts). */
-interface TypedSet {
-  reps?: number
-  seconds?: number
-  weight?: number
-  bw?: boolean
-  minutes?: number
-  distance?: number
-  rir?: number
-  rpe?: number
-}
-
-/** One typed line as the sheet shows it (lib/typed-workout.ts typedWorkoutInput). */
-interface TypedRow {
-  name?: string
-  line: string
-  id?: string | null
-  options: string[]
-  sets?: TypedSet[]
-  mode?: string
-  note?: string
-  unread: string[]
-  problem?: string | null
-}
-
-interface TypedRead {
-  rows: TypedRow[]
-  ready: boolean
-  input?: Record<string, unknown>
-}
-
-// A typed view of the reader, until lib/typed-workout.ts is TypeScript.
-const typedWorkoutInput = typedWorkoutInputJs as (
-  S: State,
-  lines: unknown,
-  opts: { picks: Record<string, string> }
-) => TypedRead
 
 const PROBLEM: Record<string, ((r: TypedRow) => string) | undefined> = {
   name: () => t('Start the line with the exercise, then the sets.'),

@@ -13,18 +13,10 @@ import { daySessionsStatus, type DaySession } from '../lib/day-sessions.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.ts'
+import { leftoversBefore, type Leftovers } from '../lib/leftovers.ts'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
 import type { Entry, Routine, State } from '../types/model.ts'
-
-/** What the last session left undone (lib/leftovers.ts). */
-interface Leftovers {
-  key: string
-  d: string
-  routines: Routine[]
-  ex: unknown[]
-}
 
 /** A session as Start builds it (lib/session-merge.ts). */
 interface BuiltSession {
@@ -34,7 +26,7 @@ interface BuiltSession {
 }
 
 // Typed views of the readers, until those lib files are TypeScript.
-const leftoversBefore = leftoversBeforeJs as (S: State, today: string, ids: readonly string[]) => Leftovers | null
+
 const buildCombinedEntries = buildCombinedEntriesJs as (S: State, ids: readonly string[]) => BuiltSession
 const idsOf = (ids: string | readonly string[] | null | undefined): string[] => ([] as string[]).concat(ids ?? [])
 

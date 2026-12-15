@@ -29,7 +29,7 @@ import { POLICIES_FOR } from '../../frontend/src/lib/progression.ts'
 const MAX_ATTEMPTS = 3
 const fail = (code: string, message: string) => new McpError(code, message)
 
-/** What a change to the plan did (lib/routine-write.ts, still JavaScript). */
+/** What a change to the plan did (lib/routine-write.ts), with the operator log line. */
 interface Done {
   problems?: undefined
   /** For the operator's log line. */

@@ -5,16 +5,13 @@ import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.ts'
 import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
-import { FORM_KEYS, isRough, sleepRatingOf } from '../lib/daily-form.ts'
+import { FORM_KEYS, isRough, sleepRatingOf, type FormAnswers, type FormKey, type Lighter } from '../lib/daily-form.ts'
 import { fmtNum } from '../lib/format.ts'
 
 // Each row: its icon, its question, and the words at both ends of the scale.
-/** The four questions (lib/daily-form.ts FORM_KEYS). */
-export type FormKey = 'sleep' | 'energy' | 'sore' | 'stress'
+export type { FormKey, Lighter } from '../lib/daily-form.ts'
 /** Each answer 1 to 5, or null when skipped. */
-export type DailyForm = Record<FormKey, number | null>
-/** A lighter session: 10% less load, or one set fewer. */
-export type Lighter = 'load' | 'sets'
+export type DailyForm = FormAnswers
 
 export const FORM_ROWS: Record<FormKey, () => { icon: string; label: string; lo: string; hi: string }> = {
   sleep: () => ({ icon: 'moon', label: t('Sleep'), lo: t('Barely slept'), hi: t('Slept like a log') }),
