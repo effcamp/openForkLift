@@ -24,7 +24,7 @@ import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
 import type { State, Workout } from '../types/model.ts'
 
-/** The server's /api/config, as far as this reads it. */
+/** The server's system.config, as far as this reads it. */
 interface ServerConfig {
   media?: { workouts?: boolean } | null
 }
@@ -41,7 +41,7 @@ export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length
 /**
  * Whether a workout may be offered an Add at all, beside the picker's own reasons: signed in (a
  * paired phone included), the server has to say it keeps a workout's files (`media.workouts` in
- * /api/config) — one from before this feature stores an exercise's picture but its GC would sweep
+ * system.config) — one from before this feature stores an exercise's picture but its GC would sweep
  * a file only a workout names. A config not known yet (an offline start) is not that answer, and
  * a guest or a phone in local mode keeps its files on the device either way.
  */

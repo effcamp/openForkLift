@@ -155,7 +155,7 @@ export function PasswordSignInSheet({ close }: { close: () => void }) {
 export const openPasswordSignIn = () => ui().openSheet((close: () => void) => <PasswordSignInSheet close={close} />)
 
 /* Creating the server's one profile: a name and a password. Only offered while the server has
-   none (GET /api/config → signup_open). The name is the caller's state. */
+   none (system.config → signup_open). The name is the caller's state. */
 export function PasswordRegisterForm({
   close,
   name,

@@ -47,23 +47,14 @@ describe('remote profile', () => {
     expect(hits.at(-1)).toBe('GET /api/trpc/tokenData.get')
   })
 
-  test('a server from before tRPC is read over its REST routes, asked once', async () => {
-    const TOK = 'ogt_' + 'y'.repeat(43)
-    const { base, hits } = await stub({ [TOK]: { id: 'u3', doc: doc('C'), rev: 2 } }, { trpc: false })
-    const t = createRemoteProfile({ base, token: TOK })
-    await t.refresh()
-    await t.refresh()
-    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/token/me', 'GET /api/token/data', 'GET /api/token/data/rev'])
-    expect(t.snapshot().state.routines[0].name).toBe('C')
-  })
-
-  test('a page served at /api/trpc by something in front of the api is not taken for an answer', async () => {
+  test('an address that answers /api/trpc with something else says what to check', async () => {
     const TOK = 'ogt_' + 'z'.repeat(43)
-    const { base, hits } = await stub({ [TOK]: { id: 'u4', doc: doc('D'), rev: 3 } }, { trpc: 'html' })
-    const t = createRemoteProfile({ base, token: TOK })
-    await t.refresh()
-    expect(hits).toEqual(['GET /api/trpc/tokenData.me', 'GET /api/token/me', 'GET /api/token/data'])
-    expect(t.snapshot().user.id).toBe('u4')
+    for (const trpc of ['404', 'html']) {
+      const { base, hits } = await stub({ [TOK]: { id: 'u4', doc: doc('D'), rev: 3 } }, { trpc })
+      await expect(createRemoteProfile({ base, token: TOK }).refresh()).rejects.toMatchObject({ code: 'EAPI', message: expect.stringContaining('FORKLIFT_URL') })
+      expect(hits).toEqual(['GET /api/trpc/tokenData.me'])
+      srv.close()
+    }
   })
 
   test('the tools read the profile of the request in hand, concurrently', async () => {
