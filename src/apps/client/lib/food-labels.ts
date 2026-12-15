@@ -58,12 +58,23 @@ const NUTRIENTS: Record<string, () => string> = {
   selenium: () => t('Selenium'),
   iodine: () => t('Iodine'),
   omega3_ala: () => t('Omega-3 ALA'),
+  omega3_epa: () => t('Omega-3 EPA'),
+  omega3_dha: () => t('Omega-3 DHA'),
+  saturated_fat: () => t('Saturated fat'),
+  monounsaturated_fat: () => t('Monounsaturated fat'),
+  polyunsaturated_fat: () => t('Polyunsaturated fat'),
+  trans_fat: () => t('Trans fat'),
+  cholesterol: () => t('Cholesterol'),
+  sugars: () => t('Sugars'),
+  starch: () => t('Starch'),
+  alcohol: () => t('Alcohol'),
+  creatine: () => t('Creatine'),
   sodium: () => t('Sodium'),
   caffeine: () => t('Caffeine'),
   fibre: () => t('Fibre')
 }
 
-/** A vitamin's or mineral's name (nutrition's registry codes). */
+/** A nutrient's name, the macros aside (nutrition's registry codes). */
 export const nutrientLabel = (code: string): string => (NUTRIENTS[code] ?? (() => code))()
 
 /** A vitamin or mineral amount: "14 mg", "2.4 µg" (one decimal under 10). */

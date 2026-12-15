@@ -1,7 +1,8 @@
 // The Food tab: one day of the diary (nutrition's Today, root docs/WAVE3.md step 3). The day's
 // numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
-// with what waits to be sent on top, from store/useFood.ts.
+// with what waits to be sent on top, from store/useFood.ts. Tap a meal's name for its macros and
+// nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
@@ -33,6 +34,7 @@ import {
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
+import { mealInfoSheet, type MealInfoProps } from '../components/FoodMealInfo.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
@@ -375,6 +377,18 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
   )
 }
 
+/** A meal's name, which opens what the meal adds up to. */
+function MealName(p: MealInfoProps) {
+  return (
+    <h2 className="sect-t">
+      <button type="button" className="food-meal-n" aria-haspopup="dialog" onClick={() => mealInfoSheet(p)}>
+        {p.name}
+        <Icon name="info" />
+      </button>
+    </h2>
+  )
+}
+
 function Meals({
   day,
   date,
@@ -403,7 +417,7 @@ function Meals({
         return (
           <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
             <div className="food-meal-h">
-              <h2 className="sect-t">{mealLabel(m)}</h2>
+              <MealName name={mealLabel(m)} entries={m.entries} subtotal={m.subtotal} />
               {m.entries.length > 0 && (
                 <span className="muted small">
                   {(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : energyNum(kcal))}{' '}
@@ -464,7 +478,7 @@ function Meals({
       {day.drinks.entries.length > 0 && (
         <section className="sect food-meal" aria-label={t('Drinks')}>
           <div className="food-meal-h">
-            <h2 className="sect-t">{t('Drinks')}</h2>
+            <MealName name={t('Drinks')} entries={day.drinks.entries} subtotal={day.drinks.subtotal} />
             <span className="muted small">{drinkText(day.drinks.ml)}</span>
           </div>
           <div className="sect-b">

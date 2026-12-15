@@ -82,6 +82,14 @@ test('repeat yesterday: ≤ 2 taps', async () => {
   expect(taps).toBeLessThanOrEqual(2)
 })
 
+// No budget either: reading, not logging.
+test("a meal's name opens what it adds up to", async () => {
+  await start()
+  await page.getByRole('region', { name: 'Breakfast' }).getByRole('button', { name: 'Breakfast', exact: true }).click()
+  await expect(sheet().getByRole('heading', { name: 'Breakfast' })).toBeVisible()
+  await expect(sheet().getByText('420', { exact: true })).toBeVisible()
+})
+
 test('search and log one food: ≤ 6 taps', async () => {
   await start()
   await tap(page.getByRole('button', { name: 'Track', exact: true }))
