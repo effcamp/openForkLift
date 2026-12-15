@@ -3608,3 +3608,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .lib-rules{margin:-2px 0 10px;gap:6px;flex-wrap:wrap;align-items:center}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
+
+/* Report a problem (components/ProblemSheet.tsx): the screenshot, and everything else that is sent. */
+.problem-shot{display:block;max-height:38vh;max-width:70%;margin:4px auto 14px;border-radius:12px;border:1px solid var(--sep)}
+.problem-details{margin:0;padding:10px 14px 14px;max-height:40vh;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere;font-size:var(--fs-caption);line-height:1.45;color:var(--label-2);user-select:text}
