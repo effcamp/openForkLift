@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { answered } from '../test-utils/trpc.js'
+import { answered } from '../test-utils/trpc.ts'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 const calls = []
@@ -38,6 +38,12 @@ describe('the connector consent screen', () => {
     const approve = calls.find(c => c.path === '/api/oauth/approve')
     expect(approve.body).toEqual({ id: 'r1', scopes: { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' }, days: 90 })
     expect(assign).toHaveBeenCalledWith('https://claude.ai/api/mcp/auth_callback?code=c&state=s')
+  })
+  it('coming back to the screen asks again: the request may have been answered since', async () => {
+    await mount('r1')
+    await act(async () => { root.render(null) }); await act(answered)
+    await mount('r1')
+    expect(calls.filter(c => c.path.startsWith('/api/oauth/request'))).toHaveLength(2)
   })
   it('an expired request says so and makes nothing', async () => {
     await mount('gone')

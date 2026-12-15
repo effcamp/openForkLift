@@ -34,7 +34,8 @@ export default function Connect() {
   const { data: req, isError } = useQuery({
     queryKey: ['oauth', 'request', id],
     queryFn: () => api<OauthRequest>('/api/oauth/request?id=' + encodeURIComponent(id || '')),
-    staleTime: Infinity
+    staleTime: Infinity,
+    gcTime: 0 // coming back to the screen asks again: it may have been answered since
   })
   const [picked, setPicked] = useState<TokenScopes | null>(null)
   const scopes = picked ?? (req ? askedFor(req) : null)

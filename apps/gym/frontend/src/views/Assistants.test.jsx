@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { answered } from '../test-utils/trpc.js'
+import { answered } from '../test-utils/trpc.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -26,7 +26,7 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('react-router-dom', () => ({ useNavigate: () => to => mocks.navs.push(to) }))
 vi.mock('../lib/api.ts', async () => ({
   // The server's answers, by procedure ('tokens.list'); what was sent is in mocks.calls.
-  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch((path, input) => {
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
     mocks.calls.push([path, input])
     const a = mocks.answers[path]
     return typeof a === 'function' ? a(input) : a ?? {}

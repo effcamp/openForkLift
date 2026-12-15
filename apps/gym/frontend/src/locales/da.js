@@ -1768,6 +1768,7 @@ export default {
   "Back online and synced with the server.": "Online igen og synkroniseret med serveren.",
   "This phone is not connected to a server.": "Denne telefon er ikke forbundet til en server.",
   "The server did not answer in time.": "Serveren svarede ikke i tide.",
+  'Your server is older than this app. Update the server to use this.': 'Din server er ældre end denne app. Opdater serveren for at bruge dette.',
   "The server answered with something other than ForkLift data.": "Serveren svarede med noget andet end ForkLift-data.",
   "{0} added ({1})": "{0} tilføjet ({1})",
   "already added": "allerede tilføjet",

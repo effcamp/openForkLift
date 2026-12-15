@@ -1623,6 +1623,7 @@ export default {
   "Show the body weight card on Home.": "کارت وزن بدن را در صفحه اصلی نشان دهید.",
   "This phone is not connected to a server.": "این تلفن به سرور متصل نیست.",
   "The server did not answer in time.": "سرور به موقع پاسخ نداد.",
+  'Your server is older than this app. Update the server to use this.': 'سرور شما قدیمی‌تر از این برنامه است. برای استفاده از این بخش، سرور را به‌روزرسانی کنید.',
   "The server answered with something other than ForkLift data.": "سرور با چیزی غیر از داده‌های ForkLift پاسخ داد.",
   "All synced": "همه همگام‌سازی شدند",
   "Waiting to sync": "در انتظار همگام‌سازی",

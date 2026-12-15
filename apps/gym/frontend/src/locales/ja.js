@@ -1475,6 +1475,7 @@ export default {
   "Back online and synced with the server.": "オンラインに戻り、サーバーとの同期が完了しました。",
   "This phone is not connected to a server.": "このスマートフォンはサーバーに接続されていません。",
   "The server did not answer in time.": "サーバーの応答がタイムアウトしました。",
+  'Your server is older than this app. Update the server to use this.': 'サーバーがこのアプリより古いバージョンです。この機能を使うにはサーバーを更新してください。',
   "The server answered with something other than ForkLift data.": "サーバーからForkLiftのデータ以外の応答が返されました。",
   "{0} added ({1})": "{0}を追加しました（{1}）",
   "already added": "追加済み",

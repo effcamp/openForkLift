@@ -4,7 +4,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { answered } from '../test-utils/trpc.js'
+import { answered } from '../test-utils/trpc.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -24,7 +24,7 @@ vi.mock('../store/useUI.ts', () => {
 })
 vi.mock('../lib/api.ts', async () => ({
   // The server's answers, by procedure ('tokens.list'); what was sent is in mocks.calls.
-  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch((path, input) => {
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
     mocks.calls.push([path, input])
     const a = mocks.answers[path]
     return typeof a === 'function' ? a(input) : a ?? {}
@@ -74,6 +74,13 @@ describe('API tokens page', () => {
     expect(sheet.querySelector('.intg-secret').textContent).toBe('ogt_' + 'x'.repeat(43))
     expect(sheet.textContent).toContain('only time ForkLift shows it')
     expect(host.textContent).toContain('Claude')
+  })
+
+  it('a list that did not load is not an empty one, and an older server says so', async () => {
+    mocks.answers['tokens.list'] = () => { throw Object.assign(new Error('Your server is older than this app.'), { status: 404 }) }
+    await render(<ApiTokensPage />)
+    expect(host.textContent).toContain('Your server is older than this app.')
+    expect(host.textContent).not.toContain('No tokens yet')
   })
 
   it('lists a token with what it may do, and revokes it', async () => {

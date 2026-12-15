@@ -36,7 +36,7 @@ vi.mock('../store/useUI.ts', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../lib/api.ts', async () => ({
-  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch(() => ({})),
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch(() => ({})),
   api: vi.fn(() => Promise.resolve({})), webauthnOK: () => true, passkeyLogin: vi.fn(), passkeyRegister: vi.fn(), IS_ANDROID: false,
 }))
 vi.mock('../lib/push.ts', () => ({ pushSupported: () => false, enablePush: vi.fn(), disablePush: vi.fn(), sendTestPush: vi.fn() }))

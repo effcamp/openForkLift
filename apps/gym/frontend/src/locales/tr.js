@@ -1716,6 +1716,7 @@ export default {
   'Back online and synced with the server.': 'Yeniden çevrimiçi ve sunucuyla eşitlendi.',
   'This phone is not connected to a server.': 'Bu telefon hiçbir sunucuya bağlı değil.',
   'The server did not answer in time.': 'Sunucu zamanında yanıt vermedi.',
+  'Your server is older than this app. Update the server to use this.': 'Sunucun bu uygulamadan daha eski. Bunu kullanmak için sunucuyu güncelle.',
   'The server answered with something other than ForkLift data.': 'Sunucu ForkLift verisi dışında bir şeyle yanıt verdi.',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} eklendi ({1})',

@@ -1719,6 +1719,7 @@ export default {
   'Back online and synced with the server.': 'Újra online és szinkronizálva a szerverrel.',
   'This phone is not connected to a server.': 'Ez a telefon nem csatlakozik szerverhez.',
   'The server did not answer in time.': 'A szerver nem válaszolt időben.',
+  'Your server is older than this app. Update the server to use this.': 'A szervered régebbi, mint ez az alkalmazás. A használatához frissítsd a szervert.',
   'The server answered with something other than ForkLift data.': 'A szerver nem ForkLift-adatokkal válaszolt.',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '{0} hozzáadva ({1})',

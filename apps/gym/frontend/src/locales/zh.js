@@ -1716,6 +1716,7 @@ export default {
   'Back online and synced with the server.': '已恢复联网，并已与服务器同步。',
   'This phone is not connected to a server.': '这部手机没有连接到任何服务器。',
   'The server did not answer in time.': '服务器没有及时响应。',
+  'Your server is older than this app. Update the server to use this.': '你的服务器版本比此应用旧。请更新服务器后再使用此功能。',
   'The server answered with something other than ForkLift data.': '服务器返回的不是 ForkLift 数据。',
   // --- combine-routines sheet + custom-exercise equipment (v1.3.6) ---
   '{0} added ({1})': '已添加 {0}（{1}）',

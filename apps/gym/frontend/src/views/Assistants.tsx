@@ -75,7 +75,11 @@ export default function Assistants() {
     setChecking(true)
     const { data, isError } = await refetch()
     setChecking(false)
-    const c = !isError && data && picked ? connectionOf(data.tokens, picked.id) : null
+    if (isError) {
+      toast(t('Could not reach your server'))
+      return
+    }
+    const c = data && picked ? connectionOf(data.tokens, picked.id) : null
     if (!c || !picked) toast(t('Not connected yet. Finish the steps above, then try again.'))
     else if (!c.used)
       toast(t('Signed in, but {0} hasn’t called yet. Ask it something about your training.', picked.name))

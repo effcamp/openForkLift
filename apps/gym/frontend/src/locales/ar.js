@@ -1648,6 +1648,7 @@ export default {
   'Show the body weight card on Home.': 'يعرض بطاقة وزن الجسم في الرئيسية.',
   'This phone is not connected to a server.': 'هذا الهاتف غير متصل بأي خادم.',
   'The server did not answer in time.': 'لم يستجب الخادم في الوقت المحدد.',
+  'Your server is older than this app. Update the server to use this.': 'خادمك أقدم من هذا التطبيق. حدّث الخادم لاستخدام هذه الميزة.',
   'The server answered with something other than ForkLift data.': 'ردّ الخادم بشيء ليس بيانات ForkLift.',
   'All synced': 'تمت مزامنة كل شيء',
   'Waiting to sync': 'بانتظار المزامنة',

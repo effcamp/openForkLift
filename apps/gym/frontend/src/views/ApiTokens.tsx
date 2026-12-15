@@ -5,7 +5,7 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { fmtAgo } from '../lib/format.ts'
-import { trpc } from '../lib/query.ts'
+import { notReached, trpc } from '../lib/query.ts'
 import { useCreateToken, useRevokeToken } from '../lib/token-queries.ts'
 import { mcpAddress, tokenLine, TOKEN_CATEGORIES, TOKEN_DAYS, endsLabel, levelsOf } from '../lib/api-tokens.ts'
 import type { ApiToken, TokenScopes } from '../lib/api-tokens.ts'
@@ -39,7 +39,7 @@ const errText = (e: unknown) => (e as { message?: string } | null)?.message || t
 export default function ApiTokensPage() {
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
-  const { data, isError, refetch } = useQuery(trpc.tokens.list.queryOptions())
+  const { data, error, refetch } = useQuery(trpc.tokens.list.queryOptions())
   const revokeEvery = useRevokeToken()
   const mcp = data?.mcp || !!config?.mcp
   const address = mcpAddress()
@@ -67,12 +67,12 @@ export default function ApiTokensPage() {
           'A token lets one program, like an AI assistant, see or change only what you tick. Never more than you can, and only your own profile.'
         )}
       </p>
-      {isError && (
+      {error && (
         <Section>
           <Row
             icon="warning"
             iconTint="var(--orange)"
-            title={t('Could not reach your server')}
+            title={notReached(error) ? t('Could not reach your server') : errText(error)}
             subtitle={t('Tap to try again')}
             onClick={() => void refetch()}
           />
@@ -113,7 +113,9 @@ export default function ApiTokensPage() {
       <Section
         title={t('Your tokens')}
         footer={
-          tokens.length ? null : t('No tokens yet. Make one for each program, so you can revoke them one by one.')
+          tokens.length || !data
+            ? null
+            : t('No tokens yet. Make one for each program, so you can revoke them one by one.')
         }
       >
         {tokens.map(tok => (

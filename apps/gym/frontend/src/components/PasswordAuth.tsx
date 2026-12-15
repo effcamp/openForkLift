@@ -390,8 +390,9 @@ export function SessionsRow() {
 
 export function SessionsSheet({ close }: { close: () => void }) {
   const { data, error } = useQuery(trpc.account.sessions.queryOptions())
+  // Refused too: a device already gone is still on the list.
   const { mutateAsync: signOut } = useMutation(
-    trpc.account.revokeSession.mutationOptions({ onSuccess: () => void refreshAccount() })
+    trpc.account.revokeSession.mutationOptions({ onSettled: () => void refreshAccount() })
   )
   const list = data?.sessions
   const err = error && (error.message || t('Something went wrong. Try again.'))

@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { answered } from '../test-utils/trpc.js'
+import { answered } from '../test-utils/trpc.ts'
 import { queryClient } from '../lib/query.ts'
 import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, PasswordSheet, SessionsSheet, SignInsSheet } from './PasswordAuth.tsx'
 
@@ -47,7 +47,7 @@ vi.mock('../store/useUI.ts', () => {
 vi.mock('../lib/api.ts', async () => ({
   api: (...a) => mocks.api(...a),
   // The procedures answer from mocks.answers too, by path ('account.sessions').
-  trpcFetch: (await import('../test-utils/trpc.js')).fakeTrpcFetch((path, input) => {
+  trpcFetch: (await import('../test-utils/trpc.ts')).fakeTrpcFetch((path, input) => {
     mocks.calls.push({ path, input })
     const a = mocks.answers[path]
     if (a instanceof Error) throw a
@@ -195,7 +195,8 @@ describe('Settings → Change password', () => {
     await submit(host)
     expect(mocks.calls).toEqual([{ path: '/api/account/password', method: 'POST', body: { current: 'old password here', next: 'new password here' } }])
     expect(close).toHaveBeenCalled()
-    expect(reread).toHaveBeenCalled()
+    expect(reread).toHaveBeenCalledWith({ queryKey: [['account']] })
+    reread.mockRestore()
     expect(mocks.toast).toHaveBeenCalledWith('Password saved. You’re now signed out everywhere else.')
   })
 
@@ -234,6 +235,16 @@ describe('Settings → Signed-in devices', () => {
     expect(mocks.calls[0]).toEqual({ path: 'account.revokeSession', input: { id: 's2' } })
     expect(mocks.calls[1].path).toBe('account.sessions') // and the list is read again
     expect(mocks.toast).toHaveBeenCalledWith('Signed out')
+  })
+  it('one that was gone already is said so, and leaves the list', async () => {
+    const host = mount(<SessionsSheet close={vi.fn()} />)
+    await settle()
+    void act(() => [...host.querySelectorAll('.lrow')].find(el => el.textContent.includes('Pixel')).click())
+    mocks.answers['account.revokeSession'] = fail(404, { error: 'no such session' })
+    mocks.answers['account.sessions'] = { sessions: mocks.answers['account.sessions'].sessions.slice(0, 1) }
+    await act(async () => { await mocks.confirms[0].onConfirm() }); await settle()
+    expect(mocks.toast).toHaveBeenCalledWith('no such session')
+    expect(host.textContent).not.toContain('Pixel')
   })
   it('this device cannot be signed out from the list (Sign out does that)', async () => {
     const host = mount(<SessionsSheet close={vi.fn()} />)

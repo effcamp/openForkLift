@@ -13,6 +13,7 @@ const keepList = async ({ tokens }: { tokens: ApiToken[] }): Promise<void> => {
   // Never loaded, or failed: asked for now.
   if (!queryClient.getQueryData(queryKey)) void queryClient.invalidateQueries({ queryKey })
 }
-export const useCreateToken = () => useMutation(trpc.tokens.create.mutationOptions({ onSuccess: keepList }))
+// Its answer holds the secret, which is forgotten as soon as the sheet that shows it closes.
+export const useCreateToken = () => useMutation(trpc.tokens.create.mutationOptions({ onSuccess: keepList, gcTime: 0 }))
 /** Revokes one token, or every one when no id is given. */
 export const useRevokeToken = () => useMutation(trpc.tokens.revoke.mutationOptions({ onSuccess: keepList }))
