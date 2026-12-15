@@ -121,6 +121,8 @@ import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
 import { durationSheet } from '../components/DurationWheel.tsx'
 import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.ts'
+import { defaultRest } from '../lib/rest-defaults.ts'
+import { restSummary } from '../components/RestRows.tsx'
 import { openExternal } from '../components/CustomMedia.tsx'
 import {
   startFlow,
@@ -1106,7 +1108,8 @@ function ExerciseBlock({
   // last, on its own.
   // The exercise's own rest, or the default it falls back to (lib/supersetFlow.ts restSecFor).
   const ownRest = ownExerciseRest(entry.target)
-  const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
+  const restSub =
+    ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
   const backups = (entry.target?.subs || [])
     .map(id => (EXIDX as Record<string, Exercise | undefined>)[id])
     .filter((b): b is Exercise => !!b && b.id !== entry.id)
@@ -1263,7 +1266,7 @@ function ExerciseBlock({
   const setRestDefault = (i: number) => {
     const all = S.active?.entries || []
     const unit = supersetUnits(all).find(u => u.includes(entryIdx)) || [entryIdx]
-    const work = restSecFor(all, unit, S.restSec ?? 0, {
+    const work = restSecFor(all, unit, id => defaultRest(S, id), {
       idx: entryIdx,
       sec: pyramidRestFor(entry.target, entry.sets, i)
     })
@@ -2976,8 +2979,8 @@ function ActiveWorkout() {
   // edits it (lib/session-routines.ts). This is the explicit way to keep them — an item in the
   // exercise's ⋯ menu, there only while the routine's slot says something else than the session
   // did. Sets, reps and weight are not part of it (routineChangesFromEntry).
-  const restWord = (v: unknown) =>
-    Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(S.restSec))
+  const restWord = (v: unknown, exId: string) =>
+    Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(defaultRest(S, exId)))
   const routineUpdateFor = (idx: number) => {
     const entry = A.entries[idx]!
     const routine = !editing && entry?.rid ? S.routines.find((r: Routine) => r.id === entry.rid) : null
@@ -2995,7 +2998,7 @@ function ActiveWorkout() {
               ? t('Warm-ups') + ' → ' + ownRowsLine(c.to, t('Bar'))
               : c.key === 'warmupSets'
                 ? t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
-                : t('Rest') + ' ' + restWord(c.from) + ' → ' + restWord(c.to)
+                : t('Rest') + ' ' + restWord(c.from, entryId) + ' → ' + restWord(c.to, entryId)
         )
         .join(' · '),
       run: () =>
@@ -3297,10 +3300,7 @@ function ActiveWorkout() {
               accent: true,
               chevron: true,
               label: t('Workout settings'),
-              sub: [
-                S.restSec! > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer'),
-                S.sound ? t('Sound') : t('Silent')
-              ].join(' · '),
+              sub: [restSummary(S), S.sound ? t('Sound') : t('Silent')].join(' · '),
               onClick: workoutSettingsSheet
             }
           ]
@@ -3389,7 +3389,7 @@ function ActiveWorkout() {
       items: [
         {
           icon: 'timer',
-          label: t('Default ({0})', fmtRest(state.restSec)),
+          label: t('Default ({0})', fmtRest(defaultRest(state, entryId))),
           on: own == null,
           onClick: () => setRest(null)
         },
@@ -3402,7 +3402,7 @@ function ActiveWorkout() {
           onClick: () =>
             durationSheet({
               title: t('Rest for this exercise'),
-              value: restWheelValue(own ?? 0, state.restSec ?? 0),
+              value: restWheelValue(own ?? 0, defaultRest(state, entryId)),
               max: REST_MAX,
               off: t('No timer'),
               onDone: v => setRest(v > 0 ? v : 0)
@@ -3802,12 +3802,12 @@ function ActiveWorkout() {
       const freshUnitDone = !!freshUnit?.every((ui: number) => fresh.entries[ui]!.sets.every((x: SetRow) => x.done))
       const nextUnit = freshUnitDone ? nextUnfinishedUnit(fresh.entries, freshUnits, idx) : null
       const freshWorkoutDone = freshUnitDone && !nextUnit
-      // The rest this set has earned: the exercise's own restSec when it set one, the global
-      // timer when it did not, and the longest of the group's across a superset (issue #10).
+      // The rest this set has earned: the exercise's own restSec when it set one, the default for
+      // a main lift or an accessory when it did not, and the longest of the group's across a superset (issue #10).
       // Resolved once here so every branch below times the same break.
       // A pyramid set may carry its own rest, standing in for the exercise's (pyramidRestFor).
       const setRest = { idx, sec: pyramidRestFor(fresh.entries[idx].target, fresh.entries[idx].sets, i) }
-      const restSec = restSecFor(fresh.entries, freshUnit || [idx], S.restSec ?? 0, setRest)
+      const restSec = restSecFor(fresh.entries, freshUnit || [idx], id => defaultRest(S, id), setRest)
       // A warm-up ramp set may rest shorter than a work set (the exercise's warmupRestSec, else the
       // profile's); the last ramp set, into the first work set, still gets the working rest.
       // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.

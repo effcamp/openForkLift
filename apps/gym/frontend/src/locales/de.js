@@ -2633,6 +2633,13 @@ export default {
   'Pick a time': 'Zeit wählen',
   'Rest between sides': 'Pause zwischen den Seiten',
   'Rest between warm-ups': 'Aufwärmpausen',
+  "Rest after compound lifts": "Pause nach Grundübungen",
+  "Rest after accessories": "Pause nach Zusatzübungen",
+  "Half the work sets": "Halb so lang wie bei Arbeitssätzen",
+  "Type of lift": "Art der Übung",
+  "Main lift": "Hauptübung",
+  "Accessory": "Zusatzübung",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "Hauptübungen haben längere Pausen und bekommen das automatische Aufwärmen für Grundübungen. Gilt für diese Übung überall.",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Aufwärmsätze sind leicht, da reicht weniger Pause oder gar keine. Der letzte bekommt trotzdem die volle Pause vor dem ersten Arbeitssatz.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Fotos hinzufügen',

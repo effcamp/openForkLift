@@ -2613,6 +2613,13 @@ export default {
   'Pick a time': 'Escolher um tempo',
   'Rest between sides': 'Descanso entre lados',
   'Rest between warm-ups': 'Descanso entre aquecimentos',
+  "Rest after compound lifts": "Descanso após exercícios compostos",
+  "Rest after accessories": "Descanso após acessórios",
+  "Half the work sets": "Metade das séries de trabalho",
+  "Type of lift": "Tipo de exercício",
+  "Main lift": "Exercício principal",
+  "Accessory": "Acessório",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "Os exercícios principais têm mais descanso e recebem o aquecimento automático dos compostos. Aplica-se a este exercício em todo o lado.",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'O aquecimento é leve, por isso pode descansar menos ou nada. O último continua a ter o descanso completo antes da tua primeira série de trabalho.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Adicionar fotos',

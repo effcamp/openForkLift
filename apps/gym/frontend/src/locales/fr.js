@@ -2613,6 +2613,13 @@ export default {
   'Pick a time': 'Choisir une durée',
   'Rest between sides': 'Repos entre les côtés',
   'Rest between warm-ups': 'Repos entre les échauffements',
+  "Rest after compound lifts": "Repos après les exercices polyarticulaires",
+  "Rest after accessories": "Repos après les accessoires",
+  "Half the work sets": "La moitié des séries de travail",
+  "Type of lift": "Type d’exercice",
+  "Main lift": "Exercice principal",
+  "Accessory": "Accessoire",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "Les exercices principaux ont un repos plus long et l’échauffement automatique des polyarticulaires. S’applique à cet exercice partout.",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'L’échauffement est léger, il peut donc se reposer moins, voire pas du tout. Le dernier garde le repos complet avant ta première série de travail.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Ajouter des photos',

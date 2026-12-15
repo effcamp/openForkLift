@@ -144,8 +144,8 @@ describe('set-specific rests (Discord: rest for warm-ups and between sides)', ()
     expect(warmupRestSecFor(ramp({ warmupRestOff: true, warmupRestSec: 45 }), 0, 150)).toBe(0)
     expect(warmupRestSecFor(ramp({ warmupRestOff: true }), 1, 150)).toBe(150)
   })
-  it('anything but true is not "no timer": the old behaviour', () => {
-    for (const v of [false, 'true', 1, null]) expect(warmupRestSecFor(ramp({ warmupRestOff: v }), 0, 150), String(v)).toBe(150)
+  it('anything but true is not "no timer": the default', () => {
+    for (const v of [false, 'true', 1, null]) expect(warmupRestSecFor(ramp({ warmupRestOff: v }), 0, 150), String(v)).toBe(75)
   })
   it('between sides: the exercise\'s own break, else what it always was', () => {
     expect(sideRestFor({ sideRestSec: 20 }, { timed: false })).toBe(20)
@@ -176,6 +176,22 @@ describe('set-specific rests (Discord: rest for warm-ups and between sides)', ()
   })
 })
 
+describe('restSecFor with a default per exercise (#165)', () => {
+  const rest = id => (id === 'squat' ? 180 : 90)
+  const entries = [{ id: 'squat' }, { id: 'curl' }, { id: 'squat', target: { restSec: 60 } }, { id: 'squat', target: { restOff: true } }]
+  it('asks for the exercise the set belongs to', () => {
+    expect(restSecFor(entries, [0], rest)).toBe(180)
+    expect(restSecFor(entries, [1], rest)).toBe(90)
+  })
+  it('the exercise\'s own rest wins, its "No timer" too', () => {
+    expect(restSecFor(entries, [2], rest)).toBe(60)
+    expect(restSecFor(entries, [3], rest)).toBe(0)
+  })
+  it('a superset takes the longest of its members', () => {
+    expect(restSecFor(entries, [0, 1], rest)).toBe(180)
+  })
+})
+
 describe('warmupRestSecFor', () => {
   const ramp = (warmupRestSec, done = [false, false, false, false]) => ({
     target: { restSec: 150, ...(warmupRestSec ? { warmupRestSec } : {}) },
@@ -200,9 +216,9 @@ describe('warmupRestSecFor', () => {
     expect(warmupRestSecFor(ramp(45), 3, 150)).toBe(150)
   })
 
-  it('without the field a ramp set rests like a work set (the pre-field behaviour)', () => {
-    expect(warmupRestSecFor(ramp(null), 0, 150)).toBe(150)
-    expect(warmupRestSecFor({ target: { warmupRestSec: 0 }, sets: ramp(null).sets }, 0, 90)).toBe(90)
+  it('without the field a ramp set rests half of what the work sets rest (#165)', () => {
+    expect(warmupRestSecFor(ramp(null), 0, 150)).toBe(75)
+    expect(warmupRestSecFor({ target: { warmupRestSec: 0 }, sets: ramp(null).sets }, 0, 90)).toBe(45)
   })
 
   it('looks at the next UNFINISHED set: a ramp set re-checked after the work began rests the working rest', () => {
@@ -210,10 +226,11 @@ describe('warmupRestSecFor', () => {
   })
 
   // Discord (seals187): one warm-up rest for the whole profile, S.warmupRestSec.
-  it('without its own, a ramp set rests the profile\'s warm-up rest; 0 is no timer', () => {
+  it('without its own, a ramp set rests the profile\'s warm-up rest; 0 is no timer, a negative is like the work sets', () => {
     expect(warmupRestSecFor(ramp(null), 0, 150, 30)).toBe(30)
     expect(warmupRestSecFor(ramp(null), 0, 150, 0)).toBe(0)
-    for (const v of [undefined, null, '30', NaN]) expect(warmupRestSecFor(ramp(null), 0, 150, v), String(v)).toBe(150)
+    for (const v of [undefined, null, '30', NaN]) expect(warmupRestSecFor(ramp(null), 0, 150, v), String(v)).toBe(75)
+    expect(warmupRestSecFor(ramp(null), 0, 150, -1)).toBe(150)
   })
 
   it('the exercise\'s own wins over the profile\'s, its "no timer" too', () => {

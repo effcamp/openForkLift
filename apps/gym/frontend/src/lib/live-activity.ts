@@ -42,7 +42,8 @@ import { exerciseNameText, fmtNum } from './format.ts'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from './history.ts'
 import { viewRow, exUnitTag, exUnitOf } from './ex-unit.ts'
 import { isWarmupRow } from './workout-model.ts'
-import { nextUnfinishedUnit, restSecFor } from './supersetFlow.ts'
+import { nextUnfinishedUnit, restSecFor, warmupRestSecFor } from './supersetFlow.ts'
+import { defaultRest } from './rest-defaults.ts'
 import { speedUnitOf, fmtSpeed } from './speed.ts'
 import { fmtDist, distUnitOf } from './distance.ts'
 import { hasIncline, hasLevel } from './incline.ts'
@@ -271,18 +272,19 @@ export function upcomingSets(S: Maybe<Partial<State>>): UpcomingSet[] {
     const rounds = Math.max(0, ...unit.map(i => (A.entries[i]?.sets || []).length))
     let rest = 0
     try {
-      rest = restSecFor(A.entries, unit, num(S.restSec) || 0) || 0
+      rest = restSecFor(A.entries, unit, id => defaultRest(S, id)) || 0
     } catch {
-      rest = num(S.restSec) || 0
+      rest = defaultRest(S, A.entries[unit[0] ?? 0]?.id)
     }
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => {
         const s = A.entries[i]?.sets?.[r]
         return s && !s.done
       })
-      inRound.forEach((i, k) =>
-        out.push({ entryIdx: i, setIdx: r, restAfter: k === inRound.length - 1 ? rest : 0, unit: unit[0] })
-      )
+      inRound.forEach((i, k) => {
+        const restAfter = k === inRound.length - 1 ? warmupRestSecFor(A.entries[i], r, rest, S.warmupRestSec) : 0
+        out.push({ entryIdx: i, setIdx: r, restAfter, unit: unit[0] })
+      })
     }
   }
   return out

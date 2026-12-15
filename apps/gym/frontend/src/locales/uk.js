@@ -2610,6 +2610,13 @@ export default {
   'Pick a time': 'Вибрати час',
   'Rest between sides': 'Відпочинок між боками',
   'Rest between warm-ups': 'Відпочинок між розминковими підходами',
+  "Rest after compound lifts": "Відпочинок після базових вправ",
+  "Rest after accessories": "Відпочинок після допоміжних вправ",
+  "Half the work sets": "Половина відпочинку робочих підходів",
+  "Type of lift": "Тип вправи",
+  "Main lift": "Основна вправа",
+  "Accessory": "Допоміжна вправа",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "Після основних вправ відпочинок довший, і для них працює автоматична розминка базових. Діє для цієї вправи всюди.",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Розминка легка, тож відпочивати можна менше або зовсім ні. Після останньої розминки все одно буде повний відпочинок перед першим робочим підходом.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Додати фото',

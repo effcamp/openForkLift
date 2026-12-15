@@ -2613,6 +2613,13 @@ export default {
   'Pick a time': 'समय चुनें',
   'Rest between sides': 'दोनों तरफ़ के बीच आराम',
   'Rest between warm-ups': 'वॉर्म-अप के बीच आराम',
+  "Rest after compound lifts": "कंपाउंड लिफ्ट के बाद आराम",
+  "Rest after accessories": "एक्सेसरी के बाद आराम",
+  "Half the work sets": "वर्क सेट का आधा",
+  "Type of lift": "लिफ्ट का प्रकार",
+  "Main lift": "मुख्य लिफ्ट",
+  "Accessory": "एक्सेसरी",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "मुख्य लिफ्ट में आराम लंबा होता है और कंपाउंड वाले ऑटोमैटिक वॉर्म-अप मिलते हैं। यह इस एक्सरसाइज़ पर हर जगह लागू होता है।",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'वॉर्म-अप हल्के होते हैं, इसलिए आराम कम या बिल्कुल नहीं भी चलेगा। आख़िरी वॉर्म-अप को पहले वर्क सेट से पहले पूरा आराम मिलता है।',
   // --- progress photos for any day (#557) ---
   'Add photos': 'फ़ोटो जोड़ें',

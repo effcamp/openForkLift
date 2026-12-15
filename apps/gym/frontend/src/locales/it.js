@@ -2617,6 +2617,13 @@ export default {
   'Pick a time': 'Scegli un tempo',
   'Rest between sides': 'Recupero tra i lati',
   'Rest between warm-ups': 'Recupero tra i riscaldamenti',
+  "Rest after compound lifts": "Recupero dopo i multiarticolari",
+  "Rest after accessories": "Recupero dopo i complementari",
+  "Half the work sets": "Metà delle serie allenanti",
+  "Type of lift": "Tipo di esercizio",
+  "Main lift": "Esercizio principale",
+  "Accessory": "Complementare",
+  "Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.": "Gli esercizi principali hanno un recupero più lungo e il riscaldamento automatico dei multiarticolari. Vale ovunque per questo esercizio.",
   'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.': 'Il riscaldamento è leggero, quindi può recuperare meno o per niente. L’ultimo ha comunque il recupero pieno prima della prima serie allenante.',
   // --- progress photos for any day (#557) ---
   'Add photos': 'Aggiungi foto',

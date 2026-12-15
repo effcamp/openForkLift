@@ -206,6 +206,7 @@ const SETTINGS: Record<string, Schema> = {
   accent: text,
   accentCustom: text,
   restSec: num,
+  compoundRestSec: num,
   restPauseSec: num,
   warmupRestSec: num,
   nextRestSec: num,
