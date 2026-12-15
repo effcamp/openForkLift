@@ -22,6 +22,7 @@ Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/
 |---|---|
 | [ARCHITECTURE.md](ARCHITECTURE.md) | You want the map: app, services, packages, sync |
 | [DEV_ENVIRONMENT.md](DEV_ENVIRONMENT.md) | You set up a machine or a worktree, run tests, or build the Android app |
+| [API_CONTRACT.md](API_CONTRACT.md) | You change an API call, its answer, or what the profile stores |
 | [ENV.md](ENV.md) | You add or change an environment variable |
 | [LINTING.md](LINTING.md) | Lint, format or type checks complain |
 | [DEPENDENCIES.md](DEPENDENCIES.md) | You add or update a dependency |
