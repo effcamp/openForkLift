@@ -1,8 +1,8 @@
-// What openGym's training means for eating: strength trends next to the diet, the rough cost of a
+// What the gym's training means for eating: strength trends next to the diet, the rough cost of a
 // session, and protein spread over the day. Pure functions, used by the server (check-in) and the
 // client (Today). Nothing here changes a target by itself.
 
-/** The compound lifts openGym's catalogue knows by id, with our own short names (i18n keys). Only these
+/** The compound lifts the exercise catalogue knows by id, with our own short names. Only these
  *  and the person's own named exercises are tracked: a strength trend needs a lift people recognise. */
 export const LIFTS: Record<string, string> = {
   '0025': 'bench',
@@ -21,7 +21,7 @@ export const LIFTS: Record<string, string> = {
 }
 
 export interface LiftBest {
-  /** openGym exercise id */
+  /** the gym's exercise id */
   id: string
   /** a key of LIFTS, or null for the person's own exercise (then `name` is theirs) */
   key: string | null

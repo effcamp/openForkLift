@@ -1,7 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { freshDb, run, setOld, signUp } from '../helpers'
 import { useTrainingSource } from '@/modules/training/source'
-import { upsertWeight } from '@/modules/analytics/service'
+import { bodyWeights } from '@/db/schema'
 import { eq } from 'drizzle-orm'
 import { checkIns } from '@/db/schema'
 
@@ -29,7 +29,7 @@ describe('weekly check-in', () => {
     // 6 weeks: 2000 kcal a day, weight down 0.1 kg a day => burn ~2770 kcal
     for (let n = 42; n >= 1; n--) {
       if (n % 5 !== 0) await run(alice, 'diary.add', { date: day(n), mealSlot: 'lunch', custom: { name: 'Food', nutrients: { energy: 2000, protein: 170 } }, amount: 1, unit: 'serving', sourceKind: 'custom' })
-      if (n % 2 === 0) await upsertWeight(h.db, alice.id, { date: day(n), weightKg: 90 - (42 - n) * 0.1 })
+      if (n % 2 === 0) await h.db.insert(bodyWeights).values({ userId: alice.id, date: day(n), weightKg: 90 - (42 - n) * 0.1 })
     }
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     expect(r.json.ready).toBe(true)
@@ -123,8 +123,7 @@ describe('weekly check-in', () => {
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     useTrainingSource(null)
     expect(r.json.training.verdict).toBe('slipping')
-    expect(r.json.training.trends[0]).toMatchObject({ key: 'bench' })
-    expect(r.json.training.trends[0].now).toBeLessThan(r.json.training.trends[0].before)
+    expect(r.json.training.trends[0]).toMatchObject({ key: 'bench', before: 111, now: 106 })
     expect(r.json.training.sessions).toBe(3) // the one 25 days ago is outside the 3 weeks
     expect(r.json.training.kcal).toBeGreaterThan(0)
   })

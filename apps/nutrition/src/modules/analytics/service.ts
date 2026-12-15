@@ -1,15 +1,13 @@
 // Historical insights from logged data only. Averages are taken over days that have at least
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
-import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
-import { MEASURE_KINDS } from '@/lib/measurements'
-import { z } from 'zod'
+import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
-import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
+import { diaryEntries, foods, supplementIntakes } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
-import { HttpError, notFound } from '@/server/http'
+import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
@@ -162,10 +160,6 @@ export async function history(db: Db, user: User, from: string, to: string) {
     bodyWeights: weights,
   }
 }
-
-// ---------------------------------------------------------------------- rings --
-
-// ---------------------------------------------------------------- body weight --
 
 /** Sex and age for the reference values: the gym's profile first, when it is plugged in. */
 async function whoFor(db: Db, user: User) {

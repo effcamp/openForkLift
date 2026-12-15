@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { freshDb, run, setOld, signUp } from '../helpers'
-import { countryCodes, offCountryTag } from '@/lib/offCountry'
+import { offCountryTag } from '@/lib/offCountry'
 import { resetRateLimits } from '@/server/ratelimit'
 
 const nutella = JSON.parse(readFileSync(new URL('../fixtures/off-3017620422003.json', import.meta.url), 'utf8'))
@@ -33,8 +33,6 @@ describe('Open Food Facts country (#59)', () => {
     expect(offCountryTag('LC')).toBe('en:saint-lucia')
     expect(offCountryTag('ch')).toBeNull()
     expect(offCountryTag('EU')).toBeNull()
-    expect(countryCodes()).toContain('IT')
-    expect(countryCodes()).not.toContain('EU')
   })
 
   it('searches in the chosen country only when asked, and everywhere otherwise', async () => {

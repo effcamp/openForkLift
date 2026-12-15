@@ -10,7 +10,6 @@ import type { NormalizedFood } from '@/modules/sources/types'
 
 const nutella = JSON.parse(readFileSync(new URL('../fixtures/off-3017620422003.json', import.meta.url), 'utf8'))
 let h: Awaited<ReturnType<typeof freshDb>>
-let admin: Awaited<ReturnType<typeof signUp>>
 let alice: Awaited<ReturnType<typeof signUp>>
 let bob: Awaited<ReturnType<typeof signUp>>
 
@@ -23,7 +22,6 @@ const base = (o: Partial<NormalizedFood>): NormalizedFood => ({
 
 beforeAll(async () => {
   h = await freshDb()
-  admin = await signUp('admin')
   alice = await signUp('alice')
   bob = await signUp('bob')
   await upsertFoods(h.db, [

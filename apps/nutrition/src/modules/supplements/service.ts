@@ -6,7 +6,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { supplementIngredients, supplementIntakes, supplements, userSupplements, type SupplementSnapshot } from '@/db/schema'
-import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { normalizeBarcode } from '@/lib/barcode'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/user'
 import { searchKey } from '../foods/text'

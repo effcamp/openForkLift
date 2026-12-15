@@ -27,8 +27,6 @@ export class ConversionError extends Error {
   }
 }
 
-export const KJ_PER_KCAL = 4.184
-
 export const SODIUM_TO_SALT = 2.5
 
 /** Convert between canonical nutrient units (mass only). */

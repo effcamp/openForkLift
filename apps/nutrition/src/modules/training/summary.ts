@@ -81,7 +81,7 @@ export function plannedDays(state: GymTrainingState, today = new Date().toISOStr
     const ids = (v: unknown): string[] => (typeof v === 'string' ? [v] : Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [])
     const over = ids(state.dayPlan?.[iso])
     const day = over.length ? over : ids(state.week?.[String(date.getUTCDay())])
-    const known = day.filter((id) => names.has(id)).map((id) => names.get(id)!)
+    const known = day.flatMap((id) => names.get(id) ?? [])
     if (known.length) plan[iso] = known.join(' + ').slice(0, 80)
     else if (day.includes('rest')) plan[iso] = 'rest'
   }

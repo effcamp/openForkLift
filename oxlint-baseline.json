@@ -2538,24 +2538,13 @@
   "apps/nutrition/src/lib/nutrients/registry.ts": {
    "typescript(no-unnecessary-type-assertion)": 2
   },
-  "apps/nutrition/src/lib/training.ts": {
-   "typescript(no-non-null-assertion)": 2
-  },
-  "apps/nutrition/src/modules/account/service.ts": {
-   "eslint(no-unused-vars)": 4
-  },
   "apps/nutrition/src/modules/analytics/service.ts": {
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(prefer-optional-chain)": 1
+   "typescript(no-non-null-assertion)": 3
   },
   "apps/nutrition/src/modules/checkin/service.ts": {
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 1
-  },
-  "apps/nutrition/src/modules/diary/average.ts": {
-   "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 3
   },
   "apps/nutrition/src/modules/diary/companions.ts": {
    "typescript(no-non-null-assertion)": 6
@@ -2563,19 +2552,12 @@
   "apps/nutrition/src/modules/diary/service.ts": {
    "typescript(no-unnecessary-type-assertion)": 1
   },
-  "apps/nutrition/src/modules/foods/match.ts": {
-   "eslint(no-control-regex)": 1
-  },
   "apps/nutrition/src/modules/foods/service.ts": {
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-conversion)": 1
   },
   "apps/nutrition/src/modules/foods/terms.ts": {
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-unnecessary-type-assertion)": 1
-  },
-  "apps/nutrition/src/modules/integration/opengym.ts": {
-   "typescript(no-non-null-assertion)": 3
+   "typescript(no-dynamic-delete)": 1
   },
   "apps/nutrition/src/modules/recipes/fromMeal.ts": {
    "typescript(consistent-type-imports)": 1
@@ -2631,9 +2613,6 @@
    "typescript(no-unsafe-call)": 2,
    "typescript(no-unsafe-member-access)": 22
   },
-  "apps/nutrition/tests/integration/average-meal.test.ts": {
-   "typescript(no-unsafe-member-access)": 1
-  },
   "apps/nutrition/tests/integration/checkin.test.ts": {
    "typescript(no-unsafe-argument)": 3,
    "typescript(no-unsafe-assignment)": 3,
@@ -2658,8 +2637,8 @@
    "vitest(require-to-throw-message)": 1
   },
   "apps/nutrition/tests/integration/describe.test.ts": {
-   "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-member-access)": 7,
+   "typescript(no-unsafe-assignment)": 1,
+   "typescript(no-unsafe-member-access)": 4,
    "vitest(valid-title)": 1
   },
   "apps/nutrition/tests/integration/diary.test.ts": {
@@ -2673,10 +2652,9 @@
    "typescript(no-unsafe-member-access)": 1
   },
   "apps/nutrition/tests/integration/foods.test.ts": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(no-unsafe-assignment)": 7,
+   "typescript(no-unsafe-assignment)": 6,
    "typescript(no-unsafe-call)": 6,
    "typescript(no-unsafe-member-access)": 41,
    "typescript(no-unsafe-return)": 4,
@@ -2704,7 +2682,7 @@
   "apps/nutrition/tests/integration/own-foods.test.ts": {
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 9,
-   "typescript(no-unsafe-member-access)": 14
+   "typescript(no-unsafe-member-access)": 12
   },
   "apps/nutrition/tests/integration/recipe-from-meal.test.ts": {
    "typescript(no-unsafe-argument)": 3,
@@ -2717,7 +2695,7 @@
    "typescript(consistent-type-imports)": 1,
    "typescript(no-unsafe-assignment)": 1,
    "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 5
+   "typescript(no-unsafe-member-access)": 3
   },
   "apps/nutrition/tests/integration/servings.test.ts": {
    "typescript(no-non-null-assertion)": 2,
@@ -2733,7 +2711,7 @@
    "typescript(no-unsafe-argument)": 1,
    "typescript(no-unsafe-assignment)": 10,
    "typescript(no-unsafe-call)": 8,
-   "typescript(no-unsafe-member-access)": 41
+   "typescript(no-unsafe-member-access)": 40
   },
   "apps/nutrition/tests/integration/year-load.test.ts": {
    "typescript(no-unsafe-member-access)": 2,

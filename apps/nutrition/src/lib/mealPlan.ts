@@ -15,9 +15,6 @@ export interface MealPlanItem {
 
 export const MAX_PLAN = 40
 
-/** The weekday of an ISO date, 0 = Sunday, the same everywhere on earth. */
-export const weekdayOf = (date: string) => new Date(Date.parse(date + 'T12:00:00Z')).getUTCDay()
-
 /** Tidy a plan: known weekdays once each and sorted, no line without a day, no repeats of the same meal in the same slot. */
 export function cleanPlan(plan: MealPlanItem[]): MealPlanItem[] {
   const out: MealPlanItem[] = []

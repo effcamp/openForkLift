@@ -562,7 +562,7 @@ export const idempotencyKeys = nutrition.table(
 // ------------------------------------------------------------------- retired --
 
 // Tables of features ForkLift cut. No code reads or writes them, and the next release after this one
-// drops them (#@@): an older server may still be running against this database until then. They stay
+// drops them (#244): an older server may still be running against this database until then. They stay
 // declared so that `pnpm db:generate` does not write that migration early.
 
 export const sessions = nutrition.table(

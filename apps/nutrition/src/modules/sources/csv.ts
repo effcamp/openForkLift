@@ -3,7 +3,7 @@
 // serving with --per=serving). Server admins import it with `npm run import:csv` (#64, idea by
 // @crackedpotato007). Columns are matched loosely: "Energy (kcal)", "energy_kcal" and "Calories"
 // are the same column, and any nutrient openNutrition knows can be a column under its code.
-import { isNutrientCode, NUTRIENT_BY_CODE, type NutrientCode, type NutrientFlags, type NutrientMap } from '@/lib/nutrients/registry'
+import { isNutrientCode, type NutrientCode, type NutrientFlags, type NutrientMap } from '@/lib/nutrients/registry'
 import type { NormalizedFood } from './types'
 
 /** The dataset every row of one import belongs to. */
