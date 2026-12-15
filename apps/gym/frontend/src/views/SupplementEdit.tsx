@@ -3,10 +3,11 @@
 // weight of a chemical form ("Magnesium citrate 1000 mg"), or another ingredient (creatine, a
 // herb). A compound weight becomes an elemental amount only for an exactly defined form, worked out
 // by the server and marked "calculated"; the app never fills in a value the label does not give.
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useSupplements } from '../store/useSupplements.ts'
+import { stackChanged } from '../lib/supplement-data.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import {
@@ -24,7 +25,9 @@ import {
   type SupplementFormValues
 } from '../lib/supplements.ts'
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
-import * as api from '../lib/supplement-api.ts'
+import { ONCE } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
@@ -154,49 +157,47 @@ export default function SupplementEdit() {
   const isNew = !id || id === 'new'
   const asked = params.get('back')
   const back = asked && asked.startsWith('/food/supplements') ? asked : '/food/supplements'
-  const [form, setForm] = useState<SupplementFormValues | null>(isNew ? emptySupplementForm() : null)
-  const [compounds, setCompounds] = useState<Compound[]>([])
-  const [error, setError] = useState<string | null>(null)
+  const compoundsQ = useQuery(
+    trpc.food.supplements.compounds.queryOptions(undefined, { staleTime: Infinity, select: r => r.items })
+  )
+  const productQ = useQuery(
+    trpc.food.supplements.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.supplement })
+  )
+  const compounds = compoundsQ.data ?? []
+  const error = compoundsQ.error ?? productQ.error
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    let live = true
-    api.compounds().then(
-      cs => {
-        if (!live) return
-        setCompounds(cs)
-        if (!isNew)
-          api.getSupplement(id!).then(
-            s => {
-              if (live) setForm(formFromSupplement(s, cs))
-            },
-            e => {
-              if (live) setError((e as Error).message)
-            }
-          )
-      },
-      e => {
-        if (live) setError((e as Error).message)
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [id])
+  const product = productQ.data
+  // the product as it was opened, until something is typed (its rows have keys of their own)
+  const [empty] = useState(emptySupplementForm)
+  const opened = useMemo(
+    () => (isNew ? empty : product && compoundsQ.data ? formFromSupplement(product, compoundsQ.data) : null),
+    [isNew, empty, product, compoundsQ.data]
+  )
+  const [edited, setEdited] = useState<SupplementFormValues | null>(null)
+  const form = edited ?? opened
 
-  const set = (p: Partial<SupplementFormValues>) => setForm(f => (f ? { ...f, ...p } : f))
+  const set = (p: Partial<SupplementFormValues>) =>
+    setEdited(f => {
+      const now = f ?? opened
+      return now && { ...now, ...p }
+    })
   const setRow = (key: string, p: Partial<IngredientRow>) =>
-    setForm(f => (f ? { ...f, ingredients: f.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) } : f))
+    setEdited(f => {
+      const now = f ?? opened
+      return now && { ...now, ingredients: now.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) }
+    })
   const problem = form ? formProblem(form) : 'name'
 
   const save = async () => {
     if (!form || problem) return
     setBusy(true)
     try {
-      const s = isNew
-        ? await api.createSupplement(supplementBody(form))
-        : await api.updateSupplement(id!, supplementBody(form))
-      await useSupplements.getState().changed()
+      const body = supplementBody(form)
+      const { supplement: s } = isNew
+        ? await trpcClient.food.supplements.create.mutate(body)
+        : await trpcClient.food.supplements.update.mutate({ ...body, id })
+      await stackChanged()
       toast(t('Saved'))
       // back to the list, with the product open to add it to the stack
       const url = new URL(back, 'http://x')
@@ -216,8 +217,8 @@ export default function SupplementEdit() {
       danger: true,
       onConfirm: async () => {
         try {
-          await api.deleteSupplement(id!)
-          await useSupplements.getState().changed()
+          await trpcClient.food.supplements.remove.mutate({ id: id! })
+          await stackChanged()
           toast(t('Deleted'))
           nav(back, { replace: true })
         } catch (e) {
@@ -242,7 +243,7 @@ export default function SupplementEdit() {
           <h1>{isNew ? t('New supplement') : t('Edit product')}</h1>
         </div>
       </div>
-      {error && <div className="card food-error">{error}</div>}
+      {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (
         <>

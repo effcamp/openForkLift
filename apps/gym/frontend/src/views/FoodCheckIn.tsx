@@ -3,17 +3,20 @@
 // expenditure), why the number is what it is, your lifts next to the diet, the pace and the soft
 // landing before the goal weight, and new targets to accept, edit or skip. Nothing changes until
 // you say so. The weigh-ins, the workouts and the goal weight are the gym's own records.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { exerciseNameText, fmtDate, fmtNum } from '../lib/format.ts'
 import { EXIDX, canonicalExId } from '../lib/exercises.ts'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
-import { decideCheckIn, getCheckIn } from '../lib/food-api.ts'
+import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
@@ -213,32 +216,17 @@ function GoalSheet({
 
 export default function FoodCheckIn() {
   const nav = useNavigate()
-  const food = useFood()
   const prefs = useFoodPrefs()
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
   const today = foodToday()
-  const [s, setS] = useState<CheckInState | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const { data: s, error, refetch } = useQuery(trpc.food.checkIn.get.queryOptions({ date: today }))
   const [busy, setBusy] = useState(false)
-  const load = () =>
-    getCheckIn(today).then(
-      x => {
-        setS(x)
-        setError(null)
-      },
-      e => setError((e as Error).message)
-    )
-  useEffect(() => {
-    void load()
-    if (!food.user) food.loadUser().catch(() => {})
-  }, [])
 
-  const set: CheckInSettings = food.user?.settings.checkIn ?? {}
+  const set: CheckInSettings = useFoodUser()?.settings.checkIn ?? {}
   const patch = async (next: CheckInSettings) => {
     try {
-      await food.patchSettings({ checkIn: { ...set, ...next } })
-      await load()
+      await patchSettings({ checkIn: { ...set, ...next } })
     } catch (e) {
       toast((e as Error).message)
     }
@@ -246,9 +234,9 @@ export default function FoodCheckIn() {
   const decide = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
     setBusy(true)
     try {
-      await decideCheckIn(today, action, targets)
+      await trpcClient.food.checkIn.decide.mutate({ date: today, action, ...(targets ? { targets } : {}) })
       toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
-      await Promise.all([load(), food.targetsChanged()])
+      await targetsChanged()
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -265,7 +253,7 @@ export default function FoodCheckIn() {
     } catch {
       /* the check-in shows what the server has */
     }
-    await load()
+    await refetch()
   }
 
   const pctMode = set.pctPerWeek !== undefined
@@ -318,11 +306,11 @@ export default function FoodCheckIn() {
           <h1>{t('Weekly check-in')}</h1>
         </div>
       </div>
-      {error && (
+      {error && !s && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void load()}>
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>

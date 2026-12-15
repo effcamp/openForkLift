@@ -3,7 +3,8 @@
 // (lib/recipe.ts), never typed in. A new recipe can start from a recipe page's link or a pasted
 // list of ingredients: the server reads it and matches each line to a food; lines it could not
 // place wait below for you to find a food for them.
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
@@ -21,7 +22,9 @@ import {
   recipeBody,
   type Ingredient
 } from '../lib/recipe.ts'
-import { createRecipe, deleteRecipe, getRecipe, importRecipe, updateRecipe } from '../lib/food-library-api.ts'
+import { ALONE, ONCE, createRecipe, deleteRecipe, updateRecipe } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
 import Icon from '../components/Icon.tsx'
@@ -93,7 +96,7 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
     setBusy(true)
     setImportError(null)
     try {
-      const d = await importRecipe(isLink(text) ? { url: text } : { text })
+      const d = await trpcClient.food.recipes.import.mutate(isLink(text) ? { url: text } : { text }, ALONE)
       const { placed, unplaced: left } = placeDraft(d, uid)
       if (!name.trim() && d.name) setName(d.name)
       if (d.servings) setServings(d.servings)
@@ -309,11 +312,9 @@ export default function RecipeEdit() {
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
   const back = '/food/library' + (params.toString() ? '?' + params.toString() : '?view=recipes')
-  const [recipe, setRecipe] = useState<Recipe | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    if (!isNew) getRecipe(id!).then(setRecipe, e => setError((e as Error).message))
-  }, [id])
+  const { data: recipe = null, error } = useQuery(
+    trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
+  )
 
   return (
     <div className="narrow food">
@@ -325,7 +326,7 @@ export default function RecipeEdit() {
           <h1>{isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))}</h1>
         </div>
       </div>
-      {error && <div className="card food-error">{error}</div>}
+      {error && <div className="card food-error">{error.message}</div>}
       {!isNew && !recipe && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {(isNew || recipe) && <Editor key={recipe?.id ?? 'new'} recipe={recipe} back={back} />}
     </div>

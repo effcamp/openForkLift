@@ -2,12 +2,13 @@
 // average over the last week or month, food and supplements, against the reference for your sex
 // and age. Where most of your food does not say, it says "not enough data", not "low". Tap one for
 // its reference, upper limit and main sources, to set your own reference, or to find more of it.
-// The report is worked out by nutrition's handlers (lib/food-numbers-api.ts); sex and age are the
+// The report is worked out by nutrition's handlers; sex and age are the
 // gym's own when its profile has them.
-import { Fragment, useEffect, useState, type CSSProperties } from 'react'
+import { Fragment, useState, type CSSProperties } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { patchSettings } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
@@ -20,10 +21,11 @@ import {
   roundAmount,
   withOwnReference
 } from '../lib/food-numbers.ts'
-import { nutrientReport } from '../lib/food-numbers-api.ts'
+import { foodUser, knownOnly } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
-import type { NutrientReport, NutrientReportItem, NutrientStatus } from '../types/food.ts'
+import type { NutrientReportItem, NutrientStatus } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
@@ -40,15 +42,14 @@ const STATUS_TITLE: Record<NutrientStatus, () => string> = {
 
 /** Your own number for one nutrient (from a doctor or a dietitian), or back to the reference. */
 function OwnReference({ item, onSaved }: { item: NutrientReportItem; onSaved: () => void }) {
-  const food = useFood()
   const [v, setV] = useState<number | null>(item.own ? item.reference : null)
   const [busy, setBusy] = useState(false)
   const title = item.limit ? t('My own limit') : t('My own target')
   async function save(value: number | null) {
     setBusy(true)
     try {
-      const user = food.user ?? (await food.loadUser())
-      await food.patchSettings({ nutrientRefs: withOwnReference(user.settings.nutrientRefs, item.code, value) })
+      const user = await foodUser()
+      await patchSettings({ nutrientRefs: knownOnly(withOwnReference(user.settings.nutrientRefs, item.code, value)) })
       toast(t('Saved'))
       onSaved()
     } catch (e) {
@@ -161,30 +162,12 @@ function ItemRow({
 export default function FoodNutrients() {
   const nav = useNavigate()
   const [range, setRange] = useState<7 | 30>(7)
-  const [r, setR] = useState<NutrientReport | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const {
+    data: shown,
+    error,
+    refetch
+  } = useQuery(trpc.food.analytics.nutrients.queryOptions(reportRange(foodToday(), range)))
   const [open, setOpen] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
-  useEffect(() => {
-    let live = true
-    const { from, to } = reportRange(foodToday(), range)
-    nutrientReport(from, to).then(
-      x => {
-        if (live) {
-          setR(x)
-          setError(null)
-        }
-      },
-      e => {
-        if (live) setError((e as Error).message)
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [range, version])
-  const reload = () => setVersion(v => v + 1)
-  const shown = r && reportRange(foodToday(), range).from === r.from ? r : null
 
   return (
     <div className="narrow food">
@@ -208,11 +191,11 @@ export default function FoodNutrients() {
           { value: 30 as const, label: t('Last 30 days') }
         ]}
       />
-      {error && (
+      {error && !shown && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={reload}>
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>
@@ -245,7 +228,7 @@ export default function FoodNutrients() {
                     item={i}
                     open={open === i.code}
                     onToggle={() => setOpen(open === i.code ? null : i.code)}
-                    onSaved={reload}
+                    onSaved={() => void refetch()}
                   />
                 </Fragment>
               ))}

@@ -3,10 +3,11 @@
 // comes from. Nothing here is a setting; it explains the targets and the weekly check-in. The body
 // (sex, birth year, height, the weigh-ins) is the gym's own; the measured burn and the pace come
 // from the check-in on the server.
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { useFood } from '../store/useFood.ts'
+import { useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { latestWeightKg } from '../lib/food-body.ts'
@@ -21,10 +22,10 @@ import {
   restingKcal,
   sexTerm
 } from '../lib/food-how.ts'
-import { getCheckIn, getTargetsInfo } from '../lib/food-api.ts'
+import { targetsQuery, useFoodUser } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
 import Icon from '../components/Icon.tsx'
 import { Row, Section } from '../components/ui.tsx'
-import type { CheckInState, TargetsInfo } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
@@ -105,21 +106,17 @@ export default function FoodHow() {
       : params.get('from') === 'checkin'
         ? '/food/checkin'
         : '/food/targets'
-  const food = useFood()
+  const prefs = useFoodPrefs()
+  const user = useFoodUser()
   const S = useStore(s => s.S)
   const today = foodToday()
   const year = Number(today.slice(0, 4))
-  const [ci, setCi] = useState<CheckInState | null>(null)
-  const [tg, setTg] = useState<TargetsInfo | null>(null)
-  useEffect(() => {
-    if (!food.user) food.loadUser().catch(() => {})
-    getCheckIn(today).then(setCi, () => {})
-    getTargetsInfo(today).then(setTg, () => {})
-  }, [])
+  const ci = useQuery(trpc.food.checkIn.get.queryOptions({ date: today })).data
+  const tg = useQuery(targetsQuery(today)).data
 
-  const p = bodyProfile(food.user?.settings.profile, S)
+  const p = bodyProfile(user?.settings.profile, S)
   const kg = ci?.trendKg ?? latestWeightKg(S)
-  const perKg = food.user?.settings.macroPerKg ?? null
+  const perKg = user?.settings.macroPerKg ?? null
   const bmr = p && kg ? (p.restingKcal ? p.restingKcal : restingKcal(p, kg, year)) : null
   const factor = p ? activityFactor(p.everyday, p.trainingDays) : null
   const term = p ? sexTerm(p.sex, p.calcAs) : -78
@@ -141,7 +138,7 @@ export default function FoodHow() {
       <p className="muted fnum-intro">
         {t('No black box. These are the rules behind your targets, filled in with your own numbers.')}
       </p>
-      {food.prefs.energyUnit === 'kj' && (
+      {prefs.energyUnit === 'kj' && (
         <p className="muted small fnum-intro">
           {t('The maths is in kcal, as the formulas are. One kcal is 4.184 kJ.')}
         </p>
