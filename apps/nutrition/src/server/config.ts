@@ -16,9 +16,6 @@ const schema = z.object({
   /** e.g. "30 days"; how long the operator keeps backups after an account is deleted */
   PRIVACY_BACKUP_RETENTION: z.string().optional(),
 
-  /** openGym server to suggest when linking body weight; otherwise guessed from APP_URL (gym.<domain>). */
-  OPENGYM_URL: z.string().optional(),
-
   OFF_ENABLED: bool(true),
   OFF_BASE_URL: z.string().default('https://world.openfoodfacts.org'),
   OFF_USER_AGENT: z.string().default('ForkLift/0.1 (self-hosted; https://github.com/effcamp/openForkLift)'),

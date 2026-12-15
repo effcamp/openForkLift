@@ -179,6 +179,3 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
     sourceUpdatedAt: null,
   }
 }
-
-/** The unit a column's numbers are read in, for the help text of the import script. */
-export const unitOf = (code: NutrientCode) => NUTRIENT_BY_CODE[code].unit

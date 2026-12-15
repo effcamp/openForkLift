@@ -93,14 +93,6 @@ export async function searchSupplements(db: Db, userId: string, input: z.infer<t
   }
 }
 
-export async function supplementByBarcode(db: Db, userId: string, raw: string) {
-  const n = normalizeBarcode(raw)
-  if (!n) throw new HttpError(400, 'invalid_barcode', 'Not a valid EAN/UPC code')
-  const [s] = await db.select().from(supplements).where(and(inArray(supplements.barcode, allBarcodeKeys(n)), visibleTo(userId))).limit(1)
-  if (!s) return null
-  return getSupplement(db, userId, s.id)
-}
-
 function fromUserInput(input: z.infer<typeof userSupplementSchema>, sourceId: string): NormalizedSupplement {
   let barcode: string | null = null
   if (input.barcode) {

@@ -51,9 +51,6 @@ describe('own foods', () => {
     const mine = await run(bob, 'foods.barcode', { code })
     expect(mine.json.food.id).toBe(copy.json.food.id)
     expect(mine.json.food.nutrients.carbohydrate).toBe(82)
-    const his = await run(alice, 'foods.barcode', { code })
-    expect(his.json.food.id).toBe(theirs.id)
-    // (bob is no admin: his copy waits for review, so alice still scans the catalogue's)
     // one copy of your own per barcode: the second one is refused
     const again = await run(bob, 'foods.create', product({ name: 'Honey 2', barcode: code, copyOf: theirs.id }))
     expect(again.status).toBe(409)

@@ -15,7 +15,6 @@ import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIn
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound, refusal } from '@/server/http'
-import { localName } from '@/i18n/locales'
 import type { User } from '@/server/user'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
@@ -89,9 +88,8 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
   if (input.foodId) {
     const food = await getFood(db, user.id, input.foodId)
     const snap = withMyServings(snapshotFromFood(food), await listMyServings(db, user.id, input.foodId))
-    // the diary shows the food in the person's language when the source has that name
-    const local = localName(food.names, user.locale)
-    return local ? { ...snap, name: local } : snap
+    // the diary shows the food's English name when the source has one
+    return food.names.en ? { ...snap, name: food.names.en } : snap
   }
   if (input.recipeId) {
     const r = await getOwnRecipe(db, user.id, input.recipeId)
@@ -460,19 +458,4 @@ export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRu
     if (!(e instanceof DryRun)) throw e
   }
   return { rows: out, digest: digestOf(out) }
-}
-
-export const noteSchema = z.object({ text: z.string().trim().max(1000) })
-
-/** One note per day; an empty one removes it. */
-export async function setNote(db: Db, userId: string, date: string, text: string) {
-  if (!text) {
-    await db.delete(dayNotes).where(and(eq(dayNotes.userId, userId), eq(dayNotes.date, date)))
-    return null
-  }
-  await db
-    .insert(dayNotes)
-    .values({ userId, date, text })
-    .onConflictDoUpdate({ target: [dayNotes.userId, dayNotes.date], set: { text, updatedAt: sql`now()` } })
-  return text
 }

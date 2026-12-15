@@ -15,7 +15,7 @@ vi.mock('@/server/publicFetch', async (orig) => {
   }
 })
 
-import { freshDb, run, setOld, signUp } from '../helpers'
+import { freshDb, run, signUp } from '../helpers'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -59,13 +59,6 @@ describe('recipe import from a link', () => {
     expect(r.json.ingredients.map((i: { food: { name: string } | null }) => i.food?.name)).toEqual(['Oats, rolled', 'Egg, whole, raw', 'Milk, whole'])
     expect(r.json.ingredients[1]).toMatchObject({ amount: 2, unit: 'serving:p1' })
     expect((await run(alice, 'recipes.import', { text: 'Sauce:' })).status).toBe(422)
-  })
-  it('uses the Chinese user locale for the food lookup and keeps single-character ingredients', async () => {
-    await setOld(alice, { locale: 'zh-Hans' })
-    const r = await run(alice, 'recipes.import', { text: '1、鸡胸肉 200克\n2、盐' })
-    expect(r.status).toBe(200)
-    expect(r.json.ingredients[0]).toMatchObject({ food: { name: 'Chicken, breast, raw' }, amount: 200, unit: 'g' })
-    expect(r.json.ingredients[1]).toMatchObject({ food: null, line: '盐' })
   })
   it('never fetches into private networks', async () => {
     for (const url of ['http://127.0.0.1/x', 'http://192.168.1.159/', 'https://evil.example/r', 'file:///etc/passwd']) {

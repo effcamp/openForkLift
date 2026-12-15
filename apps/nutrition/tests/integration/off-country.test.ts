@@ -38,7 +38,7 @@ describe('Open Food Facts country (#59)', () => {
   })
 
   it('searches in the chosen country only when asked, and everywhere otherwise', async () => {
-    expect((await setOld(ola, { settings: { offCountry: 'IT' } })).settings.offCountry).toBe('IT')
+    await setOld(ola, { offCountry: 'IT' })
     let f = offSearch()
     expect((await run(ola, 'foods.external', { provider: 'off', q: 'nutella', inCountry: true })).status).toBe(200)
     const url = new URL(String(f.mock.calls[0][0]))
@@ -49,12 +49,10 @@ describe('Open Food Facts country (#59)', () => {
     expect(new URL(String(f.mock.calls[0][0])).searchParams.get('tag_0')).toBeNull()
   })
 
-  it('takes no country without one set, and refuses a made-up one', async () => {
-    await setOld(ola, { settings: { offCountry: null } })
+  it('takes no country without one set', async () => {
+    await setOld(ola, { offCountry: null })
     const f = offSearch()
     await run(ola, 'foods.external', { provider: 'off', q: 'nutella', inCountry: true })
     expect(new URL(String(f.mock.calls[0][0])).searchParams.get('tag_0')).toBeNull()
-    await expect(setOld(ola, { settings: { offCountry: 'QQ' } })).rejects.toThrow('Unknown country')
-    await expect(setOld(ola, { settings: { offCountry: 'switzerland' } })).rejects.toThrow('Invalid string')
   })
 })

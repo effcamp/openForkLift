@@ -2,9 +2,7 @@
 // An input is what its schema made of it (apps/gym/api/trpc/food/schemas.ts).
 // The contract (ops.ts beside the schemas) says what each takes and answers, and `ContractHolds`
 // below holds this file to it.
-import { eq } from 'drizzle-orm'
 import { getDb, type Db } from '@/db'
-import { users } from '@/db/schema'
 import { offCountryTag } from '@/lib/offCountry'
 import { DRI_CODES } from '@/lib/nutrients/dri'
 import type { NutrientCode } from '@/lib/nutrients/registry'
@@ -25,7 +23,6 @@ import {
   recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution,
 } from '@/modules/foods/service'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
-import { syncIfStale } from '@/modules/integration/opengym'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
 import { createRecipe, deleteRecipe, getOwnRecipe, importRecipeFromText, importRecipeFromUrl, listRecipes, recipeDto, updateRecipe } from '@/modules/recipes/service'
 import { dsldLabel, dsldSearch } from '@/modules/sources/dsld'
@@ -113,7 +110,7 @@ export const ops = {
   'savedMeals.log': async ({ db, user }: OpCtx, { id, date, mealSlot }: In<'savedMeals.log'>) => ({ entries: (await logSavedMeal(db, user, id, date, mealSlot)).map(entryDto) }),
 
   'foods.search': async ({ db, user }: OpCtx, { remember, ...input }: In<'foods.search'>) => {
-    const r = await searchFoods(db, user.id, input, user.locale)
+    const r = await searchFoods(db, user.id, input)
     if (input.q && input.page === 1 && remember) await rememberSearch(db, user.id, input.q)
     return { items: r.items.map(foodDto), hasMore: r.hasMore, page: input.page }
   },
@@ -129,10 +126,7 @@ export const ops = {
     return { ok: true }
   },
   'foods.duplicates': async ({ db, user }: OpCtx, { id }: In<'foods.duplicates'>) => ({ candidates: (await findDuplicates(db, user.id, id)).map(foodDto) }),
-  'foods.markDuplicate': async ({ db, user }: OpCtx, { id, duplicateOf }: In<'foods.markDuplicate'>) => {
-    if (user.role !== 'admin') throw new HttpError(403, 'forbidden', 'Admins only')
-    return { food: foodDto(await markDuplicate(db, id, duplicateOf)) }
-  },
+  'foods.markDuplicate': async ({ db }: OpCtx, { id, duplicateOf }: In<'foods.markDuplicate'>) => ({ food: foodDto(await markDuplicate(db, id, duplicateOf)) }),
   'foods.external': async ({ db, user }: OpCtx, { provider, q, inCountry }: In<'foods.external'>) => {
     limit('external-search', user.id, LIMITS.externalSearch)
     // the country comes from the account, never from the request (Open Food Facts only)
@@ -143,7 +137,7 @@ export const ops = {
   'foods.describe': async ({ db, user }: OpCtx, { text }: In<'foods.describe'>) => {
     limit('describe', user.id, LIMITS.externalLookup)
     const items = []
-    for (const line of splitMeal(text, user.locale)) items.push({ ...(await matchLine(db, user.id, line, { plate: true, locale: user.locale })), estimate: null })
+    for (const line of splitMeal(text)) items.push({ ...(await matchLine(db, user.id, line, { plate: true })), estimate: null })
     return { items, ai: false, aiError: null }
   },
   'foods.barcode': async ({ db, user }: OpCtx, { code, format }: In<'foods.barcode'>) => {
@@ -185,7 +179,7 @@ export const ops = {
   },
   'recipes.import': async ({ db, user }: OpCtx, input: In<'recipes.import'>) => {
     limit('recipe-import', user.id, LIMITS.externalSearch)
-    return 'url' in input ? importRecipeFromUrl(db, user.id, input.url, user.locale) : importRecipeFromText(db, user.id, input.text, user.locale)
+    return 'url' in input ? importRecipeFromUrl(db, user.id, input.url) : importRecipeFromText(db, user.id, input.text)
   },
 
   'analytics.nutrients': async ({ db, user }: OpCtx, { from, to }: In<'analytics.nutrients'>) => nutrientReport(db, user, from, to),
@@ -193,14 +187,7 @@ export const ops = {
     if (!DRI_CODES.includes(nutrient as NutrientCode)) throw new HttpError(400, 'invalid_query', 'Unknown nutrient')
     return nutrientSources(db, user, nutrient as never, per, date)
   },
-  'analytics.history': async ({ db, user }: OpCtx, { from, to }: In<'analytics.history'>) => {
-    // linked openGym weigh-ins (and its weight goal) are refreshed when the charts are opened,
-    // at most every few hours; the goal is read back afterwards so the chart shows the synced one
-    await syncIfStale(db, user.id)
-    const [fresh] = await db.select({ settings: users.settings }).from(users).where(eq(users.id, user.id))
-    const s = fresh?.settings ?? user.settings
-    return { ...(await history(db, user, from, to)), weightGoal: s.targetWeightKg ? { kg: s.targetWeightKg, source: s.targetWeightSource ?? 'manual' } : null }
-  },
+  'analytics.history': async ({ db, user }: OpCtx, { from, to }: In<'analytics.history'>) => history(db, user, from, to),
 
   'supplements.search': async ({ db, user }: OpCtx, input: In<'supplements.search'>) => searchSupplements(db, user.id, input),
   'supplements.get': async ({ db, user }: OpCtx, { id }: In<'supplements.get'>) => fullSupplement(await getSupplement(db, user.id, id)),

@@ -36,8 +36,3 @@ export async function localUser(db: Db): Promise<User> {
   cachedId = u.id
   return u
 }
-
-/** Tests switch databases between cases. */
-export function resetLocalUser() {
-  cachedId = null
-}

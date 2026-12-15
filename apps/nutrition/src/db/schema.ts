@@ -40,55 +40,19 @@ const updatedAt = () => ts('updated_at').notNull().defaultNow()
 
 // ------------------------------------------------------------------ accounts --
 
+/** What the app reads of a person's settings. An older account may hold more, which stays as it is. */
 export interface UserSettings {
   mealSlots: { id: string; name: string }[]
-  /** How long meal photos sent for AI analysis are kept: 0 = deleted right after analysis. */
-  photoRetentionDays: number
-  /** The user has read which provider receives their meal photos. */
-  aiPhotoConsent: boolean
-  showMicronutrients: string[]
-  /** the setup survey was finished or skipped */
-  onboarded?: boolean
-  /** IANA time zone of the user's device, for reminders at local times */
-  timezone?: string
-  /** water reminders: a push when you fall behind your water goal between `from` and `to` */
-  waterReminders?: { enabled: boolean; from: string; to: string; everyMin: number }
-  /** a push when a scheduled supplement dose is due and not taken yet */
-  supplementReminders?: boolean
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
-  /** an evening push at `time` when nothing was logged that day */
-  logReminder?: { enabled: boolean; time: string }
-  /** the getting-started card was finished or closed */
-  gettingStartedDone?: boolean
-  /** a push on Sunday evening with the week in three numbers */
-  weeklySummary?: boolean
-  /** morning push to step on the scale */
-  weighInReminder?: { enabled: boolean; time: string }
-  /** evening push when protein is well short */
-  proteinNudge?: { enabled: boolean; time: string }
-  /** the last "What's new" card dismissed */
-  seenNews?: string
-  /** accent colour: no longer read (ForkLift has one look); old values stay until the schema moves */
-  accent?: string
-  /** Today's cards: no longer read (ForkLift cut the Today layout); old values stay until the schema moves */
-  today?: { order: string[]; hidden: string[] } | null
-  /** Stats cards (lib/statsLayout.ts), like today */
-  stats?: { order: string[]; hidden: string[] } | null
   /** Open Food Facts country (ISO code) a search can stay in */
   offCountry?: string | null
   /** saved meals on certain weekdays (lib/mealPlan.ts) */
   mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
-  /** no push is sent between `from` and `to` (local time, may run over midnight) */
-  quietHours?: { enabled: boolean; from: string; to: string }
   /** own references for vitamins and minerals, by nutrient code */
   nutrientRefs?: Partial<Record<string, number>>
   /** goal line on the body-weight chart */
   targetWeightKg?: number | null
-  /** 'opengym' while the goal comes from the linked openGym account */
-  targetWeightSource?: 'opengym' | 'manual'
-  /** what the activity rings show, outside in (up to four) */
-  rings?: { metric: 'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'water' | 'supplements'; color: string }[]
   /** weekly check-in: the wanted pace in kg per week (negative = lose); absent = from the survey goal */
   checkIn?: { kgPerWeek?: number; /** pace as % of body weight a week (negative = lose); wins over kgPerWeek */ pctPerWeek?: number; paused?: boolean; /** false = no soft landing before the goal weight */ taper?: boolean }
   /** protein and fat in g per kg of body weight: the check-in recalculates the grams from the trend weight */
@@ -125,75 +89,6 @@ export const users = nutrition.table('users', {
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 })
-
-export const sessions = nutrition.table(
-  'sessions',
-  {
-    /** sha256 of the cookie token; the token itself is never stored. */
-    id: text('id').primaryKey(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    expiresAt: ts('expires_at').notNull(),
-    createdAt: createdAt(),
-    lastSeenAt: ts('last_seen_at').notNull().defaultNow(),
-    userAgent: text('user_agent'),
-  },
-  (t) => [index('sessions_user_idx').on(t.userId)],
-)
-
-/** Personal access tokens for the versioned integration API (e.g. a future openGym link). */
-export const apiTokens = nutrition.table(
-  'api_tokens',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    name: text('name').notNull(),
-    tokenHash: text('token_hash').notNull().unique(),
-    /** Last four characters, so the user can tell tokens apart. */
-    hint: text('hint').notNull(),
-    scopes: jsonb('scopes').$type<string[]>().notNull(),
-    createdAt: createdAt(),
-    lastUsedAt: ts('last_used_at'),
-    revokedAt: ts('revoked_at'),
-  },
-  (t) => [index('api_tokens_user_idx').on(t.userId)],
-)
-
-/**
- * A way in for one more person on a server whose registration is closed. The admin makes a code,
- * hands it over, and it lets exactly one account be created before it expires. Only the hash is
- * stored.
- */
-export const invites = nutrition.table('invites', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  codeHash: text('code_hash').notNull().unique(),
-  /** who it is for, as the admin typed it */
-  note: text('note'),
-  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
-  expiresAt: ts('expires_at').notNull(),
-  usedAt: ts('used_at'),
-  usedBy: uuid('used_by').references(() => users.id, { onDelete: 'set null' }),
-  createdAt: createdAt(),
-})
-
-/**
- * Short pairing codes for linking another app (openGym) without copying a token by hand:
- * shown once in Settings, valid ten minutes, single use, stored hashed. Redeeming one creates an
- * api_tokens row with the code's scopes.
- */
-export const pairCodes = nutrition.table(
-  'pair_codes',
-  {
-    id: uuid('id').primaryKey().defaultRandom(),
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    codeHash: text('code_hash').notNull().unique(),
-    scopes: jsonb('scopes').$type<string[]>().notNull(),
-    expiresAt: ts('expires_at').notNull(),
-    usedAt: ts('used_at'),
-    tokenId: uuid('token_id').references(() => apiTokens.id, { onDelete: 'set null' }),
-    createdAt: createdAt(),
-  },
-  (t) => [index('pair_codes_user_idx').on(t.userId)],
-)
 
 export interface MacroTargets {
   energy?: number
@@ -413,17 +308,6 @@ export const recipeIngredients = nutrition.table(
 
 export type EntrySourceKind = 'search' | 'barcode' | 'recent' | 'favourite' | 'custom' | 'recipe' | 'ai_photo' | 'copy' | 'saved_meal' | 'drink' | 'import'
 
-/** One file (or a few) a person imported from another app; deleting what it added is one tap. */
-export const userImports = nutrition.table('user_imports', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  app: text('app').notNull(),
-  fileNames: jsonb('file_names').$type<string[]>().notNull().default([]),
-  stats: jsonb('stats').$type<{ entries: number; weights: number; days: number; skipped: number; duplicates: number; from: string | null; to: string | null; /** own foods and recipes it added (absent on older imports) */ foods?: number; /** the goal weight it set, when there was none */ goalKg?: number | null }>().notNull(),
-  createdAt: createdAt(),
-  undoneAt: ts('undone_at'),
-})
-
 export const diaryEntries = nutrition.table(
   'diary_entries',
   {
@@ -613,7 +497,7 @@ export const supplementIntakes = nutrition.table(
   (t) => [index('intakes_user_date_idx').on(t.userId, t.date)],
 )
 
-// --------------------------------------------------------------- body + AI --
+// -------------------------------------------------------------------- body --
 
 export const bodyWeights = nutrition.table(
   'body_weights',
@@ -623,7 +507,7 @@ export const bodyWeights = nutrition.table(
     date: date('date', { mode: 'string' }).notNull(),
     weightKg: real('weight_kg').notNull(),
     note: text('note'),
-    /** 'opengym' rows are kept in step with the linked openGym account; manual rows win */
+    /** 'opengym' rows came from a linked openGym account, before the gym's records were read here */
     source: text('source', { enum: ['manual', 'opengym'] }).notNull().default('manual'),
     importId: uuid('import_id').references(() => userImports.id, { onDelete: 'set null' }),
     createdAt: createdAt(),
@@ -657,6 +541,110 @@ export const bodyMeasurements = nutrition.table(
   (t) => [uniqueIndex('body_measurements_user_date_kind_uq').on(t.userId, t.date, t.kind)],
 )
 
+// --------------------------------------------------------------- idempotency --
+
+/**
+ * Answers to writes sent with an Idempotency-Key, so the offline outbox can retry a request
+ * whose first attempt reached the server without creating the entry twice. Kept for 7 days.
+ */
+export const idempotencyKeys = nutrition.table(
+  'idempotency_keys',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    status: integer('status').notNull(),
+    response: jsonb('response'),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.key] })],
+)
+
+// ------------------------------------------------------------------- retired --
+
+// Tables of features ForkLift cut. No code reads or writes them, and the next release after this one
+// drops them (#@@): an older server may still be running against this database until then. They stay
+// declared so that `pnpm db:generate` does not write that migration early.
+
+export const sessions = nutrition.table(
+  'sessions',
+  {
+    /** sha256 of the cookie token; the token itself is never stored. */
+    id: text('id').primaryKey(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    expiresAt: ts('expires_at').notNull(),
+    createdAt: createdAt(),
+    lastSeenAt: ts('last_seen_at').notNull().defaultNow(),
+    userAgent: text('user_agent'),
+  },
+  (t) => [index('sessions_user_idx').on(t.userId)],
+)
+
+/** Personal access tokens for the versioned integration API (e.g. a future openGym link). */
+export const apiTokens = nutrition.table(
+  'api_tokens',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    tokenHash: text('token_hash').notNull().unique(),
+    /** Last four characters, so the user can tell tokens apart. */
+    hint: text('hint').notNull(),
+    scopes: jsonb('scopes').$type<string[]>().notNull(),
+    createdAt: createdAt(),
+    lastUsedAt: ts('last_used_at'),
+    revokedAt: ts('revoked_at'),
+  },
+  (t) => [index('api_tokens_user_idx').on(t.userId)],
+)
+
+/**
+ * A way in for one more person on a server whose registration is closed. The admin makes a code,
+ * hands it over, and it lets exactly one account be created before it expires. Only the hash is
+ * stored.
+ */
+export const invites = nutrition.table('invites', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  codeHash: text('code_hash').notNull().unique(),
+  /** who it is for, as the admin typed it */
+  note: text('note'),
+  createdBy: uuid('created_by').references(() => users.id, { onDelete: 'set null' }),
+  expiresAt: ts('expires_at').notNull(),
+  usedAt: ts('used_at'),
+  usedBy: uuid('used_by').references(() => users.id, { onDelete: 'set null' }),
+  createdAt: createdAt(),
+})
+
+/**
+ * Short pairing codes for linking another app (openGym) without copying a token by hand:
+ * shown once in Settings, valid ten minutes, single use, stored hashed. Redeeming one creates an
+ * api_tokens row with the code's scopes.
+ */
+export const pairCodes = nutrition.table(
+  'pair_codes',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    codeHash: text('code_hash').notNull().unique(),
+    scopes: jsonb('scopes').$type<string[]>().notNull(),
+    expiresAt: ts('expires_at').notNull(),
+    usedAt: ts('used_at'),
+    tokenId: uuid('token_id').references(() => apiTokens.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (t) => [index('pair_codes_user_idx').on(t.userId)],
+)
+
+/** One file (or a few) a person imported from another app; deleting what it added is one tap. */
+export const userImports = nutrition.table('user_imports', {
+  id: uuid('id').primaryKey().defaultRandom(),
+  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+  app: text('app').notNull(),
+  fileNames: jsonb('file_names').$type<string[]>().notNull().default([]),
+  stats: jsonb('stats').$type<{ entries: number; weights: number; days: number; skipped: number; duplicates: number; from: string | null; to: string | null; /** own foods and recipes it added (absent on older imports) */ foods?: number; /** the goal weight it set, when there was none */ goalKg?: number | null }>().notNull(),
+  createdAt: createdAt(),
+  undoneAt: ts('undone_at'),
+})
+
 /** A linked openGym account: its server and the session token its pairing code was redeemed for. */
 export const opengymLinks = nutrition.table('opengym_links', {
   userId: uuid('user_id')
@@ -669,25 +657,11 @@ export const opengymLinks = nutrition.table('opengym_links', {
   lastError: text('last_error'),
   imported: integer('imported').notNull().default(0),
   /** completed workouts, summarised at each sync (date, name, minutes, sets, records) */
-  workouts: jsonb('workouts').$type<OpenGymWorkout[]>().notNull().default([]),
+  workouts: jsonb('workouts').$type<unknown[]>().notNull().default([]),
   /** the plan from the sync day on: ISO date -> routine name, or 'rest' */
   plan: jsonb('plan').$type<Record<string, string>>().notNull().default({}),
   createdAt: createdAt(),
 })
-
-export interface OpenGymWorkout {
-  d: string
-  name: string
-  minutes: number | null
-  sets: number
-  prs: number
-  /** working sets only, kg × reps (added 2026-10-31; older rows lack it until the next sync) */
-  volumeKg?: number
-  /** best estimated one-rep max per recognised lift in this session */
-  lifts?: { id: string; key: string | null; name: string | null; e1rm: number }[]
-  /** when the session ended (epoch ms) */
-  endMs?: number
-}
 
 export const aiAnalyses = nutrition.table(
   'ai_analyses',
@@ -706,8 +680,6 @@ export const aiAnalyses = nutrition.table(
   },
   (t) => [index('ai_analyses_user_idx').on(t.userId)],
 )
-
-// ----------------------------------------------------------------------- push --
 
 /** A browser or installed app that receives web push for this user (water reminders). */
 export const pushSubscriptions = nutrition.table(
@@ -732,21 +704,3 @@ export const appConfig = nutrition.table('app_config', {
   value: jsonb('value').notNull(),
   updatedAt: updatedAt(),
 })
-
-// --------------------------------------------------------------- idempotency --
-
-/**
- * Answers to writes sent with an Idempotency-Key, so the offline outbox can retry a request
- * whose first attempt reached the server without creating the entry twice. Kept for 7 days.
- */
-export const idempotencyKeys = nutrition.table(
-  'idempotency_keys',
-  {
-    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    key: text('key').notNull(),
-    status: integer('status').notNull(),
-    response: jsonb('response'),
-    createdAt: createdAt(),
-  },
-  (t) => [primaryKey({ columns: [t.userId, t.key] })],
-)

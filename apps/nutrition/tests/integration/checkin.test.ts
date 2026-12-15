@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { freshDb, run, setOld, signUp } from '../helpers'
+import { useTrainingSource } from '@/modules/training/source'
 import { upsertWeight } from '@/modules/analytics/service'
 import { eq } from 'drizzle-orm'
 import { checkIns } from '@/db/schema'
@@ -88,7 +89,7 @@ describe('weekly check-in', () => {
   })
 
   it('aims to hold the goal weight once the trend reaches it', async () => {
-    await setOld(alice, { settings: { targetWeightKg: 88 } })
+    await setOld(alice, { targetWeightKg: 88 })
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     expect(r.json.pace).toEqual({ kgPerWeek: 0, reached: true })
   })
@@ -97,7 +98,7 @@ describe('weekly check-in', () => {
     const first = await run(alice, 'checkIn.get', { date: TODAY })
     const kg = first.json.trendKg as number
     // one kilo to go on a 0.5 kg pace: the stretch is 2 kg, so half the pace is left
-    await setOld(alice, { settings: { targetWeightKg: Math.round((kg - 1) * 10) / 10, checkIn: { kgPerWeek: -0.5 } } })
+    await setOld(alice, { targetWeightKg: Math.round((kg - 1) * 10) / 10, checkIn: { kgPerWeek: -0.5 } })
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     expect(r.json.pace.reached).toBe(false)
     expect(r.json.pace.fullKgPerWeek).toBe(-0.5)
@@ -110,27 +111,20 @@ describe('weekly check-in', () => {
     expect(off.json.pace).toEqual({ kgPerWeek: -0.5, reached: false })
     expect(r.json.proposal.raw).toBeGreaterThan(off.json.proposal.raw)
     // far from the goal nothing changes
-    await setOld(alice, { settings: { targetWeightKg: Math.round(kg - 10), checkIn: { kgPerWeek: -0.5 } } })
+    await setOld(alice, { targetWeightKg: Math.round(kg - 10), checkIn: { kgPerWeek: -0.5 } })
     const far = await run(alice, 'checkIn.get', { date: TODAY })
     expect(far.json.pace).toEqual({ kgPerWeek: -0.5, reached: false })
-    await setOld(alice, { settings: { targetWeightKg: null, checkIn: {} } })
+    await setOld(alice, { targetWeightKg: null, checkIn: {} })
   })
 
-  it('puts openGym lifts next to the diet: a slipping bench on a cut, sessions inside the burn', async () => {
-    const { opengymLinks } = await import('@/db/schema')
-    const bench = (e: number) => [{ id: '0025', key: 'bench', name: null, e1rm: e }]
-    await h.db.insert(opengymLinks).values({
-      userId: alice.id, baseUrl: 'http://127.0.0.1:9', token: 't',
-      workouts: [
-        { d: day(25), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(110) },
-        { d: day(18), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(111) },
-        { d: day(9), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(105) },
-        { d: day(2), name: 'Push', minutes: 60, sets: 18, prs: 0, lifts: bench(106) },
-      ],
-    })
+  it('puts the gym\'s lifts next to the diet: a slipping bench on a cut, sessions inside the burn', async () => {
+    const push = (ago: number, w: number) => ({ d: day(ago), name: 'Push', start: 0, end: 3_600_000, entries: [{ id: '0025', sets: [{ w, r: 1, done: true }] }] })
+    useTrainingSource({ state: async () => ({ workouts: [push(25, 110), push(18, 111), push(9, 105), push(2, 106)] }) })
     const r = await run(alice, 'checkIn.get', { date: TODAY })
+    useTrainingSource(null)
     expect(r.json.training.verdict).toBe('slipping')
-    expect(r.json.training.trends[0]).toMatchObject({ key: 'bench', before: 111, now: 106 })
+    expect(r.json.training.trends[0]).toMatchObject({ key: 'bench' })
+    expect(r.json.training.trends[0].now).toBeLessThan(r.json.training.trends[0].before)
     expect(r.json.training.sessions).toBe(3) // the one 25 days ago is outside the 3 weeks
     expect(r.json.training.kcal).toBeGreaterThan(0)
   })
