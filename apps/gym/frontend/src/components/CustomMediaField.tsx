@@ -17,6 +17,7 @@ import { useUI } from '../store/useUI.js'
 import { t } from '../lib/i18n.ts'
 import type { MediaRef } from '../lib/media-refs.ts'
 import type * as IngestModule from '../lib/media-ingest.ts'
+import type * as ShrinkModule from '../lib/video-shrink.ts'
 import type { Ingested } from '../lib/media-ingest.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { MOBILE } from '../lib/mobile.ts'
@@ -32,12 +33,8 @@ interface MediaError {
   sec?: number
 }
 
-// Typed views, until those lib files are TypeScript.
 type Ingest = typeof IngestModule
-interface Shrink {
-  shouldShrink: (file: File | Blob, limits: unknown) => boolean
-  shrinkVideo: (file: File | Blob, opts: { limits: unknown; onProgress: (p: number) => void }) => Promise<Blob | null>
-}
+type Shrink = typeof ShrinkModule
 
 const toast = (m: string) => useUI.getState().toast(m)
 
@@ -82,8 +79,7 @@ export const busyText = (shrinking: number | null) =>
   shrinking != null ? t('Shrinking the video… {0}%', Math.round(shrinking * 100)) : t('Loading…')
 
 // The video shrinker too (lib/video-shrink.ts), only for a video worth shrinking.
-const loadShrink = (): Promise<Shrink | null> =>
-  (import('../lib/video-shrink.ts') as unknown as Promise<Shrink>).catch(() => null)
+const loadShrink = (): Promise<Shrink | null> => import('../lib/video-shrink.ts').catch(() => null)
 
 /**
  * The picking half of a media field, shared by the custom-exercise editor and a workout's photos

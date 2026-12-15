@@ -38,6 +38,7 @@ import { FATIGUE_RECOVERING_BELOW } from './recovery-view.ts'
 import { favIds } from './favourites.ts'
 import { defaultConfig, lastBW } from './history.ts'
 import { isoOf } from './format.ts'
+import { addDays } from './time.ts'
 import { activityStimuli } from './activities.ts'
 import type { PerMuscle } from './muscles.ts'
 import type { Exercise, ExCfg, Routine, State } from '../types/model.ts'
@@ -80,7 +81,6 @@ interface Candidate {
 
 export const DURATIONS: readonly number[] = [20, 40, 60]
 export const MAX_PICKS = 9
-const DAY = 86400000
 
 // Not working sets: stretches, mobility, drills and the catalogue's "form check" clips.
 const NOT_A_LIFT =
@@ -209,7 +209,7 @@ export function buildSession(
   if (!fresh.length) return out
   // The local day of `now`: its UTC date is already tomorrow on an evening west of Greenwich (#92).
   const day = today || isoOf(new Date(now))
-  const recentCut = new Date(Date.parse(day + 'T12:00:00Z') - 2 * DAY).toISOString().slice(0, 10)
+  const recentCut = addDays(day, -2)
   const { count, last } = historyOf(S)
   const favs = new Set(favIds(S))
   const skip = new Set(exclude)
