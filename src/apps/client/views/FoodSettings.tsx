@@ -8,6 +8,8 @@ import { useQuery } from '@tanstack/react-query'
 import { patchMe, useFoodPrefs } from '../store/useFood.ts'
 import { userQuery } from '../lib/food-queries.ts'
 import { useUI } from '../store/useUI.ts'
+import { useStore } from '../store/useStore.ts'
+import type { State } from '@forklift/core/model'
 import { t } from '@forklift/core/i18n'
 import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
@@ -26,7 +28,7 @@ import {
   type UnitSystem
 } from '@forklift/core/food-prefs'
 import Icon from '../components/Icon.tsx'
-import { Button, Row, Section, Segmented, SelectRow, TextField } from '../components/ui.tsx'
+import { Button, Row, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -156,6 +158,7 @@ async function saveExport(kind: 'json' | 'diary' | 'intakes'): Promise<void> {
 export default function FoodSettings() {
   const { data: user, error, refetch } = useQuery({ ...userQuery(), staleTime: 0 })
   const prefs = useFoodPrefs()
+  const showWater = useStore(s => s.S.showWater !== false)
   const [exporting, setExporting] = useState<string | null>(null)
   const patch = async (body: Parameters<typeof patchMe>[0]) => {
     try {
@@ -238,6 +241,23 @@ export default function FoodSettings() {
           options={DAY_START_HOURS.map(h => ({ value: h, label: dayStartText(h) }))}
           onChange={h => void patch({ settings: { dayStartHour: h } })}
         />
+      </Section>
+
+      {/* Water tracking can be put away: off hides the water card on Food and the water line on
+        Home's food card. Drinks already logged and the water goal stay, so switching it back on
+        shows them again. */}
+      <Section footer={t('Off hides the water card on Food and the water line on Home. What you logged stays.')}>
+        <Row icon="glass" iconTint="var(--blue)" title={t('Water tracking')}>
+          <Switch
+            aria-label={t('Water tracking')}
+            checked={showWater}
+            onChange={v =>
+              useStore.getState().update((s: State) => {
+                s.showWater = v
+              })
+            }
+          />
+        </Row>
       </Section>
 
       <Section
