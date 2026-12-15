@@ -679,6 +679,29 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
   return null
 }
 
+/**
+ * The warm-ups you did the last time you did any for this exercise ("Like last time",
+ * lib/warmup-ramp.ts): that session's ticked warm-up rows, [] when there is none. The routine's own
+ * sessions come first, as in lastEntryFor, and count there even when they are kept out of
+ * progression (a rehab routine's warm-ups are still its warm-ups). A session you skipped them in
+ * is passed over, so one hurried day does not lose them.
+ */
+export function lastWarmupsFor(S: State, exId: string, rid?: Maybe<string>): Row[] {
+  S = gymSplitView(S, exId)
+  const find = (from: Maybe<string>): Row[] | null => {
+    const workouts = S.workouts || []
+    for (let i = workouts.length - 1; i >= 0; i--) {
+      const w = workouts[i]
+      const en = w && entryIn(w, exId, from)
+      if (!en || (!from && entryExcluded(w, en))) continue
+      const rows = en.sets.filter(s => s.done && isWarmupRow(s))
+      if (rows.length) return rows
+    }
+    return null
+  }
+  return (rid && !lastAcrossRoutines(S) ? find(rid) : null) || find(null) || []
+}
+
 /** How long any single note may get: a few paragraphs, so the long form cues people keep in Hevy or
  *  Strong come over whole on import (D#876) instead of being cut mid-sentence. */
 export const NOTE_MAX = 2000

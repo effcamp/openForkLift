@@ -167,10 +167,11 @@ export interface Workout {
   [key: string]: unknown
 }
 
-/** One warm-up row of your own: the bar (wb) or a share of the work weight (wp), for r reps. */
+/** One warm-up row of your own: the bar (wb), a share of the work weight (wp) or a weight (w), for r reps. */
 export interface WarmupRow {
   wb?: boolean
   wp?: number
+  w?: number
   r: number
 }
 
@@ -199,7 +200,7 @@ export interface ExCfg {
   /** An assistance machine: more weight is easier (lib/exercises.ts isAssisted). */
   assisted?: boolean
   warmupSets?: number
-  /** How it warms up: 'auto', 'own' (its own block, `warmupRows`) or 'none' (lib/warmup-ramp.ts). */
+  /** How it warms up: 'auto', 'own' (its own block, `warmupRows`), 'last' (what you logged last time) or 'none' (lib/warmup-ramp.ts). */
   warmup?: string
   warmupRows?: WarmupRow[]
   /** No rest timer after its sets (lib/supersetFlow.ts ownExerciseRest). */

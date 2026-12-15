@@ -4,7 +4,7 @@ import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
-import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows } from './warmup-ramp.ts'
+import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows, hasFixedRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
 import type { OwnRow } from './warmup-ramp.ts'
 import type { Entry, ExCfg, Routine, RoutineSlot, State } from '../types/model.ts'
@@ -288,6 +288,10 @@ function setupOf(
   return out
 }
 
+/** Whether a slot's warm-ups are saved as the weights they are, not as a share of the work weight (#164). */
+export const keepsWeights = (slot: ExCfg | null | undefined): boolean =>
+  warmupModeOf(slot) === 'last' || (warmupModeOf(slot) === 'own' && hasFixedRows(slot))
+
 /**
  * The block of your own a session's warm-ups would save into its slot (#525), or null when there
  * is nothing new to keep, or undefined for an older ramp-set slot (those keep their count). Only
@@ -303,10 +307,12 @@ export function ownWarmupsChange(
   const warm = (entry?.sets || []).filter(isWarmupRow)
   const chose = warmupModeOf(slot)
   if (!force && !chose && !warm.some(isRungRow)) return undefined
+  // "Like last time" keeps them by itself: the next session reads this one.
+  if (!force && chose === 'last') return null
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
-  const own = ownRowsFromSession(entry?.sets || [], floor)
+  const own = ownRowsFromSession(entry?.sets || [], floor, { fixed: keepsWeights(slot) })
   if (!own) return null
   if (chose === 'own' && sameOwnRows(saved, own)) return null
   return own

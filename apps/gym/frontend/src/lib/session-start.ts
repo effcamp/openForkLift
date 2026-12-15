@@ -11,6 +11,7 @@ import {
   isBw,
   isPerSide,
   lastEntryFor,
+  lastWarmupsFor,
   insertWarmupRow,
   bandClimbReps
 } from './history.ts'
@@ -101,6 +102,8 @@ const carriedWarmupRow = (row: SetRow, mode: string): SetRow => {
   }
   if (mode === 'time')
     return { sec: row.sec, w: Number(row.w) || 0, done: false, phase: 'warmup', warmup: true, edited: true }
+  if (mode === 'distance')
+    return { m: row.m, w: Number(row.w) || 0, done: false, phase: 'warmup', warmup: true, edited: true }
   return { w: Number(row.w) || 0, r: Number(row.r) || 0, done: false, phase: 'warmup', warmup: true, edited: true }
 }
 
@@ -143,6 +146,7 @@ function withCarriedWarmups(
  * warm-up count would stop mattering. Rows from before the `edited` mark read as automatic.
  */
 function carriedWarmups(st: State, cfg: Cfg, routine: RoutineArg, noProg: boolean): SetRow[] | null {
+  if (warmupSource(st, cfg).kind === 'last') return lastWarmups(st, cfg, routine)
   if (!startsFromLast(st) || noProg || cfg.intensifier?.type === 'restpause') return null
   // A slot that chose its warm-ups (auto, its own saved rows, none) keeps that choice: today's
   // tweaks are today's, and the saved block is not overwritten by them (#525).
@@ -153,8 +157,21 @@ function carriedWarmups(st: State, cfg: Cfg, routine: RoutineArg, noProg: boolea
   if (mode === 'cardio') return null
   const rows = lastEntryFor(st, cfg.id, routine?.id)?.warmups || []
   if (!rows.some(row => row.edited)) return null
-  const fits = (row: SetRow) => (mode === 'time' ? (row.sec ?? 0) > 0 : isSideSet(row) || (row.r ?? 0) > 0)
-  return rows.every(fits) ? rows : null
+  return rows.every(row => fitsMode(row, mode)) ? rows : null
+}
+
+const fitsMode = (row: SetRow, mode: string): boolean =>
+  mode === 'time' ? (row.sec ?? 0) > 0 : mode === 'distance' ? (row.m ?? 0) > 0 : isSideSet(row) || (row.r ?? 0) > 0
+
+/**
+ * The block "Like last time" opens with (#164): every warm-up you logged last time at the weight and
+ * reps you did, whoever set it up, so none follows the work weight. Null the first time: the
+ * warm-ups you add in that session are the ones the next opens with.
+ */
+function lastWarmups(st: State, cfg: Cfg, routine: RoutineArg): SetRow[] | null {
+  const mode = modeOf(cfg)
+  const rows = lastWarmupsFor(st, cfg.id, routine?.id).filter(row => fitsMode(row, mode))
+  return rows.length ? rows.map(row => ({ ...row, edited: true })) : null
 }
 
 /**
@@ -243,7 +260,7 @@ function planEntry(
   const warmCarry = carriedWarmups(st, cfg, routine, noProg)
   // A generated or saved warm-up block (lib/warmup-ramp.ts) is built last too, from the weight the
   // first work set really opens at, on the active gym's plates and dumbbells.
-  const block = !warmCarry && ['auto', 'own'].includes(warmupSource(st, cfg).kind)
+  const block = !warmCarry && ['auto', 'own', 'last'].includes(warmupSource(st, cfg).kind)
   const buildOpts = { step: ramp, rid: routine?.id, useTarget: policyKind === 'off' && !fromLast, planReps }
   // Bands that go up start the reps again from the bottom (history.ts seedBands): the heavier band
   // is this session's progress, not one rep more on top of it.
@@ -439,7 +456,9 @@ function freestyleEntry(st: State, id: string, cfg: ExCfg): BuiltEntry {
     modeOf(full) === 'reps'
       ? ownedWeightsFor(st, full) || weightIncrement(full, st.unit)
       : defaultIncrement(id, st.unit)
-  const block = ['auto', 'own'].includes(warmupSource(st, full).kind)
+  const source = warmupSource(st, full).kind
+  const warmCarry = source === 'last' ? lastWarmups(historyAs(past, id, dbLoadFor(st, full)), full, null) : null
+  const block = ['auto', 'own', 'last'].includes(source)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
   const rows = applyIntensifierPlan(
     rowsOnOwned(
@@ -452,9 +471,11 @@ function freestyleEntry(st: State, id: string, cfg: ExCfg): BuiltEntry {
     full,
     dropGrid(st, full)
   )
-  const sets = block
-    ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit })
-    : rows
+  const sets = warmCarry
+    ? withCarriedWarmups(rows, warmCarry, modeOf(full), full, step, barFloor(st, id))
+    : block
+      ? withWarmupBlock(st, full, rows, { grid: dropGrid(st, full), floor: barFloor(st, id), unit: st.unit })
+      : rows
   return { target: withMeaning(st, cfg, id), plan: null, sets }
 }
 
