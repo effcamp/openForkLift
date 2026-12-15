@@ -12,7 +12,8 @@ export const categoryLabel = (id: string): string =>
       measurements: t('Body measurements'),
       photos: t('Progress photos'),
       notes: t('Notes'),
-      nutrition: t('Nutrition')
+      nutrition: t('Nutrition'),
+      reports: t('Problem reports')
     }) as Partial<Record<string, string>>
   )[id] || id
 export const levelLabel = (lv: string): string =>

@@ -11,4 +11,7 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
   your profile on your own server. It is never sent anywhere else.
 - **What leaves your server or phone, and only when you use it:** an online food lookup (the
   barcode or search words go to Open Food Facts) and a backup to a WebDAV server you set up.
+- **Problem reports.** Only when you send one: your note, a picture of the screen unless you leave it
+  out, the last screens and taps, errors, versions and your phone's model go to your own server
+  and stay there. An assistant or agent reads them only with a token you made for that.
 - **Leave any time.** Export everything from Settings and delete it from your server.

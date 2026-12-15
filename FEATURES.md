@@ -357,7 +357,7 @@ one app and one database, so the link itself goes; the features built on it stay
 | Tour, tutorials, What's new, getting-started card | Onboarding | `components/Tour.jsx`, `components/WhatsNew.jsx`; `nut/(onboard)/welcome` | cut | Single user. Gym tour, tutorials and What's new removed in #64; nutrition's welcome goes with Wave 3. Nutrition's welcome deleted with its app in #110 |
 | Demo mode / demo seed | Example data | `lib/demo.ts`, `lib/demoSeed.ts`; `nut/scripts/demo.ts` | keep | Decided 2026-12-13: keep, for development only. Nutrition's `scripts/demo.ts` went with its app in #110 |
 | Seasonal themes, advent calendar | Halloween, Christmas | `lib/seasonal.js`, `lib/advent.js` | cut | Fluff. Removed in #59 with `lib/prizes.js`, the Christmas app icon and the snow globe; the Halloween app icon, the pumpkin, gift and Santa-hat glyphs and the last seasonal comments went in #65 |
-| Bug report, sponsor links, sister-apps card | Community chrome | `lib/bug-report.js`, `components/SisterApps.jsx` | cut | Not ours. Bug report and the openRunning line removed in #64; `SisterApps.jsx` stays as the ForkLift Nutrition link |
+| Bug report, sponsor links, sister-apps card | Community chrome | `lib/bug-report.js`, `components/SisterApps.jsx` | cut | Not ours. Bug report and the openRunning line removed in #64 (our own came back as problem reports, #271); `SisterApps.jsx` stays as the ForkLift Nutrition link |
 | Settings search | Search all settings | `views/settings-pages.ts` | cut | Fewer settings, no need. Removed in #64 |
 
 ## 22. Deployment and project infrastructure

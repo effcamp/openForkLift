@@ -41,6 +41,8 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(OrientationPlugin.class);
         registerPlugin(ReminderSoundPlugin.class);
+        registerPlugin(ReportPlugin.class);
+        ReportPlugin.restored = savedInstanceState != null;
         // Text size "Like the phone": the system font scale goes to the page, not to the WebView's zoom.
         registerPlugin(TextScalePlugin.class);
         // Settings → Screen orientation (#821), before the first frame: no turn on the way in.

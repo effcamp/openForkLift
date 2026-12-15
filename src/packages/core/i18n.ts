@@ -15,8 +15,20 @@ const fill = (v: string, args: readonly unknown[]): string => {
   return v
 }
 
+// The strings shown as they stand, without a value in them: what isAppText() knows.
+const shown = new Set<string>()
+
 /** A string of the app; {0}, {1}… are replaced with the arguments. A missing one reads as ''. */
-export const t = (s: string | null | undefined, ...args: unknown[]): string => (s == null ? '' : fill(s, args))
+export const t = (s: string | null | undefined, ...args: unknown[]): string => {
+  if (s == null) return ''
+  if (args.length) return fill(s, args)
+  if (shown.size < 10_000) shown.add(s)
+  return s
+}
+
+/** Whether a text on the screen is the app's own words, not something of the person's (a food, a note,
+ * a number). A problem report names a tapped button only then (the client's lib/trail.ts). */
+export const isAppText = (text: string): boolean => shown.has(text)
 
 /** A count: `one` when `n` is 1, else `other`. `n` is {0}, the rest of the arguments {1}, {2}… */
 export const tn = (one: string, other: string, n: number | null | undefined, ...rest: unknown[]): string =>

@@ -73,7 +73,7 @@ void test('register, authorize, approve with a session, exchange: the token read
   assert.ok(list.tokens.some(x => x.name === 'Claude (connector)'));
   const me = await fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + body.access_token } });
   assert.equal(me.status, 200);
-  assert.deepEqual((await me.json()).result.data.token.scopes, { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' });
+  assert.deepEqual((await me.json()).result.data.token.scopes, { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off', reports: 'off' });
   // Asking for more than was asked of the owner is not something the consent page can do.
   const tokens = list.tokens.filter(x => x.connector);
   assert.equal(tokens.length, 1);

@@ -23,7 +23,8 @@ import { createRemoteProfile, type RemoteProfile } from './remote.ts'
 import type { FetchImpl } from './api-client.ts'
 
 export const MAX_BODY = 1024 * 1024
-// Every scope word of api/grants.ts ALL_SCOPES (the api is not a dependency of this package):
+// The scope words of api/grants.ts ALL_SCOPES (the api is not a dependency of this package) but the
+// problem reports': they hold screenshots, for a token somebody makes to work on them.
 // the assistant asks for all of it, and the owner picks on the consent page, which starts read only.
 export const DEFAULT_SCOPE = [
   'workouts:view workouts:apply plans:view plans:apply bodyweight:view bodyweight:apply',

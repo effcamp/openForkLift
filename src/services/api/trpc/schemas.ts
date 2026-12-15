@@ -26,7 +26,8 @@ export const createTokenInput = z.object({
       bodyweight: level.optional(),
       measurements: level.optional(),
       notes: level.optional(),
-      nutrition: level.optional()
+      nutrition: level.optional(),
+      reports: level.optional()
     })
     .describe('What the token may do, by category. A category left out is off.'),
   days: z
@@ -123,4 +124,28 @@ export const activityInput = z.object({
   setsDone: z.number().optional().describe('Sets done so far.'),
   setsTotal: z.number().optional().describe('Sets in the whole workout.'),
   startedAt: z.number().optional().describe('When the workout started, ms since the epoch.')
+})
+
+export const reportInput = z.object({
+  id: z.string().describe('The report’s id, made on the device, so sending it twice keeps it once.'),
+  at: z.number().describe('When it was made, ms since the epoch.'),
+  when: z.string().max(60).describe('The same moment as the device’s own clock shows it, with its zone.'),
+  note: z.string().max(5000).optional().describe('What the person wrote about the problem.'),
+  route: z.string().max(300).describe('The screen it happened on.'),
+  info: z
+    .record(z.string().max(60), z.string().max(500))
+    .describe('Versions, the device and how the app’s last run ended, by name.'),
+  trail: z.array(z.string().max(1000)).max(300).describe('What happened before it, oldest first, a line each.'),
+  screenshot: z
+    .object({ data: z.string().max(4_200_000).describe('A JPEG, PNG or WebP, base64.') })
+    .optional()
+    .describe('The screen, left out when the person did not want to send it.')
+})
+
+export const listReportsInput = z.object({
+  closed: z.boolean().default(false).describe('The closed reports instead of the open ones.')
+})
+export const reportIdInput = z.object({ id: z.string().max(64).describe('The report’s id, from tokenReports.list.') })
+export const closeReportInput = reportIdInput.extend({
+  note: z.string().trim().min(1).max(500).describe('What became of it, such as the pull request that fixed it.')
 })

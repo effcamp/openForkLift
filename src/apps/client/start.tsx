@@ -16,9 +16,21 @@ import './index.css'
 import { handOverFromLaunchScreen } from './lib/boot.ts'
 import { guardFocusZoom } from './lib/viewport-zoom.ts'
 import { startNetLog } from './lib/net-log.ts'
+import { isAppText } from '@forklift/core/i18n'
+import { DEMO } from './lib/demo.ts'
+import { note, startTrail } from './lib/trail.ts'
+import { useUI } from './store/useUI.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
 import { resumeScan } from './lib/label-scan.ts'
 import { startCatalogueUpdates } from './lib/catalogue-update.ts'
+
+// What happens from here on, for a problem report (lib/trail.ts).
+startTrail()
+useUI.subscribe((s, prev) => {
+  if (s.sheets.length !== prev.sheets.length)
+    note(s.sheets.length > prev.sheets.length ? 'sheet opened' : 'sheet closed')
+  if (s.toastMsg !== prev.toastMsg && isAppText(s.toastMsg)) note(`message "${s.toastMsg}"`)
+})
 
 handOverFromLaunchScreen()
 
@@ -73,6 +85,13 @@ startMediaSync(useStore)
 startNativeKeyboard()
 // The daily-form check-in feeds the automatic deload suggestion (core/deload-cycle.ts).
 registerDailyFormSource()
+
+// Problem reports: the offer after a screenshot, and sending what waits. Nothing a start needs.
+if (!DEMO)
+  setTimeout(
+    () => void import('./components/ProblemSheet.tsx').then(m => m.startProblemReports()).catch(() => {}),
+    3000
+  )
 
 // Not in the mobile build: the native shell already serves everything from disk.
 if (!MOBILE && 'serviceWorker' in navigator && location.protocol === 'https:') {

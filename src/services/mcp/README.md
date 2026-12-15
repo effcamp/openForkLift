@@ -37,7 +37,7 @@ Other assistants take the same `command`, `args` and `env`. Restart it, and the 
 
 ## Tools
 
-Nineteen read-only tools, and seven that write:
+Twenty-one read-only tools, and eight that write:
 
 | Tool | What it answers |
 |---|---|
@@ -67,6 +67,9 @@ Nineteen read-only tools, and seven that write:
 | `update_food_entry` | *Writes.* Another amount, meal or day for one entry. |
 | `delete_food_entry` | *Writes.* Only with `confirm: true`; it answers what was deleted. |
 | `delete_routine` | *Writes.* Only with `confirm: true` and the `expected_revision` from `get_routine`. |
+| `list_problem_reports` | What did I report from inside the app that is still open? |
+| `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
+| `close_problem_report` | *Writes.* Closes a report with a line on what became of it. |
 
 The food tools need a token with **Nutrition** (off unless you tick it) and a server that has them. A
 value a food does not state is left out, never 0, and a total that misses some is listed under
@@ -136,7 +139,7 @@ this write never overwrite each other. Things to know about the token:
 ## Working on it
 
 `server.ts` registers the tools (`tools.ts`, `routine-tools.ts`, `write-tools.ts`, `food-tools.ts`,
-`food-write-tools.ts`). `index.ts` serves them over stdio (`stdio.ts`), `serve-http.ts` over HTTPS (`http.ts`), both on the server's exercise catalogue when it is newer than the built-in one (`served-catalogue.ts`). `api-client.ts` makes the
+`food-write-tools.ts`, `report-tools.ts`). `index.ts` serves them over stdio (`stdio.ts`), `serve-http.ts` over HTTPS (`http.ts`), both on the server's exercise catalogue when it is newer than the built-in one (`served-catalogue.ts`). `api-client.ts` makes the
 calls. The only dependencies are the MCP SDK, Zod and `@forklift/core`.
 
 `pnpm test` runs the suite. The `*.e2e.test.js` files start the real API with a throwaway Postgres, so they

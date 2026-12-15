@@ -94,11 +94,17 @@ interface RowRef {
 }
 interface ToastAction {
   label: string
+  /** The button's icon; the Undo arrow unless named. */
+  icon?: string | undefined
+  /** At the top of the screen: Android's own screenshot preview covers the bottom. */
+  top?: boolean | undefined
   run: () => void
   id: number
 }
 interface ToastOpts {
   action?: string
+  icon?: string
+  top?: boolean
   onAction?: () => void
   ms?: number
 }
@@ -611,12 +617,12 @@ export const useUI = create<UIState>()((set, get) => ({
   // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
   // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
   // undone stays done. The action runs once at most, and the toast goes with it.
-  toast(msg, { action, onAction, ms } = {}) {
+  toast(msg, { action, icon, top, onAction, ms } = {}) {
     const withAction = !!(action && typeof onAction === 'function')
     clearTimeout(toastTm)
     toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
     toastSeq += 1
-    set({ toastMsg: msg, toastAction: withAction ? { label: action, run: onAction, id: toastSeq } : null })
+    set({ toastMsg: msg, toastAction: withAction ? { label: action, icon, top, run: onAction, id: toastSeq } : null })
     runToast(set)
   },
   runToastAction() {

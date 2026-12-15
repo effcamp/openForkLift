@@ -4,6 +4,7 @@ import { MOBILE } from './mobile.ts'
 import { appBase } from './app-base.ts'
 import { nativeFetch, inAndroidApp, type FetchLike } from './capacitor-fetch.ts'
 import { textOf } from '@forklift/core/text'
+import { noteRequest } from './trail.ts'
 
 /** A JSON object the server answered with. */
 export type ApiBody = Record<string, unknown>
@@ -115,7 +116,16 @@ function send<R>(
   // is served, so a subpath deployment reaches its own API instead of the proxy's root.
   const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
   const ms = timeout ?? ((init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS)
-  return request(url, Object.assign({}, init, { headers }), ms, read)
+  // For a problem report (lib/trail.ts): the path and what came of it.
+  const t0 = Date.now()
+  let status: number | null = null
+  const noted = (r: FetchLike) => {
+    status = r.status
+    return read(r)
+  }
+  return request(url, Object.assign({}, init, { headers }), ms, noted).finally(() =>
+    noteRequest((init.method || 'GET').toUpperCase(), path, status, Date.now() - t0)
+  )
 }
 
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to

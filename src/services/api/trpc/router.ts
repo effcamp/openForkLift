@@ -11,6 +11,7 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { BUILT_IN_VERSION, builtInCatalogue, builtInTexts } from '@forklift/exercise-catalogue'
 import { foodRouter } from './food/router.ts'
 import { tokenFoodRouter } from './token-food.ts'
+import { tokenReportsRouter } from './token-reports.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -18,6 +19,7 @@ import {
   createTokenInput,
   pushEndpointInput,
   pushSubscribeInput,
+  reportInput,
   restTimerInput,
   revokeSessionInput,
   revokeTokensInput,
@@ -179,6 +181,16 @@ export const appRouter = router({
 
   // Nutrition's operations, the owner's only.
   food: foodRouter,
+
+  // Problem reports from the app (reports.ts).
+  reports: router({
+    send: sessionProcedure
+      .meta({ description: 'Keeps a problem report on this server.' })
+      .input(reportInput)
+      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input))
+  }),
+  // Read and closed by whoever works on them, with a token.
+  tokenReports: tokenReportsRouter,
 
   activity: sessionProcedure
     .meta({ description: 'The live-workout heartbeat: what is being trained now, or that it stopped.' })

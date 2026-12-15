@@ -42,6 +42,7 @@ import { features, readConfig } from './config.ts'
 import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT } from './net-guard.ts'
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
+import { createReports, type ReportInput } from './reports.ts'
 import {
   scopedState,
   mergeScoped,
@@ -312,6 +313,8 @@ const shareLog = createShareLog({
   dir: path.join(DATA, 'share'),
   keepDays: config.SHARE_LOG_DAYS
 })
+// Problem reports from the app (docs/PROBLEM_REPORTS.md).
+const reports = createReports({ dir: path.join(DATA, 'reports'), version: config.APP_BUILD })
 // Saving to core is asynchronous: one save at a time, the next one covering every change made
 // meanwhile. json() holds a response until the save in flight is done, so a client is never told
 // of a change the database does not have yet. A save that fails stays owed: the next one writes
@@ -2324,6 +2327,12 @@ const ops = {
     return exportFood(asked)
   },
 
+  /** A problem report from the app (reports.ts), the owner's. */
+  sendReport(user: User, report: ReportInput) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send reports')
+    return reports.receive(report)
+  },
+
   // `version` and `food` are for whatever updates the server (#272): is the new release the one that
   // answers, and is all of it up. Food starts after the port is open, so it is not part of `ok`.
   health() {
@@ -2464,10 +2473,10 @@ const ops = {
   // every write of a record.
   async tokenData(t: TokenAuth) {
     const p = await tokenProfile(t)
-    // The document has no food in it: that is read, and noted, on its own (tokenFood below).
+    // The document has no food and no reports in it: those are read, and noted, on their own (below).
     noteTokenRead(
       t,
-      readCategories(t.row.scopes).filter(c => c !== 'nutrition')
+      readCategories(t.row.scopes).filter(c => c !== 'nutrition' && c !== 'reports')
     )
     return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
   },
@@ -2490,6 +2499,26 @@ const ops = {
     const done = await write()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: nutrition` })
     noteTokenWrite(t, 'nutrition')
+    return done
+  },
+  /** The problem reports for a token that holds `reports` at `level` (trpc/token-reports.ts); throws
+   *  the 403 otherwise. */
+  tokenReports(req: ReqInfo, t: TokenAuth, level: TokenLevel): typeof reports {
+    if (!allows(t.row.scopes, 'reports', level)) {
+      auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+      throw new HttpError(403, 'this token may not see or close problem reports', { code: 'scope' })
+    }
+    if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has problem reports')
+    noteTokenRead(t, ['reports'])
+    return reports
+  },
+  tokenCloseReport(req: ReqInfo, t: TokenAuth, id: string, note: string) {
+    const open = ops.tokenReports(req, t, 'apply')
+    const wait = TOKEN_WRITES.take(t.row.id)
+    if (wait) throw tooManyError(wait)
+    const done = open.close(id, note)
+    audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: reports` })
+    noteTokenWrite(t, 'reports')
     return done
   },
   async tokenRev(t: TokenAuth) {
