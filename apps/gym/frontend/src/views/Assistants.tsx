@@ -29,6 +29,7 @@ import {
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, Row, Button } from '../components/ui.tsx'
+import './connect.css'
 
 /** A connector token: one an assistant's sign-in made. */
 type ConnectorToken = ApiToken & { connector: NonNullable<ApiToken['connector']> }

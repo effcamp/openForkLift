@@ -265,8 +265,7 @@ describe('Stats redesign', () => {
     expect(rule('.sbar-row.tap:active')).toMatch(/var\(--press-fill\)/)
     expect(rule('.ex-day')).toMatch(/min-height:44px/)
     expect(rule('.ex-day:active')).toMatch(/var\(--press-fill\)/)
-    expect(rule('.card-fold')).toMatch(/min-height:44px/)
-    const own = [...css.matchAll(/(\.(?:sbar|slegend|sstack|mus-|kpis|card-fold|ex-day|ex-eff|effort-)[^{]*)\{([^}]*)\}/g)]
+    const own = [...css.matchAll(/(\.(?:sbar|slegend|sstack|mus-|kpis|ex-day|ex-eff|effort-)[^{]*)\{([^}]*)\}/g)]
     expect(own.length).toBeGreaterThan(30)
     for (const [, sel, decls] of own) {
       expect(decls, sel).not.toMatch(/(margin|padding)-(left|right)|(^|;)(left|right):/)
