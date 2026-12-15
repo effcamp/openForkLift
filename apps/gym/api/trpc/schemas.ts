@@ -31,7 +31,8 @@ export const createTokenInput = z.object({
       plans: level.optional(),
       bodyweight: level.optional(),
       measurements: level.optional(),
-      notes: level.optional()
+      notes: level.optional(),
+      nutrition: level.optional()
     })
     .describe('What the token may do, by category. A category left out is off.'),
   days: z

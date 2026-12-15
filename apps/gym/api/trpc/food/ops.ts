@@ -23,6 +23,7 @@ import type {
   HistoryDay,
   Intake,
   MyServing,
+  NutrientMap,
   NutrientReport,
   NutrientSources,
   Recipe,
@@ -57,6 +58,15 @@ export type TransientFood = Pick<
 
 /** A row of the stack as a change to it answers: without its product and the day's doses. */
 export type StackRow = Omit<StackItem, 'supplement' | 'today'>
+
+/** A day of the history: the app reads HistoryDay of it, a token (trpc/token-food.ts) the rest too. */
+export interface HistoryRow extends HistoryDay {
+  /** Of the supplements that count toward the totals. */
+  supplements: NutrientMap
+  /** Nutrients whose total is a lower bound: some of the day's foods do not state them. */
+  partial: string[]
+  water: number
+}
 
 export interface FoodOps {
   'me.get': Op<undefined, { user: FoodUser }>
@@ -111,7 +121,7 @@ export interface FoodOps {
 
   'analytics.nutrients': Op<Parsed<'rangeSchema'>, NutrientReport>
   'analytics.sources': Op<Parsed<'nutrientSourcesInput'>, NutrientSources>
-  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryDay[] }>
+  'analytics.history': Op<Parsed<'rangeSchema'>, { days: HistoryRow[] }>
 
   'supplements.search': Op<Parsed<'searchSupplementsInput'>, { items: Supplement[]; hasMore: boolean }>
   'supplements.get': Op<Parsed<'supplementIdInput'>, { supplement: Supplement }>

@@ -24,7 +24,7 @@ const MODULES = [
   'i18n-core.ts', 'format.ts', 'exercises.ts', 'exercises-data.js',
   'history.ts', 'muscles.ts', 'onerm.ts', 'progression.ts', 'queue.ts',
   'exercise-match.ts', 'log-workout.ts', 'finish-workout.ts', 'dumbbells.ts', 'backfill.ts', 'workout-date.ts', 'sync-merge.ts',
-  'routine-write.ts', 'routines.ts', 'time.ts'
+  'routine-write.ts', 'routines.ts', 'time.ts', 'food-prefs.ts'
 ]
 
 let failed = 0
@@ -40,7 +40,7 @@ for (const m of MODULES) {
 
 // The real assertion: the server's own entry points, which pull the whole graph transitively.
 // A module added to the graph later is covered by this even if the list above never learns it.
-for (const entry of ['../src/state.ts', '../src/tools.ts', '../src/write-tools.ts', '../src/routine-tools.ts', '../src/server.ts', '../src/remote.ts', '../src/http.ts']) {
+for (const entry of ['../src/state.ts', '../src/tools.ts', '../src/write-tools.ts', '../src/routine-tools.ts', '../src/food-tools.ts', '../src/server.ts', '../src/remote.ts', '../src/http.ts']) {
   try {
     await import(new URL(entry, import.meta.url))
     console.log(`  ok    mcp/${entry.replace('../', '')}`)

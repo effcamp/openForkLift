@@ -24,7 +24,7 @@ interface OauthRequest {
 const askedFor = ({ scopes }: OauthRequest): TokenScopes =>
   scopes && Object.values(scopes).some(v => v !== 'off')
     ? scopes
-    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off' }
+    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off', nutrition: 'off' }
 
 export default function Connect() {
   const { id } = useParams()

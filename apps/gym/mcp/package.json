@@ -11,7 +11,7 @@
   },
   "scripts": {
     "start": "node src/index.ts",
-    "test": "vitest run",
+    "test": "node ../../nutrition/scripts/build-api.mjs && vitest run",
     "check:node-loadable": "node scripts/check-node-loadable.mjs",
     "typecheck": "tsc -p ."
   },

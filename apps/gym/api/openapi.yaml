@@ -1813,13 +1813,14 @@ components:
         current: { type: boolean, description: The caller's own session. }
     TokenScopes:
       type: object
-      description: Per category `off`, `view` or `apply` (notes at most `view`). Missing is `off`.
+      description: Per category `off`, `view` or `apply` (notes and nutrition at most `view`). Missing is `off`.
       properties:
         workouts: { type: string, enum: [off, view, apply] }
         plans: { type: string, enum: [off, view, apply] }
         bodyweight: { type: string, enum: [off, view, apply] }
         measurements: { type: string, enum: [off, view, apply] }
         notes: { type: string, enum: [off, view] }
+        nutrition: { type: string, enum: [off, view] }
     ApiToken:
       type: object
       properties:

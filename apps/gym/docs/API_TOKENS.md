@@ -19,6 +19,11 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
+| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | See |
+
+Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
+to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
+the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none.
 
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable.
@@ -39,7 +44,21 @@ All under `Authorization: Bearer ogt_…`. No other route accepts a token: not `
 | `tokenData.rev` | `GET /api/token/data/rev` | just the revision, to read again only when it moved |
 | `tokenData.put` | `PUT /api/token/data` | `{ state, baseRev }`: the keys it may change, over the exact revision read |
 
-Each is both a tRPC procedure (`/api/trpc/tokenData.get`, a POST with a JSON body for
+Food has tRPC procedures only (api/trpc/token-food.ts), for a token that holds Nutrition:
+
+| tRPC procedure | What it answers |
+|---|---|
+| `tokenFood.settings` | the hour a food day starts, and the meals of the day |
+| `tokenFood.day` | a day's meals, drinks, supplements, totals and targets |
+| `tokenFood.history` | each day of a range, supplements that count included, with its targets |
+| `tokenFood.targets` | the targets of a day, the ones set, and every change |
+| `tokenFood.checkIn` | the estimated burn, this week's proposal, the check-ins before |
+| `tokenFood.nutrients` | vitamins and minerals over a range against the reference |
+| `tokenFood.search` | foods of the catalogue on your server; nothing goes online |
+| `tokenFood.library` | recent foods, saved meals and recipes |
+| `tokenFood.match` | a meal in words as foods and amounts (a POST; it stores nothing) |
+
+A `tokenData` call is both a tRPC procedure (`/api/trpc/tokenData.get`, a POST with a JSON body for
 `tokenData.put`; api/trpc/router.ts) and a REST route, answering alike. The MCP server uses the
 procedures, and the REST routes when the server is older than them.
 

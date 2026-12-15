@@ -71,7 +71,7 @@ void test('every food procedure says what it does, and every field what it is', 
     if (node.items) walk(node.items, `${at}[]`);
     for (const k of ['anyOf', 'oneOf', 'allOf']) for (const n of node[k] ?? []) walk(n, at);
   };
-  const food = Object.entries(appRouter._def.procedures).filter(([name]) => name.startsWith('food.'));
+  const food = Object.entries(appRouter._def.procedures).filter(([name]) => /^(food|tokenFood)\./.test(name));
   assert.ok(food.length > 50, 'the food procedures are there');
   for (const [name, proc] of food) {
     if (!proc._def.meta?.description) missing.push(name);
@@ -229,6 +229,60 @@ void test('settings changed in one batch are all kept', async t => {
   assert.equal(r.status, 200);
   const { user } = data(await h.query('me.get'));
   assert.deepEqual([user.settings.macroPerKg, user.settings.checkIn, user.energyUnit], [{ protein: 2 }, { paused: true }, 'kj']);
+});
+
+void test('a token reads food with the nutrition category only, and never what other categories cover', async t => {
+  const h = await startServer(t);
+  await h.ready();
+  data(await h.mutate('me.update', { sex: 'female', heightCm: 171, birthDate: '1991-04-05' }));
+  data(await h.mutate('targets.set', { effectiveFrom: '2026-12-01', targets: { energy: 2100, protein: 150, carbohydrate: 200, fat: 70 } }));
+  data(await h.mutate('diary.add', custom('Porridge', { note: 'private words' })));
+  const bearer = async (scopes, who = h.me) => {
+    const r = await fetch(h.api + '/api/tokens', { method: 'POST', headers: { ...who, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }, body: JSON.stringify({ scopes }) });
+    return { Authorization: 'Bearer ' + (await r.json()).token };
+  };
+  // As a program asks: no cookie, and whatever origin headers.
+  const ask = async (proc, input, headers, post) => {
+    const url = `${h.api}/api/trpc/tokenFood.${proc}`;
+    const r = post
+      ? await fetch(url, { method: 'POST', headers: { ...headers, 'Content-Type': 'application/json', Origin: 'https://elsewhere.example.com' }, body: JSON.stringify(input) })
+      : await fetch(input ? `${url}?input=${encodeURIComponent(JSON.stringify(input))}` : url, { headers });
+    return { status: r.status, body: await r.json() };
+  };
+  const range = { from: '2026-12-01', to: DAY };
+  const day1 = { date: DAY };
+  const calls = [
+    { proc: 'day', input: day1 }, { proc: 'history', input: range }, { proc: 'targets', input: day1 }, { proc: 'checkIn', input: day1 },
+    { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'settings' }, { proc: 'match', input: { text: 'porridge' }, post: true }
+  ];
+  const own = Object.keys(appRouter._def.procedures).filter(n => n.startsWith('tokenFood.')).map(n => n.slice('tokenFood.'.length));
+  assert.deepEqual(new Set(calls.map(c => c.proc)), new Set(own), 'every procedure is tried here');
+
+  const food = await bearer({ nutrition: 'view' });
+  const gym = await bearer({ workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' });
+  const other = await bearer({ nutrition: 'view' }, h.cookie('u2'));
+  for (const { proc, input, post } of calls) {
+    const text = JSON.stringify(data(await ask(proc, input, food, post)));
+    assert.doesNotMatch(text, /171|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
+    assert.deepEqual(refused(await ask(proc, input, gym, post)), { status: 403, code: 'scope' }, proc);
+    assert.equal((await ask(proc, input, other, post)).status, 403, `${proc}: only the owner has food`);
+    assert.equal((await ask(proc, input, {}, post)).status, 401, proc);
+    assert.equal((await ask(proc, input, h.me, post)).status, 401, `${proc}: a session is not a token`);
+  }
+  const day = data(await ask('day', { date: DAY }, food));
+  assert.equal(day.totals.nutrients.energy, 350);
+  assert.equal(day.targets.energy, 2100);
+  const wide = await bearer({ nutrition: 'view', notes: 'view', bodyweight: 'view' });
+  assert.ok('note' in data(await ask('day', { date: DAY }, wide)));
+  assert.ok('weight' in data(await ask('checkIn', { date: DAY }, wide)));
+
+  // The app's own food procedures are not a token's, and nutrition cannot be asked to write yet.
+  assert.equal((await h.query('diary.day', { date: DAY }, food)).status, 401);
+  // A call that reads the cookie keeps its origin check beside a token's.
+  const mixed = await fetch(`${h.api}/api/trpc/tokenFood.match,auth.logoutAll?batch=1`, {
+    method: 'POST', headers: { ...h.me, ...food, 'Sec-Fetch-Site': 'cross-site', 'Content-Type': 'application/json' }, body: '{}'
+  });
+  assert.equal(mixed.status, 403);
 });
 
 void test('too many online searches: a 429 that says how long to wait, as everywhere in this API', async t => {

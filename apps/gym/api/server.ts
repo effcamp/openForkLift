@@ -59,6 +59,7 @@ import {
   scopedState,
   mergeScoped,
   readCategories,
+  allows,
   ScopeError,
   TOKEN_CATEGORIES,
   TOKEN_DAYS,
@@ -70,7 +71,7 @@ import { PREFIX as NUTRITION, callFood, openNutrition, serveNutrition } from './
 import type { BackoffSnapshot } from './rate-limit.ts'
 import type { SessionRow, SessionsDb } from './sessions.ts'
 import type { OAuthClient, OAuthDb, PendingRequest, IssuedCode, MadeToken } from './oauth.ts'
-import type { TokenRow } from './tokens.ts'
+import type { TokenCategory, TokenLevel, TokenRow } from './tokens.ts'
 import type { Profile } from './profile.ts'
 import {
   recordsOn,
@@ -871,7 +872,8 @@ function csrfOk(req: Req, key: string): boolean {
   // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
   // Read as it was sent: tRPC decodes the path before it splits the batch, so an encoded comma
   // (`tokenData.put%2Cauth.logoutAll`) hides a second call, and any encoding keeps the check on.
-  if (key === 'POST /api/trpc/{path}' && /^tokenData\.\w+(,tokenData\.\w+)*$/.test(trpcPath(req.url))) return true
+  if (key === 'POST /api/trpc/{path}' && /^token(Data|Food)\.\w+(,token(Data|Food)\.\w+)*$/.test(trpcPath(req.url)))
+    return true
   // The paired mobile app authenticates with a Bearer token. A browser never attaches one on its
   // own, so there is no ambient authority for a hostile page to borrow and no origin to check.
   // That holds only when the Bearer is the credential that acts, so it has to authenticate by
@@ -1451,9 +1453,9 @@ function logToken(uid: string, ev: string, row: TokenRow): void {
 // client reads before every tool call.
 const tokenLooks = new Set<string>()
 type TokenAuth = { row: TokenRow; user: User }
-function noteTokenRead(t: TokenAuth): void {
+function noteTokenRead(t: TokenAuth, cats: TokenCategory[]): void {
   const day = new Date().toISOString().slice(0, 10)
-  for (const cat of readCategories(t.row.scopes)) {
+  for (const cat of cats) {
     const k = `${t.row.id}|${cat}|${day}`
     if (tokenLooks.has(k)) continue
     if (tokenLooks.size > 20000) tokenLooks.clear()
@@ -2389,8 +2391,23 @@ const ops = {
   // every write of a record.
   async tokenData(t: TokenAuth) {
     const p = await tokenProfile(t)
-    noteTokenRead(t)
+    // The document has no food in it: that is read, and noted, on its own (tokenFood below).
+    noteTokenRead(
+      t,
+      readCategories(t.row.scopes).filter(c => c !== 'nutrition')
+    )
     return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
+  },
+  /** Nutrition's operations for a token that holds `nutrition` at `level` (trpc/token-food.ts);
+   *  throws the 403 otherwise. */
+  tokenFood(req: ReqInfo, t: TokenAuth, level: TokenLevel): typeof callFood {
+    if (!allows(t.row.scopes, 'nutrition', level)) {
+      auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+      throw new HttpError(403, 'this token may not see or change nutrition', { code: 'scope' })
+    }
+    if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has nutrition data')
+    noteTokenRead(t, ['nutrition'])
+    return callFood
   },
   async tokenRev(t: TokenAuth) {
     const r = recordsOpen() ? recordStore() : null

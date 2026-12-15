@@ -11,6 +11,7 @@
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { HttpError } from '../http-error.ts'
 import { foodRouter } from './food/router.ts'
+import { tokenFoodRouter } from './token-food.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -134,6 +135,9 @@ export const appRouter = router({
       .input(tokenWriteInput)
       .mutation(({ ctx, input }) => ctx.ops.tokenWrite(ctx.req, ctx.t, input))
   }),
+
+  // What a scoped token reads of the food diary: the MCP server's food tools.
+  tokenFood: tokenFoodRouter,
 
   nudge: router({
     // GET /api/nudge-check

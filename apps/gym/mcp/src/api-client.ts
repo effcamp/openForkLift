@@ -164,9 +164,75 @@ export async function apiCall<K extends TokenCall>(
   return answer(r.status, r.data) as CallAnswer<K>
 }
 
+/** What the food procedures take and answer (api/trpc/token-food.ts), by name. */
+type FoodInputs = AppRouterInputs['tokenFood']
+export type FoodAnswers = AppRouterOutputs['tokenFood']
+/** The one that is a POST: what somebody ate does not belong in an address. */
+const FOOD_POSTS = new Set<keyof FoodAnswers>(['match'])
+
+/**
+ * One of the token's food calls (`tokenFood.*`): its answer. Throws what apiCall does, and EINVAL
+ * for an input the server refuses. A server from before these procedures has no other way to ask.
+ */
+export async function foodCall<K extends keyof FoodAnswers>(
+  cfg: ApiConfig,
+  name: K,
+  input?: FoodInputs[K],
+  { timeoutMs = TIMEOUT_MS, fetchImpl = fetch }: { timeoutMs?: number; fetchImpl?: FetchImpl } = {}
+): Promise<FoodAnswers[K]> {
+  const path = '/api/trpc/tokenFood.' + name
+  const opts = { timeoutMs, fetchImpl }
+  const r = FOOD_POSTS.has(name)
+    ? await request(cfg, path, { ...opts, method: 'POST', body: input ?? {} })
+    : await request(
+        cfg,
+        input === undefined ? path : `${path}?input=${encodeURIComponent(JSON.stringify(input))}`,
+        opts
+      )
+  const envelope = r.data as TrpcEnvelope | null
+  if (!isTrpcError(envelope)) {
+    if (r.status === 200 && envelope?.result) return envelope.result.data as FoodAnswers[K]
+    if (r.status === 404) throw tooOld()
+    answer(r.status, r.data)
+    throw fail('EAPI', `the ForkLift server's answer to tokenFood.${name} was not one this server understands`)
+  }
+  const { message, data } = envelope.error
+  if (r.status === 404 && !data?.appCode) throw tooOld()
+  if (r.status === 403)
+    throw fail(
+      'ESCOPE',
+      data?.appCode === 'scope'
+        ? 'this token may not do that with nutrition: make a new one with Nutrition ticked in Settings → API tokens'
+        : message,
+      { status: 403 }
+    )
+  if (r.status === 400) {
+    const why = data?.issues?.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
+    throw fail('EINVAL', why || message, { status: 400 })
+  }
+  // The server's limit on matching meals and on this token, with how long to wait.
+  if (r.status === 429) {
+    const wait = data?.extra?.retryAfter
+    throw fail('ERATE', `too many requests; try again ${typeof wait === 'number' ? `in ${wait} s` : 'in a minute'}`, {
+      status: 429
+    })
+  }
+  answer(r.status, { error: message, ...(data?.appCode ? { code: data.appCode } : {}) })
+  throw fail('EAPI', `the ForkLift server answered ${r.status}: ${message.slice(0, 200)}`, { status: r.status })
+}
+const tooOld = () =>
+  fail('EAPI', 'this ForkLift server is older than the food tools: update it to the version of this MCP server')
+
 interface TrpcEnvelope {
   result?: { data?: unknown }
-  error?: { message: string; data?: { appCode?: string | null; extra?: Record<string, unknown> | null } }
+  error?: {
+    message: string
+    data?: {
+      appCode?: string | null
+      extra?: Record<string, unknown> | null
+      issues?: { path: string[]; message: string }[] | null
+    }
+  }
 }
 const isTrpcError = (e: TrpcEnvelope | null): e is Required<Pick<TrpcEnvelope, 'error'>> =>
   !!e && typeof e.error === 'object' && e.error !== null && typeof e.error.message === 'string'

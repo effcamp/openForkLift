@@ -166,11 +166,12 @@ export const INSTALLABLE = {
 }
 
 // Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
-// server take their types from the API's source, which reaches packages/db.
+// server take their types from the API's source, which reaches packages/db. The MCP server's tests run
+// the API itself, food included, against a Postgres of their own.
 const TYPES_FROM = {
   'gym-api': ['packages/db'],
   'gym-frontend': ['apps/gym/api', 'packages/db'],
-  'gym-mcp': ['apps/gym/api', 'packages/db'],
+  'gym-mcp': ['apps/gym/api', 'packages/db', 'apps/nutrition', 'packages/test-postgres'],
 }
 
 /** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */

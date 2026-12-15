@@ -22,7 +22,7 @@ test('a token is shown once and stored only as its SHA-256', () => {
   assert.ok(!JSON.stringify(db).includes(token.slice(4)), 'db.json never holds the token');
   assert.match(row.h, /^[0-9a-f]{64}$/);
   assert.equal(row.hint, token.slice(4, 10));
-  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off' });
+  assert.deepEqual(row.scopes, { workouts: 'view', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' });
   const listed = listTokens(db, user());
   assert.equal(listed.length, 1);
   assert.equal(listed[0].h, undefined, 'the list carries no hash');
@@ -30,7 +30,7 @@ test('a token is shown once and stored only as its SHA-256', () => {
 
 test('scopes are capped and a token that sees nothing is refused', () => {
   assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply' }),
-    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view' });
+    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view', nutrition: 'off' });
   assert.throws(() => createToken({}, user(), { scopes: {} }), e => e instanceof ScopeError && e.code === 'nothing-granted');
   assert.throws(() => createToken({}, user(), { scopes: { workouts: 'view' }, days: 5 }), e => e.code === 'bad-days');
   const db = {};
@@ -107,7 +107,7 @@ test('scopedState: a category reads its keys, settings ride along, the never lis
   const all = scopedState(S, { workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view' });
   for (const k of ['dayPhotos', 'avatar', 'coach', 'active']) assert.equal(k in all, false, k);
   assert.deepEqual(scopedState(S, {}), {}, 'a token that holds nothing reads nothing, settings included');
-  assert.deepEqual(readCategories({ workouts: 'view', plans: 'apply', notes: 'off' }), ['workouts', 'plans']);
+  assert.deepEqual(readCategories({ workouts: 'view', plans: 'apply', notes: 'off', nutrition: 'off' }), ['workouts', 'plans']);
 });
 
 test('scopedState: own sounds never, body facts only with body weight or measurements (v1.4.5)', () => {
