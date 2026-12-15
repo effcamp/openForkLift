@@ -42,7 +42,7 @@ async function start(t, env = {}) {
   })));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, MEDIA_MIN_FREE_MB: '1', ADMIN_UIDS: ADMIN, ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, MEDIA_MIN_FREE_MB: '1', ...env }
   });
   const h = { log: '', dataDir, uploads: path.join(dataDir, 'uploads') };
   child.stdout.on('data', d => h.log += d);

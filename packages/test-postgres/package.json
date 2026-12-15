@@ -22,7 +22,7 @@
   },
   "dependencies": {
     "@testcontainers/postgresql": "^12.2.2",
-    "pg": "^8.23.1"
+    "pg": "catalog:"
   },
   "devDependencies": {
     "@types/node": "catalog:",

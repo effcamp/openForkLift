@@ -247,8 +247,8 @@ Read this before hosting openGym for anyone other than yourself.
   telemetry tracks of MP4/MOV videos are blanked, but WebM videos are uploaded as recorded, and a
   client other than the app can upload a file with its metadata intact (readable, still, only by
   that same profile).
-- **Admins can read everything.** A user listed in `ADMIN_UIDS` (or flagged `admin: true` in
-  `db.json`) gets every user's full history and body weight, can disable or delete accounts, and
+- **Admins can read everything.** A user flagged `admin: true` in
+  `db.json` gets every user's full history and body weight, can disable or delete accounts, and
   can create or revoke invite codes (the `/api/admin/*` routes in `api/server.ts`). Off by
   default: a fresh instance has no admin. One admin is the **owner** (on an existing instance, the
   oldest admin): only the owner makes or removes admins, deletes an admin, hands the role on or

@@ -163,12 +163,7 @@ const errCode = (e: unknown): unknown => (e && typeof e === 'object' && 'code' i
 const PORT = +(process.env.PORT || 3000)
 const DATA = process.env.DATA_DIR || '/data'
 const ORIGIN = process.env.ORIGIN || 'http://localhost:8080'
-// One person uses this server (openForkLift). ADMIN_UIDS still marks a profile from an older
-// instance as its admin; on a new one the first and only profile is the owner.
-const ADMIN_UIDS = (process.env.ADMIN_UIDS || '')
-  .split(',')
-  .map(s => s.trim())
-  .filter(Boolean)
+// One person uses this server: the first and only profile is the owner.
 // Sign-up is open only while the server has no profile: the first profile is the owner, and once
 // it exists every sign-up route answers 403 'closed'. Checked synchronously right before
 // db.users.push, with no await in between, so two sign-ups racing each other cannot both win.
@@ -310,17 +305,13 @@ for (const u of db.users) {
   delete u.email
   delete u.pwReset
 }
-const isAdmin = (user: User | null | undefined): boolean =>
-  !!user && (user.admin === true || ADMIN_UIDS.includes(user.id))
+const isAdmin = (user: User | null | undefined): boolean => user?.admin === true
 // The owner is the profile the server belongs to: the one that carries `owner: true` (the first and
 // only profile since openForkLift). An instance from before the role has none, so it falls to the
-// first ADMIN_UIDS entry that has a profile, then to the oldest admin record.
+// oldest admin record.
 function ownerId(): string | null {
   const flagged = db.users.find(u => u.owner === true && isAdmin(u))
-  if (flagged) return flagged.id
-  const fromEnv = ADMIN_UIDS.find(id => db.users.some(u => u.id === id))
-  if (fromEnv) return fromEnv
-  return db.users.find(isAdmin)?.id || null
+  return (flagged ?? db.users.find(isAdmin))?.id || null
 }
 const isOwner = (user: User | null | undefined): boolean => !!user && isAdmin(user) && user.id === ownerId()
 // Each profile's sharing log (share/<uid>.json): what scoped tokens read and wrote.

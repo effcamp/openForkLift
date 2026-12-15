@@ -54,7 +54,6 @@ info:
     - One profile per server: registration is open only while the server has no profile
       (`signup_open` in `system.config`); the first profile is the owner, and every later
       sign-up answers `403 closed`.
-    - `ADMIN_UIDS=<uid>,<uid>`: marks a profile from an older instance as its admin.
     - `AUDIT_LOG` (default on), `AUDIT_MAX` (default 5000 events), `AUDIT_DAYS`
       (default 90), `AUDIT_IP` (`off` | `net` | `full`, default off) shape the audit
       log in `<DATA_DIR>/audit.log`.

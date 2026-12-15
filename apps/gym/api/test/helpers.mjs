@@ -220,7 +220,7 @@ export function tokenFor(payload) {
    (packages/test-postgres fresh-db.ts). The same shape db.json had. */
 export async function readServerDb(dataDir) {
   const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
-  const { default: pg } = await import('../../../../packages/test-postgres/node_modules/pg/lib/index.js');
+  const { default: pg } = await import('pg');
   const c = new pg.Client({ connectionString: databaseFor(dataDir) });
   await c.connect();
   try {
@@ -235,7 +235,7 @@ export async function readServerDb(dataDir) {
 /* Changes a profile in a test server's database while the server is stopped (readServerDb). */
 export async function writeServerUser(dataDir, user) {
   const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
-  const { default: pg } = await import('../../../../packages/test-postgres/node_modules/pg/lib/index.js');
+  const { default: pg } = await import('pg');
   const c = new pg.Client({ connectionString: databaseFor(dataDir) });
   await c.connect();
   try { await c.query('update core.users set data = $1, name = $2 where id = $3', [user, user.name ?? null, user.id]); }

@@ -21,12 +21,12 @@ const NOBODY = '00000000-0000-4000-8000-000000000000';
 async function startServer(t, env = {}) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-food-trpc-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), crypto.randomBytes(32).toString('hex'), { mode: 0o600 });
-  const users = ['o1', 'u2'].map(id => ({ id, name: id, created: new Date().toISOString() }));
+  const users = ['o1', 'u2'].map(id => ({ id, name: id, created: new Date().toISOString(), admin: id === 'o1' }));
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users, subs: [] })));
   const child = spawn(process.execPath, ['server.ts'], {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     // No online lookups: a barcode nobody has stays a miss, whatever the network does.
-    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', ADMIN_UIDS: 'o1', OFF_ENABLED: 'false', USDA_ENABLED: 'false', ...env }
+    env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'http://localhost:8080', OFF_ENABLED: 'false', USDA_ENABLED: 'false', ...env }
   });
   const h = { log: '' };
   child.stdout.on('data', d => h.log += d);

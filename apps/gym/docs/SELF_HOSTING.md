@@ -231,9 +231,7 @@ API refuses any further sign-up (`403`, code `closed`). There are no invites, gu
 or other accounts. Register your profile before you share the address.
 
 The owner flag is stored as `"admin": true, "owner": true` on that profile's entry in
-`./data/db.json`. A server that already had profiles before this rule stays closed. `ADMIN_UIDS`
-(comma-separated user ids from **Settings → Account → Account ID**) marks extra owners, which only
-an old multi-profile server needs.
+`./data/db.json`. A server that already had profiles before this rule stays closed.
 
 Locked out? See [Recovery codes](#recovery-codes-when-every-way-in-is-gone): a command on the
 server makes a one-time code.
