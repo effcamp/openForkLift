@@ -19,7 +19,7 @@ const entry = `
 import { fileURLToPath } from 'node:url'
 import { createDb, useDb } from '@/db'
 import { useConfig } from '@/server/config'
-import { count } from 'drizzle-orm'
+import { count, ne } from 'drizzle-orm'
 import { foods } from '@/db/schema'
 import { seedCatalogue } from './jobs/import/seed-catalogue'
 export { useBodySource } from '@/modules/body/source'
@@ -38,10 +38,11 @@ export async function open(url, settings) {
 }
 let opened = null
 
-/** Seeds the bundled catalogue (./seed) when it has no foods yet, so a new server can search
- * food from its first start. True when it seeded. */
+/** Seeds the bundled catalogue (./seed) when it has no foods yet, so a new server, or one restored
+ * from a backup that left the catalogue out, can search food from its first start. Your own foods
+ * don't count. True when it seeded. */
 export async function seedIfEmpty(log = console.log) {
-  const [{ n }] = await opened.db.select({ n: count() }).from(foods)
+  const [{ n }] = await opened.db.select({ n: count() }).from(foods).where(ne(foods.source, 'user'))
   if (Number(n) > 0) return false
   await seedCatalogue(opened.db, fileURLToPath(new URL('./seed', import.meta.url)), log)
   return true

@@ -128,11 +128,13 @@ It asks for the new password and signs every device out. The server has to be ru
 Two things, and you need both:
 
 ```sh
-docker compose exec -T db pg_dump -U forklift -d forklift -Fc > forklift-$(date +%F).dump
+docker compose exec -T db pg_dump -U forklift -d forklift -Fc --exclude-table-data='food_catalogue.*' > forklift-$(date +%F).dump
 tar czf forklift-data-$(date +%F).tar.gz data/
 ```
 
-- **Postgres** holds the records: training, food, body weight, sign-ins.
+- **Postgres** holds the records: training, food, body weight, sign-ins. The general food data
+  (`food_catalogue`) is left out: on a restore the API loads it again, and the links from your diary,
+  favourites and recipes find their foods again ([design/FOOD_CATALOGUE.md](design/FOOD_CATALOGUE.md)).
 - **`data/`** holds your photos and videos (`uploads/`), the keys of notifications and sessions, and the
   activity log.
 
