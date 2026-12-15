@@ -44,3 +44,4 @@ How to read them:
 | [ui-ts](ui-ts.md) | 2026-12-14 | `130a3d8d8` | Phase 2 pass C done: every gym view and component TypeScript (#139 to #162); [compared with tooling](tooling-vs-ui-ts.md) |
 | [logic-ts](logic-ts.md) | 2026-12-15 | `e97145ac6` | Phase 2 done: the gym app's libraries and stores TypeScript too, stopgap casts removed (#138 to #187); [compared with tooling](tooling-vs-logic-ts.md) |
 | [gym-query](gym-query.md) | 2026-12-15 | `af65552ff` + branch | The gym records read through TanStack Query and synced over tRPC: sync, store and screen timings (`pnpm bench:records`, not `bench.mjs`) and bundle size |
+| [saved-data-zod](saved-data-zod.md) | 2026-12-15 | `6325fa62b` + branch | Checking the profile with Zod Mini when it is loaded, pulled or imported: opening the app, sync and screen timings, bundle size |

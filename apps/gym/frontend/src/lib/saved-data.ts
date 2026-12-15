@@ -72,8 +72,7 @@ function flatFirst<T extends z.ZodMiniObject>(schema: T): T {
   const check = z.check(ctx => {
     if (passes(ctx.value)) return
     const r = z.safeParse(schema, ctx.value)
-    if (!r.success)
-      for (const i of r.error.issues) ctx.issues.push({ ...i, path: [...i.path], input: undefined } as never)
+    if (!r.success) for (const i of r.error.issues) ctx.issues.push({ ...i, path: [...i.path], input: undefined })
   })
   const flat: unknown = z.unknown().check(check)
   return flat as T
