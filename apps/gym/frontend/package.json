@@ -27,6 +27,7 @@
     "@capacitor/local-notifications": "^9.0.0",
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
+    "@tanstack/react-query": "^5.108.6",
     "jsqr": "^1.4.0",
     "lean-qr": "^2.7.4",
     "react": "^19.3.1",
