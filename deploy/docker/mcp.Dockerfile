@@ -19,10 +19,19 @@ FROM pnpm AS deps
 COPY src/services/mcp/package.json ./src/services/mcp/
 COPY src/packages/core/package.json ./src/packages/core/
 COPY src/packages/env/package.json ./src/packages/env/
+# --config.minimum-release-age=0: the week-old rule (docs/DEPENDENCIES.md) is checked when the lockfile
+# changes, by `pnpm install` on a dev machine, Dependabot and the Release workflow's checks. A frozen
+# install can only take what the lockfile already names, so checking it again here only asks the
+# registry about every package: most of this image's build time (docs/perf/images.md).
+# Then drop what the server never loads: type declarations (@types/*, *.d.ts), TypeScript sources some
+# packages ship (Node won't strip types under node_modules, so it can't run them) and source maps.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter '@forklift/mcp...' install --frozen-lockfile --prod --ignore-scripts
+    pnpm --filter '@forklift/mcp...' install --frozen-lockfile --prod --ignore-scripts --config.minimum-release-age=0 \
+ && rm -rf node_modules/.pnpm/@types+* node_modules/.pnpm/undici-types@* \
+ && find node_modules/.pnpm -type f \( -name '*.ts' -o -name '*.mts' -o -name '*.cts' -o -name '*.map' \) -delete
 
-FROM node:26-alpine
+# Never taken from the build cache (the Release workflow's no-cache-filters), so apk upgrade runs on every release.
+FROM node:26-alpine AS runtime
 
 ARG VERSION=dev
 ARG VCS_REF=dev
@@ -37,8 +46,9 @@ LABEL org.opencontainers.image.title="forklift-gym-mcp" \
     org.opencontainers.image.revision=$VCS_REF \
     org.opencontainers.image.created=$BUILD_DATE
 
-RUN apk upgrade --no-cache
-RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
+# As in api.Dockerfile: alpine's fixes now, and no npm or C headers at run time.
+RUN apk upgrade --no-cache \
+ && rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx /usr/local/include
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/mcp/node_modules ./src/services/mcp/node_modules

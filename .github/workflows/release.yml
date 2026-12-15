@@ -247,6 +247,9 @@ jobs:
             org.opencontainers.image.created=${{ steps.date.outputs.now }}
           cache-from: type=gha,scope=${{ matrix.image }}
           cache-to: type=gha,mode=max,scope=${{ matrix.image }}
+          # The last stage is always rebuilt, so its `apk upgrade` takes alpine's current fixes instead
+          # of a cached layer from an earlier release. The install and build stages still come from the cache.
+          no-cache-filters: runtime
 
       - name: Check the image (no env files, keys or secrets; our labels)
         run: scripts/release-image-check.sh "$IMAGE" "${{ github.server_url }}/${{ github.repository }}"
