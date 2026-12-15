@@ -183,28 +183,10 @@ export default function Home() {
       ? [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0))
       : null
 
-  return (
-    <div className="narrow">
-      <div className="hdr">
-        <div>
-          <h1>{user ? t('Hi {0}', user.name) : 'ForkLift'}</h1>
-          <div className="sub">
-            {today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
-          </div>
-        </div>
-        <button
-          className="iconbtn"
-          data-tour="settings-gear"
-          onClick={() => nav('/settings')}
-          aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
-        >
-          <Icon name="gear" />
-          {trouble && <span className="tab-dot" aria-hidden="true" />}
-        </button>
-      </div>
-
-      <UpdateCard />
-
+  // The week and today's session, with the welcome card under it while there is no routine yet.
+  // First on the page until the person moves it (Customize).
+  const todayCard = (
+    <>
       <div className="card">
         {/* A running programme (core/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && (
@@ -435,15 +417,40 @@ export default function Home() {
           </Button>
         </div>
       )}
+    </>
+  )
+
+  return (
+    <div className="narrow">
+      <div className="hdr">
+        <div>
+          <h1>{user ? t('Hi {0}', user.name) : 'ForkLift'}</h1>
+          <div className="sub">
+            {today.toLocaleDateString(dateLocale(), { weekday: 'long', day: 'numeric', month: 'long' })}
+          </div>
+        </div>
+        <button
+          className="iconbtn"
+          data-tour="settings-gear"
+          onClick={() => nav('/settings')}
+          aria-label={trouble ? t('Settings') + ', ' + t('Connection problem') : t('Settings')}
+        >
+          <Icon name="gear" />
+          {trouble && <span className="tab-dot" aria-hidden="true" />}
+        </button>
+      </div>
+
+      <UpdateCard />
 
       {/* The week opens its calendar from its text (CardHead open); the weekly-sets line is a
         button of its own beside it, not inside a card that is a button. */}
-      {/* The cards below the plan are yours to arrange: Customize at the end of the page
+      {/* The cards are yours to arrange: Customize at the end of the page
         (components/PageLayout.tsx). Each keeps its own rule for when it has something to say. */}
       <Arranged
         page="home"
         S={S}
         items={[
+          { id: 'today', node: todayCard },
           // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
           // A deload week now or next, or a lighter week suggested (core/deload-cycle.ts).

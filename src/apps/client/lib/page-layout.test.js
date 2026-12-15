@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, moveCard, orderedCards, placeCard, resetLayout, setCardState, dismissedNote } from './page-layout.ts'
+import { PAGES, arrange, cardState, groupHidden, isCustom, layoutOf, orderedCards, placeCard, resetLayout, setCardState, dismissedNote } from './page-layout.ts'
 
 const ids = page => PAGES[page].map(c => c.id)
 
@@ -27,29 +27,11 @@ describe('page layout (Home and Stats, #1119)', () => {
     expect(arrange({}, 'home', ['checkin', 'recovery'])).toEqual(['recovery', 'checkin'])
   })
 
-  it('moves a card among its neighbours and stops at the edge', () => {
-    const s = {}
-    expect(moveCard(s, 'home', 'checkin', -1)).toBe(true)
-    expect(arrange(s, 'home', ids('home')).slice(0, 3)).toEqual(['recovery', 'checkin', 'deload'])
-    expect(moveCard(s, 'home', 'recovery', -1)).toBe(false)
-  })
-
-  it('on Stats a card stays inside its own part', () => {
-    const s = {}
-    expect(moveCard(s, 'stats', 'recent', 1)).toBe(false) // last of Overview
-    expect(moveCard(s, 'stats', 'bodyweight', -1)).toBe(false) // alone in Body
-    expect(moveCard(s, 'stats', 'muscles', -1)).toBe(true)
-    const lifts = orderedCards(s, 'stats').filter(c => c.group === 'lifts').map(c => c.id)
-    expect(lifts).toEqual(['muscles', 'progress', 'strength'])
-    // The More list sits last on purpose: it is the end of Body, or of Lifts with Body off.
-    const groups = orderedCards(s, 'stats').filter(c => c.id !== 'links').map(c => c.group)
-    expect(groups).toEqual([...groups].sort((a, b) => ['overview', 'body', 'lifts', 'effort'].indexOf(a) - ['overview', 'body', 'lifts', 'effort'].indexOf(b)))
-  })
-
   it('a card that is new in a later version keeps its built-in place in a stored order', () => {
     const s = { layout: { home: { order: ['deload', 'recovery'] } } }
     const got = orderedCards(s, 'home').map(c => c.id)
-    expect(got[0]).toBe('deload')
+    // The week and today's workout became a card later than that order: still on top.
+    expect(got.slice(0, 2)).toEqual(['today', 'deload'])
     expect(got).toHaveLength(ids('home').length)
     // Daily form came to Home in #241, after Check in: a stored order puts it there too.
     expect(got.indexOf('dailyform')).toBe(got.indexOf('checkin') + 1)
@@ -89,11 +71,20 @@ describe('placeCard (a drag in the Customize sheet)', () => {
   it('puts a card after the one it was dropped on going down, before it going up', () => {
     const s = {}
     expect(placeCard(s, 'home', 'recovery', 'checkin')).toBe(true)
-    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 3)).toEqual(['deload', 'checkin', 'recovery'])
-    expect(placeCard(s, 'home', 'bodyweight', 'deload')).toBe(true)
+    expect(orderedCards(s, 'home').map(c => c.id).slice(0, 4)).toEqual(['today', 'deload', 'checkin', 'recovery'])
+    expect(placeCard(s, 'home', 'bodyweight', 'today')).toBe(true)
     expect(orderedCards(s, 'home').map(c => c.id)[0]).toBe('bodyweight')
     expect(placeCard(s, 'home', 'bodyweight', 'bodyweight')).toBe(false)
     expect(placeCard(s, 'home', 'nope', 'bodyweight')).toBe(false)
+  })
+})
+
+describe('the order on Stats', () => {
+  it('a drag keeps every card inside its own part', () => {
+    const s = {}
+    expect(placeCard(s, 'stats', 'muscles', 'progress')).toBe(true)
+    const lifts = orderedCards(s, 'stats').filter(c => c.group === 'lifts').map(c => c.id)
+    expect(lifts).toEqual(['muscles', 'progress', 'strength'])
   })
 })
 
