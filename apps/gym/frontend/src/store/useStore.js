@@ -102,7 +102,7 @@ export const DEF = {
   // excused from the missed-day nudge; each day merges on its own stamp (lib/sync-merge.ts).
   dayNotes: {},
   // The daily-form check-in before a workout (v1.4.5): { [iso]: { sleep, energy, sore, stress, lighter, _ts } }
-  // (lib/daily-form.js), merged per day like dayNotes. `dailyForm` is its switch: undefined until
+  // (lib/daily-form.ts), merged per day like dayNotes. `dailyForm` is its switch: undefined until
   // asked once, then true or false.
   dayForm: {},
   // Body measurements (#82, #699): one check-in per day; canonical cm, kg or % according to

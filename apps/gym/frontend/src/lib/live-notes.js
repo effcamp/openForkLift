@@ -4,7 +4,7 @@
 // guess from a formula (the old "No room" notes counted buttons that were not even drawn).
 import { t } from './i18n.ts'
 import { glanceView, islandChips, workButtons } from './live-glance.ts'
-import { sampleLive } from './live-samples.js'
+import { sampleLive } from './live-samples.ts'
 import { recordHintsOn } from './set-records.ts'
 
 export const KIND_SAMPLE = { lift: 'strength', band: 'band', hold: 'hold', cardio: 'cardio', carry: 'carry' }

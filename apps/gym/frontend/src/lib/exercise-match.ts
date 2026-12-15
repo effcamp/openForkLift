@@ -1,5 +1,5 @@
 // Which catalogue exercise a typed name means: the matcher behind logging a workout by typing it
-// (lib/typed-workout.js) and the MCP's log_workout (lib/log-workout.ts). It started out as the
+// (lib/typed-workout.ts) and the MCP's log_workout (lib/log-workout.ts). It started out as the
 // file importers' matcher (upstream lib/import-csv.js), which ForkLift cut; the curated names
 // below still come from those apps' exports, because they are the names people type.
 

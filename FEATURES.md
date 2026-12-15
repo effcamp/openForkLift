@@ -68,7 +68,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Own reminder sounds | Pick or upload rest-alert sounds | `lib/user-sounds.ts`, `components/OwnSounds.jsx` | cut | Polish; one good default sound is enough |
 | Form videos per set | Film a set, attach it to the set | `lib/set-videos.js`, `components/SetVideo.jsx` | cut | Decided 2026-12-13: cut |
 | Live heart rate during a workout | From the watch via the health store | `components/LiveHeartRate.jsx` | later | Decided 2026-12-13: probably not needed; revisit later |
-| Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.js`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
+| Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.ts`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
 | Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.ts` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass |
 
 ## 2. History and editing
@@ -78,7 +78,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | History list | Past workouts by day | `views/History.tsx`, `lib/history.ts` | keep | Core |
 | Edit / move / delete a past workout | Fix sets, change date, delete; records re-read from history | `lib/session-edit.ts`, `lib/workout-date.ts`, `lib/delete-workouts.ts` | keep | Needed |
 | Log a workout after the fact | Enter a session done on paper | `lib/log-workout.ts` | keep | Also what MCP's `log_workout` uses |
-| Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
+| Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.ts`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
 | Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.ts`, `lib/session-merge.ts` | keep | Small |
 | Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.tsx`, `lib/journal.ts` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
 | Day notes, day photos | A note or photo on a rest day | `lib/day-notes.ts`, `lib/day-photos.js` | rewrite | Decided 2026-12-13: one day note shared by gym and nutrition |
@@ -87,7 +87,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.ts`, `lib/routine-write.js` | keep | Core |
+| Routines and routine editor | Exercises, sets, reps, rest, warm-ups per slot; drag to reorder | `views/RoutineEdit.tsx`, `lib/routines.ts`, `lib/routine-write.ts` | keep | Core |
 | Weekly plan | A routine per weekday, week starts Mon or Sun | `views/Plan.tsx` | keep | Core |
 | Rotation | A, B, C, A… regardless of weekday | `lib/rotation.ts` | keep | Common way to run a split |
 | Move a session to another day | Without changing the plan | `views/Plan.tsx` | keep | Small |

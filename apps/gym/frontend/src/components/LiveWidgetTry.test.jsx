@@ -423,5 +423,5 @@ describe('Not showing up?', () => {
   })
 })
 
-const SM = await import('../lib/live-samples.js')
+const SM = await import('../lib/live-samples.ts')
 function SMlive () { return SM.sampleLive(mocks.S, 'strength', { now: Date.now() }) }

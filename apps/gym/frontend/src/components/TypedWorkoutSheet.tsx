@@ -1,5 +1,5 @@
 // Log a past workout → "Type it out instead": a session written the way it sits in a notes app,
-// one exercise per line ("Bench press 60x8, 60x8, 62.5x6"). lib/typed-workout.js reads the lines,
+// one exercise per line ("Bench press 60x8, 60x8, 62.5x6"). lib/typed-workout.ts reads the lines,
 // lib/log-workout.ts files the workout (the MCP log_workout path), so a typed session gets its
 // limits, PR badges, duplicate check and backfill like any other. Each line shows the exercise and
 // sets it was read as while you type; a line that cannot be read says why, a tap on a line picks
@@ -16,7 +16,7 @@ import { fmtSec, EFFORT } from '../lib/history.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { nameKey } from '../lib/exercise-match.ts'
-import { readTypedWorkout, typedWorkoutInput as typedWorkoutInputJs, TYPED_MAX_CHARS } from '../lib/typed-workout.js'
+import { readTypedWorkout, typedWorkoutInput as typedWorkoutInputJs, TYPED_MAX_CHARS } from '../lib/typed-workout.ts'
 import { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } from '../lib/log-workout.ts'
 import { MAX_DURATION_MIN, endsInFuture } from '../lib/workout-date.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
@@ -24,7 +24,7 @@ import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'
 import type { Exercise, State } from '../types/model.ts'
 
-/** One set as a typed line was read (lib/typed-workout.js). */
+/** One set as a typed line was read (lib/typed-workout.ts). */
 interface TypedSet {
   reps?: number
   seconds?: number
@@ -36,7 +36,7 @@ interface TypedSet {
   rpe?: number
 }
 
-/** One typed line as the sheet shows it (lib/typed-workout.js typedWorkoutInput). */
+/** One typed line as the sheet shows it (lib/typed-workout.ts typedWorkoutInput). */
 interface TypedRow {
   name?: string
   line: string
@@ -55,7 +55,7 @@ interface TypedRead {
   input?: Record<string, unknown>
 }
 
-// A typed view of the reader, until lib/typed-workout.js is TypeScript.
+// A typed view of the reader, until lib/typed-workout.ts is TypeScript.
 const typedWorkoutInput = typedWorkoutInputJs as (
   S: State,
   lines: unknown,

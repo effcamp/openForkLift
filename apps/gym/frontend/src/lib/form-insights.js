@@ -12,7 +12,7 @@
 //   volume    the session's volume over the median of the last five sessions of the same routine;
 //   effort    the mean reps in reserve of the rated work sets (lib/effort.ts rirOf).
 //
-// What a day "was": the check-in's answers (lib/daily-form.js) and the hours slept from the phone's
+// What a day "was": the check-in's answers (lib/daily-form.ts) and the hours slept from the phone's
 // health store (lib/vitals.ts). A day the check-in made lighter is left out of every comparison: it
 // was easier on purpose. Pure, and nothing here is sent anywhere.
 import { workoutDay, sessionVolume } from './history.ts'
@@ -20,7 +20,7 @@ import { bestSetOf, formulaOf } from './onerm.ts'
 import { isCardio } from './exercises.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { rirOf } from './effort.ts'
-import { formOf, formScore } from './daily-form.js'
+import { formOf, formScore } from './daily-form.ts'
 import { sleepHoursOn } from './vitals.ts'
 
 export const MIN_GROUP = 5

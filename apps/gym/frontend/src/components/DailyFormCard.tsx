@@ -9,7 +9,7 @@ import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.ts'
 import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.ts'
 import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
-import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.js'
+import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.js'
 import { Button } from './ui.tsx'
 import {

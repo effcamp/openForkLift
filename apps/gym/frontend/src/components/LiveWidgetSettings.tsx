@@ -33,7 +33,7 @@ import {
   type GlanceKind,
   type KindPicks
 } from '../lib/live-glance.ts'
-import * as liveSamplesJs from '../lib/live-samples.js'
+import * as liveSamplesJs from '../lib/live-samples.ts'
 import * as liveNotesJs from '../lib/live-notes.js'
 import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.ts'
 import type { State } from '../types/model.ts'

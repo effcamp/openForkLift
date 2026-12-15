@@ -17,7 +17,7 @@ import org.json.JSONArray;
  * when something the widgets show changed.
  *
  * Since v1.4.5 it also hands the page the sets logged on the widget (WidgetActionReceiver, lib/
- * widget-logger.js): drain gives the queue, ack takes out what the page applied and saved, and a
+ * widget-logger.ts): drain gives the queue, ack takes out what the page applied and saved, and a
  * "widgetEvent" tells a running page that a set came in.
  */
 @CapacitorPlugin(name = "WidgetBridge")

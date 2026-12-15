@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The daily-form check-in before a workout (v1.4.5, lib/daily-form.js): only when switched on,
+// The daily-form check-in before a workout (v1.4.5, lib/daily-form.ts): only when switched on,
 // every answer optional, "go lighter" offered on a rough day and never picked for you.
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

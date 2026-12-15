@@ -13,12 +13,12 @@ import { daySessionsStatus, type DaySession } from '../lib/day-sessions.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.js'
+import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.ts'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
 import type { Entry, Routine, State } from '../types/model.ts'
 
-/** What the last session left undone (lib/leftovers.js). */
+/** What the last session left undone (lib/leftovers.ts). */
 interface Leftovers {
   key: string
   d: string

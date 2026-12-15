@@ -1,15 +1,15 @@
-// The daily-form check-in before a workout (lib/daily-form.js): four quick 1-to-5 answers, all
+// The daily-form check-in before a workout (lib/daily-form.ts): four quick 1-to-5 answers, all
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
 // sheets.jsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
 import { t } from '../lib/i18n.ts'
 import { Button, Segmented } from './ui.tsx'
 import Icon from './Icon.tsx'
-import { FORM_KEYS, isRough, sleepRatingOf } from '../lib/daily-form.js'
+import { FORM_KEYS, isRough, sleepRatingOf } from '../lib/daily-form.ts'
 import { fmtNum } from '../lib/format.ts'
 
 // Each row: its icon, its question, and the words at both ends of the scale.
-/** The four questions (lib/daily-form.js FORM_KEYS). */
+/** The four questions (lib/daily-form.ts FORM_KEYS). */
 export type FormKey = 'sleep' | 'energy' | 'sore' | 'stress'
 /** Each answer 1 to 5, or null when skipped. */
 export type DailyForm = Record<FormKey, number | null>
@@ -57,7 +57,7 @@ function Scale({ k, value, onChange }: { k: FormKey; value: number | null; onCha
 
 /**
  * `lighter`: which ways of going lighter this
- * session can take (['load', 'sets'], from lib/daily-form.js canGoLighter). `sleep`: a promise of
+ * session can take (['load', 'sets'], from lib/daily-form.ts canGoLighter). `sleep`: a promise of
  * last night's sleep from the phone's health store ({ hours, platform } or null), to fill the sleep row.
  * `onDone({ form, lighter })` starts the workout; `onSkip()` starts it as planned.
  */
