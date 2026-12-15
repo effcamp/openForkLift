@@ -415,7 +415,8 @@ export interface MenuItem {
   lead?: ReactNode
   label: ReactNode
   sub?: ReactNode
-  onClick?: () => void
+  /** May be async: the menu closes first and does not wait for it. */
+  onClick?: () => unknown
   danger?: boolean
   disabled?: boolean
   on?: boolean | null
@@ -438,7 +439,8 @@ export interface ConfirmOpts {
   danger?: boolean
   noCancel?: boolean
   locked?: boolean
-  onConfirm?: () => void
+  /** May be async: the dialog closes first and does not wait for it. */
+  onConfirm?: () => unknown
   onCancel?: () => void
 }
 
@@ -466,7 +468,7 @@ function ConfirmDialog({
         className={'btn ' + (danger ? 'danger' : 'primary')}
         onClick={() => {
           close()
-          onConfirm && onConfirm()
+          void onConfirm?.()
         }}
       >
         {confirmText || t('Confirm')}
@@ -652,10 +654,10 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close }:
                   it.disabled
                     ? null
                     : it.fold
-                      ? it.onClick
+                      ? () => void it.onClick?.()
                       : () => {
                           close()
-                          it.onClick && it.onClick()
+                          void it.onClick?.()
                         }
                 )}
               >
@@ -8803,7 +8805,8 @@ function doFinishWorkout({ end: endAt, auto, kcal }: FinishOpts = {}) {
     } else {
       w.entries.forEach(e => {
         const mx = bestWeightForEntry(e)
-        if (mx > 0 && beatsWeight(e.id, mx, s.exWeights![e.id]?.w || 0)) s.exWeights![e.id] = { w: mx, d: w.d }
+        const known = (s.exWeights ??= {})
+        if (mx > 0 && beatsWeight(e.id, mx, known[e.id]?.w || 0)) known[e.id] = { w: mx, d: w.d }
       })
       s.workouts.push(w)
     }
