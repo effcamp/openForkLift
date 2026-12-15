@@ -8,6 +8,7 @@
 
    The app imports `AppRouter` (a type only) for its client. */
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
+import { BUILT_IN_VERSION, builtInCatalogue, builtInTexts } from '@forklift/exercise-catalogue'
 import { foodRouter } from './food/router.ts'
 import { tokenFoodRouter } from './token-food.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
@@ -153,6 +154,27 @@ export const appRouter = router({
       .meta({ description: 'Cancels the rest timer’s push.' })
       .input(cancelRestTimerInput)
       .mutation(({ ctx, input }) => ctx.ops.cancelRestTimer(ctx.user, input.deviceId))
+  }),
+
+  // The exercise catalogue this server was built with (@forklift/exercise-catalogue, #252). The app
+  // has one built in and downloads this one when its serial is higher; so does the MCP server. Open
+  // to anyone, like the app's own files: it is the repository's public data, nobody's profile.
+  exercises: router({
+    version: publicProcedure
+      .meta({
+        description:
+          'The version of the server’s exercise catalogue: a serial that goes up with every change, and a hash of its content.'
+      })
+      .query(() => BUILT_IN_VERSION),
+    catalogue: publicProcedure
+      .meta({
+        description:
+          'The server’s exercise catalogue: every exercise (ids never change), the ids that stand for another exercise, and the muscles each one trains.'
+      })
+      .query(() => builtInCatalogue()),
+    texts: publicProcedure
+      .meta({ description: 'The steps and the description of every exercise in the server’s catalogue, by id.' })
+      .query(() => builtInTexts())
   }),
 
   // Nutrition's operations, the owner's only.

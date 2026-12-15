@@ -157,6 +157,7 @@ jobs:
               pnpm run lint:colours || s=1
               pnpm run theme --check || s=1
               pnpm -C src/packages/theme test || s=1
+              pnpm -C src/packages/exercise-catalogue test || s=1
               pnpm run typecheck || s=1
               node scripts/catalogue/build.mjs --check || s=1
               exit $s

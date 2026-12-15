@@ -49,8 +49,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Code that exists twice.** Change both sides together: `nudge`, `queue` and `checkin-reminder` in
   `packages/core` and `services/api` (mirrored test cases only), and the workout card's buttons in
   `apps/android/.../WorkoutCard.java` and `lib/live-glance.ts`.
-- **Generated files.** `packages/core/exercises-data.js` and the client's `instr/` and `exercise-desc/`
-  come from `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output.
+- **Generated files.** `packages/exercise-catalogue`'s `data.js`, `texts/` and `version.json` come from
+  `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output. The app has that
+  copy built in and downloads a newer one from the API (#252, the package's README); core reads the
+  active one once, when it loads (`activeCatalogue()`).
 - **API calls are tRPC procedures** (`trpc/router.ts`, Zod inputs in `trpc/schemas.ts` with a
   `.describe()` on every field). Each calls an operation in server.ts's `ops`, which refuses with an
   `HttpError` (`http-error.ts`). A REST route is only for what sets a cookie, carries a file or is

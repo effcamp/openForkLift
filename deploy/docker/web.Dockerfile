@@ -21,6 +21,7 @@ COPY scripts/only-pnpm.mjs ./scripts/
 COPY src/apps/client/package.json ./src/apps/client/
 COPY src/packages/contract/package.json ./src/packages/contract/
 COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/exercise-catalogue/package.json ./src/packages/exercise-catalogue/
 COPY src/packages/db/package.json ./src/packages/db/
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it.

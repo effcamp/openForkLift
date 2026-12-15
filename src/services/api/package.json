@@ -16,6 +16,7 @@
     "@forklift/core": "workspace:*",
     "@forklift/db": "workspace:*",
     "@forklift/env": "workspace:*",
+    "@forklift/exercise-catalogue": "workspace:*",
     "@trpc/server": "catalog:",
     "better-auth": "^1.7.30",
     "web-push": "^4.0.0",

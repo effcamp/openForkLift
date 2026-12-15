@@ -2,14 +2,10 @@
   "name": "@forklift/core",
   "version": "0.0.0",
   "private": true,
-  "description": "The training logic: sessions, progression, records, queue, muscles and the exercise list. No browser, no server, no dependencies",
+  "description": "The training logic: sessions, progression, records, queue, muscles and the exercise list. No browser, no server, no dependencies but the exercise catalogue",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "exports": {
-    "./exercises-data": {
-      "types": "./exercises-data.d.ts",
-      "default": "./exercises-data.js"
-    },
     "./*.json": "./*.json",
     "./*": "./*.ts"
   },
@@ -22,6 +18,9 @@
     "test:changed": "vitest run --changed",
     "test:tz": "node ../../../scripts/time-zones.mjs",
     "typecheck": "tsc -p . && tsc -p test"
+  },
+  "dependencies": {
+    "@forklift/exercise-catalogue": "workspace:*"
   },
   "devDependencies": {
     "@types/node": "catalog:",

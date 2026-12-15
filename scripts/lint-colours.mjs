@@ -19,7 +19,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const SCOPE = 'src/apps/client'
-const SKIP = [/\.test\.[jt]sx?$/, /\/test\//, /\.d\.ts$/, /^src\/apps\/client\/theme\.css$/, /\/(instr|exercise-desc|public|resources)\//]
+const SKIP = [/\.test\.[jt]sx?$/, /\/test\//, /\.d\.ts$/, /^src\/apps\/client\/theme\.css$/, /\/(public|resources)\//]
 const COLOUR = /#(?:[0-9a-fA-F]{8}|[0-9a-fA-F]{6}|[0-9a-fA-F]{3,4})(?![\w-])|\b(?:rgba?|hsla?)\(/g
 
 /** Comments blanked out (kept as spaces, so line numbers hold). */

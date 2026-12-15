@@ -67,7 +67,7 @@ number.
 ```
 src/apps/       client (the app), android (its native shell)
 src/services/   api, mcp
-src/packages/   core, contract, food, db, env, test-postgres, theme
+src/packages/   core, contract, exercise-catalogue, food, db, env, test-postgres, theme
 deploy/         docker-compose.yml, .env.example, docker/ (Dockerfiles), gateway/ (nginx)
 catalogue/      the exercise and food data the app and the server are built from
 scripts/        repo tooling (dev, worktrees, lint, release), and catalogue/

@@ -29,7 +29,7 @@ Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/
 | [perf/](perf/README.md) | You measure builds, tests or bundle size |
 
 Beside the code they describe: the [MCP server](../src/services/mcp/README.md), the
-[food package](../src/packages/food/README.md), the [theme](../src/packages/theme/README.md) (the app's colours), the [end-to-end tests](../e2e/README.md) and the
+[food package](../src/packages/food/README.md), the [theme](../src/packages/theme/README.md) (the app's colours), the [built exercise catalogue](../src/packages/exercise-catalogue/README.md) (versioned, served by the API), the [end-to-end tests](../e2e/README.md) and the
 [exercise catalogue](../catalogue/README.md).
 
 ## Design notes

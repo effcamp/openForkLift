@@ -2,6 +2,8 @@
 
 The data the app ships with: every exercise it knows, one plain JSON file each, and the foods a new
 server starts with. The app is built from these files, so a fix merged here is in the next release.
+A phone keeps an older app longer than the server: it downloads the server's newer exercise catalogue
+after a sync and starts with it from then on ([the package](../src/packages/exercise-catalogue/README.md)).
 
 **Browse the exercises:** [browse/](browse/README.md), one page per body part.
 
