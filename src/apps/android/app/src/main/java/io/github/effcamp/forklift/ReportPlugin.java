@@ -110,10 +110,13 @@ public class ReportPlugin extends Plugin {
 
     @androidx.annotation.RequiresApi(30)
     private void lastExits(ActivityManager manager, JSObject info) {
-        List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(null, 0, 3);
+        List<ApplicationExitInfo> exits = manager.getHistoricalProcessExitReasons(null, 0, 16);
         SimpleDateFormat clock = new SimpleDateFormat("MM-dd HH:mm:ss", Locale.ROOT);
         int n = 1;
         for (ApplicationExitInfo e : exits) {
+            // The page's own sandboxed processes end all the time.
+            if (!getContext().getPackageName().equals(e.getProcessName())) continue;
+            if (n > 3) break;
             String description = e.getDescription();
             info.put("Last run ended" + (n == 1 ? "" : " (" + n + ")"),
                     clock.format(new Date(e.getTimestamp())) + " " + exitReason(e.getReason())

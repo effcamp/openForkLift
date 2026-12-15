@@ -39,6 +39,10 @@ it('scrubs addresses, tokens, e-mails and what JSON.parse quotes', () => {
     'at f (/assets/index-a1.js:1:20)'
   )
   expect(scrub('me@example.com at 192.0.2.7, Bearer abc')).toBe('<email> at <ip>, Bearer <token>')
+  expect(scrub('Failed to connect to gym.home.example/192.0.2.7:443')).toBe('Failed to connect to <server>')
+  expect(scrub('Unable to resolve host "gym.home.example": No address')).toBe(
+    'Unable to resolve host <server>: No address'
+  )
   expect(scrub('Chrome/143.0.0.0 Mobile')).toBe('Chrome/143.0.0.0 Mobile')
   expect(scrub('fls_0123456789abcdefghijABCDEFGHIJ')).toBe('<id>')
   expect(scrub(`Unexpected token 'w', "weight 82"... is not valid JSON`)).toBe(
@@ -55,13 +59,19 @@ it('a route keeps the screen and the names of what was asked, not the values', (
 it('an error is its message and the top of its stack; an object is not written out', () => {
   expect(errorText(new TypeError('x is not a function'))).toMatch(/^TypeError: x is not a function at /)
   expect(errorText({ weight: 82 })).toBe('an object')
+  expect(errorText({ code: 'E1', message: 'no window', data: { w: 82 } })).toBe('E1 no window')
   expect(errorText(82)).toBe('number')
 })
 
 it('requests keep path, status and time; repeats are one line; the oldest go first', () => {
   noteRequest('GET', '/api/trpc/food.day?input=%7B%22date%22%7D', 200, 12.4)
-  noteRequest('POST', '/api/trpc/sync.push', null, 20000)
-  expect(texts()).toEqual(['GET /api/trpc/food.day 200 12 ms', 'POST /api/trpc/sync.push no answer 20000 ms'])
+  noteRequest('POST', '/api/trpc/food.diary.day,food.targets.current?batch=1', null, 20000)
+  noteRequest('GET', '/api/media/' + 'a1'.repeat(32), 404, 3)
+  expect(texts()).toEqual([
+    'GET /api/trpc/food.day 200 12 ms',
+    'POST /api/trpc/food.diary.day,food.targets.current no answer 20000 ms',
+    'GET /api/media/<id> 404 3 ms'
+  ])
   note('online', 5)
   note('online', 9)
   expect(trail().at(-1)).toEqual({ at: 9, text: 'online' })

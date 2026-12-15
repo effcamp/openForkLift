@@ -140,7 +140,8 @@ function store<T>(mode: IDBTransactionMode, run: (s: IDBObjectStore) => IDBReque
   })
 }
 /** The reports that still wait on this device. */
-export const waitingReports = (): Promise<Report[]> => store<Report[]>('readonly', s => s.getAll()).catch(() => [])
+export const waitingReports = (): Promise<Report[]> =>
+  store<Report[]>('readonly', s => s.getAll() as IDBRequest<Report[]>).catch(() => [])
 
 // Longer than other calls: a screenshot over a slow uplink.
 const send = (r: Report) => trpcClient.reports.send.mutate(r, { context: { alone: true, timeout: 120_000 } })

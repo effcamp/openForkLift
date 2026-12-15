@@ -2,11 +2,9 @@
 // the person's own server. Opened from Settings, the error screen, and the offer that comes up when
 // somebody takes a screenshot of the app.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { t } from '@forklift/core/i18n'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { trpc } from '../lib/query.ts'
 import { note } from '../lib/trail.ts'
 import {
   buildReport,
@@ -45,7 +43,6 @@ function ProblemSheet({ moment, close }: { moment: Moment; close: () => void }) 
   const [showAll, setShowAll] = useState(false)
   const [busy, setBusy] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
-  const status = useQuery(trpc.reports.status.queryOptions())
   useEffect(() => {
     void deviceInfo().then(setInfo)
   }, [])
@@ -78,7 +75,6 @@ function ProblemSheet({ moment, close }: { moment: Moment; close: () => void }) 
     }
   }
 
-  const filed = status.data && !status.data.problem
   const details = [
     moment.route,
     ...Object.entries(info ?? {}).map(([k, v]) => `${k}: ${v}`),
@@ -107,11 +103,9 @@ function ProblemSheet({ moment, close }: { moment: Moment; close: () => void }) 
         </Section>
       )}
       <Section
-        footer={
-          filed
-            ? t('Goes to your own server, which files it in your private GitHub repository.')
-            : t('Goes to your own server and stays there.')
-        }
+        footer={t(
+          'Goes to your own server and stays there. An assistant can read it with a token that may see problem reports.'
+        )}
       >
         <Row
           icon="camera"
@@ -171,7 +165,8 @@ export function startProblemReports(): void {
       useUI.getState().toast(t('Something wrong here?'), {
         action: t('Report'),
         icon: 'flag',
-        ms: 7000,
+        top: true,
+        ms: 10_000,
         onAction: () => open(moment)
       })
     )

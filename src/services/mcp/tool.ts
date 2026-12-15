@@ -17,5 +17,14 @@ export interface Tool<S extends ZodRawShape = ZodRawShape, R = unknown> {
   // oxlint-disable-next-line typescript/no-invalid-void-type -- `this: void` is what says so
   handler(this: void, params: z.infer<z.ZodObject<S>>, ctx?: ToolContext): R
 }
+/** A handler's answer that comes with a picture: the assistant gets it as one, after the JSON. */
+export class WithPicture {
+  data: unknown
+  picture: { mimeType: string; data: string }
+  constructor(data: unknown, picture: { mimeType: string; data: string }) {
+    this.data = data
+    this.picture = picture
+  }
+}
 /** A tool, its handler's arguments typed by its schema. */
 export const defineTool = <S extends ZodRawShape, R>(tool: Tool<S, R>): Tool<S, R> => tool

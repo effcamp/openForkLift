@@ -61,6 +61,8 @@ export function scrub(text: string, own: string = globalThis.location?.origin ??
   return (
     s
       .replace(/\b(https?|wss?):\/\/[^\s/"')]+/gi, '<server>')
+      // how Android names a server it could not reach: without the https://
+      .replace(/(connect to|resolve host:?) "?[^\s"]+"?/gi, '$1 <server>')
       // what follows ? in an address
       .replace(/(\/[^\s?"')]*)\?[^\s"')]*/g, '$1')
       .replace(/[^\s@"'<>]+@[^\s@"'<>]+\.[a-z]{2,}/gi, '<email>')
@@ -87,7 +89,13 @@ export function cleanRoute(pathname: string, search = ''): string {
 /** An error, or whatever was thrown or logged, as a line: its message and the first of its stack. */
 export function errorText(e: unknown): string {
   if (typeof e === 'string') return scrub(e)
-  if (!(e instanceof Error)) return e === null || typeof e !== 'object' ? typeof e : 'an object'
+  if (!(e instanceof Error)) {
+    if (e === null || typeof e !== 'object') return typeof e
+    // What a native plugin fails with: { message, code }
+    const { message, code } = e as { message?: unknown; code?: unknown }
+    const said = [code, message].filter(x => typeof x === 'string').join(' ')
+    return said ? scrub(said) : 'an object'
+  }
   const frames = (e.stack ?? '')
     .split('\n')
     .map(l => l.trim())
@@ -113,7 +121,11 @@ export function tapText(target: Element | null): string | null {
 
 /** A request to the server that was answered, or failed: `status` null when nothing answered. */
 export function noteRequest(method: string, path: string, status: number | null, ms: number): void {
-  note(`${method} ${cleanRoute(path.split('?')[0] ?? '')} ${status ?? 'no answer'} ${Math.round(ms)} ms`)
+  const where = path.split('?')[0] ?? ''
+  // A tRPC path is the names of the calls, however many it batches.
+  note(
+    `${method} ${/^\/api\/trpc\/[\w.,]+$/.test(where) ? where : cleanRoute(where)} ${status ?? 'no answer'} ${Math.round(ms)} ms`
+  )
 }
 
 /** Starts listening, first thing in start.tsx. Safe to call twice. */
@@ -151,7 +163,9 @@ export function startTrail(): void {
   for (const level of ['error', 'warn'] as const) {
     const log = console[level]
     console[level] = (...args: unknown[]) => {
-      note(`console.${level}: ${args.slice(0, 4).map(errorText).join(' ')}`)
+      const text = args.slice(0, 4).map(errorText).join(' ')
+      // A file that is not there yet, or a folder that is: Capacitor logs each as an error, on every start.
+      if (!/OS-PLUG-FILE-00(08|10)/.test(text)) note(`console.${level}: ${text}`)
       log.apply(console, args)
     }
   }

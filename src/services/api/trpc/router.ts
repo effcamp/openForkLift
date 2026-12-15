@@ -11,6 +11,7 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { BUILT_IN_VERSION, builtInCatalogue, builtInTexts } from '@forklift/exercise-catalogue'
 import { foodRouter } from './food/router.ts'
 import { tokenFoodRouter } from './token-food.ts'
+import { tokenReportsRouter } from './token-reports.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -184,13 +185,12 @@ export const appRouter = router({
   // Problem reports from the app (reports.ts).
   reports: router({
     send: sessionProcedure
-      .meta({ description: 'Keeps a problem report, and files it as a GitHub issue when that is set up.' })
+      .meta({ description: 'Keeps a problem report on this server.' })
       .input(reportInput)
-      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input)),
-    status: sessionProcedure
-      .meta({ description: 'Whether problem reports are filed on GitHub, and how many wait on the server.' })
-      .query(({ ctx }) => ctx.ops.reportsStatus(ctx.user))
+      .mutation(({ ctx, input }) => ctx.ops.sendReport(ctx.user, input))
   }),
+  // Read and closed by whoever works on them, with a token.
+  tokenReports: tokenReportsRouter,
 
   activity: sessionProcedure
     .meta({ description: 'The live-workout heartbeat: what is being trained now, or that it stopped.' })

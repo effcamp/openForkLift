@@ -9,11 +9,19 @@ import { WRITE_TOOLS } from './write-tools.ts'
 import { ROUTINE_TOOLS } from './routine-tools.ts'
 import { FOOD_TOOLS } from './food-tools.ts'
 import { FOOD_WRITE_TOOLS } from './food-write-tools.ts'
-import type { Tool } from './tool.ts'
+import { REPORT_TOOLS } from './report-tools.ts'
+import { WithPicture, type Tool } from './tool.ts'
 import type { Scopes } from './state.ts'
 
 export const VERSION = '0.2.0'
-export const ALL_TOOLS: Tool[] = [...TOOLS, ...FOOD_TOOLS, ...WRITE_TOOLS, ...ROUTINE_TOOLS, ...FOOD_WRITE_TOOLS]
+export const ALL_TOOLS: Tool[] = [
+  ...TOOLS,
+  ...FOOD_TOOLS,
+  ...WRITE_TOOLS,
+  ...ROUTINE_TOOLS,
+  ...FOOD_WRITE_TOOLS,
+  ...REPORT_TOOLS
+]
 
 // What each tool needs of a scoped token: [category, level] (src/services/api/tokens.ts TOKEN_CATEGORIES).
 type Need = [category: string, level: Level]
@@ -47,7 +55,10 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   delete_routine: ['plans', 'apply'],
   log_food: ['nutrition', 'apply'],
   update_food_entry: ['nutrition', 'apply'],
-  delete_food_entry: ['nutrition', 'apply']
+  delete_food_entry: ['nutrition', 'apply'],
+  list_problem_reports: ['reports', 'view'],
+  get_problem_report: ['reports', 'view'],
+  close_problem_report: ['reports', 'apply']
 }
 type Level = 'off' | 'view' | 'apply'
 const RANK: Record<string, number> = { off: 0, view: 1, apply: 2 }
@@ -56,12 +67,13 @@ const WRITES = new Set([
   'create_routine',
   'update_routine',
   'delete_routine',
+  'close_problem_report',
   ...FOOD_WRITE_TOOLS.map(t => t.name)
 ])
 const DELETES = new Set(['delete_routine', 'delete_food_entry'])
 // Sent twice, they are done once: a session logged again is the same one, a food entry set to an
 // amount has it, and a meal is saved by its preview's key.
-const REPEATABLE = new Set(['log_workout', 'log_food', 'update_food_entry'])
+const REPEATABLE = new Set(['log_workout', 'log_food', 'update_food_entry', 'close_problem_report'])
 
 const isNeedList = (need: Need | Need[]): need is Need[] => Array.isArray(need[0])
 
@@ -116,6 +128,13 @@ export function buildServer({
     server.registerTool(t.name, { description: t.description, inputSchema: t.schema, annotations }, async params => {
       try {
         const result = await around(() => t.handler(params ?? {}))
+        if (result instanceof WithPicture)
+          return {
+            content: [
+              { type: 'text', text: JSON.stringify(result.data, null, 2) },
+              { type: 'image', ...result.picture }
+            ]
+          }
         return { content: [{ type: 'text', text: JSON.stringify(result, null, 2) }] }
       } catch (err) {
         // oxlint-disable-next-line typescript/no-base-to-string -- an error code, read as its text

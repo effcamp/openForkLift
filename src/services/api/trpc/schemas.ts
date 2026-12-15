@@ -26,7 +26,8 @@ export const createTokenInput = z.object({
       bodyweight: level.optional(),
       measurements: level.optional(),
       notes: level.optional(),
-      nutrition: level.optional()
+      nutrition: level.optional(),
+      reports: level.optional()
     })
     .describe('What the token may do, by category. A category left out is off.'),
   days: z
@@ -139,4 +140,12 @@ export const reportInput = z.object({
     .object({ data: z.string().max(4_200_000).describe('A JPEG, PNG or WebP, base64.') })
     .optional()
     .describe('The screen, left out when the person did not want to send it.')
+})
+
+export const listReportsInput = z.object({
+  closed: z.boolean().default(false).describe('The closed reports instead of the open ones.')
+})
+export const reportIdInput = z.object({ id: z.string().max(64).describe('The report’s id, from tokenReports.list.') })
+export const closeReportInput = reportIdInput.extend({
+  note: z.string().trim().min(1).max(500).describe('What became of it, such as the pull request that fixed it.')
 })
