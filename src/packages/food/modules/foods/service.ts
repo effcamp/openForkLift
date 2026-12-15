@@ -3,7 +3,7 @@
 import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { foodBarcodes, foods, recentSearches } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, recipeIngredients, userServings, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
@@ -120,11 +120,11 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
     .returning({ id: foods.id, sourceId: foods.sourceId, source: foods.source })
 
   const idByKey = new Map(out.map((r) => [`${r.source}:${r.sourceId}`, r.id]))
-  const codes: { barcode: string; foodId: string }[] = []
+  const codes: { barcode: string; foodId: string; source: FoodSource }[] = []
   for (const f of byKey.values()) {
     const id = idByKey.get(`${f.source}:${f.sourceId}`)
     if (!id) continue
-    for (const b of new Set([f.barcode, ...f.barcodeAliases].filter(Boolean) as string[])) codes.push({ barcode: b, foodId: id })
+    for (const b of new Set([f.barcode, ...f.barcodeAliases].filter(Boolean) as string[])) codes.push({ barcode: b, foodId: id, source: f.source })
   }
   if (codes.length) await db.insert(foodBarcodes).values(codes).onConflictDoNothing()
   return out.map((r) => ({ id: r.id, sourceId: r.sourceId }))
@@ -463,7 +463,7 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
       searchText: searchKey(input.name, input.brand),
     })
     .returning()
-  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: row.id }))).onConflictDoNothing()
+  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: row.id, source: 'user' as const }))).onConflictDoNothing()
   return row
 }
 
@@ -509,14 +509,22 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
     .where(eq(foods.id, id))
     .returning()
   await db.delete(foodBarcodes).where(eq(foodBarcodes.foodId, id))
-  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: id }))).onConflictDoNothing()
+  if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: id, source: 'user' as const }))).onConflictDoNothing()
   return row
 }
 
 /** Delete a product you added. Diary entries keep their own copy of the values, so no day changes. */
 export async function deleteContribution(db: Db, user: User, id: string) {
   await ownFood(db, user, id)
-  await db.delete(foods).where(eq(foods.id, id))
+  // Links to a food are plain uuids (db/schema.ts, foodCatalogue): what the foreign keys did, done here.
+  await db.transaction(async (txRaw) => {
+    const tx = txRaw as unknown as Db
+    await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))
+    await tx.delete(userServings).where(eq(userServings.foodId, id))
+    await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))
+    await tx.update(recipeIngredients).set({ foodId: null }).where(eq(recipeIngredients.foodId, id))
+    await tx.delete(foods).where(and(eq(foods.id, id), eq(foods.source, 'user')))
+  })
 }
 
 /** API shape of a catalogue record. */

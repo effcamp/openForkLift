@@ -5,6 +5,7 @@
 // and says nothing when the diary cannot be read.
 import { useNavigate } from 'react-router-dom'
 import { useFoodDay, useFoodPrefs } from '../store/useFood.ts'
+import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { foodToday, volumeIn } from '@forklift/core/food-prefs'
@@ -26,6 +27,7 @@ export default function FoodHome() {
   const prefs = useFoodPrefs()
   const today = foodToday()
   const { day, targets } = useFoodDay(today)
+  const showWater = useStore(s => s.S.showWater !== false)
   // Home must never fall over on an answer it did not expect: then the card stays away.
   if (!day?.totals?.combined || !day.drinks || !Array.isArray(day.meals)) return null
   const lines = macroLines(day.totals.combined, targets)
@@ -65,7 +67,7 @@ export default function FoodHome() {
           ))}
         </div>
       )}
-      {(water.goal != null || water.ml > 0) && (
+      {showWater && (water.goal != null || water.ml > 0) && (
         <div className="food-home-water small">
           <Icon name="glass" />
           <span>{t('Water')}</span>

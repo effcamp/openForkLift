@@ -620,7 +620,7 @@ export default function Food() {
                 : t('Repeat the day before · {0}', foodsCount(repeat))}
             </Button>
           )}
-          <WaterCard day={day} date={date} goal={targets?.water} />
+          {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
           {date === today && <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />}
           <Meals day={day} date={date} before={before} comp={comp} planned={planned} />
           <div style={{ height: 8 }} />

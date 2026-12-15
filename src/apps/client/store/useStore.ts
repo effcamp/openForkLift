@@ -500,6 +500,10 @@ export const DEF = {
   // entries, Stats and imports keep working.
   // Defaults on; an older profile without the key reads as on (`!== false`).
   showWeightCard: true,
+  // Whether water tracking shows: the water card on Food and the water line on Home's food card.
+  // Off only hides them: drinks already logged and the water goal stay. Defaults on; an older
+  // profile without the key reads as on (`!== false`).
+  showWater: true,
   // The connection banner at the top (components/SyncBanner.tsx, #369/#330). Off hides it; a
   // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
   // key reads as on (`!== false`).

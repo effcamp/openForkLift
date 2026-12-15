@@ -26,9 +26,9 @@ interface DbOptions {
   /** Connections it may open. */
   max?: number
 }
-// The tables live in `nutrition` (migration 0024), pg_trgm in public: SQL written by hand finds
-// both without a schema name.
-const SEARCH_PATH = 'nutrition, public'
+// The tables live in `nutrition` (migration 0024) and `food_catalogue` (0026), pg_trgm in public: SQL
+// written by hand finds them without a schema name.
+const SEARCH_PATH = 'nutrition, food_catalogue, public'
 
 import { safeDatabaseUrl } from './url'
 

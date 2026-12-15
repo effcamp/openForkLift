@@ -78,7 +78,9 @@ pnpm import:csv --delete --id=ifct                               # the whole tab
 
 1. Put the new file where the API container can read it (its data folder, `/data`).
 2. Run the importer again. Records are updated in place by `(source, source_id)`; nothing is duplicated.
-3. Check `import_runs` for counts and errors. Diary history is unaffected (snapshots).
+3. Check `food_catalogue.import_runs` for counts and errors. Diary history is unaffected (snapshots), and your
+   favourites, servings and recipes keep their foods: a catalogue row's id comes from its source and source id
+   ([design/FOOD_CATALOGUE.md](design/FOOD_CATALOGUE.md)).
 
 ## Commercial barcode APIs
 
