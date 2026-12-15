@@ -3,6 +3,18 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
+## After 0.6.0: make API tokens again, and connect Claude again
+
+Scoped API tokens and assistant connections moved to Better Auth (#240). The old ones do not carry
+over: make a new token in Settings → Integrations → API tokens for each program that had one, and
+connect Claude (or another assistant) again. Signing in, the phone and your data are unaffected.
+
+Two connector settings changed their default: only Claude may sign in as a connector
+(`OAUTH_CLIENT_HOSTS=claude.ai,claude.com`; add `chatgpt.com` for ChatGPT), and open client
+registration is off (`OAUTH_REGISTRATION=on` turns it back on). The consent page now starts read
+only, and a connection lasts while it is used (90 days without use ends it) instead of a fixed
+number of days.
+
 ## After 0.5.0: the compose file is at `deploy/docker-compose.yml`
 
 It was at `apps/gym/docker-compose.yml`. The containers, volumes, ports, settings and image names are

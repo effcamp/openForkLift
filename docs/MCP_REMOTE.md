@@ -51,9 +51,10 @@ has used its token. Nobody pastes an API key, and no Claude or ChatGPT login eve
 
 Claude, ChatGPT and Gemini add a custom connector by its address and then sign in with OAuth. With
 `MCP=on`, ForkLift is that sign-in: the assistant identifies itself, sends you to ForkLift, you pick
-what it may see and change, and it gets an ordinary scoped token (listed under Settings → API
-tokens and Use your subscription as "Claude (connector)", revocable there like any other). Nothing
-else is needed on the server.
+what it may see and change (the page starts at See for everything it asked for), and it gets a
+token for exactly that (listed under Settings → API tokens and Use your subscription as
+"Claude (connector)", revocable there like a scoped token). Only Claude may sign in unless you say
+otherwise (`OAUTH_CLIENT_HOSTS`, below).
 
 | App | Where | Plan (as of 2026-11) |
 |---|---|---|
@@ -64,7 +65,9 @@ else is needed on the server.
 Organisations with Claude's request-header connectors (beta) can instead put
 `Authorization: Bearer ogt_…` there.
 
-What the sign-in is, for the curious (`src/services/api/oauth.ts`), checked against
+What the sign-in is, for the curious. [Better Auth](https://www.better-auth.com)'s OAuth
+provider and CIMD plugins run the protocol (`src/services/api/grants.ts`, issue #240); ForkLift
+keeps the routes, the consent page, which assistants may sign in, and the budgets. Checked against
 [Claude's connector requirements](https://claude.com/docs/connectors/building/authentication) and
 [ChatGPT's](https://developers.openai.com/apps-sdk/build/auth):
 
@@ -74,23 +77,25 @@ What the sign-in is, for the curious (`src/services/api/oauth.ts`), checked agai
   pasted as `resource` and ForkLift as the only authorization server, whose RFC 8414 metadata is
   also served under the OpenID Connect name.
 - **Who the assistant is.** Client ID Metadata Documents (`client_id_metadata_document_supported`):
-  Claude and ChatGPT identify themselves with an https `client_id` that ForkLift fetches (public
-  internet only, 5 KB, 5 s, cached an hour), so no registration piles up. Dynamic Client
-  Registration (RFC 7591) stays for clients that use it. Public clients only (`none`).
+  Claude identifies itself with an https `client_id` that ForkLift fetches (public addresses only,
+  no redirects, cached an hour). Only documents on `OAUTH_CLIENT_HOSTS` are fetched at all
+  (`claude.ai,claude.com` by default; add `chatgpt.com` for ChatGPT). Dynamic Client Registration
+  (RFC 7591) is off and not advertised unless `OAUTH_REGISTRATION=on`: anyone who can reach the
+  address could register, and the MCP spec of 2026-07-28 deprecates it. Public clients only (`none`).
 - **The sign-in.** PKCE with S256 only, the redirect matched exactly (a loopback one on any port,
   for Claude Code), `resource` (RFC 8707) must be this server's MCP address, a consent screen in
   the app (`#/connect/…`, signed-in only, shows the assistant and where it sends you back, and warns
-  when that is a program on this computer), `iss` on every answer (RFC 9207).
-- **Tokens.** A one-time code bound to the client, the redirect and the verifier. A client that
-  asks for `offline_access` (Claude adds it because the metadata lists it) or registered the
-  `refresh_token` grant gets a refresh token: the access token then lives a day, each refresh
-  rotates both on the same token row, and a refresh token used again after a grace minute ends
-  the connection (OAuth 2.1 for public clients). The connection itself ends when you chose on
-  the consent screen, or when you revoke it. Errors are RFC 6749 codes (`invalid_grant`).
-- **Revocation.** RFC 7009 at `/api/oauth/revoke`, for an assistant that disconnects.
-- **Limits.** At most ten tokens per profile; at the limit an older connector (the one used
-  longest ago) makes room, so reconnecting Claude a few times never ends at a consent screen
-  that cannot say yes.
+  when that is a program on this computer), `iss` on every answer (RFC 9207). The consent page
+  offers no more than the assistant asked for, and starts read only. An assistant you already
+  allowed as much is sent straight back.
+- **Tokens.** A one-time code bound to the client, the redirect and the verifier. The access
+  token (`oat_…`) lives an hour; with `offline_access` (Claude asks for it because the metadata
+  lists it) a refresh token (`ort_…`) comes too, and each refresh rotates it and ends the access
+  token before it. A refresh token used again after a grace minute is refused. The connection ends
+  when you revoke it in Settings, sign out everywhere, or after 90 days without a refresh. Only a
+  hash of each token is stored, and every call looks the token up, so an ended one stops at once.
+- **Revocation.** RFC 7009 at `/api/oauth/revoke`, for an assistant that disconnects: the
+  connection ends with it.
 
 **Under `BASE_PATH`.** The address is `https://<host><BASE_PATH>/mcp`, the issuer
 `https://<host><BASE_PATH>`. The 401 points at the document below the prefix, and the metadata
@@ -99,10 +104,47 @@ answers at `<BASE_PATH>/.well-known/openid-configuration` as well as at the root
 `/.well-known/` to ForkLift too). Pass the prefix through to ForkLift (`BASE_PATH=/gym`, [SELF_HOSTING.md](SELF_HOSTING.md#more-settings)); a proxy that strips it leaves ForkLift unaware of it, and the sign-in then names the wrong address.
 
 **Reachable from the internet.** Claude, ChatGPT and Gemini call the connector from their own
-servers, so the address has to be public https (a reverse proxy, a Cloudflare tunnel). A LAN-only
-or plain-http ForkLift works with the token header from a local client such as Claude Code or
-Claude Desktop's local servers, not as a connector; the app says so on that screen. Anthropic's
-traffic comes from `160.79.104.0/21` if you allowlist.
+servers, even when the chat runs on a device on your network, so `/mcp` and the token endpoints
+have to be public https. Only those: the sign-in step runs in your own browser, so the app and its
+sign-in can stay on a VPN (next section). A LAN-only or plain-http ForkLift still works with the
+token header from a local client such as Claude Code or Claude Desktop's local servers.
+
+### Keep the app on your VPN: a tunnel for `/mcp` only
+
+The web container has a second door (`MCP_PUBLIC_PORT`, 8081), never published, that answers
+`POST /mcp`, the OAuth discovery documents and `POST /api/oauth/token` and `/revoke`, and a 404 to
+everything else ([nginx.conf.template](../deploy/gateway/nginx.conf.template), tested in
+`src/apps/client/lib/api-base.test.js`). The optional `tunnel` service, a Cloudflare Tunnel,
+connects out to Cloudflare and serves that door at a hostname of its own:
+
+| Who calls it | What | Where |
+|---|---|---|
+| Claude's servers | `POST /mcp`, the discovery documents, `POST /api/oauth/token`, `/api/oauth/revoke` | the tunnel's hostname (`MCP_PUBLIC_URL`) |
+| Your browser | `GET /api/oauth/authorize`, the consent page, sign-in, the app | `ORIGIN`, which may be VPN only |
+
+1. In the Cloudflare dashboard (Zero Trust → Networks → Tunnels), create a tunnel and copy its
+   token. Give it a public hostname, say `mcp.example.com`, with the service `http://web:8081`.
+2. In `.env`:
+
+   ```bash
+   COMPOSE_PROFILES=mcp,tunnel
+   MCP=on
+   MCP_PUBLIC_URL=https://mcp.example.com
+   TUNNEL_TOKEN=<the tunnel's token>
+   ```
+
+3. `docker compose up -d`, then add `https://mcp.example.com/mcp` as the connector's address in
+   Claude. The sign-in opens ForkLift at `ORIGIN` in your browser, on the VPN.
+
+The issuer and the resource become `MCP_PUBLIC_URL` (plus `BASE_PATH`); the authorize address stays
+on `ORIGIN`. Behind the tunnel every request comes from one address, so the door passes on the one
+Cloudflare names (`CF-Connecting-IP`), and the per-address budgets count callers, not the tunnel.
+Cloudflare decrypts the traffic in its network, so it sees tokens and what the tools return; if
+that matters to you, a reverse proxy with port 443 open to Anthropic's ranges only is the other
+way (same door, no third party). Anthropic's connector traffic comes from `160.79.104.0/21` and
+`153.61.216.0/21` ([current list](https://platform.claude.com/docs/en/api/ip-addresses)); those
+ranges are shared by every Anthropic customer, so an allowlist is an extra layer, never the access
+control.
 
 ### Ask it
 
@@ -139,15 +181,16 @@ comes back as a conflict to read again, never a retry against data nobody looked
 
 ## Security notes
 
-- A paired session's token (the phone's) is refused here: only `ogt_` tokens, so a hosted
-  assistant never holds a full sign-in.
+- A paired session's token (the phone's) is refused here: only scoped tokens (`ogt_`) and
+  connector tokens (`oat_`), so a hosted assistant never holds a full sign-in.
 - The token is checked with the api on every request, so a revoked one stops at once.
 - A browser page from another origin is turned away (`Origin` must be `ORIGIN` or one of
   `MCP_ALLOWED_ORIGINS`); clients that are not browsers send none.
 - 30 refused requests a minute per client address, then 429. The api's own per-token limits apply
   to everything else.
-- The connector sign-in's two open doors, registering a client and starting a sign-in, take 30
-  requests a minute per address on the api (`OAUTH_ANON_PER_MIN`), then 429.
+- The connector sign-in's open doors, starting a sign-in, the token and revoke endpoints and
+  (when on) registering a client, take 30 requests a minute per address on the api
+  (`OAUTH_ANON_PER_MIN`), then 429.
 
 ## Settings of the container
 
@@ -158,5 +201,8 @@ comes back as a conflict to read again, never a retry against data nobody looked
 | `MCP_PATH` | `/mcp` | path it answers on |
 | `MCP_ALLOWED_ORIGINS` | `ORIGIN` | browser origins allowed, comma separated |
 | `BASE_PATH` | empty | the subpath prefix, for the sign-in pointer of the 401 |
+| `MCP_PUBLIC_URL` | `ORIGIN` | the address Claude reaches it at, for the sign-in pointer of the 401 |
 
-The web container reads `MCP_BACKEND` (`mcp`) and `MCP_PORT` (3100) to find it.
+The web container reads `MCP_BACKEND` (`mcp`) and `MCP_PORT` (3100) to find it, and serves the
+public door on `MCP_PUBLIC_PORT` (8081). The api reads `MCP_PUBLIC_URL`, `OAUTH_CLIENT_HOSTS`
+(`claude.ai,claude.com`) and `OAUTH_REGISTRATION` (`off`).

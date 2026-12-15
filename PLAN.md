@@ -232,10 +232,12 @@ Absorbing openScale itself is possible (both are open source) but not worth it u
 1. **LAN first**: run openGym's MCP server (Streamable HTTP, scoped tokens) at `fit.example.com/mcp` and
    connect Claude Code to it. Add tools for nutrition (diary, targets, foods) and health (weights, sleep,
    steps, HR), each returning compact daily summaries so Claude can chart them.
-2. **Remote (claude.ai and the phone app) later**: a `cloudflared` container exposing **only**
-   `mcp.example.com` → mcp service. Claude's custom connectors need a public HTTPS URL with OAuth;
-   openGym's api already has an OAuth module to build on. Optionally Cloudflare Access in front.
-   Write tools stay off or need explicit scopes; read-only first.
+2. **Remote (claude.ai and the phone app)**: a `cloudflared` container (compose profile `tunnel`)
+   exposing **only** web's public door at `mcp.example.com`: `/mcp`, the OAuth documents and the
+   token endpoints. The OAuth server is Better Auth's (#240, `grants.ts`); the authorize step and
+   the consent page stay on the VPN address, in the owner's browser. Only Claude's metadata
+   documents may sign in, registration is off, the consent page starts read only
+   (docs/MCP_REMOTE.md).
 3. Nothing else is exposed: the app's API stays LAN/VPN-only.
 
 ---
@@ -323,7 +325,7 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ### Phase 7: Claude
 - [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete
-- [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat
+- [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat. Repo side done (#210: Better Auth OAuth, public door, `tunnel` profile); left: the Cloudflare tunnel and a first connection from claude.ai
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 
 ### Phase 8: totally useless tracking

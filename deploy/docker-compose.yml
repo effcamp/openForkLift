@@ -94,6 +94,9 @@ services:
       # the mcp service starts fine and /mcp answers that it is off.
       - MCP_BACKEND=${MCP_BACKEND:-mcp}
       - MCP_PORT=${MCP_PORT:-3100}
+      # The public door the tunnel connects to (only /mcp and the OAuth token endpoints). Not
+      # published: only services on this compose network reach it.
+      - MCP_PUBLIC_PORT=${MCP_PUBLIC_PORT:-8081}
 
   # Optional: MCP over HTTPS, so an AI assistant that cannot start a local process (a hosted one,
   # a phone app) can use ForkLift's tools at https://<your host>/mcp with a scoped token from
@@ -117,6 +120,27 @@ services:
       - ORIGIN=${ORIGIN:-}
       # The prefix under a subpath deployment, for the sign-in pointer its 401 carries.
       - BASE_PATH=${BASE_PATH:-}
+      # The address Claude reaches /mcp at through the tunnel, when it is not ORIGIN.
+      - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-}
+
+  # Optional: a Cloudflare Tunnel, so Claude on the web can reach /mcp while the app and its
+  # sign-in stay on your VPN (docs/MCP_REMOTE.md). It connects out to Cloudflare, opens no port,
+  # and reaches only web's public door (MCP_PUBLIC_PORT), which answers /mcp and the OAuth token
+  # endpoints and nothing else. Off unless asked for: COMPOSE_PROFILES=mcp,tunnel, TUNNEL_TOKEN from
+  # the Cloudflare dashboard, and the tunnel's public hostname pointed at http://web:8081 there.
+  tunnel:
+    profiles: [tunnel]
+    image: cloudflare/cloudflared:2026.12.0
+    restart: unless-stopped
+    command: tunnel --no-autoupdate run
+    environment:
+      - TUNNEL_TOKEN=${TUNNEL_TOKEN:?set TUNNEL_TOKEN in .env for the tunnel profile}
+    depends_on:
+      web:
+        condition: service_started
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
 
 volumes:
   pgdata:

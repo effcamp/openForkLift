@@ -6,7 +6,9 @@ it changes, only the categories you tick, never more than your own profile can, 
 profile.
 
 Make them in **Settings → Integrations → API tokens**. A token is shown once; the server keeps
-only its SHA-256.
+only its SHA-256 ([Better Auth](https://www.better-auth.com)'s api-key plugin makes, stores and
+checks it, `src/services/api/grants.ts`; what it may reach is `tokens.ts`). An assistant connected
+with OAuth ([MCP_REMOTE.md](MCP_REMOTE.md)) is listed on the same page and ends the same way.
 
 ## What a token can hold
 
@@ -87,7 +89,8 @@ changes `queue` or `routines`, and sends it back to `tokenData.put` with the rev
 - Per token: `TOKEN_READS_PER_MIN` (120) and `TOKEN_WRITES_PER_HOUR` (60); past them, `429` with
   `Retry-After`. A refused token is not counted against an address (256 random bits are nothing
   to guess), only its audit lines are throttled.
-- At most 10 tokens per profile. Each ends after 7, 30, 90 (default) or 365 days, or when revoked.
+- At most 10 tokens per profile (connected assistants not counted). Each ends after 7, 30, 90
+  (default) or 365 days, or when revoked.
 - Making and revoking one, every write and every refused change are in the activity log (never the
   token).
 

@@ -18,5 +18,8 @@ fi
 if grep -q 'listen[[:space:]]*\[::\]' "$conf"; then
   exit 0
 fi
-sed -i "s/^\([[:space:]]*\)listen ${NGINX_PORT};/&\n\1listen [::]:${NGINX_PORT};/" "$conf"
-echo "$0: nginx listens on [::]:${NGINX_PORT} too"
+for port in "${NGINX_PORT}" "${MCP_PUBLIC_PORT:-}"; do
+  [ -n "$port" ] || continue
+  sed -i "s/^\([[:space:]]*\)listen ${port};/&\n\1listen [::]:${port};/" "$conf"
+  echo "$0: nginx listens on [::]:${port} too"
+done

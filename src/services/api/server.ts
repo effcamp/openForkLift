@@ -860,7 +860,7 @@ const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=
 // would let any site sign a visitor's browser in or out behind their back (login CSRF).
 // A scoped token's write (tokens.ts) is the same kind: the token in the
 // Authorization header is the only credential the route reads, and no browser attaches one.
-// The connector's OAuth registration and token exchange (oauth.ts) are called by the assistant's
+// The connector's OAuth registration and token exchange (grants.ts) are called by the assistant's
 // own server: the code and verifier in the body are the credential, and no cookie is read.
 const CSRF_EXEMPT = new Set([
   'POST /api/oauth/register',
@@ -2731,7 +2731,7 @@ const routes: Record<string, Route> = {
     json(res, h.ok ? 200 : 503, h)
   },
 
-  // MCP connector sign-in for Claude, ChatGPT and other assistants (oauth.ts): only with the mcp
+  // MCP connector sign-in for Claude, ChatGPT and other assistants (grants.ts): only with the mcp
   // container on. What it hands out is an ordinary scoped token, made on the consent screen.
   ...(API_TOKENS && MCP_ON ? oauthRoutes() : {}),
 
