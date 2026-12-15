@@ -4,8 +4,9 @@
 //   <CustomizeLink> the quiet button at the end of the page that opens the sheet
 //   layoutSheet()   the sheet: Show / Collapsed / Hide per card, and its place among its neighbours
 //
-// Moving (1.4.6, owner 2026-11-23): hold a row and drag it, or drag it by its grip at once; the
-// rows make room as it passes and it glides into its slot (lib/use-list-reorder.ts). The two
+// Moving (1.4.6, owner 2026-11-23): drag a row by its grip, or hold it anywhere and drag; the
+// rows make room as it passes and it glides into its slot (lib/use-list-reorder.ts). The grip
+// shows on a phone too: without it nothing said the cards could move. The two
 // arrow buttons are still there for a keyboard and a screen reader, out of sight. The sheet only
 // lists the cards that have something to show today, plus the hidden ones (so they can come
 // back); a card turned on that has nothing yet says when it will show up.
@@ -29,7 +30,6 @@ import {
   cardState,
   orderedCards,
   setCardState,
-  moveCard,
   placeCard,
   resetLayout,
   isCustom,
@@ -168,13 +168,14 @@ function LayoutGroup({
 }) {
   useSyncExternalStore(subscribeLive, liveVersion)
   const ids = cards.map(c => c.id)
-  const r = useListReorder(cards.length, (from: number, to: number) =>
+  // By the ids on screen: a neighbour the sheet leaves out today must not swallow a move.
+  const move = (from: number, to: number) =>
     update((s: State) => {
       const id = ids[from],
         target = ids[to]
       if (id !== undefined && target !== undefined) placeCard(s, page, id, target)
     })
-  )
+  const r = useListReorder(cards.length, move)
   return (
     <div className="lay-group">
       {group && <h4 className="sec">{t(GROUP_LABELS[group] ?? group)}</h4>}
@@ -222,11 +223,7 @@ function LayoutGroup({
                     className="vh"
                     aria-label={t('Move {0} up', name)}
                     disabled={i === 0}
-                    onClick={() =>
-                      update((s: State) => {
-                        moveCard(s, page, c.id, -1)
-                      })
-                    }
+                    onClick={() => move(i, i - 1)}
                   >
                     <Icon name="chevronUp" />
                   </button>
@@ -235,11 +232,7 @@ function LayoutGroup({
                     className="vh"
                     aria-label={t('Move {0} down', name)}
                     disabled={i === cards.length - 1}
-                    onClick={() =>
-                      update((s: State) => {
-                        moveCard(s, page, c.id, 1)
-                      })
-                    }
+                    onClick={() => move(i, i + 1)}
                   >
                     <Icon name="chevronDown" />
                   </button>
@@ -310,7 +303,7 @@ function LayoutSheet({ page, close }: { page: LayoutPage; close: () => void }) {
         {t('Customize')} · {t(page === 'home' ? 'Home' : 'Stats')}
       </h3>
       <div className="muted small">
-        {t('Show what you use, collapse what you rarely open and hide the rest. Hold a card to move it.')}
+        {t('Show what you use, collapse what you rarely open and hide the rest. Drag a card by its handle to move it.')}
       </div>
       {groups.map(g => (
         <LayoutGroup

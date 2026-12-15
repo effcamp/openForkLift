@@ -392,23 +392,26 @@ h4.sec{
    into place (lib/use-list-reorder.js). EMIL: transform/opacity only, ease-out, under 300 ms. */
 .lay-group{margin-top:14px}
 .lay-list{position:relative}
-.lay-row{padding:10px 14px 12px;background:var(--surface);border-radius:inherit;position:relative;
+.lay-row{padding:10px 14px 12px 6px;background:var(--surface);border-radius:inherit;position:relative;
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:pan-y;
   transition:box-shadow .2s var(--ease),background-color .2s var(--ease)}
 .lay-row+.lay-row{box-shadow:inset 0 .5px 0 var(--separator)}
 .lay-row.held{z-index:2;border-radius:14px;background:var(--surface-2)}
 .lay-top{display:flex;align-items:center;gap:6px;margin-bottom:8px;min-height:36px}
-.lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:none;place-items:center;border-radius:10px;color:var(--label-3);
+.lay-grip,.reorder-grip{flex:none;width:32px;height:36px;display:grid;place-items:center;border-radius:10px;color:var(--label-3);
   touch-action:none;cursor:grab;transition:color .16s var(--ease),transform .16s var(--ease)}
-/* The grip shows where a mouse looks for it, like the routine editor's (#277); a finger holds the
-   row anywhere instead, on every list (lib/use-list-reorder.js). */
-@media (hover:hover) and (pointer:fine){.lay-grip,.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
+/* The Customize sheet always shows its grip, a thumb wide on a phone. On the other lists it shows
+   where a mouse looks for it, like the routine editor's (#277); a finger holds the row anywhere
+   instead, on every list (lib/use-list-reorder.ts). */
+.lay-grip{width:44px;height:44px;font-size:20px;color:var(--label-2)}
+.reorder-grip{display:none}
+@media (hover:hover) and (pointer:fine){.lay-grip{width:32px;height:36px;font-size:inherit;color:var(--label-3)}.reorder-grip{display:grid}.lay-grip:hover,.reorder-grip:hover{color:var(--label-2)}}
 .lay-grip:active,.lay-row.held .lay-grip,.reorder-grip:active,[data-held] .reorder-grip{color:var(--acc);cursor:grabbing;transform:scale(.94)}
 .lay-name{flex:1;font-weight:600;min-width:0;overflow-wrap:anywhere;display:flex;flex-direction:column;gap:2px}
 .lay-hint{font-weight:400;font-size:var(--fs-footnote);color:var(--label-2)}
 .lay-row.off .lay-name{color:var(--label-2)}
-.lay-row .seg{margin-inline-start:0}
-@media (hover:hover) and (pointer:fine){.lay-row{padding-inline-start:6px}.lay-row .seg{margin-inline-start:38px}}
+.lay-row .seg{margin-inline-start:8px}
+@media (hover:hover) and (pointer:fine){.lay-row .seg{margin-inline-start:38px}}
 .lay-subs{margin-top:10px;display:flex;flex-direction:column;border-top:var(--hair,.5px) solid var(--separator)}
 .lay-sub{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:8px 0;font-size:15px;color:var(--label)}
 .lay-sub+.lay-sub{box-shadow:inset 0 .5px 0 var(--separator)}

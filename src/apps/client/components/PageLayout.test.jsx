@@ -105,4 +105,16 @@ describe('the Customize sheet', () => {
     act(() => sh.querySelector(`[aria-label="Move ${name} down"]`).click())
     expect(order()).not.toEqual(before)
   })
+
+  it('an arrow passes the card above on screen, not one the sheet leaves out today', () => {
+    render(<Page />)
+    const sh = openSheet()
+    // Recovery tips have nothing today, so the sheet does not list them between these two.
+    act(() => { useStore.getState().update(s => { s.layout = { home: { order: ['today', 'deload', 'recovery', 'checkin'] } } }) })
+    const at = rows(sh).indexOf('checkin')
+    const above = rows(sh)[at - 1]
+    act(() => { sh.querySelector('[aria-label="Move Check in up"]').click() })
+    expect(rows(sh).indexOf('checkin')).toBe(at - 1)
+    expect(rows(sh).indexOf(above)).toBe(at)
+  })
 })
