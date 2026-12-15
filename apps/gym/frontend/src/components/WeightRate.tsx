@@ -4,7 +4,7 @@
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { useWeighIns } from '../data/gym-records.ts'
+import { useWeighIns } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import {

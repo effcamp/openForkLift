@@ -4,7 +4,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore as useProfileStore, type StoreState } from '../store/useStore.ts'
-import { useRoutines } from '../data/gym-records.ts'
+import { useRoutines } from '../store/gym-records.ts'
 import type { StoreApi, UseBoundStore } from 'zustand'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.ts'

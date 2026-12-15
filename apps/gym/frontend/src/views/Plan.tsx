@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { editGymRecords, useRoutines, useWorkouts } from '../data/gym-records.ts'
+import { editGymRecords, useRoutines, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'

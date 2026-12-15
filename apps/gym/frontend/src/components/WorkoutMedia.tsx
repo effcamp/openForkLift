@@ -11,7 +11,7 @@
 // reads `media`; only the zip backup carries the files.
 import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
-import { editGymRecords, useWorkouts } from '../data/gym-records.ts'
+import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { workoutMediaOf, WORKOUT_MEDIA_MAX } from '../lib/media-refs.ts'

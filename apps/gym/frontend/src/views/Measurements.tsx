@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { editGymRecords, useMeasurements } from '../data/gym-records.ts'
+import { editGymRecords, useMeasurements } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import DateField from '../components/DateField.tsx'
 import {

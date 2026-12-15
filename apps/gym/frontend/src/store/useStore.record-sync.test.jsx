@@ -6,7 +6,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
-vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.js'))
+vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.ts'))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'

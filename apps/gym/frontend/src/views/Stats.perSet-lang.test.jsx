@@ -14,7 +14,7 @@ const packs = import.meta.glob('../locales/*.js', { eager: true, import: 'defaul
 const pack = code => packs[`../locales/${code}.js`]
 
 const mocks = vi.hoisted(() => ({ charts: [], S: null }))
-vi.mock('../data/gym-records.ts', () => import('../test-utils/gym-records.js'))
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({

@@ -13,7 +13,7 @@ import {
   type SetStateAction
 } from 'react'
 import { useStore } from './store/useStore.ts'
-import { editGymRecords } from './data/gym-records.ts'
+import { editGymRecords } from './store/gym-records.ts'
 import {
   exView,
   exUnitPin,
@@ -3125,7 +3125,7 @@ export function mergeExerciseFlow(ex: Exercise, afterMerge?: () => void) {
         onConfirm: () => {
           let undo: ReturnType<typeof mergeExercise>['undo'] | null = null
           try {
-            update(s => {
+            editGymRecords(s => {
               undo = mergeExercise(s, ex.id, target.id, { names: [name] }).undo
             })
           } catch (e) {
@@ -3136,7 +3136,7 @@ export function mergeExerciseFlow(ex: Exercise, afterMerge?: () => void) {
           ui().toast(t('Merged into “{0}”', into), {
             action: t('Undo'),
             onAction: () => {
-              if (undo) update(s => undoMerge(s, undo))
+              if (undo) editGymRecords(s => undoMerge(s, undo))
             }
           })
         }
@@ -8852,7 +8852,7 @@ export function reopenWorkout(wid: string) {
     return false
   }
   let ok = false
-  update(s => {
+  editGymRecords(s => {
     ok = applyReopen(s, rec)
   })
   if (!ok) return false

@@ -8,7 +8,7 @@ import Stats from './Stats.tsx'
 import { setLinkShown, setCardState, resetLayout, isCustom, groupOf, PAGES } from '../lib/page-layout.ts'
 
 const mocks = vi.hoisted(() => ({ S: null, charts: [] }))
-vi.mock('../data/gym-records.ts', () => import('../test-utils/gym-records.js'))
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({

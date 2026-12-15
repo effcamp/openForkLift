@@ -1,4 +1,4 @@
-import { editGymRecords, useWorkouts } from '../data/gym-records.ts'
+import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtDate, exCount } from '../lib/format.ts'

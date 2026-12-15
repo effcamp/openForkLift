@@ -75,7 +75,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   profile from the records (`api/records.ts` `cachedProfile`); the API token routes and the MCP
   server read and write records too.
 - **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
-  of `frontend/src/data/gym-records.ts` (`useWorkouts()`, ...) and edited with its
+  of `frontend/src/store/gym-records.ts` (`useWorkouts()`, ...) and edited with its
   `editGymRecords()`. They are TanStack Query queries over the store, which stays the truth, offline
   included: no fetching, invalidating or retrying them, and no Query mutation around an edit. A
   helper that takes the whole profile still gets `S`, and so does the workout being logged

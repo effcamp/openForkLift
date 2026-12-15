@@ -11,7 +11,7 @@ import { recordServer } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => ({ api: null }))
 vi.mock('../lib/api.ts', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
-vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.js'))
+vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.ts'))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {}, stopRest: () => {}, abandonWork: () => {} }) } }))
 
 // The store's heavy imports (the 1 MB exercise table, the sync and mobile libraries) are
