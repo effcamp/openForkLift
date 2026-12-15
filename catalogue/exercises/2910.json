@@ -12,6 +12,18 @@
     "trapezius"
   ],
   "category": "strength",
+  "pattern": "carry",
+  "mechanics": "compound",
+  "muscles": {
+    "obliques": 0.3,
+    "forearm-flexors": 0.26,
+    "glute-med": 0.12,
+    "erector-spinae": 0.1,
+    "upper-traps": 0.12,
+    "rectus-abdominis": 0.06,
+    "vasti": 0.04
+  },
+  "emphasis": "Carrying the weight on one side makes the obliques on the other side work to keep you upright.",
   "track": "distance",
   "description": "Carrying one heavy dumbbell at your side like a suitcase. It challenges your grip and forces your trunk to resist leaning.",
   "instructions": [

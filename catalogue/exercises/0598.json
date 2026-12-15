@@ -10,6 +10,11 @@
     "glutes"
   ],
   "category": "strength",
+  "pattern": "hip-adduction",
+  "mechanics": "isolation",
+  "muscles": {
+    "adductors": 1
+  },
   "description": "Seated on a machine, you squeeze your knees together against pads. Trains the inner thighs.",
   "instructions": [
     "Adjust the seat height and position yourself on the machine with your back against the backrest.",
@@ -18,15 +23,6 @@
     "Pause for a moment at the peak contraction, then slowly return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "adductors"
-    ],
-    "secondaries": [
-      "gluteal",
-      "hamstring"
-    ]
-  },
   "femaleVariant": "3612",
   "textSource": "exercisedb"
 }

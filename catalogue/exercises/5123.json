@@ -10,6 +10,19 @@
     "rhomboids"
   ],
   "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.4,
+    "lower-traps": 0.06,
+    "mid-traps": 0.02,
+    "rhomboids": 0.06,
+    "rear-delts": 0.04,
+    "biceps": 0.22,
+    "brachialis": 0.11,
+    "brachioradialis": 0.04,
+    "forearm-flexors": 0.05
+  },
   "description": "Pull a bar down to your chest with an underhand grip. It works the lats and gets the biceps more involved.",
   "instructions": [
     "Sit at a pulldown station with palms facing you, hands shoulder-width apart.",

@@ -10,6 +10,16 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.07,
+    "glute-max": 0.24,
+    "adductors": 0.14,
+    "erector-spinae": 0.06,
+    "hamstrings": 0.05
+  },
   "description": "Holding a dumbbell at your chest or sides, you squat down and stand back up. It builds the thighs and glutes.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand at your sides.",
@@ -18,20 +28,6 @@
     "Pause for a moment at the bottom, then push through your heels to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves",
-      "lower-back",
-      "abs",
-      "obliques"
-    ]
-  },
   "femaleVariant": "2220",
   "textSource": "exercisedb"
 }

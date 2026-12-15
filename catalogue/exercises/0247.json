@@ -9,6 +9,11 @@
     "brachialis"
   ],
   "category": "strength",
+  "pattern": "wrist",
+  "mechanics": "isolation",
+  "muscles": {
+    "forearm-flexors": 1
+  },
   "description": "A cable wrist curl with the forearms resting on a pad. It builds the muscles on the palm side of the forearm.",
   "instructions": [
     "Attach a straight bar to a low pulley cable machine.",

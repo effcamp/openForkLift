@@ -9,6 +9,18 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.34,
+    "triceps-long": 0.12,
+    "mid-chest": 0.22,
+    "upper-chest": 0.06,
+    "lower-chest": 0.06,
+    "front-delts": 0.18,
+    "serratus": 0.02
+  },
+  "emphasis": "The narrow grip bends the elbows further, so the triceps take a bigger share than in a normal bench press.",
   "description": "A close grip bench press on an incline. It targets the triceps and the upper chest.",
   "instructions": [
     "Set up an incline bench at a 45-degree angle.",

@@ -9,6 +9,18 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.38,
+    "upper-chest": 0.08,
+    "lower-chest": 0.1,
+    "front-delts": 0.2,
+    "triceps-lateral-medial": 0.15,
+    "triceps-long": 0.05,
+    "serratus": 0.02,
+    "rotator-cuff": 0.02
+  },
   "description": "A close dumbbell press with palms facing each other and elbows tucked in. The triceps do most of the work, with the chest and front shoulders helping.",
   "instructions": [
     "Lie flat on a bench with your feet flat on the ground and your back pressed against the bench.",

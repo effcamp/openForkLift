@@ -9,7 +9,7 @@ server starts with. The app is built from these files, so a fix merged here is i
 
 | Path | What it holds |
 |---|---|
-| `exercises/<id>.json` | One exercise: name, body part, equipment, muscles, description, steps |
+| `exercises/<id>.json` | One exercise: name, body part, equipment, movement, muscles, description, steps |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
 | `foods/` | What a new server's food search starts with: USDA Foundation Foods and some NIH supplement labels, as published. `src/packages/food/jobs/import/seed-catalogue.ts` loads them |
 
@@ -63,11 +63,81 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
   Smith leg press is `smith`. The list is `MACHINE_KINDS` in
   [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs); `other` is for a machine
   no card fits, `none` for an "assisted" exercise that needs no machine (a partner, a band).
-- **muscleMap** (optional): a more precise muscle-map drawing with the body map's own muscle names
-  and weights from 0 to 1. Only needed when target and secondaryMuscles don't draw it right.
+- **pattern, mechanics, muscles, emphasis**: what the exercise actually trains. See
+  [What an exercise trains](#what-an-exercise-trains) below.
+- **muscleMap** (optional, older): an on/off muscle-map drawing with the body map's own muscle
+  names. Kept for the entries that have no `muscles` yet; an entry with `muscles` has no
+  `muscleMap`.
 - **femaleVariant / variantOf**: links the same exercise drawn on a female figure. Leave as is.
 - **textSource: "exercisedb"**: the original 1,324 entries. Their text came under MIT (see NOTICE.md).
   You can still improve them.
+
+## What an exercise trains
+
+About 500 common barbell, dumbbell, cable, machine and bodyweight exercises say what they train in
+three fields, so that a front squat and a back squat, or dips and a skull crusher, come out
+different on the muscle map, in the explorer and in volume per muscle. Every other exercise is
+drawn from `target` and `secondaryMuscles` as before; add the fields to one when you touch it.
+
+```json
+  "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.2,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "erector-spinae": 0.08,
+    "rectus-abdominis": 0.03,
+    "mid-traps": 0.03
+  },
+  "emphasis": "The upright torso puts more of the work on the quads and less on the hips and lower back than a back squat.",
+```
+
+- **pattern**: the movement. One of `PATTERNS` in
+  [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs): `squat`, `hinge`,
+  `lunge`, `horizontal-push`, `vertical-push`, `dip`, `horizontal-pull`, `vertical-pull`,
+  `carry`, `olympic`, and the single-joint ones (`elbow-flexion`, `lateral-raise`,
+  `knee-flexion`, `calf-raise`, ...).
+- **mechanics**: `compound` when several joints move under load (a squat, a row, a dip),
+  `isolation` when one does (a curl, a raise, a leg extension). The app uses it to tell main lifts
+  from accessories (rest times, automatic warm-ups); without it the app guesses from the name.
+- **muscles**: each muscle's rough share of the work, in hundredths, **adding up to 1**. Leave out
+  a muscle that only holds still. The muscles, and the body-map muscle each one counts toward:
+
+  | Muscle | Body map | Muscle | Body map |
+  |---|---|---|---|
+  | `upper-traps` | Traps | `triceps-long` (long head) | Triceps |
+  | `mid-traps`, `lower-traps`, `rhomboids` | Upper back | `triceps-lateral-medial` (the other two heads) | Triceps |
+  | `front-delts` | Front delts | `rectus-abdominis` | Abs |
+  | `side-delts` | Side delts | `obliques` | Obliques |
+  | `rear-delts`, `rotator-cuff` | Rear delts | `erector-spinae` | Lower back |
+  | `upper-chest`, `mid-chest`, `lower-chest` | Chest | `glute-max`, `glute-med` | Glutes |
+  | `serratus` | Serratus | `rectus-femoris`, `vasti` | Quads |
+  | `lats` (with teres major) | Lats | `hamstrings` | Hamstrings |
+  | `biceps`, `brachialis` | Biceps | `adductors` | Adductors |
+  | `brachioradialis`, `forearm-flexors`, `forearm-extensors` | Forearms | `hip-flexors` | Hip flexors |
+  | `gastrocnemius`, `soleus` | Calves | `tibialis` | Shins |
+
+  The build adds the shares up per body-map muscle and scales them so the biggest is 1: that is
+  how much one set counts for each muscle. Muscles at half the biggest or more are shown as the
+  main muscles.
+- **emphasis** (optional): one or two sentences on what sets this exercise apart from its
+  neighbours, when the shares don't say it ("With the arms overhead the long head is stretched").
+  The app shows it after the description.
+
+The shares are informed estimates (EMG and biomechanics studies, common coaching references),
+not measurements, and they are ours: don't copy another site's numbers. How they were decided, so
+later edits stay consistent: [docs/design/EXERCISE_MUSCLES.md](../docs/design/EXERCISE_MUSCLES.md).
+
+### Updating one exercise
+
+1. Open `exercises/<id>.json` and change `pattern`, `mechanics`, `muscles` or `emphasis` (or
+   add all three of the first to an exercise that has none; remove its `muscleMap` then).
+2. Keep the shares adding up to 1: if you give one muscle more, take it from another.
+3. Run `node scripts/catalogue/build.mjs` and commit the exercise with the regenerated files.
 
 ## Rules that keep this open
 

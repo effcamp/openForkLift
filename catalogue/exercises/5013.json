@@ -9,6 +9,18 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.34,
+    "upper-chest": 0.08,
+    "lower-chest": 0.1,
+    "front-delts": 0.18,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "serratus": 0.02,
+    "lats": 0.02
+  },
   "description": "Bench press with a stop on your chest. The pause makes you drive the bar without bounce.",
   "instructions": [
     "Lie on a flat bench with your eyes under the bar and feet planted.",

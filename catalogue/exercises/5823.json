@@ -11,6 +11,17 @@
     "adductors"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.28,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.05,
+    "erector-spinae": 0.03
+  },
   "description": "Lunge forward step by step with a barbell on your back. It builds the legs and glutes and challenges balance.",
   "instructions": [
     "Place a barbell on your upper back and stand tall.",

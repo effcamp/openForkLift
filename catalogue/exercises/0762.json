@@ -11,6 +11,19 @@
     "biceps"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "rear-delts": 0.36,
+    "mid-traps": 0.18,
+    "rhomboids": 0.14,
+    "lats": 0.08,
+    "biceps": 0.06,
+    "brachialis": 0.05,
+    "brachioradialis": 0.05,
+    "rotator-cuff": 0.04,
+    "lower-traps": 0.04
+  },
   "description": "A wide-grip row that pulls toward the upper chest to hit the back of the shoulders. It trains the rear delts and upper back.",
   "instructions": [
     "Set the smith bar at about knee height and stand close to it.",
@@ -19,15 +32,5 @@
     "Pull the bar toward your upper chest, leading with your elbows out to the sides.",
     "Squeeze the backs of your shoulders, then lower slowly."
   ],
-  "muscleMap": {
-    "primaries": [
-      "rear-delts"
-    ],
-    "secondaries": [
-      "trapezius",
-      "lats",
-      "upper-back"
-    ]
-  },
   "textSource": "exercisedb"
 }

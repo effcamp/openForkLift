@@ -9,6 +9,12 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "gastrocnemius": 0.6,
+    "soleus": 0.4
+  },
   "description": "A machine calf press pushing the pad with your toes. Builds the calf muscles.",
   "instructions": [
     "Adjust the seat of the leverage machine so that your shoulders are aligned with the lever pad.",
@@ -19,11 +25,5 @@
     "Slowly return to the starting position by allowing your heels to rise back up.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "weights": {
-      "calves": 1,
-      "hamstring": 0
-    }
-  },
   "textSource": "exercisedb"
 }

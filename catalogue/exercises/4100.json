@@ -11,6 +11,16 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.52,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.22,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "hamstrings": 0.04
+  },
   "description": "A hack squat on a sled with a wide foot position, stressing the quads, glutes and inner thighs.",
   "instructions": [
     "Set your back on the pad and place your feet wide and slightly turned out on the platform.",

@@ -11,6 +11,15 @@
     "adductors"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.48,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.26,
+    "adductors": 0.14,
+    "hamstrings": 0.06
+  },
   "description": "A seated leg press on a lever machine that builds the quads and glutes.",
   "instructions": [
     "Sit on the machine with your back against the pad and feet on the platform.",
@@ -19,23 +28,5 @@
     "Lower the weight slowly until your knees are bent about 90 degrees.",
     "Keep your hips down and your back flat on the pad."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ],
-    "weights": {
-      "quadriceps": 1,
-      "gluteal": 1,
-      "adductors": 1,
-      "hamstring": 0.4,
-      "calves": 0
-    }
-  },
   "textSource": "opengym"
 }

@@ -11,6 +11,16 @@
     "quadriceps"
   ],
   "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.48,
+    "glute-med": 0.12,
+    "hamstrings": 0.14,
+    "vasti": 0.12,
+    "adductors": 0.08,
+    "erector-spinae": 0.06
+  },
   "description": "A one sided machine hip thrust that hits each glute on its own and challenges hip stability.",
   "instructions": [
     "Sit on the machine with your upper back on the pad and the belt across your hips.",

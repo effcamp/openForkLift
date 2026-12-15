@@ -9,6 +9,18 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.36,
+    "mid-chest": 0.14,
+    "lower-chest": 0.02,
+    "front-delts": 0.24,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.05,
+    "serratus": 0.03
+  },
+  "emphasis": "The incline shifts the chest work toward the upper (clavicular) fibres and brings in more front delt.",
   "description": "A barbell press on an incline bench, favouring the upper chest and front delts.",
   "instructions": [
     "Set up an incline bench at a 45-degree angle.",
@@ -18,22 +30,6 @@
     "Pause for a moment at the bottom, then push the barbell back up to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "triceps",
-      "front-delts",
-      "biceps"
-    ],
-    "weights": {
-      "chest": 1,
-      "front-delts": 0.4,
-      "triceps": 0.4,
-      "biceps": 0
-    }
-  },
   "femaleVariant": "2388",
   "textSource": "exercisedb"
 }

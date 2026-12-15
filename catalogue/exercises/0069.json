@@ -1,7 +1,7 @@
 {
   "id": "0069",
   "name": "barbell overhead squat",
-  "bodyPart": "upper legs",
+  "bodyPart": "full body",
   "equipment": "barbell",
   "target": "quads",
   "secondaryMuscles": [
@@ -11,6 +11,20 @@
     "core"
   ],
   "category": "olympic",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.34,
+    "rectus-femoris": 0.05,
+    "glute-max": 0.2,
+    "adductors": 0.1,
+    "erector-spinae": 0.08,
+    "rectus-abdominis": 0.05,
+    "side-delts": 0.05,
+    "front-delts": 0.03,
+    "upper-traps": 0.05,
+    "lower-traps": 0.05
+  },
   "description": "A squat with the bar held locked out overhead. Builds mobility, stability and leg strength.",
   "instructions": [
     "Stand with your feet shoulder-width apart and toes slightly turned out.",
@@ -19,20 +33,5 @@
     "Pause for a moment at the bottom, then push through your heels to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "bodyPart": "full body",
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves",
-      "lower-back",
-      "abs",
-      "obliques"
-    ]
-  },
   "textSource": "exercisedb"
 }

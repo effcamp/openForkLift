@@ -11,6 +11,17 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.4,
+    "side-delts": 0.16,
+    "triceps-lateral-medial": 0.22,
+    "triceps-long": 0.06,
+    "upper-chest": 0.08,
+    "upper-traps": 0.04,
+    "serratus": 0.04
+  },
   "description": "On a machine, you press the handles overhead from shoulder height. Builds the shoulders and triceps.",
   "instructions": [
     "Adjust the seat height and position yourself on the machine with your back against the backrest.",
@@ -19,18 +30,6 @@
     "Pause for a moment at the top, then slowly lower the handles back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "front-delts"
-    ],
-    "secondaries": [
-      "chest",
-      "triceps",
-      "trapezius",
-      "serratus",
-      "side-delts"
-    ]
-  },
   "femaleVariant": "3101",
   "textSource": "exercisedb"
 }

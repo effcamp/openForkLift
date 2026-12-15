@@ -9,6 +9,14 @@
     "rear delts"
   ],
   "category": "strength",
+  "pattern": "shrug",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-traps": 0.72,
+    "mid-traps": 0.08,
+    "rhomboids": 0.06,
+    "forearm-flexors": 0.14
+  },
   "description": "On a lever machine, you lift your shoulders straight up and lower with control. Builds the upper traps.",
   "instructions": [
     "Adjust the seat height and position yourself on the leverage machine with your back against the pad.",

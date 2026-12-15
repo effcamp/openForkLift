@@ -12,6 +12,19 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "erector-spinae": 0.22,
+    "upper-traps": 0.16,
+    "glute-max": 0.2,
+    "hamstrings": 0.12,
+    "lats": 0.08,
+    "forearm-flexors": 0.1,
+    "mid-traps": 0.06,
+    "vasti": 0.04,
+    "rhomboids": 0.02
+  },
   "description": "A partial deadlift from knee height on a Smith machine. It overloads the back and hips.",
   "instructions": [
     "Set the bar at knee height in the Smith machine.",

@@ -33,7 +33,48 @@ export const NEEDS = list('bench, pull-up bar')
 // The app's cards (src/apps/client/lib/machine-kinds.ts) hold the same list, a test compares them.
 export const MACHINE_EQUIPMENT = list('leverage machine, sled machine, smith machine, assisted')
 export const MACHINE_KINDS = list('leg-press, hack-squat, squat-machine, belt-squat, leg-extension, leg-curl, calf-raise, hip-thrust, hip-abduction, glute-machine, chest-press, pec-deck, shoulder-press, lateral-raise, triceps-machine, lat-pulldown, seated-row, t-bar-row, biceps-curl, back-extension, smith, assisted-pullup, ab-machine, push-sled, cardio, pilates, other, none')
-const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'hold', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
+// #251: what an exercise trains, finer than the body map. `pattern` is the movement, `mechanics`
+// says whether several joints move under load, and `muscles` gives each muscle its rough share of
+// the work (the shares add up to 1). Each fine muscle belongs to one body-map muscle; the build
+// adds the shares up per body-map muscle, so the map, the explorer and volume per muscle read them.
+export const PATTERNS = list('squat, hinge, lunge, hip-extension, hip-abduction, hip-adduction, knee-extension, knee-flexion, calf-raise, horizontal-push, vertical-push, dip, horizontal-pull, vertical-pull, upright-row, pullover, shrug, chest-fly, lateral-raise, front-raise, rear-fly, elbow-flexion, elbow-extension, wrist, carry, trunk-flexion, anti-extension, anti-rotation, rotation, olympic')
+export const MECHANICS = list('compound, isolation')
+export const FINE_MUSCLES = Object.freeze({
+  'upper-traps': 'trapezius',
+  'mid-traps': 'upper-back',
+  'lower-traps': 'upper-back',
+  rhomboids: 'upper-back',
+  'front-delts': 'front-delts',
+  'side-delts': 'side-delts',
+  'rear-delts': 'rear-delts',
+  'rotator-cuff': 'rear-delts',
+  'upper-chest': 'chest',
+  'mid-chest': 'chest',
+  'lower-chest': 'chest',
+  serratus: 'serratus',
+  lats: 'lats',
+  biceps: 'biceps',
+  brachialis: 'biceps',
+  brachioradialis: 'forearm',
+  'forearm-flexors': 'forearm',
+  'forearm-extensors': 'forearm',
+  'triceps-long': 'triceps',
+  'triceps-lateral-medial': 'triceps',
+  'rectus-abdominis': 'abs',
+  obliques: 'obliques',
+  'erector-spinae': 'lower-back',
+  'glute-max': 'gluteal',
+  'glute-med': 'gluteal',
+  'rectus-femoris': 'quadriceps',
+  vasti: 'quadriceps',
+  hamstrings: 'hamstring',
+  adductors: 'adductors',
+  'hip-flexors': 'hip-flexors',
+  gastrocnemius: 'calves',
+  soleus: 'calves',
+  tibialis: 'tibialis',
+})
+const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'pattern', 'mechanics', 'muscles', 'emphasis', 'hold', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
 
 export function validateCatalogue(dir) {
   const problems = []
@@ -79,6 +120,19 @@ export function validateCatalogue(dir) {
       if (!e.description) say(file, '"description" is empty')
       if ((e.instructions || []).length < 2) say(file, '"instructions" needs at least two steps')
     }
+    if (e.pattern != null && !PATTERNS.includes(e.pattern)) say(file, `"pattern" must be one of: ${PATTERNS.join(', ')}`)
+    if (e.mechanics != null && !MECHANICS.includes(e.mechanics)) say(file, '"mechanics" is "compound" or "isolation"')
+    if (e.muscles != null) {
+      const m = e.muscles
+      const entries = m && typeof m === 'object' && !Array.isArray(m) ? Object.entries(m) : []
+      const bad = entries.filter(([k, v]) => !Object.hasOwn(FINE_MUSCLES, k) || typeof v !== 'number' || !(v > 0 && v <= 1) || Math.abs(Math.round(v * 100) - v * 100) > 1e-9)
+      if (!entries.length || bad.length) say(file, `"muscles" maps muscles (${Object.keys(FINE_MUSCLES).join(', ')}) to a share above 0 and at most 1, in hundredths`)
+      const sum = entries.reduce((a, [, v]) => a + (typeof v === 'number' ? v : 0), 0)
+      if (entries.length && Math.abs(sum - 1) > 0.005) say(file, `"muscles" shares add up to ${Math.round(sum * 100) / 100}, they must add up to 1`)
+      if (e.muscleMap) say(file, '"muscles" and "muscleMap" do not go together: "muscles" draws the map, remove "muscleMap"')
+      if (e.pattern == null || e.mechanics == null) say(file, 'an exercise with "muscles" also needs "pattern" and "mechanics"')
+    }
+    if (e.emphasis != null && (!isText(e.emphasis) || e.emphasis.includes('—'))) say(file, '"emphasis" is one or two sentences of text (no em dash), or left out')
     if (e.muscleMap) {
       const m = e.muscleMap
       for (const k of ['primaries', 'secondaries']) if (m[k] && (!Array.isArray(m[k]) || m[k].some(x => !MUSCLES.includes(x)))) say(file, `"muscleMap.${k}" must list body-map muscles: ${MUSCLES.join(', ')}`)

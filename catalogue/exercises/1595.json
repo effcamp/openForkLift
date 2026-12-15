@@ -12,6 +12,19 @@
     "upper back"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.2,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "erector-spinae": 0.08,
+    "rectus-abdominis": 0.03,
+    "mid-traps": 0.03
+  },
+  "emphasis": "The upright torso puts more of the work on the quads and less on the hips and lower back than a back squat.",
   "description": "A front squat with the bar guided by the smith machine. It trains the quads with an upright torso.",
   "instructions": [
     "Set the bar at shoulder height and rest it on the front of your shoulders with elbows up.",

@@ -14,7 +14,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { validateCatalogue } from './validate.mjs'
+import { validateCatalogue, FINE_MUSCLES } from './validate.mjs'
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 const CAT = path.join(ROOT, 'catalogue')
@@ -37,6 +37,8 @@ const rows = exercises
       mg: e.secondaryMuscles[0] || '', sm: e.secondaryMuscles,
     }
     if (e.category) row.cat = e.category
+    if (e.pattern) row.pt = e.pattern
+    if (e.mechanics) row.mc = e.mechanics
     if (e.machineKind) row.mk = e.machineKind
     if (e.hold) row.hd = 1
     if (e.assisted) row.assisted = true
@@ -58,8 +60,27 @@ const jsonLiteral = v => "JSON.parse('" + JSON.stringify(v).replace(/\\/g, '\\\\
 files['src/packages/core/exercises-data.js'] = header + 'export const EXDB=' + jsonLiteral(rows) + '\n' +
   'export const EXALIAS=' + jsonLiteral(alias) + '\n'
 
+// "muscles" (#251) rolls up onto the body map: each body-map muscle gets the shares of its fine
+// muscles added up, scaled so the biggest is 1 (the scale the map, the explorer and volume per
+// muscle use: a set counts fully for the main muscle). Muscles at half the top or more are the
+// primaries, the rest the secondaries, largest first.
+const round2 = n => Math.round(n * 100) / 100
+function rollUp(muscles) {
+  const sum = {}
+  for (const [m, share] of Object.entries(muscles)) sum[FINE_MUSCLES[m]] = (sum[FINE_MUSCLES[m]] || 0) + share
+  const top = Math.max(...Object.values(sum))
+  const weights = Object.fromEntries(Object.entries(sum).sort((a, b) => b[1] - a[1]).map(([k, v]) => [k, round2(v / top)]))
+  const slugs = Object.keys(weights)
+  return {
+    primaries: slugs.filter(k => weights[k] >= 0.5),
+    secondaries: slugs.filter(k => weights[k] < 0.5),
+    muscleWeights: weights,
+  }
+}
+
 const muscleMap = {}
 for (const e of exercises) {
+  if (e.muscles) { muscleMap[e.id] = rollUp(e.muscles); continue }
   if (!e.muscleMap) continue
   const m = e.muscleMap
   muscleMap[e.id] = {
@@ -74,7 +95,8 @@ files['src/packages/core/exercise-muscle-map.json'] = JSON.stringify(muscleMap, 
 const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
 files['src/apps/client/instr/en.js'] = pack(byId(e => e.instructions))
-files['src/apps/client/exercise-desc/en.js'] = pack(byId(e => e.description))
+// The emphasis note (#251) is shown as the description's last sentence.
+files['src/apps/client/exercise-desc/en.js'] = pack(byId(e => [e.description, e.emphasis].filter(Boolean).join(' ')))
 
 // catalogue/browse/: one page per body part, so contributors can find an exercise's id without
 // running the app.

@@ -10,6 +10,18 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.2,
+    "triceps-lateral-medial": 0.18,
+    "triceps-long": 0.05,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.05,
+    "rotator-cuff": 0.02
+  },
   "description": "You press one dumbbell from shoulder height to overhead. It builds the shoulders and triceps one side at a time.",
   "instructions": [
     "Stand with your feet shoulder-width apart and hold a dumbbell in one hand at shoulder level, palm facing forward.",

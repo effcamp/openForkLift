@@ -10,6 +10,19 @@
     "biceps"
   ],
   "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "rear-delts": 0.36,
+    "mid-traps": 0.18,
+    "rhomboids": 0.14,
+    "lats": 0.08,
+    "biceps": 0.06,
+    "brachialis": 0.05,
+    "brachioradialis": 0.05,
+    "rotator-cuff": 0.04,
+    "lower-traps": 0.04
+  },
   "description": "A standing cable row with a rope or attachment pulled toward the body. It targets the rear delts and upper back.",
   "instructions": [
     "Stand facing a cable machine with your feet shoulder-width apart.",

@@ -10,6 +10,15 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "rotation",
+  "mechanics": "compound",
+  "muscles": {
+    "obliques": 0.5,
+    "rectus-abdominis": 0.2,
+    "front-delts": 0.1,
+    "glute-max": 0.1,
+    "lats": 0.1
+  },
   "description": "A cable chop that travels from low to high across your body. It trains the obliques and builds rotational power.",
   "instructions": [
     "Set the cable low and stand side-on to the stack.",

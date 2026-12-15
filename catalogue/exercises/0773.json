@@ -10,6 +10,12 @@
     "glutes"
   ],
   "category": "strength",
+  "pattern": "calf-raise",
+  "mechanics": "isolation",
+  "muscles": {
+    "gastrocnemius": 0.65,
+    "soleus": 0.35
+  },
   "description": "A standing calf raise with the smith bar resting across the shoulders. It loads the calves for strength and size.",
   "instructions": [
     "Adjust the smith machine bar to a height that allows you to stand with your feet flat on the ground and your shoulders under the bar.",
@@ -19,12 +25,6 @@
     "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "calves"
-    ],
-    "secondaries": []
-  },
   "femaleVariant": "2655",
   "textSource": "exercisedb"
 }

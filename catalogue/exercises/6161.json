@@ -9,6 +9,12 @@
     "glutes"
   ],
   "category": "strength",
+  "pattern": "knee-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "hamstrings": 0.86,
+    "gastrocnemius": 0.14
+  },
   "needs": [
     "bench"
   ],

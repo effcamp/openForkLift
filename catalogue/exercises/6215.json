@@ -10,6 +10,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "anti-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "rectus-abdominis": 0.5,
+    "obliques": 0.14,
+    "lats": 0.12,
+    "hip-flexors": 0.1,
+    "triceps-long": 0.04,
+    "serratus": 0.06,
+    "front-delts": 0.04
+  },
   "description": "A rollout using dumbbells in place of a wheel. It challenges the abs.",
   "instructions": [
     "Kneel holding a dumbbell in each hand on the floor.",

@@ -10,6 +10,17 @@
     "calves"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "adductors": 0.28,
+    "vasti": 0.3,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.24,
+    "glute-med": 0.08,
+    "hamstrings": 0.04,
+    "erector-spinae": 0.02
+  },
   "description": "With a barbell on your upper back, step to the side and sit into a lateral lunge. It works the glutes, inner thighs and quads.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a barbell across your upper back.",

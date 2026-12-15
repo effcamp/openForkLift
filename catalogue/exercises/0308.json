@@ -8,6 +8,16 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.56,
+    "upper-chest": 0.12,
+    "lower-chest": 0.14,
+    "front-delts": 0.14,
+    "biceps": 0.02,
+    "serratus": 0.02
+  },
   "needs": [
     "bench"
   ],

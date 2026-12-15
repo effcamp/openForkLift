@@ -10,6 +10,16 @@
     "upper chest"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.56,
+    "upper-chest": 0.12,
+    "lower-chest": 0.14,
+    "front-delts": 0.14,
+    "biceps": 0.02,
+    "serratus": 0.02
+  },
   "description": "A chest fly performed lying on the floor, which limits the range at the bottom to protect the shoulders. It isolates the pecs.",
   "instructions": [
     "Lie on your back with knees bent and a dumbbell in each hand above your chest.",

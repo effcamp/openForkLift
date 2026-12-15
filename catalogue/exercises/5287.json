@@ -12,6 +12,21 @@
     "forearms"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.18,
+    "hamstrings": 0.12,
+    "vasti": 0.18,
+    "rectus-femoris": 0.02,
+    "erector-spinae": 0.12,
+    "upper-traps": 0.12,
+    "mid-traps": 0.04,
+    "gastrocnemius": 0.05,
+    "front-delts": 0.05,
+    "adductors": 0.08,
+    "forearm-flexors": 0.04
+  },
   "description": "The full clean lifts the barbell from the floor to the shoulders while dropping into a front squat. It builds explosive power.",
   "instructions": [
     "Stand with the bar over mid-foot and grip it just outside your knees.",

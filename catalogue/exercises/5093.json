@@ -10,6 +10,16 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.3,
+    "upper-chest": 0.06,
+    "lower-chest": 0.08,
+    "front-delts": 0.16,
+    "triceps-lateral-medial": 0.3,
+    "triceps-long": 0.1
+  },
   "description": "Press one dumbbell up from the floor. Lying on the floor limits the range of motion and challenges your core to stay still.",
   "instructions": [
     "Lie on your back with your knees bent, holding a dumbbell at chest level.",

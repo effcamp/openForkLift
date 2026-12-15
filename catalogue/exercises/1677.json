@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.64,
+    "brachialis": 0.2,
+    "brachioradialis": 0.1,
+    "forearm-flexors": 0.06
+  },
   "description": "A dumbbell biceps curl performed seated. It keeps your legs out of the movement.",
   "instructions": [
     "Sit on a bench with your feet flat on the ground and hold a dumbbell in each hand, palms facing up.",

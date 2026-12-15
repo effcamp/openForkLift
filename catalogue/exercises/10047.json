@@ -11,6 +11,17 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.34,
+    "glute-max": 0.32,
+    "glute-med": 0.12,
+    "erector-spinae": 0.1,
+    "adductors": 0.06,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02
+  },
   "description": "A Romanian deadlift in a split stance, with most of the load on the front leg. It builds hamstrings and glutes and tests balance.",
   "instructions": [
     "Hold a barbell at your thighs and stand with one foot a step ahead of the other.",

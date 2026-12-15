@@ -11,6 +11,16 @@
     "adductors"
   ],
   "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.52,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.22,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "hamstrings": 0.04
+  },
   "description": "Plate-loaded hack squat machine that lets you load the quads and glutes with back support.",
   "instructions": [
     "Set your shoulders under the pads and feet shoulder width on the platform.",

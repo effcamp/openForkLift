@@ -9,6 +9,15 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.58,
+    "upper-chest": 0.12,
+    "lower-chest": 0.16,
+    "front-delts": 0.12,
+    "biceps": 0.02
+  },
   "description": "A standing cable fly at chest height. You bring the handles together in front of you to squeeze the chest.",
   "instructions": [
     "Attach cables to both sides of a cable machine at chest height.",
@@ -19,15 +28,6 @@
     "Pause for a moment at the center, then slowly return your arms back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2439",
   "textSource": "exercisedb"
 }

@@ -11,6 +11,17 @@
     "adductors"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.06,
+    "glute-max": 0.28,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.05,
+    "erector-spinae": 0.03
+  },
   "description": "A split squat with the bar in a front rack position, building leg strength and core control.",
   "instructions": [
     "Rest the barbell on your front shoulders with elbows high.",

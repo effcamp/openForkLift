@@ -10,6 +10,14 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "biceps": 0.62,
+    "brachialis": 0.22,
+    "brachioradialis": 0.1,
+    "forearm-flexors": 0.06
+  },
   "description": "A barbell curl done with no body swing, so the biceps do all of the work. It is a simple way to build the front of the upper arm.",
   "instructions": [
     "Stand tall holding a barbell with an underhand shoulder-width grip.",

@@ -12,6 +12,21 @@
     "hamstrings"
   ],
   "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.2,
+    "triceps-lateral-medial": 0.14,
+    "triceps-long": 0.02,
+    "vasti": 0.18,
+    "rectus-femoris": 0.02,
+    "glute-max": 0.14,
+    "side-delts": 0.08,
+    "upper-traps": 0.08,
+    "gastrocnemius": 0.06,
+    "serratus": 0.04,
+    "adductors": 0.04
+  },
   "description": "Lift a barbell from the floor to your shoulders, then drive it overhead. A technical full-body lift for power and speed.",
   "instructions": [
     "Set up over the bar with a flat back and hands outside your knees.",

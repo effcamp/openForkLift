@@ -11,6 +11,19 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.14,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.03,
+    "erector-spinae": 0.03
+  },
   "description": "A strict overhead press where you clean or lift the bar to your shoulders without a rack.",
   "instructions": [
     "Lift the barbell from the floor to your collarbone using a safe clean or deadlift and curl.",

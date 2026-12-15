@@ -10,6 +10,15 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.36,
+    "glute-max": 0.26,
+    "erector-spinae": 0.3,
+    "adductors": 0.06,
+    "rectus-abdominis": 0.02
+  },
   "description": "A hip hinge with a safety squat bar resting on your shoulders, strengthening the hamstrings, glutes and lower back.",
   "instructions": [
     "Set the safety bar on your upper back and shoulders and hold the handles.",

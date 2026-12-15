@@ -12,6 +12,19 @@
     "grip muscles"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.26,
+    "adductors": 0.18,
+    "vasti": 0.14,
+    "hamstrings": 0.14,
+    "erector-spinae": 0.14,
+    "upper-traps": 0.04,
+    "lats": 0.04,
+    "forearm-flexors": 0.06
+  },
+  "emphasis": "The wide stance and upright back move work from the lower back to the adductors and quads.",
   "description": "Sumo deadlift with a pause just off the floor to build strength out of the bottom.",
   "instructions": [
     "Stand with a wide stance, toes out, and grip the bar inside your knees.",

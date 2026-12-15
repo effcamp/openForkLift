@@ -9,6 +9,16 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "mid-chest": 0.56,
+    "upper-chest": 0.12,
+    "lower-chest": 0.14,
+    "front-delts": 0.14,
+    "biceps": 0.02,
+    "serratus": 0.02
+  },
   "needs": [
     "bench"
   ],
@@ -20,15 +30,6 @@
     "Pause for a moment, then squeeze your chest muscles to bring your arms back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2426",
   "textSource": "exercisedb"
 }

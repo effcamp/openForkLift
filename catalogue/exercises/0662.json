@@ -10,6 +10,18 @@
     "core"
   ],
   "category": "calisthenics",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.32,
+    "upper-chest": 0.06,
+    "lower-chest": 0.1,
+    "front-delts": 0.18,
+    "triceps-lateral-medial": 0.18,
+    "triceps-long": 0.04,
+    "serratus": 0.06,
+    "rectus-abdominis": 0.06
+  },
   "description": "The classic push-up from a high plank. Works the chest, shoulders, triceps and core in one move.",
   "instructions": [
     "Start in a high plank position with your hands slightly wider than shoulder-width apart and your feet together.",

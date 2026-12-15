@@ -9,6 +9,15 @@
     "triceps"
   ],
   "category": "strength",
+  "pattern": "chest-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-chest": 0.5,
+    "mid-chest": 0.22,
+    "front-delts": 0.22,
+    "biceps": 0.03,
+    "serratus": 0.03
+  },
   "description": "Cable crossovers aimed at the upper chest. It trains the upper pecs.",
   "instructions": [
     "Attach the handles to the cables at chest height.",
@@ -20,15 +29,6 @@
     "Slowly release the cables back to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "upper-back",
-      "trapezius"
-    ]
-  },
   "femaleVariant": "2442",
   "textSource": "exercisedb"
 }

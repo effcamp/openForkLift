@@ -8,6 +8,15 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachialis": 0.38,
+    "brachioradialis": 0.34,
+    "biceps": 0.24,
+    "forearm-flexors": 0.04
+  },
+  "emphasis": "The neutral grip shifts work from the biceps to the brachialis and brachioradialis.",
   "description": "A hammer curl that crosses the body toward the opposite shoulder. It works the biceps and the brachialis.",
   "instructions": [
     "Stand up straight with a dumbbell in each hand, palms facing your body.",

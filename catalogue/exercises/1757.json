@@ -9,6 +9,17 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.34,
+    "glute-max": 0.32,
+    "glute-med": 0.12,
+    "erector-spinae": 0.1,
+    "adductors": 0.06,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02
+  },
   "description": "A one-leg hip hinge holding a dumbbell. Works the glutes and hamstrings and improves balance.",
   "instructions": [
     "Stand with your feet hip-width apart, holding a dumbbell in your right hand.",
@@ -19,18 +30,6 @@
     "Pause for a moment, then engage your glutes and hamstrings to return to the starting position.",
     "Repeat for the desired number of repetitions, then switch sides."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "2635",
   "textSource": "exercisedb"
 }

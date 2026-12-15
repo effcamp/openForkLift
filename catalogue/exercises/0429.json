@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachioradialis": 0.4,
+    "brachialis": 0.3,
+    "biceps": 0.14,
+    "forearm-extensors": 0.16
+  },
   "description": "Standing, you curl dumbbells with an overhand grip. It builds the muscle under the biceps and the forearms.",
   "instructions": [
     "Stand up straight with your feet shoulder-width apart and hold a dumbbell in each hand, palms facing your body.",

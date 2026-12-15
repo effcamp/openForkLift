@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-long": 0.54,
+    "triceps-lateral-medial": 0.46
+  },
+  "emphasis": "Lowering the weight behind the head puts the long head in more of a stretch.",
   "needs": [
     "bench"
   ],

@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.7,
+    "triceps-long": 0.26,
+    "mid-chest": 0.04
+  },
   "description": "Lying on a bench, you lower dumbbells to your chest with elbows flared and press back up. It strongly targets the triceps.",
   "instructions": [
     "Sit on a flat bench with a dumbbell in each hand, palms facing each other.",

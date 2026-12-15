@@ -24,6 +24,10 @@ describe('compound or isolation', () => {
     expect(isCompoundEx(RAISE)).toBe(false)
     expect(isCompoundEx(LEGEXT)).toBe(false)
   })
+  it('the catalogue\'s mechanics win over the name where it has them (#251)', () => {
+    expect(isCompoundEx('0196')).toBe(true) // cable pull through: no compound word in the name
+    expect(isCompoundEx('4890')).toBe(true) // glute ham raise: "raise" reads as isolation
+  })
 })
 
 describe('the ramp by load', () => {

@@ -10,6 +10,17 @@
     "hamstrings"
   ],
   "category": "strength",
+  "pattern": "lunge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.38,
+    "rectus-femoris": 0.05,
+    "glute-max": 0.3,
+    "glute-med": 0.08,
+    "adductors": 0.12,
+    "hamstrings": 0.04,
+    "erector-spinae": 0.03
+  },
   "description": "A single-leg split squat using the smith bar for balance, with the back foot raised. It trains the quads and glutes one side at a time.",
   "instructions": [
     "Stand in front of the smith machine with your feet shoulder-width apart.",
@@ -19,17 +30,6 @@
     "Pause for a moment at the bottom, then push through your front heel to return to the starting position.",
     "Repeat for the desired number of repetitions, then switch legs."
   ],
-  "muscleMap": {
-    "primaries": [
-      "quadriceps",
-      "gluteal",
-      "adductors"
-    ],
-    "secondaries": [
-      "hamstring",
-      "calves"
-    ]
-  },
   "femaleVariant": "2670",
   "textSource": "exercisedb"
 }

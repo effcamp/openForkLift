@@ -8,6 +8,14 @@
     "forearms"
   ],
   "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachioradialis": 0.4,
+    "brachialis": 0.3,
+    "biceps": 0.14,
+    "forearm-extensors": 0.16
+  },
   "description": "A reverse curl with a bar on a low pulley, using an overhand grip. It works the forearms and the biceps under steady tension.",
   "instructions": [
     "Attach a straight bar to a low pulley cable machine.",

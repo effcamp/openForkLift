@@ -9,6 +9,17 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "lower-chest": 0.3,
+    "mid-chest": 0.26,
+    "upper-chest": 0.04,
+    "front-delts": 0.1,
+    "triceps-lateral-medial": 0.22,
+    "triceps-long": 0.06,
+    "lats": 0.02
+  },
   "description": "A bench press performed on a decline bench, which emphasises the lower chest.",
   "instructions": [
     "Lie on a decline bench with your feet secured and your head lower than your hips.",
@@ -17,22 +28,6 @@
     "Pause for a moment at the bottom, then push the barbell back up to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "chest"
-    ],
-    "secondaries": [
-      "triceps",
-      "front-delts",
-      "biceps"
-    ],
-    "weights": {
-      "chest": 1,
-      "front-delts": 0.4,
-      "triceps": 0.4,
-      "biceps": 0
-    }
-  },
   "femaleVariant": "2453",
   "textSource": "exercisedb"
 }

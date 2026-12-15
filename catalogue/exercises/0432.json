@@ -9,6 +9,17 @@
     "lower back"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.42,
+    "glute-max": 0.26,
+    "erector-spinae": 0.18,
+    "adductors": 0.05,
+    "forearm-flexors": 0.05,
+    "lats": 0.02,
+    "upper-traps": 0.02
+  },
   "description": "With soft knees, you lower dumbbells down your legs and stand back up. It trains the hamstrings, glutes and lower back.",
   "instructions": [
     "Stand with your feet shoulder-width apart, holding a dumbbell in each hand with an overhand grip.",
@@ -16,18 +27,6 @@
     "Lower the dumbbells until you feel a stretch in your hamstrings, then squeeze your glutes and push through your heels to return to the starting position.",
     "Repeat for the desired number of repetitions."
   ],
-  "muscleMap": {
-    "primaries": [
-      "gluteal",
-      "hamstring"
-    ],
-    "secondaries": [
-      "lower-back",
-      "quadriceps",
-      "adductors",
-      "calves"
-    ]
-  },
   "femaleVariant": "2636",
   "textSource": "exercisedb"
 }

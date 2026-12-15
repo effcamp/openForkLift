@@ -10,6 +10,15 @@
     "core"
   ],
   "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.36,
+    "glute-max": 0.26,
+    "erector-spinae": 0.3,
+    "adductors": 0.06,
+    "rectus-abdominis": 0.02
+  },
   "description": "A hip hinge holding a dumbbell at your chest, training hamstrings, glutes and lower back.",
   "instructions": [
     "Stand with feet hip-width apart, holding one dumbbell against your chest.",

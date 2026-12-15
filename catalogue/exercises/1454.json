@@ -11,6 +11,17 @@
     "side delts"
   ],
   "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.4,
+    "side-delts": 0.16,
+    "triceps-lateral-medial": 0.22,
+    "triceps-long": 0.06,
+    "upper-chest": 0.08,
+    "upper-traps": 0.04,
+    "serratus": 0.04
+  },
   "description": "A machine overhead press that builds the shoulders and triceps with a fixed, stable path.",
   "instructions": [
     "Adjust the seat so the handles start near shoulder height and sit with your back on the pad.",

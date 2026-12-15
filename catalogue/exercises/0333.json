@@ -8,6 +8,13 @@
     "front delts"
   ],
   "category": "strength",
+  "pattern": "elbow-extension",
+  "mechanics": "isolation",
+  "muscles": {
+    "triceps-lateral-medial": 0.56,
+    "triceps-long": 0.4,
+    "rear-delts": 0.04
+  },
   "description": "A dumbbell kickback done in a hinged position. You extend the arms back to isolate the triceps.",
   "instructions": [
     "Stand with your feet shoulder-width apart and hold a dumbbell in each hand.",

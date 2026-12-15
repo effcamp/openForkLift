@@ -11,6 +11,18 @@
     "side delts"
   ],
   "category": "calisthenics",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.1,
+    "triceps-lateral-medial": 0.22,
+    "triceps-long": 0.06,
+    "upper-chest": 0.1,
+    "upper-traps": 0.04,
+    "serratus": 0.06,
+    "rectus-abdominis": 0.04
+  },
   "description": "A push-up with hips lifted high so you press more overhead. It builds shoulder strength using only your body weight.",
   "instructions": [
     "Start in a push-up position, then walk your feet in and lift your hips into an inverted V.",

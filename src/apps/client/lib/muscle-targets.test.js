@@ -6,7 +6,7 @@ const TODAY = '2026-10-28'   // a Wednesday
 const wk = (d, id, n, extra = {}) => ({ id: d + id, d, start: 1, entries: [{ id, sets: Array.from({ length: n }, () => ({ w: 60, r: 8, done: true })), ...extra }] })
 
 describe('weekly sets per muscle', () => {
-  test('counts this week’s working sets, primary 1, supporting 0.4, warm-ups and last week left out', () => {
+  test('counts this week’s working sets, each muscle by its weight, warm-ups and last week left out', () => {
     const S = { weekStart: 1, workouts: [
       wk('2026-10-26', BENCH, 4),
       wk('2026-10-27', SQUAT, 3),
@@ -15,7 +15,7 @@ describe('weekly sets per muscle', () => {
     ] }
     const rows = Object.fromEntries(weeklyMuscleSets(S, TODAY).map(r => [r.slug, r]))
     expect(rows.chest).toMatchObject({ sets: 4, lo: 10, hi: 20, status: 'below' })
-    expect(rows.triceps.sets).toBeCloseTo(1.6)
+    expect(rows.triceps.sets).toBeCloseTo(4 * 0.5) // a bench press counts half a set for the triceps
     expect(rows.quadriceps.sets).toBe(3)
     expect(Object.keys(rows)).toEqual(Object.keys(DEFAULT_TARGETS))
   })

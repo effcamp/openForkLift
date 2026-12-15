@@ -11,6 +11,14 @@
     "core"
   ],
   "category": "calisthenics",
+  "pattern": "knee-flexion",
+  "mechanics": "compound",
+  "muscles": {
+    "hamstrings": 0.66,
+    "gastrocnemius": 0.12,
+    "glute-max": 0.14,
+    "erector-spinae": 0.08
+  },
   "description": "A posterior chain exercise on a glute ham bench. Works the hamstrings and glutes through a long range of motion.",
   "instructions": [
     "Set your feet on the platform with your thighs against the pad and knees just behind it.",

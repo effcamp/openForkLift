@@ -9,6 +9,14 @@
     "front delts"
   ],
   "category": "calisthenics",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.5,
+    "triceps-long": 0.1,
+    "front-delts": 0.26,
+    "lower-chest": 0.14
+  },
   "description": "A triceps dip with the hands on one bench and the feet on another. It trains the triceps and shoulders.",
   "instructions": [
     "Sit on a bench with your hands gripping the edge of the bench, fingers pointing forward.",

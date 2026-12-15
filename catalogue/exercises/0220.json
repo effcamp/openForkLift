@@ -8,6 +8,14 @@
     "rear delts"
   ],
   "category": "strength",
+  "pattern": "shrug",
+  "mechanics": "isolation",
+  "muscles": {
+    "upper-traps": 0.72,
+    "mid-traps": 0.08,
+    "rhomboids": 0.06,
+    "forearm-flexors": 0.14
+  },
   "description": "A cable shrug with the arms hanging in front. You lift the shoulders toward the ears to train the traps.",
   "instructions": [
     "Stand facing the cable machine with your feet shoulder-width apart.",
