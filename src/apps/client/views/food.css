@@ -52,7 +52,7 @@
 /* Your foods, categories (views/FoodLibrary.tsx, OwnFood.tsx). */
 .food-lib-link{margin-bottom:14px}
 .food-lib-row .lrow-m.tap{background:none;border:0;padding:0;color:inherit;font:inherit}
-.food-more{width:100%;justify-content:center;color:var(--acc-ink, var(--acc))}
+.food-more{width:100%;justify-content:center;color:var(--acc-ink)}
 .food-form-row{gap:10px}
 .food-form-row .lrow-m{cursor:default}
 .food-form-in{max-width:58%;text-align:end}
@@ -117,7 +117,7 @@
 .food-dose-h{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin:6px 2px 4px}
 .food-dose{gap:10px}
 .food-dose .lrow-m{min-width:0}
-.food-taken{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--acc-ink, var(--acc));font-size:var(--fs-footnote, 13px)}
+.food-taken{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--acc-ink);font-size:var(--fs-footnote, 13px)}
 .food-taken svg{width:15px;height:15px}
 .food-supp-take{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px}
 .food-supp-take .lrow-m{display:flex;flex-direction:column}
@@ -179,3 +179,8 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 
 .food-form-set { border: 0; margin: 0; padding: 0; min-width: 0; }
 .food-form-set:disabled { opacity: .5; }
+/* the page title: the date stays on one line, so the day buttons beside it never move */
+/* the date is a button on another day: 44 px tall to tap, laid out like the plain line */
+.food-title{flex:1}
+.food-title .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.food .hdr .food-day{display:block;max-width:100%;padding:12px 0;margin:-8px 0 -12px;background:none;border:0;font-family:inherit;color:var(--acc-ink);text-align:start}
