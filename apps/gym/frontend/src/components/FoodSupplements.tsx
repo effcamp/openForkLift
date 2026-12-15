@@ -1,10 +1,9 @@
 // The day's supplements on the diary day (nutrition's Today card; root docs/WAVE3.md step 3,
 // area 5): the doses the stack's schedule has due, by time of day, each taken with one tap, a
 // time's open doses all at once. The stack itself is on its own screen (views/Supplements.tsx).
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useSupplements, stackState } from '../store/useSupplements.ts'
+import { takeDose, takeDoses, untake, useStack } from '../lib/supplement-data.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { doseCount, dosesByTime, dueDoses, type Dose } from '../lib/supplements.ts'
@@ -27,10 +26,7 @@ export async function takeWithToast(run: () => Promise<Intake>): Promise<void> {
     toast(t('Marked as taken'), {
       action: t('Undo'),
       onAction: () => {
-        useSupplements
-          .getState()
-          .untake(intake)
-          .catch(e => toast((e as Error).message))
+        untake(intake).catch(e => toast((e as Error).message))
       }
     })
   } catch (e) {
@@ -39,7 +35,7 @@ export async function takeWithToast(run: () => Promise<Intake>): Promise<void> {
 }
 
 function DoseRow({ d, date }: { d: Dose; date: string }) {
-  const take = () => takeWithToast(() => useSupplements.getState().take(d.item, date, d.time, d.servings))
+  const take = () => takeWithToast(() => takeDose(d.item, date, d.time, d.servings))
   return (
     <div className="lrow food-dose">
       <span className="lrow-m">
@@ -62,11 +58,7 @@ function DoseRow({ d, date }: { d: Dose; date: string }) {
 
 export function SupplementsToday({ date }: { date: string }) {
   const nav = useNavigate()
-  const { items } = useSupplements(stackState(date))
-  const load = useSupplements(s => s.load)
-  useEffect(() => {
-    load(date)
-  }, [date, load])
+  const items = useStack(date).data
   if (!items) return null
   const open = () => nav(`/food/supplements?date=${date}`)
 
@@ -86,7 +78,7 @@ export function SupplementsToday({ date }: { date: string }) {
   const count = doseCount(items)
   const takeAll = async (list: Dose[]) => {
     try {
-      const n = await useSupplements.getState().takeAll(list, date)
+      const n = await takeDoses(list, date)
       toast(t('{0} supplements taken', fmtNum(n)))
     } catch (e) {
       toast((e as Error).message)

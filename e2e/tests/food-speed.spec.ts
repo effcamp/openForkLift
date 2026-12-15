@@ -127,5 +127,8 @@ test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   await expect(page.getByRole('heading', { name: 'Barcode skyr' })).toBeVisible()
   await page.getByRole('button', { name: 'Log', exact: true }).click()
   await sheet().getByRole('button', { name: 'Log', exact: true }).click()
-  await openApp(page, '/#/food', page.getByRole('button', { name: /^Barcode skyr/ }).first())
+  // sent before the page goes; then a fresh start shows it, not only the day kept on the device
+  const logged = page.getByRole('button', { name: /^Barcode skyr/ }).first()
+  await expect(logged).toBeVisible()
+  await openApp(page, '/#/food', logged)
 })

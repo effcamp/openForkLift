@@ -1,8 +1,9 @@
-import { afterEach, describe, expect, it } from 'vitest'
-import { foodExport, withFood, withoutFood } from './backup-food.ts'
-import { _setTransport } from './food-api.ts'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { exportPath, foodExport, withFood, withoutFood } from './backup-food.ts'
 
-afterEach(() => _setTransport(null))
+const api = vi.hoisted(() => vi.fn<(path: string) => Promise<unknown>>())
+vi.mock('./api.ts', () => ({ api }))
+afterEach(() => api.mockReset())
 
 describe('one backup for gym and food', () => {
   it('adds the food export to the profile, and nothing when there is none', () => {
@@ -16,16 +17,14 @@ describe('one backup for gym and food', () => {
     expect(withoutFood(S)).toBe(S)
   })
   it('reads the food export, and says null when the server does not answer', async () => {
-    const paths: string[] = []
-    _setTransport(async p => {
-      paths.push(p)
-      return { version: 1 }
-    })
+    api.mockResolvedValueOnce({ version: 1 })
     expect(await foodExport()).toEqual({ version: 1 })
-    expect(paths).toEqual(['/api/nutrition/v1/me/export'])
-    _setTransport(async () => {
-      throw new TypeError('Failed to fetch')
-    })
+    expect(api).toHaveBeenCalledWith('/api/nutrition/v1/me/export')
+    api.mockRejectedValueOnce(new TypeError('Failed to fetch'))
     expect(await foodExport()).toBeNull()
+  })
+  it('has the diary and the supplements taken as spreadsheets', () => {
+    expect(exportPath('diary')).toBe('/api/nutrition/v1/me/export?format=csv&kind=diary')
+    expect(exportPath('intakes')).toBe('/api/nutrition/v1/me/export?format=csv&kind=intakes')
   })
 })

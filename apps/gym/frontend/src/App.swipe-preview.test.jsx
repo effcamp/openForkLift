@@ -14,7 +14,8 @@ import { BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 vi.mock('./lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('./lib/api.ts', async importOriginal => {
   const actual = await importOriginal()
-  return { ...actual, api: vi.fn(path => Promise.resolve(path === '/api/me' ? { user: { id: 'u_t', name: 'Tester' } } : {})), beacon: vi.fn() }
+  const api = vi.fn(path => Promise.resolve(path === '/api/me' ? { user: { id: 'u_t', name: 'Tester' } } : {}))
+  return { ...actual, api, trpcFetch: (await import('./test-utils/trpc.ts')).trpcOverRest(api), beacon: vi.fn() }
 })
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true

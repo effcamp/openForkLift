@@ -1,5 +1,5 @@
-// The food diary's data as nutrition's handlers send it (/api/nutrition/v1, apps/nutrition
-// src/modules/diary and foods). Only the fields the app reads are described; the server sends more.
+// The food diary's data as nutrition's operations answer it (`trpc.food.*`, apps/nutrition
+// src/ops.ts). Only the fields the app reads are described; the server sends more.
 import type { ISODate } from './model.ts'
 
 /** Nutrient amounts by code ('energy' in kcal, 'protein' in g, ...). A code that is missing is unknown, not zero. */

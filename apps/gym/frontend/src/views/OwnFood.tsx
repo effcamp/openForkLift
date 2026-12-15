@@ -4,7 +4,8 @@
 // (duplicates): keep only that one and yours leaves search and your list, nothing is deleted.
 // A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
@@ -18,7 +19,8 @@ import {
   type LabelKey,
   type OwnFoodForm
 } from '../lib/own-food.ts'
-import { createFood, deleteFood, duplicatesOf, getFood, markDuplicate, updateFood } from '../lib/food-library-api.ts'
+import { ONCE, createFood, deleteFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
@@ -65,10 +67,9 @@ function FormRow({
 
 /** The catalogue's foods that look like this one, and the way to keep only one of them. */
 function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
-  const [list, setList] = useState<Food[] | null>(null)
-  useEffect(() => {
-    duplicatesOf(food.id).then(setList, () => setList([]))
-  }, [food.id])
+  const { data: list } = useQuery(
+    trpc.food.foods.duplicates.queryOptions({ id: food.id }, { select: r => r.candidates })
+  )
   const [shown, setShown] = useState(false)
   if (food.duplicateOf && !shown) {
     const show = async () => {
@@ -148,25 +149,25 @@ export default function OwnFood() {
   const back = scanned
     ? barcodePath(scanned, scanCtx)
     : '/food/library' + (params.toString() ? '?' + params.toString() : '')
-  const [food, setFood] = useState<Food | null>(null)
-  const [form, setForm] = useState<OwnFoodForm | null>(isNew ? { ...emptyForm(), barcode: scanned || null } : null)
-  const [error, setError] = useState<string | null>(null)
+  const { data: food, error } = useQuery(
+    trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
+  )
+  // the food as it was opened, until something is typed
+  const opened = isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
+  const [edited, setEdited] = useState<OwnFoodForm | null>(null)
+  const form = edited ?? opened
   const [busy, setBusy] = useState(false)
 
-  useEffect(() => {
-    if (isNew) return
-    getFood(id!).then(
-      f => {
-        setFood(f)
-        setForm(formFromFood(f))
-      },
-      e => setError((e as Error).message)
-    )
-  }, [id])
-
-  const set = (p: Partial<OwnFoodForm>) => setForm(f => (f ? { ...f, ...p } : f))
+  const set = (p: Partial<OwnFoodForm>) =>
+    setEdited(f => {
+      const now = f ?? opened
+      return now && { ...now, ...p }
+    })
   const setValue = (key: LabelKey, v: number | null) =>
-    setForm(f => (f ? { ...f, values: { ...f.values, [key]: v } } : f))
+    setEdited(f => {
+      const now = f ?? opened
+      return now && { ...now, values: { ...now.values, [key]: v } }
+    })
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
   const problem = form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
@@ -229,7 +230,7 @@ export default function OwnFood() {
           <h1>{isNew ? t('New food') : t('Edit food')}</h1>
         </div>
       </div>
-      {error && <div className="card food-error">{error}</div>}
+      {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (
         <>

@@ -7,8 +7,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { api, toast, sheetAsk } = vi.hoisted(() => ({ api: vi.fn(), toast: vi.fn(), sheetAsk: vi.fn() }))
-vi.mock('../lib/api.ts', () => ({ api }))
-vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.ts'))
+vi.mock('../lib/api.ts', async () => {
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api) }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 // The question an adoption resumed by the store itself asks (resumeAdoption, checkRev, Sync now).
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: (...a) => sheetAsk(...a) }))

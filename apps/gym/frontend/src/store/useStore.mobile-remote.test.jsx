@@ -12,7 +12,8 @@
    Capacitor plugins (an in-memory Directory.Data), and fetch, which plays the self-hosted server
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { recordServer, trpcSync } from './record-server.test-helper.js'
+import { recordServer } from './record-server.test-helper.js'
+import { trpcHttpOverRest } from '../test-utils/trpc.ts'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
@@ -59,18 +60,21 @@ const json = (status, body) => res(status, JSON.stringify(body))
 
 function installFetch() {
   h.calls = []
-  globalThis.fetch = window.fetch = vi.fn(async (url, init = {}) => {
+  const answer = async (url, init = {}) => {
+    const path = String(url).slice(BASE.length)
+    if (String(url).startsWith(BASE) && path.startsWith('/api/trpc/')) return trpcHttpOverRest(path, init, (p, i) => answer(BASE + p, i))
     const method = (init.method || 'GET').toUpperCase()
     h.calls.push({ url: String(url), method, auth: init.headers?.Authorization || null, body: init.body ? JSON.parse(init.body) : null })
     if (String(url).startsWith(BASE)) return h.server(String(url).slice(BASE.length), method, init)
     // Capacitor's WebViewLocalServer: index.html and 200 for every extension-less path, any method.
     const last = String(url).split('?')[0].split('/').pop()
     return last.includes('.') ? res(404, '') : res(200, INDEX_HTML, 'text/html')
-  })
+  }
+  globalThis.fetch = window.fetch = vi.fn(answer)
 }
 const refusing = () => json(401, { error: 'not signed in' })
 // The paired server: sign-in answers, and the owner's records (record-server.test-helper.js)
-// behind sync.pull and sync.push, starting from `doc` over the defaults. `posts` are the batches devices sent.
+// behind /api/gym/sync, starting from `doc` over the defaults. `posts` are the batches devices sent.
 const serverDoc = doc => ({ ...clone(DEF), ...clone(doc) })
 function serverWith(doc) {
   const records = vi.fn()
@@ -79,8 +83,7 @@ function serverWith(doc) {
     if (path === '/api/me') return json(200, { user: USER })
     if (path === '/api/config') return json(200, { invite_only: false, allow_guest: true })
     if (path === '/api/login/device') return json(200, { token: 'TOKEN-NEW', user: USER })
-    const synced = await trpcSync(records, path, init)
-    if (synced) return json(200, synced)
+    if (path.startsWith('/api/gym/sync')) return json(200, await records(path, { method, body: init.body }))
     if (path === '/api/logout') return json(200, { ok: true })
     return json(404, { error: 'not found' })
   }
@@ -95,6 +98,8 @@ const localCalls = () => h.calls.filter(c => !c.url.startsWith(BASE))
 // fake clock, so "wait for the debounce" is a clock moved past it rather than real sleep a busy
 // machine can make late. Promises still settle for real between the steps.
 const sleep = ms => vi.advanceTimersByTimeAsync(ms)
+// The tRPC client gathers a batch until the next tick, a timer of 0 ms: those run without the clock moving.
+let ticking
 const ids = xs => (xs || []).map(x => x.id)
 
 // Server rev 5 holds w1 and the push-day routine at 10 reps; the phone is paired and in step.
@@ -146,13 +151,14 @@ async function freshStore() {
   return useStore
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); installFetch(); h.refuse.clear() })
+beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); ticking = setInterval(() => vi.advanceTimersByTime(0), 1); installFetch(); h.refuse.clear() })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
   for (const s of stores) s.setState({ user: null, ready: false })
   stores = []
   localStorage.clear()
+  clearInterval(ticking)
   vi.useRealTimers()
 })
 
@@ -183,7 +189,7 @@ describe('boot when the server refuses the pairing token', () => {
     await useStore.getState().pushState()
 
     expect(localCalls()).toHaveLength(0)
-    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/trpc/sync.push', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
+    expect(serverCalls()).toEqual([expect.objectContaining({ url: BASE + '/api/gym/sync', method: 'POST', auth: 'Bearer TOKEN-OLD' })])
     expect(localStorage.getItem('gym_dirty')).toBe('1')
     expect(useStore.getState().sync).toMatchObject({ status: 'auth', pending: true, lastSynced: 0 })
     expect(useStore.getState().unsyncedChanges()).toEqual({ owed: true, count: 1 })

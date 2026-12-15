@@ -2,8 +2,10 @@
 
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
-vi.mock('../lib/sync-transport.ts', () => import('../test-utils/sync-transport.ts'))
+vi.mock('../lib/api.ts', async () => {
+  const api = vi.fn()
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api) }
+})
 // pushState reaches the toast through a lazy import of useUI (which imports this store) — the
 // tests only need to see that it was asked, not a rendered toast.
 const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))

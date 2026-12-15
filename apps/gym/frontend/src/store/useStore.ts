@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { api, setRemoteAuth } from '../lib/api.ts'
+import { orRest, trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
@@ -275,6 +276,12 @@ const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // question was open). Kept in storage so an app killed with the question open asks it again on
 // the next start instead of pushing the copy it still holds.
 const ADOPT_KEY = 'gym_adopt'
+// In a request of its own: what else is being asked must not share a sign-out's fate.
+const ALONE = { context: { alone: true } }
+const askLogout = () =>
+  orRest(trpcClient.auth.logout.mutate(undefined, ALONE), '/api/logout', { method: 'POST', body: '{}' })
+// Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
+const askMe = (): Promise<{ user?: User | null; deviceToken?: unknown }> => trpcClient.auth.me.query()
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
 function logoutOwed(on?: boolean): boolean {
   try {
@@ -2602,7 +2609,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (configFetch) return configFetch
       configFetch = (async () => {
         try {
-          const c = await api<Config>('/api/config')
+          const c: Config = await orRest(trpcClient.system.config.query(), '/api/config')
           rememberDefaultLang(c)
           set({ config: c })
           return c
@@ -2916,7 +2923,7 @@ export const useStore = create<StoreState>()((set, get) => {
       // behind, still valid, so the logout is owed until the server answers it (see boot).
       await dropPush() // while the session can still tell the server which row is this browser's
       try {
-        await api('/api/logout', { method: 'POST', body: '{}' })
+        await askLogout()
       } catch {
         if (!MOBILE) logoutOwed(true)
       }
@@ -2978,7 +2985,10 @@ export const useStore = create<StoreState>()((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await api('/api/logout/all', { method: 'POST', body: '{}' })
+      await orRest(trpcClient.auth.logoutAll.mutate(undefined, ALONE), '/api/logout/all', {
+        method: 'POST',
+        body: '{}'
+      })
       await dropPush() // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -3011,7 +3021,7 @@ export const useStore = create<StoreState>()((set, get) => {
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
-            const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me') // also catches a token revoked elsewhere (sign out everywhere)
+            const me = await orRest(askMe(), '/api/me') // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // The server replaces a device token once it is a month old (api/sessions.js): the new
             // one is kept from here on, and the old one stops working once the server sees it used.
@@ -3086,12 +3096,17 @@ export const useStore = create<StoreState>()((set, get) => {
       // asks about what it kept here (adoptProfile). Only the phone's local mode and the demo
       // build stay local.
       get().setGuest(false)
-      const cfg = await get().loadConfig()
+      const config = get().loadConfig()
+      // Who is signed in is asked in the same request, when this browser has an account to ask about
+      // and no sign-out to finish first.
+      const asked = get().user && !logoutOwed() ? askMe() : null
+      asked?.catch(() => {}) // read below, or not at all
+      const cfg = await config
       // A sign-out that could not reach the server: finish it first. Still unanswered, the
       // browser stays signed out rather than adopt the session it left behind.
       if (logoutOwed()) {
         try {
-          await api('/api/logout', { method: 'POST', body: '{}' })
+          await askLogout()
           logoutOwed(false)
         } catch {
           /* owed until it is answered */
@@ -3107,7 +3122,7 @@ export const useStore = create<StoreState>()((set, get) => {
         // guest's start used to print in the console as an error. Skipped on a plain `false`
         // alone: a server from before the flag, or one that did not answer, is asked as before.
         if (cfg?.signed_in === false) throw Object.assign(new Error('not signed in'), { status: 401 })
-        const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me')
+        const me = await orRest(asked ?? askMe(), '/api/me')
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
         // Closed with the sign-in's question still open: asked again once the app is up (see the

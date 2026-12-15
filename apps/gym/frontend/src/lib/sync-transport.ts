@@ -26,6 +26,7 @@ export interface PushAnswer {
 }
 
 const alone = { context: { alone: true } }
+// Not trpc.ts's orRest: a sync runs often and a push can be large, so it does not ask twice each time.
 // No tRPC at the server's address: REST until then, and tRPC tried again after, so an app left
 // open while its server is updated moves over. Every server answers REST, so it does not matter
 // whether the address changed meanwhile.

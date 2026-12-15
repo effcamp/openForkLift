@@ -2,17 +2,17 @@
 // goal, the pace, the body and the activity give suggested targets (lib/food-targets.ts), which can
 // be edited before saving. The body answers are the gym's own (sex, birth year, height, the latest
 // weigh-in) and go back there; the rest is kept with nutrition for the check-in's first guess.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { logWeighIn } from '../lib/bodyweight.ts'
 import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, bodyOk, suggestTargets, trainingDaysFromLog } from '../lib/food-targets.ts'
-import { putTargets } from '../lib/food-api.ts'
+import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '../types/food.ts'
@@ -65,14 +65,13 @@ const resultLabel = (k: keyof DayTargets) =>
 
 export default function FoodSetup() {
   const nav = useNavigate()
-  const food = useFood()
   const S = useStore(s => s.S)
   const today = foodToday()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
-  const p = food.user?.settings.profile
+  const p = useFoodUser()?.settings.profile
   const latestKg = latestWeightKg(S)
-  const prefs = food.prefs
+  const prefs = useFoodPrefs()
   const imperial = prefs.unitSystem === 'imperial'
 
   const [goal, setGoal] = useState<Goal | null>(p?.goal ?? null)
@@ -93,10 +92,6 @@ export default function FoodSetup() {
   const [trainingDays, setTrainingDays] = useState<number>(p?.trainingDays ?? fromLog ?? 3)
   const [edits, setEdits] = useState<Partial<Record<keyof DayTargets, number | null>>>({})
   const [busy, setBusy] = useState(false)
-
-  useEffect(() => {
-    if (!food.user) food.loadUser().catch(() => {})
-  }, [])
 
   const weightKg = weight === null ? null : unitToKg(weight, unit)
   const ok = bodyOk({ birthYear, heightCm, weightKg, restingKcal: resting }, year)
@@ -142,7 +137,6 @@ export default function FoodSetup() {
         const v = final[k]
         if (v != null) targets[k] = v
       }
-      await putTargets(today, targets)
       const profile: FoodProfile = {
         goal,
         ...(goal === 'lose' || goal === 'gain' ? { pace } : {}),
@@ -154,7 +148,7 @@ export default function FoodSetup() {
         trainingDays,
         ...(resting ? { restingKcal: Math.round(resting) } : {})
       }
-      await food.patchSettings({ profile })
+      await saveTargets(today, targets, { profile })
       // the body answers are the gym's: one sex, birth year and height, and a new weight is a weigh-in
       const typedNew = weight !== null && (latestKg === null || Math.abs(kgToUnit(latestKg, unit) - weight) >= 0.1)
       useStore.getState().update((s: Record<string, unknown>) => {
@@ -163,7 +157,7 @@ export default function FoodSetup() {
         s.heightCm = Math.round(heightCm * 10) / 10
         if (typedNew) logWeighIn(s, weight)
       })
-      await food.targetsChanged()
+      await targetsChanged()
       useUI.getState().toast(t('Saved'))
       nav('/food/targets', { replace: true })
     } catch (e) {

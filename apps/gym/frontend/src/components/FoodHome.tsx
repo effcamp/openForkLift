@@ -3,9 +3,8 @@
 // meals, read from the same day the Food tab shows (store/useFood.ts). The card opens the Food tab.
 // Food lives on the server, so the card stays away in the demo and in the build without a network,
 // and says nothing when the diary cannot be read.
-import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useFood, useFoodPrefs, dayState } from '../store/useFood.ts'
+import { useFoodDay, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { foodToday, volumeIn } from '../lib/food-prefs.ts'
@@ -26,11 +25,7 @@ export default function FoodHome() {
   // the food day, with the person's day start; energy and water in the units of Settings → Food
   const prefs = useFoodPrefs()
   const today = foodToday()
-  const { day, targets } = useFood(dayState(today))
-  const load = useFood(s => s.load)
-  useEffect(() => {
-    load(today)
-  }, [today, load])
+  const { day, targets } = useFoodDay(today)
   // Home must never fall over on an answer it did not expect: then the card stays away.
   if (!day?.totals?.combined || !day.drinks || !Array.isArray(day.meals)) return null
   const lines = macroLines(day.totals.combined, targets)

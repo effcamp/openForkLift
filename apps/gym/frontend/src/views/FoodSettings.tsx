@@ -1,15 +1,17 @@
 // Settings → Food (root docs/WAVE3.md step 3, area 9): the meals of a food day and their names,
 // kcal or kJ, metric or imperial amounts, the hour a food day starts, and the food export. Ported
 // from nutrition's settings pages (Meals, General, Data). The settings live on nutrition's user
-// (PATCH /api/nutrition/v1/me), so every device gets them; the food screens follow them through
+// (`food.me.update`), so every device gets them; the food screens follow them through
 // lib/food-prefs.ts.
-import { useEffect, useState } from 'react'
-import { useFood, useFoodPrefs } from '../store/useFood.ts'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
+import { patchMe, useFoodPrefs } from '../store/useFood.ts'
+import { userQuery } from '../lib/food-queries.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
-import { exportPath } from '../lib/food-api.ts'
+import { exportPath } from '../lib/backup-food.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import {
   DAY_START_HOURS,
@@ -50,7 +52,7 @@ function Meals({ saved }: { saved: MealSlot[] }) {
     if (!next) return
     setBusy(true)
     try {
-      const user = await useFood.getState().patchMe({ settings: { mealSlots: next } })
+      const user = await patchMe({ settings: { mealSlots: next } })
       setSlots((user.settings.mealSlots ?? next).map(s => ({ ...s, name: mealLabel(s) })))
       toast(t('Saved'))
     } catch (e) {
@@ -152,22 +154,12 @@ async function saveExport(kind: 'json' | 'diary' | 'intakes'): Promise<void> {
 }
 
 export default function FoodSettings() {
-  const user = useFood(s => s.user)
+  const { data: user, error, refetch } = useQuery({ ...userQuery(), staleTime: 0 })
   const prefs = useFoodPrefs()
-  const [error, setError] = useState<string | null>(null)
   const [exporting, setExporting] = useState<string | null>(null)
-  useEffect(() => {
-    useFood
-      .getState()
-      .loadUser()
-      .then(
-        () => setError(null),
-        e => setError(errText(e))
-      )
-  }, [])
-  const patch = async (body: Parameters<ReturnType<typeof useFood.getState>['patchMe']>[0]) => {
+  const patch = async (body: Parameters<typeof patchMe>[0]) => {
     try {
-      await useFood.getState().patchMe(body)
+      await patchMe(body)
     } catch (e) {
       toast(errText(e))
     }
@@ -186,19 +178,9 @@ export default function FoodSettings() {
   if (!user)
     return error ? (
       <Section>
-        <Row icon="info" iconTint="var(--grey)" title={error} />
+        <Row icon="info" iconTint="var(--grey)" title={error.message} />
         <div className="lrow">
-          <Button
-            size="sm"
-            icon="reset"
-            onClick={() => {
-              setError(null)
-              useFood
-                .getState()
-                .loadUser()
-                .catch(e => setError(errText(e)))
-            }}
-          >
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>

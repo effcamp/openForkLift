@@ -3,9 +3,9 @@
 // (lib/food-amount.ts) so they follow the typing; the server works the entry out again as it saves.
 // A catalogue food also offers this person's own portions ("my scoop"), saving the amount as one,
 // and the star that makes it a favourite.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { addServing, removeServing, setFavourite, useFavourites, useServings } from '../lib/food-queries.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { convertAmount, equivalentOf, nutrientsFor, unitName, unitOptions } from '../lib/food-amount.ts'
@@ -61,8 +61,7 @@ function OwnPortion({
   onSaved: (unit: string) => void
   onForgot: () => void
 }) {
-  const servings = useFood(s => s.servings) ?? []
-  const { addServing, removeServing } = useFood.getState()
+  const servings = useServings().data ?? []
   const [naming, setNaming] = useState<string | null>(null)
   const own = ownServingOf(unit, servings)
   const eq = amount ? equivalentOf(basis, amount, unit) : null
@@ -125,16 +124,13 @@ function OwnPortion({
 }
 
 function Star({ food }: { food: Food }) {
-  const favs = useFood(s => s.favourites)
+  const favs = useFavourites().data
   const on = !!favs?.some(f => f.id === food.id)
   const flip = () =>
-    useFood
-      .getState()
-      .setFavourite(food, !on)
-      .then(
-        () => toast(on ? t('Removed from favourites') : t('Added to favourites')),
-        e => toast((e as Error).message)
-      )
+    setFavourite(food, !on).then(
+      () => toast(on ? t('Removed from favourites') : t('Added to favourites')),
+      e => toast((e as Error).message)
+    )
   return (
     <button
       type="button"
@@ -200,12 +196,7 @@ function AmountSheet({
   const [unit, setUnit] = useState(u0)
   const [meal, setMeal] = useState(m0)
   const [busy, setBusy] = useState(false)
-  const servings = useFood(s => s.servings)
-  useEffect(() => {
-    const st = useFood.getState()
-    if (foodId && !st.servings) st.loadServings().catch(() => {})
-    if (favourite && !st.favourites) st.loadFavourites().catch(() => {})
-  }, [foodId, favourite])
+  const servings = useServings(!!foodId).data
   const basis = withOwnServings(b0, foodId, servings ?? [])
   const units = unitOptions(basis)
   // An entry logged in a unit this sheet does not offer keeps it as a choice.
