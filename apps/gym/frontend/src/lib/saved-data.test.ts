@@ -77,6 +77,12 @@ describe('checkProfile', () => {
     expect(w.entries.length).toBe(3)
   })
 
+  it('takes out a list that is a number, also from a set that is otherwise plain', () => {
+    const w = (sets: Loose[]) => ({ workouts: [{ id: 'w', d: '2026-11-01', entries: [{ id: '1', sets }] }] })
+    const r = checkProfile(w([set({ drops: 5, sides: 'x' }), set({ drops: [{ w: 40, r: 6 }] })]))
+    expect(r.state).toEqual(w([set(), set({ drops: [{ w: 40, r: 6 }] })]))
+  })
+
   it('turns a number saved as text back into the number, with nothing lost', () => {
     const s = { ...good(), bodyweight: [{ d: '2026-11-01', w: '81.4' }], restSec: '90' }
     const r = checkProfile(s)

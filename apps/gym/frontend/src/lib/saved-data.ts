@@ -55,25 +55,27 @@ const map = z.optional(z.nullable(z.record(z.string(), z.unknown())))
    keys; `schema` is asked only about one that holds a list or an object, or does not pass. */
 function flatFirst<T extends z.ZodMiniObject>(schema: T): T {
   const shape = schema._zod.def.shape
-  const texts = new Set(Object.keys(shape).filter(k => shape[k] === text))
-  const others = new Set(Object.keys(shape).filter(k => shape[k] !== text))
+  // What a field may be when it is not null: text, a number, or ('object') a list or an object.
+  const types = new Map(
+    Object.entries(shape).map(([k, s]) => [k, s === num ? 'number' : s === text ? 'string' : 'object'])
+  )
   const passes = (o: unknown) => {
     if (!isObj(o)) return false
     for (const k in o) {
       const v = o[k]
       if (v === null || v === undefined) continue
       const type = typeof v
-      if (type === 'object' || (type !== 'string' && texts.has(k)) || (type !== 'number' && others.has(k))) return false
+      if (type === 'object' || (types.get(k) ?? type) !== type) return false
     }
     return true
   }
-  const check = z.check<unknown>(ctx => {
+  const check = z.check(ctx => {
     if (passes(ctx.value)) return
     const r = z.safeParse(schema, ctx.value)
     if (!r.success)
       for (const i of r.error.issues) ctx.issues.push({ ...i, path: [...i.path], input: undefined } as never)
   })
-  return z.unknown().check(check) as unknown as T
+  return z.unknown().check(check) as T
 }
 
 const rowFields = {
