@@ -12,7 +12,9 @@ import {
   changesSince,
   currentCursor,
   writeProfile,
-  writeDiff
+  writeDiff,
+  splitProfile,
+  KINDS
 } from '../src/index.ts'
 import type { Db } from '../src/index.ts'
 import { SAMPLE } from './sample.ts'
@@ -207,4 +209,30 @@ test('writeDiff writes only what the writer changed, and places a new item betwe
   // A deletion by the writer
   assert.equal(await writeDiff(db, S, { ...S, routines: (S.routines as unknown[]).slice(1) }), 1)
   assert.ok(!((await loadProfile(db)) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
+})
+
+void test('a record of every kind can be deleted, and its tombstone reaches the other devices', async () => {
+  const recs = splitProfile(SAMPLE)
+  assert.deepEqual([...new Set(recs.map(r => r.kind))].sort(), KINDS.filter(k => k !== 'equipment_profile').sort())
+  const all = [...recs, { kind: 'equipment_profile' as const, id: 'e1', ord: 1, data: { id: 'e1', name: 'Home' } }]
+  await writeProfile(db, { ...SAMPLE, equipProfiles: [{ id: 'e1', name: 'Home' }] })
+  const from = await currentCursor(db)
+  const versions = new Map((await changesSince(db, 0, 5000)).records.map(r => [r.kind + ' ' + r.id, r.version]))
+  const changes = all.map((r, i) => ({
+    opId: `del-${i}`,
+    kind: r.kind,
+    id: r.id,
+    baseVersion: versions.get(r.kind + ' ' + r.id) ?? 0,
+    at: Date.now(),
+    deleted: true
+  }))
+  const results = await applyChanges(db, changes)
+  assert.deepEqual(
+    results.filter(r => r.status !== 'ok'),
+    []
+  )
+  const gone = (await changesSince(db, from, 5000)).records
+  assert.equal(gone.filter(r => r.deleted).length, all.length)
+  const [row] = await db.$client`select map, key from gym.map_entries where id = 'exWeights:bench'`
+  assert.deepEqual({ ...row }, { map: 'exWeights', key: 'bench' })
 })
