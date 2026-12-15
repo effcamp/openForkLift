@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
-import { DEF } from '../store/useStore.js'
+import { DEF } from '../store/useStore.ts'
 import { joinProfile, splitProfile } from './profile-records.ts'
 import { mergeStates } from './sync-merge.ts'
 import { exportBackupZip, readBackupFile } from './backup-media.ts'

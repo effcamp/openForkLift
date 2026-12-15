@@ -4,7 +4,7 @@
 // our own screen; "Don't allow" there is the user's no), and the app as soon as the list is through. A step with nothing to ask never renders, so a phone
 // that already allowed everything goes straight on without a flash of this screen.
 import { useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { pendingSteps, markStepSeen } from '../lib/onboarding-perms.js'
 import Icon from '../components/Icon.tsx'

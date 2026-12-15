@@ -5,7 +5,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bwSheet } from './sheets.jsx'
 import { allReadings } from './lib/weigh-ins.ts'

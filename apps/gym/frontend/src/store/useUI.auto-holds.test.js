@@ -9,7 +9,7 @@ const { beep, chime, vibrate } = vi.hoisted(() => ({ beep: vi.fn(), chime: vi.fn
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep, chime, vibrate, alertBuzz: vi.fn() }))
 
 import { useUI, bindAuto } from './useUI.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { nextAutoHold } from '../lib/auto-holds.ts'
 
 const REST = 60

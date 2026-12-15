@@ -7,7 +7,7 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import Plan from './Plan.tsx'
 

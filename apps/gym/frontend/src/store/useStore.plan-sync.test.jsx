@@ -15,7 +15,7 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { convertWeight } from '../lib/units.ts'

@@ -16,7 +16,7 @@
 // them; nothing is embedded (the YouTube player was removed in the security cleanup). No link
 // fetches a thumbnail or favicon in advance.
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '../lib/media-refs.ts'
 import { mediaStore } from '../lib/media-store.ts'

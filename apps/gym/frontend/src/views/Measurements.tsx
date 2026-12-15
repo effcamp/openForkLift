@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import DateField from '../components/DateField.tsx'
 import {

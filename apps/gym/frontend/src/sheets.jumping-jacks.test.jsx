@@ -4,7 +4,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIDX } from './lib/exercises.ts'
 import { exConfigSheet } from './sheets.jsx'
-import { useStore } from './store/useStore.js'
+import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 
 const mounted = []

@@ -8,7 +8,7 @@
 // The sheet opener lives in sheets.jsx (typedWorkoutSheet), which hands in the exercise picker,
 // so this file does not import the big sheets module back.
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtNum, exerciseNameText } from '../lib/format.ts'

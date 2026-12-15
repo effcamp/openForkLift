@@ -2,7 +2,7 @@
 // one-tap "Not at my gym" that builds the same list while you use the app. The rules live in
 // lib/machine-kinds.ts; this is only how they are shown.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'

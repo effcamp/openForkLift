@@ -13,7 +13,7 @@ vi.mock('../components/Media.tsx', () => ({ Thumb: () => null }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit from './RoutineEdit.tsx'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 import { exercisePicker, exConfigSheet } from '../sheets.jsx'
 import { EXIDX } from '../lib/exercises.ts'
 

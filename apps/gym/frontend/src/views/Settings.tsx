@@ -2,7 +2,7 @@ import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
-import { useStore, DEF, hasData } from '../store/useStore.js'
+import { useStore, DEF, hasData } from '../store/useStore.ts'
 import {
   healthStatus,
   loadHealth,

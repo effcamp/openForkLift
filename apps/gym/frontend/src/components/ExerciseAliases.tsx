@@ -1,5 +1,5 @@
 import { useId, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { exerciseAliases, normalizeAliases, shownNameOf } from '../lib/exercise-aliases.ts'
 import { isCustomEx } from '../lib/exercises.ts'
 import { t, exerciseOwnName, exerciseOwnNameClass } from '../lib/i18n.ts'

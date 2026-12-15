@@ -1,7 +1,7 @@
 import { Component } from 'react'
 import type { ReactNode } from 'react'
 import type { State } from '../types/model.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t } from '../lib/i18n.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'

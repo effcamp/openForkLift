@@ -10,12 +10,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MUSCLES, loadOfWeeklyPlan } from '../lib/muscles.ts'
 import { TARGET_MUSCLES, DEFAULT_TARGETS } from '../lib/muscle-targets.ts'
 import { buildDemoState } from '../lib/demoSeed.ts'
-import { DEF } from '../store/useStore.js'
+import { DEF } from '../store/useStore.ts'
 import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))
-vi.mock('../store/useStore.js', async importOriginal => {
+vi.mock('../store/useStore.ts', async importOriginal => {
   const actual = await importOriginal()
   const useStore = selector => selector({ S: mocks.S })
   useStore.getState = () => ({ S: mocks.S, update: () => {} })

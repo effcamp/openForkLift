@@ -15,7 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.ts'
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))

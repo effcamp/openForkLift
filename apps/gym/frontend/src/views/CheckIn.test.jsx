@@ -40,7 +40,7 @@ const update = vi.fn((mut, push = true) => {
   mocks.writes.push({ push })
 })
 
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: mocks.S, update })
   const useStore = selector => selector ? selector(snap()) : snap()
   useStore.getState = snap

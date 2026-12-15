@@ -139,7 +139,7 @@ Iterating on this feature while an old workout is still active, or without re-sa
 already-configured exercise, replays stale pre-`totalReps` data. Discard the active workout and
 re-save the exercise's config after a schema change like this one.
 
-## Settings (`useStore.js` DEF, `Settings.jsx`)
+## Settings (`useStore.ts` DEF, `Settings.jsx`)
 
 `S.restPauseSec` (default 15) is the fallback rest used when "+ Burst" is tapped on a set with no
 planned rest-pause of its own. It's a real user-editable default now — **Settings → During a

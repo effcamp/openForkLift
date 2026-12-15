@@ -5,7 +5,7 @@
 // you say so. The weigh-ins, the workouts and the goal weight are the gym's own records.
 import { useEffect, useState, type JSX } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'

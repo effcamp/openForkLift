@@ -122,7 +122,7 @@ export const isoDate = () =>
     )
 
 // A custom exercise lives in S.customEx and is merged into EXIDX by registerCustom() at
-// store load (useStore.js:54). The MCP server deliberately never calls it: http.ts serves
+// store load (useStore.ts:54). The MCP server deliberately never calls it: http.ts serves
 // several profiles from one process behind withRemoteState, so mutating the module-global
 // index would leak one profile's customs into another's reads.
 const customOf = (id: string, S: ProfileState): Ex | undefined => (S.customEx ?? []).find(ex => ex.id === id)

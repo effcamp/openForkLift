@@ -2,7 +2,7 @@
 // with (lib/reminder-sounds.ts). The phone's default, silence, one of the phone's own sounds from
 // the system picker or the timer's built-in tones. Tap one to hear it.
 import { useEffect, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { unlock, chime } from '../lib/sound.ts'

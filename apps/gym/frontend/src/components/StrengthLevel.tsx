@@ -1,7 +1,7 @@
 // Strength level per lift (lib/strength-level.ts): the block in an exercise's details, the Stats
 // card, and the small "About you" sheet (sex and year of birth) the levels read.
 import { useRef, useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'

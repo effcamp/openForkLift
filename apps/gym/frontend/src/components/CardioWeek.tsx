@@ -4,7 +4,7 @@
 // 150 minutes is what the health advice usually names, and what a first goal starts at.
 // The sums and the goals are lib/cardio-goals.ts.
 import { useState, type CSSProperties } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum, fmtDate } from '../lib/format.ts'

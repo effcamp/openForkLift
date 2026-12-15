@@ -8,7 +8,7 @@
 // The phone asleep: each step books the next boundaries with the native alarm (rest-alert cues),
 // the same path a rest or a hold that runs itself uses, so a locked phone still beeps "Go".
 import { create } from 'zustand'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { useUI } from './useUI.ts'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,

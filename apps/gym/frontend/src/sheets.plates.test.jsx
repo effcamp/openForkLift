@@ -6,7 +6,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useStore, DEF } from './store/useStore.js'
+import { useStore, DEF } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from './sheets.jsx'
 import { EXIDX } from './lib/exercises.ts'

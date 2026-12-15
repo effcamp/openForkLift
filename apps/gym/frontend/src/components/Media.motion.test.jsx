@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Media from './Media.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: { gifSize: 'full' }, update: () => {} })
   const useStore = selector => selector(snap())
   useStore.getState = snap

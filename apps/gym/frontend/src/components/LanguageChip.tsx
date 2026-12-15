@@ -3,7 +3,7 @@
 // same list as Settings → Language. The pick belongs to this device until a profile picks its own
 // in Settings (lib/default-lang.ts rememberLangPick), so a guest's choice never overwrites the
 // language of an account that signs in afterwards.
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { t, LANGS, INSTR_LANGS, getLang, setLang, baseLang, useLang } from '../lib/i18n.ts'
 import { rememberLangPick } from '../lib/default-lang.ts'
 import { openSelectSheet, Button } from './ui.tsx'

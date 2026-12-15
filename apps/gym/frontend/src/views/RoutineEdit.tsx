@@ -1,7 +1,7 @@
 import { isFavRoutine, toggleFavRoutine } from '../lib/routine-favs.ts'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useEffect, useLayoutEffect, useRef, useState, type SyntheticEvent } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exOr } from '../lib/exercises.ts'
 import { activeProfile, exAvailable } from '../lib/equipment.ts'

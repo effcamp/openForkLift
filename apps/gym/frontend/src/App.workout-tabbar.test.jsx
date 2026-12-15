@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from './App.jsx'
-import { DEF, useStore } from './store/useStore.js'
+import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 
 vi.mock('./lib/sound.ts', () => ({ prepareAudio: vi.fn(),

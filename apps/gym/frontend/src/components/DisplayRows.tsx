@@ -1,7 +1,7 @@
 // Settings → Look & Home: Motion (lib/display-prefs.ts). Applied here at once and
 // kept in the profile too (lib/device-prefs-sync.ts), so another device signed in gets them.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { savePrefs } from '../lib/device-prefs-sync.ts'
 import { t } from '../lib/i18n.ts'
 import { readDisplay, applyDisplay, type DisplayPrefs } from '../lib/display-prefs.ts'

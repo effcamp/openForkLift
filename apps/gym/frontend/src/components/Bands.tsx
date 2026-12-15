@@ -2,7 +2,7 @@
 // with, the same chips for a plan slot's starting bands, and the editor for your own bands
 // (Settings → Equipment → Resistance bands).
 import { useState, type CSSProperties, type InputHTMLAttributes } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'

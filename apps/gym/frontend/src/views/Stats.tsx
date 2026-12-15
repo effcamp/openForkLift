@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useMemo, useRef, useState } from 'react'
 import { scrollToTop } from '../lib/scroll-top.ts'
 import { useNavigate } from 'react-router-dom'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { EXIDX as EXIDX_JS, matchExercise, betterWeight, isAssisted } from '../lib/exercises.ts'
 import {

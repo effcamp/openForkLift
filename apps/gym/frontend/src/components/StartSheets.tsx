@@ -1,7 +1,7 @@
 import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.ts'
 import Icon from './Icon.tsx'
 import { useMemo } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { startFlow, menuSheet } from '../sheets.jsx'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'

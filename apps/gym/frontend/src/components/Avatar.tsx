@@ -13,7 +13,7 @@ import {
   type PointerEvent,
   type WheelEvent
 } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { mediaStore } from '../lib/media-store.ts'

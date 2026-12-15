@@ -65,7 +65,7 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 
 ```mermaid
 flowchart TB
-  V["views/ and sheets.jsx<br/>(screens and bottom sheets)"] --> S["store/useStore.js<br/>persisted state S"]
+  V["views/ and sheets.jsx<br/>(screens and bottom sheets)"] --> S["store/useStore.ts<br/>persisted state S"]
   V --> U["store/useUI.ts<br/>modals, toasts, timers"]
   V --> L["lib/ (pure logic)"]
   S --> L
@@ -74,7 +74,7 @@ flowchart TB
   L -. "native bridges" .-> P["Capacitor plugins<br/>android/ and ios/"]
 ```
 
-- **State.** `useStore.js` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
+- **State.** `useStore.ts` holds everything a profile owns (`S`): routines, workouts, weigh-ins,
   settings. It is saved to `localStorage`, mirrored to a file on the phones (WebView storage can be
   evicted), and pushed to the server when signed in. `useUI.ts` is everything that should not
   survive a reload.

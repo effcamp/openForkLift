@@ -40,7 +40,7 @@ async function appleHealthState() {
   return (await loadHealth()).on ? 'granted' : 'prompt'
 }
 async function appleHealthRequest() {
-  const { useStore } = await import('../store/useStore.js')
+  const { useStore } = await import('../store/useStore.ts')
   return enableHealth(useStore.getState().S)
 }
 

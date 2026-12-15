@@ -7,7 +7,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { mergeHeartRate, mergeWeighIns } from '../lib/health-read.ts'
 
 // 17:00 on the 14th on the machine's clock, so the fixture days are the local ones in any time zone.

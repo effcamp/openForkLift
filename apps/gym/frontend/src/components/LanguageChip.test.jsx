@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const m = vi.hoisted(() => ({ sheets: [], setLang: null }))
-vi.mock('../store/useStore.js', () => {
+vi.mock('../store/useStore.ts', () => {
   const st = { S: { lang: 'en', langAuto: true } }
   const useStore = sel => (sel ? sel(st) : st)
   useStore.getState = () => st

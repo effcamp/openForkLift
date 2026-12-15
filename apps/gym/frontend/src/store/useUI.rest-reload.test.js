@@ -9,7 +9,7 @@ vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime,
 
 import { api } from '../lib/api.ts'
 import { useUI, restoreRest, REST_KEY } from './useUI.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 
 const saved = () => JSON.parse(localStorage.getItem(REST_KEY) || 'null')
 const pushes = () => api.mock.calls.filter(([p]) => p === '/api/push/rest-timer')

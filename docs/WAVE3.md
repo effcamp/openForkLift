@@ -309,7 +309,7 @@ well as `./data` from then on.
 
 ### The app's side (`apps/gym/frontend/src/lib/record-sync.ts`)
 
-With `records` in the config, the store (`useStore.js`) syncs records instead of the document. It
+With `records` in the config, the store (`useStore.ts`) syncs records instead of the document. It
 keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
 about each record (version, a hash of its data, its place), the cursor of the last pull, and a
 batch sent without an answer yet, which goes again as it is so the server answers it once.

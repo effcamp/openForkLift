@@ -2,7 +2,7 @@
 // Finished on the watch while the phone showed "That's the whole workout!": the summary is the
 // only sheet left, so closing it does not uncover a second Finish for a workout already saved.
 import { beforeEach, expect, it } from 'vitest'
-import { DEF, useStore } from './store/useStore.js'
+import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { finishWorkoutNow } from './sheets.jsx'
 

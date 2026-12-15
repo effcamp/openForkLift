@@ -30,7 +30,7 @@ vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) }
 vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 import { addWorkoutMedia, removeWorkoutMedia } from '../lib/workout-media.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))

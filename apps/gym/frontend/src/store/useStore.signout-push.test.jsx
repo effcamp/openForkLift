@@ -13,7 +13,7 @@ vi.mock('../lib/push.ts', async orig => ({ ...(await orig()), pushSupported: () 
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 vi.mock('../sheets.jsx', () => ({ askAddDeviceData: async () => true }))
 
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 import { api } from '../lib/api.ts'
 import { disablePush } from '../lib/push.ts'
 import { recordServer } from './record-server.test-helper.js'

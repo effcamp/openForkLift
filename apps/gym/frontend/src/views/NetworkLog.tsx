@@ -6,7 +6,7 @@ import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t, tn, dateLocale } from '../lib/i18n.ts'
 import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.ts'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { Section, Row } from '../components/ui.tsx'
 import Icon from '../components/Icon.tsx'
 

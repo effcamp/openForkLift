@@ -277,7 +277,7 @@ export function healthRecords(
   }
 }
 
-// A save runs this on every set tick, which changes S.active only: update() (store/useStore.js
+// A save runs this on every set tick, which changes S.active only: update() (store/useStore.ts
 // draftOf) keeps every finished workout the same object, so its record and fingerprint are kept
 // here, and built again once anything they are made from changes: the workout, the unit, the
 // names and the language (i18n's version), the weight decimals (Settings), the body weight log

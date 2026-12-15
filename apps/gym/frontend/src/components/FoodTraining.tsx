@@ -4,7 +4,7 @@
 // The gym's workouts, plan and body weight come from the profile on this device
 // (lib/food-training.ts has the rules).
 import type { CSSProperties } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtClock, fmtNum, todayISO } from '../lib/format.ts'

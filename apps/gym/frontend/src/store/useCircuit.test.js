@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.js'
 import { useUI } from './useUI.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'

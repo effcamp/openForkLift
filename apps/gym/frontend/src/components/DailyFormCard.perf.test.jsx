@@ -8,7 +8,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { DEF, useStore } from '../store/useStore.js'
+import { DEF, useStore } from '../store/useStore.ts'
 
 const perfSpy = vi.fn()
 vi.mock('../lib/form-insights.js', async orig => {

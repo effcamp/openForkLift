@@ -8,7 +8,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 
 import { useUI, restoreWork, WORK_KEY } from './useUI.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 
 const saved = () => JSON.parse(localStorage.getItem(WORK_KEY) || 'null')
 const plankSet = () => useStore.getState().S.active.entries[1].sets[0]

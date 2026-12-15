@@ -44,7 +44,7 @@ describe('History grows as it is scrolled', () => {
     vi.resetModules()
     observers = []
     window.IntersectionObserver = FakeIO
-    ;({ DEF, useStore } = await import('../store/useStore.js'))
+    ;({ DEF, useStore } = await import('../store/useStore.ts'))
     ;({ default: History, HISTORY_PAGE: PAGE } = await import('./History.tsx'))
   })
   afterEach(() => {

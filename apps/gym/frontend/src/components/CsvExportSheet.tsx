@@ -2,7 +2,7 @@
 // set) or body weight and measurements (one row per day) as a CSV file (lib/export-csv.ts). The
 // phone hands the file to the share sheet, the browser downloads it, the same way the JSON backup goes.
 import { useState } from 'react'
-import { useStore } from '../store/useStore.js'
+import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'

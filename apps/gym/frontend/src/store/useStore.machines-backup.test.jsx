@@ -8,7 +8,7 @@ vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.js'
+import { DEF, useStore } from './useStore.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const gym = machines => ({ id: 'gym', name: 'Gym', equipment: ['leverage machine', 'sled machine'], accV: 2, ...(machines ? { machines } : {}) })

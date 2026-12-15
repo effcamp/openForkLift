@@ -13,7 +13,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { api } from '../lib/api.ts'
 import { effectiveLang } from '../lib/default-lang.ts'
-import { useStore, freshState, DEF } from './useStore.js'
+import { useStore, freshState, DEF } from './useStore.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const nav = langs => Object.defineProperty(navigator, 'languages', { value: langs, configurable: true })

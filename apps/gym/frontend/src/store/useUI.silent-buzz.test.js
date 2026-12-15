@@ -17,7 +17,7 @@ vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime:
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
 import { useUI } from './useUI.ts'
-import { useStore } from './useStore.js'
+import { useStore } from './useStore.ts'
 import { armRestAlert } from '../lib/rest-alert.ts'
 import { alertBuzz, chime, vibrate } from '../lib/sound.ts'
 import { toneNative } from '../lib/rest-alert.ts'
@@ -109,7 +109,7 @@ describe('vibrate on silent', () => {
   })
 
   it('is off for a profile that never chose', async () => {
-    const { DEF } = await import('./useStore.js')
+    const { DEF } = await import('./useStore.ts')
     expect(DEF.vibrateOnSilent).toBe(false)
   })
 })
