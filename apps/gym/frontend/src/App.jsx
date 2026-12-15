@@ -26,7 +26,7 @@ import { startWidgetSync } from './lib/widgets.js'
 import { startWidgetActions } from './lib/widget-logger.js'
 import { startWidgetLinks } from './lib/widget-links.ts'
 import { todayRoutineIds } from './lib/voice.ts'
-import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.js'
+import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.ts'
 import { syncPrefs } from './lib/device-prefs-sync.ts'
 import CircuitPlayer from './components/CircuitPlayer.tsx'
 import { useCircuit, wireCircuit, restoreCircuit } from './store/useCircuit.js'
@@ -454,7 +454,7 @@ export default function App() {
     })
   }, [ready])
   // Phone app: the Home Screen and Lock Screen widgets (lib/widgets.js, iPhone and Android) and
-  // the workout's Live Activity (lib/live-activity.js, iPhone). Nothing at all on the web.
+  // the workout's Live Activity (lib/live-activity.ts, iPhone). Nothing at all on the web.
   useEffect(() => {
     if (!MOBILE) return
     const stops = [], gone = { v: false }

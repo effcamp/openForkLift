@@ -12,7 +12,7 @@ import { useUI } from '../store/useUI.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
 import { nextPrescription } from '../lib/progression.ts'
 import { lastEntryFor } from '../lib/history.ts'
-import { buildSessionEntries } from '../lib/session-start.js'
+import { buildSessionEntries } from '../lib/session-start.ts'
 import { swapActiveWorkoutExercise } from '../sheets.jsx'
 import { EXDB } from '../lib/exercises.ts'
 

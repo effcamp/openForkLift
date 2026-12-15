@@ -58,12 +58,12 @@ comparisons that silently stop matching against an array; `views/Workout.tsx:35`
 
 ## 2. The merge helper
 
-**New module `frontend/src/lib/session-merge.js`**, paired with `session-merge.test.js`.
-Imports `buildSessionEntries` from `lib/session-start.js`; nothing imports it but `sheets.jsx`
+**New module `frontend/src/lib/session-merge.ts`**, paired with `session-merge.test.js`.
+Imports `buildSessionEntries` from `lib/session-start.ts`; nothing imports it but `sheets.jsx`
 and `views/Workout.tsx`, so there is no cycle.
 
 ```js
-import { buildSessionEntries } from './session-start.js'
+import { buildSessionEntries } from './session-start.ts'
 
 // Build a session's entries from an ordered list of routine ids.
 // - resolves + filters to still-existing routines, de-duplicates by id (first wins)
@@ -93,7 +93,7 @@ export function deriveSessionName(names) {
 }
 ```
 
-`buildSessionEntries(st, r)` (in `lib/session-start.js`) is refactored in the same change:
+`buildSessionEntries(st, r)` (in `lib/session-start.ts`) is refactored in the same change:
 
 - **Returns a bare `entries` array** — the `{ entries, excluded }` wrapper is retired
   (ENG-11). Callers that used `excluded` use per-entry `noProg` instead.

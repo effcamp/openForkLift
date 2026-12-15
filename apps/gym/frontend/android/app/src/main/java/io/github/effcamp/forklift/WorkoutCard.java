@@ -6,7 +6,7 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
- * The running workout's notification, as data (#760): the state the page sends (lib/live-activity.js
+ * The running workout's notification, as data (#760): the state the page sends (lib/live-activity.ts
  * buildLiveActivity, the same one the iPhone's Live Activity gets) and what its buttons do to it
  * while the page sleeps. No Android classes here, so it runs on the JVM (WorkoutCardTest).
  *

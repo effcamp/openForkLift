@@ -10,7 +10,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { DEF, useStore } from '../store/useStore.js'
 import { useUI } from '../store/useUI.ts'
-import { editCompletedSession } from '../lib/session-edit.js'
+import { editCompletedSession } from '../lib/session-edit.ts'
 import { lastEntryFor } from '../lib/history.ts'
 import { EXDB } from '../lib/exercises.ts'
 

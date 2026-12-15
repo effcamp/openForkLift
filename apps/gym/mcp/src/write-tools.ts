@@ -3,7 +3,7 @@
    (api-client.ts), as if it had been logged on the phone: every device shows it within the
    half minute they poll the revision.
 
-   The language is the LLM's job and the arithmetic is the lib's (frontend/src/lib/log-workout.js):
+   The language is the LLM's job and the arithmetic is the lib's (frontend/src/lib/log-workout.ts):
    the client turns what was said into exercises and sets, and this builds, checks and files them.
    What the lib will not guess at — a name the library spells twice, an exercise the user has not
    made yet — comes back as `problems` with candidates, for the LLM to put to the user. */
@@ -13,59 +13,17 @@ import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
 import { apiConfig, apiFetch, profilePaths, McpError, type ApiAnswer } from './api-client.ts'
-import * as logLib from '../../frontend/src/lib/log-workout.js'
+import * as logLib from '../../frontend/src/lib/log-workout.ts'
 import { friendlyDuration } from './labels.ts'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '../../frontend/src/lib/speed.ts'
 
-import type { Entry, Exercise, SetRow, Workout } from '../../frontend/src/types/model.ts'
-
 const { BODY_PARTS, LOG_LIMITS } = logLib
 
-/* lib/log-workout.js is still JavaScript: what it takes and gives, as this file uses it. */
-/** A set as the lib files it; a cardio set may carry its distance. */
-interface LoggedRow extends SetRow {
-  km?: number | null
-}
-interface LoggedEntry extends Entry {
-  sets: LoggedRow[]
-}
-interface LoggedWorkout extends Workout {
-  start: number
-  end: number
-  entries: LoggedEntry[]
-  prs?: string[]
-}
-/** How a name in the description was matched. */
-interface Resolution {
-  id: string
-  name?: string
-  input?: string
-  created?: boolean
-  weightMeans?: string
-}
-interface Built {
-  workout: LoggedWorkout
-  past: boolean
-  customEx: Exercise[]
-  resolved: Resolution[]
-  problems?: undefined
-}
-type BuildResult = Built | { problems: unknown[] }
+const { buildLoggedWorkout, appendLoggedWorkout, findDuplicate } = logLib
+/** A built session, ready to file, and how its names were matched. */
+type Built = logLib.LoggedWorkout
+type LoggedWorkout = Built['workout']
 type Meanings = Record<string, string>
-const buildLoggedWorkout = logLib.buildLoggedWorkout as unknown as (
-  S: ProfileState,
-  input: ReturnType<typeof inputOf>,
-  opts: { now: number; unit: string; meanings: Meanings | null }
-) => BuildResult
-const appendLoggedWorkout = logLib.appendLoggedWorkout as unknown as (
-  S: ProfileState,
-  built: Built,
-  opts: { now: number; allowDuplicate: boolean }
-) => { added: boolean; workout: LoggedWorkout }
-const findDuplicate = logLib.findDuplicate as unknown as (
-  S: ProfileState,
-  workout: LoggedWorkout
-) => { workout: LoggedWorkout; sameRequest: boolean } | null
 
 const localIso = (d: Date) =>
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
@@ -389,7 +347,7 @@ export const logWorkout = defineTool({
         // (they are decided against the history around it); a duplicate previews the description.
         const dup = findDuplicate(S, built.workout)
         const refused = dup && (dup.sameRequest || !params.allow_duplicate)
-        let shown = built.workout,
+        let shown: LoggedWorkout = built.workout,
           against = S
         if (!refused) {
           const copy = structuredClone(S)

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { editCompletedSession, saveWorkoutEdit, editLeftEmpty, deleteEditedWorkout, editChangesNothing } from './session-edit.js'
+import { editCompletedSession, saveWorkoutEdit, editLeftEmpty, deleteEditedWorkout, editChangesNothing } from './session-edit.ts'
 import { mergeStates } from './sync-merge.ts'
 import { entryExcluded, lastEntryFor } from './history.ts'
 
@@ -48,7 +48,7 @@ describe('saved workout editing', () => {
     // The kept 40 came from this very session, and the edit took it away.
     expect(state.exWeights['0025']).toEqual({ w: 30, d: '2026-09-02' })
     // Still the first 20 ever. The later 30 never had a badge, and a session that was not
-    // edited is never handed one (the rule a date move follows too, lib/workout-date.js).
+    // edited is never handed one (the rule a date move follows too, lib/workout-date.ts).
     expect(state.workouts[0].prs).toEqual(['0025'])
     expect(state.workouts[1].prs).toEqual([])
   })

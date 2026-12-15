@@ -1,6 +1,6 @@
 // A routine described rather than built in the editor ("squat 3 × 8 at 60 kg, plank 3 × 45 s,
 // Mondays and Thursdays"), for the MCP server's create_routine, update_routine and delete_routine
-// tools. Pure and beside its test, like log-workout.js, because it decides what lands in the plan.
+// tools. Pure and beside its test, like log-workout.ts, because it decides what lands in the plan.
 //
 // It builds what the routine editor would have built: an exercise starts the way picking it in the
 // editor starts it (pickedExerciseConfig: the profile's own defaults, a hold as a hold, per side
@@ -9,7 +9,7 @@
 // slot by slot, and a routine's place on the weekdays is changed only when weekdays are given.
 // Names resolve like log_workout's (resolveExercise): a name the library spells twice, or one it
 // does not have, comes back as a problem with candidates instead of a guess.
-import { resolveExercise } from './log-workout.js'
+import { resolveExercise } from './log-workout.ts'
 import { pickedExerciseConfig, cleanupSg, modeOf } from './history.ts'
 import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio } from './exercises.ts'

@@ -20,10 +20,10 @@ import { fmtNum, exerciseNameText } from './format.ts'
 import { modeOf, isBw, repStep, bestWeightForEntry } from './history.ts'
 import { shownWeight, exUnitOf } from './ex-unit.ts'
 import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
-import { upcomingSets } from './live-activity.js'
+import { upcomingSets } from './live-activity.ts'
 import { weightLadder, LADDER, withNumbers } from './live-adjust.ts'
 import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
-import { setValues, clip } from './live-tiles.js'
+import { setValues, clip } from './live-tiles.ts'
 export { weightLadder, LADDER }
 
 // The set now and this many after it: enough for a few Log set taps with the app asleep.

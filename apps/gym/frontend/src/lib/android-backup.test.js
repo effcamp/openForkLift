@@ -55,7 +55,7 @@ describe('Android backup rules', () => {
     expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(HEALTH)
     expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(HEALTH)
     // the file name the page writes
-    const js = readFileSync(new URL('./health-sync.js', import.meta.url), 'utf8')
+    const js = readFileSync(new URL('./health-sync.ts', import.meta.url), 'utf8')
     expect(js).toMatch(/HEALTH_FILE = 'opengym-health\.json'/)
   })
 

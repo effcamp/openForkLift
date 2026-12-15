@@ -8,7 +8,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel } from '../lib/history.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.js'
+import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.ts'
 import { daySessionsStatus, type DaySession } from '../lib/day-sessions.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
@@ -26,7 +26,7 @@ interface Leftovers {
   ex: unknown[]
 }
 
-/** A session as Start builds it (lib/session-merge.js). */
+/** A session as Start builds it (lib/session-merge.ts). */
 interface BuiltSession {
   routines: Routine[]
   routineIds: string[]
@@ -208,7 +208,7 @@ function StartPicker({ close }: { close: () => void }) {
 export const startPickerSheet = () => ui().openSheet((close: () => void) => <StartPicker close={close} />)
 
 /* ---------- the preview (#976) ---------- */
-// What the session will put on screen, built the way Start builds it (lib/session-merge.js), so
+// What the session will put on screen, built the way Start builds it (lib/session-merge.ts), so
 // the weights shown are the ones you will get: each exercise with its work sets, and the warm-ups
 // counted. Nothing is started or stored until Start.
 function setsLine(entry: BuiltSession['entries'][number], speedUnit: string) {

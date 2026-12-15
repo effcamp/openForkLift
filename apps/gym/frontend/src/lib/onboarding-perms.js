@@ -10,11 +10,11 @@
 //
 // iPhone only, Apple Health: Continue asks iOS for it (saving workouts and weigh-ins, reading the
 // heart rate and the body weight) and switches the app's Apple Health setting on, the same switch
-// as Settings → Apple Health (lib/health-sync.js), which the Apple Watch app goes by too. Turning it all
+// as Settings → Apple Health (lib/health-sync.ts), which the Apple Watch app goes by too. Turning it all
 // off in the iOS sheet is the no; Settings can switch it off too. Android keeps Health Connect in Settings as it is.
 import { MOBILE } from './mobile.ts'
 import { askNotifPermissionOnce } from './rest-alert.ts'
-import { healthStatus, loadHealth, enableHealth } from './health-sync.js'
+import { healthStatus, loadHealth, enableHealth } from './health-sync.ts'
 
 export const SEEN_KEY = 'gym_onboard_perms_seen'
 

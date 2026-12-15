@@ -12,7 +12,8 @@ import {
   onHealthChange,
   enableRead,
   disableRead
-} from '../lib/health-sync.js'
+} from '../lib/health-sync.ts'
+import type { HealthFile, HealthStatus } from '../lib/health-sync.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { formulaOf, FORMULA_NAMES } from '../lib/onerm.ts'
@@ -87,7 +88,7 @@ import { warmupAutoOf } from '../lib/warmup-ramp.ts'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
-import { liveOff } from '../lib/live-activity.js'
+import { liveOff } from '../lib/live-activity.ts'
 import ForgottenRows from '../components/ForgottenRows.tsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '../lib/progression.ts'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
@@ -117,24 +118,7 @@ interface PageMeta {
 /** What the store's update takes, and the toast. */
 type Update = (fn: (s: State) => void) => void
 type Toast = (msg: string) => void
-/** Health Connect / Apple Health availability (lib/health-sync.js healthStatus). */
-interface HealthStatus {
-  status: string
-  granted?: boolean
-  platform: string | null
-}
-/** What this device shares with and reads from the health store (lib/health-sync.js loadHealth). */
-interface HealthFlags {
-  on?: boolean
-  error?: string
-  readError?: string
-  wHistory?: boolean
-  readHr?: boolean
-  readWeight?: boolean
-  readBody?: boolean
-  readVitals?: boolean
-  readSport?: boolean
-}
+
 /** The workout-day reminder and its nudge (S.reminder). */
 interface Reminder {
   on?: boolean
@@ -1125,7 +1109,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             />
             {/* A deload week every N weeks without a programme, and the suggestion (lib/deload-cycle.ts). */}
             <DeloadRows />
-            {/* Whose reps a planned session opens with (lib/session-start.js). The plan's by default:
+            {/* Whose reps a planned session opens with (lib/session-start.ts). The plan's by default:
               the routine is what you said you would do, and history and progression decide the
               weight. The other choice is the old behaviour, reps carried over from last time, and
               the weight too for an exercise with progression off. Absent (an older profile) reads
@@ -3144,7 +3128,7 @@ function AccountIdRow({ id }: { id?: string | null }) {
 
 // Android app: writing finished workouts and weigh-ins to Health Connect (#200), the phone's
 // own store for health data, where other apps can read them. A fact about this phone, kept in
-// its own file (lib/health-sync.js) and not in S, so it never switches on anywhere else. The card
+// its own file (lib/health-sync.ts) and not in S, so it never switches on anywhere else. The card
 // stays out of the way on a phone without Health Connect, and only points to installing it on
 // Android 13 and lower, where it is an app of its own. The iPhone app's card is the same switch for
 // Apple Health, which the Apple Watch app also goes by (heart rate per set).
@@ -3239,7 +3223,7 @@ function HealthConnectCard({
 }) {
   const getState = () => useStore.getState().S
   const [st, setSt] = useState<HealthStatus | null>(null)
-  const [h, setH] = useState<HealthFlags | null>(null)
+  const [h, setH] = useState<HealthFile | null>(null)
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let gone = false
@@ -3251,7 +3235,7 @@ function HealthConnectCard({
         }
       })
       .catch(() => {})
-    const off = onHealthChange((f: HealthFlags) => {
+    const off = onHealthChange((f: HealthFile) => {
       if (!gone) setH(f)
     })
     return () => {

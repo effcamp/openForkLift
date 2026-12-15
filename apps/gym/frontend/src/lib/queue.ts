@@ -94,7 +94,7 @@ type QueueWorkout = Pick<Workout, 'd' | 'start' | 'name' | 'routineIds' | 'routi
 const routineIdsOf = (w: QueueWorkout): string[] =>
   Array.isArray(w.routineIds) ? w.routineIds : w.routineId ? [w.routineId] : []
 // Does this workout's name name this routine? A combined session joins its routines' names with
-// ' + ' (session-merge.js), but a routine can itself be NAMED 'Push + Pull', and then splitting
+// ' + ' (session-merge.ts), but a routine can itself be NAMED 'Push + Pull', and then splitting
 // the name cannot tell 'Push + Pull + Core' from 'Push', 'Pull', 'Core'. So the name is looked
 // for at a ' + ' boundary instead: whole, first, last or in the middle.
 const namesRoutine = (w: QueueWorkout, name: string | undefined): boolean => {

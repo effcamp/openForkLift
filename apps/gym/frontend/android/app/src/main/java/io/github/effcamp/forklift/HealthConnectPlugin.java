@@ -69,7 +69,7 @@ import org.json.JSONException;
  * app supports Android 6, so every entry point checks the version before a Health Connect class
  * is touched, and answers "unsupported" below 9.
  *
- * Usage from JS (lib/health-sync.js):
+ * Usage from JS (lib/health-sync.ts):
  *   const HC = registerPlugin('HealthConnect');
  *   await HC.status();              // { status: 'available' | 'update' | 'missing' | 'unsupported', granted }
  *   await HC.requestPermissions();  // { granted, calories } (calories optional, #724)
@@ -267,7 +267,7 @@ public class HealthConnectPlugin extends Plugin {
                 }
                 if (!batch.skipped.isEmpty() || !failed.isEmpty())
                     android.util.Log.w("openGym", "Health Connect: " + batch.skipped.size() + " left out, " + failed.size() + " refused");
-                // lib/health-sync.js keeps both as written: a bad record is not tried at every sync.
+                // lib/health-sync.ts keeps both as written: a bad record is not tried at every sync.
                 JSObject out = new JSObject();
                 out.put("skipped", new JSArray(batch.skipped));
                 out.put("failed", new JSArray(failed));

@@ -9,7 +9,7 @@ training plain routines.
 - **Suggested**: Settings → Advanced → Suggest a deload when I need one (on by default). Home asks
   "Make next week one?" when the signals below say so. Never with a programme running, never with
   a deload this or next week, never within 3 weeks of the last one, at most once a week.
-- **What a deload week does** (`lib/session-start.js`): every lifting exercise of a routine trains
+- **What a deload week does** (`lib/session-start.ts`): every lifting exercise of a routine trains
   60 % of its work sets (at least one) at last session's weight and the routine's reps, and the
   entry is `noProg`, so the week neither raises nor lowers anything. The workout's progression
   line says "Deload week: 2 of 3 sets, same weight".

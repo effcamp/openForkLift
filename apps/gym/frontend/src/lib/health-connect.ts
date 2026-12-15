@@ -1,6 +1,6 @@
 // What the Android app writes to Health Connect (#200), worked out from the state alone. Health
 // Connect is the phone's own store for health data: other apps read the workouts and weigh-ins from
-// there. Nothing here talks to it — lib/health-sync.js hands these records to the native plugin.
+// there. Nothing here talks to it — lib/health-sync.ts hands these records to the native plugin.
 //
 // Write-only, and only on request: the user turns it on in Settings, on each phone. Every record
 // carries a client id of its own (a workout's id, a weigh-in's day), so writing it again replaces

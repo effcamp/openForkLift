@@ -3,27 +3,12 @@ import { BrandMark } from './BrandLogo.tsx'
 import { t } from '../lib/i18n.ts'
 import { islandChips, type GlanceChip, type GlanceClock, type GlanceStep, type GlanceView } from '../lib/live-glance.ts'
 import { useState, type SyntheticEvent } from 'react'
+import type { LiveActivity } from '../lib/live-activity.ts'
 
 export type { GlanceChip, GlanceClock, GlanceStep, GlanceView }
 type Words = Record<string, string | undefined>
-/** A unit's first set in the activity's state: which exercise comes after this one. */
-interface UnitStart {
-  unit?: number | string
-  entryIdx?: number
-  exName?: string
-}
-/** The activity's payload (lib/live-activity.js), as far as these views read it. */
-export interface LiveGlanceData {
-  attributes: { labels?: Words }
-  state: {
-    tl?: Words
-    hs?: string
-    tv?: Words
-    g?: { sx?: string[] }
-    cur?: { unit?: number | string; entryIdx?: number; tv?: { effort?: string } } | null
-    unitStarts?: UnitStart[]
-  }
-}
+/** The activity's payload (lib/live-activity.ts). */
+export type LiveGlanceData = LiveActivity
 
 // The glance as each surface draws it (lib/live-glance.ts glanceView), for the preview in Settings
 // and the strip on the workout screen. The Swift views (ios/App/App/WidgetViews.swift, the
@@ -159,7 +144,7 @@ const Since = ({ start, now }: { start: number | null; now: number }) =>
 
 // The details in one line, as WidgetViews.swift GlanceChips draws them: the chips, then on the Lock
 // Screen the record hint after them (`note`), which gives way with an ellipsis when the line is full.
-function Chips({ chips, hs, note = '' }: { chips: GlanceChip[]; hs?: string | undefined; note?: string }) {
+function Chips({ chips, hs, note = '' }: { chips: GlanceChip[]; hs?: string | null | undefined; note?: string }) {
   if (!chips.length && !note) return null
   return (
     <div className="gl-chips">

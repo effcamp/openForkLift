@@ -9,7 +9,7 @@ vi.mock('@capacitor/core', () => ({ registerPlugin: () => ({}) }))
 
 const N = await import('./live-notes.js')
 const G = await import('./live-glance.ts')
-const LA = await import('./live-activity.js')
+const LA = await import('./live-activity.ts')
 
 const S = (over = {}) => ({ unit: 'kg', restSec: 90, effort: 'rir', lang: 'en', workouts: [], routines: [], exWeights: {}, ...over })
 const glance = fn => { const g = G.normalizeGlance(null); fn?.(g); return g }

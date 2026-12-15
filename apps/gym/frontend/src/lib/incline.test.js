@@ -5,7 +5,7 @@ import { INCLINE_MAX, clampIncline, inclineFits, hasIncline, inclineFrom, LEVEL_
 import { EXIDX } from './exercises.ts'
 import { setLabel, buildSets, insertWarmupRow, copyRowAt, exLine } from './history.ts'
 import { workoutText } from './workout-text.ts'
-import { finishCardio } from './finish-compare.js'
+import { finishCardio } from './finish-compare.ts'
 
 const TREADMILL = '2259'      // walking on treadmill
 const INCLINE_WALK = '3666'   // walking on incline treadmill

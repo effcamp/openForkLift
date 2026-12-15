@@ -591,7 +591,7 @@ web assets; `scripts/ios/finish-ipa.sh` adds them and signs it on the release ma
 - **The running workout as one notification (Android, #760).** While a workout runs, the shade
   holds one ongoing card: the exercise, the set and its target, the time since the start and how
   many sets are done, with Log set and Next exercise. It is the iPhone's Live Activity on the same
-  page code (`lib/live-activity.js`, the `LiveActivity` plugin name), drawn by
+  page code (`lib/live-activity.ts`, the `LiveActivity` plugin name), drawn by
   `WorkoutNotification.java`. Log set works with the app closed: `WorkoutCardReceiver` moves the
   card on (`WorkoutCard.java`, the same moves as `LiveActivityTick` in Swift), queues the tap for
   the page and starts the rest after the set with the page's last rest settings. During a rest the

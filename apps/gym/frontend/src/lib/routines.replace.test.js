@@ -2,7 +2,7 @@
 // exercise changes — and the new exercise does not inherit the old one's progress.
 import { describe, it, expect } from 'vitest'
 import { replaceSlotExercise } from './routines.ts'
-import { buildCombinedEntries } from './session-merge.js'
+import { buildCombinedEntries } from './session-merge.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { lastEntryFor } from './history.ts'
 import { isWarmupRow } from './workout-model.ts'

@@ -19,7 +19,7 @@ import org.json.JSONObject;
 
 /**
  * The running workout as one ongoing notification (#760), the Android side of what the iPhone's
- * Live Activity shows. The page sends the card (LiveActivityPlugin, lib/live-activity.js); it is kept
+ * Live Activity shows. The page sends the card (LiveActivityPlugin, lib/live-activity.ts); it is kept
  * here so the buttons work with the page asleep or the process gone (WorkoutCardReceiver).
  *
  * One notification, never two: the card and the rest countdown share COUNTDOWN_ID. While a rest

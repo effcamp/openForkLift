@@ -46,7 +46,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.js`, `lib/workout-model.ts` | keep | The heart of the app |
+| Guided session | Today's workout starts itself, weights pre-filled from last time, PRs detected live | `gym/frontend/src/views/Workout.tsx`, `lib/session-start.ts`, `lib/workout-model.ts` | keep | The heart of the app |
 | Finish workout | Reduces a finished session back into state: weights advance, records update | `gym/frontend/src/lib/finish-workout.ts` | keep | Core training logic, well tested |
 | Card / list / focus views | Three layouts of the workout screen | `views/Workout.tsx`, `views/FocusView.jsx`, `components/LayoutPick.jsx` | rewrite | Decided 2026-12-13: one layout, the list (whole workout on one page) |
 | Rest timer | Per-exercise rest, scroll-wheel up to 15 min, screen flash, sounds, vibration | `components/RestTimer.tsx`, `lib/rest-alert.ts`, `lib/rest-next.ts` | keep | Used every set |
@@ -69,17 +69,17 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
 | Form videos per set | Film a set, attach it to the set | `lib/set-videos.js`, `components/SetVideo.jsx` | cut | Decided 2026-12-13: cut |
 | Live heart rate during a workout | From the watch via the health store | `components/LiveHeartRate.jsx` | later | Decided 2026-12-13: probably not needed; revisit later |
 | Daily form check-in | Four taps before a workout (sleep, energy, soreness), "go lighter" | `lib/daily-form.js`, `components/DailyFormCard.tsx` | rewrite | Good idea; sleep/HR should come from health-api, not be typed |
-| Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.js` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass |
+| Ask the Coach mid-workout | AI adapts the session in progress | `lib/coach-adapt.js`, `components/WorkoutCoachSheet.jsx` | cut | AI coach is cut (§13). Leftovers went in #69: the change engine stays as `lib/session-changes.ts` for the daily check-in's "go lighter", the secure storage as `lib/secure-store.ts`, and `api/coach/core`, which only a test still read, went in the server TypeScript pass |
 
 ## 2. History and editing
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | History list | Past workouts by day | `views/History.tsx`, `lib/history.ts` | keep | Core |
-| Edit / move / delete a past workout | Fix sets, change date, delete; records re-read from history | `lib/session-edit.js`, `lib/workout-date.js`, `lib/delete-workouts.ts` | keep | Needed |
-| Log a workout after the fact | Enter a session done on paper | `lib/log-workout.js` | keep | Also what MCP's `log_workout` uses |
+| Edit / move / delete a past workout | Fix sets, change date, delete; records re-read from history | `lib/session-edit.ts`, `lib/workout-date.ts`, `lib/delete-workouts.ts` | keep | Needed |
+| Log a workout after the fact | Enter a session done on paper | `lib/log-workout.ts` | keep | Also what MCP's `log_workout` uses |
 | Typed workout | Paste "Bench 60x8, 60x8" lines, parsed into a session | `lib/typed-workout.js`, `components/TypedWorkoutSheet.tsx` | keep | Fast entry, and great for Claude to produce |
-| Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.ts`, `lib/session-merge.js` | keep | Small |
+| Repeat / merge sessions | Repeat a past session; merge two on the same day | `lib/session-repeat.ts`, `lib/session-merge.ts` | keep | Small |
 | Journal | All notes (workout, set, exercise, day, check-in) in one feed | `views/Journal.tsx`, `lib/journal.ts` | rewrite | Decided 2026-12-13: MCP tool only, no in-app view |
 | Day notes, day photos | A note or photo on a rest day | `lib/day-notes.ts`, `lib/day-photos.js` | rewrite | Decided 2026-12-13: one day note shared by gym and nutrition |
 
@@ -256,7 +256,7 @@ one app and one database, so the link itself goes; the features built on it stay
 
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
-| Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.js`, `lib/active-energy.ts` | rewrite | Into the merged plugin (PLAN Phase 6) |
+| Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.ts`, `lib/active-energy.ts` | rewrite | Into the merged plugin (PLAN Phase 6) |
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
 | Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.ts` | rewrite | Becomes the general reader (changes token, background) |

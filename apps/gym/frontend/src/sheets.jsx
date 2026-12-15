@@ -75,7 +75,7 @@ import { normalizeRepRange } from './lib/rep-range.ts'
 import { isBackoff, backoffWeights } from './lib/backoff.ts'
 import { isPyramid, normalizePyramid, normalizePyramidRest, normalizePyramidWeight, pyramidFromFlat, flatFromPyramid, pyramidLabel, PYRAMID_MAX, MAX_PYRAMID_SETS, PYRAMID_PRESETS } from './lib/pyramid.ts'
 import { MOBILE, shareExport, shareExportBlob, nativePlatform } from './lib/mobile.ts'
-import { loadHealth } from './lib/health-sync.js'
+import { loadHealth } from './lib/health-sync.ts'
 import { speedUnitOf, toSpeed, fromSpeed } from './lib/speed.ts'
 import { clampIncline, inclineFits, INCLINE_MAX, INCLINE_STEP, clampLevel, levelFits, LEVEL_MAX } from './lib/incline.ts'
 import { savedEntryRecords, repRecordTable, liveRecordsOn } from './lib/set-records.ts'
@@ -95,14 +95,14 @@ import { warmupModeOf, ownRowsOf } from './lib/warmup-ramp.ts'
 import { useSheetKeyboard, useRevealActiveChip, tappable } from './lib/use-sheet-keyboard.ts'
 import { useAutoMore } from './lib/use-auto-more.ts'
 import { isFav, toggleFav, sortFavouritesFirst, sortYoursFirst } from './lib/favourites.ts'
-import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.js'
-import { finishCompare, finishCardio } from './lib/finish-compare.js'
+import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfigOf } from './lib/session-start.ts'
+import { finishCompare, finishCardio } from './lib/finish-compare.ts'
 import { joinSessionNoProg } from './lib/session-noprog.ts'
-import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.js'
+import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.ts'
 import { leadEntries } from './lib/leftovers.js'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.ts'
-import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.js'
-import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.js'
+import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
+import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.ts'
 import { stampWorkout } from './lib/sync-merge.ts'
 import { hrLabel } from './lib/heart-rate.ts'
 import { weeklyWeights } from './lib/bodyweight.ts'
@@ -1921,7 +1921,7 @@ function ProgressionFields({ ex, mode, c, setC, routine, unit, perSide, bw, fall
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
   // Freestyle has no routine to follow (#910). An exercise added there opens at what you did last
-  // time (#50, lib/session-start.js buildSessionEntry) whatever rule it says, so the add and swap
+  // time (#50, lib/session-start.ts buildSessionEntry) whatever rule it says, so the add and swap
   // sheets (`freestyle: 'add'`) offer no rule. A freestyle exercise's own settings mid-workout
   // (`'edit'`) rebuild its rows: with no rule at the numbers saved, with one picked by that rule
   // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
@@ -2099,7 +2099,7 @@ function BackupsSheet({ ex, slot, routine, subs: initial, configs: initialConfig
 
 // The most a plan row can ask for. A typo of 999 sets saved as it was and the next workout drew
 // 999 rows (41,000 nodes, 1.6 s per tick, QA 1.4.5); these are the limits a logged workout has
-// anyway (lib/log-workout.js LOG_LIMITS). Typing more settles on the limit when the field is left.
+// anyway (lib/log-workout.ts LOG_LIMITS). Typing more settles on the limit when the field is left.
 const PLAN_MAX_SETS = 50
 const PLAN_MAX_REPS = 1000
 function ExConfig({ ex, existing, onSave, onDelete, onReplace, close, routine, initial, saveLabel, backupsEditable, freestyle, keepOnClose }) {
@@ -3587,7 +3587,7 @@ export function logPastWorkoutSheet(initial) {
   const from = typeof initial?.iso === 'string' ? initial : null
   ui().openSheet(close => <LogPastWorkout initial={from} close={close} />)
 }
-// The same sheet's "Type it out instead": one exercise per line, filed through lib/log-workout.js.
+// The same sheet's "Type it out instead": one exercise per line, filed through lib/log-workout.ts.
 export function typedWorkoutSheet(initial) {
   if (S().active) { toast(t('Finish the current workout first.')); return }
   const pickExercise = (onPick, opts) => { const picker = exercisePicker(ex => { picker.close(); onPick(ex) }, opts) }

@@ -2,7 +2,7 @@
 // not a gym workout: no sets, no volume, no PRs, and they stay out of everything that reads
 // S.workouts. They come from three places:
 //
-//   - the phone's health store (Apple Health / Health Connect, lib/health-sync.js `sport` read),
+//   - the phone's health store (Apple Health / Health Connect, lib/health-sync.ts `sport` read),
 //     where Strava, Garmin, Apple Workout, Runna and friends save them ('ah' / 'hc');
 //   - an import from another app, which upstream had and ForkLift cut: old data may still say so
 //     ('import');

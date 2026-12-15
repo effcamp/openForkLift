@@ -1,7 +1,7 @@
 // Each set against the same set last time (#907, idea and first version by @lodepav): a small
 // ↑, = or ↓ beside a finished set, in the workout and on a saved workout's detail sheet.
 //
-// The finish summary (#324, lib/finish-compare.js) answers "did today beat last time" once per
+// The finish summary (#324, lib/finish-compare.ts) answers "did today beat last time" once per
 // lift. This asks it set by set, which is where a session usually goes wrong: the first two sets
 // are up and the third drops off.
 //

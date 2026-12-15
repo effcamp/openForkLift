@@ -698,7 +698,7 @@ export function pinnedNoteFor(S: Maybe<State>, exId: string): { note: string; d:
   const workouts = S?.workouts || []
   // Editing a logged workout: its own pinned note is already in the editor, as that entry's
   // note, so it is not shown a second time as the note from last time. The key is the one
-  // session-edit.js gives the editor (id, or day|start for a workout logged before ids).
+  // session-edit.ts gives the editor (id, or day|start for a workout logged before ids).
   const editing = S?.active?.editingWorkoutId
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]
@@ -937,7 +937,7 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
   const prevAt = (i: number): Row | null =>
     !useTarget && last ? last.sets[i] || last.sets[last.sets.length - 1] || null : null
   // `options.planReps`: a planned session opens at the routine's own reps, and history only
-  // decides the weight (Settings → "Planned sessions start from", lib/session-start.js). Without
+  // decides the weight (Settings → "Planned sessions start from", lib/session-start.ts). Without
   // it every row copied last session's reps, so a plan edited from 15 to 10 — or trained at 15
   // once — kept opening at 15 while the routine still read "2 × 10" (#275). Freestyle has no
   // plan to own anything and keeps reproducing what you did (preferLast).

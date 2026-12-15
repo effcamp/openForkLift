@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { t, tn } from '../lib/i18n.ts'
 import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.ts'
-import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.js'
+import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.ts'
 import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
 import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.js'
 import { useStore } from '../store/useStore.js'
@@ -42,7 +42,7 @@ interface Vital {
 
 type Vitals = Partial<Record<'sleep' | 'rhr' | 'hrv' | 'steps', Vital | null>>
 
-/** What the phone's health store keeps (lib/health-sync.js), as far as this card reads it. */
+/** What the phone's health store keeps (lib/health-sync.ts), as far as this card reads it. */
 interface HealthFile {
   readVitals?: boolean
   vitals?: { hrvKind?: string; [key: string]: unknown }

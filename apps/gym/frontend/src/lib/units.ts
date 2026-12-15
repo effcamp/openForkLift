@@ -131,7 +131,7 @@ export const mapEntryWeights = <T extends Partial<Entry> | null | undefined>(
     ...e,
     ...(e.topW != null ? { topW: c(e.topW, p.topW) } : {}),
     ...(e.target ? { target: mapTargetWeights(e.target, c, p.target, cInc) } : {}),
-    // The plan the entry was built from (lib/session-start.js) carries the routine's weight too.
+    // The plan the entry was built from (lib/session-start.ts) carries the routine's weight too.
     ...(e.planned ? { planned: mapTargetWeights(e.planned, c, p.planned, cInc) } : {}),
     ...(Array.isArray(e.sets) ? { sets: e.sets.map((s, i) => mapSetWeights(s, c, p.sets?.[i])) } : {})
   }

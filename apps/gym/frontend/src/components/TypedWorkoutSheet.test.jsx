@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Log a past workout → "Type it out instead": each line says what it was read as while you type,
 // a line that cannot be read says why and holds Save back, a tap on a line picks another exercise,
-// and Save files the workout through lib/log-workout.js on the day picked.
+// and Save files the workout through lib/log-workout.ts on the day picked.
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildSessionEntries, plannedConfigOf, builtOutOfProgression } from './session-start.js'
+import { buildSessionEntries, plannedConfigOf, builtOutOfProgression } from './session-start.ts'
 import { readSession } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
 

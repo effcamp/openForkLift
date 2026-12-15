@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSessionEntries } from './session-start.js'
+import { buildSessionEntries } from './session-start.ts'
 import { setKnownBands } from './bands.ts'
 
 // Night QA 146: every set at the top with Red, and the next session handed out Green AND 13 reps.
