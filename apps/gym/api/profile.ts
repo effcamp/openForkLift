@@ -1,5 +1,5 @@
 /* The parts of the owner's profile the server reads itself: the reminder tick, the nudge check,
-   the check-in reminder, the language of a push and the media store. The profile is the app's
+   the check-in reminder and the media store. The profile is the app's
    document (frontend/src/types/model.ts describes all of it), put back together from the records
    (records.ts cachedProfile); the server never validates it as a whole, so every field is
    optional and every reader stays tolerant of a value of another shape, as the JavaScript was.
@@ -48,7 +48,6 @@ export interface Reminder {
 export interface Profile {
   /** The IANA zone the phone stamps on every load. */
   tz?: unknown
-  lang?: string
   workouts?: (Workout | null)[]
   routines?: (Routine | null)[]
   queue?: Queue | null
