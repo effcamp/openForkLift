@@ -9,8 +9,20 @@ vi.mock('./catalogue-store.ts', () => ({
     stored.writes.push({ serial, catalogue, texts })
   }
 }))
-vi.mock('./trpc.ts', () => ({ trpcClient: {} }))
-const { checkCatalogue } = await import('./catalogue-update.ts')
+const asks = vi.hoisted(() => ({ n: 0 }))
+vi.mock('./trpc.ts', () => ({
+  trpcClient: {
+    exercises: {
+      version: {
+        query: async () => {
+          asks.n++
+          return { serial: 0 }
+        }
+      }
+    }
+  }
+}))
+const { checkCatalogue, startCatalogueUpdates } = await import('./catalogue-update.ts')
 
 const next = BUILT_IN_VERSION.serial + 1
 const texts = (serial: number) => ({ ...BUILT_IN_VERSION, serial, steps: {}, descriptions: {} })
@@ -67,5 +79,26 @@ describe('checkCatalogue', () => {
     expect(await checkCatalogue(server(next, { catalogue: { serial: next, exercises: [] } }).client)).toBe('invalid')
     expect(await checkCatalogue(server(next, { texts: texts(next + 1) }).client)).toBe('invalid')
     expect(stored.writes).toEqual([])
+  })
+})
+
+describe('startCatalogueUpdates', () => {
+  it('waits for a sync of this start, not the one remembered from the last', () => {
+    asks.n = 0
+    let state = { user: { id: 'u' }, sync: { lastSynced: Date.now() - 60000 } }
+    let changed = () => {}
+    startCatalogueUpdates({
+      getState: () => state,
+      subscribe: (fn: (s: unknown) => void) => {
+        changed = () => fn(state)
+        return () => {}
+      }
+    } as never)
+    changed()
+    expect(asks.n).toBe(0)
+    state = { ...state, sync: { lastSynced: Date.now() } }
+    changed()
+    changed()
+    expect(asks.n).toBe(1)
   })
 })
