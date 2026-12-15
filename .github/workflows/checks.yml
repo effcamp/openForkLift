@@ -1,0 +1,81 @@
+# Checks: format, lint, types, unit tests and e2e, one job each. Called by pr.yml on every pull request
+# and by release.yml before anything is published, so both always run the same list.
+name: Checks
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false # report every failing check, not just the first
+      matrix:
+        include:
+          - name: scripts
+            run: pnpm test:scripts
+          - name: api
+            run: pnpm -C src/services/api test
+          - name: mcp
+            run: pnpm -C src/services/mcp test
+          - name: core
+            run: pnpm -C src/packages/core test
+          # The records, sync and login tables, against a real Postgres (Testcontainers; the runner has Docker).
+          - name: database
+            run: |
+              s=0
+              pnpm -C src/packages/test-postgres test || s=1
+              pnpm -C src/packages/db test || s=1
+              pnpm -C src/packages/env test || s=1
+              exit $s
+          # Biome's format check, Oxlint against its baseline and tsc in every package (docs/LINTING.md).
+          # All of them run, so one failure doesn't hide another.
+          # The colours: none outside the theme, the generated files current, every theme readable.
+          - name: format, lint, typecheck, catalogue, theme
+            run: |
+              s=0
+              pnpm run format:check || s=1
+              pnpm run lint || s=1
+              pnpm run lint:colours || s=1
+              pnpm run theme --check || s=1
+              pnpm -C src/packages/theme test || s=1
+              pnpm -C src/packages/exercise-catalogue test || s=1
+              pnpm run typecheck || s=1
+              node scripts/catalogue/build.mjs --check || s=1
+              exit $s
+          - { name: client 1/4, run: pnpm -C src/apps/client exec vitest run --shard=1/4 }
+          - { name: client 2/4, run: pnpm -C src/apps/client exec vitest run --shard=2/4 }
+          - { name: client 3/4, run: pnpm -C src/apps/client exec vitest run --shard=3/4 }
+          - { name: client 4/4, run: pnpm -C src/apps/client exec vitest run --shard=4/4 }
+          - name: food
+            run: pnpm -C src/packages/food test
+          # Playwright smoke specs on a phone-sized Chromium (e2e/README.md). Chromium itself comes
+          # from the cache step below; --with-deps still installs its system libraries.
+          - name: e2e
+            run: pnpm -C e2e setup && pnpm -C e2e test
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1; version from package.json's packageManager
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cache Playwright's Chromium
+        if: matrix.name == 'e2e'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+      - run: ${{ matrix.run }}
+      - name: Keep the e2e report, videos and traces
+        if: failure() && matrix.name == 'e2e'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: e2e-artifacts
+          path: e2e/.artifacts/
+          retention-days: 14
