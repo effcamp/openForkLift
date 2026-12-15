@@ -10,7 +10,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
 
 const h = vi.hoisted(() => ({ api: null }))
-vi.mock('../lib/api.ts', () => ({ api: (...a) => h.api(...a), setRemoteAuth: () => {} }))
+vi.mock('../lib/api.ts', async () => {
+  const api = (...a) => h.api(...a)
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api), setRemoteAuth: () => {} }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {}, stopRest: () => {}, abandonWork: () => {} }) } }))
 
 // The store's heavy imports (the 1 MB exercise table, the sync and mobile libraries) are

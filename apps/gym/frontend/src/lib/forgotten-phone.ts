@@ -14,12 +14,14 @@ import { withoutAlarmPrompt } from './exact-alarm.ts'
 import {
   decideForgotten,
   honestEnd,
+  lastSetOf,
   readForgottenPrefs,
   readForgottenState,
   writeForgottenState,
   keepGoingPatch,
   leaveGymOn
 } from './forgotten-workout.ts'
+import { defaultRest } from './rest-defaults.ts'
 import type { ForgottenDecision, ForgottenPrefs } from './forgotten-workout.ts'
 import type { ExactAlarmPlugin } from './exact-alarm.ts'
 import type { StoreApi } from 'zustand'
@@ -31,6 +33,9 @@ export const LEFT_NOTIFICATION_ID = 3001 // posted by the native gym reminder (G
 export const ASK_ACTIONS = 'og-forgotten'
 export const LEFT_ACTIONS = 'og-left'
 const CHECK_MS = 30 * 1000
+
+/** The default rest of the exercise last logged, which the workout's end is counted from. */
+const lastRest = (S: StoreState['S']) => defaultRest(S, lastSetOf(S.active)?.entry?.id)
 
 /** A rest or hold on the clock (useUI's timer and work). */
 type Run = RestTimer | WorkTimer
@@ -181,7 +186,7 @@ function endSessionBy(wid?: string | null, at?: number): void {
   deps.sessionDeadline({
     wid,
     endBy: endBy + 2 * CHECK_MS,
-    at: honestEnd(S.active, { restSec: Number(S.restSec) || 0, now: endBy }),
+    at: honestEnd(S.active, { restSec: lastRest(S), now: endBy }),
     title: S.active.name
   })
 }
@@ -286,7 +291,7 @@ export function checkForgotten(now = Date.now()): ForgottenDecision | null {
     snoozeAt: st.snoozeAt,
     activeAt: Math.max(Number(A.reopenedAt) || 0, busyUntil),
     resting: runs.length > 0 && busyUntil <= now,
-    restSec: Number(S.restSec) || 0
+    restSec: lastRest(S)
   })
   if (d.state === 'end') {
     hide()

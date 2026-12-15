@@ -3,15 +3,18 @@
 // product with its Nutri-Score and NOVA, ready to log. A code nobody knows can be added from its
 // label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner (lib/food-scan.ts); on the
 // web, and whenever a scan will not read, it is typed. /food/barcode alone is the typed field.
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useFood, dayState } from '../store/useFood.ts'
+import { useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
-import { lookupBarcode } from '../lib/food-api.ts'
+import { ALONE, ONCE } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import type { AppRouterOutputs } from '../lib/trpc.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
@@ -21,12 +24,29 @@ import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-barcode.css'
 
+type BarcodeAnswer = AppRouterOutputs['food']['foods']['barcode']
 type State =
   | { kind: 'idle' }
   | { kind: 'looking' }
   | { kind: 'invalid' }
-  | { kind: 'done'; r: BarcodeLookup }
+  | { kind: 'done'; r: Exclude<BarcodeLookup, { status: 'invalid' }> }
   | { kind: 'error'; message: string }
+
+/** A food that may not be stored comes without an id; it is logged from its own values. */
+const known = (r: BarcodeAnswer): BarcodeLookup =>
+  r.status === 'found_transient' ? { ...r, food: { packageQuantity: null, packageUnit: null, ...r.food, id: '' } } : r
+
+function stateOf(
+  raw: string | undefined,
+  code: string | null,
+  q: { data: BarcodeLookup | undefined; error: { message: string } | null; isFetching: boolean }
+): State {
+  if (!raw) return { kind: 'idle' }
+  if (!code) return { kind: 'invalid' }
+  if (q.isFetching) return { kind: 'looking' }
+  if (q.data) return q.data.status === 'invalid' ? { kind: 'invalid' } : { kind: 'done', r: q.data }
+  return q.error ? { kind: 'error', message: q.error.message } : { kind: 'looking' }
+}
 
 export default function FoodBarcode() {
   const nav = useNavigate()
@@ -36,43 +56,22 @@ export default function FoodBarcode() {
   const date = dayFrom(params.get('date'), today)
   const mealParam = params.get('meal')
   const format = formatOf(params.get('format'))
-  const { day } = useFood(dayState(date))
-  const food = useFood()
-  const [state, setState] = useState<State>({ kind: 'idle' })
+  const day = useDiaryDay(date) // the meals to log into
   const [typed, setTyped] = useState('')
   const [scanning, setScanning] = useState(false)
-  const [tries, setTries] = useState(0)
   const code = raw ? canonicalBarcode(raw, format) : null
   const ctx = { date: params.get('date'), meal: mealParam }
   const addPath = '/food/add?' + new URLSearchParams({ date, ...(mealParam ? { meal: mealParam } : {}) }).toString()
   const dayPath = date === today ? '/food' : `/food?date=${date}`
 
-  useEffect(() => {
-    if (!day) food.load(date)
-  }, [date]) // the meals to log into
-  useEffect(() => {
-    if (!raw) {
-      setState({ kind: 'idle' })
-      return
-    }
-    if (!code) {
-      setState({ kind: 'invalid' })
-      return
-    }
-    let live = true
-    setState({ kind: 'looking' })
-    lookupBarcode(code, format).then(
-      r => {
-        if (live) setState(r.status === 'invalid' ? { kind: 'invalid' } : { kind: 'done', r })
-      },
-      e => {
-        if (live) setState({ kind: 'error', message: (e as Error).message })
-      }
+  const lookup = useQuery(
+    trpc.food.foods.barcode.queryOptions(
+      { code: code ?? '', ...(format === 'unknown' ? {} : { format }) },
+      // it may go online, which counts against a limit: only when a code is given or tried again
+      { ...ONCE, retry: false, enabled: !!code, trpc: ALONE, select: known }
     )
-    return () => {
-      live = false
-    }
-  }, [raw, tries])
+  )
+  const state = stateOf(raw, code, lookup)
 
   const open = (c: string, f?: string) => nav(barcodePath(c, { ...ctx, format: f }), { replace: !!raw })
   const submit = (e: FormEvent) => {
@@ -137,7 +136,7 @@ export default function FoodBarcode() {
       {state.kind === 'error' && (
         <div className="food-note" role="alert">
           <div className="muted small">{state.message}</div>
-          <Button size="sm" variant="tinted" onClick={() => setTries(n => n + 1)}>
+          <Button size="sm" variant="tinted" onClick={() => void lookup.refetch()}>
             {t('Try again')}
           </Button>
         </div>
@@ -171,7 +170,7 @@ export default function FoodBarcode() {
               {t('Add this product')}
             </Button>
             {r.providerErrors.length > 0 && (
-              <Button variant="tinted" onClick={() => setTries(n => n + 1)}>
+              <Button variant="tinted" onClick={() => void lookup.refetch()}>
                 {t('Try again')}
               </Button>
             )}

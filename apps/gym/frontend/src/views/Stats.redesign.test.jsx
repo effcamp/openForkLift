@@ -15,6 +15,7 @@ import Stats from './Stats.tsx'
 import { pickFrom, pickerOptions } from './stats-pick.test-util.js'
 
 const mocks = vi.hoisted(() => ({ S: null, nav: vi.fn(), charts: [], maps: [], history: vi.fn() }))
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', async importOriginal => {
   const actual = await importOriginal()
   const useStore = selector => selector({ S: mocks.S })

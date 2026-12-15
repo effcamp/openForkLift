@@ -1,22 +1,12 @@
-import { z } from 'zod'
-import { intakeSchema, listIntakes, logIntake } from '@/modules/supplements/service'
-import { once } from '@/server/idempotency'
+import { daysInput, intakeSchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { body, json, query, route } from '@/server/http'
+import { once } from '@/server/idempotency'
 
-const range = z.object({ from: z.iso.date(), to: z.iso.date() })
-
-export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
-  const { from, to } = query(req, range)
-  return json({ items: await listIntakes(db, user, from, to) })
-})
+export const GET = route(async (req) => json(await ops['intakes.list'](await withUser(req), query(req, daysInput))))
 
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
-  return once(req, db, user.id, async () => {
-    const row = await logIntake(db, user, await body(req, intakeSchema))
-    const { userId: _u, ...intake } = row
-    return json({ intake }, { status: 201 })
-  })
+  const c = await withUser(req)
+  return once(req, c.db, c.user.id, async () => ops['intakes.take'](c, await body(req, intakeSchema)))
 })

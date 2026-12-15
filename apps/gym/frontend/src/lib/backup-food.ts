@@ -3,14 +3,19 @@
 // supplements) under `food`, so one file keeps everything. Food lives on the server, so the food
 // part is there only when the server answered. Importing a backup restores the gym part; the food
 // part is not a profile field and is left out of the imported state.
-import { req } from './food-api.ts'
+import { api } from './api.ts'
 
 export const FOOD_KEY = 'food'
+
+/** Where the food export is downloaded from: everything as JSON, or one CSV (the diary, supplements
+ * taken). A file, so it stays a REST route. */
+export const exportPath = (kind: 'json' | 'diary' | 'intakes'): string =>
+  '/api/nutrition/v1/me/export' + (kind === 'json' ? '' : `?format=csv&kind=${kind}`)
 
 /** The food export, or null when the server could not give it (signed out, offline, an older server). */
 export async function foodExport(): Promise<unknown> {
   try {
-    return await req<unknown>('/me/export')
+    return await api(exportPath('json'))
   } catch {
     return null
   }

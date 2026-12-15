@@ -16,13 +16,10 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
 `new` branches from a fresh `origin/main`, then writes a managed block at the top of the worktree's
 `.env.local` (gitignored). Anything you write below the block is kept and wins over it.
 
-- The repository has no exercise media (stills and animations), so the app shows a plain tile per
-  exercise. To try a private copy you are licensed to use, set `APP_MEDIA_DIR` to a folder with
-  `still/` and `clip/`: the gym dev server serves it and `build:mobile` stages it into the app.
-  `MEDIA_TARGET` proxies media from a server instead. (`--no-media` is still accepted and does
-  nothing.)
+- The app has no exercise pictures. (`--no-media` is still accepted and does nothing.)
 - `--install all` runs `pnpm install --frozen-lockfile --prefer-offline` in the new worktree;
-  `--install gym-frontend,nutrition` installs only those workspace projects (also `gym`, `gym-api`,
+  `--install gym-frontend,e2e` installs only those workspace projects and the ones their types come
+  from (the app's tRPC client reads the API's) (also `gym`, `nutrition`, `gym-api`,
   `gym-mcp`, `e2e`, `test-postgres`). See [pnpm](#pnpm) for why that's quick.
 
 ## pnpm
@@ -149,12 +146,11 @@ on the first build.
 `~/.profile` is read by login shells only. In a non-login shell (an agent's command runner, a
 `ssh host cmd`), run `export ANDROID_HOME=/opt/android-sdk` first, or Gradle can't find the SDK.
 
-**Debug build**, from a worktree made with `--install gym-frontend`. No exercise media are needed:
-without `APP_MEDIA_DIR`, `build:mobile` skips staging them and the app shows a plain tile.
+**Debug build**, from a worktree made with `--install gym-frontend`:
 
 ```sh
 cd apps/gym/frontend
-pnpm run build:mobile                  # web bundle (+ media from APP_MEDIA_DIR, if set) + cap sync
+pnpm run build:mobile                  # web bundle + cap sync
 cd android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
 ```
 
@@ -171,11 +167,19 @@ and Gradle 9.9, with Capacitor 9 (minSdk 26, Android 8.0). Targeting 37 brings A
 declares `ACCESS_LOCAL_NETWORK` and asks for it at start (MainActivity), or a server on the home network
 can't be reached.
 
-**Emulator** (optional, not installed). The VM has `/dev/kvm`, so an x86_64 emulator can run headless
-for agent testing: add yourself to the `kvm` group, then
-`sdkmanager "emulator" "system-images/android-37.0/google_apis/x86_64"`, create an AVD with
-`avdmanager`, and start it with `emulator -avd <name> -no-window -no-audio`. Expect 2 to 3 GB of RAM
-while it runs, which counts against the limits below.
+**Emulator** (optional). With `/dev/kvm` an x86_64 emulator runs headless, to check what a browser
+can't show (a link leaving the app, notifications, plugins). Once: add yourself to the `kvm` group,
+then
+
+```sh
+sdkmanager "emulator" "system-images/android-36/google_apis/x86_64"
+echo no | avdmanager create avd -n s24 -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+```
+
+Start it with `emulator -avd s24 -no-window -no-audio -gpu swiftshader_indirect -no-snapshot`, then
+`adb install -r -g <apk>`, `adb shell input tap <x> <y>` and `adb exec-out screencap -p > shot.png`.
+Playwright's `_android` reaches the app's WebView in a debug build. It takes 2 to 3 GB of RAM while it
+runs, which counts against the limits below, so stop it when done.
 
 ## Limits
 

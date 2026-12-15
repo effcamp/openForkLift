@@ -7,7 +7,7 @@ import { basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { novaOf, nutriScoreOf } from '../lib/food-barcode.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
-import { useFood } from '../store/useFood.ts'
+import { diary } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
 import { Button } from './ui.tsx'
@@ -124,7 +124,7 @@ export function logProduct(
               attribution: f.attribution ?? null
             }
           }
-      await useFood.getState().add(entry)
+      await diary.add(entry)
       const m = ctx.meals.find(x => x.id === c.meal)
       useUI.getState().toast(m ? t('Added to {0}', mealLabel(m)) : t('Added'))
       ctx.done()

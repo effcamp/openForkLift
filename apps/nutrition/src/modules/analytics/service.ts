@@ -16,14 +16,10 @@ import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
+import { rangeSchema } from '@contract/schemas'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
-
-export const rangeSchema = z
-  .object({ from: z.iso.date(), to: z.iso.date() })
-  .refine((r) => r.from <= r.to, 'from must be before to')
-  .refine((r) => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 731, 'Range is limited to two years')
 
 const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'alcohol']
 

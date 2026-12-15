@@ -4,6 +4,7 @@ import { groupRoutines, folderOpen, setFolderOpen } from '../lib/routine-folders
 import SwipeRow from '../components/SwipeRow.tsx'
 import { useNavigate } from 'react-router-dom'
 import { useStore as useProfileStore, type StoreState } from '../store/useStore.ts'
+import { useRoutines } from '../store/gym-records.ts'
 import type { StoreApi, UseBoundStore } from 'zustand'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { useUI } from '../store/useUI.ts'
@@ -88,7 +89,8 @@ import { beep, vibrate, unlock, prepareAudio } from '../lib/sound.ts'
 import { pinState } from '../lib/queue.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { api, beacon } from '../lib/api.ts'
+import { beacon } from '../lib/api.ts'
+import { orRest, trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { pyramidRestFor, maxRecordAt, isPyramid, pyramidLabel } from '../lib/pyramid.ts'
 import {
   insertionIndexAfterCurrentUnit,
@@ -114,11 +116,13 @@ import { circuitOf } from '../lib/circuit.ts'
 import { circuitLine } from '../lib/circuit-copy.ts'
 import CircuitCard from '../components/CircuitCard.tsx'
 import { useCircuit } from '../store/useCircuit.ts'
-import WorkoutThumb, { hasWorkoutMedia } from '../components/WorkoutThumb.tsx'
+import ExerciseSearch from '../components/ExerciseSearch.tsx'
 import { workoutSettingsSheet } from '../components/WorkoutSettingsSheet.tsx'
 import { SessionMapButton } from '../components/SessionMuscles.tsx'
-import { durationSheet } from '../components/DurationWheel.tsx'
-import { REST_MAX, fmtRest, restWheelValue } from '../lib/duration.ts'
+import { durationSheet } from '../components/DurationPicker.tsx'
+import { REST_MAX, fmtRest, restStartValue } from '../lib/duration.ts'
+import { defaultRest } from '../lib/rest-defaults.ts'
+import { restSummary } from '../components/RestRows.tsx'
 import { openExternal } from '../components/CustomMedia.tsx'
 import {
   startFlow,
@@ -158,6 +162,7 @@ import {
   updateRoutineFromEntry,
   routineSlotIndex,
   ownWarmupsChange,
+  keepsWeights,
   keepOwnWarmups,
   replaceSlotExercise
 } from '../lib/routines.ts'
@@ -177,6 +182,7 @@ import {
   toggleFailure,
   isDropSet,
   isRestPauseSet,
+  hasCompletedWork,
   isClusterSet,
   dropsOf,
   clustersOf,
@@ -304,6 +310,8 @@ interface BlockProps {
   onRemoveSet: () => void
   onAddWarmup: () => void
   onKeepWarmups: (() => void) | null
+  /** They are kept as the weights they are, not as a share of the work weight. */
+  keptAsWeights: boolean
   onRemoveSetAt?: (i: number) => void
   onCopySetAt?: (i: number) => void
   onStartTimed: (i: number, onFocusProgress?: FocusProgress) => void
@@ -400,7 +408,8 @@ function StartChooser() {
   const todayOvr =
     S.dayPlan?.[todayISO()] !== undefined && pinState(S, S.dayPlan?.[todayISO()], todayISO(), todayISO()) !== 'done' // a fulfilled pin is no override
   const idSet = new Set(todayIds)
-  const others = S.routines.filter(r => !idSet.has(r.id))
+  const routines = useRoutines()
+  const others = routines.filter(r => !idSet.has(r.id))
   return (
     <div className="narrow">
       <div className="hdr">
@@ -437,7 +446,7 @@ function StartChooser() {
       <Button icon="shuffle" onClick={() => startFlow([])}>
         {t('Freestyle workout (pick as you go)')}
       </Button>
-      {!S.routines.length && (
+      {!routines.length && (
         <>
           <div style={{ height: 10 }} />
           <Button variant="primary" onClick={() => nav('/plan')}>
@@ -523,6 +532,7 @@ function ExerciseBlock({
   onRemoveSet,
   onAddWarmup,
   onKeepWarmups,
+  keptAsWeights,
   onRemoveSetAt,
   onCopySetAt,
   onStartTimed,
@@ -586,7 +596,7 @@ function ExerciseBlock({
         if (isFailureSet(e.sets[j]) !== on) e.sets[j] = toggleFailure(e.sets[j])
     }, true)
   // One set's own rest for this session (#609): null takes it away, 0 is "No timer". It sits on
-  // the set's first row, the one the rest flow reads (ownSetRest). The wheel may outlive the
+  // the set's first row, the one the rest flow reads (ownSetRest). The picker may outlive the
   // set it was opened for, so a Done after the rows moved or the workout changed does nothing.
   const setRestAt = (i: number, sec: number | null) => {
     const at = useStore.getState().S.active
@@ -684,7 +694,6 @@ function ExerciseBlock({
       return { ...setClusterAt(row, ci, { r: v }), r: Math.max(0, (row.r || 0) + delta) }
     })
   const ex = exOr(entry.id)
-  const thumb = S.gifSize === 'mini' && hasWorkoutMedia(ex)
   const mode = modeOf({ ...entry.target, id: entry.id })
   const cardio = mode === 'cardio'
   const timed = mode === 'time'
@@ -1103,7 +1112,13 @@ function ExerciseBlock({
   // last, on its own.
   // The exercise's own rest, or the default it falls back to (lib/supersetFlow.ts restSecFor).
   const ownRest = ownExerciseRest(entry.target)
-  const restSub = ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(S.restSec))
+  // No work set done yet, on an exercise that warms up in sets (rest-pause builds its own, cardio has none).
+  const warmupsOpen =
+    modeOf({ ...entry.target, id: entry.id }) !== 'cardio' &&
+    entry.target?.intensifier?.type !== 'restpause' &&
+    !entry.sets.some((s: SetRow) => !isWarmupRow(s) && hasCompletedWork(s))
+  const restSub =
+    ownRest === 0 ? t('No timer') : ownRest ? fmtRest(ownRest) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
   const backups = (entry.target?.subs || [])
     .map(id => (EXIDX as Record<string, Exercise | undefined>)[id])
     .filter((b): b is Exercise => !!b && b.id !== entry.id)
@@ -1140,7 +1155,9 @@ function ExerciseBlock({
             onKeepWarmups && {
               icon: 'sunrise',
               label: t('Keep these warm-ups'),
-              sub: t('Saved in the routine, scaled to your work weight'),
+              sub: keptAsWeights
+                ? t('Saved in the routine, at these weights')
+                : t('Saved in the routine, scaled to your work weight'),
               onClick: onKeepWarmups
             },
             onRest && { icon: 'timer', label: t('Rest timer'), sub: restSub, onClick: onRest },
@@ -1260,7 +1277,7 @@ function ExerciseBlock({
   const setRestDefault = (i: number) => {
     const all = S.active?.entries || []
     const unit = supersetUnits(all).find(u => u.includes(entryIdx)) || [entryIdx]
-    const work = restSecFor(all, unit, S.restSec ?? 0, {
+    const work = restSecFor(all, unit, id => defaultRest(S, id), {
       idx: entryIdx,
       sec: pyramidRestFor(entry.target, entry.sets, i)
     })
@@ -1844,21 +1861,8 @@ function ExerciseBlock({
   }
   return (
     <>
-      {/* Animations set to Small: a thumbnail beside the name instead of a strip above it, so the
-        first set is on screen without scrolling; a tap brings the full animation back. */}
-      {!thumb && <Media ex={ex} key={entry.id} compact={compact} minimizable sayAs={exSay} />}
+      <Media ex={ex} key={entry.id} compact={compact} mini />
       <div className="row between exhd" style={{ marginBottom: 8 }}>
-        {thumb && (
-          <WorkoutThumb
-            ex={ex}
-            sayAs={exSay}
-            onExpand={() =>
-              update((s: Live) => {
-                s.gifSize = 'full'
-              })
-            }
-          />
-        )}
         <div
           style={{
             flex: 1,
@@ -1872,7 +1876,7 @@ function ExerciseBlock({
         >
           {exerciseNameFor(ex)}
         </div>
-        <div className="row" style={{ gap: 2, flex: 'none' }}>
+        <div className="row" style={{ gap: 6, flex: 'none' }}>
           {entry.note && (
             <button
               className="iconbtn"
@@ -1884,6 +1888,7 @@ function ExerciseBlock({
               <Icon name="note" />
             </button>
           )}
+          <ExerciseSearch ex={ex} label={inEx(t('Search the web'))} />
           <button className="iconbtn" aria-label={inEx(t('More'))} title={t('More')} onClick={openMore}>
             <Icon name="more" />
           </button>
@@ -2330,15 +2335,29 @@ function ExerciseBlock({
             </Button>
           </div>
         ) : (
-          <Button
-            className="wk-add"
-            size="sm"
-            icon="plus"
-            aria-label={several ? inEx(t('Add set')) : undefined}
-            onClick={onAddSet}
-          >
-            {t('Add set')}
-          </Button>
+          <div className="row" style={{ flexWrap: 'wrap' }}>
+            {/* One tap to another warm-up until the work sets begin (#164); after that it is in the ⋯ menu. */}
+            {warmupsOpen && (
+              <Button
+                className="wk-add"
+                size="sm"
+                icon="sunrise"
+                aria-label={several ? inEx(t('Add warm-up set')) : undefined}
+                onClick={onAddWarmup}
+              >
+                {t('Add warm-up set')}
+              </Button>
+            )}
+            <Button
+              className="wk-add"
+              size="sm"
+              icon="plus"
+              aria-label={several ? inEx(t('Add set')) : undefined}
+              onClick={onAddSet}
+            >
+              {t('Add set')}
+            </Button>
+          </div>
         )}
       </div>
     </>
@@ -2973,8 +2992,8 @@ function ActiveWorkout() {
   // edits it (lib/session-routines.ts). This is the explicit way to keep them — an item in the
   // exercise's ⋯ menu, there only while the routine's slot says something else than the session
   // did. Sets, reps and weight are not part of it (routineChangesFromEntry).
-  const restWord = (v: unknown) =>
-    Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(S.restSec))
+  const restWord = (v: unknown, exId: string) =>
+    Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(defaultRest(S, exId)))
   const routineUpdateFor = (idx: number) => {
     const entry = A.entries[idx]!
     const routine = !editing && entry?.rid ? S.routines.find((r: Routine) => r.id === entry.rid) : null
@@ -2983,16 +3002,21 @@ function ActiveWorkout() {
     const activeId = A.id
     const entryId = entry.id
     return {
-      // A rest reads as the wheel shows it: "3:00", and 0 (no rest of its own) as the default.
+      // A rest reads as the picker shows it: "3:00", and 0 (no rest of its own) as the default.
       sub: found.changes
         .map(c =>
           c.key === 'note'
             ? t('Note')
             : c.key === 'warmupRows'
-              ? t('Warm-ups') + ' → ' + ownRowsLine(c.to, t('Bar'))
+              ? t('Warm-ups') +
+                ' → ' +
+                ownRowsLine(
+                  c.to.map(r => (r.w === undefined ? r : { ...r, w: shownWeight(S, entryId, r.w) })),
+                  t('Bar')
+                )
               : c.key === 'warmupSets'
                 ? t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
-                : t('Rest') + ' ' + restWord(c.from) + ' → ' + restWord(c.to)
+                : t('Rest') + ' ' + restWord(c.from, entryId) + ' → ' + restWord(c.to, entryId)
         )
         .join(' · '),
       run: () =>
@@ -3018,6 +3042,10 @@ function ActiveWorkout() {
 
   // "Keep these warm-ups" (#525): the rows on screen become the routine slot's own block, as a
   // share of today's first work weight. Only on a planned exercise with warm-ups to keep.
+  const slotOf = (idx: number) => {
+    const routine = S.routines.find((r: Routine) => r.id === A.entries[idx]?.rid)
+    return routine?.ex[routineSlotIndex(routine, A.entries, idx)]
+  }
   const keepWarmupsFor = (idx: number) => {
     const entry = A.entries[idx]!
     const routine = !editing && entry?.rid ? S.routines.find((r: Routine) => r.id === entry.rid) : null
@@ -3026,6 +3054,7 @@ function ActiveWorkout() {
     if (at < 0) return null
     const rows = ownWarmupsChange(routine.ex[at], entry, barFloor(S, entry.id), { force: true })
     if (!rows) return null
+    const asWeights = keepsWeights(routine.ex[at])
     const activeId = A.id,
       entryId = entry.id
     return () => {
@@ -3038,7 +3067,14 @@ function ActiveWorkout() {
         keepOwnWarmups(slot, rows)
         kept = true
       })
-      if (kept) useUI.getState().toast(t('Kept. Same warm-ups next time, scaled to your work weight.'))
+      if (kept)
+        useUI
+          .getState()
+          .toast(
+            asWeights
+              ? t('Kept. Same warm-ups next time, at these weights.')
+              : t('Kept. Same warm-ups next time, scaled to your work weight.')
+          )
     }
   }
 
@@ -3072,6 +3108,7 @@ function ActiveWorkout() {
     onRemoveSet: () => removeSet(idx),
     onAddWarmup: () => addWarmup(idx),
     onKeepWarmups: keepWarmupsFor(idx),
+    keptAsWeights: keepsWeights(slotOf(idx)),
     onRemoveSetAt: (i: number) => removeSetAt(idx, i),
     onCopySetAt: (i: number) => copyActiveSet(idx, i),
     onStartTimed: (i: number, onFocusProgress?: FocusProgress) => startTimed(idx, i, onFocusProgress),
@@ -3294,10 +3331,7 @@ function ActiveWorkout() {
               accent: true,
               chevron: true,
               label: t('Workout settings'),
-              sub: [
-                S.restSec! > 0 ? t('{0} rest', fmtRest(S.restSec)) : t('No rest timer'),
-                S.sound ? t('Sound') : t('Silent')
-              ].join(' · '),
+              sub: [restSummary(S), S.sound ? t('Sound') : t('Silent')].join(' · '),
               onClick: workoutSettingsSheet
             }
           ]
@@ -3386,12 +3420,12 @@ function ActiveWorkout() {
       items: [
         {
           icon: 'timer',
-          label: t('Default ({0})', fmtRest(state.restSec)),
+          label: t('Default ({0})', fmtRest(defaultRest(state, entryId))),
           on: own == null,
           onClick: () => setRest(null)
         },
         { icon: 'pause', label: t('No timer'), on: own === 0, onClick: () => setRest(0) },
-        // The wheel opens on the rest that applies now (#735), 0:00 on it is no timer.
+        // The picker opens on the rest that applies now (#735).
         {
           icon: 'clock',
           label: t('Pick a time'),
@@ -3399,7 +3433,7 @@ function ActiveWorkout() {
           onClick: () =>
             durationSheet({
               title: t('Rest for this exercise'),
-              value: restWheelValue(own ?? 0, state.restSec ?? 0),
+              value: restStartValue(own ?? 0, defaultRest(state, entryId)),
               max: REST_MAX,
               off: t('No timer'),
               onDone: v => setRest(v > 0 ? v : 0)
@@ -3799,12 +3833,12 @@ function ActiveWorkout() {
       const freshUnitDone = !!freshUnit?.every((ui: number) => fresh.entries[ui]!.sets.every((x: SetRow) => x.done))
       const nextUnit = freshUnitDone ? nextUnfinishedUnit(fresh.entries, freshUnits, idx) : null
       const freshWorkoutDone = freshUnitDone && !nextUnit
-      // The rest this set has earned: the exercise's own restSec when it set one, the global
-      // timer when it did not, and the longest of the group's across a superset (issue #10).
+      // The rest this set has earned: the exercise's own restSec when it set one, the default for
+      // a main lift or an accessory when it did not, and the longest of the group's across a superset (issue #10).
       // Resolved once here so every branch below times the same break.
       // A pyramid set may carry its own rest, standing in for the exercise's (pyramidRestFor).
       const setRest = { idx, sec: pyramidRestFor(fresh.entries[idx].target, fresh.entries[idx].sets, i) }
-      const restSec = restSecFor(fresh.entries, freshUnit || [idx], S.restSec ?? 0, setRest)
+      const restSec = restSecFor(fresh.entries, freshUnit || [idx], id => defaultRest(S, id), setRest)
       // A warm-up ramp set may rest shorter than a work set (the exercise's warmupRestSec, else the
       // profile's); the last ramp set, into the first work set, still gets the working rest.
       // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.
@@ -4200,6 +4234,12 @@ function ActiveWorkout() {
     // The tour's practice workout is nobody's training: the dashboard never hears of it.
     if (!useStore.getState().user || editing || useStore.getState().tourSandbox) return
     let stopped = false
+    const send = (input: AppRouterInputs['activity']) => {
+      orRest(trpcClient.activity.mutate(input), '/api/activity', {
+        method: 'POST',
+        body: JSON.stringify(input)
+      }).catch(() => {})
+    }
     const ping = (active: boolean) => {
       const A2 = useStore.getState().S.active
       if (!A2) return
@@ -4207,18 +4247,15 @@ function ActiveWorkout() {
       const c = Math.min(A2.cur, Math.max(0, A2.entries.length - 1))
       const ui = u.findIndex(x => x.includes(c))
       const tot = setUnitsTotal(A2.entries)
-      api('/api/activity', {
-        method: 'POST',
-        body: JSON.stringify({
-          active,
-          name: A2.name,
-          exIdx: ui + 1,
-          exTotal: u.length,
-          setsDone: setsDoneActive(A2),
-          setsTotal: tot,
-          startedAt: A2.start
-        })
-      }).catch(() => {})
+      send({
+        active,
+        name: A2.name,
+        exIdx: ui + 1,
+        exTotal: u.length,
+        setsDone: setsDoneActive(A2),
+        setsTotal: tot,
+        startedAt: A2.start
+      })
     }
     // The cleanup below runs on in-app navigation only. A closed tab, or a home-screen app swiped
     // away or killed by the phone, unmounts nothing, so "training now" kept the athlete until the
@@ -4238,7 +4275,7 @@ function ActiveWorkout() {
     const leave = (reason: string) => {
       if (sent === 'closed' || sent === reason) return
       sent = reason
-      beacon('/api/activity', { active: false, reason })
+      beacon('activity', { active: false, reason })
     }
     const onVisibility = () => {
       if (document.visibilityState === 'hidden') leave('hidden')
@@ -4262,10 +4299,8 @@ function ActiveWorkout() {
       window.removeEventListener('pagehide', onHide)
       window.removeEventListener('pageshow', onShow)
       // best-effort "left" signal: the beacon survives a tab close, fetch covers in-app nav
-      beacon('/api/activity', { active: false, reason: 'navigated' })
-      api('/api/activity', { method: 'POST', body: JSON.stringify({ active: false, reason: 'navigated' }) }).catch(
-        () => {}
-      )
+      beacon('activity', { active: false, reason: 'navigated' })
+      send({ active: false, reason: 'navigated' })
     }
   }, [])
 

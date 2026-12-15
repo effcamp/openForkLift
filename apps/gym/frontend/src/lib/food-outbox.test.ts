@@ -6,6 +6,7 @@ import {
   flush,
   isOffline,
   isPending,
+  settle,
   withPending,
   type OutboxItem
 } from './food-outbox.ts'
@@ -101,10 +102,28 @@ describe('the food outbox', () => {
     ]
     const r = await flush(list, async x => {
       if (x.key === 'k1') throw Object.assign(new Error('no'), { status: 400 })
-      if (x.key === 'k2') throw Object.assign(new Error('gone'), { status: 404 })
+      if (x.key === 'k2') throw Object.assign(new Error('gone'), { status: 404, code: 'not_found' })
     })
     expect(r.refused.map(x => x.key)).toEqual(['k1'])
     expect(r.sent.map(x => x.key)).toEqual(['k2', 'k3'])
     expect(r.left).toEqual([])
+  })
+
+  it('keeps everything for a server that has no such calls yet', async () => {
+    const list = enqueueDelete(enqueueAdd([], egg, 'Egg', 'k1'), entry('a'), 'k2')
+    const old = Object.assign(new Error('old'), { status: 404, code: 'no-trpc' })
+    expect(await flush(list, () => Promise.reject(old))).toEqual({ left: list, sent: [], refused: [] })
+  })
+
+  it('still sends a change made to an add while it was on its way', () => {
+    const sent = enqueueAdd(enqueueAdd(enqueueAdd([], egg, 'Egg', 'k1'), egg, 'Egg', 'k2'), egg, 'Egg', 'k3')
+    const made = new Map(['k1', 'k2', 'k3'].map(k => [k, entry('e-' + k)]))
+    let list = enqueueUpdate(sent, { id: 'pending:k1', date: D }, { amount: 2 }, 'x')
+    list = enqueueDelete(list, { id: 'pending:k2', date: D }, 'x')
+    const left = settle(list, { sent, refused: [] }, made, () => 'new')
+    expect(left).toMatchObject([
+      { op: 'update', id: 'e-k1', patch: { amount: 2 } },
+      { op: 'delete', id: 'e-k2' }
+    ])
   })
 })

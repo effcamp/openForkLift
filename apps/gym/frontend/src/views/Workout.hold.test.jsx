@@ -117,7 +117,7 @@ describe('a per-side hold', () => {
     expect(doneOf()).toEqual([true, true, false, false])
     const tm = useUI.getState().timer
     expect(tm.kind).toBeUndefined()
-    expect(tm.total).toBe(useStore.getState().S.restSec)
+    expect(tm.total).toBe(180) // '1001' reads as a compound lift
   })
 
   it('"no timer" between sides: no switch after the left, the full rest after the right (#636)', () => {
@@ -128,7 +128,7 @@ describe('a per-side hold', () => {
     expect(doneOf()).toEqual([true, false, false, false])
     expect(useUI.getState().timer).toBeNull()
     holdRow(1)
-    expect(useUI.getState().timer.total).toBe(useStore.getState().S.restSec)
+    expect(useUI.getState().timer.total).toBe(180) // '1001' reads as a compound lift
   })
 
   it('Left and Right pills carry both words, so they are one width (#322)', () => {

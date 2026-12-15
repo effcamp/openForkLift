@@ -11,6 +11,7 @@ import { startOrPreview } from '../components/StartSheets.tsx'
 import { todayISO } from '../lib/format.ts'
 import Home from './Home.tsx'
 
+vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),

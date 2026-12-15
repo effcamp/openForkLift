@@ -259,7 +259,7 @@ final class WorkoutNotification {
      * The glance (lib/live-glance.ts, v1.4.5): what the set it shows and the moment call for, as
      * text (so Android 16 can still promote it to a Live Update, which a custom view cannot be). The
      * exercise and its set with the details, or during a rest or a hold the clock and what's next;
-     * the still as the large icon when asked for; the one clock a notification has (the rest, the
+     * the one clock a notification has (the rest, the
      * hold, or the time since the start when asked for); the bar on the detailed look; the set in a
      * few letters in the status-bar chip; up to three buttons that mean something now.
      */
@@ -292,8 +292,6 @@ final class WorkoutNotification {
         } else {
             b.setShowWhen(false);
         }
-        android.graphics.Bitmap still = g.optBoolean("pic", false) && "work".equals(phase) ? stillOf(ctx, WorkoutCard.stillPath(state)) : null;
-        if (still != null) b.setLargeIcon(still);
         if (detailed) progress(b, state.optInt("done", 0), state.optInt("total", 0), accent);
         else if (!note.isEmpty() && Build.VERSION.SDK_INT < 36) b.setStyle(new Notification.BigTextStyle().bigText(words[1] + "\n" + note));
         if (!clock) {
@@ -355,21 +353,6 @@ final class WorkoutNotification {
             }
             default:
                 return null;
-        }
-    }
-
-    /** The exercise's still from the app package, 128 px at most, or null. Never an animation. */
-    private static android.graphics.Bitmap stillOf(Context ctx, String path) {
-        if (path == null) return null;
-        try (java.io.InputStream in = ctx.getAssets().open("public/" + path)) {
-            android.graphics.Bitmap full = android.graphics.BitmapFactory.decodeStream(in);
-            if (full == null) return null;
-            int max = Math.max(full.getWidth(), full.getHeight());
-            if (max <= 128) return full;
-            float k = 128f / max;
-            return android.graphics.Bitmap.createScaledBitmap(full, Math.max(1, Math.round(full.getWidth() * k)), Math.max(1, Math.round(full.getHeight() * k)), true);
-        } catch (Exception e) {
-            return null;
         }
     }
 

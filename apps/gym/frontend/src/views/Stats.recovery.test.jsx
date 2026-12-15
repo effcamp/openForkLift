@@ -34,6 +34,7 @@ vi.mock('../lib/recovery.ts', async importOriginal => {
   return { ...actual, resolveSetRir: vi.fn(actual.resolveSetRir) }
 })
 
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => ({
   useStore: selector => selector({ S: mocks.S }),
 }))

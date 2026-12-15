@@ -5,7 +5,10 @@
    records and writes every change it gets, the way packages/db does on its base version. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
+vi.mock('../lib/api.ts', async () => {
+  const api = vi.fn()
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api) }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'

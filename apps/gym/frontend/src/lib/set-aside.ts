@@ -1,0 +1,127 @@
+/* What could not be read when it was loaded (lib/saved-data.ts), kept as it was until the person
+   saves it as a file or removes it (Settings, components/SetAside.tsx), so that going on without a
+   broken piece never loses it without a word. It stays on this device: never synced, never read
+   back into the profile. A sign-out leaves it, as it leaves the copies kept aside (the store's
+   keepAside): it may be the only one there is. It is listed again for the same account only.
+
+   Pieces (a workout, a setting) go in one list. A saved copy that is not JSON at all goes under a
+   key of its own as the plain text it was: as JSON in the list it would grow by its escapes, and
+   near the storage limit no longer fit where it came from. */
+import * as z from 'zod/mini'
+import { readStored, strings } from './stored.ts'
+import { hashOf } from './record-sync.ts'
+import type { Broken } from './saved-data.ts'
+
+/** Where it was read: this device's saved copy, the phone's file, a kept copy, or the server. */
+export type Source = 'device' | 'file' | 'kept' | 'server'
+export interface SetAside {
+  at: number
+  /** Whose data it was: the account's id, '' for none. */
+  owner: string
+  from: Source
+  key: string
+  why: string
+  data: unknown
+}
+
+const KEY = 'gym_set_aside'
+const TEXT = 'gym_unread_copy:' // + when it was set aside, then whose: gym_unread_copy:1765771200000:u1
+const pieces = z.array(z.looseObject({ at: z.number(), owner: z.string(), key: z.string() }))
+
+// What the person removed, by owner, key and hash: the server may still have it, and it is not news
+// each time the app starts.
+const REMOVED = 'gym_set_aside_removed'
+const REMOVED_MAX = 500
+const removed = () => readStored(strings, REMOVED) ?? []
+const nameOf = (owner: string, key: string, data: unknown) => owner + ' ' + hashOf(data) + ' ' + key
+
+// What storage would not take, for as long as the app is open.
+let unsaved: SetAside[] = []
+const stored = () => (readStored(pieces, KEY) as SetAside[] | null) ?? []
+
+const save = (list: SetAside[]): boolean => {
+  try {
+    if (list.length) localStorage.setItem(KEY, JSON.stringify(list))
+    else localStorage.removeItem(KEY)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Keeps the pieces that lost something. Answers how many were not kept already. */
+export function setAside(broken: Broken[], from: Source, owner: string): number {
+  if (!broken.some(b => b.lost)) return 0
+  const had = new Set([...[...stored(), ...unsaved].map(x => nameOf(x.owner, x.key, x.data)), ...removed()])
+  const fresh = broken
+    .filter(b => b.lost && !had.has(nameOf(owner, b.key, b.data)))
+    .map(b => ({ at: Date.now(), owner, from, key: b.key, why: b.why, data: b.data }))
+  if (!fresh.length) return 0
+  unsaved = [...unsaved, ...fresh]
+  saveUnsaved()
+  return fresh.length
+}
+/** Tries again what storage refused: after a smaller copy was written, there may be room. True when
+    nothing is left that only this run of the app holds. */
+export function saveUnsaved(): boolean {
+  if (unsaved.length && save([...stored(), ...unsaved])) unsaved = []
+  return !unsaved.length
+}
+
+/** Keeps a whole copy that is not JSON, as text. `from`: the key it is under, whose room it takes. */
+export function setAsideText(text: string, owner: string, from?: string): boolean {
+  const key = TEXT + Date.now() + ':' + owner
+  if (listSetAside(owner).copies.includes(text)) return false // the same one as at the last start
+  try {
+    localStorage.setItem(key, text)
+  } catch {
+    // Two of it do not fit: it moves. Put back where it was if even that fails.
+    if (!from) return false
+    try {
+      localStorage.removeItem(from)
+      localStorage.setItem(key, text)
+    } catch {
+      try {
+        localStorage.setItem(from, text)
+      } catch {
+        /* storage refuses everything */
+      }
+      return false
+    }
+  }
+  if (from) localStorage.removeItem(from)
+  return true
+}
+
+const textKeys = (owner: string) => {
+  const out: string[] = []
+  for (let i = 0; i < localStorage.length; i++) {
+    const k = localStorage.key(i)
+    if (k?.startsWith(TEXT) && k.slice(k.indexOf(':', TEXT.length) + 1) === owner) out.push(k)
+  }
+  return out
+}
+
+/** What is kept for `owner`: the pieces, and the copies that are only text. */
+export function listSetAside(owner: string): { pieces: SetAside[]; copies: string[] } {
+  try {
+    return {
+      pieces: [...stored(), ...unsaved].filter(x => x.owner === owner),
+      copies: textKeys(owner).map(k => localStorage.getItem(k) ?? '')
+    }
+  } catch {
+    return { pieces: unsaved.filter(x => x.owner === owner), copies: [] }
+  }
+}
+/** Removes all of it, for `owner`. */
+export function dropSetAside(owner: string): void {
+  const gone = listSetAside(owner).pieces.map(x => nameOf(x.owner, x.key, x.data))
+  unsaved = unsaved.filter(x => x.owner !== owner)
+  save(stored().filter(x => x.owner !== owner))
+  try {
+    for (const k of textKeys(owner)) localStorage.removeItem(k)
+    if (gone.length) localStorage.setItem(REMOVED, JSON.stringify([...removed(), ...gone].slice(-REMOVED_MAX)))
+  } catch {
+    /* storage blocked */
+  }
+}

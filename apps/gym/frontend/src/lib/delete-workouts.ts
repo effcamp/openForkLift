@@ -51,7 +51,7 @@ export function restoreWorkouts(
   const have = new Set((state.workouts ?? []).map(w => workoutKey(w ?? {})))
   const back = removed.filter((w): w is Workout => !!w && !have.has(workoutKey(w)))
   if (!back.length) return 0
-  // Nothing in the log is null by the time anyone deletes (backup-sane drops them on import).
+  // Nothing in the log is null by the time anyone deletes (saved-data drops them on load).
   state.workouts = [...(state.workouts ?? []), ...back].sort(byDay as (a: Workout | null, b: Workout | null) => number)
   return back.length
 }

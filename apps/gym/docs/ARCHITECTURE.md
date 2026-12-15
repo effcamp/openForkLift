@@ -56,8 +56,8 @@ in a file in the app's private storage (MOBILE.md explains the modes).
 | `frontend/src/{instr,exercise-names,exercise-desc}/`, `lib/exercises-data.js` | Generated from `catalogue/` by `scripts/catalogue/build.mjs`. Don't edit by hand |
 | `frontend/android/`, `frontend/ios/` | The Capacitor shells and the native plugins (rest alarm, Health Connect, Apple Health, watch, widgets, animation packs) |
 | `api/` | `server.ts` (routes, sessions, storage), plus small modules split out so they can be tested alone: `media.ts`, `records.ts`, `queue.ts`, `nudge.ts`, `rate-limit.ts`, `durable.ts`, `password.ts`, `sessions.ts`, `tokens.ts` |
-| `web/` | The nginx image: builds the frontend, adds `catalogue/media`, proxies `/api` |
-| `catalogue/` | The exercise database: one JSON per exercise, translations, the licensed 180 px media |
+| `web/` | The nginx image: builds the frontend, proxies `/api` |
+| `catalogue/` | The exercise database: one JSON per exercise, translations |
 | `mcp/` | Optional MCP server for AI clients: reads and writes through the API with a scoped token |
 | `scripts/` | Build and release helpers, see [scripts/README.md](../scripts/README.md) |
 
@@ -86,10 +86,14 @@ flowchart TB
 ## Sync
 
 The server keeps the profile as records in Postgres, one per workout, routine, setting and so on
-(root docs/WAVE3.md). A device sends the records it changed (`POST /api/gym/sync`), each made on
-the version it last saw, and pulls every record written since its cursor (`GET /api/gym/sync`).
-A change made on an older version wins only when it was made after the record's last edit.
-`lib/record-sync.ts` is the app's side, `packages/db` the server's.
+(root docs/WAVE3.md). A device sends the records it changed (tRPC `sync.push`), each made on the
+version it last saw, and pulls every record written since its cursor (`sync.pull`); on a server from
+before tRPC, the same two over `/api/gym/sync`. A change made on an older version wins only when it
+was made after the record's last edit. `lib/record-sync.ts` is the app's side (what to send),
+`lib/sync-transport.ts` its two calls, `packages/db` the server's.
+
+Screens read workouts, routines, weigh-ins and measurements with the hooks of `store/gym-records.ts`:
+TanStack Query over the store, which stays the truth and works offline.
 
 ## Code that exists twice on purpose
 
@@ -122,24 +126,6 @@ Sign-in is a passkey (`@simplewebauthn/server`), optionally a password, plus a s
 cookie. Phones get the same signed session as a bearer token, made by pairing with a one-time code
 (`device-link.js`). Every route is listed in `api/openapi.yaml`, and `openapi-routes.test.js` fails
 when the two disagree.
-
-## Exercise media
-
-The animations are licensed from Gym visual and not covered by the AGPL (NOTICE.md). The licence
-decides where each size may go, and the build follows it:
-
-```mermaid
-flowchart LR
-  C["catalogue/media<br/>180 px stills + clips"] --> WEB["web image, demo, self-hosted"]
-  C --> CI["CI builds (iOS simulator, tests)"]
-  Q["private quality folders<br/>240 to 1080 px<br/>(release machine only)"] --> APK["APK: built in"]
-  Q --> AAB["Google Play: built in + Play asset packs"]
-  Q --> IPA["App Store: built in + Apple-hosted packs"]
-```
-
-Nothing larger than 180 px is ever committed, served by a server, or uploaded to CI. The store
-packages are put together and signed on the release machine (`scripts/android/build-release.sh`,
-`scripts/ios/finish-ipa.sh`).
 
 ## Native extras (iPhone)
 

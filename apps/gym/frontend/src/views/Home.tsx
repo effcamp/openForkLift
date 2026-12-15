@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
+import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '../lib/history.ts'
 import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '../lib/format.ts'
 import { t, tn, dateLocale } from '../lib/i18n.ts'
@@ -31,6 +32,7 @@ import { tappable } from '../lib/use-sheet-keyboard.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '../lib/day-notes.ts'
 import { weighInAt } from '../lib/bodyweight.ts'
+import { bodyFatBeside } from '../lib/body-fat.ts'
 import WeightRate from '../components/WeightRate.tsx'
 import { programmeChip } from '../lib/programmes.ts'
 import { DeloadCard } from '../components/DeloadCard.tsx'
@@ -45,6 +47,7 @@ interface WeighIn {
   d: string
   w: number
   t?: number
+  ins?: unknown
 }
 
 // Home = what to do now + a quick glance. Deep charts & history live in Stats.
@@ -69,7 +72,10 @@ export default function Home() {
   // session in progress: the row takes you back to it as an edit, the way the tab bar does.
   const editingSaved = !!S.active?.editingWorkoutId
   const bw = lastBW(S)
-  const weighIns = S.bodyweight ?? []
+  const weighIns = useWeighIns()
+  const measurements = useMeasurements()
+  const workouts = useWorkouts()
+  const routines = useRoutines()
   const prevBW = weighIns.length > 1 ? weighIns[weighIns.length - 2] : null
   const delta = bw && prevBW ? (bw.w ?? 0) - (prevBW.w ?? 0) : null
 
@@ -78,14 +84,14 @@ export default function Home() {
   // is the setting.
   const wkStart = new Date(today)
   wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
-  const doneDays = new Set(S.workouts.map((w: Workout) => w.d))
+  const doneDays = new Set(workouts.map((w: Workout) => w.d))
   // The last session logged for today, if any — what the row below reports instead of asking
   // you to start the one you already did. Last wins, so a second session names itself. Only once
   // today's plan is covered, though: a freestyle session on a planned day, or the rotation's
   // first session done when its next one is today's too, leaves the row offering what is still
   // to do, as Start and the progress row already do. A queue session is never "covered" by an
   // earlier workout: the queue only names one it does not count as done yet.
-  const loggedToday = S.workouts.filter((w: Workout) => w.d === todayISO())
+  const loggedToday = workouts.filter((w: Workout) => w.d === todayISO())
   const queueIds = queueOf(S)?.ids ?? []
   const coveredToday = (id: string) =>
     !queueIds.includes(id) &&
@@ -143,7 +149,8 @@ export default function Home() {
   const { done: doneThisWeek, planned: plannedPerWeek } = tally
   const left = workoutsLeft(S, todayISO())
   const on = (id: string) => isOn(S, id)
-  const bwPoints = (S.bodyweight as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
+  const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ins: b.ins }))
+  const fatPoints = bodyFatBeside(bwPoints, measurements, S.bodyComp)
 
   // today's session shown right under the week strip
   // Once today is done, a tap opens what you did (Discord), and a second session is one more
@@ -416,7 +423,7 @@ export default function Home() {
         )}
       </div>
 
-      {!S.routines.length && !S.active && (
+      {!routines.length && !S.active && (
         <div className="card">
           <CardHead icon="calendar" title={t('Welcome!')} />
           <Button variant="primary" icon="clipboard" onClick={() => nav('/plan')}>
@@ -513,7 +520,12 @@ export default function Home() {
                         h={130}
                         unit={S.unit}
                         goal={S.targetW}
-                        ariaLabel={t('Body weight')}
+                        right={
+                          fatPoints.length
+                            ? { points: fatPoints, color: 'var(--fat-line)', unit: '%', label: t('Body fat') }
+                            : null
+                        }
+                        ariaLabel={fatPoints.length ? t('Body weight and body fat') : t('Body weight')}
                       />
                     </div>
                     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
@@ -575,7 +587,7 @@ export default function Home() {
                     <>
                       {doneThisWeek}
                       {plannedPerWeek ? ' / ' + plannedPerWeek : ''} {t('this week')} ·{' '}
-                      {tn('{0} workout total', '{0} workouts total', S.workouts.length)}
+                      {tn('{0} workout total', '{0} workouts total', workouts.length)}
                     </>
                   }
                   action={<Icon name="chevronRight" className="chev" />}

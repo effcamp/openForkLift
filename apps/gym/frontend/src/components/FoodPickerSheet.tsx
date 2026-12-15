@@ -1,11 +1,12 @@
 // A search that returns one food: a recipe's ingredient (nutrition's FoodPicker). Opens with the
 // words of a recipe line that found no food, so a tap or two places it.
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
-import { findIngredient } from '../lib/food-library-api.ts'
+import { useFoodPages } from '../lib/food-queries.ts'
+import { useSettled } from '../lib/use-settled.ts'
 import EmptyState from './EmptyState.tsx'
 import { SearchField } from './ui.tsx'
 import type { Food } from '../types/food.ts'
@@ -15,31 +16,11 @@ const SEARCH_DELAY_MS = 250
 
 function Picker({ initial, onPick, close }: { initial: string; onPick: (f: Food) => void; close: () => void }) {
   const [q, setQ] = useState(initial)
-  const [items, setItems] = useState<Food[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const asked = useRef(0)
-  useEffect(() => {
-    const query = q.trim()
-    if (query.length < 2) {
-      setItems(null)
-      return
-    }
-    const n = ++asked.current
-    const timer = setTimeout(() => {
-      findIngredient(query).then(
-        r => {
-          if (n === asked.current) {
-            setItems(r)
-            setError(null)
-          }
-        },
-        e => {
-          if (n === asked.current) setError((e as Error).message)
-        }
-      )
-    }, SEARCH_DELAY_MS)
-    return () => clearTimeout(timer)
-  }, [q])
+  const query = useSettled(q.trim(), SEARCH_DELAY_MS)
+  const enabled = query.length >= 2 && q.trim().length >= 2
+  // an ingredient is not one of the person's searches: not kept among them
+  const found = useFoodPages({ q: query, pageSize: 15 }, { enabled })
+  const items = enabled ? found.items : undefined
   return (
     <div className="food-picker">
       <h3>{t('Add an ingredient')}</h3>
@@ -54,7 +35,7 @@ function Picker({ initial, onPick, close }: { initial: string; onPick: (f: Food)
         enterKeyHint="search"
       />
       <div style={{ height: 10 }} />
-      {error && <div className="muted small food-note">{error}</div>}
+      {found.error && <div className="muted small food-note">{found.error.message}</div>}
       {items && items.length === 0 && (
         <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />
       )}

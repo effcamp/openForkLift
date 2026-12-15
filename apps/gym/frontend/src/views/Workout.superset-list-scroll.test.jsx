@@ -32,6 +32,7 @@ const mocks = vi.hoisted(() => {
   return state
 })
 
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector(mocks.storeSnapshot())
   useStore.getState = mocks.storeSnapshot
@@ -89,7 +90,7 @@ function installDom() {
 // element scrollIntoView was called on.
 async function mount(entries, cur = 0, view = 'list') {
   mocks.S = {
-    unit: 'kg', restSec: 90, sound: false, effort: 'none', gifSize: 'full', collapseCompleted: false,
+    unit: 'kg', restSec: 90, sound: false, effort: 'none', collapseCompleted: false,
     workouts: [], exWeights: {}, routines: [],
     active: { id: 'active', name: 'Test', start: Date.now(), cur, entries, workoutView: view },
   }

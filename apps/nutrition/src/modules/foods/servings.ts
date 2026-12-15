@@ -8,15 +8,9 @@ import { userServings } from '@/db/schema'
 import type { Serving } from '@/lib/nutrients/calc'
 import { HttpError } from '@/server/http'
 import { getFood } from './service'
+import type { userServingSchema } from '@contract/schemas'
 
 export const MAX_PER_FOOD = 10
-
-export const userServingSchema = z.object({
-  foodId: z.uuid(),
-  label: z.string().trim().min(1).max(40),
-  quantity: z.number().positive().max(10000),
-  unit: z.enum(['g', 'ml']),
-})
 
 export interface MyServing extends Serving {
   foodId: string

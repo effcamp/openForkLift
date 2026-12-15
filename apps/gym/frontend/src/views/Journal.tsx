@@ -2,6 +2,7 @@ import { useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import type { ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '../lib/i18n.ts'
 import { exOr } from '../lib/exercises.ts'
@@ -126,10 +127,9 @@ export function pinAtGym(n: Note) {
 
 function NoteView({ n, close }: { n: Note; close: () => void }) {
   const S = useStore(s => s.S)
+  const workouts = useWorkouts()
   const nav = useNavigate()
-  const w = n.wid
-    ? (S.workouts || []).find((x: Workout) => String(x.id != null ? x.id : `${x.d}|${x.start}`) === n.wid)
-    : null
+  const w = n.wid ? workouts.find((x: Workout) => String(x.id != null ? x.id : `${x.d}|${x.start}`) === n.wid) : null
   const gyms = gymsOf(S)
   const go = (fn: () => void) => () => {
     close()

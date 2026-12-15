@@ -15,6 +15,7 @@
 import { nextOpenSet } from './workout-keys.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from './supersetFlow.ts'
+import { defaultRest } from './rest-defaults.ts'
 import { pyramidRestFor } from './pyramid.ts'
 import { supersetUnits } from './history.ts'
 import type { Entry, ExCfg, SetRow, State } from '../types/model.ts'
@@ -157,7 +158,7 @@ export function shouldWait({
 const restAfterRow = (S: Partial<State>, entries: Entry[], idx: number, i: number): number => {
   const e = entries[idx]!
   const rows = e.sets
-  const rest = restSecFor(entries, [idx], Number(S.restSec) || 0, { idx, sec: pyramidRestFor(e.target, rows, i) })
+  const rest = restSecFor(entries, [idx], id => defaultRest(S, id), { idx, sec: pyramidRestFor(e.target, rows, i) })
   const own = ownSetRest(rows[i])
   return own ?? warmupRestSecFor(e, i, rest, S.warmupRestSec)
 }

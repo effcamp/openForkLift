@@ -379,15 +379,6 @@ final class WorkoutCard {
         return tl == null ? "" : tl.optString(k, "");
     }
 
-    /** A still inside the app package (assets/public/...): relative, a picture, no way out. */
-    static String stillPath(JSONObject state) {
-        JSONObject cur = cur(state);
-        String p = cur == null ? "" : cur.optString("img", "");
-        if (p.isEmpty() || p.length() > 120 || p.startsWith("/") || p.contains("..") || p.contains(":")) return null;
-        String low = p.toLowerCase(java.util.Locale.ROOT);
-        return low.endsWith(".webp") || low.endsWith(".png") || low.endsWith(".jpg") || low.endsWith(".jpeg") ? p : null;
-    }
-
     static String tileKey(String field) {
         return "w".equals(field) ? "weight" : "r".equals(field) ? "reps" : "effort";
     }

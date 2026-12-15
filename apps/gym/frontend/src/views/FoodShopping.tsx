@@ -1,19 +1,19 @@
 // The shopping list (nutrition's shopping page; root docs/WAVE3.md step 3, area 7): every food of
 // the days planned ahead, added up by weight or volume, for the next 3 or 7 days. Tick things off
 // in the shop, or copy the list into a note. The sums are nutrition's (/diary/shopping).
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
-import { shoppingList } from '../lib/food-numbers-api.ts'
+import { trpc } from '../lib/query.ts'
 import { shiftDay } from '../lib/food-day.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
-import type { ShoppingItem } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import { useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
@@ -26,29 +26,12 @@ export default function FoodShopping() {
   const today = foodToday()
   const system = useFoodPrefs().unitSystem
   const [range, setRange] = useState<3 | 7>(7)
-  const [items, setItems] = useState<ShoppingItem[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
+  const {
+    data: items,
+    error,
+    refetch
+  } = useQuery(trpc.food.diary.shopping.queryOptions(shoppingRange(today, range), { select: r => r.items }))
   const [done, setDone] = useState<Set<string>>(new Set())
-  useEffect(() => {
-    let live = true
-    setItems(null)
-    const { from, to } = shoppingRange(today, range)
-    shoppingList(from, to).then(
-      x => {
-        if (live) {
-          setItems(x)
-          setError(null)
-        }
-      },
-      e => {
-        if (live) setError((e as Error).message)
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [range, version])
   const toggle = (k: string) =>
     setDone(s => {
       const n = new Set(s)
@@ -87,11 +70,11 @@ export default function FoodShopping() {
           { value: 7 as const, label: t('Next 7 days') }
         ]}
       />
-      {error && (
+      {error && !items && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => setVersion(v => v + 1)}>
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>

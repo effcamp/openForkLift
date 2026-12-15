@@ -46,9 +46,16 @@ So Docker must be running. The API seeds the food catalogue on its first start
 (`NUTRITION_SEED_ON_START=1`), and the specs sign in as the one owner, making it on a fresh database.
 
 - `tests/smoke.spec.ts`: the app loads on a phone with no errors.
-- `tests/food-speed.spec.ts`: how many taps the everyday food logs take from the Food tab (search
+- `tests/food-speed.spec.ts`: a typed barcode finds its food and logs it, and how many taps the everyday food logs take from the Food tab (search
   and log ≤ 6, a quick entry ≤ 4, repeat yesterday ≤ 2), ported from nutrition's own speed test.
   Typing is free, every tap counts. A change that adds a tap to one of these fails here.
+- `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
+  reaches the server once, with every set, when the connection is back.
+
+Open the app in a spec with `openApp(page, path, ready)` (`open-app.ts`), not a bare `page.goto`.
+Starting or stopping any container on the machine makes Chromium drop the requests in flight
+(`net::ERR_NETWORK_CHANGED`), and an app that lost a module on the way stays a blank page. `openApp`
+starts over on that error only; every other failure still fails the test.
 
 `pnpm browse` and `pnpm app` still run the frontend alone on `E2E_PORT`, for quick checks.
 

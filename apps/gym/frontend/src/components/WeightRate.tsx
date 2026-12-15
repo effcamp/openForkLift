@@ -4,6 +4,7 @@
 // corridor. Without one and without enough weigh-ins it stays out of the way.
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { useWeighIns } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, dateLocale } from '../lib/i18n.ts'
 import {
@@ -65,7 +66,7 @@ export default function WeightRate({ S }: { S: State }) {
 
 function RateGoalSheet({ close }: { close: () => void }) {
   const S: State = useStore(s => s.S)
-  const rate = rateOf(S.bodyweight)
+  const rate = rateOf(useWeighIns())
   const had = corridorOf(S.rateGoal)
   const [dir, setDir] = useState<RateDir>(had?.dir || 'lose')
   const [by, setBy] = useState<'%' | 'w'>(had?.by || '%')

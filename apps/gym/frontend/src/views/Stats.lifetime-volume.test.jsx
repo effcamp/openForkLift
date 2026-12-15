@@ -8,6 +8,7 @@ import Stats from './Stats.tsx'
 import { todayISO } from '../lib/format.ts'
 
 const mocks = vi.hoisted(() => ({ S: null }))
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => ({ useStore: selector => selector({ S: mocks.S }) }))
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {} }))
 vi.mock('../sheets.tsx', () => ({

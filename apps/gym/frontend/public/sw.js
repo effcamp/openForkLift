@@ -1,39 +1,14 @@
 /* openGym service worker — the app shell and its hashed assets are cached at install and kept
-   fresh network-first, media (img/gif) cache-first in a cache of its own. A home-screen app
-   reopened without a network comes back from here with the same bundle it last ran; the state
+   fresh network-first. A home-screen app reopened without a network comes back from here with the same bundle it last ran; the state
    itself lives in localStorage. `CACHE` carries the build hash (vite.config.js rewrites it), so
    every deploy is a new worker with its own cache and the previous build's files are dropped on
-   activate; the media cache (`MEDIA`) is kept across builds. */
+   activate, with the cache of exercise pictures a version before this one kept. */
 const CACHE = 'opengym-rt-__BUILD__'
 // Where the page leaves this browser's push device id (lib/push.ts shareDeviceId) for the
 // pushsubscriptionchange handler below, which has no localStorage to read it from. Not a build
 // cache, so activate's sweep leaves it alone.
 const DEVICE_CACHE = 'opengym-device'
 const DEVICE_URL = '/opengym-device-id'
-
-/* Exercise media (img/, gif/) lives in a cache of its own that outlives builds (#281). It used to
-   share the build's cache, so every update swept every animation along with the old bundle, and
-   an installed app opened offline after an update showed broken tiles for exercises it had shown
-   the day before. The media never changes under a given URL, so there is nothing to invalidate.
-
-   It is bounded instead: past MEDIA_MAX_BYTES (or MEDIA_MAX_ITEMS, for a server that sends no
-   Content-Length) the least recently used entries go first. The Cache API keeps entries in the
-   order they were written, so a hit is written back once per worker lifetime to move it to the
-   end: least recently used as far as this worker has seen, which is what "LRU-ish" means here.
-   The whole catalogue is about 100 MB of stills and clips, so the cap only bites for someone who has browsed most of
-   it. lib/media-prefetch.ts fills this cache ahead for the exercises in the plan — in the app
-   installed on the home screen only; a browser tab gets what it has shown and nothing more — and
-   names it too, so a new name has to change there as well (sw-media.test.js pins the two
-   together). */
-const MEDIA = 'opengym-media-v1'
-const MEDIA_MAX_BYTES = 150 * 1024 * 1024
-const MEDIA_MAX_ITEMS = 3000
-// What an entry without a Content-Length is counted as: a little above the catalogue's average.
-const MEDIA_GUESS_BYTES = 64 * 1024
-// Trimming lists the whole cache, so it runs after every MEDIA_TRIM_EVERY new entries rather
-// than after each one, and once when a new worker activates.
-const MEDIA_TRIM_EVERY = 20
-const isMediaPath = p => p.includes('/exercise-media/') || p.includes('/img/') || p.includes('/gif/')
 
 // The code the app loads only when it needs it (the photo and video ingest, the QR reader...),
 // listed by the build (vite.config.js, scripts/sw-stamp.mjs). Without it the first photo added
@@ -100,104 +75,12 @@ self.addEventListener('activate', e => {
     if (await c.match('index.html')) {
       // DEVICE_CACHE holds this browser's device id (the push re-register below needs it): not a
       // build, so an update never sweeps it.
-      const old = (await caches.keys()).filter(k => k !== CACHE && k !== MEDIA && k !== DEVICE_CACHE)
-      // A build from before MEDIA existed kept its media in its own cache: move it across first,
-      // so the first update to this worker does not cost what the device already had offline.
-      await Promise.all(old.map(k => adoptMedia(k).catch(() => {})))
+      const old = (await caches.keys()).filter(k => k !== CACHE && k !== DEVICE_CACHE)
       await Promise.all(old.map(k => caches.delete(k)))
-      await trimMedia().catch(() => {})
     }
     await self.clients.claim()
   })())
 })
-
-// Only a real answer is kept. A gated instance answers a lapsed session with 401, and an auth
-// proxy in front with its login page, a 200 of HTML after a redirect; stored under an image's
-// URL, that would stand in for the animation for good, since nothing sweeps this cache.
-const realMedia = res => {
-  const type = (res.headers && res.headers.get('content-type')) || ''
-  return res.ok && !res.redirected && !/text\/html/i.test(type)
-}
-
-async function adoptMedia(name) {
-  const from = await caches.open(name)
-  const media = (await from.keys()).filter(r => { try { return isMediaPath(new URL(r.url || r, location.href).pathname) } catch { return false } })
-  if (!media.length) return
-  const to = await caches.open(MEDIA)
-  for (const r of media) {
-    if (await to.match(r)) continue
-    // A build before this one kept any ok answer, a login page included. It went with that
-    // build's cache; carried into this one, it would stay.
-    const res = await from.match(r)
-    if (res && realMedia(res)) await to.put(r, res)
-  }
-}
-
-let mediaPuts = 0
-// Oldest first, which after the write-backs below is least recently used first.
-async function trimMedia() {
-  if (!(await caches.keys()).includes(MEDIA)) return
-  const c = await caches.open(MEDIA)
-  const keys = await c.keys()
-  const sizes = await Promise.all(keys.map(k => c.match(k).then(r => Number(r && r.headers && r.headers.get('content-length')) || MEDIA_GUESS_BYTES, () => MEDIA_GUESS_BYTES)))
-  let bytes = sizes.reduce((a, b) => a + b, 0)
-  let items = keys.length
-  for (let i = 0; i < keys.length && (bytes > MEDIA_MAX_BYTES || items > MEDIA_MAX_ITEMS); i++) {
-    await c.delete(keys[i])
-    bytes -= sizes[i]; items--
-  }
-}
-
-// A <video> asks for its clip in byte ranges. The network's 206 cannot be cached (cache.put
-// refuses a partial answer), so a clip was never kept; and a whole 200 handed to a range request
-// is a clip iOS Safari will not play. So the cache holds the whole file, fetched without a Range,
-// and a range request is answered with a 206 cut from it. One range, the only kind a player asks
-// for; anything else gets the whole file.
-const rangeOf = req => (req.headers && typeof req.headers.get === 'function' && req.headers.get('range')) || ''
-async function slice(res, range) {
-  const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim())
-  const type = res.headers.get('content-type') || 'application/octet-stream'
-  const body = await res.arrayBuffer()
-  const size = body.byteLength
-  let start = m && m[1] !== '' ? Number(m[1]) : NaN
-  let end = m && m[2] !== '' ? Number(m[2]) : size - 1
-  if (m && m[1] === '' && m[2] !== '') { start = Math.max(0, size - Number(m[2])); end = size - 1 }
-  if (!m || !Number.isFinite(start)) return new Response(body, { status: 200, headers: { 'content-type': type, 'content-length': String(size), 'accept-ranges': 'bytes' } })
-  if (start >= size || end < start) return new Response(null, { status: 416, headers: { 'content-range': 'bytes */' + size } })
-  end = Math.min(end, size - 1)
-  return new Response(body.slice(start, end + 1), {
-    status: 206,
-    statusText: 'Partial Content',
-    headers: { 'content-type': type, 'content-length': String(end - start + 1), 'content-range': `bytes ${start}-${end}/${size}`, 'accept-ranges': 'bytes' }
-  })
-}
-
-// URLs written back this worker lifetime; see MEDIA above.
-const touched = new Set()
-function media(e) {
-  const range = rangeOf(e.request)
-  return caches.open(MEDIA).then(c => c.match(e.request).then(hit => {
-    if (hit) {
-      if (!touched.has(e.request.url)) {
-        touched.add(e.request.url)
-        const copy = hit.clone()
-        e.waitUntil(c.put(e.request, copy).catch(() => {}))
-      }
-      return range ? slice(hit, range) : hit
-    }
-    // The whole file for a range request: the one answer that can be kept.
-    return fetch(range ? e.request.url : e.request).then(res => {
-      const whole = range ? res.status === 200 : true
-      if (whole && realMedia(res)) {
-        touched.add(e.request.url)
-        const copy = res.clone()
-        e.waitUntil(c.put(e.request.url, copy).then(() => { if (++mediaPuts >= MEDIA_TRIM_EVERY) { mediaPuts = 0; return trimMedia() } }).catch(() => {}))
-        if (range) return slice(res, range)
-      }
-      return res
-    })
-  }))
-}
 
 // The payload is parsed inside waitUntil: a push whose handler throws before showing anything is
 // a "silent push", which Chrome counts against the site and eventually revokes. A body that is
@@ -239,7 +122,8 @@ self.addEventListener('pushsubscriptionchange', e => {
     if (!key) return
     const sub = e.newSubscription || await self.registration.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: key })
     const deviceId = await caches.open(DEVICE_CACHE).then(c => c.match(DEVICE_URL)).then(r => r ? r.text() : undefined).catch(() => undefined)
-    await fetch('api/push/subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
+    // The app's own call (push.subscribe, api/trpc/router.ts), which takes its input as the plain body.
+    await fetch('api/trpc/push.subscribe', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ subscription: sub.toJSON(), deviceId }) }).catch(() => {})
   })())
 })
 
@@ -269,10 +153,6 @@ self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET' || url.origin !== location.origin) return
   if (url.pathname.startsWith('/api/') || url.pathname.startsWith(API)) return    // never cache auth/data
 
-  if (isMediaPath(url.pathname)) {
-    e.respondWith(media(e))
-    return
-  }
   if (isHashedAsset(url.pathname)) {
     e.respondWith(cacheFirst(e))
     return

@@ -1,5 +1,7 @@
 import { create } from 'zustand'
-import { api, setRemoteAuth } from '../lib/api.ts'
+import * as z from 'zod/mini'
+import { setRemoteAuth } from '../lib/api.ts'
+import { orRest, trpcClient } from '../lib/trpc.ts'
 import { localTZ } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { registerCustom, healCustomEx } from '../lib/exercises.ts'
@@ -45,7 +47,12 @@ import {
   clockOffset,
   countPending,
   fromRecords,
-  pendingChanges
+  knownAfterMending,
+  knownBesideUnread,
+  knownForReplace,
+  patchRecords,
+  pendingChanges,
+  sentBeforeMending
 } from '../lib/record-sync.ts'
 import { saveWorkoutEdit, deleteEditedWorkout } from '../lib/session-edit.ts'
 import { appBase } from '../lib/app-base.ts'
@@ -56,10 +63,15 @@ import { DEFAULT_TEMPLATE_ID } from '../lib/structuralBalanceTemplates.ts'
 
 import { WC_DEFAULT } from '../lib/workout-controls.ts'
 import { sanitizeAccent, NEW_ACCENT } from '../lib/accent.ts'
+import { checkProfile, checkRecords, type Broken } from '../lib/saved-data.ts'
+import { dropSetAside, listSetAside, saveUnsaved, setAside, setAsideText, type Source } from '../lib/set-aside.ts'
+import { parseAs, readStored } from '../lib/stored.ts'
 import { registerExerciseAliases } from '../lib/exercise-aliases.ts'
 import { pushSupported, disablePush } from '../lib/push.ts'
 import type { ApiError } from '../lib/api.ts'
 import type { Change, Known, SyncedRecord } from '../lib/record-sync.ts'
+import { pullPage, pushBatch } from '../lib/sync-transport.ts'
+import type { PullAnswer } from '../lib/sync-transport.ts'
 import type { Doc, LocalExtras } from '../lib/sync-merge.ts'
 import type { Pairing } from '../lib/remote.ts'
 import type { State, Workout } from '../types/model.ts'
@@ -149,6 +161,9 @@ export interface StoreState {
   permSteps: boolean
   tourSandbox: boolean
   keptRev: number
+  asideRev: number
+  setAsideList: () => ReturnType<typeof listSetAside>
+  dropAside: () => void
   finishPermSteps: () => void
   enterTourSandbox: (mut?: (S: State) => void) => void
   leaveTourSandbox: () => void
@@ -234,6 +249,17 @@ interface ServerDoc {
 const asState = (d: Doc | Record<string, unknown>): State => d as State
 /** A key's JSON (null when it is missing; throws on what is not JSON). */
 const parseStored = <T = unknown>(key: string): T | null => JSON.parse(localStorage.getItem(key) as string) as T | null
+// The shapes of the smaller keys. One that does not fit reads as missing (lib/stored.ts).
+const userShape = z.looseObject({ id: z.string() })
+const adoptShape = z.looseObject({ uid: z.string() })
+const syncShape = z.looseObject({ rev: z.number() })
+const recsShape = z.looseObject({
+  server: z.string(),
+  cursor: z.number(),
+  known: z.record(z.string(), z.looseObject({ v: z.number(), h: z.string() })),
+  inflight: z.optional(z.nullable(z.array(z.looseObject({ opId: z.string(), kind: z.string(), id: z.string() }))))
+})
+const stashShape = z.looseObject({ uid: z.string(), state: z.looseObject({}) })
 
 const KEY = 'gym_state_v1'
 // Where the saved copy stands with the server: the revision it descends from, and its own `_ts`
@@ -273,6 +299,12 @@ const LOGOUT_OWED_KEY = 'gym_logout_owed'
 // question was open). Kept in storage so an app killed with the question open asks it again on
 // the next start instead of pushing the copy it still holds.
 const ADOPT_KEY = 'gym_adopt'
+// In a request of its own: what else is being asked must not share a sign-out's fate.
+const ALONE = { context: { alone: true } }
+const askLogout = () =>
+  orRest(trpcClient.auth.logout.mutate(undefined, ALONE), '/api/logout', { method: 'POST', body: '{}' })
+// Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
+const askMe = (): Promise<{ user?: User | null; deviceToken?: unknown }> => trpcClient.auth.me.query()
 // Reads the mark with no argument, sets or clears it with one. Storage that cannot be read owes nothing.
 function logoutOwed(on?: boolean): boolean {
   try {
@@ -306,6 +338,7 @@ const gainedWorkoutMedia = (prev: State, next: State) => {
 /** The settings every loaded copy starts from: a saved copy goes over it (Object.assign). */
 export const DEF = {
   unit: 'kg',
+  // Accessories. Main lifts follow lib/rest-defaults.ts compoundRest until `compoundRestSec` is set.
   restSec: 90,
   restPauseSec: 15,
   sound: true,
@@ -360,7 +393,6 @@ export const DEF = {
   workouts: [],
   active: null,
   customEx: [],
-  gifSize: 'full',
   // Stats activity heatmap metric. Profiles without this key continue to open on time.
   heatmapMetric: 'time',
   // Settings → Units → "Count warm-ups in volume" (#719): off keeps volume to work sets.
@@ -451,6 +483,9 @@ export const DEF = {
   // (lib/ex-unit.ts, issue #657). Shown and typed in that unit, still stored in the profile's.
   // Absent or null = the profile's unit. Stamped like dbLoad.
   exUnit: {},
+  // Main lift or accessory, keyed by exercise id: { kind: 'main' | 'accessory' | null, _ts }
+  // (lib/lift-kind.ts). Absent or null = its name decides. Stamped like dbLoad.
+  liftKind: {},
   // Gym check-in cards (see views/CheckIn.tsx). Each is a membership
   // code shown as a QR/barcode at the gym's turnstile — added by typing it, importing a photo
   // of the card, or scanning it. We only ever keep the code's VALUE, never a photo: the image
@@ -583,16 +618,13 @@ export function freshState(): State {
   const s = asState(clone(DEF))
   s.lang = detectedLang()
   s.langAuto = true
-  // Exercise animations: Small (v1.3.11), a thumbnail beside the exercise name that a tap opens,
-  // so the first set is on screen without scrolling. DEF stays 'full' for a profile saved before.
-  s.gifSize = 'mini'
   // The brand's green (1.4.5). DEF stays on the old green, so only a copy made here gets this.
   s.accent = NEW_ACCENT
   return s
 }
 
 // A copy that starts over on this device: Reset everything, or another account signing in here.
-// It is a new profile like freshState's (weigh-in off, small animations), but in the language
+// It is a new profile like freshState's (weigh-in off), but in the language
 // already on screen, and still marked as never picked when it never was.
 export function restartedState(cur: Partial<State> | null | undefined): State {
   const s = freshState()
@@ -603,19 +635,88 @@ export function restartedState(cur: Partial<State> | null | undefined): State {
   return s
 }
 
-function loadState(): State {
+const ownerNow = () => {
   try {
-    const raw = localStorage.getItem(KEY)
-    if (raw) {
-      const saved = JSON.parse(raw) as Record<string, unknown>
-      const s = asState(sanitizeAccent(Object.assign(clone(DEF), saved)))
-      if (!saved.lang) s.lang = detectedLang()
-      return s
+    return localStorage.getItem('gym_owner') || ''
+  } catch {
+    return ''
+  }
+}
+// How many pieces the start set aside, said once the app is up (tellSetAside).
+let asideAtStart = 0
+
+// The saved copy as this device can read it (lib/saved-data.ts): a record that cannot be read is
+// mended or left out, and kept as it was (lib/set-aside.ts).
+function loadState(): State {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(KEY)
+  } catch {
+    return freshState()
+  }
+  let saved: unknown = null
+  try {
+    saved = JSON.parse(raw ?? 'null')
+  } catch {
+    /* cut short, or not ours: kept as text below */
+  }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    if (raw && raw !== 'null' && setAsideText(raw, ownerNow(), KEY)) asideAtStart++
+    forgetRecords()
+    return freshState()
+  }
+  const { state, broken } = checkProfile(saved as Record<string, unknown>)
+  const s = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  if (!state.lang) s.lang = detectedLang()
+  if (broken.length) asideAtStart += setAside(broken, 'device', ownerNow())
+  return mendRecords(s, broken)
+}
+// With no copy to go by, what the server was known to hold says nothing about this one: compared
+// with an empty copy, every record of it would go out as a deletion. Without it the next sync is a
+// first pull, the server's records winning. A batch on its way may be the last of its edits.
+function forgetRecords() {
+  try {
+    const sent = (readStored(recsShape, RECORDS_KEY) as Recs | null)?.inflight?.filter(c => !c.deleted) ?? []
+    const lost = sent.map(c => ({ key: c.kind + ':' + c.id, data: c.data, why: 'not sent', lost: true, gone: true }))
+    if (lost.length) asideAtStart += setAside(lost, 'device', ownerNow())
+    localStorage.removeItem(RECORDS_KEY)
+    localStorage.removeItem(SYNC_KEY)
+  } catch {
+    /* storage blocked: nothing syncs from it either */
+  }
+}
+// The saved copy and what the sync knows, in step with the copy as it was mended. The records go
+// first: stopped in between, the next start mends the same copy again and deletes nothing. The
+// whole profile is pulled once, so that a record the server has in order comes back from there; and
+// on every start while there is one this app could not read, since an update may have learned to.
+function mendRecords(mended: State, broken: Broken[]): State {
+  let S = mended
+  try {
+    const held = localStorage.getItem(RECORDS_KEY)
+    const r = parseAs(recsShape, held) as Recs | null
+    if (held && !r) forgetRecords()
+    else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
+      const sent = sentBeforeMending(broken, r.inflight).filter(
+        c =>
+          !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }])
+            .broken.length
+      )
+      if (sent.length) S = asState(patchRecords(S, sent, r.known))
+      const restored = new Set(sent.map(c => c.kind + ':' + c.id))
+      const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
+      localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, cursor: 0 }))
+    }
+    if (broken.length) {
+      const was = localStorage.getItem(KEY)
+      localStorage.setItem(KEY, stateJson(S))
+      // A smaller copy may have made the room. If not, the copy as it was is the only place the
+      // originals are kept: it stays there until the next change is saved (tellSetAside says so).
+      if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
     }
   } catch {
-    /* ignore */
+    /* storage refused: the copy in memory is the mended one, and the next save tries again */
   }
-  return freshState()
+  return S
 }
 
 // Whether a copy holds anything of its own worth keeping over another: workouts, routines,
@@ -721,6 +822,35 @@ export const useStore = create<StoreState>()((set, get) => {
   } catch {
     /* storage refused: the first sync merges it as before */
   }
+  // Said once, with where to find it (components/SetAside.tsx).
+  const tellSetAside = (n: number) => {
+    if (!n) return
+    set({ asideRev: get().asideRev + 1 })
+    import('./useUI.ts')
+      .then(({ useUI }) =>
+        useUI
+          .getState()
+          .toast(
+            saveUnsaved()
+              ? t('Some saved data could not be read. The original is kept in Settings, Data & backup.')
+              : t(
+                  'Some saved data could not be read, and there is no room to keep it. Save it now in Settings, Data & backup.'
+                )
+          )
+      )
+      .catch(() => {})
+  }
+  // A copy from outside this store (the phone's file, a kept copy), as the app can read it.
+  const readable = <S extends object>(doc: S, from: Source): S => {
+    const { state, broken } = checkProfile(doc)
+    if (broken.length) tellSetAside(setAside(broken, from, ownerNow()))
+    return state
+  }
+  const readableRecords = (got: SyncedRecord[]): SyncedRecord[] => {
+    const { records, broken } = checkRecords(got)
+    if (broken.length) tellSetAside(setAside(broken, 'server', get().user?.id || ''))
+    return records
+  }
   const readLegacy = () => {
     try {
       return parseStored<{ fp: unknown; owner: string | null }>(LEGACY_KEY) || null
@@ -738,7 +868,7 @@ export const useStore = create<StoreState>()((set, get) => {
 
   const readAdopt = () => {
     try {
-      return parseStored<AdoptMark>(ADOPT_KEY) || null
+      return readStored(adoptShape, ADOPT_KEY) as AdoptMark | null
     } catch {
       return null
     }
@@ -769,7 +899,7 @@ export const useStore = create<StoreState>()((set, get) => {
   }
   const readStoredSync = () => {
     try {
-      return parseStored<SyncBase>(SYNC_KEY) || null
+      return readStored(syncShape, SYNC_KEY) as SyncBase | null
     } catch {
       return null
     }
@@ -1038,7 +1168,7 @@ export const useStore = create<StoreState>()((set, get) => {
       return saveMirror()
     }
     if (now) return write()
-    saveTm = setTimeout(write, 800)
+    saveTm = setTimeout(() => void write(), 800)
     return null
   }
 
@@ -1210,15 +1340,17 @@ export const useStore = create<StoreState>()((set, get) => {
         return
       }
       stopTimer(pushTm)
-      pushTm = setTimeout(() => get().pushState(), 1500)
+      pushTm = setTimeout(() => void get().pushState(), 1500)
     }
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
   const finishBoot = (extra: Partial<StoreState> = {}) => {
     set({ ready: true, ...extra })
+    tellSetAside(asideAtStart)
+    asideAtStart = 0
     if (pushPending && get().user) {
       stopTimer(pushTm)
-      pushTm = setTimeout(() => get().pushState(), 1500)
+      pushTm = setTimeout(() => void get().pushState(), 1500)
     }
     pushPending = false
   }
@@ -1357,11 +1489,10 @@ export const useStore = create<StoreState>()((set, get) => {
     }
   })()
   const serverNow = () => Date.now() + clockSkew
-  /** The sync route's answers: a page of records (GET) or the results of a batch (POST). */
-  type SyncAnswer = { now?: unknown; records?: SyncedRecord[]; cursor: number; more?: boolean; results?: unknown }
-  const syncApi = async (path: string, opts?: RequestInit) => {
+  // One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
+  const timed = async <T extends { now?: unknown }>(call: () => Promise<T>): Promise<T> => {
     const sent = Date.now()
-    const res = await api<SyncAnswer>(path, opts)
+    const res = await call()
     const off = clockOffset(res?.now, sent, Date.now())
     if (off !== null) {
       clockSkew = off
@@ -1450,9 +1581,9 @@ export const useStore = create<StoreState>()((set, get) => {
     const adopt = !r.cursor && !Object.keys(r.known).length
     const got: SyncedRecord[] = []
     let since = r.cursor,
-      res: SyncAnswer
+      res: PullAnswer
     do {
-      res = await syncApi(`/api/gym/sync?since=${since}`)
+      res = await timed(() => pullPage(since))
       if (!isCurrent(tok)) return false
       got.push(...(res.records || []))
       since = res.cursor
@@ -1461,7 +1592,7 @@ export const useStore = create<StoreState>()((set, get) => {
     reached()
     if (got.length) {
       const base = inPulledUnit(get().S, got)
-      const out = applyPulled(base, r.known, got, { adopt })
+      const out = applyPulled(base, r.known, readableRecords(got), { adopt })
       takeRecords(base === get().S ? out : { ...out, changed: true })
     }
     r.cursor = since
@@ -1475,14 +1606,14 @@ export const useStore = create<StoreState>()((set, get) => {
   const serverDoc = async (tok: Session): Promise<ServerDoc | null> => {
     const got: SyncedRecord[] = []
     let since = 0,
-      res: SyncAnswer
+      res: PullAnswer
     do {
-      res = await syncApi(`/api/gym/sync?since=${since}`)
+      res = await timed(() => pullPage(since))
       if (!isCurrent(tok)) return null
       got.push(...(res.records || []))
       since = res.cursor
     } while (res.more)
-    const { S, known } = fromRecords(got)
+    const { S, known } = fromRecords(readableRecords(got))
     const take = () => {
       const r = loadRecs()
       r.known = known
@@ -1506,8 +1637,10 @@ export const useStore = create<StoreState>()((set, get) => {
         const d = await serverDoc(tok)
         if (!d) return
         d.take()
+        r.known = knownForReplace(r.known)
+        saveRecs()
       } else if (asReplace?.known) {
-        r.known = asReplace.known
+        r.known = knownForReplace(asReplace.known)
         saveRecs()
       }
       if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(tok))) return
@@ -1517,11 +1650,12 @@ export const useStore = create<StoreState>()((set, get) => {
         if (!batch.length) break
         r.inflight = batch
         saveRecs()
-        const res = await syncApi('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: batch }) })
+        const res = await timed(() => pushBatch(batch))
         if (!isCurrent(tok)) return
         if (!Array.isArray(res?.results) || res.results.length !== batch.length)
           throw new Error('The server did not answer every change.')
-        takeRecords(applyResults(get().S, r.known, batch, res.results))
+        const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords([x.record])[0]! } : x))
+        takeRecords(applyResults(get().S, r.known, batch, kept))
         r.inflight = null
         saveRecs()
       }
@@ -1664,7 +1798,7 @@ export const useStore = create<StoreState>()((set, get) => {
     if (!owner || owner !== seenOwner || readWidOwner() !== owner || readWid() !== seenWid) return false
     let u = null
     try {
-      u = parseStored<User>('gym_user')
+      u = readStored(userShape, 'gym_user')
     } catch {
       return false
     }
@@ -1795,16 +1929,32 @@ export const useStore = create<StoreState>()((set, get) => {
      address — in localStorage and, on a phone, in a file beside the state mirror, since the
      sign-out wipes the rest. */
   const stashKey = (server: string | null | undefined, uid: string) => (server || '') + '|' + uid
-  const readStashes = async (): Promise<Stashes> => {
-    let all: Stashes = {}
+  const storedStashes = (): Stashes => {
+    let raw: string | null = null
     try {
-      all = parseStored<Stashes>(STASH_KEY) || {}
+      raw = localStorage.getItem(STASH_KEY)
+      const all = JSON.parse(raw ?? 'null') as unknown
+      return all && typeof all === 'object' ? wholeStashes(all as Stashes) : {}
     } catch {
-      /* none */
+      // Not JSON: the next write would take its place, so it is kept as text first.
+      if (raw && setAsideText(raw, ownerNow(), STASH_KEY)) tellSetAside(1)
+      return {}
     }
+  }
+  // A kept copy without an account or a profile in it cannot be given back to anyone.
+  const wholeStashes = (all: Stashes): Stashes => {
+    const bad = Object.entries(all).filter(([, e]) => !z.safeParse(stashShape, e).success)
+    if (!bad.length) return all
+    const lost = bad.map(([key, data]) => ({ key: 'kept:' + key, data, why: 'value: object', lost: true, gone: true }))
+    tellSetAside(setAside(lost, 'kept', ownerNow()))
+    const keys = new Set(bad.map(([key]) => key))
+    return Object.fromEntries(Object.entries(all).filter(([key]) => !keys.has(key)))
+  }
+  const readStashes = async (): Promise<Stashes> => {
+    let all = storedStashes()
     if (MOBILE) {
       const f = await readJsonFile(STASH_FILE)
-      if (f && typeof f === 'object') all = { ...all, ...(f as Stashes) }
+      if (f && typeof f === 'object') all = { ...all, ...wholeStashes(f as Stashes) }
     }
     return all
   }
@@ -1851,12 +2001,7 @@ export const useStore = create<StoreState>()((set, get) => {
     if (live && !held && !(owesOwn() && hasData(S)) && !pendingRefCount(S) && !S.active) return
     const server = serverBase()
     const key = stashKey(server, uid)
-    let all: Stashes = {}
-    try {
-      all = parseStored<Stashes>(STASH_KEY) || {}
-    } catch {
-      /* none */
-    }
+    const all = storedStashes()
     const prev = all[key]?.state
     const state = prev ? mergeStates(S, prev) : clone(S)
     state.active = carryActive(S, state) || carryActive(prev, state) || null
@@ -1988,12 +2133,13 @@ export const useStore = create<StoreState>()((set, get) => {
     const S = get().S
     let merged = S
     // Every key read from `all` above.
-    for (const k of keys)
-      merged = all[k]!.adopt ? mergeStates(merged, all[k]!.state, { prefer: 'a' }) : mergeStates(merged, all[k]!.state)
+    const kept = keys.map(k => ({ state: readable(all[k]!.state, 'kept'), adopt: all[k]!.adopt }))
+    for (const k of kept)
+      merged = k.adopt ? mergeStates(merged, k.state, { prefer: 'a' }) : mergeStates(merged, k.state)
     merged = asState(Object.assign(clone(DEF), merged))
     // A kept running workout comes back in the unit of the copy it joins: the account may have
     // switched to lb (converting every weight) since it was kept in kg.
-    merged.active = S.active || keys.map(k => carryActive(all[k]!.state, merged)).find(Boolean) || null
+    merged.active = S.active || kept.map(k => carryActive(k.state, merged)).find(Boolean) || null
     persist(merged, false)
     markOwed(true)
     if (MOBILE) await nativePersist(true) // the durable copy holds it before the stash goes
@@ -2099,6 +2245,13 @@ export const useStore = create<StoreState>()((set, get) => {
         /* the first read */
       }
     }
+    // A setting the server holds and this app could not read has its default here, which is not to
+    // go over it.
+    const besideUnread = () => {
+      const r = loadRecs()
+      r.known = knownBesideUnread(get().S, r.known)
+      saveRecs()
+    }
     const takeServer = () => {
       const copy = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
       copy.active = carryActive(get().S, copy)
@@ -2108,6 +2261,7 @@ export const useStore = create<StoreState>()((set, get) => {
         persist(copy, false, false)
         markOwed(false)
       }
+      besideUnread()
       confirmed(get().S)
     }
     const S0 = get().S
@@ -2152,6 +2306,7 @@ export const useStore = create<StoreState>()((set, get) => {
         return { adopted: true, added: false, merged: false }
       }
       mergeInto(S, state, rev)
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
       await applyStash()
@@ -2179,6 +2334,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
       await applyStash()
@@ -2195,6 +2351,7 @@ export const useStore = create<StoreState>()((set, get) => {
       persist(merged, false)
       if (rev != null) writeSync(rev, 0, state?._wid)
       else dropSync()
+      besideUnread()
       await get().pushState()
       if (gone()) return STALE
     }
@@ -2244,8 +2401,13 @@ export const useStore = create<StoreState>()((set, get) => {
   // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
   // still hold a copy the server has since moved past, and a merge brings back at most what was
   // deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
+  // The paired account's, also when the owner's name went along with the WebView's storage.
+  const unreadFile = (owner: string) => (text: string) => {
+    if (setAsideText(text, owner)) tellSetAside(1)
+  }
   const restoreFromMirror = async (remote: Pairing | null | undefined) => {
-    const saved = (await nativeLoad()) as Partial<State> | null
+    const paired = (remote?.user as User | null | undefined)?.id
+    const saved = (await nativeLoad(unreadFile(paired || ownerNow()))) as Partial<State> | null
     if (!saved || (saved._ts || 0) <= (get().S._ts || 0)) return
     const of = (await readJsonFile(MIRROR_OWNER_FILE)) as { owner?: string | null; ts?: number } | null
     const who = (remote?.user as User | null | undefined)?.id || null
@@ -2262,7 +2424,7 @@ export const useStore = create<StoreState>()((set, get) => {
       /* setUser writes it again */
     }
     seenOwner = readOwner()
-    persist(asState(sanitizeAccent(Object.assign(clone(DEF), saved))), false, false)
+    persist(asState(sanitizeAccent(Object.assign(clone(DEF), readable(saved, 'file')))), false, false)
     dropSync()
     markOwed(true)
   }
@@ -2277,7 +2439,7 @@ export const useStore = create<StoreState>()((set, get) => {
   meta.set(S0, { base: readStoredSync(), owed: storedOwed() })
   const user0 = (() => {
     try {
-      return parseStored<User>('gym_user') || null
+      return readStored(userShape, 'gym_user')
     } catch {
       return null
     }
@@ -2339,7 +2501,7 @@ export const useStore = create<StoreState>()((set, get) => {
       syncFromSaved()
       if (owesPush && get().user && get().ready) {
         stopTimer(pushTm)
-        pushTm = setTimeout(() => get().pushState(), 1500)
+        pushTm = setTimeout(() => void get().pushState(), 1500)
       }
       void checkRev(true)
     },
@@ -2601,7 +2763,7 @@ export const useStore = create<StoreState>()((set, get) => {
       if (configFetch) return configFetch
       configFetch = (async () => {
         try {
-          const c = await api<Config>('/api/config')
+          const c: Config = await orRest(trpcClient.system.config.query(), '/api/config')
           rememberDefaultLang(c)
           set({ config: c })
           return c
@@ -2799,6 +2961,13 @@ export const useStore = create<StoreState>()((set, get) => {
     // with its address. The copies themselves stay inside the store. `keptRev` moves whenever
     // they change, for a screen listing them to ask again.
     keptRev: 0,
+    // Moves whenever something is set aside or removed (lib/set-aside.ts), for the screen listing it.
+    asideRev: 0,
+    setAsideList: () => listSetAside(ownerNow()),
+    dropAside() {
+      dropSetAside(ownerNow())
+      set({ asideRev: get().asideRev + 1 })
+    },
     async keptChanges() {
       const all = await readStashes()
       return Object.values(all)
@@ -2824,7 +2993,9 @@ export const useStore = create<StoreState>()((set, get) => {
     // as the stash is (lib/media-sync.ts localMediaGc, Reset everything).
     async stashedMediaHashes() {
       const all = await readStashes()
-      return new Set(Object.values(all).flatMap(e => [...keptHashes(e?.state)]))
+      // And those of a workout or an exercise that was set aside, which may yet be put back.
+      const aside = listSetAside(ownerNow()).pieces.map(p => ({ workouts: [p.data], customEx: [p.data] }))
+      return new Set([...Object.values(all).map(e => e?.state), ...aside].flatMap(S => [...keptHashes(S)]))
     },
 
     // Sign-in (and pairing a phone) takes the server's profile as this device's copy — the
@@ -2915,7 +3086,7 @@ export const useStore = create<StoreState>()((set, get) => {
       // behind, still valid, so the logout is owed until the server answers it (see boot).
       await dropPush() // while the session can still tell the server which row is this browser's
       try {
-        await api('/api/logout', { method: 'POST', body: '{}' })
+        await askLogout()
       } catch {
         if (!MOBILE) logoutOwed(true)
       }
@@ -2977,7 +3148,10 @@ export const useStore = create<StoreState>()((set, get) => {
       const left = get().unsyncedChanges()
       if (left.owed && !force) return owedResult(left)
       await stopTimers()
-      await api('/api/logout/all', { method: 'POST', body: '{}' })
+      await orRest(trpcClient.auth.logoutAll.mutate(undefined, ALONE), '/api/logout/all', {
+        method: 'POST',
+        body: '{}'
+      })
       await dropPush() // the server dropped every row of the account; this ends the browser's side
       if (left.owed && !(await stashOwed())) return owedResult(left, { stashed: false })
       if (!left.owed && !(await stashActive())) return { owed: true, count: 0, stashed: false }
@@ -3010,7 +3184,7 @@ export const useStore = create<StoreState>()((set, get) => {
           setSync({ server: pairedBase })
           await restoreFromMirror(remote)
           try {
-            const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me') // also catches a token revoked elsewhere (sign out everywhere)
+            const me = await orRest(askMe(), '/api/me') // also catches a token revoked elsewhere (sign out everywhere)
             if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
             // The server replaces a device token once it is a month old (api/sessions.js): the new
             // one is kept from here on, and the old one stops working once the server sees it used.
@@ -3046,10 +3220,10 @@ export const useStore = create<StoreState>()((set, get) => {
           finishBoot()
           return
         }
-        const saved = (await nativeLoad()) as Partial<State> | null
+        const saved = (await nativeLoad(unreadFile(ownerNow()))) as Partial<State> | null
         const S = get().S
         if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
-          persist(asState(sanitizeAccent(Object.assign(clone(DEF), saved))), false, false)
+          persist(asState(sanitizeAccent(Object.assign(clone(DEF), readable(saved, 'file')))), false, false)
         } else if (hasData(S)) {
           void nativePersist(true) // first run after an update from a file-less version: seed the mirror
         }
@@ -3085,12 +3259,17 @@ export const useStore = create<StoreState>()((set, get) => {
       // asks about what it kept here (adoptProfile). Only the phone's local mode and the demo
       // build stay local.
       get().setGuest(false)
-      const cfg = await get().loadConfig()
+      const config = get().loadConfig()
+      // Who is signed in is asked in the same request, when this browser has an account to ask about
+      // and no sign-out to finish first.
+      const asked = get().user && !logoutOwed() ? askMe() : null
+      asked?.catch(() => {}) // read below, or not at all
+      const cfg = await config
       // A sign-out that could not reach the server: finish it first. Still unanswered, the
       // browser stays signed out rather than adopt the session it left behind.
       if (logoutOwed()) {
         try {
-          await api('/api/logout', { method: 'POST', body: '{}' })
+          await askLogout()
           logoutOwed(false)
         } catch {
           /* owed until it is answered */
@@ -3106,7 +3285,7 @@ export const useStore = create<StoreState>()((set, get) => {
         // guest's start used to print in the console as an error. Skipped on a plain `false`
         // alone: a server from before the flag, or one that did not answer, is asked as before.
         if (cfg?.signed_in === false) throw Object.assign(new Error('not signed in'), { status: 401 })
-        const me = await api<{ user?: User | null; deviceToken?: unknown }>('/api/me')
+        const me = await orRest(asked ?? askMe(), '/api/me')
         if (!me.user?.id) throw Object.assign(new Error('no user'), { status: 200, code: 'bad-response' })
         get().setUser(me.user)
         // Closed with the sign-in's question still open: asked again once the app is up (see the

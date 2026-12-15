@@ -3,7 +3,7 @@
 // can be copied to, and how a group of foods reads in one line. Pure, with tests beside them; the
 // screen is views/Food.tsx.
 import { shiftDay } from './food-day.ts'
-import type { DiaryDay, DiaryMeal } from '../types/food.ts'
+import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '../types/food.ts'
 
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
 
@@ -35,4 +35,26 @@ export function shortNames(items: readonly { name: string }[], n = 2): string {
 /** The days after `date` a meal can be copied to, one week of them. */
 export function nextDays(date: string, n = 7): string[] {
   return Array.from({ length: n }, (_, i) => shiftDay(date, i + 1))
+}
+
+/** The body that logs an entry again as it was (undo after a delete): same food, amount, meal and day. */
+export function againOf(e: DiaryEntry): NewEntry {
+  const s = e.snapshot
+  const base: NewEntry = { date: e.date, mealSlot: e.mealSlot, amount: e.amount, unit: e.unit, sourceKind: 'copy' }
+  if (e.recipeId) return { ...base, recipeId: e.recipeId }
+  if (e.foodId) return { ...base, foodId: e.foodId }
+  return {
+    ...base,
+    snapshot: {
+      name: e.name,
+      brand: e.brand,
+      source: s.source,
+      basisUnit: s.basisUnit,
+      nutrients: s.nutrients,
+      servings: s.servings ?? [],
+      defaultServingId: s.defaultServingId ?? null,
+      license: s.license ?? null,
+      attribution: s.attribution ?? null
+    }
+  }
 }

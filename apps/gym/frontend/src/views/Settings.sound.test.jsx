@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => {
   })
   return state
 })
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
@@ -59,7 +60,7 @@ const setAudioSession = value => Object.defineProperty(navigator, 'audioSession'
 beforeEach(() => {
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, soundOnSilent: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    workouts: [], routines: [], exWeights: {},
   }
   setAudioSession({ type: 'auto' })
   Object.defineProperty(navigator, 'userAgent', { value: 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148', configurable: true })

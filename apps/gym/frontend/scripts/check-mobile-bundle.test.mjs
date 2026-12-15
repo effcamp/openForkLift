@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { checkMobileBundle, checkMobileMedia } from './check-mobile-bundle.mjs'
+import { checkMobileBundle } from './check-mobile-bundle.mjs'
 
 const MOBILE_HTML = '<head><meta name="forklift-flavor" content="mobile"><script type="module" crossorigin src="./assets/index-BKpgfSzf.js"></script><link rel="stylesheet" href="./assets/index-x.css"></head>'
 const WEB_HTML = '<head><script type="module" crossorigin src="./assets/index-C_XIl0Rk.js"></script><link rel="stylesheet" href="./assets/index-x.css"></head>'
@@ -53,14 +53,5 @@ describe('check-mobile-bundle', () => {
 
   it('fails when there is no build at all', () => {
     expect(check({})).toEqual(['dist: no index.html'])
-  })
-
-  it('skips the media check for a build without exercise media, and keeps it when media were staged', () => {
-    const dir = tree({ ...copy('dist', MOBILE_HTML), ...copy('android/app/src/main/assets/public', MOBILE_HTML) })
-    try {
-      const exdb = [{ id: '0001', img: '0001.webp', gif: '0001.mp4' }]
-      expect(checkMobileMedia(dir, exdb, false)).toEqual([])
-      expect(checkMobileMedia(dir, exdb, true).length).toBeGreaterThan(0)
-    } finally { rmSync(dir, { recursive: true, force: true }) }
   })
 })

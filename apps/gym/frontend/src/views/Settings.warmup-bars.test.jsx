@@ -22,6 +22,7 @@ const mocks = vi.hoisted(() => {
   })
   return state
 })
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector ? selector(mocks.snapshot()) : mocks.snapshot()
   useStore.getState = mocks.snapshot
@@ -46,7 +47,7 @@ vi.mock('../sheets.tsx', () => ({
   equipmentProfileSheet: vi.fn(), barDefaultsSheet: vi.fn(),
   menuSheet: opts => { mocks.menu = opts },
 }))
-vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: opts => { mocks.wheel = opts } }))
+vi.mock('../components/DurationPicker.tsx', () => ({ durationSheet: opts => { mocks.picker = opts } }))
 
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
@@ -54,10 +55,10 @@ globalThis.__APP_VERSION__ ??= 'test'
 let host, root
 beforeEach(() => {
   mocks.menu = null
-  mocks.wheel = null
+  mocks.picker = null
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    workouts: [], routines: [], exWeights: {},
   }
   host = document.createElement('div')
   document.body.appendChild(host)
@@ -74,27 +75,32 @@ const pick = label => act(() => mocks.menu.items.find(i => i.label === label).on
 
 // Discord (seals187): one warm-up rest for every exercise without its own.
 describe('Settings: rest between warm-ups', () => {
-  it('an older profile reads like the work sets and stores nothing', () => {
+  it('a profile that never picked one rests half the work sets and stores nothing', () => {
     mount('workout')
-    expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
+    expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Half the work sets')
     expect('warmupRestSec' in mocks.S).toBe(false)
   })
 
-  it('no timer is a 0, a picked time its seconds, and like the work sets takes the key away', () => {
+  it('no timer is a 0, a picked time its seconds, like the work sets a -1, and half takes the key away', () => {
     mount('workout')
-    act(() => row('Rest between warm-ups').click())
+    void act(() => row('Rest between warm-ups').click())
     pick('No timer')
     expect(mocks.S.warmupRestSec).toBe(0)
     mount('workout')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('No timer')
-    act(() => row('Rest between warm-ups').click())
+    void act(() => row('Rest between warm-ups').click())
     pick('Pick a time')
-    act(() => mocks.wheel.onDone(30))
+    void act(() => mocks.picker.onDone(30))
     expect(mocks.S.warmupRestSec).toBe(30)
     mount('workout')
     expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('30s')
-    act(() => row('Rest between warm-ups').click())
+    void act(() => row('Rest between warm-ups').click())
     pick('Like the work sets')
+    expect(mocks.S.warmupRestSec).toBe(-1)
+    mount('workout')
+    expect(row('Rest between warm-ups').querySelector('.lrow-v').textContent).toBe('Like the work sets')
+    void act(() => row('Rest between warm-ups').click())
+    pick('Half the work sets')
     expect('warmupRestSec' in mocks.S).toBe(false)
   })
 })

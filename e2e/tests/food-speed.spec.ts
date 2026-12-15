@@ -7,6 +7,7 @@
 // Runs against the whole stack (the `food` project in playwright.config.ts starts `pnpm dev:gym`
 // with the catalogue seeded on start), as the one owner of a fresh or reused dev database.
 import { expect, test, type Locator, type Page } from '@playwright/test'
+import { openApp } from '../open-app.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -20,8 +21,7 @@ const tap = async (l: Locator) => {
   await l.click()
 }
 const start = async () => {
-  await page.goto('/#/food')
-  await expect(page.getByRole('heading', { name: 'Food', level: 1 })).toBeVisible()
+  await openApp(page, '/#/food', page.getByRole('heading', { name: 'Food', level: 1 }))
   await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
   taps = 0
 }
@@ -52,7 +52,9 @@ test.beforeAll(async ({ browser, baseURL }) => {
   const day = await (await page.request.get(`/api/nutrition/v1/diary/${today}`)).json()
   for (const m of day.meals ?? [])
     for (const e of m.entries ?? []) await page.request.delete(`/api/nutrition/v1/diary/entries/${e.id}`, { headers })
-  const yesterday = iso(new Date(Date.now() - 86_400_000))
+  const before = new Date()
+  before.setDate(before.getDate() - 1)
+  const yesterday = iso(before)
   await page.request.post('/api/nutrition/v1/diary/entries', {
     headers,
     data: {
@@ -104,4 +106,29 @@ test('a quick entry of a number off a menu: ≤ 4 taps', async () => {
       .first()
   ).toBeVisible()
   expect(taps).toBeLessThanOrEqual(4)
+})
+
+// No budget: typing the digits is what a browser has instead of the camera.
+test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
+  const code = '4006381333931'
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
+  const made = await page.request.post('/api/nutrition/v1/foods', {
+    headers,
+    data: { name: 'Barcode skyr', barcode: code, basisUnit: 'g', nutrients: { energy: 63, protein: 11 } }
+  })
+  expect([201, 409]).toContain(made.status()) // 409: a reused database has it
+  const typed = page.getByRole('textbox', { name: 'Type the barcode' })
+  await openApp(page, '/#/food/barcode', typed)
+  await typed.fill('123')
+  await page.getByRole('button', { name: 'Look up', exact: true }).click()
+  await expect(page.getByText('That is not a valid barcode. Check the digits and try again.')).toBeVisible()
+  await typed.fill(code)
+  await page.getByRole('button', { name: 'Look up', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Barcode skyr' })).toBeVisible()
+  await page.getByRole('button', { name: 'Log', exact: true }).click()
+  await sheet().getByRole('button', { name: 'Log', exact: true }).click()
+  // sent before the page goes; then a fresh start shows it, not only the day kept on the device
+  const logged = page.getByRole('button', { name: /^Barcode skyr/ }).first()
+  await expect(logged).toBeVisible()
+  await openApp(page, '/#/food', logged)
 })

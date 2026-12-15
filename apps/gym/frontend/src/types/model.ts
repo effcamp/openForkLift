@@ -167,10 +167,11 @@ export interface Workout {
   [key: string]: unknown
 }
 
-/** One warm-up row of your own: the bar (wb) or a share of the work weight (wp), for r reps. */
+/** One warm-up row of your own: the bar (wb), a share of the work weight (wp) or a weight (w), for r reps. */
 export interface WarmupRow {
   wb?: boolean
   wp?: number
+  w?: number
   r: number
 }
 
@@ -199,7 +200,7 @@ export interface ExCfg {
   /** An assistance machine: more weight is easier (lib/exercises.ts isAssisted). */
   assisted?: boolean
   warmupSets?: number
-  /** How it warms up: 'auto', 'own' (its own block, `warmupRows`) or 'none' (lib/warmup-ramp.ts). */
+  /** How it warms up: 'auto', 'own' (its own block, `warmupRows`), 'last' (what you logged last time) or 'none' (lib/warmup-ramp.ts). */
   warmup?: string
   warmupRows?: WarmupRow[]
   /** No rest timer after its sets (lib/supersetFlow.ts ownExerciseRest). */
@@ -348,8 +349,11 @@ export interface State {
   lastFrom?: string
   /** The progression rule for a reps exercise whose routine sets none (lib/progression.ts profileRule). */
   progDefault?: string
-  /** The default rest between sets, in seconds. */
+  /** The default rest between sets, in seconds: accessories', and main lifts' (lib/rest-defaults.ts). */
   restSec?: number
+  compoundRestSec?: number
+  /** Main lift or accessory, your own say per exercise, stamped (lib/lift-kind.ts). */
+  liftKind?: Record<string, { kind?: string | null; _ts?: number } | undefined>
   /** Home's recovery tips (lib/recovery-hint.ts): false switches them off; the day the card was put away. */
   recoveryHint?: boolean
   recoveryHintDay?: string | null
@@ -396,7 +400,7 @@ export interface State {
   measurementEnabled?: string[] | null
   /** The length unit for measurements, when it differs from the weight unit's. */
   measureUnit?: string | null
-  /** Rest after a warm-up set and before the next exercise, when set apart from the work sets' rest. */
+  /** Rest after a warm-up set (lib/rest-defaults.ts warmupRestChoice) and before the next exercise, when picked. */
   warmupRestSec?: number
   nextRestSec?: number
   /** Display preferences (motion, text size) the devices share (lib/device-prefs-sync.ts). */
@@ -470,9 +474,6 @@ export interface Exercise {
   bp?: string
   tg?: string
   eq?: string
-  /** Animation and still of a built-in. */
-  gif?: string
-  img?: string
   /** A custom exercise's link. */
   url?: string
   /** A custom exercise's own photo or video, as stored (lib/media-refs.ts normalizes it). */
@@ -485,11 +486,7 @@ export interface Exercise {
   sm?: string[]
   /** Catalogue category (strength, stretching, …; lib/exercises.ts CATEGORIES). */
   cat?: string
-  /**
-   * The other figure's drawing of the same exercise: female (`fv`) or male (`mv`). On a custom
-   * exercise `mv` is instead the muscle model it was saved under (lib/muscles.ts MUSCLE_MODEL).
-   */
-  fv?: string
+  /** The muscle model a custom exercise was saved under (lib/muscles.ts MUSCLE_MODEL). */
   mv?: string | number
   /** Your own kit a custom exercise needs (lib/equipment.ts kitOf). */
   kit?: string[]

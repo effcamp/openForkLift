@@ -16,6 +16,10 @@ import { build } from 'esbuild'
 
 const ROOT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..')
 const API = path.join(ROOT, 'src/app/api/v1')
+// What the operations take and answer, shared with the gym API's tRPC router. It sits outside this
+// package, so its zod is this package's (nodePaths): the image's build installs no other.
+const alias = { '@': path.join(ROOT, 'src'), '@contract': path.join(ROOT, '../gym/api/trpc/food') }
+const nodePaths = [path.join(ROOT, 'node_modules')]
 const argOut = process.argv.indexOf('--out')
 const OUT = argOut > 0 ? path.resolve(process.argv[argOut + 1]) : path.join(ROOT, 'dist')
 
@@ -46,6 +50,7 @@ import { foods } from '@/db/schema'
 import { seedCatalogue } from './scripts/import/seed-catalogue'
 export { useBodySource } from '@/modules/body/source'
 export { useTrainingSource } from '@/modules/training/source'
+export { callFood, refusal } from '@/ops'
 ${served.map((r, i) => `import * as r${i} from '@/app/api/v1/${r}/route'`).join('\n')}
 
 const table = [
@@ -110,7 +115,8 @@ await build({
   format: 'esm',
   target: 'node22',
   outfile: path.join(OUT, 'api.mjs'),
-  alias: { '@': path.join(ROOT, 'src') },
+  alias,
+  nodePaths,
   // PGlite is reached only with a pglite: URL, which the one API never has.
   external: ['@electric-sql/pglite', '@electric-sql/pglite/*', 'drizzle-orm/pglite', 'drizzle-orm/pglite/*'],
   // CommonJS dependencies inside an ESM bundle still call require() for node's own modules.
@@ -133,7 +139,8 @@ await build({
   target: 'node22',
   outdir: path.join(OUT, 'tools'),
   outExtension: { '.js': '.mjs' },
-  alias: { '@': path.join(ROOT, 'src') },
+  alias,
+  nodePaths,
   external: ['@electric-sql/pglite', '@electric-sql/pglite/*', 'drizzle-orm/pglite', 'drizzle-orm/pglite/*'],
   banner: { js: "import { createRequire as __cr } from 'node:module'; const require = __cr(import.meta.url);" },
   legalComments: 'linked',

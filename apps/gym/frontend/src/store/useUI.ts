@@ -1,13 +1,15 @@
 import type { ReactNode } from 'react'
 import { create } from 'zustand'
+import * as z from 'zod/mini'
 import { uid } from '../lib/format.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
 import { restSoundOf } from '../lib/rest-sounds.ts'
 import { toneFor, REST_KINDS } from '../lib/user-sounds.ts'
-import { api } from '../lib/api.ts'
+import { orRest, trpcClient } from '../lib/trpc.ts'
 import { t } from '../lib/i18n.ts'
 import { deviceId } from '../lib/push.ts'
 import { MOBILE } from '../lib/mobile.ts'
+import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, bindNativeRest, disarmRestAlert, holdRestAlert, toneNative } from '../lib/rest-alert.ts'
 import { useStore } from './useStore.ts'
 import { REST_MAX } from '../lib/duration.ts'
@@ -215,12 +217,16 @@ const autoMustWait = () => {
 // timer this browser's own: a desktop tab finishing its rest on screen used to cancel the
 // alert the phone in the gym was waiting for, because the server held one timer per account.
 // `next` names the set waiting ("Bench press, 80 kg × 8"), which the push carries as its body.
+// Each goes out at once, in a request of its own: a batch waits for the next tick, and a cancel
+// must leave before the sign-out that follows it, and after the booking it calls off.
+const ALONE = { context: { alone: true } }
 const pushRestTimer = (sec: number, next = '') => {
-  if (useStore.getState().user)
-    api('/api/push/rest-timer', {
-      method: 'POST',
-      body: JSON.stringify({ seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) })
-    }).catch(() => {})
+  if (!useStore.getState().user) return
+  const input = { seconds: sec, deviceId: deviceId(), ...(next ? { next } : {}) }
+  orRest(trpcClient.push.restTimer.mutate(input, ALONE), '/api/push/rest-timer', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  }).catch(() => {})
 }
 // The set this rest is for, in a line (lib/rest-next.ts): read when the end is booked or shown,
 // so a set edited during the rest is named as it now stands.
@@ -232,10 +238,12 @@ const nextLine = () => {
   }
 }
 const cancelPushRestTimer = () => {
-  if (useStore.getState().user && !useStore.getState().tourSandbox)
-    api('/api/push/rest-timer/cancel', { method: 'POST', body: JSON.stringify({ deviceId: deviceId() }) }).catch(
-      () => {}
-    )
+  if (!useStore.getState().user || useStore.getState().tourSandbox) return
+  const input = { deviceId: deviceId() }
+  orRest(trpcClient.push.cancelRestTimer.mutate(input, ALONE), '/api/push/rest-timer/cancel', {
+    method: 'POST',
+    body: JSON.stringify(input)
+  }).catch(() => {})
 }
 
 // Books the end of a rest with whatever can announce it while the app is not looking: in the
@@ -723,7 +731,7 @@ export const useUI = create<UIState>()((set, get) => ({
       else get().stopRest()
       return
     }
-    // +15 s stops where the wheel does (15:00), so the two never disagree about a rest's length.
+    // +15 s stops where the picker does (15:00), so the two never disagree about a rest's length.
     if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - tm.left))
     if (!sec) return
     const left = tm.left + sec
@@ -1233,6 +1241,7 @@ interface SavedRest {
   paused?: boolean
   left: number
 }
+const restShape = z.looseObject({ endsAt: z.number(), left: z.optional(z.nullable(z.number())) })
 /** A hold as kept in localStorage (saveWork). */
 interface SavedWork {
   endsAt: number
@@ -1247,12 +1256,7 @@ interface SavedWork {
 }
 export function restoreRest(now: number = Date.now()): boolean {
   const ss = restStore()
-  let saved: SavedRest | null = null
-  try {
-    saved = JSON.parse(ss?.getItem(REST_KEY) || 'null') as SavedRest | null
-  } catch {
-    saved = null
-  }
+  const saved = parseAs(restShape, ss?.getItem(REST_KEY)) as SavedRest | null
   if (!saved || useUI.getState().timer) return false
   const total = Math.round(Number(saved.total))
   const ok = useStore.getState().S?.active && total > 0 && (saved.paused ? saved.left > 0 : saved.endsAt > now)
@@ -1320,14 +1324,15 @@ const saveWork = (wk: WorkTimer | null) => {
     /* the hold just does not outlive a reload */
   }
 }
+const workShape = z.looseObject({
+  endsAt: z.number(),
+  left: z.optional(z.nullable(z.number())),
+  label: z.optional(z.nullable(z.string())),
+  owner: z.optional(z.nullable(z.looseObject({ idx: z.number(), i: z.number() })))
+})
 export function restoreWork(now: number = Date.now()): boolean {
   const ls = restStore()
-  let saved: SavedWork | null = null
-  try {
-    saved = JSON.parse(ls?.getItem(WORK_KEY) || 'null') as SavedWork | null
-  } catch {
-    saved = null
-  }
+  const saved = parseAs(workShape, ls?.getItem(WORK_KEY)) as SavedWork | null
   if (!saved || useUI.getState().work) return false
   const total = Math.round(Number(saved.total))
   const drop = () => {

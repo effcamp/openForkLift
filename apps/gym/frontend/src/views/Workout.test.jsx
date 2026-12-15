@@ -3,7 +3,8 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
-import { api, beacon } from '../lib/api.ts'
+import { beacon } from '../lib/api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { nextPrescription } from '../lib/progression.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '../lib/finish-workout.ts'
@@ -70,6 +71,7 @@ const mocks = vi.hoisted(() => {
   return state
 })
 
+vi.mock('../store/gym-records.ts', () => import('../test-utils/gym-records.ts'))
 vi.mock('../store/useStore.ts', () => {
   const useStore = selector => selector(mocks.storeSnapshot())
   useStore.getState = mocks.storeSnapshot
@@ -114,11 +116,7 @@ vi.mock('../sheets.tsx', () => ({
   addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
-vi.mock('../components/WorkoutThumb.tsx', () => ({
-  default: ({ onExpand }) => React.createElement('button', { className: 'wthumb', 'aria-label': 'Expand', onClick: onExpand }),
-  hasWorkoutMedia: () => true,
-}))
-vi.mock('../components/DurationWheel.tsx', () => ({ durationSheet: mocks.durationSheet }))
+vi.mock('../components/DurationPicker.tsx', () => ({ durationSheet: mocks.durationSheet }))
 vi.mock('../components/WorkoutSettingsSheet.tsx', () => ({ workoutSettingsSheet: mocks.workoutSettingsSheet }))
 // api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
 // tests rather than declaring a vitest environment, so it must not depend on an ambient one.
@@ -127,6 +125,7 @@ vi.mock('../lib/api.ts', () => ({
   beacon: vi.fn(),
   IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))
+vi.mock('../lib/trpc.ts', () => ({ orRest: call => call, trpcClient: { activity: { mutate: vi.fn(() => Promise.resolve({ ok: true })) } } }))
 
 let dom
 let root
@@ -144,7 +143,7 @@ function exercise(id, sets, extra = {}) {
 function workout(entries, cur = 0, overrides = {}) {
   const { active: activeOverrides = {}, ...stateOverrides } = overrides
   return {
-    unit: 'kg', restSec: 90, sound: false, effort: 'none', gifSize: 'full',
+    unit: 'kg', restSec: 90, sound: false, effort: 'none',
     workouts: [], exWeights: {}, routines: [],
     active: { id: 'active', name: 'Test workout', start: Date.now(), cur, entries, ...activeOverrides },
     ...stateOverrides,
@@ -907,23 +906,23 @@ describe('Workout discard timer lifecycle', () => {
 })
 
 // The live-presence "left" signal goes through lib/api.js beacon() (upstream's: the web app's
-// own origin, nothing on a phone, where the api() call beside it reaches the server).
+// own origin, nothing on a phone, where the tRPC call beside it reaches the server).
 describe('Workout live-presence heartbeat', () => {
   it('leaving the screen signed in sends the "left" signal through beacon() and the API, as navigated', async () => {
     mocks.user = { id: 'u1', name: 'Boris' }
     await mount([exercise('plain-bench', [false])])
-    expect(api).toHaveBeenCalledWith('/api/activity', expect.objectContaining({ method: 'POST' }))
+    expect(trpcClient.activity.mutate).toHaveBeenCalledWith(expect.objectContaining({ active: true }))
     await unmount()
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'navigated' })
-    expect(api).toHaveBeenLastCalledWith('/api/activity', { method: 'POST', body: JSON.stringify({ active: false, reason: 'navigated' }) })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'navigated' })
+    expect(trpcClient.activity.mutate).toHaveBeenLastCalledWith({ active: false, reason: 'navigated' })
   })
 
   it('a guest has no server session, so there is no heartbeat and no signal', async () => {
     await mount([exercise('plain-bench', [false])])
     await unmount()
     expect(beacon).not.toHaveBeenCalled()
-    expect(api).not.toHaveBeenCalledWith('/api/activity', expect.anything())
+    expect(trpcClient.activity.mutate).not.toHaveBeenCalled()
   })
 })
 
@@ -941,7 +940,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
   const pageshow = async persisted => {
     await act(async () => { window.dispatchEvent(Object.assign(new dom.Event('pageshow'), { persisted })) })
   }
-  const heartbeats = () => vi.mocked(api).mock.calls.filter(([path, opts]) => path === '/api/activity' && JSON.parse(opts.body).active === true).length
+  const heartbeats = () => vi.mocked(trpcClient.activity.mutate).mock.calls.filter(([body]) => body.active).length
   const reasons = () => vi.mocked(beacon).mock.calls.map(([, body]) => body.reason)
   const signedInMount = async () => {
     mocks.user = { id: 'u1', name: 'Boris' }
@@ -955,7 +954,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
     await signedInMount()
     await pagehide()
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'closed' })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'closed' })
   })
 
   it('an iOS home-screen app going hidden sends it as hidden, once, however many hidden events follow', async () => {
@@ -963,7 +962,7 @@ describe('Workout live-presence "left" signal when the page goes away', () => {
     await setVisibility('hidden')
     await setVisibility('hidden')
     expect(beacon).toHaveBeenCalledTimes(1)
-    expect(beacon).toHaveBeenCalledWith('/api/activity', { active: false, reason: 'hidden' })
+    expect(beacon).toHaveBeenCalledWith('activity', { active: false, reason: 'hidden' })
   })
 
   it('a close whose pagehide follows the hidden visibilitychange still sends closed, once', async () => {
@@ -1906,7 +1905,7 @@ describe('workout view header menu', () => {
       'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Collapse completed exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
-    expect(item(menu, 'Workout settings').sub).toBe('1:30 rest · Silent')
+    expect(item(menu, 'Workout settings').sub).toBe('3:00 / 1:30 rest · Silent')
     expect(item(menu, 'Don’t count for progression')).toMatchObject({ sub: 'Every exercise in this workout', on: false })
     expect(item(menu, 'Collapse completed exercises').on).toBe(false)
 
@@ -2699,13 +2698,13 @@ describe('set-row column header', () => {
     const names = namesIn(container).filter(n => /Set \d|More|Add set/.test(n))
     expect(repeated(names)).toEqual([])
     const more = [...container.querySelectorAll('.exhd button.iconbtn')].map(b => b.getAttribute('aria-label'))
-    expect(more).toHaveLength(2)
-    expect(more.every(n => /^More, \S/.test(n))).toBe(true)
+    expect(more).toHaveLength(4)
+    expect(more.every(n => /^(Search the web|More), \S/.test(n))).toBe(true)
     expect(names.filter(n => /^input\|Set 1: Reps, /.test(n))).toEqual(['input|Set 1: Reps, Barbell Bench Press', 'input|Set 1: Reps, Barbell Bent Over Row'])
     // One exercise on screen: the short names, no exercise in them.
     await unmount()
     await mount([exercise('0025', [false, false])])
-    expect(container.querySelector('.exhd button.iconbtn').getAttribute('aria-label')).toBe('More')
+    expect(container.querySelector('.exhd button.iconbtn:last-child').getAttribute('aria-label')).toBe('More')
     expect(namesIn(container)).toContain('input|Set 1: Reps')
   })
   it('tells the same exercise twice in one session apart by its place', async () => {
@@ -3177,20 +3176,15 @@ describe('the workout screen chrome (v1.3.11)', () => {
     ])
   })
 
-  it('shows a thumbnail instead of the animation when animations are Small, and a tap brings it back', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { gifSize: 'mini' })
-    const thumb = container.querySelector('.wthumb')
-    expect(thumb).toBeTruthy()
-    await click(thumb)
-    expect(mocks.S.gifSize).toBe('full')
+  it('looks the exercise up on Google from its card, in the browser (#163)', async () => {
+    await mount([exercise('0025', [false])])
+    const open = window.open = vi.fn()
+    await click(container.querySelector('button[aria-label="Search the web"]'))
+    expect(open).toHaveBeenCalledTimes(1)
+    const [url, target, features] = open.mock.calls[0]
+    expect(url).toMatch(/^https:\/\/www\.google\.com\/search\?q=barbell%20bench%20press%20exercise%20form$/)
+    expect([target, features]).toEqual(['_blank', 'noopener,noreferrer'])
   })
-
-  it('has no thumbnail with full animations', async () => {
-    await mount([exercise('plain-bench', [false])], 0, { gifSize: 'full' })
-    expect(container.querySelector('.wthumb')).toBeNull()
-  })
-
-  // Discord 11-02: the compact layout showed no picture at all. Now a small still, unless off.
 })
 
 describe('the Lock Screen\'s Done (Live Activity)', () => {

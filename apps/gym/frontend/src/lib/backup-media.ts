@@ -17,7 +17,7 @@
  * A backup file is someone else's data as much as a plan file is: the imported state's media refs
  * and links go through the same gates as everywhere else (sanitizeCustomMedia).
  */
-import { dropBrokenRows } from './backup-sane.ts'
+import { checkProfile } from './saved-data.ts'
 import { zipStore, readZip, looksLikeZip, type ZipEntry } from './zip.ts'
 import {
   referencedFiles,
@@ -191,9 +191,9 @@ export async function readBackupFile(file: Blob): Promise<{ state: Loose; files:
     state = JSON.parse(await file.text())
     if (!isBackup(state)) throw notBackup()
   }
-  // Rows no screen can read (a null among the workouts) stay out: lib/backup-sane.ts.
+  // Rows no screen can read (a null among the workouts) stay out (lib/saved-data.ts); the file keeps them.
   // The food diary's export rides along in the file (lib/backup-food.ts) but is not part of the profile.
-  return { state: sanitizeCustomMedia(dropBrokenRows(withoutFood(state)).state), files, zip }
+  return { state: sanitizeCustomMedia(checkProfile(withoutFood(state)).state), files, zip }
 }
 
 /**

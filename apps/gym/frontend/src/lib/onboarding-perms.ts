@@ -12,6 +12,7 @@
 // heart rate and the body weight) and switches the app's Apple Health setting on, the same switch
 // as Settings → Apple Health (lib/health-sync.ts), which the Apple Watch app goes by too. Turning it all
 // off in the iOS sheet is the no; Settings can switch it off too. Android keeps Health Connect in Settings as it is.
+import { readStored, strings } from './stored.ts'
 import { MOBILE } from './mobile.ts'
 import { askNotifPermissionOnce } from './rest-alert.ts'
 import { healthStatus, loadHealth, enableHealth } from './health-sync.ts'
@@ -26,13 +27,7 @@ export interface PermStep {
   request: () => Promise<unknown>
 }
 
-const readSeen = (): string[] => {
-  try {
-    return (JSON.parse(localStorage.getItem(SEEN_KEY) ?? 'null') as string[] | null) || []
-  } catch {
-    return []
-  }
-}
+const readSeen = (): string[] => readStored(strings, SEEN_KEY) ?? []
 export function markStepSeen(id: string) {
   const seen = readSeen()
   if (seen.includes(id)) return

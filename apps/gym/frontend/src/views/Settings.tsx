@@ -29,7 +29,6 @@ import { effortOf, warmupEffortOn } from '../lib/history.ts'
 import NewExDefaultsSheet, { newExLine } from '../components/NewExDefaultsSheet.tsx'
 import WarmupRampSheet, { rampLine } from '../components/WarmupRampSheet.tsx'
 import { languageOptions } from '../components/LanguageChip.tsx'
-import { figureOf } from '../lib/exercises.ts'
 import { unlock, chime, playOnSilentSupported, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { REST_SOUND_IDS, restSoundOf } from '../lib/rest-sounds.ts'
 import { setSlot, slotChoice, toneFor, kindChoice, setKindSound, REST_KINDS } from '../lib/user-sounds.ts'
@@ -60,7 +59,17 @@ import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCoun
 import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
-import { REST_MAX, REST_PAUSE_MIN, REST_PAUSE_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
+import { RestRows, restSummary } from '../components/RestRows.tsx'
+import { WARMUP_REST_LIKE_WORK, warmupRestChoice } from '../lib/rest-defaults.ts'
+import {
+  REST_MAX,
+  REST_PAUSE_MIN,
+  REST_PAUSE_MAX,
+  REST_PAUSE_TIMES,
+  WARMUP_TIMES,
+  fmtRest,
+  fmtDuration
+} from '../lib/duration.ts'
 import {
   confirmSheet,
   equipmentProfileSheet,
@@ -70,9 +79,10 @@ import {
   menuSheet
 } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
-import { durationSheet } from '../components/DurationWheel.tsx'
+import { durationSheet } from '../components/DurationPicker.tsx'
 import { showsConnection, showsLocalLine } from '../components/SyncBanner.tsx'
 import BackupFolderRow, { useBackupFolder, autoBackupSubtitle } from '../components/BackupFolderRow.tsx'
+import { SetAsideSection } from '../components/SetAside.tsx'
 import { ServerSyncSection, KeptChangesRows, leaveServer } from '../components/ServerSync.tsx'
 import {
   PasswordRow,
@@ -485,7 +495,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     t('Dark')
   // The value a root row shows, so most questions are answered without opening the page.
   const preview: Record<string, (() => string) | undefined> = {
-    workout: () => ((S.restSec ?? 0) > 0 ? t('{0} rest', fmtRest(S.restSec ?? 0)) : t('No rest timer')),
+    workout: () => restSummary(S),
     alerts: () =>
       [
         S.sound ? t('Sound') : null,
@@ -523,32 +533,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
 
   /* ---------------- the pages ---------------- */
-  const restRow = (
-    <Row
-      icon="timer"
-      iconTint="var(--orange)"
-      title={t('Rest timer')}
-      value={fmtRest(S.restSec)}
-      accessory="chevron"
-      onClick={() =>
-        durationSheet({
-          title: t('Rest timer'),
-          value: S.restSec ?? 0,
-          max: REST_MAX,
-          off: t('Off'),
-          footer: t('Scroll to 0:00 to turn the rest timer off.'),
-          onDone: v =>
-            update((s: State) => {
-              s.restSec = v
-            })
-        })
-      }
-    />
-  )
   // Default for a rest-pause burst added live on a plain set. A planned exercise's own "Rest (s)"
   // (in its drop set / burst config) overrides it, the same way the main rest timer is the
-  // fallback for an exercise without a rest of its own. On the wheel too, 5 s to 5 min: the
-  // burst's rest is never 0 (lib/history.ts keeps it at 5 s at least), so the wheel stops there.
+  // fallback for an exercise without a rest of its own. From 5 s to 5 min: the burst's
+  // rest is never 0 (lib/history.ts keeps it at 5 s at least).
   const restPauseRow = (
     <Row
       icon="bolt"
@@ -560,6 +548,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
         durationSheet({
           title: t('Rest-pause rest'),
           value: S.restPauseSec || 15,
+          times: REST_PAUSE_TIMES,
           min: REST_PAUSE_MIN,
           max: REST_PAUSE_MAX,
           footer: t('The short break between the bursts of a rest-pause set.'),
@@ -573,8 +562,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
   )
 
   // The rest between warm-up sets for every exercise without its own (Discord: seals' "separate
-  // warm-up rest"). Absent is like the work sets, 0 no timer (lib/supersetFlow.ts warmupRestSecFor).
-  const warmAll = typeof S.warmupRestSec === 'number' ? S.warmupRestSec : null
+  // warm-up rest"). Absent is half the work sets' rest (lib/rest-defaults.ts warmupRestChoice).
+  const warmAll = warmupRestChoice(S.warmupRestSec)
   const setWarm = (v: number | null) =>
     update((s: State) => {
       if (v === null) delete s.warmupRestSec
@@ -587,21 +576,36 @@ export default function Settings({ page = null }: { page?: string | null }) {
       title={t('Rest between warm-ups')}
       accessory="chevron"
       subtitle={t('The last warm-up still gets the full rest before your first work set.')}
-      value={warmAll === null ? t('Like the work sets') : warmAll > 0 ? fmtRest(warmAll) : t('No timer')}
+      value={
+        warmAll === 'half'
+          ? t('Half the work sets')
+          : warmAll === 'work'
+            ? t('Like the work sets')
+            : warmAll > 0
+              ? fmtRest(warmAll)
+              : t('No timer')
+      }
       onClick={() =>
         menuSheet({
           title: t('Rest between warm-ups'),
           items: [
-            { icon: 'timer', label: t('Like the work sets'), on: warmAll === null, onClick: () => setWarm(null) },
+            { icon: 'timer', label: t('Half the work sets'), on: warmAll === 'half', onClick: () => setWarm(null) },
+            {
+              icon: 'timer',
+              label: t('Like the work sets'),
+              on: warmAll === 'work',
+              onClick: () => setWarm(WARMUP_REST_LIKE_WORK)
+            },
             { icon: 'pause', label: t('No timer'), on: warmAll === 0, onClick: () => setWarm(0) },
             {
               icon: 'clock',
               label: t('Pick a time'),
-              on: warmAll !== null && warmAll > 0,
+              on: typeof warmAll === 'number' && warmAll > 0,
               onClick: () =>
                 durationSheet({
                   title: t('Rest between warm-ups'),
-                  value: warmAll !== null && warmAll > 0 ? warmAll : 30,
+                  value: typeof warmAll === 'number' && warmAll > 0 ? warmAll : 30,
+                  times: WARMUP_TIMES,
                   max: REST_MAX,
                   off: t('No timer'),
                   onDone: v => setWarm(v > 0 ? v : 0)
@@ -706,7 +710,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           title={t('Rest')}
           footer={t('Each exercise can have its own rest too. Set it in the exercise settings of a routine.')}
         >
-          {restRow}
+          <RestRows />
           {warmupRestRow}
           {nextRestRow}
           {restPauseRow}
@@ -1019,25 +1023,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               />
             </Row>
           )}
-          {/* 'full'/'mini' is also what the tap-toggle on the workout animation writes; 'off' hides
-            workout media entirely (library, detail sheet and picker thumbs are unaffected).
-            Legacy/unknown values read as 'full'. */}
-          <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
-            <Segmented
-              className="seg-inline"
-              options={[
-                { value: 'full', label: t('Full') },
-                { value: 'mini', label: t('Small') },
-                { value: 'off', label: t('Hidden') }
-              ]}
-              value={S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'}
-              onChange={v =>
-                update((s: State) => {
-                  s.gifSize = v
-                })
-              }
-            />
-          </Row>
         </Section>
         {/* A workout left running (lib/forgotten-workout.ts): the phone apps ask and end it, and tell the watches. */}
         {MOBILE && <ForgottenRows mobile />}
@@ -1808,7 +1793,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           </Row>
           {/* Motion and text size (lib/display-prefs.ts): this device only, like the app icon. */}
           <DisplayRows />
-          {/* How the muscle map is drawn. The exercise drawings follow it until they are set below. */}
+          {/* How the muscle map is drawn. */}
           <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
             <Segmented
               className="seg-inline"
@@ -1820,29 +1805,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               onChange={v =>
                 update((s: State) => {
                   s.body = v
-                })
-              }
-            />
-          </Row>
-          {/* Which figure the exercise animations show where both exist (about 940 exercises; the
-            rest are drawn once). Only the picture changes: the exercise and its id stay the same,
-            so nothing logged is touched, on this device or any other. */}
-          <Row
-            icon="figureStrength"
-            iconTint="var(--teal)"
-            title={t('Exercise drawings')}
-            subtitle={t('Where an exercise is drawn on both figures. Your workouts stay exactly as they are.')}
-          >
-            <Segmented
-              className="seg-inline"
-              options={[
-                { value: 'male', label: t('Male') },
-                { value: 'female', label: t('Female') }
-              ]}
-              value={figureOf(S)}
-              onChange={v =>
-                update((s: State) => {
-                  s.exFigure = v
                 })
               }
             />
@@ -2012,6 +1974,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             tour="data-import"
           />
         </Section>
+        <SetAsideSection />
         {hasMedia && (
           <Section>
             <MediaRow />

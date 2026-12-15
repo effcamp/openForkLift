@@ -66,10 +66,10 @@ const checked = title => rowSwitch(title).getAttribute('aria-checked') === 'true
 
 describe('a profile saved before the rework', () => {
   it('v2 as stored: every switch stands where it was left, and opening the page writes nothing', async () => {
-    const stored = { v: 2, look: 'clean', show: { heart: false, next: false, elapsed: true, picture: true, effort: false, record: false, calories: true }, buttons: { adjust: true, addRest: false, nextEx: false, pause: true }, card: true, kinds: { hold: { b: ['pause'] } } }
+    const stored = { v: 2, look: 'clean', show: { heart: false, next: false, elapsed: true, effort: false, record: false, calories: true }, buttons: { adjust: true, addRest: false, nextEx: false, pause: true }, card: true, kinds: { hold: { b: ['pause'] } } }
     mocks.S.liveWidget = structuredClone(stored)
     await render(<LiveWidgetSettings />)
-    const want = { 'Heart rate': false, 'What’s next': false, 'Time since start': true, 'Exercise picture': true, 'Effort (RIR)': false, 'Record hints': false, Calories: true, 'Weight and reps': true, '+15 s on rests': false, 'Next exercise': false, Pause: true, 'Show a strip in the workout': true }
+    const want = { 'Heart rate': false, 'What’s next': false, 'Time since start': true, 'Effort (RIR)': false, 'Record hints': false, Calories: true, 'Weight and reps': true, '+15 s on rests': false, 'Next exercise': false, Pause: true, 'Show a strip in the workout': true }
     for (const [title, on] of Object.entries(want)) expect(checked(title), title).toBe(on)
     expect(host.querySelector('.gl-look button.on').textContent).toBe('Clean')
     expect(rowOf('Per exercise type').querySelector('.lrow-v').textContent).toBe('Holds')
@@ -92,10 +92,10 @@ describe('a profile saved before the rework', () => {
   it('only the v1 builder’s layout: its choices come up migrated, and stay until a switch is flipped', async () => {
     mocks.S.liveLayout = LL.presetLayout('everything')
     await render(<LiveWidgetSettings />)
-    for (const title of ['Heart rate', 'Calories', 'Time since start', 'Exercise picture', 'Weight and reps', 'Pause', 'Next exercise', '+15 s on rests']) expect(checked(title), title).toBe(true)
+    for (const title of ['Heart rate', 'Calories', 'Time since start', 'Weight and reps', 'Pause', 'Next exercise', '+15 s on rests']) expect(checked(title), title).toBe(true)
     expect(mocks.S.liveWidget).toBeUndefined()
     await flip('Calories')
-    expect(mocks.S.liveWidget.show).toMatchObject({ calories: false, heart: true, elapsed: true, picture: true })
+    expect(mocks.S.liveWidget.show).toMatchObject({ calories: false, heart: true, elapsed: true })
     expect(mocks.S.liveWidget.buttons).toMatchObject({ adjust: true, pause: true })
   })
   it('a kind with its own picks opens Per exercise type with “Own setup” on and those picks ticked', async () => {
@@ -119,7 +119,7 @@ describe('a profile saved before the rework', () => {
 })
 
 describe('every control reaches what it claims to change', () => {
-  const ROWS = ['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 'Exercise picture', 'What’s next', '+15 s on rests', 'Heart rate', 'Calories', 'Time since start']
+  const ROWS = ['Weight and reps', 'Next exercise', 'Pause', 'Effort (RIR)', 'Record hints', 'What’s next', '+15 s on rests', 'Heart rate', 'Calories', 'Time since start']
   it('each switch of the page changes the payload the phone draws, both ways', async () => {
     await render(<LiveWidgetSettings />)
     expect([...host.querySelectorAll('.gl-settings [role="switch"]')].map(x => x.getAttribute('aria-label'))).toEqual([...ROWS.map(x => x.replace(' (RIR)', '')), 'Show a strip in the workout'])

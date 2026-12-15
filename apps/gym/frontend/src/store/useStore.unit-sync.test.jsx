@@ -7,7 +7,10 @@
    that only changes the label relabels, and the running workout follows the profile's unit. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-vi.mock('../lib/api.ts', () => ({ api: vi.fn(), setRemoteAuth: vi.fn() }))
+vi.mock('../lib/api.ts', async () => {
+  const api = vi.fn()
+  return { api, trpcFetch: (await import('../test-utils/trpc.ts')).trpcOverRest(api), setRemoteAuth: vi.fn() }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'

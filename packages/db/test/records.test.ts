@@ -41,6 +41,7 @@ test('join puts the document back as it was, lists in their order', () => {
     barWeights: {},
     balanceOverrides: {},
     loadKind: {},
+    liftKind: {},
     dbLoad: {},
     dumbbells: {},
     stackWeights: {},

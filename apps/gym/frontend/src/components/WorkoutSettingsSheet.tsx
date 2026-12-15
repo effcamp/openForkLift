@@ -7,8 +7,7 @@ import { unlock, vibrateSupported, appleTouchDevice } from '../lib/sound.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { closeThenNav } from '../lib/nav.ts'
-import { REST_MAX, fmtRest } from '../lib/duration.ts'
-import { durationSheet } from './DurationWheel.tsx'
+import { RestRows } from './RestRows.tsx'
 import { Section, Row, Switch, Segmented, Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
@@ -22,7 +21,6 @@ export function WorkoutSettings({ close }: { close: () => void }) {
   const canVibrate = vibrateSupported()
   const iPhone = appleTouchDevice()
   const wakeOK = wakeLockSupported()
-  const gif = S.gifSize === 'mini' || S.gifSize === 'off' ? S.gifSize : 'full'
   const allSettings = () => closeThenNav(close, '/settings/workout')
   return (
     <div className="ws-sheet">
@@ -36,26 +34,7 @@ export function WorkoutSettings({ close }: { close: () => void }) {
         {t('Changes stick for your next workouts too.')}
       </div>
       <Section>
-        <Row
-          icon="timer"
-          iconTint="var(--orange)"
-          title={t('Rest timer')}
-          value={fmtRest(S.restSec)}
-          accessory="chevron"
-          onClick={() =>
-            durationSheet({
-              title: t('Rest timer'),
-              value: S.restSec ?? 0,
-              max: REST_MAX,
-              off: t('Off'),
-              footer: t('Scroll to 0:00 to turn the rest timer off.'),
-              onDone: (v: number) =>
-                update((s: State) => {
-                  s.restSec = v
-                })
-            })
-          }
-        />
+        <RestRows />
         <Row icon="speaker" iconTint="var(--pink)" title={t('Play a sound')}>
           {/* A tap: unlock the audio now so a rest ending before the next tick can sound (iOS, #152). */}
           <Switch
@@ -150,22 +129,6 @@ export function WorkoutSettings({ close }: { close: () => void }) {
             onChange={v =>
               update((s: State) => {
                 s.wc = { ...workoutControls(s), swipeSets: v }
-              })
-            }
-          />
-        </Row>
-        <Row icon="image" iconTint="var(--teal)" title={t('Exercise animations')}>
-          <Segmented
-            className="seg-inline"
-            options={[
-              { value: 'full', label: t('Full') },
-              { value: 'mini', label: t('Small') },
-              { value: 'off', label: t('Hidden') }
-            ]}
-            value={gif}
-            onChange={v =>
-              update((s: State) => {
-                s.gifSize = v
               })
             }
           />

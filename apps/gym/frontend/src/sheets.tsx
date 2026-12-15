@@ -13,6 +13,7 @@ import {
   type SetStateAction
 } from 'react'
 import { useStore } from './store/useStore.ts'
+import { editGymRecords } from './store/gym-records.ts'
 import {
   exView,
   exUnitPin,
@@ -160,6 +161,7 @@ import {
 import { nameIn } from './lib/a11y-name.ts'
 import { nav, closeThenNav, navToWorkout } from './lib/nav.ts'
 import Media, { Thumb } from './components/Media.tsx'
+import ExerciseSearch from './components/ExerciseSearch.tsx'
 import CustomMediaField from './components/CustomMediaField.tsx'
 import WorkoutMediaSection, { workoutMediaCount } from './components/WorkoutMedia.tsx'
 import { cleanUrl, workoutMediaOf } from './lib/media-refs.ts'
@@ -167,7 +169,7 @@ import LineChart from './components/LineChart.tsx'
 import Stepper from './components/Stepper.ts'
 import DateField from './components/DateField.tsx'
 import { TypedWorkout } from './components/TypedWorkoutSheet.tsx'
-import { durationSheet } from './components/DurationWheel.tsx'
+import { durationSheet } from './components/DurationPicker.tsx'
 import { cleanBackups, cleanBackupConfigs, withBackups, MAX_BACKUPS, backupSlotConfig } from './lib/routine-backups.ts'
 import { replaceSlotExercise } from './lib/routines.ts'
 import KitChips from './components/KitChips.tsx'
@@ -184,7 +186,20 @@ import {
   withoutAdvances
 } from './lib/circuit.ts'
 import { modeName, MODE_HINT } from './lib/circuit-copy.ts'
-import { REST_MAX, fmtRest, restWheelValue, fmtDuration } from './lib/duration.ts'
+import {
+  CAP_TIMES,
+  EVERY_TIMES,
+  INTERVAL_TIMES,
+  REST_MAX,
+  SIDE_TIMES,
+  WARMUP_TIMES,
+  fmtRest,
+  restStartValue,
+  fmtDuration,
+  type Times
+} from './lib/duration.ts'
+import { defaultRest, warmupRest, warmupRestChoice } from './lib/rest-defaults.ts'
+import { isCompoundEx, liftKindOf, withLiftKind } from './lib/lift-kind.ts'
 import Icon from './components/Icon.tsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from './lib/bands.ts'
 import { BandChips } from './components/Bands.tsx'
@@ -826,7 +841,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
     }
     const at = cleanTime(time) || (date === todayISO() ? timeOf(Date.now()) : DEFAULT_TIME)
     const commit = () => {
-      update(s => {
+      editGymRecords(s => {
         if (editing) editWeighIn(s, edit!.d, edit!.id, { d: date, at, w: n })
         else addWeighIn(s, { d: date, at, w: n })
       })
@@ -926,14 +941,14 @@ function WeighInRow({
   const time = readingTime(r)
   const delEntry = () => {
     let undo: ReturnType<typeof removeWeighIn> = null
-    update(s => {
+    editGymRecords(s => {
       undo = removeWeighIn(s, d, r.id)
     })
     if (!undo) return
     ui().toast(t('Weigh-in deleted'), {
       action: t('Undo'),
       onAction: () =>
-        update(s => {
+        editGymRecords(s => {
           restoreWeighIn(s, undo)
         })
     })
@@ -1249,6 +1264,39 @@ function ExUnitRow({ ex, onChange }: { ex: Exercise; onChange?: (before: State, 
           'For gyms that mix kg and lb. This exercise is shown and typed in it everywhere, plates and steps included. Totals in Stats stay in {0}.',
           profileUnit(st)
         )}
+      </div>
+    </>
+  )
+}
+
+/* ============================ main lift or accessory ============================ */
+// Which default rest the exercise takes, and whether "Auto for compounds" ramps it (#165,
+// lib/lift-kind.ts). Per exercise, not per plan, like the weight unit above.
+function LiftKindRow({ ex }: { ex: Exercise }) {
+  const st = useStore(s => s.S)
+  return (
+    <>
+      <div className="sect-b" style={{ marginBottom: 8 }}>
+        <SelectRow
+          icon="dumbbell"
+          iconTint="var(--acc)"
+          title={t('Type of lift')}
+          sheetTitle={t('Type of lift')}
+          value={liftKindOf(st, ex.id) || ''}
+          onChange={v =>
+            update(s => {
+              s.liftKind = withLiftKind(s.liftKind, ex.id, v || null)
+            })
+          }
+          options={[
+            { value: '', label: t('Default ({0})', isCompoundEx(ex.id) ? t('Main lift') : t('Accessory')) },
+            { value: 'main', label: t('Main lift') },
+            { value: 'accessory', label: t('Accessory') }
+          ]}
+        />
+      </div>
+      <div className="small dim" style={{ marginBottom: 18 }}>
+        {t('Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.')}
       </div>
     </>
   )
@@ -2230,7 +2278,10 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
     <>
       <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
         <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-        <FavButton id={ex.id} />
+        <div className="row ex-acts">
+          <ExerciseSearch ex={ex} />
+          <FavButton id={ex.id} />
+        </div>
       </div>
       <Media ex={ex} />
       <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
@@ -2691,7 +2742,7 @@ function AddToRoutine({ ex, close }: { ex: Exercise; close: () => void }) {
       null,
       cfg => {
         const r = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [{ id: ex.id, ...cfg }] }
-        update(s => {
+        editGymRecords(s => {
           s.routines.push(r)
         })
         toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))
@@ -2710,7 +2761,7 @@ function AddToRoutine({ ex, close }: { ex: Exercise; close: () => void }) {
       ex,
       null,
       cfg => {
-        update(s => {
+        editGymRecords(s => {
           for (const r of s.routines) if (ids.includes(r.id)) r.ex.push({ id: ex.id, ...structuredClone(cfg) })
         }) // a copy each: an edit to one slot later must not reach the others
         const names = S()
@@ -3062,7 +3113,7 @@ export function deleteCustomEx(ex: Exercise, afterDelete?: () => void) {
     confirmText: t('Delete'),
     danger: true,
     onConfirm: () => {
-      update(s => {
+      editGymRecords(s => {
         // Keep display and muscle metadata in history before the custom catalogue row disappears.
         const snapshot = exerciseMuscleSnapshot(ex)
         s.workouts.forEach(w =>
@@ -3124,7 +3175,7 @@ export function mergeExerciseFlow(ex: Exercise, afterMerge?: () => void) {
         onConfirm: () => {
           let undo: ReturnType<typeof mergeExercise>['undo'] | null = null
           try {
-            update(s => {
+            editGymRecords(s => {
               undo = mergeExercise(s, ex.id, target.id, { names: [name] }).undo
             })
           } catch (e) {
@@ -3135,7 +3186,7 @@ export function mergeExerciseFlow(ex: Exercise, afterMerge?: () => void) {
           ui().toast(t('Merged into “{0}”', into), {
             action: t('Undo'),
             onAction: () => {
-              if (undo) update(s => undoMerge(s, undo))
+              if (undo) editGymRecords(s => undoMerge(s, undo))
             }
           })
         }
@@ -4371,10 +4422,6 @@ function ExConfig({
   // config it opened with and the one it saves are in the profile's.
   const live = useStore(s => s.S)
   const st = exView(live, ex.id)
-  // No warm-up rest of its own: the profile's (Settings > Workout) when it has one, else the work rest.
-  const warmAll = typeof st.warmupRestSec === 'number' ? st.warmupRestSec : null
-  const warmLikeAll =
-    warmAll === null ? t('Like the work sets') : t('Default ({0})', warmAll > 0 ? fmtRest(warmAll) : t('No timer'))
   // And the rest into the next exercise (D#487): the profile's, else like the work sets.
   const nextAll = typeof st.nextRestSec === 'number' ? st.nextRestSec : null
   const nextLikeAll =
@@ -4382,7 +4429,7 @@ function ExConfig({
   // A hold's switch-sides pause when it has none of its own (Workout.jsx SWITCH_SIDES_SEC).
   const sideDefault = t('Default ({0})', fmtRest(10))
   // No rest of its own: the default rest timer's, which may itself be off.
-  const restLikeAll = t('Default ({0})', fmtRest(st.restSec))
+  const restLikeAll = t('Default ({0})', fmtRest(defaultRest(st, ex.id)))
   // A catalogue cardio exercise logs intervals by default, but it can be counted in sets x reps
   // or timed like any other (#678). A saved duration/speed plan keeps its cardio form even after
   // the catalogue moved its exercise out of cardio (jumping jacks, #717).
@@ -4430,9 +4477,13 @@ function ExConfig({
     update(s => {
       s.bandEx = withBandEx(s.bandEx, ex.id, on, bandsByEq)
     })
-  // What a warm-up rests without one of its own, for its wheel to open on (#735): the profile's,
-  // else the work sets' (lib/supersetFlow.ts warmupRestSecFor).
-  const warmApplies = warmAll !== null ? warmAll : (ownExerciseRest(c) ?? st.restSec)
+  // What a warm-up rests without one of its own, for its row and for its picker to open on (#735):
+  // the profile's choice, a share of the work sets' rest or a time (lib/rest-defaults.ts).
+  const warmApplies = warmupRest(st.warmupRestSec, ownExerciseRest(c) ?? defaultRest(st, ex.id))
+  const warmLikeAll =
+    warmupRestChoice(st.warmupRestSec) === 'work'
+      ? t('Like the work sets')
+      : t('Default ({0})', warmApplies > 0 ? fmtRest(warmApplies) : t('No timer'))
   // Pyramid sets: one rep target per set, in place of the flat Sets × Reps (CONTEXT.md).
   const pyramid = mode === 'reps' && isPyramid({ ...c, mode })
   const setPyramidAt = (i: number, v: number | 'max') =>
@@ -4678,8 +4729,11 @@ function ExConfig({
         <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
       ) : (
         <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
-          <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
-          <FavButton id={ex.id} />
+          <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
+          <div className="row ex-acts">
+            <ExerciseSearch ex={ex} />
+            <FavButton id={ex.id} />
+          </div>
         </div>
       )}
       <Media ex={ex} />
@@ -5020,16 +5074,19 @@ function ExConfig({
       {/* Planned warm-ups: the session used to start at the work weight and you added every
         warm-up by hand, every time. Rest-pause is excluded because it builds its own warm-up
         row, and cardio because an interval plan has no load to ramp. */}
-      {!cardio && c.intensifier?.type !== 'restpause' && <WarmupConfig st={st} ex={ex} c={c} setC={setC} />}
+      {!cardio && c.intensifier?.type !== 'restpause' && (
+        <WarmupConfig st={st} ex={ex} c={c} setC={setC} rid={routine?.id} />
+      )}
       {mode === 'time' && !bw && (
         <div className="small dim" style={{ marginBottom: 18 }}>
           {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
         </div>
       )}
+      {!cardio && <LiftKindRow ex={ex} />}
       {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
         explanation under them, and outside every mode branch because a heavy triple, a plank
         and a cardio interval all rest — they just do not all want the same break. */}
-      {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The wheel
+      {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The picker
         opens on the rest that applies now (#735), and 0:00 on it is no timer. */}
       <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
         <Row
@@ -5069,7 +5126,7 @@ function ExConfig({
                   onClick: () =>
                     durationSheet({
                       title: t('Rest for this exercise'),
-                      value: restWheelValue(c.restSec, c.restOff === true ? 0 : (st.restSec ?? 0)),
+                      value: restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id)),
                       max: REST_MAX,
                       off: t('No timer'),
                       onDone: v =>
@@ -5155,7 +5212,7 @@ function ExConfig({
           </div>
         </>
       }
-      {/* The warm-ups' own rest: the profile's or like the work sets (no field, as always), no timer,
+      {/* The warm-ups' own rest: the profile's (no field, as always), no timer,
         or a time of their own. The last warm-up still rests the full work rest before the first work set. */}
       {!cardio && (
         <>
@@ -5203,7 +5260,8 @@ function ExConfig({
                       onClick: () =>
                         durationSheet({
                           title: t('Rest between warm-ups'),
-                          value: restWheelValue(c.warmupRestSec, warmApplies ?? 0),
+                          value: restStartValue(c.warmupRestSec, warmApplies),
+                          times: WARMUP_TIMES,
                           max: REST_MAX,
                           off: t('No timer'),
                           onDone: v =>
@@ -5230,7 +5288,7 @@ function ExConfig({
       {!cardio && perSide && (
         <>
           <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-            {/* A reps set has no break by default, so 0:00 on the wheel is its "no timer". A hold's
+            {/* A reps set has no break by default, so 0 in the picker is its "no timer". A hold's
             default is the 10 s switch, so it gets the warm-ups' three choices to turn it off (#636). */}
             <Row
               icon="sides"
@@ -5279,6 +5337,7 @@ function ExConfig({
                             durationSheet({
                               title: t('Rest between sides'),
                               value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 10,
+                              times: SIDE_TIMES,
                               max: REST_MAX,
                               off: t('No timer'),
                               onDone: v =>
@@ -5293,6 +5352,7 @@ function ExConfig({
                   : durationSheet({
                       title: t('Rest between sides'),
                       value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 0,
+                      times: SIDE_TIMES,
                       max: REST_MAX,
                       off: t('No timer'),
                       onDone: v =>
@@ -6417,7 +6477,7 @@ function WorkoutDateEdit({ w, onDone, close }: WorkoutEditProps) {
       toast(t('That’s still in the future. Try an earlier start.'))
       return
     }
-    update(s => {
+    editGymRecords(s => {
       const next = moveWorkout(s.workouts, w, date, time)
       if (next) s.workouts = next
     })
@@ -6466,7 +6526,7 @@ function WorkoutDurationEdit({ w, onDone, close }: WorkoutEditProps) {
       return
     }
     let changed = false
-    update(s => {
+    editGymRecords(s => {
       const next = setWorkoutDuration(s.workouts, w, dur) // at least a minute, however the field was left
       if (next) {
         s.workouts = next
@@ -6528,7 +6588,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
   // older copy of the same workout (stampWorkout) — and only when it changed, since a stamp
   // outranks what another device wrote since.
   const saveNote = () =>
-    update(s => {
+    editGymRecords(s => {
       const rec = s.workouts.find(x => sameWorkout(x, w))
       if (!rec) return
       const text = note.trim().slice(0, NOTE_MAX)
@@ -6548,7 +6608,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
     () => () => {
       const text = latest.current.trim().slice(0, NOTE_MAX)
       if (text === initial.current) return
-      update(s => {
+      editGymRecords(s => {
         const rec = s.workouts.find(x => sameWorkout(x, w))
         if (!rec || text === (rec.note || '')) return // deleted from this very sheet, or already saved
         if (text) rec.note = text
@@ -6760,7 +6820,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       onConfirm: () => {
         let id = null as string | null
         try {
-          update(s => {
+          editGymRecords(s => {
             id = saveSessionAsRoutine(s, w, w.name)
           })
         } catch (e) {
@@ -6781,7 +6841,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       confirmText: t('Delete'),
       danger: true,
       onConfirm: () => {
-        update(s => {
+        editGymRecords(s => {
           s.workouts = s.workouts.filter(x => !sameWorkout(x, w))
         })
         close()
@@ -8070,6 +8130,7 @@ function SupersetSettings({
     icon: string,
     title: string,
     field: CircuitField,
+    times: Times,
     { min = 0, max = REST_MAX, off = null as string | null } = {}
   ) => (
     <Row
@@ -8078,7 +8139,9 @@ function SupersetSettings({
       title={title}
       value={fmtDuration(valueOf(field), off ? { off } : {})}
       accessory="chevron"
-      onClick={() => durationSheet({ title, value: valueOf(field), min, max, off, onDone: v => patch({ [field]: v }) })}
+      onClick={() =>
+        durationSheet({ title, value: valueOf(field), times, min, max, off, onDone: v => patch({ [field]: v }) })
+      }
     />
   )
   const countRow = (icon: string, title: string, field: CircuitField, min: number, max: number) => (
@@ -8155,21 +8218,21 @@ function SupersetSettings({
         {type === 'circuit' && (
           <>
             {countRow('repeat', t('Rounds'), 'rounds', 1, 50)}
-            {timeRow('timer', t('Rest between stations'), 'gap', { max: 300, off: t('Off') })}
+            {timeRow('timer', t('Rest between stations'), 'gap', INTERVAL_TIMES, { max: 300, off: t('Off') })}
             {roundRest}
           </>
         )}
-        {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', { min: 60, max: 3600 })}
+        {type === 'amrap' && timeRow('stopwatch', t('Time cap'), 'cap', CAP_TIMES, { min: 60, max: 3600 })}
         {type === 'emom' && (
           <>
-            {timeRow('stopwatch', t('A new interval every'), 'every', { min: 10, max: 600 })}
+            {timeRow('stopwatch', t('A new interval every'), 'every', EVERY_TIMES, { min: 10, max: 600 })}
             {countRow('repeat', t('Intervals'), 'count', 1, 99)}
           </>
         )}
         {type === 'intervals' && (
           <>
-            {timeRow('bolt', t('Work'), 'work', { min: 5, max: 3600 })}
-            {timeRow('timer', t('Rest'), 'rest', { max: 600, off: t('Off') })}
+            {timeRow('bolt', t('Work'), 'work', INTERVAL_TIMES, { min: 5, max: 3600 })}
+            {timeRow('timer', t('Rest'), 'rest', INTERVAL_TIMES, { max: 600, off: t('Off') })}
             {countRow('repeat', t('Rounds'), 'rounds', 1, 50)}
             {roundRest}
           </>
@@ -8528,7 +8591,7 @@ function KeepInRoutine({ additions }: { additions: Addition[] }) {
   if (!additions?.length) return null
   const keep = (a: Addition) => {
     let n = 0
-    update(s => {
+    editGymRecords(s => {
       n = addToRoutine(
         s.routines.find(r => r.id === a.routineId),
         a.ex
@@ -8789,7 +8852,7 @@ function doFinishWorkout({ end: endAt, auto, kcal }: FinishOpts = {}) {
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)
   let shown = w
-  update(s => {
+  editGymRecords(s => {
     if (past) {
       // Its start and end are in the past; the stamp says when it was logged, which is what a
       // merge after a reset elsewhere asks of it (lib/sync-merge.ts sinceReset).
@@ -8851,7 +8914,7 @@ export function reopenWorkout(wid: string) {
     return false
   }
   let ok = false
-  update(s => {
+  editGymRecords(s => {
     ok = applyReopen(s, rec)
   })
   if (!ok) return false

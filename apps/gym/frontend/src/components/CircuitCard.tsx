@@ -3,6 +3,7 @@
 // the full-screen player (components/CircuitPlayer.tsx). The sets below it stay the usual rows,
 // filled in by the clock as the stations finish, and can be fixed by hand afterwards.
 import { useStore } from '../store/useStore.ts'
+import { useWorkouts } from '../store/gym-records.ts'
 import { useCircuit } from '../store/useCircuit.ts'
 import { t } from '../lib/i18n.ts'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
@@ -57,7 +58,7 @@ export default function CircuitCard({ unit }: { unit: readonly number[] | null |
  * round times, and how that compares with the same circuit the time before.
  */
 export function CircuitResults({ w }: { w: Workout | null | undefined }) {
-  const workouts = useStore(s => s.S.workouts)
+  const workouts = useWorkouts()
   const list = (Array.isArray(w?.circuits) ? w.circuits : []) as CircuitResult[]
   if (!list.length) return null
   // "The time before" is the newest one saved before this workout, not after it.

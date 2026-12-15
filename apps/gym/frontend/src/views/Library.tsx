@@ -19,7 +19,7 @@ import { activeProfile, exAvailable } from '../lib/equipment.ts'
 import { NotHereButton } from '../components/MachinePicker.tsx'
 import { bestWeightFor } from '../lib/history.ts'
 import { fmtNum, exCount, exerciseNameText } from '../lib/format.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
+import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { said } from '../lib/a11y-name.ts'
 import { Thumb } from '../components/Media.tsx'
 import { exerciseDetailSheet, addToRoutineSheet, customExSheet } from '../sheets.tsx'
@@ -171,16 +171,7 @@ export default function Library() {
             {t('Ladders')}
           </Button>
         </div>
-        <div className="sub lib-count">
-          {ownCount
-            ? tn(
-                '{1} animated exercises + 1 of your own',
-                '{1} animated exercises + {0} of your own',
-                ownCount,
-                EXDB.length
-              )
-            : t('{0} exercises with animations', EXDB.length)}
-        </div>
+        <div className="sub lib-count">{exCount(EXDB.length + ownCount)}</div>
       </div>
       <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
         <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>

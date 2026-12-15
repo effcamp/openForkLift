@@ -158,6 +158,10 @@
 :root[data-accent="red"]   { --acc:var(--red);    --acc-2:#d70015; --on-acc:#fff }
 :root[data-accent="teal"]  { --acc:var(--teal);   --acc-2:#0071a4; --on-acc:#000 }
 :root[data-accent="gold"]  { --acc:var(--yellow); --acc-2:#b25000; --on-acc:#000; --knob-ring:rgba(0,0,0,.28) }
+/* Body fat beside body weight (Home). The weight line is the accent, so this one steps aside where
+   purple would be the same colour or, to a colour-blind eye, too close to it. */
+:root { --fat-line:var(--purple) }
+:root[data-accent="sky"],:root[data-accent="violet"] { --fat-line:var(--pink) }
 /* --acc-ink in the light theme, per preset: 4.5:1 or better on both --bg (#f2f2f7) and white. A
    colour of the user's own gets its --acc-ink inline from lib/accent.ts (inkIn), to the same 4.5:1
    in both themes (redesign 1.4.5, P12). */
@@ -950,6 +954,9 @@ h4.sec{
    the accent "chosen" tag at the row's end, which means "already in a routine or the log" */
 .fav-star{color:var(--gold-ink);font-size:var(--fs-caption);display:inline-block;margin-inline-end:5px;vertical-align:-1px}
 .fav-btn{margin-top:-4px;flex:none}
+/* Search and favourite beside an exercise's name in a sheet, level with the name's first line. */
+.ex-acts{gap:6px;flex:none;margin-top:-4px}
+.ex-acts .fav-btn{margin-top:0}
 /* One long word (a German custom name) wraps instead of pushing the star off the screen. */
 .exdetail-name{min-width:0;overflow-wrap:anywhere}
 .fav-btn.on{color:var(--gold-ink)}
@@ -1452,18 +1459,6 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .gym-of-list .icon,.gym-of-list svg{width:13px;height:13px;vertical-align:-2px}
 .btn.pill.whdr-finish{width:auto;flex:none;padding:8px 16px;border-radius:99px;font-size:var(--fs-subhead);max-width:40%;position:relative}
 .btn.pill.whdr-finish::before{content:'';position:absolute;inset:-4px 0}   /* 38px pill, 46px target; vertical only so the ⋯ button keeps its edge */
-/* Animations set to Small: the picture beside the exercise name, with an expand badge. */
-.wthumb{position:relative;flex:none;width:48px;height:48px;border-radius:10px;overflow:hidden;padding:0}
-.wthumb .thumb{width:48px;height:48px;border-radius:10px}
-.wthumb .thumb-x{background:var(--surface-3)}
-/* The compact layout's still (1.4.5): smaller, a quiet glance at which machine it is. */
-.wthumb.dense,.wthumb.dense .thumb{width:40px;height:40px;border-radius:9px}
-.wthumb:active{transform:scale(var(--press-scale-sm))}
-.wthumb-x{
-  position:absolute;inset-inline-end:3px;bottom:3px;width:16px;height:16px;border-radius:5px;
-  display:flex;align-items:center;justify-content:center;font-size:.625rem;
-  background:rgba(0,0,0,.55);color:#fff;--icon-stroke:2.4;
-}
 .exhd{align-items:center}
 .wprog{height:4px;background:var(--surface-2);border-radius:99px;overflow:hidden;margin-bottom:16px}
 .wprog i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width var(--med) var(--ease)}
@@ -1485,33 +1480,22 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:#fff;margin-bottom:12px}
 .exmedia img{width:100%;height:320px;object-fit:contain;display:block}
-.exmedia .gifhint,.exmedia .giftoggle{
+.exmedia .gifhint{
   position:absolute;bottom:9px;display:inline-flex;align-items:center;gap:4px;
   background:rgba(0,0,0,.45);color:#fff;border-radius:99px;padding:5px 11px;
   font-size:var(--fs-caption);font-weight:500;
   -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);
 }
 .exmedia .gifhint{inset-inline-end:9px}
-.exmedia .giftoggle{inset-inline-start:9px}
-.exmedia .gifhint .icn,.exmedia .giftoggle .icn{font-size:var(--fs-footnote)}
-/* superset: both exercises are on screen together, so the animations have to give way —
-   at 180px you had to scroll a full screen between two exercises done back-to-back */
-.exmedia.compact img{height:120px}
-.exmedia.mini img{height:84px}
-/* both the animation and the still failed to load: a neutral tile instead of the browser's
-   broken-image glyph; same heights as the picture so the card does not jump. tap retries. */
+.exmedia .gifhint .icn{font-size:var(--fs-footnote)}
+/* a file that is not here or will not load: a neutral tile instead of the browser's broken-image
+   glyph, at the picture's height so nothing jumps. A tap retries. */
 .exmedia.broken{background:var(--surface-2)}
 .exmedia-x{width:100%;height:320px;display:flex;align-items:center;justify-content:center;color:var(--label-3);font-size:2.125rem}
-.exmedia.compact .exmedia-x{height:120px}
-.exmedia.mini .exmedia-x{height:84px}
-/* a custom exercise's own video (components/CustomMedia.jsx): the same box as a picture, on black
+/* a video (components/CustomMedia.tsx): the same box as a picture, on black
    so a clip that does not fill it is letterboxed like any player */
 .exmedia video{width:100%;height:320px;object-fit:contain;display:block;background:#000}
-.exmedia.compact video{height:120px}
-.exmedia.mini video{height:84px}
 .exmedia:has(> video){background:#000}
-/* a catalogue animation: drawn on white, like the stills next to it */
-.exmedia video.catvid,.exmedia:has(> video.catvid){background:#fff}
 
 /* the link to a video or a guide (#246): a quiet action tile under the picture, or in its place.
    A <button>, so the reset of the browser's button look comes first. */
@@ -3469,33 +3453,24 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Stats: the card Plan links to clears the sticky banners when it is scrolled to */
 #weekly-volume{scroll-margin-top:calc(var(--sat) + var(--conn) + 96px)}
 
-/* ------------------------------------------------- duration wheel picker -- */
-/* components/DurationWheel.jsx: two scroll-snap wheels under one highlight band. --dw-item is
-   WHEEL_ITEM there. The band sits behind the rows; the rows fade and lean back toward the edges
-   (painted from JS while scrolling), and the mask softens the top and bottom rows further. */
-.dw{--dw-item:40px;position:relative;display:flex;justify-content:center;height:calc(var(--dw-item) * 5);
-  margin:4px auto 16px;max-width:320px;user-select:none;-webkit-user-select:none;touch-action:pan-y}
-.dw-band{position:absolute;inset-inline:6px;top:calc(var(--dw-item) * 2);height:var(--dw-item);border-radius:10px;
-  background:var(--label-4);background:color-mix(in srgb,var(--label) 10%,transparent);pointer-events:none}
-.dw-col{position:relative;flex:1;min-width:0;outline:none;border-radius:10px}
-.dw-col:focus-visible::after{content:'';position:absolute;inset-inline:8px;top:calc(var(--dw-item) * 2);height:var(--dw-item);
-  border-radius:10px;box-shadow:0 0 0 2px var(--acc);pointer-events:none}
-.dw-scroll{height:100%;overflow-y:scroll;overflow-x:hidden;scroll-snap-type:y mandatory;overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;scrollbar-width:none;perspective:420px;
-  -webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 34%,#000 66%,transparent 100%);
-  mask-image:linear-gradient(to bottom,transparent 0,#000 34%,#000 66%,transparent 100%)}
-.dw-scroll::-webkit-scrollbar{display:none}
-.dw-pad{height:calc(var(--dw-item) * 2)}
-.dw-it{height:var(--dw-item);scroll-snap-align:center;display:flex;align-items:center;justify-content:flex-end;
-  padding-inline-end:calc(50% + 2px);font-size:var(--fs-title2);font-variant-numeric:tabular-nums;color:var(--label-2);
-  cursor:pointer;transform-origin:50% 50%;will-change:transform,opacity}
-.dw-it.on{color:var(--label);font-weight:600}
-.dw-it.out{color:var(--label-4)}
-.dw-unit{position:absolute;top:calc(var(--dw-item) * 2);height:var(--dw-item);display:flex;align-items:center;
-  inset-inline-start:calc(50% + 8px);font-size:var(--fs-body);font-weight:600;color:var(--label);pointer-events:none}
-.dw-read{text-align:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;font-variant-numeric:tabular-nums;margin:-4px 0 2px}
-.dw-foot{text-align:center;margin:-6px 0 14px;line-height:1.4}
-@media (hover:hover){.dw-it:hover{color:var(--label)}}
+/* ------------------------------------------------------- the time picker -- */
+/* components/DurationPicker.tsx: the value between big − and + buttons, the times one tap away
+   under it, centred and on as many lines as they need. */
+.stp.dp{border-radius:16px;margin:4px 0 16px}
+.stp.dp button{width:76px;height:72px;font-size:var(--fs-title2)}
+.stp.dp .val{align-items:center}
+.stp.dp .val .stp-word{flex:1;align-self:stretch;display:flex}
+.dp-read{flex:1;display:flex;align-items:center;justify-content:center;font-size:2.125rem;font-weight:700;letter-spacing:-.02em;
+  line-height:1.1;font-variant-numeric:tabular-nums;text-align:center;border-radius:8px;outline:none}
+/* 0 by name: "Off", but also "Longest exercise rest", on two lines in the height of the number. */
+.stp.dp.word .dp-read{font-size:var(--fs-body);line-height:1.25;font-weight:600;letter-spacing:0;overflow-wrap:anywhere;-webkit-hyphens:auto;hyphens:auto}
+.dp-read:focus-visible{outline:2px solid var(--acc-ink);outline-offset:-4px}
+.chips.dp-times{justify-content:center;gap:8px;margin:0 0 14px;padding:0}
+.dp-times .chip{min-width:60px;min-height:44px;background:var(--surface-2);font-size:var(--fs-callout);font-variant-numeric:tabular-nums}
+.dp-times .chip.on{background:var(--acc)}
+.chips.dp-times .chip::before{top:-4px;bottom:-4px;left:-4px;right:-4px}
+.dp-type{text-align:center;margin-bottom:14px}
+.dp-foot{text-align:center;margin:-2px 0 14px;line-height:1.4}
 
 /* ------------------------------------------------------- Settings (v1.3.11) -- */
 /* A sub-page's nav bar: the back button names where it goes, the title sits in the middle.
@@ -4051,7 +4026,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-station{width:100%;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .cp-kicker{font-size:var(--fs-footnote);font-weight:600;color:var(--cp-phase)}
 .cp-media{width:min(100%,46vh,320px)}
-.cp-media .exmedia{border-radius:var(--r-lg)}
+.cp-media:empty{display:none}
 /* Names in the circuit timer arrive already cased (exerciseNameText): a capitalize on top turned
    your own "am Turm" into "Am Turm" and re-cased German names. */
 .cp-name{margin:0;font-size:var(--fs-title2,1.375rem);line-height:var(--lh-title);letter-spacing:var(--ls-title)}
@@ -4265,10 +4240,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    chip, a button, the record line) fades and grows a touch; a part that leaves just goes. */
 .gl-fit{animation:gl-in 160ms var(--ease,ease-out)}
 @keyframes gl-in{from{opacity:0}}
-.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-still,.gl-and-img,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){transition:opacity 180ms cubic-bezier(.23,1,.32,1),transform 180ms cubic-bezier(.23,1,.32,1)}
-@starting-style{.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-still,.gl-and-img,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){opacity:0;transform:scale(.96)}}
+.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){transition:opacity 180ms cubic-bezier(.23,1,.32,1),transform 180ms cubic-bezier(.23,1,.32,1)}
+@starting-style{.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){opacity:0;transform:scale(.96)}}
 @media (prefers-reduced-motion:reduce){
-  @starting-style{.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-still,.gl-and-img,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){transform:none}}
+  @starting-style{.gl-settled :is(.gl-chip,.gl-btn,.gl-note,.gl-elapsed,.gl-since,.gl-bar,.gl-step,.gl-and-acts>span){transform:none}}
 }
 /* Switched off on this phone: the drawing steps back and says so. */
 .gl-stage>:not(.gl-off){transition:opacity 200ms ease}
@@ -4297,9 +4272,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-big{flex:none;font-size:1.625rem;font-weight:700;line-height:1.1;letter-spacing:-.01em;font-variant-numeric:tabular-nums;white-space:nowrap;unicode-bidi:plaintext}
 /* unicode-bidi:plaintext: "80 kg × 8" keeps its order in a right-to-left language, as the phone's
    own text does (the page's direction turned it into "kg × 8 80" in Arabic). */
-.gl-bigline{display:flex;align-items:baseline;gap:8px;min-width:0;margin-top:2px}
-.gl-bigline .gl-big{font-size:1.375rem}
-.gl-bigline .gl-sub{min-width:0}
 .gl-top-line{align-items:center}
 .gl-top-line .gl-title{flex:1;min-width:0}
 /* iOS's steppers: − and + beside the weight and the reps, in place of the big line. */
@@ -4342,10 +4314,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   font-size:.875rem;font-weight:600;background:var(--gl-btn);color:var(--acc-ink)}
 .gl-btn-sub{font-size:.625rem;opacity:.8}
 .gl-primary{background:var(--acc);color:var(--on-acc);padding:0 14px}
-.gl-still{flex:none;border-radius:9px;overflow:hidden;background:#fff;display:block}
-.gl-still img,.gl-and-img img{width:100%;height:100%;object-fit:contain;display:block}
-/* No picture to show (a build without the media): a quiet tile with the picture glyph. */
-.gl-still-none,.gl-and-img.gl-still-none{background:var(--gl-btn);color:var(--gl-ink-2);display:inline-flex;align-items:center;justify-content:center}
 
 /* The Dynamic Island: black, white type, whatever the theme. */
 .gl-cap{align-self:center;color:var(--label-2);font-size:var(--fs-footnote);line-height:1.3;text-align:center;font-family:inherit}
@@ -4371,7 +4339,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-and-m{flex:1;min-width:0}
 .gl-and-title{font-size:.9375rem;font-weight:600;line-height:1.3}
 .gl-and-text{font-size:.875rem;color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
-.gl-and-img{width:44px;height:44px;border-radius:50%;background:#fff;flex:none;display:block;overflow:hidden}
 .gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:.875rem;font-weight:600;color:var(--acc-ink)}
 
 /* The strip on the workout screen (components/LiveCard.jsx). */
@@ -4425,13 +4392,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   .conn-bar,.whdr.stick,.stats-index,.gl-sticky,body::before{background:var(--bg)}
   /* The badges over an animation and the dim behind a sheet: no frost, and the badge gets a
      darker pill so its white text no longer depends on what the picture shows behind it. */
-  .exmedia .gifhint,.exmedia .giftoggle,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
-  .exmedia .gifhint,.exmedia .giftoggle{background:rgba(0,0,0,.8)}
+  .exmedia .gifhint,.mback{-webkit-backdrop-filter:none;backdrop-filter:none}
+  .exmedia .gifhint{background:rgba(0,0,0,.8)}
 }
 
 /* #1037: the language on the first screen (components/LanguageChip.jsx), top corner, clear of the
-   notch. The button's own ::before already widens the hit area; min-height keeps it at 44 px. */
-.lang-chip{position:fixed;top:calc(var(--sat) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
+   notch. The button's own ::before already widens the hit area; min-height keeps it at 44 px.
+   .btn too: the hit-area rule makes every .btn.sm position:relative, and won over .lang-chip alone. */
+.btn.lang-chip{position:fixed;top:calc(var(--sat) + 10px);inset-inline-end:16px;z-index:5;min-height:44px;max-width:calc(100vw - 32px)}
 .lang-chip>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */

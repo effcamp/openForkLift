@@ -9,6 +9,7 @@ import { useStore } from '../store/useStore.ts'
 import Home from './Home.tsx'
 
 const mocks = vi.hoisted(() => ({ charts: [] }))
+vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),
@@ -26,9 +27,9 @@ beforeEach(() => {
 afterEach(() => { act(() => root.unmount()); host.remove(); mocks.charts = [] })
 
 const noonOf = d => new Date(d + 'T12:00:00').getTime()
-const mountWith = bodyweight => {
+const mountWith = (bodyweight, more = {}) => {
   useStore.setState(s => ({
-    S: { ...s.S, routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true },
+    S: { ...s.S, routines: [], workouts: [], bodyweight, dayPlan: {}, week: {}, active: null, showWeightCard: true, measurements: [], bodyComp: {}, ...more },
     user: null,
   }))
   act(() => root.render(<Home />))
@@ -47,5 +48,22 @@ describe('Home body-weight card points', () => {
     expect(chart.points.map(p => p.t)).toEqual(imported.map(b => noonOf(b.d)))
     expect(chart.points.map(p => p.y)).toEqual([90, 89, 76.3])
     expect(chart.points.map(p => p.d)).toEqual(imported.map(b => b.d))
+  })
+
+  it('adds body fat of the same days on a scale of its own, and nothing without any', () => {
+    const bodyweight = [{ d: '2026-03-01', w: 80 }, { d: '2026-03-10', w: 79 }]
+    mountWith(bodyweight)
+    const alone = mocks.charts.filter(c => c.h === 130).at(-1)
+    expect(alone.right).toBeNull()
+    expect(alone.ariaLabel).toBe('Body weight')
+    mountWith(bodyweight, {
+      bodyComp: { a: { k: 'fat', t: noonOf('2026-03-01'), v: 20 }, b: { k: 'fat', t: noonOf('2026-02-01'), v: 22 } },
+      measurements: [{ d: '2026-03-10', t: 1, bodyFat: 19, other: [] }]
+    })
+    const both = mocks.charts.filter(c => c.h === 130).at(-1)
+    expect(both.points).toEqual(alone.points)
+    expect(both.right.points.map(p => [p.d, p.y])).toEqual([['2026-03-01', 20], ['2026-03-10', 19]])
+    expect(both.right.unit).toBe('%')
+    expect(both.ariaLabel).toBe('Body weight and body fat')
   })
 })

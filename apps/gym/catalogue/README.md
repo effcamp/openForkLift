@@ -3,7 +3,7 @@
 Every exercise openGym knows lives here, one file each, in plain JSON. The app is built from these
 files, so a fix merged here is in the next release for everyone.
 
-- **Browse the list:** [browse/](browse/README.md), one page per body part, each exercise with a link to its picture.
+- **Browse the list:** [browse/](browse/README.md), one page per body part.
 - **Report something without editing:** open an
   [exercise issue](https://github.com/DuarteSantos8/openGym/issues/new?template=exercise.yml).
 
@@ -13,7 +13,6 @@ files, so a fix merged here is in the next release for everyone.
 |---|---|
 | `exercises/<id>.json` | One exercise in English: name, body part, equipment, muscles, description, steps |
 | `i18n/<lang>.json` | Translations: `{ "<id>": { "name", "description", "instructions" } }` |
-| `media/still/<id>.webp`, `media/clip/<id>.mp4` | The picture and animation (180 px). Licensed, not editable, see below |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
 
 The id is the exercise's permanent number. Workouts, routines and records store it, so **an id is
@@ -95,10 +94,8 @@ lowercase like English.
 
 1. **Write it yourself.** Don't copy names, descriptions or steps from other apps, websites, books
    or datasets, and don't paste machine translation unreviewed. Short, correct, plain beats long.
-2. **The media is not open.** The pictures and animations are licensed from Gym visual for openGym
-   only (see [media/NOTICE.md](media/NOTICE.md)). Don't add, edit or replace media files, don't copy
-   them elsewhere, and don't feed them to any AI tool. Fixes to what an exercise *shows* go in an
-   issue.
+2. **No pictures or animations.** Upstream's were licensed for openGym only and are not here. Don't add
+   exercise media to the repository.
 3. **No medical advice.** Describe the movement, not treatments.
 
 ## Checking your change

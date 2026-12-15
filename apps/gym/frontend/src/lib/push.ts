@@ -1,6 +1,6 @@
 // Web Push subscribe/unsubscribe — requires a signed-in profile (subscriptions are stored
 // server-side per user, same as everything else under /api).
-import { api } from './api.ts'
+import { trpcClient, type AppRouterInputs } from './trpc.ts'
 
 // start.tsx registers the service worker on https only, so on any other origin there is no
 // worker and `navigator.serviceWorker.ready` never settles — the toggle looked usable and hung.
@@ -70,9 +70,10 @@ const readyWorker = (ms: number = 8000): Promise<ServiceWorkerRegistration> =>
   ])
 
 const post = (sub: PushSubscription): Promise<unknown> =>
-  api('/api/push/subscribe', {
-    method: 'POST',
-    body: JSON.stringify({ subscription: sub.toJSON(), deviceId: deviceId() })
+  trpcClient.push.subscribe.mutate({
+    // The DOM's type leaves the endpoint and the two keys optional; a live subscription has them.
+    subscription: sub.toJSON() as AppRouterInputs['push']['subscribe']['subscription'],
+    deviceId: deviceId()
   })
 
 /* Hands the server this browser's subscription. A 409 means the server has this endpoint filed
@@ -114,7 +115,7 @@ export async function enablePush(): Promise<void> {
   const perm = await Notification.requestPermission()
   if (perm !== 'granted') throw new Error('Notifications permission was not granted')
   const reg = await readyWorker()
-  const { key } = await api<{ key: string }>('/api/push/public-key')
+  const { key } = await trpcClient.push.publicKey.query()
   const subscription = await reg.pushManager.subscribe({
     userVisibleOnly: true,
     applicationServerKey: urlBase64ToUint8Array(key)
@@ -129,9 +130,7 @@ export async function disablePush(): Promise<void> {
   const sub = await reg.pushManager.getSubscription()
   if (!sub) return
   await sub.unsubscribe()
-  await api('/api/push/unsubscribe', { method: 'POST', body: JSON.stringify({ endpoint: sub.endpoint }) }).catch(
-    () => {}
-  )
+  await trpcClient.push.unsubscribe.mutate({ endpoint: sub.endpoint }).catch(() => {})
 }
 
 /* Brings the server's copy of this browser's subscription back in line with the browser's.
@@ -154,7 +153,7 @@ export async function syncPushSubscription(): Promise<boolean> {
   let sub = await reg.pushManager.getSubscription()
   if (!sub) return false
   await shareDeviceId()
-  const { key } = await api<{ key: string }>('/api/push/public-key')
+  const { key } = await trpcClient.push.publicKey.query()
   const mine = sub.options?.applicationServerKey
   if (mine && key && bytesToUrlBase64(mine) !== key.replace(/=+$/, '')) {
     await sub.unsubscribe().catch(() => {})
@@ -166,15 +165,14 @@ export async function syncPushSubscription(): Promise<boolean> {
   // browser's: the same endpoint and keys, and the server's upsert keeps the row's created date.
   // Without the id the server cannot tell this browser's rest-timer alert from the account's, and
   // sends it to every device. Such rows come from before device ids, or from the worker re-sending
-  // a rotated subscription with no id to hand, and the check used to stop at "subscribed". An api
-  // from before this answer sends no deviceId at all (not null): it cannot say, and a re-send it
-  // never reports back would be a db.json write on every boot.
-  const { subscribed, deviceId: storedAs } = await api<{ subscribed?: boolean; deviceId?: string | null }>(
-    '/api/push/status?endpoint=' + encodeURIComponent(sub.endpoint)
+  // a rotated subscription with no id to hand, and the check used to stop at "subscribed".
+  const held = await trpcClient.push.status.query(
+    { endpoint: sub.endpoint },
+    { context: { alone: true } } // an endpoint can be longer than a batch's address may be
   )
   const id = deviceId()
-  if (!subscribed || (id && storedAs !== undefined && storedAs !== id)) await register(reg, key, sub)
+  if (!held.subscribed || (id && held.deviceId !== id)) await register(reg, key, sub)
   return true
 }
 
-export const sendTestPush = (): Promise<unknown> => api('/api/push/test', { method: 'POST', body: '{}' })
+export const sendTestPush = (): Promise<unknown> => trpcClient.push.test.mutate()

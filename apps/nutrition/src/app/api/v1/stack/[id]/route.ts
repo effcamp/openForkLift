@@ -1,14 +1,15 @@
-import { removeFromStack, stackUpdateSchema, updateStack } from '@/modules/supplements/service'
+import { stackUpdateSchema } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser, type Params } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const PATCH = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  return json({ item: await updateStack(db, user, (await params).id, await body(req, stackUpdateSchema)) })
+  const c = await withUser(req)
+  const { id } = await params
+  return json(await ops['stack.update'](c, { ...(await body(req, stackUpdateSchema)), id }))
 })
 
 export const DELETE = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
-  await removeFromStack(db, user, (await params).id)
-  return json({ ok: true })
+  const c = await withUser(req)
+  return json(await ops['stack.remove'](c, await params))
 })

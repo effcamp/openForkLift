@@ -27,11 +27,11 @@ export const HIDE_AT = 1
 export const GLIDE_CHECK_MS = 120
 export const GLIDE_GIVE_UP_MS = 900
 
-let pending = 0
+let pending: ReturnType<typeof setTimeout> | undefined
 /** Drops a glide check still waiting (a new glide, or a test that starts over). */
 export function cancelGlideCheck(): void {
   clearTimeout(pending)
-  pending = 0
+  pending = undefined
 }
 
 export function scrollToTop({ win = window }: { win?: Window } = {}): void {
@@ -47,7 +47,7 @@ export function scrollToTop({ win = window }: { win?: Window } = {}): void {
   const started = Date.now()
   let last = from
   const check = () => {
-    pending = 0
+    pending = undefined
     const y = win.scrollY || 0
     if (y <= AT_TOP) return
     // Not moving (dropped, or a momentum flick that won): jump the rest of the way.

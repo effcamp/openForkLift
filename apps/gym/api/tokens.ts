@@ -99,6 +99,7 @@ export const KEY_CATEGORY: Record<string, TokenCategory[]> = {
   programmes: ['plans'],
   programme: ['plans'],
   loadKind: ['plans'],
+  liftKind: ['plans'],
   barWeights: ['plans'],
   bodyweight: ['bodyweight'],
   targetW: ['bodyweight'],

@@ -98,7 +98,7 @@ export default function CameraScan({
             return
           }
         }
-        timer = setTimeout(tick, 150)
+        timer = setTimeout(() => void tick(), 150)
       }
       void tick()
     })()

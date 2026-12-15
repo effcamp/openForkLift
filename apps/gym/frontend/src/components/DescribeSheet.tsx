@@ -3,10 +3,10 @@
 // the server); the list shows what it found, to tick, change the amount, and log all at once.
 import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { diary } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
-import { describeMeal } from '../lib/food-api.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitName, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
@@ -33,7 +33,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
   const find = async () => {
     setBusy(true)
     try {
-      setItems(describedItems(await describeMeal(text.trim())))
+      setItems(describedItems((await trpcClient.food.foods.describe.mutate({ text: text.trim() })).items))
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -46,7 +46,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
   const logAll = async () => {
     setBusy(true)
     try {
-      await useFood.getState().addMany(
+      await diary.addMany(
         chosen.map(i => ({
           date,
           mealSlot: meal,

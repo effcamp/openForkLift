@@ -8,6 +8,7 @@
 // The phone asleep: each step books the next boundaries with the native alarm (rest-alert cues),
 // the same path a rest or a hold that runs itself uses, so a locked phone still beeps "Go".
 import { create } from 'zustand'
+import * as z from 'zod/mini'
 import { useStore } from './useStore.ts'
 import { useUI } from './useUI.ts'
 import {
@@ -37,6 +38,7 @@ import { EXIDX } from '../lib/exercises.ts'
 import { exerciseNameText } from '../lib/format.ts'
 import { beep, chime, vibrate, unlock } from '../lib/sound.ts'
 import { MOBILE } from '../lib/mobile.ts'
+import { parseAs } from '../lib/stored.ts'
 import { armRestAlert, disarmRestAlert } from '../lib/rest-alert.ts'
 import { accentValue } from '../lib/accent.ts'
 import type { CircuitCfg, CircuitResult, Run, RunEvent, Station } from '../lib/circuit.ts'
@@ -104,14 +106,17 @@ const save = (run: Run | null) => {
     /* the run just does not survive a reload */
   }
 }
-const load = (): Run | null => {
-  try {
-    const v = JSON.parse(store()?.getItem(KEY) || 'null') as Run | { v?: unknown } | null
-    return v && v.v === 1 ? (v as Run) : null
-  } catch {
-    return null
-  }
-}
+const runShape = z.looseObject({
+  v: z.literal(1),
+  unit: z.array(z.number()),
+  cfg: z.looseObject({}),
+  stations: z.array(z.looseObject({})),
+  i: z.number(),
+  at: z.number(),
+  startedAt: z.number(),
+  log: z.array(z.looseObject({}))
+})
+const load = (): Run | null => parseAs(runShape, store()?.getItem(KEY)) as Run | null
 
 const nameOf = (id: string | undefined) => {
   const ex = id ? EXIDX[id] : undefined

@@ -17,6 +17,8 @@ export interface ApiError extends Error {
 /** api()'s options: a fetch init, plus a time limit in ms (0 for none). */
 export type ApiOpts = RequestInit & { timeout?: number | null }
 type Headers_ = Record<string, string>
+/** What goes out: a fetch init, gzipped on the way if asked (gzipInit). */
+type Sent = RequestInit & { gzip?: boolean }
 
 export const IS_APPLE = /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 export const IS_ANDROID = /Android/.test(navigator.userAgent)
@@ -88,12 +90,23 @@ function refusal(status: number, body: ApiBody | null): string {
  */
 export async function api<T = ApiBody>(path: string, opts?: ApiOpts | null): Promise<T> {
   const { timeout, ...init } = opts ?? {}
+  const body = await send(path, init, timeout, jsonAnswer)
+  return body as T
+}
+
+// One request to this device's server: where it goes, what it carries and how long it may take.
+function send<R>(
+  path: string,
+  init: Sent,
+  timeout: number | null | undefined,
+  read: (r: FetchLike) => Promise<R>
+): Promise<R> {
   // A phone with no server to talk to: local mode, or a pairing that is gone. There is no
   // relative URL to fall back on here — the WebView's own origin is Capacitor's local asset
   // server, which answers ANY path, PUT included, with index.html and a 200, so a push "landed"
   // there and the change was marked as synced while the server never saw it. status 0, not
   // undefined: this is not "offline", and the store must not show it as such.
-  if (MOBILE && !remoteBase) throw failure(t('This phone is not connected to a server.'), 'not-paired', 0)
+  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
   const headers: Headers_ = Object.assign(
     { 'Content-Type': 'application/json' },
     init.headers as Headers_ | undefined,
@@ -103,14 +116,19 @@ export async function api<T = ApiBody>(path: string, opts?: ApiOpts | null): Pro
   // is served, so a subpath deployment reaches its own API instead of the proxy's root.
   const url = remoteBase ? remoteBase + path : appBase().replace(/\/$/, '') + path
   const ms = timeout ?? ((init.method || 'GET').toUpperCase() === 'GET' ? TIMEOUT_GET_MS : TIMEOUT_MS)
-  return (await request(url, Object.assign({}, init, { headers }), ms)) as T
+  return request(url, Object.assign({}, init, { headers }), ms, read)
 }
 
 // One exchange, bounded by `ms`. No status on the timeout, like a fetch that failed outright: to
 // the store both mean the server could not be reached, and the device says it is offline instead
 // of waiting forever.
-async function request(url: string, init: RequestInit & { gzip?: boolean }, ms: number): Promise<ApiBody> {
+async function request<R>(url: string, init: Sent, ms: number, read: (r: FetchLike) => Promise<R>): Promise<R> {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
+  // The caller's own signal still counts beside the time limit's.
+  const given = init.signal
+  const giveUp = () => ctl?.abort(given?.reason)
+  if (given?.aborted) giveUp()
+  else given?.addEventListener('abort', giveUp, { once: true })
   let timer: ReturnType<typeof setTimeout> | undefined
   const expired = new Promise<never>((_, reject) => {
     if (ms > 0)
@@ -119,12 +137,13 @@ async function request(url: string, init: RequestInit & { gzip?: boolean }, ms: 
         reject(failure(t('The server did not answer in time.'), 'timeout'))
       }, ms)
   })
-  const answer = exchange(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init)
+  const answer = transport(url, ctl ? Object.assign({}, init, { signal: ctl.signal }) : init).then(read)
   answer.catch(() => {}) // it may still settle after the timeout has answered; nobody is listening then
   try {
     return await Promise.race([answer, expired])
   } finally {
     clearTimeout(timer)
+    given?.removeEventListener('abort', giveUp)
   }
 }
 
@@ -141,7 +160,7 @@ async function request(url: string, init: RequestInit & { gzip?: boolean }, ms: 
 // any kind, or an abort, stands.
 const viaNative = new Set<string>()
 export const _viaNativeForTests = viaNative
-async function transport(url: string, opts: (RequestInit & { gzip?: boolean }) | null | undefined): Promise<FetchLike> {
+async function transport(url: string, opts: Sent | null | undefined): Promise<FetchLike> {
   const { gzip, ...init } = opts ?? {}
   const origin = /^https?:\/\//i.test(url) ? originOf(url) : ''
   if (origin && viaNative.has(origin)) return nativeFetch(url, init)
@@ -202,16 +221,22 @@ export function cfAccessRefusal(r: Answered, body: ApiBody | null | undefined): 
   )
 }
 
-async function exchange(url: string, init: RequestInit & { gzip?: boolean }): Promise<ApiBody> {
-  const r = await transport(url, init)
-  let data: unknown
-  let parsed = true
+// What an answer says, if it is JSON holding an object (or a batch's list); null for anything else.
+// A connection lost halfway through it is no answer at all, and fails like one.
+async function bodyOf(r: FetchLike): Promise<ApiBody | null> {
   try {
-    data = await r.json()
-  } catch {
-    parsed = false
+    const data = await r.json()
+    return data && typeof data === 'object' ? (data as ApiBody) : null
+  } catch (e) {
+    if ((e as Error | null)?.name === 'SyntaxError') return null
+    throw e
   }
-  const body = parsed && data && typeof data === 'object' ? (data as ApiBody) : null
+}
+
+async function jsonAnswer(r: FetchLike): Promise<ApiBody> {
+  return restAnswer(r, await bodyOf(r))
+}
+function restAnswer(r: FetchLike, body: ApiBody | null): ApiBody {
   // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
   // error, or as "not openGym" for its login page. Its own words say what to look at.
   if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
@@ -227,17 +252,64 @@ async function exchange(url: string, init: RequestInit & { gzip?: boolean }): Pr
   return body
 }
 
+/** One call's part of a tRPC answer: its result, or its error with the status it stands for
+ * (api/trpc/init.ts). A proxy's JSON error has no such status, and is not one. */
+const isTrpcPart = (v: unknown): boolean => {
+  const part = v as { result?: unknown; error?: { data?: { httpStatus?: unknown } | null } | null } | null
+  return !!part && typeof part === 'object' && ('result' in part || typeof part.error?.data?.httpStatus === 'number')
+}
+const isTrpcAnswer = (body: unknown): boolean =>
+  Array.isArray(body) ? body.length > 0 && body.every(isTrpcPart) : isTrpcPart(body)
+
+/**
+ * The fetch of the tRPC client (lib/trpc.ts): to the same server api() talks to, carrying and
+ * refusing the same things. Resolves with any answer in tRPC's shape, its errors included, for the
+ * client to read. Everything else fails as api() fails it: no answer, Cloudflare Access, a login
+ * page, the server's own origin check, and a server from before tRPC, which has no such route
+ * (status 404, code 'no-trpc').
+ */
+export function trpcFetch(
+  url: string | URL | Request,
+  init: RequestInit | undefined,
+  { timeout, gzip }: { timeout?: number | undefined; gzip?: boolean | undefined } = {}
+): Promise<{ ok: boolean; json: () => Promise<unknown> }> {
+  // send() says the content type itself, under another spelling: both would go out, as one header
+  // with two values, which the server refuses.
+  const headers = Object.fromEntries(
+    Object.entries((init?.headers ?? {}) as Headers_).filter(([k]) => k.toLowerCase() !== 'content-type')
+  )
+  return send(url as string, { ...init, headers, ...(gzip ? { gzip } : {}) }, timeout, async r => {
+    const body = await bodyOf(r)
+    if (!isTrpcAnswer(body)) {
+      // 0.3.0 is the first server with the route; ForkLift's own 404 is the JSON of one before it.
+      if (r.status === 404 && typeof body?.error === 'string')
+        throw failure(t('Your server is older than this app. Update the server to use this.'), 'no-trpc', 404)
+      try {
+        restAnswer(r, body)
+      } catch (e) {
+        const err = e as ApiError
+        // api() leaves the server's code in the body; the tRPC client's errors have it on top.
+        if (!err.code) err.code = textOf(err.data?.code || '') || undefined
+        throw err
+      }
+      throw failure(t('The server answered with something other than ForkLift data.'), 'bad-response', r.status)
+    }
+    return { ok: r.ok, json: () => Promise.resolve(body) }
+  })
+}
+
 // A "left" signal sent as the page goes: sendBeacon outlives a closing tab, where fetch may not.
 // Only the web app sends one, to its own origin with its session cookie. A beacon carries no
 // Authorization header, so a paired phone's server could not tell whose it is, and the phone's own
 // origin is Capacitor's asset server, which answers every path with index.html: the phones sent
-// every "left" to https://localhost/api/activity. The api() call beside it reaches the server.
-export function beacon(path: string, body: unknown): boolean {
+// every "left" to https://localhost/api/activity. The tRPC call beside it reaches the server.
+// `procedure` is a mutation by its path ('activity'), which takes its input as the plain body.
+export function beacon(procedure: string, body: unknown): boolean {
   if (MOBILE) return false
   try {
     if (typeof navigator === 'undefined' || typeof navigator.sendBeacon !== 'function') return false
     return !!navigator.sendBeacon(
-      appBase().replace(/\/$/, '') + path,
+      appBase().replace(/\/$/, '') + '/api/trpc/' + procedure,
       new Blob([JSON.stringify(body)], { type: 'application/json' })
     )
   } catch {
@@ -648,7 +720,8 @@ export async function deviceSignIn(
         headers: Object.assign({ 'Content-Type': 'application/json' }, accessFor(serverBase)),
         body: JSON.stringify({ password, label, ...(name ? { name } : {}) })
       },
-      TIMEOUT_GET_MS
+      TIMEOUT_GET_MS,
+      jsonAnswer
     )
   } catch (e) {
     // The server answered (any status) or did not answer in time: that error says it already.

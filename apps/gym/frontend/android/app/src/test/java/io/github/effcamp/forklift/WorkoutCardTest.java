@@ -241,15 +241,4 @@ public class WorkoutCardTest {
         assertEquals(0, WorkoutCard.queueOnly(laid(), "w1", "prev", NOW).event.getInt("fromEntryIdx"));
         assertNull(WorkoutCard.queueOnly(laid(), "w1", "launchRocket", NOW));
     }
-
-    @Test
-    public void onlyAPlainPictureInThePackageIsAStill() throws Exception {
-        JSONObject st = laid();
-        st.getJSONObject("cur").put("img", "exercise-media/still/0025.webp");
-        assertEquals("exercise-media/still/0025.webp", WorkoutCard.stillPath(st));
-        st.getJSONObject("cur").put("img", "../../secret.png");
-        assertNull(WorkoutCard.stillPath(st));
-        st.getJSONObject("cur").put("img", "exercise-media/gif/0025.mp4");
-        assertNull(WorkoutCard.stillPath(st));
-    }
 }

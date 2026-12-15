@@ -23,8 +23,11 @@ records instead of duplicating them. In a deployment the same jobs are bundled i
 (`/opt/forklift-nutrition/tools/*.mjs`): `docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`.
 The API seeds the bundled catalogue (`seed/`) by itself on its first start in the image.
 
-Route handlers stay thin: they parse with Zod and call `src/modules/*` services that take
-`(db, user, input)`. In the one API the caller is the owner the gym API signed in
+What the app calls is an operation in `src/ops.ts`, over the `src/modules/*` services that take
+`(db, user, input)`. Route handlers stay thin: they parse with Zod and run the operation; the gym API's
+`food.*` tRPC procedures run the same one through the bundle. The inputs' schemas and the answers'
+types are the contract in `apps/gym/api/trpc/food/` (imported as `@contract/*`): a new operation goes
+into its `ops.ts`, `schemas.ts` and `router.ts`, then here, and `pnpm typecheck` says what is missing. In the one API the caller is the owner the gym API signed in
 (`src/server/host.ts`, `modules/account/local.ts`); the tests sign in with a session cookie
 (`tests/helpers.ts`). The training and body data come from the gym's records through
 `useTrainingSource` and `useBodySource`, which the gym API sets.

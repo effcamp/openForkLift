@@ -1,5 +1,6 @@
 import { useRef, useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
+import { editGymRecords, useRoutines } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'
@@ -52,13 +53,12 @@ export const rungEntry = (id: string) => ({
 })
 
 function TrainIt({ ladder, rung, close }: { ladder: Ladder; rung: number; close: () => void }) {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
+  const routines = useRoutines()
   const id = ladder.steps[rung] ?? ''
   const ex = exOr(id)
   const put = (rid: string) => {
     let name = ''
-    update((s: State) => {
+    editGymRecords((s: State) => {
       let r: Routine | null | undefined = rid === '_new' ? null : s.routines.find(x => x.id === rid)
       if (!r) {
         r = { id: uid(), name: ladderName(ladder), emoji: DEFAULT_GLYPH, ex: [] }
@@ -85,7 +85,7 @@ function TrainIt({ ladder, rung, close }: { ladder: Ladder; rung: number; close:
         )}
       </div>
       <div className="list">
-        {S.routines.map(r => (
+        {routines.map(r => (
           <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
             <span className="lrow-i">
               <Icon name={glyphOf(r.emoji)} />

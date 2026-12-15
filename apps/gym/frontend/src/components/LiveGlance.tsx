@@ -2,7 +2,6 @@ import Icon from './Icon.tsx'
 import { BrandMark } from './BrandLogo.tsx'
 import { t } from '../lib/i18n.ts'
 import { islandChips, type GlanceChip, type GlanceClock, type GlanceStep, type GlanceView } from '../lib/live-glance.ts'
-import { useState, type SyntheticEvent } from 'react'
 import type { LiveActivity } from '../lib/live-activity.ts'
 
 export type { GlanceChip, GlanceClock, GlanceStep, GlanceView }
@@ -14,11 +13,6 @@ export type LiveGlanceData = LiveActivity
 // and the strip on the workout screen. The Swift views (ios/App/App/WidgetViews.swift, the
 // "glance" part) and Android's notification (WorkoutNotification.glanceCard) follow the same
 // rules from the same payload, so what you see here is what the phone shows.
-
-// A still that is not there (a web build without the media) leaves no broken-picture icon behind.
-export const hideBroken = (e: SyntheticEvent<HTMLImageElement>) => {
-  e.currentTarget.style.visibility = 'hidden'
-}
 
 const clockText = (s: number) => {
   const n = Math.max(0, Math.round(s))
@@ -164,42 +158,13 @@ function Chips({ chips, hs, note = '' }: { chips: GlanceChip[]; hs?: string | nu
   )
 }
 
-// A still that did not load (a web build without the media, a pack not downloaded yet) leaves a
-// quiet grey tile with the picture glyph, not a white square: the place is still spoken for.
-function Still({
-  src,
-  size = 44,
-  className = 'gl-still'
-}: {
-  src?: string | null | undefined
-  size?: number
-  className?: string
-}) {
-  const [bad, setBad] = useState<string | null>(null)
-  if (!src) return null
-  const missing = bad === src
-  return (
-    <span
-      className={className + (missing ? ' gl-still-none' : '')}
-      style={{ width: size, height: size, fontSize: Math.round(size * 0.5) }}
-    >
-      {missing ? (
-        <Icon name="image" />
-      ) : (
-        <img src={src} alt="" width="180" height="180" loading="lazy" decoding="async" onError={() => setBad(src)} />
-      )}
-    </span>
-  )
-}
-
 /** The iPhone's Lock Screen (and the Smart Stack of a paired Apple Watch). */
 interface SurfaceProps {
   view: GlanceView
   live: LiveGlanceData
   now?: number
-  stillSrc?: string | null | undefined
 }
-export function GlanceLock({ view, live, now = Date.now(), stillSrc }: SurfaceProps) {
+export function GlanceLock({ view, live, now = Date.now() }: SurfaceProps) {
   const st = live.state
   const timed = view.clock && view.clock.kind !== 'elapsed'
   const effort = live.state.cur?.tv?.effort || ''
@@ -221,10 +186,9 @@ export function GlanceLock({ view, live, now = Date.now(), stillSrc }: SurfacePr
           </div>
         </div>
       ) : stepped ? (
-        // − + beside the numbers: the title on one line (a small still before it), the steppers
+        // − + beside the numbers: the title on one line, the steppers
         // in place of the big line, the set's line after them while it fits.
         <div className="gl-top gl-top-line">
-          <Still src={stillSrc} size={28} />
           <span className="gl-title">{view.title}</span>
           {view.clock && (
             <div className="gl-elapsed">
@@ -235,18 +199,9 @@ export function GlanceLock({ view, live, now = Date.now(), stillSrc }: SurfacePr
         </div>
       ) : (
         <div className="gl-top">
-          <Still src={stillSrc} />
           <div className="gl-head">
             <span className="gl-title">{view.title}</span>
-            {/* With the still, the numbers sit beside it under the title, so nothing is squeezed. */}
-            {stillSrc && view.big ? (
-              <span className="gl-bigline">
-                <span className={'gl-big' + (view.big.length > 14 ? ' gl-big-long' : '')}>{view.big}</span>
-                {view.sub && <span className="gl-sub">{view.sub}</span>}
-              </span>
-            ) : (
-              !view.big && view.sub && <span className="gl-sub">{view.sub}</span>
-            )}
+            {!view.big && view.sub && <span className="gl-sub">{view.sub}</span>}
           </div>
           {view.clock && (
             <div className="gl-elapsed">
@@ -257,7 +212,7 @@ export function GlanceLock({ view, live, now = Date.now(), stillSrc }: SurfacePr
         </div>
       )}
       {stepped && <Steps steps={view.steps} tl={st.tl} sub={view.sub} />}
-      {!timed && !stepped && !stillSrc && view.big && (
+      {!timed && !stepped && view.big && (
         <div className="gl-bigrow">
           <span className={'gl-big' + (view.big.length > 14 ? ' gl-big-long' : '')}>{view.big}</span>
           {view.sub && <span className="gl-sub">{view.sub}</span>}
@@ -286,7 +241,7 @@ export function GlanceLock({ view, live, now = Date.now(), stillSrc }: SurfacePr
 }
 
 /** The Dynamic Island: the pill beside the camera, then the view a long press opens. */
-export function GlanceIsland({ view, pill, live, now = Date.now(), stillSrc }: SurfaceProps & { pill?: string }) {
+export function GlanceIsland({ view, pill, live, now = Date.now() }: SurfaceProps & { pill?: string }) {
   const st = live.state
   const timed = view.clock && view.clock.kind !== 'elapsed'
   const elapsed = view.clock?.kind === 'elapsed'
@@ -299,7 +254,7 @@ export function GlanceIsland({ view, pill, live, now = Date.now(), stillSrc }: S
       <span className="gl-cap">{t('While you use other apps')}</span>
       <div className="gl-pill">
         <span className="gl-pill-side">
-          {stillSrc ? <Still src={stillSrc} size={24} /> : <BrandMark height={11} />}
+          <BrandMark height={11} />
         </span>
         <span className="gl-cam" />
         <span className="gl-pill-side end">
@@ -350,7 +305,7 @@ export function GlanceIsland({ view, pill, live, now = Date.now(), stillSrc }: S
 }
 
 /** Android's notification, as a Live Update: text, one clock, a bar, up to three actions. */
-export function GlanceNotification({ view, live, now = Date.now(), stillSrc }: SurfaceProps) {
+export function GlanceNotification({ view, live, now = Date.now() }: SurfaceProps) {
   const st = live.state
   const timed = view.clock && view.clock.kind !== 'elapsed'
   const title =
@@ -392,7 +347,6 @@ export function GlanceNotification({ view, live, now = Date.now(), stillSrc }: S
           <div className="gl-and-title">{title}</div>
           {text && <div className="gl-and-text">{text}</div>}
         </div>
-        <Still src={stillSrc} className="gl-and-img" />
       </div>
       {view.progress != null && (
         <span className="gl-bar">
