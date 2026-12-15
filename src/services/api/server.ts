@@ -1518,9 +1518,20 @@ async function endEverySession(user: User, keepId: string | null = null): Promis
 
 // A new password ends every other session of the account. Always a new record, never an edit of
 // the old one: a check still running against the old one tells the two apart by that.
+// Better Auth's copy first, the one sign-in checks: should it fail, nothing has changed. One write
+// at a time (pwWrites), so a sign-in's rehash cannot land after a change and put the old password
+// back.
+let pwWrites: Promise<unknown> = Promise.resolve()
+function pwWrite<T>(f: () => Promise<T>): Promise<T> {
+  const run = pwWrites.then(f, f)
+  pwWrites = run.catch(() => {})
+  return run
+}
 async function setPassword(user: User, h: string, keepId: string | null = null): Promise<void> {
-  user.pw = { h, set: new Date().toISOString() }
-  await AUTH.setPassword(user.id, h)
+  await pwWrite(async () => {
+    await AUTH.setPassword(user.id, h)
+    user.pw = { h, set: new Date().toISOString() }
+  })
   await endEverySession(user, keepId)
 }
 
@@ -1592,6 +1603,7 @@ async function signedIn(
   ev: string
 ): Promise<void> {
   const row = made.session
+  await AUTH.cap(user.id)
   // A browser that signs in over a session it already holds gets a fresh token, and the old one
   // ends here rather than lingering as a second valid session nobody sees in use.
   const old = sessionOf(req)
@@ -1674,11 +1686,12 @@ async function login(req: Req, res: Res, device: boolean): Promise<void> {
   if (needsRehash(rec.h)) {
     try {
       const h = await hashPassword(pw)
-      if (still()) {
+      await pwWrite(async () => {
+        if (!still()) return
         await AUTH.setPassword(user.id, h)
         rec.h = h
         void saveDb()
-      }
+      })
     } catch (e) {
       if (!(e instanceof BusyError)) throw e
     }
@@ -2689,8 +2702,8 @@ const routes: Record<string, Route> = {
 // The tRPC endpoint (trpc/handler.ts). The body is read here, with every rule readBody keeps
 // (the size cap, JSON only, a gzipped body only from the owner's session), and handed to tRPC
 // already parsed; a body readBody refuses is answered by tRPC, in its shape. The session is
-// looked up afresh for each procedure of a batch, so a call after a logout in the same batch is
-// signed out.
+// looked up once per request (resolveSession); a logout or sign out everywhere in a batch clears
+// it there (endedHere), so the calls after it in the same batch are signed out.
 async function trpcRoute(req: Req, res: Res): Promise<void> {
   let bodyError: HttpError | null = null
   if (req.method === 'POST') {

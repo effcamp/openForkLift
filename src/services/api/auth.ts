@@ -42,6 +42,8 @@ export interface LegacySession {
   created?: unknown
   lastUsed?: unknown
   exp?: unknown
+  /** The hash of a replacement token the old monthly rotation had offered and not seen used. */
+  nh?: unknown
 }
 
 const DAY_S = 86400
@@ -191,17 +193,23 @@ export function createAuth(o: AuthOptions) {
   // costs about 3 ms, and the app sends a burst of calls. This process is the only one that ends
   // sessions, and every way it does (revoke, revokeAll, sweep, removeUser) forgets them here first.
   const seen = new Map<string, { s: AuthSession; until: number }>()
+  // Moves on with every forget: a lookup that started before one does not cache what it found.
+  let epoch = 0
   const forget = (match: (s: AuthSession) => boolean) => {
+    epoch++
     for (const [k, v] of seen) if (match(v.s)) seen.delete(k)
   }
 
-  /** Past `maxSessions`, the least recently used of `userId`'s sessions end. */
+  /** Past `maxSessions`, the least recently used of `userId`'s sessions end: browsers first, a
+      phone only once no browser is left to go. */
   async function cap(userId: string) {
     const list = await rows(userId)
+    if (list.length <= o.maxSessions) return
+    const byKeep = [...list.filter(r => r.kind === 'device'), ...list.filter(r => r.kind !== 'device')]
+    const gone = byKeep.slice(o.maxSessions)
+    forget(s => gone.some(r => r.id === s.id))
     const ctx = await ready
-    for (const r of list.slice(o.maxSessions)) forget(s => s.id === r.id)
-    for (const r of list.slice(o.maxSessions))
-      await ctx.adapter.delete({ model: 'session', where: [{ field: 'id', value: String(r.id) }] })
+    for (const r of gone) await ctx.adapter.delete({ model: 'session', where: [{ field: 'id', value: String(r.id) }] })
   }
 
   return {
@@ -252,20 +260,23 @@ export function createAuth(o: AuthOptions) {
           kind === 'device' ? lastUsed + o.deviceIdleDays * DAY_S * 1000 : typeof r.exp === 'number' ? r.exp : 0
         if (exp <= now) continue
         const created = typeof r.created === 'number' ? r.created : lastUsed
-        // Straight into the table: the hash is already what hashTokens would store.
-        await o.db
-          .insert(schema.authSession)
-          .values({
-            id: r.id,
-            token: r.h,
-            userId: r.userId,
-            expiresAt: new Date(exp),
-            kind,
-            label: typeof r.label === 'string' ? r.label : '',
-            createdAt: new Date(created),
-            updatedAt: new Date(lastUsed)
-          })
-          .onConflictDoNothing()
+        // Straight into the table: the hash is already what hashTokens would store. A phone that
+        // was handed a replacement token may send only that one from now on: it comes too.
+        const tokens = [r.h, ...(kind === 'device' && typeof r.nh === 'string' ? [r.nh] : [])]
+        for (const [i, token] of tokens.entries())
+          await o.db
+            .insert(schema.authSession)
+            .values({
+              id: i ? `${r.id}_n` : r.id,
+              token,
+              userId: r.userId,
+              expiresAt: new Date(exp),
+              kind,
+              label: typeof r.label === 'string' ? r.label : '',
+              createdAt: new Date(created),
+              updatedAt: new Date(lastUsed)
+            })
+            .onConflictDoNothing()
         n++
       }
       return n
@@ -292,7 +303,6 @@ export function createAuth(o: AuthOptions) {
       const ctx = await ready
       const extra = kind === 'device' ? { expiresAt: new Date(Date.now() + o.deviceIdleDays * DAY_S * 1000) } : {}
       const row = await ctx.internalAdapter.updateSession(token, { kind, label, ...extra })
-      await cap(userId)
       return { token, session: toSession(row as Record<string, unknown>) }
     },
 
@@ -306,7 +316,6 @@ export function createAuth(o: AuthOptions) {
       const made = await ctx.internalAdapter.createSession(userId, false, userAgent ? { userAgent } : {})
       // kind and label are not taken at creation (`input: false`), so they follow, as in signIn.
       const row = await ctx.internalAdapter.updateSession(made.token, { kind, label, expiresAt })
-      await cap(userId)
       return { token: made.token, session: toSession(row as Record<string, unknown>) }
     },
 
@@ -319,12 +328,15 @@ export function createAuth(o: AuthOptions) {
       const hit = seen.get(key)
       if (hit && hit.until > now && hit.s.expiresAt > now) return { ...hit.s }
       seen.delete(key)
+      const asked = epoch
       const r = await auth.api.getSession({ headers: new Headers({ authorization: `Bearer ${token}` }) })
       if (!r) return null
       const s = toSession(r.session)
+      // A phone's expiry is `deviceIdleDays` from its last use, either way: Better Auth's own
+      // refresh moves every session to `sessionDays`, which may be the longer of the two.
       if (s.kind === 'device') {
         const until = Date.now() + o.deviceIdleDays * DAY_S * 1000
-        if (s.expiresAt < until - HOUR_MS) {
+        if (Math.abs(s.expiresAt - until) > HOUR_MS) {
           const ctx = await ready
           await ctx.internalAdapter.updateSession(token, { expiresAt: new Date(until) })
           s.expiresAt = until
@@ -332,9 +344,12 @@ export function createAuth(o: AuthOptions) {
         }
       }
       if (seen.size >= 1000) seen.clear()
-      seen.set(key, { s: { ...s }, until: now + CACHE_MS })
+      if (asked === epoch) seen.set(key, { s: { ...s }, until: now + CACHE_MS })
       return s
     },
+
+    /** Called once a new session is kept (server.ts signedIn): see cap above. */
+    cap,
 
     /** Settings → Devices: `userId`'s sessions, the one asking marked `current`. */
     async list(userId: string, currentId: string | null) {

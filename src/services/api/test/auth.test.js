@@ -71,8 +71,17 @@ void test('revoke, revokeAll and a new password end sessions at once, cache or n
   assert.equal(await A.find(a.token), null);
 });
 
-void test('past maxSessions the least recently used go', async () => {
-  for (let i = 0; i < 5; i++) await A.signIn('o1', 'another long passphrase 2', { kind: 'browser', label: 'n' + i });
-  const list = await A.list('o1', null);
-  assert.deepEqual(list.map(s => s.label), ['n4', 'n3', 'n2']);
+void test('past maxSessions the least recently used go, browsers before the phone', async () => {
+  const phone = await A.signIn('o1', 'another long passphrase 2', { kind: 'device', label: 'phone' });
+  for (let i = 0; i < 4; i++) await A.signIn('o1', 'another long passphrase 2', { kind: 'browser', label: 'n' + i });
+  await A.cap('o1');
+  assert.deepEqual((await A.list('o1', null)).map(s => s.label), ['n3', 'n2', 'phone']);
+  assert.ok(await A.find(phone.token));
+});
+
+void test('a phone expires DEVICE_IDLE_DAYS after its last use, even when that is shorter than a browser\'s', async () => {
+  const B = createAuth({ db, secret: 'test', sessionDays: 90, deviceIdleDays: 30, maxSessions: 50, hash: hashPassword, verify: verifyPassword, maxPasswordLength: 1024 });
+  const p = await B.signIn('o1', 'another long passphrase 2', { kind: 'device', label: 'p' });
+  const days = (await B.find(p.token)).expiresAt - Date.now();
+  assert.ok(Math.abs(days - 30 * 86400000) < 3600000, String(days / 86400000));
 });
