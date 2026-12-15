@@ -13,13 +13,13 @@ import { body } from '@/modules/body/source'
 import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
-import { HttpError, notFound } from '@/server/http'
+import { HttpError, notFound, refusal } from '@/server/http'
 import { localName } from '@/i18n/locales'
 import type { User } from '@/server/session'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
-import type { addEntrySchema, copySchema, savedMealSchema, updateEntrySchema } from '@contract/schemas'
+import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema } from '@contract/schemas'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
@@ -186,9 +186,11 @@ export async function updateEntry(db: Db, user: User, id: string, input: z.infer
   return row
 }
 
-export async function deleteEntry(db: Db, userId: string, id: string) {
-  await ownEntry(db, userId, id)
+/** Answers the entry it deleted, so whoever asked can say what is gone. */
+export async function deleteEntry(db: Db, userId: string, id: string): Promise<DiaryEntry> {
+  const e = await ownEntry(db, userId, id)
   await db.delete(diaryEntries).where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, userId)))
+  return e
 }
 
 function cloneValues(e: DiaryEntry, date: string, slot: string, position: number, kind: EntrySourceKind) {
@@ -408,6 +410,44 @@ export async function logSavedMeal(db: Db, user: User, id: string, date: string,
       })
       .returning()
     out.push(row)
+  }
+  return out
+}
+
+type MealInput = z.infer<typeof logMealInput>
+/** Thrown to take a dry run's rows back out. */
+class DryRun extends Error {}
+
+/**
+ * Logs several things into one meal, all or nothing. A dry run writes the same rows and takes them
+ * back, so what it answers is what a save would log, down to the rounding.
+ */
+export async function logMeal(db: Db, user: User, { date, mealSlot, items, dryRun }: MealInput): Promise<DiaryEntry[]> {
+  const out: DiaryEntry[] = []
+  try {
+    await db.transaction(async (txRaw) => {
+      const tx = txRaw as unknown as Db
+      for (const [n, i] of items.entries()) {
+        try {
+          if (i.savedMealId) {
+            const rows = await logSavedMeal(tx, user, i.savedMealId, date, mealSlot)
+            if (!rows.length) throw new HttpError(400, 'nothing_to_log', 'This saved meal is empty')
+            out.push(...rows)
+            continue
+          }
+          const sourceKind = i.recipeId ? 'recipe' : i.custom ? 'custom' : 'search'
+          const portion = i.custom ? { amount: 1, unit: 'serving' } : { amount: i.amount, unit: i.unit }
+          out.push(await addEntry(tx, user, { date, mealSlot, sourceKind, ...portion, foodId: i.foodId, recipeId: i.recipeId, custom: i.custom, estimated: i.estimated }))
+        } catch (e) {
+          // which of them it was, for a caller that sent several
+          const r = refusal(e)
+          throw r ? new HttpError(r.status, r.code, `Item ${n + 1}: ${r.message}`, r.details) : e
+        }
+      }
+      if (dryRun) throw new DryRun()
+    })
+  } catch (e) {
+    if (!(e instanceof DryRun)) throw e
   }
   return out
 }

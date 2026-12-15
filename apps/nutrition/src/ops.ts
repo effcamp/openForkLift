@@ -17,7 +17,7 @@ import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
   addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, entryDto, frequentFoods, getDay,
-  listFavourites, listSavedMeals, logSavedMeal, recentFoods, setFavourite, updateEntry,
+  listFavourites, listSavedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry,
 } from '@/modules/diary/service'
 import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
@@ -95,9 +95,9 @@ export const ops = {
   'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user.id, from, to) }),
   'diary.add': async ({ db, user }: OpCtx, input: In<'diary.add'>) => ({ entry: entryDto(await addEntry(db, user, input)) }),
   'diary.update': async ({ db, user }: OpCtx, { id, ...patch }: In<'diary.update'>) => ({ entry: entryDto(await updateEntry(db, user, id, patch)) }),
+  'diary.logMeal': async ({ db, user }: OpCtx, input: In<'diary.logMeal'>) => ({ entries: (await logMeal(db, user, input)).map(entryDto) }),
   'diary.remove': async ({ db, user }: OpCtx, { id }: In<'diary.remove'>) => {
-    await deleteEntry(db, user.id, id)
-    return { ok: true }
+    return { ok: true, entry: entryDto(await deleteEntry(db, user.id, id)) }
   },
   'diary.duplicate': async ({ db, user }: OpCtx, { id, date, mealSlot }: In<'diary.duplicate'>) => ({ entry: entryDto(await duplicateEntry(db, user, id, { date, mealSlot })) }),
   'diary.copy': async ({ db, user }: OpCtx, input: In<'diary.copy'>) => ({ entries: (await copyEntries(db, user, input)).map(entryDto) }),
@@ -267,6 +267,8 @@ export type ContractHolds = None<Misfits>
 // The writes an outbox may send twice, with the REST route each is: a key is kept per route.
 const ROUTE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> = {
   'diary.add': () => 'POST /api/v1/diary/entries',
+  // no REST route: only a token logs a whole meal (apps/gym/api/trpc/token-food.ts)
+  'diary.logMeal': () => 'diary.logMeal',
   'diary.duplicate': (i) => `POST /api/v1/diary/entries/${i.id}/duplicate`,
   'diary.copy': () => 'POST /api/v1/diary/copy',
   'intakes.take': () => 'POST /api/v1/intakes',

@@ -19,7 +19,7 @@ Each category is **Off**, **See** or **Change directly**:
 | Body weight | weigh-ins, goal weight, weekly rate | Change directly |
 | Body measurements | check-ins and your own fields | Change directly |
 | Notes | day notes, standing exercise notes | See |
-| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | See |
+| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |
 
 Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
 to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
@@ -57,6 +57,13 @@ Food has tRPC procedures only (api/trpc/token-food.ts), for a token that holds N
 | `tokenFood.search` | foods of the catalogue on your server; nothing goes online |
 | `tokenFood.library` | recent foods, saved meals and recipes |
 | `tokenFood.match` | a meal in words as foods and amounts (a POST; it stores nothing) |
+| `tokenFood.log` | logs foods, recipes, saved meals and quick entries into one meal, all or nothing (Change directly) |
+| `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
+| `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
+
+`tokenFood.log` with `dryRun` saves nothing and answers what it would log. With a `key`, a call sent
+again is done once. Each save counts as one write (below), however many foods it holds; a dry run
+is none. Targets, check-in decisions, foods, recipes and supplements are changed in the app only.
 
 A `tokenData` call is both a tRPC procedure (`/api/trpc/tokenData.get`, a POST with a JSON body for
 `tokenData.put`; api/trpc/router.ts) and a REST route, answering alike. The MCP server uses the

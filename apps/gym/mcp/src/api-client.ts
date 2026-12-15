@@ -167,8 +167,8 @@ export async function apiCall<K extends TokenCall>(
 /** What the food procedures take and answer (api/trpc/token-food.ts), by name. */
 type FoodInputs = AppRouterInputs['tokenFood']
 export type FoodAnswers = AppRouterOutputs['tokenFood']
-/** The one that is a POST: what somebody ate does not belong in an address. */
-const FOOD_POSTS = new Set<keyof FoodAnswers>(['match'])
+/** The POSTs: the writes, and `match`, because what somebody ate does not belong in an address. */
+const FOOD_POSTS = new Set<keyof FoodAnswers>(['match', 'log', 'update', 'remove'])
 
 /**
  * One of the token's food calls (`tokenFood.*`): its answer. Throws what apiCall does, and EINVAL
@@ -202,13 +202,14 @@ export async function foodCall<K extends keyof FoodAnswers>(
     throw fail(
       'ESCOPE',
       data?.appCode === 'scope'
-        ? 'this token may not do that with nutrition: make a new one with Nutrition ticked in Settings → API tokens'
+        ? 'this token may not do that with nutrition. Nothing was saved. Settings → API tokens makes a new one: See to read food, Change directly to log it'
         : message,
       { status: 403 }
     )
-  if (r.status === 400) {
+  // Refused for what was asked: a field, an id nothing has, a unit the food cannot be counted in.
+  if (r.status === 400 || r.status === 404 || r.status === 422) {
     const why = data?.issues?.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
-    throw fail('EINVAL', why || message, { status: 400 })
+    throw fail('EINVAL', why || message, { status: r.status })
   }
   // The server's limit on matching meals and on this token, with how long to wait.
   if (r.status === 429) {

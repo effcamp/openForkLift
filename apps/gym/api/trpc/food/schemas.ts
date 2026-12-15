@@ -111,6 +111,26 @@ export const updateEntrySchema = z.object({
 })
 export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape)
 
+/** One thing of a meal a token logs: a food, a recipe, a saved meal or a quick entry. */
+const mealItem = addEntrySchema
+  .pick({ foodId: true, recipeId: true, custom: true, estimated: true })
+  .extend({
+    savedMealId: z.uuid().nullish().describe('The saved meal to log, whole; it has its own amounts.'),
+    amount: amount.default(1).describe('How much, in `unit`. A saved meal and a quick entry have no amount.'),
+    unit: unit.default('serving').describe(UNIT)
+  })
+  .refine(
+    i => [i.foodId, i.recipeId, i.custom, i.savedMealId].filter(Boolean).length === 1,
+    'give one of foodId, recipeId, custom or savedMealId'
+  )
+export const logMealInput = z.object({
+  date: day.describe('The day it was eaten, YYYY-MM-DD.'),
+  mealSlot: mealSlot.describe(MEAL),
+  items: z.array(mealItem).min(1).max(30).describe('What was eaten. All of it is logged, or nothing.'),
+  dryRun: z.boolean().default(false).describe('True to answer what would be logged without saving it.'),
+  key: retryKey
+})
+
 export const duplicateEntrySchema = z.object({
   date: day.optional().describe('The day the copy goes on; the entry’s own when left out.'),
   mealSlot: z.string().max(32).optional().describe('The meal the copy goes in; the entry’s own when left out.')

@@ -1,4 +1,4 @@
-/* What a scoped token reads of the food diary (`tokenFood.*`): the MCP server's food tools. Each
+/* What a scoped token reads and logs of the food diary (`tokenFood.*`): the MCP server's food tools. Each
    procedure runs the operation the app's own `food.*` one runs (food/router.ts) and answers the part
    of it a token may have. The token needs the category `nutrition`.
 
@@ -9,7 +9,15 @@
 import { allows } from '../tokens.ts'
 import type { TokenRow } from '../tokens.ts'
 import { router, tokenProcedure } from './init.ts'
-import { dayInput, describeInput, rangeSchema, searchFoodsInput } from './food/schemas.ts'
+import {
+  dayInput,
+  describeInput,
+  entryIdInput,
+  logMealInput,
+  rangeSchema,
+  searchFoodsInput,
+  updateEntryInput
+} from './food/schemas.ts'
 import type { FoodOps } from './food/ops.ts'
 
 type Out<K extends keyof FoodOps> = FoodOps[K]['out']
@@ -188,6 +196,11 @@ function nutrients(r: Out<'analytics.nutrients'>) {
 /** A token that holds `nutrition`, with nutrition's operations at hand: a 403 `scope` for one that
  * does not, a 403 for a profile that is not the owner's. */
 const read = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'view') } }))
+/** The same at `apply`. Changes go through `ops.tokenFoodWrite`, which counts and logs them. */
+const write = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'apply') } }))
+
+// An entry's own note is not among what a token reads, so it does not write one either.
+const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true })
 
 // Never files the words among the person's own recent searches, which the app shows them.
 const tokenSearchInput = searchFoodsInput.pick({ q: true, page: true, pageSize: true, sort: true, mine: true })
@@ -272,6 +285,34 @@ export const tokenFoodRouter = router({
         recipes: recipes.items.map(recipe)
       }
     }),
+  // POST /diary/entries, /saved-meals/{id}/log, several at once
+  log: write
+    .meta({
+      description:
+        'Logs one or several things into a meal, all or nothing. With dryRun it saves nothing and answers what it would log.'
+    })
+    .input(logMealInput)
+    .mutation(async ({ ctx, input }) => {
+      // A dry run is no change, and its answer is nobody's to repeat.
+      const { entries } = input.dryRun
+        ? await ctx.food('diary.logMeal', { ...input, key: undefined })
+        : await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.logMeal', input))
+      return { entries: entries.map(entry) }
+    }),
+  // PATCH /diary/entries/{id}
+  update: write
+    .meta({ description: 'Changes the amount of a diary entry, or moves it to another meal or day.' })
+    .input(tokenUpdateInput)
+    .mutation(async ({ ctx, input }) => ({
+      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.update', input))).entry)
+    })),
+  // DELETE /diary/entries/{id}
+  remove: write
+    .meta({ description: 'Deletes a diary entry, and answers what it was.' })
+    .input(entryIdInput)
+    .mutation(async ({ ctx, input }) => ({
+      entry: entry((await ctx.ops.tokenFoodWrite(ctx.req, ctx.t, () => ctx.food('diary.remove', input))).entry)
+    })),
   // POST /foods/describe: a mutation, so a meal is never in an address or a log of them
   match: read
     .meta({ description: 'Reads a meal in words into foods and amounts. Nothing is logged and nothing goes online.' })
