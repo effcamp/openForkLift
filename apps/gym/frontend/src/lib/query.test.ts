@@ -62,6 +62,18 @@ describe('startQuerySync', () => {
     expect(queryClient.getQueryData(['gym', 'workouts'])).toBe(2)
   })
 
+  it('a screen that stays open through a change of account asks for the new one’s', async () => {
+    const store = makeStore()
+    stop = startQuerySync(store)
+    let who = 'A'
+    const o = watch([['tokens', 'list']], () => Promise.resolve(who))
+    await vi.waitFor(() => expect(o.getCurrentResult().data).toBe('A'))
+    who = 'B'
+    store.setState({ user: { id: 'u2', name: 'B' } })
+    expect(o.getCurrentResult().data).toBeUndefined()
+    await vi.waitFor(() => expect(o.getCurrentResult().data).toBe('B'))
+  })
+
   it('asks again for what could not be reached once the store hears from the server, not for a refusal', async () => {
     const store = makeStore()
     stop = startQuerySync(store)
@@ -72,6 +84,11 @@ describe('startQuerySync', () => {
     await vi.waitFor(() => expect(queryClient.getQueryState(['down'])?.status).toBe('error'))
     store.setState(s => ({ sync: { ...s.sync, lastSynced: 2 } }))
     await vi.waitFor(() => expect(down).toHaveBeenCalledTimes(2))
+    await vi.waitFor(() => expect(queryClient.getQueryState(['down'])?.status).toBe('error'))
+    // Back, but with changes the server refused: lastSynced stays, the error is gone.
+    store.setState(s => ({ sync: { ...s.sync, offline: true, lastError: { status: 0, code: 'network' } } }))
+    store.setState(s => ({ sync: { ...s.sync, offline: false, lastError: null } }))
+    await vi.waitFor(() => expect(down).toHaveBeenCalledTimes(3))
     expect(no).toHaveBeenCalledTimes(1)
   })
 
@@ -82,5 +99,8 @@ describe('startQuerySync', () => {
     expect(pullState).not.toHaveBeenCalled()
     watch(['ended'], () => Promise.reject(fail(401)))
     await vi.waitFor(() => expect(pullState).toHaveBeenCalledTimes(1))
+    const revoke = queryClient.getMutationCache().build(queryClient, { mutationFn: () => Promise.reject(fail(401)) })
+    await revoke.execute(undefined).catch(() => {})
+    expect(pullState).toHaveBeenCalledTimes(2)
   })
 })

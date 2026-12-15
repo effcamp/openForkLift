@@ -1,15 +1,13 @@
-import { createUserSupplement, searchSupplements, supplementDto, supplementSearchSchema, userSupplementSchema } from '@/modules/supplements/service'
+import { userSupplementSchema } from '@contract/schemas'
+import { supplementSearchSchema } from '@/modules/supplements/service'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { body, json, query, route } from '@/server/http'
 
-export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
-  return json(await searchSupplements(db, user.id, query(req, supplementSearchSchema)))
-})
+export const GET = route(async (req) => json(await ops['supplements.search'](await withUser(req), query(req, supplementSearchSchema))))
 
 /** Add your own product from its label. */
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
-  const r = await createUserSupplement(db, user, await body(req, userSupplementSchema))
-  return json({ supplement: supplementDto(r.supplement, r.ingredients) }, { status: 201 })
+  const c = await withUser(req)
+  return json(await ops['supplements.create'](c, await body(req, userSupplementSchema)), { status: 201 })
 })

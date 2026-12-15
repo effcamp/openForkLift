@@ -22,7 +22,8 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
   `MEDIA_TARGET` proxies media from a server instead. (`--no-media` is still accepted and does
   nothing.)
 - `--install all` runs `pnpm install --frozen-lockfile --prefer-offline` in the new worktree;
-  `--install gym-frontend,nutrition` installs only those workspace projects (also `gym`, `gym-api`,
+  `--install gym-frontend,e2e` installs only those workspace projects and the ones their types come
+  from (the app's tRPC client reads the API's) (also `gym`, `nutrition`, `gym-api`,
   `gym-mcp`, `e2e`, `test-postgres`). See [pnpm](#pnpm) for why that's quick.
 
 ## pnpm

@@ -1,8 +1,5 @@
-import { listFavourites } from '@/modules/diary/service'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { json, route } from '@/server/http'
 
-export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
-  return json({ items: await listFavourites(db, user.id) })
-})
+export const GET = route(async (req) => json(await ops['favourites.list'](await withUser(req))))

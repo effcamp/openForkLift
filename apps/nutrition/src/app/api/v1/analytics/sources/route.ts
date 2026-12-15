@@ -1,21 +1,15 @@
-import { z } from 'zod'
-import { DRI_CODES } from '@/lib/nutrients/dri'
-import { nutrientSources } from '@/modules/analytics/service'
+import { nutrientSourcesInput } from '@contract/schemas'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { HttpError, json, route } from '@/server/http'
+import { clientToday } from '@/server/today'
 
-const query = z.object({
-  nutrient: z.enum(DRI_CODES as [string, ...string[]]),
-  per: z.enum(['100g', '100kcal']).default('100g'),
-  date: z.iso.date().optional(),
-})
+const query = nutrientSourcesInput.partial({ date: true })
 
 /** Foods rich in one vitamin or mineral: from your own diary first, then the catalogue. */
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const c = await withUser(req)
   const q = query.safeParse(Object.fromEntries(new URL(req.url).searchParams))
   if (!q.success) throw new HttpError(400, 'invalid_query', q.error.issues[0]?.message ?? 'Invalid query')
-  const r = await nutrientSources(db, user, q.data.nutrient as never, q.data.per, q.data.date ?? new Date().toISOString().slice(0, 10))
-  // summary:read promises totals, not individual foods from the diary
-  return json(r)
+  return json(await ops['analytics.sources'](c, { ...q.data, date: q.data.date ?? clientToday(null) }))
 })

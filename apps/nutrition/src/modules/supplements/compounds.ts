@@ -85,3 +85,6 @@ export function elementalFromCompound(compoundId: string, compoundAmount: number
 
 /** Vitamin D is the one IU conversion that does not depend on the form: 1 µg = 40 IU. */
 export const VITAMIN_D_IU_PER_UG = 40
+
+/** Exactly defined chemical forms the app can convert to elemental amounts. */
+export const compoundList = () => COMPOUNDS.map((c) => ({ id: c.id, name: c.name, formula: c.formula, nutrient: c.nutrient, fraction: elementalFraction(c) }))

@@ -62,7 +62,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   from `frontend/src/lib/query.ts` (defaults, the account's cache, what is asked again); code outside
   React calls `trpcClient` (`lib/trpc.ts`). Both send over `lib/api.ts`, so errors have `status` and
   `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. The REST routes
-  that stay REST (sign-in, OAuth, media, nutrition) are called with `api()`, inside a query's `queryFn`
+  that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
   on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
@@ -81,7 +81,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
 - **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
   (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
-  build it). Change those handlers in `apps/nutrition`, not here.
+  build it). Change those handlers in `apps/nutrition`, not here. What the app calls is one operation
+  each in `apps/nutrition/src/ops.ts`, run by its REST handler and by its `food.*` procedure; what it
+  takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`, `ops.ts`), and nutrition
+  does not compile when the two differ.
 - **i18n.** Strings are keyed by their English text; a new `t()` string goes into every pack in
   `frontend/src/locales/`. pt-BR inherits from pt and has a fingerprint test.
 - **Dependencies stay few.** The frontend is React, Router, Zustand, tRPC and TanStack Query plus Capacitor plugins; the

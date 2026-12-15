@@ -28,6 +28,8 @@ COPY --from=workspace apps/nutrition/src ./apps/nutrition/src
 COPY --from=workspace apps/nutrition/drizzle ./apps/nutrition/drizzle
 COPY --from=workspace apps/nutrition/scripts ./apps/nutrition/scripts
 COPY --from=workspace apps/nutrition/seed ./apps/nutrition/seed
+# What its operations take, shared with this API's own procedures (apps/nutrition/tsconfig.json, @contract).
+COPY trpc/food ./apps/gym/api/trpc/food/
 RUN node apps/nutrition/scripts/build-api.mjs --out /out/nutrition
 
 FROM node:26-alpine AS default

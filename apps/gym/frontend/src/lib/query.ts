@@ -8,7 +8,7 @@
 // The training log is not kept here: it lives on the device (store/useStore.ts) and syncs as
 // records. Query keys that start with 'gym' mirror that store; they follow it, not the server, so
 // nothing below drops or asks for them again.
-import { QueryCache, QueryClient } from '@tanstack/react-query'
+import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import type { Query } from '@tanstack/react-query'
 import { createTRPCOptionsProxy } from '@trpc/tanstack-react-query'
 import type { StoreApi } from 'zustand'
@@ -36,6 +36,11 @@ export const queryClient = new QueryClient({
       if (ofServer(q) && signedOut(e)) onSignedOut()
     }
   }),
+  mutationCache: new MutationCache({
+    onError: e => {
+      if (signedOut(e)) onSignedOut()
+    }
+  }),
   defaultOptions: {
     queries: {
       // Shown at once from the cache, and asked again when a screen opens or the app comes back,
@@ -58,20 +63,26 @@ export const trpc = createTRPCOptionsProxy({ client: trpcClient, queryClient })
 
 /**
  * Keeps the cache with the account and the server (started once, by start.tsx):
- * - another account, or none: what the last one was shown goes;
+ * - another account, or none: what the last one was shown goes, and a signed-in one's is asked for;
  * - the store heard from the server: what is on screen and could not be reached is asked again;
- * - a query hears that the session ended: the store asks the server itself, and says so.
+ * - a call hears that the session ended: the store asks the server itself, and says so.
  */
 export function startQuerySync(store: Pick<StoreApi<StoreState>, 'getState' | 'subscribe'>): () => void {
   onSignedOut = () => {
     if (store.getState().user) void store.getState().pullState()
   }
   const stop = store.subscribe((s, was) => {
-    if (was.user && s.user?.id !== was.user.id) {
-      void queryClient.cancelQueries({ predicate: ofServer })
-      queryClient.removeQueries({ predicate: ofServer })
+    if (s.user?.id !== was.user?.id) {
+      // One on screen is reset, not removed: removed, its screen would go on showing what it had.
+      for (const q of queryClient.getQueryCache().findAll({ predicate: ofServer }))
+        if (q.getObserversCount()) q.reset()
+        else queryClient.getQueryCache().remove(q)
+      if (s.user) void queryClient.refetchQueries({ type: 'active', predicate: ofServer })
     }
-    if (s.sync.lastSynced !== was.sync.lastSynced)
+    // `lastSynced` moves only once both sides agree; an answer alone clears the error.
+    const heard =
+      s.sync.lastSynced !== was.sync.lastSynced || (!!was.sync.lastError && !s.sync.lastError && !s.sync.offline)
+    if (heard)
       void queryClient.refetchQueries({
         type: 'active',
         predicate: q => ofServer(q) && q.state.status === 'error' && notReached(q.state.error)

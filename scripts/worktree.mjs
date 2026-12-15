@@ -165,6 +165,14 @@ export const INSTALLABLE = {
   'test-postgres': 'packages/test-postgres',
 }
 
+// Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
+// server take their types from the API's source, and the API's reach packages/db and nutrition.
+const TYPES_FROM = {
+  'gym-api': ['packages/db', 'apps/nutrition'],
+  'gym-frontend': ['apps/gym/api', 'packages/db', 'apps/nutrition'],
+  'gym-mcp': ['apps/gym/api', 'packages/db', 'apps/nutrition'],
+}
+
 /** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */
 export function installArgs(list) {
   const base = ['install', '--frozen-lockfile', '--prefer-offline']
@@ -175,7 +183,8 @@ export function installArgs(list) {
     if (!INSTALLABLE[key]) throw new Error(`--install: unknown ${key}; one of ${Object.keys(INSTALLABLE).join(', ')}, all`)
   }
   // `./dir` selects a workspace project by folder; pnpm installs it and the projects it depends on.
-  return [...base, ...keys.flatMap((key) => ['--filter', `./${INSTALLABLE[key]}`])]
+  const dirs = new Set(keys.flatMap((key) => [INSTALLABLE[key], ...(TYPES_FROM[key] ?? [])]))
+  return [...base, ...[...dirs].flatMap((dir) => ['--filter', `./${dir}`])]
 }
 
 // ---- commands -----------------------------------------------------------------------------------

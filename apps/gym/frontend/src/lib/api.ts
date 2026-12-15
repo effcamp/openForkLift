@@ -222,12 +222,14 @@ export function cfAccessRefusal(r: Answered, body: ApiBody | null | undefined): 
 }
 
 // What an answer says, if it is JSON holding an object (or a batch's list); null for anything else.
+// A connection lost halfway through it is no answer at all, and fails like one.
 async function bodyOf(r: FetchLike): Promise<ApiBody | null> {
   try {
     const data = await r.json()
     return data && typeof data === 'object' ? (data as ApiBody) : null
-  } catch {
-    return null
+  } catch (e) {
+    if ((e as Error | null)?.name === 'SyntaxError') return null
+    throw e
   }
 }
 
@@ -250,11 +252,12 @@ function restAnswer(r: FetchLike, body: ApiBody | null): ApiBody {
   return body
 }
 
-/** One call's part of a tRPC answer: its result, or its error (api/trpc/init.ts). */
-const isTrpcPart = (v: unknown): boolean =>
-  !!v &&
-  typeof v === 'object' &&
-  ('result' in v || ('error' in v && typeof v.error === 'object' && v.error !== null && 'message' in v.error))
+/** One call's part of a tRPC answer: its result, or its error with the status it stands for
+ * (api/trpc/init.ts). A proxy's JSON error has no such status, and is not one. */
+const isTrpcPart = (v: unknown): boolean => {
+  const part = v as { result?: unknown; error?: { data?: { httpStatus?: unknown } | null } | null } | null
+  return !!part && typeof part === 'object' && ('result' in part || typeof part.error?.data?.httpStatus === 'number')
+}
 const isTrpcAnswer = (body: unknown): boolean =>
   Array.isArray(body) ? body.length > 0 && body.every(isTrpcPart) : isTrpcPart(body)
 

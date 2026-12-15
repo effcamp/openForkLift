@@ -13,6 +13,7 @@ import { searchKey } from '../foods/text'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
 import { normalizeIngredient, supplementContribution } from './normalize'
+import type { intakeSchema, stackSchema, stackUpdateSchema, userSupplementSchema } from '@contract/schemas'
 
 export type Supplement = typeof supplements.$inferSelect
 export type SupplementIngredient = typeof supplementIngredients.$inferSelect
@@ -108,31 +109,6 @@ export async function supplementByBarcode(db: Db, userId: string, raw: string) {
   return getSupplement(db, userId, s.id)
 }
 
-const ingredientSchema = z.object({
-  name: z.string().trim().min(1).max(160),
-  amount: z.number().min(0).max(1_000_000).nullable(),
-  unit: z.string().max(20).nullable(),
-  form: z.string().max(160).nullish(),
-  amountBasis: z.enum(['nutrient', 'compound', 'ingredient']),
-  nutrientCode: z.string().max(40).nullish(),
-  compoundId: z.string().max(60).nullish(),
-  declaredElemental: z.object({ amount: z.number().min(0), unit: z.string().max(20) }).nullish(),
-  notes: z.string().max(500).nullish(),
-})
-
-export const userSupplementSchema = z.object({
-  brand: z.string().trim().max(120).nullish(),
-  name: z.string().trim().min(1).max(200),
-  category: z.enum(['creatine', 'protein', 'preworkout', 'electrolyte', 'vitamin', 'mineral', 'multivitamin', 'omega3', 'other']),
-  form: z.enum(['powder', 'capsule', 'tablet', 'softgel', 'liquid', 'gummy', 'other']),
-  servingQuantity: z.number().positive().max(1000),
-  servingUnit: z.string().trim().min(1).max(20),
-  servingWeightG: z.number().positive().max(1000).nullish(),
-  servingsPerContainer: z.number().positive().max(10000).nullish(),
-  barcode: z.string().max(20).nullish(),
-  ingredients: z.array(ingredientSchema).max(80),
-})
-
 function fromUserInput(input: z.infer<typeof userSupplementSchema>, sourceId: string): NormalizedSupplement {
   let barcode: string | null = null
   if (input.barcode) {
@@ -183,16 +159,6 @@ export async function deleteUserSupplement(db: Db, user: User, id: string) {
 }
 
 // ---------------------------------------------------------------------- stack --
-
-const time = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
-export const stackSchema = z.object({
-  supplementId: z.uuid(),
-  schedule: z.object({ times: z.array(time).max(6), days: z.array(z.number().int().min(0).max(6)).max(7), servings: z.number().positive().max(50) }).nullish(),
-  favourite: z.boolean().default(false),
-  countsTowardTotals: z.boolean().default(true),
-  notes: z.string().max(500).nullish(),
-})
-export const stackUpdateSchema = stackSchema.omit({ supplementId: true }).partial().extend({ active: z.boolean().optional() })
 
 export async function addToStack(db: Db, user: User, input: z.infer<typeof stackSchema>) {
   await getSupplement(db, user.id, input.supplementId)
@@ -269,16 +235,6 @@ export async function listStack(db: Db, user: User, date: string) {
 }
 
 // -------------------------------------------------------------------- intakes --
-
-export const intakeSchema = z.object({
-  supplementId: z.uuid(),
-  servings: z.number().positive().max(50),
-  date: z.iso.date(),
-  takenAt: z.iso.datetime({ offset: true }).optional(),
-  scheduledTime: time.nullish(),
-  countsTowardTotals: z.boolean().optional(),
-  notes: z.string().max(500).nullish(),
-})
 
 export function snapshotSupplement(s: Supplement, ings: SupplementIngredient[]): SupplementSnapshot {
   return {

@@ -19,43 +19,10 @@ import type { User } from '@/server/session'
 import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
+import type { addEntrySchema, copySchema, savedMealSchema, updateEntrySchema } from '@contract/schemas'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
-const isoDate = z.iso.date()
-const unit = z.string().min(1).max(64) // "serving:u-<uuid>" for a portion of your own
-
-const servingSchema = z.object({ id: z.string().max(40), label: z.string().max(80), quantity: z.number().positive(), unit: z.enum(['g', 'ml', 'serving']) })
-
-/** A snapshot sent by the client, for products that may not be stored (commercial lookups). */
-const clientSnapshot = z.object({
-  name: z.string().trim().min(1).max(200),
-  brand: z.string().max(120).nullish(),
-  source: z.string().max(40),
-  sourceId: z.string().max(80).nullish(),
-  basisUnit: z.enum(['g', 'ml', 'serving']),
-  nutrients: z.record(z.string(), z.number().min(0)),
-  servings: z.array(servingSchema).max(20).default([]),
-  defaultServingId: z.string().max(40).nullish(),
-  license: z.string().max(80).nullish(),
-  attribution: z.string().max(300).nullish(),
-})
-
-export const addEntrySchema = z.object({
-  date: isoDate,
-  mealSlot: z.string().min(1).max(32),
-  amount: z.number().positive().max(100000),
-  unit,
-  sourceKind: z.enum(['search', 'barcode', 'recent', 'favourite', 'custom', 'recipe', 'ai_photo', 'copy', 'saved_meal', 'drink']).default('search'),
-  foodId: z.uuid().nullish(),
-  recipeId: z.uuid().nullish(),
-  /** Quick entry: name + nutrients for the whole portion, logged as 1 serving. */
-  custom: z.object({ name: z.string().trim().min(1).max(200), nutrients: z.record(z.string(), z.number().min(0).max(100000)) }).nullish(),
-  snapshot: clientSnapshot.nullish(),
-  estimated: z.boolean().default(false),
-  note: z.string().max(500).nullish(),
-  aiAnalysisId: z.uuid().nullish(),
-})
 export type AddEntryInput = z.infer<typeof addEntrySchema>
 
 /** Drinks live in their own slot: always there, never one of the meals. */
@@ -196,15 +163,6 @@ async function ownEntry(db: Db, userId: string, id: string): Promise<DiaryEntry>
   return e
 }
 
-export const updateEntrySchema = z.object({
-  amount: z.number().positive().max(100000).optional(),
-  unit: unit.optional(),
-  mealSlot: z.string().min(1).max(32).optional(),
-  date: isoDate.optional(),
-  note: z.string().max(500).nullish(),
-  estimated: z.boolean().optional(),
-})
-
 export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry> {
   const e = await ownEntry(db, user.id, id)
   if (input.mealSlot) assertSlot(user, input.mealSlot)
@@ -246,14 +204,6 @@ export async function duplicateEntry(db: Db, user: User, id: string, target: { d
   const [row] = await db.insert(diaryEntries).values(cloneValues(e, date, slot, await nextPosition(db, user.id, date, slot), 'copy')).returning()
   return row
 }
-
-export const copySchema = z.object({
-  fromDate: isoDate,
-  toDate: isoDate,
-  /** omit to copy the whole day */
-  fromMeal: z.string().max(32).optional(),
-  toMeal: z.string().max(32).optional(),
-})
 
 /** Copy a meal or repeat a whole day. Copies keep the original snapshots. */
 export async function copyEntries(db: Db, user: User, input: z.infer<typeof copySchema>): Promise<DiaryEntry[]> {
@@ -411,12 +361,6 @@ export async function listFavourites(db: Db, userId: string) {
 }
 
 // ---------------------------------------------------------------- saved meals --
-
-export const savedMealSchema = z.object({
-  name: z.string().trim().min(1).max(80),
-  /** Build from existing diary entries (e.g. "save this breakfast"). */
-  entryIds: z.array(z.uuid()).min(1).max(40),
-})
 
 export async function createSavedMeal(db: Db, userId: string, input: z.infer<typeof savedMealSchema>) {
   const entries = await db.select().from(diaryEntries).where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.id, input.entryIds)))

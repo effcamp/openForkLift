@@ -102,6 +102,12 @@ describe('how a call fails', () => {
     expect([e.status, e.code, e.message]).toEqual([undefined, undefined, 'Failed to fetch'])
   })
 
+  it('has no status when the connection drops halfway through the answer', async () => {
+    answer = () => Object.assign(reply(200, ''), { json: () => Promise.reject(new TypeError('network error')) })
+    const e = await failed(trpcClient.auth.me.query())
+    expect([e.status, e.message]).toEqual([undefined, 'network error'])
+  })
+
   it('has the code `timeout` and no status when the server does not answer in time', async () => {
     vi.useFakeTimers()
     answer = () => new Promise<Response>(() => {})
@@ -117,6 +123,8 @@ describe('how a call fails', () => {
     expect(await failed(trpcClient.auth.me.query())).toMatchObject({ status: 403, code: 'cf-access' })
     answer = () => reply(200, '<html>')
     expect(await failed(trpcClient.auth.me.query())).toMatchObject({ status: 200, code: 'bad-response' })
+    answer = () => reply(403, { error: { code: 'forbidden', message: 'Access denied' } })
+    expect((await failed(trpcClient.auth.me.query())).status).toBe(403)
     answer = () => reply(413, '<html>')
     expect((await failed(trpcClient.auth.me.query())).status).toBe(413)
   })
