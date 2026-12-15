@@ -1,6 +1,5 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
-import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n-core.ts'
-import { isoRun } from './bidi.ts'
+import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n.ts'
 import { today } from './time.ts'
 import { textOf } from './text.ts'
 /** Today on this device, YYYY-MM-DD (lib/time.ts). */
@@ -87,15 +86,12 @@ export function fmtDateRange(
     ? fmtDate(from, long, withYear)
     : fmtDate(from, long, withYear) + ' – ' + fmtDate(last, long, withYear)
 }
-// In the UI language: the Latin h, m and min stood inside Arabic and Ukrainian rows.
 export function fmtDur(ms: number): string {
   const m = Math.floor(ms / 60000)
   return m >= 60 ? t('{0}h {1}m', Math.floor(m / 60), m % 60) : t('{0} min', m)
 }
 // Imported history has no clock — an unknown duration is left out rather than shown as "0 min".
 export const durPart = (ms: number): string[] => (ms >= 60000 ? [fmtDur(ms)] : [])
-// Numbers follow the UI language, like the dates above — a hardcoded locale put Swiss
-// apostrophes ("7'535 kg") in front of every user, in every language.
 // Exercise names are stored lower-case and shown through CSS `capitalize`; text that has no
 // element of its own (a toast) capitalises here instead.
 export const capWords = (s: unknown): string =>
@@ -148,13 +144,9 @@ export const fmtPlate = (n: number | null | undefined): string =>
 // Volume stays in the profile's unit throughout: the old shorthand turned anything over
 // 10 000 into "t", which is wrong for a pound profile and made one list mix "18.8t" with
 // "7'535 kg" — two numbers you can't compare at a glance.
-// "8,055 kg" stays one left-to-right run in Arabic and Persian (lib/bidi.ts), so a line of them
-// ("8,055 kg · 78.6 kg") does not run its numbers and units together into "kg · 78.6 kg 8,055".
-export const fmtVol = (v: number | null | undefined, unit: string | undefined): string => isoRun(fmtNum(v) + ' ' + unit)
-/** A weight with its unit, "78.6 kg", isolated the same way. */
-export const fmtWeight = (v: number | null | undefined, unit: string | undefined): string =>
-  isoRun(fmtNum(v) + ' ' + unit)
-// Plural forms come from the pack via tn(): three forms in Russian, two in English.
+export const fmtVol = (v: number | null | undefined, unit: string | undefined): string => fmtNum(v) + ' ' + unit
+/** A weight with its unit, "78.6 kg". */
+export const fmtWeight = (v: number | null | undefined, unit: string | undefined): string => fmtNum(v) + ' ' + unit
 export const exCount = (n: number): string => tn('{0} exercise', '{0} exercises', n)
 export const routineCount = (n: number): string => tn('{0} routine', '{0} routines', n)
 export const changeCount = (n: number): string => tn('{0} change', '{0} changes', n)
@@ -162,8 +154,8 @@ export const changeCount = (n: number): string => tn('{0} change', '{0} changes'
 export const setsWorkCount = (n: number, work: number): string =>
   tn('{0} set · {1} work', '{0} sets · {1} work', n, work)
 
-// "5 minutes ago", "yesterday", "now" — in the UI language, from the platform's own rules
-// (Intl.RelativeTimeFormat), so no pack has to carry a word for every unit and plural. Used for
+// "5 minutes ago", "yesterday", "now" — from the platform's own rules
+// (Intl.RelativeTimeFormat). Used for
 // when this device last synced; a time in the future (a clock set back since) reads as now.
 export function fmtAgo(ts: number, now: number = Date.now()): string {
   const s = Math.max(0, Math.round((now - ts) / 1000))
@@ -186,7 +178,7 @@ export function fmtAgo(ts: number, now: number = Date.now()): string {
 // "2 weeks ago", "last month". For the "Last time (…)" line of a workout, so `dayIso` is the
 // session's own day, not the wall clock: a workout logged into the past counts back from its
 // day. Whole calendar days at noon, so a DST weekend between the two is not a day short.
-// The words come from Intl.RelativeTimeFormat, so no pack carries them; it has no compound form
+// The words come from Intl.RelativeTimeFormat; it has no compound form
 // ("1 week 1 day ago"), which is why a span rounds down to its coarsest unit. A year or more
 // back reads as the date with its year, which says more than "1 year ago". A day after `dayIso`
 // (a clock set back) reads as today.
@@ -310,7 +302,7 @@ export const ACCENT_INK: Record<string, string> = {
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 export const argb = (hex: string): number => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0
 
-/** A clock time in the app's language ("18:42", "6:42 PM"). */
+/** A clock time ("18:42", "6:42 PM"). */
 export function fmtClock(ms: unknown): string {
   const d = new Date(Number(ms) || 0)
   return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })

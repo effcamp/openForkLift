@@ -6,19 +6,15 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
-import { nameIn, said } from './lib/a11y-name.ts'
-import { _setLangState, LANGS, DERIVED_LOCALES } from './lib/i18n-core.ts'
-import { LRI, FSI, PDI } from './lib/bidi.ts'
+import { nameIn } from './lib/a11y-name.ts'
 import { Stepper, Segmented } from './components/ui.tsx'
 import SwipeRow from './components/SwipeRow.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
-const packs = import.meta.glob('./locales/*.js', { eager: true, import: 'default' })
-const pack = code => packs[`./locales/${code}.js`]
 
 let host, root
 beforeEach(() => { host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host) })
-afterEach(() => { act(() => root.unmount()); host.remove(); _setLangState('en', {}, null, null) })
+afterEach(() => { act(() => root.unmount()); host.remove() })
 const names = sel => [...host.querySelectorAll(sel)].map(el => el.getAttribute('aria-label'))
 
 describe('nameIn: the thing first, then the control', () => {
@@ -29,51 +25,6 @@ describe('nameIn: the thing first, then the control', () => {
     expect(nameIn(null, 'Reps')).toBe('Reps')
     expect(nameIn('Set 2', '')).toBe('Set 2')
     expect(nameIn(undefined, undefined)).toBe('')
-  })
-  it('uses the language’s own colon', () => {
-    _setLangState('fr', pack('fr'), null, null)
-    expect(nameIn('Série 2', 'Répétitions')).toBe('Série 2 : Répétitions')
-    _setLangState('zh', pack('zh'), null, null)
-    expect(nameIn('第 2 组', '次数')).toBe('第 2 组：次数')
-  })
-  it('isolates the inserted name in a right-to-left language, and leaves it alone elsewhere', () => {
-    expect(said('Barbell Curl')).toBe('Barbell Curl')
-    expect(said(null)).toBe('')
-    for (const code of ['ar', 'fa']) {
-      _setLangState(code, pack(code), null, null)
-      // A Latin name is a left-to-right run of its own, so it cannot turn the words around it.
-      expect(said('Barbell Curl')).toBe(LRI + 'Barbell Curl' + PDI)
-      expect(said('تمرين')).toBe(FSI + 'تمرين' + PDI)
-      const name = nameIn('Barbell Curl', 'More')
-      expect(name.startsWith(LRI + 'Barbell Curl' + PDI)).toBe(true)
-      expect(name.endsWith('More')).toBe(true)
-    }
-  })
-})
-
-describe('the sentences the names are built from', () => {
-  // English is the key; every pack has to carry each of them with its placeholders, in its own
-  // word order. check-locales.mjs guards the placeholders in general; this pins the handful P4 uses.
-  const KEYS = ['{0}: {1}', 'Remove {0}', 'Delete {0}', 'Move {0} up', 'Move {0} down', 'Move {0}', 'Add “{0}” to my plan',
-    'Set {0}', 'Set {0} ({1})', 'Warm-up {0}', 'Set {0} done', 'Drop {0}', 'Burst {0}', 'Mini-set {0}',
-    'Decrease', 'Increase', 'Done', 'Remove', 'Delete', 'Copy set', 'Details', 'Edit', 'More', 'Plan', 'Unpair', 'Superset {0} / {1}', 'Body part', 'Exercise type', 'Weight stack', 'Estimated 1RM']
-  const real = Object.keys(LANGS).filter(c => c !== 'en' && !DERIVED_LOCALES[c])
-  it('are in every language pack, placeholders intact', () => {
-    expect(real).toHaveLength(26)
-    const marks = s => [...String(s).matchAll(/\{\d+\}/g)].map(m => m[0]).sort().join(' ')
-    for (const code of real) {
-      for (const key of KEYS) {
-        const v = pack(code)?.[key]
-        expect(typeof v === 'string' && v.trim() !== '', `${code}: ${key}`).toBe(true)
-        expect(marks(v), `${code}: ${key}`).toBe(marks(key))
-      }
-    }
-  })
-  it('keep the thing in front of the control in every language', () => {
-    for (const code of real) {
-      const v = pack(code)['{0}: {1}']
-      expect(v.indexOf('{0}'), code).toBeLessThan(v.indexOf('{1}'))
-    }
   })
 })
 

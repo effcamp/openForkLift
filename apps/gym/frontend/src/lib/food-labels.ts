@@ -1,6 +1,6 @@
 // Words for the food screens that come from codes: the macros, and the meals nutrition starts
 // every diary with. A meal someone named themselves keeps its own name.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { fmtNum } from './format.ts'
 import { amountIn, drinkIn, energyIn, foodPrefs, volumeIn, type FoodPrefs } from './food-prefs.ts'
 
@@ -20,7 +20,7 @@ const MEALS: Record<string, () => string> = {
   drinks: () => t('Drinks')
 }
 
-/** A meal's name: the built-in ones in the app's language, the rest as they were named. */
+/** A meal's name: the built-in ones, the rest as they were named. */
 export function mealLabel(m: { id: string; name: string }): string {
   const own = MEALS[m.id]
   // nutrition's defaults carry their English names; a renamed default keeps its new name
@@ -63,7 +63,7 @@ const NUTRIENTS: Record<string, () => string> = {
   fibre: () => t('Fibre')
 }
 
-/** A vitamin's or mineral's name in the app's language (nutrition's registry codes). */
+/** A vitamin's or mineral's name (nutrition's registry codes). */
 export const nutrientLabel = (code: string): string => (NUTRIENTS[code] ?? (() => code))()
 
 /** A vitamin or mineral amount: "14 mg", "2.4 µg" (one decimal under 10). */
@@ -72,7 +72,7 @@ export const amountText = (v: number, unit: string): string =>
 
 // ------------------------------------------------- energy and amounts, as the settings say --
 
-/** The energy unit as shown: kcal (in the app's language) or kJ. */
+/** The energy unit as shown: kcal or kJ. */
 export const energyUnitLabel = (p: FoodPrefs = foodPrefs()): string => (p.energyUnit === 'kj' ? 'kJ' : t('kcal'))
 
 /** An energy as a whole number in the unit shown ("2,000" or "8,368"), from kcal. */

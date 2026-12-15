@@ -31,7 +31,7 @@ export const OVERDUE_EVERY = 3
 export const CHECKIN_WINDOW_DAYS = 60
 export const CHECKIN_ID_BASE = 4000
 
-// The notification's words: the English source strings (translated in the locale packs, and copied
+// The notification's words: copied
 // for the server's web push into api/checkin-copy.js by api/scripts/build-checkin-copy.mjs).
 export type DueKind = 'measure' | 'photos' | 'both'
 /** One thing to check in on: every `every` days, counted from `since` when it was set up. */
@@ -142,7 +142,7 @@ export function dueKind(keys: readonly string[]): DueKind | null {
 /**
  * The local notifications for the coming CHECKIN_WINDOW_DAYS: one per day that has something due,
  * at the reminder's time, none for a time already gone today. `names(keys)` gives the line that
- * says what (the phone has the labels in the app's language). `t` translates.
+ * says what (the phone has the labels).
  */
 export interface CheckinNotification {
   id: number
@@ -186,7 +186,7 @@ export function withReminder(S: CheckinState, patch: Partial<CheckinReminder>): 
   return { ...cur, ...patch, items: patch.items ?? cur.items }
 }
 
-/** What a key reads as, in the app's language: 'Waist', 'Blood pressure', 'Progress photo'. */
+/** What a key reads as: 'Waist', 'Blood pressure', 'Progress photo'. */
 export function checkinLabel(S: CheckinState, key: string, t: Translate = s => s): string | null {
   if (key === 'weight') return t('Body weight')
   if (key === 'photos') return t('Progress photo')

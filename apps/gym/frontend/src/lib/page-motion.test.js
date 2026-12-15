@@ -30,9 +30,7 @@ it('a page that slid in keeps no background or shadow once the slide is over', a
   }
   // Not even while it slides (TestFlight 1.4.4 build 45): the page sits inside #app's side padding,
   // so a background or shadow on it showed as an inset box for the length of the slide.
-  for (const name of ['viewpush', 'viewpush-rtl']) {
-    const frames = css.match(new RegExp('@keyframes ' + name + '\\{(.*?\\})\\}'))?.[1] || ''
-    expect(frames, name).toMatch(/transform/)
-    expect(frames, name).not.toMatch(/box-shadow|background/)
-  }
+  const frames = css.match(/@keyframes viewpush\{(.*?\})\}/)?.[1] || ''
+  expect(frames).toMatch(/transform/)
+  expect(frames).not.toMatch(/box-shadow|background/)
 })

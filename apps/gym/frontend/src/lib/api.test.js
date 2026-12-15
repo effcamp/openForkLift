@@ -1,8 +1,6 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from './api.ts'
-import de from '../locales/de.js'
-import { _setLangState } from './i18n-core.ts'
 
 describe('api()', () => {
   it('a failed request throws with the status and the parsed body attached', async () => {
@@ -108,14 +106,13 @@ describe('api() gives up on a request that never answers', () => {
 // browser refuses every write, and the app used to show "cross-origin request refused".
 describe('a write refused for the wrong address', () => {
   const KEY = 'This server only takes changes made at {0}. If you opened ForkLift at another address, whoever runs the server can set ORIGIN to match it (the self-hosting guide shows how).'
-  afterEach(() => { _setLangState('en', {}, null, null); vi.unstubAllGlobals() })
+  afterEach(() => { vi.unstubAllGlobals() })
   const answer = (status, body) => vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status, headers: { 'Content-Type': 'application/json' } })))
-  it('says which address the server expects, in the UI language', async () => {
-    _setLangState('de', de, null, null)
+  it('says which address the server expects', async () => {
     answer(403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: 'http://localhost:8080' })
     const e = await api('/api/data', { method: 'PUT', body: '{}' }).catch(x => x)
     expect(e.status).toBe(403)
-    expect(e.message).toBe(de[KEY].replace('{0}', 'http://localhost:8080'))
+    expect(e.message).toBe(KEY.replace('{0}', 'http://localhost:8080'))
   })
   it('any other refusal keeps the server\'s words', async () => {
     answer(403, { error: 'forbidden' })

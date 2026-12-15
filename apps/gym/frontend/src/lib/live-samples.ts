@@ -15,7 +15,6 @@ import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
 const MIN = 60e3
 
-// The words as literal t() calls, so scripts/check-source-strings.mjs sees each of them.
 export const SAMPLE_IDS = ['strength', 'rest', 'switch', 'hold', 'cardio', 'carry', 'band', 'superset', 'done']
 export const sampleLabel = (id: string): string =>
   (

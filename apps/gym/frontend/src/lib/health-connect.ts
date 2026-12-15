@@ -11,7 +11,6 @@ import { isoOf, weightDecimals } from './format.ts'
 import { EXIDX } from './exercises.ts'
 import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'
-import { getVersion } from './i18n-core.ts'
 import type { Segment } from './health-segments.ts'
 import type { Entry, Exercise, State, Workout } from '../types/model.ts'
 
@@ -263,7 +262,6 @@ export function healthRecords(
     segments,
     customEx: S?.customEx,
     bw: kcal ? S?.bodyweight : null,
-    i18n: getVersion(),
     dec: weightDecimals()
   }
   return {
@@ -280,12 +278,12 @@ export function healthRecords(
 // A save runs this on every set tick, which changes S.active only: update() (store/useStore.ts
 // draftOf) keeps every finished workout the same object, so its record and fingerprint are kept
 // here, and built again once anything they are made from changes: the workout, the unit, the
-// names and the language (i18n's version), the weight decimals (Settings), the body weight log
+// names, the weight decimals (Settings), the body weight log
 // the calories come from. Nothing changes a record once built (the plugin gets a copy), so its
 // fingerprint holds as long as it does.
 const kept = new WeakMap<Workout, { rec: SessionRecord; o: KeptBy }>()
 const keys = new WeakMap<SessionRecord, string>()
-const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'i18n', 'dec']
+const KEPT_BY = ['unit', 'nameOf', 'speedUnit', 'kcal', 'segments', 'customEx', 'bw', 'dec']
 function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRecord | null {
   const was = kept.get(w)
   if (was && KEPT_BY.every(k => was.o[k] === o[k])) return was.rec

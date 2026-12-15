@@ -6,7 +6,7 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.ts'
-import { dateLocale } from '../lib/i18n-core.ts'
+import { dateLocale } from '../lib/i18n.ts'
 
 // A bodyweight ratio to two decimals whatever the weight decimals are set to: 1.25 is not 1.3.
 const fmtRatio = (r: number) => new Intl.NumberFormat(dateLocale(), { maximumFractionDigits: 2 }).format(r)

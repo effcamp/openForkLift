@@ -33,7 +33,6 @@ import { isWarmupRow, makeSideSet } from './workout-model.ts'
 import { exerciseOf, isAssisted } from './exercises.ts'
 import { isMainLift } from './lift-kind.ts'
 import { rungWeight, type Grid as SnapGrid } from './warmup-snap.ts'
-import { isoRun } from './bidi.ts'
 import { fmtNum } from './format.ts'
 import type { ExCfg, SetRow, State } from '../types/model.ts'
 
@@ -355,8 +354,8 @@ export const sameOwnRows = (a: Maybe<readonly unknown[]>, b: Maybe<readonly unkn
   })
 }
 
-/** A block as one short line: "Bar × 10 · 40% × 5 · 60% × 3", or "20 × 10 · 60 × 5" for picked weights. `bar` is the translated word. */
+/** A block as one short line: "Bar × 10 · 40% × 5 · 60% × 3", or "20 × 10 · 60 × 5" for picked weights. `bar` is the word for the bar. */
 export const ownRowsLine = (rows: Maybe<readonly OwnRow[]>, bar: string = 'Bar'): string =>
   (rows || [])
-    .map(r => isoRun((r.wb ? bar : isFixedRow(r) ? fmtNum(r.w) : r.wp === 0 ? '0' : r.wp + '%') + ' × ' + r.r))
+    .map(r => (r.wb ? bar : isFixedRow(r) ? fmtNum(r.w) : r.wp === 0 ? '0' : r.wp + '%') + ' × ' + r.r)
     .join(' · ')

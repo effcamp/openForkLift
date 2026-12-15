@@ -2,10 +2,8 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { vibrate } from './sound.ts'
 
 // Swipe on sets (v1.3.11): the gesture core behind components/SwipeRow.tsx. A set row swiped
-// toward the start of the line (left in a left-to-right language, right in Arabic) deletes, toward
-// the end copies. A short swipe leaves the row open on a button; a long one, or a flick, acts on
-// release. Everything below is in that logical sense: a negative offset is toward the start and
-// is turned into pixels only when painted, the way SwipeCards does it.
+// toward the left deletes, toward the right copies. A short swipe leaves the row open on a button; a
+// long one, or a flick, acts on release. A negative offset is toward the left.
 //
 // The row is almost all controls (the set number, the steppers, the value fields, the tick), so a
 // swipe may start on any of them, and a tap must still be a tap. Nothing is captured until the
@@ -38,10 +36,6 @@ export const RESIST = 0.35
 /** How far a row with no end-side action gives toward the end before it stops. */
 export const BAND = 14
 const PEEK = 32
-
-/** +1 in a left-to-right page, -1 in a right-to-left one: logical offset × this = pixels. */
-export const lineDir = (): 1 | -1 =>
-  typeof document !== 'undefined' && document.documentElement.dir === 'rtl' ? -1 : 1
 
 /** Whether a touch at clientX starts in the screen's edge zone (back gestures live there). */
 export const inEdgeZone = (x: number, width: number): boolean => x < EDGE || x > width - EDGE
@@ -276,7 +270,7 @@ export function useSwipeRow({
     o.current = off
     const tr = ms && !reducedMotion() ? `${ms}ms cubic-bezier(.32,.72,0,1)` : ''
     front.style.transition = tr ? `transform ${tr}` : 'none'
-    front.style.transform = off ? `translateX(${off * lineDir()}px)` : ''
+    front.style.transform = off ? `translateX(${off}px)` : ''
     const del = delRef.current,
       cp = cpRef.current
     for (const [pane, width] of [
@@ -485,7 +479,7 @@ export function useSwipeRow({
   }
   // The row under the finger, and a sample for the release's speed.
   const follow = (d: SwipeGesture, e: Pointer): void => {
-    const logical = (e.clientX - d.x0) * lineDir()
+    const logical = e.clientX - d.x0
     const now = e.timeStamp || Date.now()
     d.samples.push([now, logical])
     while (d.samples.length > 2 && now - (d.samples[0] as [number, number])[0] > 100) d.samples.shift()

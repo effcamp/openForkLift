@@ -3,7 +3,7 @@
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { modeOf, supersetUnits } from './history.ts'
 import { fmtNum, exerciseNameText } from './format.ts'
-import { t, tn } from './i18n-core.ts'
+import { t, tn } from './i18n.ts'
 import { EXIDX } from './exercises.ts'
 import { viewEntry, exUnitOf } from './ex-unit.ts'
 import type { SetRow, State, Workout } from '../types/model.ts'

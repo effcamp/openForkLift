@@ -2,8 +2,7 @@
 //
 // One row per set, the shape every other app's importer reads (Strong, Hevy and the like), so a
 // file from here opens in Excel or Sheets and moves to another app without a converter. Numbers
-// are written with a dot and no grouping whatever the language, dates as ISO, exercise names in
-// English: a spreadsheet in a German or Brazilian locale still reads the columns right. The
+// are written with a dot and no grouping, dates as ISO: a spreadsheet in any locale reads the columns right. The
 // `exercise_id` column says which exercise a row is for certain: the name is for people.
 //
 // Body weight and measurements are a second file. They are one row per day, not per set, and a

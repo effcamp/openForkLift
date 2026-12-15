@@ -1,9 +1,6 @@
 // The shared printout shell (lib/print-doc.ts).
-import { afterEach, describe, expect, it } from 'vitest'
+import { describe, expect, it } from 'vitest'
 import { esc, paperFor, pageNumberContent, printShell, probeMarks, LOGO_SVG } from './print-doc.ts'
-import { _setLangState } from './i18n-core.ts'
-
-afterEach(() => _setLangState('en', {}, null, null))
 
 describe('print-doc', () => {
   it('escapes what it prints', () => {
@@ -18,23 +15,16 @@ describe('print-doc', () => {
     expect(paperFor('')).toBe('a4')
   })
 
-  it('builds the page-number line from the translation, numbers anywhere in it', () => {
+  it('builds the page-number line with the print engine’s own counters', () => {
     expect(pageNumberContent()).toBe('"Page " counter(page) " of " counter(pages)')
-    _setLangState('ko', { 'Page {0} of {1}': '{1}쪽 중 {0}쪽' }, null, null)
-    expect(pageNumberContent()).toBe('counter(pages) "쪽 중 " counter(page) "쪽"')
-    _setLangState('de', { 'Page {0} of {1}': 'Seite "{0}" \\ {1}' }, null, null)
-    expect(pageNumberContent()).toBe('"Seite \\"" counter(page) "\\" \\\\ " counter(pages)')
   })
 
-  it('a page: logo, title, facts, owner and date, right to left in Arabic', () => {
+  it('a page: logo, title, facts, owner and date', () => {
     const html = printShell({ title: 'Leg <day>', kicker: 'Routine', facts: ['3 exercises', '', 'x'], owner: 'Ana', date: '2026-10-15', body: '<p>b</p>' })
     expect(html).toContain(LOGO_SVG)
     expect(html).toContain('<title>Leg &lt;day&gt;</title>')
     expect(html).toContain('<div class="facts">3 exercises<span class="dot">·</span>x</div>')
     expect(html).toContain('<b>Ana</b>')
-    expect(html).toContain('dir="ltr"')
-    _setLangState('ar', {}, null, null)
-    expect(printShell({ title: 't', body: '' })).toContain('dir="rtl"')
   })
 
   it('probe marks only when asked', () => {

@@ -2,7 +2,7 @@
 // "as many reps as you can". A set may carry its own planned weight (pyramidWeight); the
 // exercise is never progressed.
 // Imports nothing from history.ts, which imports this module.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 import { isWarmupRow } from './workout-model.ts'
 import { textOf } from './text.ts'
 

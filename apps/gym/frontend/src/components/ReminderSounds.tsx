@@ -17,7 +17,7 @@ import {
 import { Section, Row, Button } from './ui.tsx'
 import type { State } from '../types/model.ts'
 
-// The same English keys as Settings → Timer alerts → Sound, so they are translated already.
+// The same words as Settings → Timer alerts → Sound.
 type ReminderKind = 'workout' | 'checkin'
 /** A reminder's sound (lib/reminder-sounds.ts); null is the phone's default. */
 interface SoundChoice {

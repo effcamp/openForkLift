@@ -1,7 +1,7 @@
 import { EXDB, EXALIAS } from './exercises-data.js'
 import MUSCLE_MAP from './exercise-muscle-map.json' with { type: 'json' }
 import V13_IDS from './catalogue-v13-ids.json' with { type: 'json' }
-import { t, getVersion, exerciseNameSearchText, bindOwnExercise } from './i18n-core.ts'
+import { t, bindOwnExercise } from './i18n.ts'
 import { exerciseAliases, aliasSnapshot } from './exercise-aliases.ts'
 import { textOf } from './text.ts'
 import type { Exercise } from '../types/model.ts'
@@ -178,7 +178,7 @@ export const isCustomEx = (ex: unknown): boolean =>
   typeof ex === 'object' &&
   !BUILTIN.has(ex) &&
   ((ex as Exercise).custom === true || customIds.has((ex as Exercise).id))
-// The name of your own exercise is shown as typed (lib/i18n-core.ts exerciseNameClass).
+// The name of your own exercise is shown as typed (lib/i18n.ts exerciseNameClass).
 bindOwnExercise(isCustomEx)
 
 // The stored list with the flag put back on every entry that lost it — the same array when
@@ -416,22 +416,20 @@ export const normalizeStr = (s: string | null | undefined): string =>
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
 
-// Multi-token, accent-insensitive and multilingual exercise search.
+// Multi-token, accent-insensitive exercise search.
 // Matches when all whitespace-separated words in the query appear anywhere in the exercise's
-// name, equipment, target muscle, body part (both in English and translated to active language),
+// name, equipment, target muscle, body part,
 // secondary muscles or description.
 //
 // The haystack is built once per exercise and cached: NFD-normalising ~1300 catalogue entries
-// on every keystroke costs ~8ms on a desktop and several times that on a phone. The cache key
-// is the i18n version (bumped by every setLang), so switching language rebuilds the translated
-// terms. Custom exercises are re-cached automatically — the store clones state on update, so an
+// on every keystroke costs ~8ms on a desktop and several times that on a phone.
+// Custom exercises are re-cached automatically — the store clones state on update, so an
 // edited exercise arrives as a new object the WeakMap has never seen.
 //
 // Each entry keeps the full corpus for substring matching and, separately, the words of the
-// name (English and localized) that the typo tolerance below is allowed to compare against.
-/** One exercise's search words, built once per language and alias map. */
+// name that the typo tolerance below is allowed to compare against.
+/** One exercise's search words, built once per alias map. */
 interface Corpus {
-  v: number
   s: string
   name: string
   aliases: unknown
@@ -444,25 +442,12 @@ const corpusCache = new WeakMap<object, Corpus>()
 const VOCAB = new Set<string>()
 
 function corpusOf(e: Exercise): Corpus {
-  const v = getVersion()
   const hit = corpusCache.get(e)
-  if (hit && hit.v === v && hit.aliases === aliasSnapshot()) return hit
+  if (hit && hit.aliases === aliasSnapshot()) return hit
   const sm: string[] = Array.isArray(e?.sm) ? e.sm : []
-  const name = normalizeStr(exerciseNameSearchText(e))
+  const name = normalizeStr(e?.n || '')
   const s = normalizeStr(
-    [
-      name,
-      ...exerciseAliases(e),
-      e?.tg || '',
-      t(e?.tg || ''),
-      e?.eq || '',
-      t(e?.eq || ''),
-      e?.bp || '',
-      t(e?.bp || ''),
-      ...sm,
-      ...sm.map(m => t(m)),
-      e?.desc || ''
-    ].join(' ')
+    [name, ...exerciseAliases(e), e?.tg || '', e?.eq || '', e?.bp || '', ...sm, e?.desc || ''].join(' ')
   )
   // The name run together, so "benchpress" or "bench-press" finds "bench press" the way "pullup"
   // already found the names that spell it that way (QA 1.3.9). Name only: joined across fields,
@@ -470,7 +455,6 @@ function corpusOf(e: Exercise): Corpus {
   // The joined form only counts from the start of a name word, or "thigh" would find "sumo
   // deadlift high pull" through "deadlifthighpull".
   const entry: Corpus = {
-    v,
     s,
     name,
     aliases: aliasSnapshot(),
@@ -858,10 +842,10 @@ const STRETCHY = new Set(['stretching', 'mobility', 'rehab', 'yoga', 'pilates'])
 export const everydayScore = (e: Exercise | null | undefined): number =>
   e ? (STAPLES.has(e.id) ? 6 : 0) + priorOf(e) : 0
 export const isClassicEx = (e: Exercise | null | undefined): boolean => !!e && CLASSIC.has(e.id)
-// Body part and target muscle words of an exercise, in English and in the reader's language.
+// Body part and target muscle words of an exercise.
 const bodyWordsOf = (e: Exercise): Set<string> =>
   new Set(
-    normalizeStr([e?.bp || '', t(e?.bp || ''), e?.tg || '', t(e?.tg || '')].join(' '))
+    normalizeStr([e?.bp || '', e?.tg || ''].join(' '))
       .split(' ')
       .filter(Boolean)
   )

@@ -12,24 +12,5 @@ want. Run them from the repository root with Node 22 unless noted.
 | `android/check-fdroid.sh` | The F-Droid build has nothing from Google Play services, Firebase or ML Kit (classpath, manifest, plugin list) |
 | `ci/fork-mr-pipelines.py` | GitLab mirror only: starts pipelines for merge requests from forks |
 
-## Used when you change something
-
-| Script | When |
-|---|---|
-| `de-name-rules.mjs` | The German exercise-name rules. `frontend/src/lib/exercise-names.test.js` holds every German name to them |
-| `catalogue/migration-check.mjs` | Before a catalogue change ships: compares old and new catalogue on copies of real profiles |
-
-Frontend-only helpers (locale checks, bundle size, the service worker stamp) live in
+Frontend-only helpers (the list of strings, bundle size, the service worker stamp) live in
 `frontend/scripts/`, and the API's in `api/scripts/`.
-
-## Kept for the record
-
-One-off scripts from building the v1.4.0 exercise database. Nothing calls them any more; they show
-how `catalogue/` was put together.
-
-| Script | What it did |
-|---|---|
-| `catalogue/import-legacy.mjs` | Wrote `catalogue/` from the exercise data up to v1.3.x |
-| `catalogue/drafts-from-pack.py` | Listed the Gym visual exercises the catalogue did not have yet |
-| `catalogue/import-drafts.mjs` | Folded those drafts into `catalogue/` |
-| `catalogue/import-names.mjs` | Folded the name translations into `catalogue/i18n/` |

@@ -32,7 +32,7 @@ import {
 } from '../lib/format.ts'
 import { entryTimes, exerciseTimeRows } from '../lib/exercise-time.ts'
 import { speedUnitOf, speedLabel, toSpeed } from '../lib/speed.ts'
-import { t, tn, exerciseNameFor, exerciseNameClass, getLang } from '../lib/i18n.ts'
+import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import { groupHidden, linkShown } from '../lib/page-layout.ts'
 import { nameIn } from '../lib/a11y-name.ts'
@@ -107,7 +107,6 @@ import { isWarmupRow } from '../lib/workout-model.ts'
 import { exView, exUnitOf, shownWeight } from '../lib/ex-unit.ts'
 import { isOn } from '../lib/modules.ts'
 import { activityStimuli } from '../lib/activities.ts'
-import { isoRun } from '../lib/bidi.ts'
 import type { DbLoad, Entry, ExCfg, Exercise, SetRow, State, Workout } from '../types/model.ts'
 
 /** An exercise's muscle snapshot, kept on an entry for exercises the catalogue no longer has. */
@@ -172,7 +171,7 @@ const bodyweightOf = (S: State) => (S.bodyweight || []) as WeighIn[]
 const SET_COLORS = ['var(--blue)', 'var(--green)', 'var(--orange)', 'var(--purple)', 'var(--pink)']
 
 // The date range buttons under Body weight, and since issue #511 under Exercise progress too.
-// In days, 0 = everything; a function because the labels follow the current language.
+// In days, 0 = everything.
 const rangeOptions = () => [
   { value: 30, label: '1M' },
   { value: 90, label: '3M' },
@@ -367,7 +366,6 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
   const [more, setMore] = useState(false)
   const [missOpen, setMissOpen] = useState(false)
   const now = useNow(S)
-  const lang = getLang()
   const workouts = S.workouts
   const bodyweightKg = useMemo(() => profileBodyweightKg(S), [S.bodyweight, S.unit])
   // Runs and matches (lib/activities.ts) load the muscles they use, next to the workouts.
@@ -379,7 +377,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
     (): PerMuscle => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }),
     [workouts, now, bodyweightKg, S.unit]
   )
-  const muscleExercises = useMemo(() => (sel ? strengthExerciseRowsForMuscle(S, now, sel) : []), [S, now, sel, lang])
+  const muscleExercises = useMemo(() => (sel ? strengthExerciseRowsForMuscle(S, now, sel) : []), [S, now, sel])
   const lastTrained = useMemo(() => latestMuscleTraining(workouts), [workouts])
   const strengthHint = (slug: string) => {
     const last = lastTrained[slug]
@@ -1384,10 +1382,6 @@ export default function Stats() {
   // where reps were lost. Reps instead for unloaded work, an assistance machine (where a 1RM
   // reads backwards), or a history of sets all past the estimate's rep cap.
   const oneRmFormula = formulaOf(S)
-  // The language, read here for the names the per-set series carry. The shell re-renders when the
-  // language changes (App's useLang), and the memo has to follow it: the legend under the chart
-  // renames itself on every render, so a name left in the old language disagrees with it.
-  const lang = getLang()
   const perSet = useMemo(() => {
     if (!curEx || curMode !== 'reps') return null
     const usable = (list: { sets: unknown[] }[]) => list.length >= 2 && list.some(s => s.sets.length >= 2)
@@ -1418,7 +1412,7 @@ export default function Stats() {
       metric,
       drop: dropOffSet(sessions)
     }
-  }, [xw, curEx, curMode, repsOnly, oneRmFormula, lang])
+  }, [xw, curEx, curMode, repsOnly, oneRmFormula])
   // The same sessions cut to the range; a set number with nothing left in it drops out of the legend.
   const perSetChart = useMemo(() => {
     if (!perSet) return null
@@ -2002,7 +1996,7 @@ export default function Stats() {
                         <div className="small dim ex-note">
                           {t(
                             'Best estimate from {0} on {1}. An estimate, not a tested max.',
-                            isoRun(fmtNum(e1Best!.w) + ' ' + XS.unit + ' × ' + e1Best!.r),
+                            fmtNum(e1Best!.w) + ' ' + XS.unit + ' × ' + e1Best!.r,
                             fmtDate(e1Best!.d, true)
                           )}
                         </div>

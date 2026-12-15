@@ -2,7 +2,6 @@
 // exercise's target.restSec). The picker (components/DurationPicker.tsx) sets them, and every place that shows one goes through fmtDuration, so
 // a value off the old 60/90/120/150/180 list ("1:45") reads the same everywhere.
 import { t, tn } from './i18n.ts'
-import { latinDigits } from './number-input.ts'
 
 // The rest timer's range: 0 is "no rest timer", 15 minutes the most the picker offers.
 export const REST_MAX = 15 * 60
@@ -79,7 +78,7 @@ export function stepDuration(sec: number, dir: 1 | -1, { steps }: Pick<Times, 's
  * two numbers separates them, as a number pad may have no colon. Null when it holds no number.
  */
 export function parseDuration(text: string, digits: Times['digits']): number | null {
-  const parts = latinDigits(text).match(/\d+/g)
+  const parts = text.match(/\d+/g)
   if (!parts) return null
   if (parts.length > 2) return (Number(parts[0]) * 60 + Number(parts[1])) * 60 + Number(parts[2])
   if (parts.length > 1) return Number(parts[0]) * 60 + Number(parts[1])

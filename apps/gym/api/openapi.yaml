@@ -75,7 +75,7 @@ info:
       described in api/trpc/schemas.ts. The rest of this file is what is not one: what sets a
       cookie, carries a file, or is called by something other than the app.
     - Errors are always `{"error": "<human-readable message>"}`. The sign-in, throttle and
-      `media` routes add a stable `code` for the client to word in its own language.
+      `media` routes add a stable `code` for the client to word itself.
     - Unknown method+path pairs return `404 {"error":"not found"}`; an unhandled
       exception returns `500 {"error":"server error"}`.
     - Every route that reads a request body requires `Content-Type: application/json`
@@ -997,7 +997,7 @@ components:
           type: string
           description: >-
             A stable reason on the password, throttle and media routes, for a client to word
-            in its own language (`bad-credentials`, `locked`, `too-short`, `media-quota`, …).
+            itself (`bad-credentials`, `locked`, `too-short`, `media-quota`, …).
             Media refusals add the numbers to word it with (`maxMB`, `maxSec`, `usedMB`,
             `quotaMB`).
         retryAfter:

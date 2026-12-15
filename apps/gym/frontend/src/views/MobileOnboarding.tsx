@@ -7,7 +7,6 @@ import { openLostAccess } from '../components/LostAccess.tsx'
 import { MIN_PASSWORD, passwordError } from '../components/PasswordAuth.tsx'
 import { t } from '../lib/i18n.ts'
 import BrandLogo from '../components/BrandLogo.tsx'
-import LanguageChip from '../components/LanguageChip.tsx'
 import { Button } from '../components/ui.tsx'
 import { askAddDeviceData } from '../sheets.tsx'
 import { normalizeServerUrl } from '../lib/remote.ts'
@@ -319,8 +318,6 @@ export function ConnectSheet({
 export default function MobileOnboarding() {
   const head = (
     <>
-      {/* #1037: the language before anything else, in the corner where it stays out of the way. */}
-      <LanguageChip />
       {/* The official lockup (assets/logo), not an icon from the app's set. */}
       <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}>
         <BrandLogo size={36} />

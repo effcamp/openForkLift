@@ -7,7 +7,6 @@ import React, { act, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { setLang } from '../lib/i18n.ts'
 import { todayISO } from '../lib/format.ts'
 import DateField from './DateField.tsx'
 import { pickDate, dateValue } from './DateField.test-util.js'
@@ -35,9 +34,8 @@ const days = p => [...p.querySelectorAll('[data-iso]')]
 const title = p => p.querySelector('[data-datep-title] .datep-t').textContent
 
 describe('DateField', () => {
-  beforeEach(async () => {
+  beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
-    await setLang('en')
     useUI.setState({ sheets: [], toasts: [], toast: vi.fn() })
     useStore.setState(s => ({ S: { ...s.S, weekStart: 1 } }))
     document.body.innerHTML = ''
@@ -142,17 +140,6 @@ describe('DateField', () => {
     p = openPicker(host)
     expect(heads()[0]).toBe('Su')
     expect(blanks()).toBe(2)
-  })
-
-  it('speaks the UI language', async () => {
-    await setLang('de')
-    const host = mount(<Harness initial="2026-08-25" />)
-    expect(host.querySelector('[data-datefield]').textContent).toMatch(/25\. Aug\. 2026|25\. Aug 2026/)
-    const p = openPicker(host)
-    expect(title(p)).toBe('August 2026')
-    expect(p.querySelector('[aria-label="Vorheriger Monat"]')).toBeTruthy()
-    expect(p.querySelector('.cal-h').textContent).toBe('Mo')
-    expect([...p.querySelectorAll('button')].some(b => b.textContent === 'Heute')).toBe(true)
   })
 
   it('moves by keyboard: arrows by day and week, PageDown by month, clamped to max', () => {

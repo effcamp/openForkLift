@@ -29,7 +29,7 @@ import org.json.JSONObject;
  * two side by side at 4x2 (Shape),
  * each picked when the widget is placed (OpenGymWidgetConfigure): this week, the weight goal, the
  * next workout, records or volume (WidgetContent). What it shows is the snapshot the app
- * wrote (WidgetBridgePlugin, lib/widgets.ts), in the app's language and accent; light or dark with
+ * wrote (WidgetBridgePlugin, lib/widgets.ts), in the app's words and accent; light or dark with
  * the phone (values-night). A tap opens the screen it is about through the app's own links.
  */
 public class OpenGymWidgetProvider extends AppWidgetProvider {

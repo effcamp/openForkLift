@@ -8,7 +8,7 @@ This guide takes you from "just cloned it" to "using it from my phone over the i
 1. [Run it locally](#1-run-it-locally-5-minutes) — five minutes, nothing else needed
 2. [The passkey requirement](#2-understand-the-passkey-requirement-important) — why your phone needs HTTPS
 3. [HTTPS on your own domain](#3-expose-it-over-https-on-your-own-domain) — Cloudflare Tunnel, Caddy, Traefik, nginx, Tailscale Serve
-4. [One profile per server](#4-one-profile-per-server) — language, activity log, password sign-in
+4. [One profile per server](#4-one-profile-per-server) — activity log, password sign-in
 5. [Fitting into an existing stack](#5-fitting-it-into-an-existing-stack) — ports, [NAS](#on-a-nas-synology-qnap-unraid-truenas), subpaths, media uploads
 6. [Backups](#6-backups)
 7. [Notifications](#7-notifications)
@@ -771,7 +771,7 @@ planned day with no workout logged: from 20:00 on the user's clock (or 2 hours a
 if that is later) until 21:30, and not while a workout is on screen. A rest day never gets one, a
 coach week or rotation only counts the second day off in a row, and after 3 missed days in a row
 it goes quiet until the next workout is logged. Like the reminder it needs the push subscription
-and the reminder switched on; the text is localized from the user's app language.
+and the reminder switched on.
 
 Where it works: any desktop browser, Android Chrome, and on iOS only the app **added to the Home
 Screen** (Safari in a tab has no Web Push). The Android APK's day reminder is a local

@@ -9,8 +9,6 @@ import { createRoot } from 'react-dom/client'
 import { EXIDX, registerCustom } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { _setLangState } from './lib/i18n-core.ts'
-import de from './locales/de.js'
 import { exercisePicker, exConfigSheet } from './sheets.tsx'
 import MuscleExplorer from './components/MuscleExplorer.tsx'
 
@@ -55,13 +53,11 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '' })
   useStore.setState({ S: structuredClone(DEF), user: null })
   registerCustom([])
-  _setLangState('en', null, null, null)
   document.body.innerHTML = ''
 })
 
 afterEach(() => {
   act(() => { mounted.splice(0).forEach(root => root.unmount()) })
-  _setLangState('en', null, null, null)
   registerCustom([])
 })
 
@@ -82,33 +78,6 @@ describe('muscle names in the rows and tags (QA C9)', () => {
     // #207 Olympic lifts list their secondaries as map ids ('forearm', 'deltoids').
     exConfigSheet(EXIDX['0648'], null, vi.fn())
     expect(tags(renderTop())).toEqual(['barbell', 'full body', 'Quads 16%', 'Glutes 16%', 'Other 69%'])
-  })
-
-  it('translates them in German too — "forearm" was staying English', () => {
-    _setLangState('de', de, null, null)
-    seed(custom())
-    exConfigSheet(EXIDX['0648'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Langhantel', 'Ganzkörper', 'Quadrizeps 16%', 'Gesäß 16%', 'Sonstiges 69%'])
-    exercisePicker(vi.fn())
-    const host = renderTop()
-    act(() => type(host.querySelector('input.input'), 'QA Custom'))
-    expect(rowFor(host, 'QA Custom Thrust').querySelector('.ss').textContent).toBe('Gesäß · Langhantel')
-  })
-
-  // The dataset's cardio target "cardiovascular system" is both a map id and a translated key
-  // of its own. Routing it through MUSCLE_NAME must not cost it its translation: the 29
-  // built-in cardio exercises read "Herz-Kreislauf" in German, never "Cardiovascular system".
-  // (Marching on the spot, since burpees count reps now, #717.)
-  it('keeps the cardio target translated (marching on the spot, de)', () => {
-    _setLangState('de', de, null, null)
-    exercisePicker(vi.fn())
-    const host = renderTop()
-    act(() => type(host.querySelector('input.input'), 'marching on spot'))
-    expect(rowFor(host, 'marching on spot').querySelector('.ss').textContent).toBe('Herz-Kreislauf · Körpergewicht')
-    exConfigSheet(EXIDX['4420'], null, vi.fn())
-    const tags = [...renderTop().querySelectorAll('.tag')].map(e => e.textContent.trim())
-    expect(tags).toEqual(['Körpergewicht', 'Cardio', 'Herz-Kreislauf 38%', 'Hüftbeuger 15%', 'Sonstiges 46%'])
   })
 
   it('Muscles explorer row names the target the same way', () => {

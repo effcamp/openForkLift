@@ -7,7 +7,7 @@
  * Every MB is 2^20 bytes on both sides, and the server's values may be fractional.
  */
 
-import { dateLocale } from './i18n-core.ts'
+import { dateLocale } from './i18n.ts'
 
 export const MB = 1024 * 1024
 
@@ -56,8 +56,7 @@ export function limitsFrom(config: unknown): MediaLimits {
   return out
 }
 
-/** "2", "0.5", "40" — a size in MB to one decimal, with the language's own decimal mark ("0,5"
- *  in German and French). `fixed` keeps the one decimal on a whole number ("2.0"), for a line
+/** "2", "0.5", "40" — a size in MB to one decimal, `fixed` keeps the one decimal on a whole number ("2.0"), for a line
  *  that lists sizes. */
 export const fmtMB = (mb: number | null | undefined, { fixed = false }: { fixed?: boolean } = {}): string =>
   (Math.round(Number(mb) * 10) / 10).toLocaleString(dateLocale(), {

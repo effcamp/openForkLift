@@ -5,14 +5,12 @@
 //   node scripts/catalogue/build.mjs --check   fail if they are out of date (CI)
 //
 // catalogue/exercises/<id>.json   one exercise, in English (name, muscles, description, steps)
-// catalogue/i18n/<lang>.json      { "<id>": { name, description, instructions } } per language
 //
 // Generated, never edited by hand:
 //   frontend/src/lib/exercises-data.js        EXDB: the list the app indexes and searches
 //   frontend/src/lib/exercise-muscle-map.json muscle-map corrections (catalogue "muscleMap")
-//   frontend/src/instr/<lang>.js              instruction steps, loaded with the language
-//   frontend/src/exercise-names/<lang>.js     translated names, loaded with the language
-//   frontend/src/exercise-desc/<lang>.js      descriptions, loaded when one is shown
+//   frontend/src/instr/en.js                  instruction steps, loaded when one is shown
+//   frontend/src/exercise-desc/en.js          descriptions, loaded when one is shown
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -23,7 +21,7 @@ const CAT = path.join(ROOT, 'catalogue')
 const SRC = path.join(ROOT, 'frontend/src')
 const check = process.argv.includes('--check')
 
-const { exercises, i18n, problems } = validateCatalogue(CAT)
+const { exercises, problems } = validateCatalogue(CAT)
 if (problems.length) {
   console.error(problems.join('\n'))
   process.exit(1)
@@ -78,20 +76,6 @@ const pack = (obj) => header + 'export default ' + jsonLiteral(obj) + '\n'
 const byId = (pick) => Object.fromEntries(exercises.filter(e => !e.variantOf).map(e => [e.id, pick(e)]).filter(([, v]) => v && (!Array.isArray(v) || v.length)))
 files['frontend/src/instr/en.js'] = pack(byId(e => e.instructions))
 files['frontend/src/exercise-desc/en.js'] = pack(byId(e => e.description))
-for (const [lang, rowsOf] of Object.entries(i18n)) {
-  const pick = key => Object.fromEntries(Object.entries(rowsOf).filter(([, r]) => r[key] && (!Array.isArray(r[key]) || r[key].length)).map(([id, r]) => [id, r[key]]))
-  const instr = pick('instructions'), names = pick('name'), desc = pick('description')
-  if (Object.keys(instr).length) files[`frontend/src/instr/${lang}.js`] = pack(instr)
-  if (Object.keys(names).length) files[`frontend/src/exercise-names/${lang}.js`] = pack(names)
-  if (Object.keys(desc).length) files[`frontend/src/exercise-desc/${lang}.js`] = pack(desc)
-}
-
-// Which languages have instruction and name packs, for i18n-core (a pack may be partial: anything
-// it lacks falls back to English one exercise at a time).
-const packLangs = dir => ['en', ...Object.keys(files).filter(f => f.startsWith(`frontend/src/${dir}/`)).map(f => f.slice(`frontend/src/${dir}/`.length, -3)).filter(l => l !== 'en').sort()]
-files['frontend/src/lib/catalogue-langs.js'] = header +
-  `export const INSTR_LANGS = ${JSON.stringify(packLangs('instr'))}\n` +
-  `export const EXERCISE_NAME_LANGS = ${JSON.stringify(packLangs('exercise-names').filter(l => l !== 'en'))}\n`
 
 // catalogue/browse/: one page per body part, so contributors can find an exercise's id without
 // running the app.

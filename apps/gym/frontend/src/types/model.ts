@@ -379,12 +379,6 @@ export interface State {
   body?: string
   /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
   bodyComp?: Record<string, BodyCompRecord | undefined>
-  /** The app language, and whether nobody picked it yet (lib/default-lang.ts). */
-  lang?: string
-  langAuto?: boolean
-  /** Per language, whether exercise names show their English name in brackets, or only English. */
-  enParens?: Record<string, boolean | undefined>
-  enOnly?: Record<string, boolean | undefined>
   theme?: string
   sound?: boolean
   /** The goal weight on the body-weight card, in the profile's unit. */

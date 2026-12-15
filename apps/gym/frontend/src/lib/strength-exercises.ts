@@ -12,7 +12,7 @@ import { STRENGTH_FULL_MS, STRENGTH_HALF_LIFE_MS, STRENGTH_FLOOR, halfLifeDecay 
 import { musclesOf, muscleWeightsOf } from './muscles.ts'
 import { EXIDX } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import { exerciseNameFor } from './i18n-core.ts'
+import { exerciseNameFor } from './i18n.ts'
 import type { Entry, SetRow, State, Workout } from '../types/model.ts'
 
 /** A logged entry with the exercise facts it kept (a deleted custom exercise's name and muscles). */

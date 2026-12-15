@@ -7,7 +7,6 @@ import { createRoot } from 'react-dom/client'
 import { registerCustom, EXIDX } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
-import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { exerciseDetailSheet } from './sheets.tsx'
 
@@ -33,7 +32,6 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null })
   useStore.setState({ S: { ...structuredClone(DEF), customEx: [custom], workouts: [workout], routines: [{ id: 'r1', name: 'Push', ex: [{ id: 'cfn', sets: 3, reps: 8 }] }] }, user: null })
   registerCustom([custom])
-  _setLangState('en', null, null, null)
   document.body.innerHTML = ''
 })
 afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }); registerCustom([]) })

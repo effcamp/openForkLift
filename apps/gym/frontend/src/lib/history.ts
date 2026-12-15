@@ -82,12 +82,7 @@ const workRowsForMode = (entry: unknown = {}, mode: string = 'reps'): Row[] => {
     set => phaseForSet(set) === 'work' && modeForSet(set, target) === expectedMode
   )
 }
-// i18n-core, not i18n: this file is imported by mcp/, which is plain Node with no Vite and no
-// React. i18n.js is the Vite half — import.meta.glob over the locale packs, useSyncExternalStore
-// for the hook — and it re-exports this very `t` from core, so nothing changes here except what
-// gets dragged along behind it.
-import { t } from './i18n-core.ts'
-import { isoRun, ltrRun } from './bidi.ts'
+import { t } from './i18n.ts'
 import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn, queueOf } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
@@ -216,6 +211,8 @@ const effortTail = (s: Row): string => {
   return k ? ` (${EFFORT[k].hd} ${fmtNum(s[k])})` : ''
 }
 
+/** A number field of a set or plan, 0 when missing: the `> 0` checks below read null as no value. */
+const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0)
 // One-line summary of a logged set. `cfg` carries the mode when the caller has it (a routine
 // entry or a workout entry); passing an id alone keeps the old body-part behaviour.
 // `speedUnit` is the profile's (lib/speed.ts speedUnitOf); without one a cardio set reads km/h.
@@ -223,27 +220,12 @@ const effortTail = (s: Row): string => {
 // "87.5 kg × 8", so a copied or printed set cannot be read with the weight and the reps swapped.
 // Without it a set reads as the screens show it, "87.5×8".
 const EXPLICIT_MODES = new Set<unknown>(['reps', 'time', 'cardio', 'distance'])
-// In Arabic and Persian the whole label is one isolated run (lib/bidi.ts): left to right when it
-// is numbers and Latin, so "25×10 (RIR 2)" never turns into "10×25", and first-strong when it has
-// words of the page's script in it, with every weight×reps inside it a left-to-right run of its
-// own. Native surfaces (watch, Live Activity, tiles) take it through stripBidi.
 export function setLabel(
   id: Maybe<string>,
   s: Row,
   cfg?: Maybe<Cfg>,
   speedUnit?: Maybe<string>,
   wUnit?: Maybe<string>
-): string {
-  return isoRun(setLabelText(id, s, cfg, speedUnit, wUnit))
-}
-/** A number field of a set or plan, 0 when missing: the `> 0` checks below read null as no value. */
-const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0)
-function setLabelText(
-  id: Maybe<string>,
-  s: Row,
-  cfg: Maybe<Cfg>,
-  speedUnit: Maybe<string>,
-  wUnit: Maybe<string>
 ): string {
   // The id is the caller's when the config does not carry one: a freestyle target is built
   // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
@@ -299,12 +281,14 @@ function setLabelText(
   const meaning = !bw && bellsIn(c) === 2 ? dbLoadOf(c.dbLoad) : null
   const load = (w: Maybe<number>, reps: number | string) =>
     bw
-      ? ltrRun((num(w) > 0 ? `+${amount(w)} × ` : '') + reps)
+      ? (num(w) > 0 ? `+${amount(w)} × ` : '') + reps
       : meaning === 'each'
         ? `${t('{0} each', amount(w || 0))} × ${reps}`
         : meaning === 'total'
           ? `${t('{0} total', amount(w || 0))} × ${reps}`
-          : ltrRun(wUnit ? `${amount(w || 0)} × ${reps}` : `${fmtNum(w || 0)}×${reps}`)
+          : wUnit
+            ? `${amount(w || 0)} × ${reps}`
+            : `${fmtNum(w || 0)}×${reps}`
   // A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
   // down. The row's own `r` is the total either way; a planned set's bursts already add up to it
   // (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
@@ -437,9 +421,6 @@ const repsOf = (cfg: Cfg, fmt: (v: Maybe<number>) => string = v => String(v)): s
 
 /** "2 × 10", "3 × 8–12", "2 × 0:45": what a plan asks for per set, without its load. */
 export function setsRepsOf(cfg: Cfg): string {
-  return isoRun(setsRepsText(cfg))
-}
-function setsRepsText(cfg: Cfg): string {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
   if (mode === 'cardio') return `${n} × ${cfg.min || 20} min`
@@ -454,9 +435,6 @@ function setsRepsText(cfg: Cfg): string {
 // One-line summary of a planned exercise ("3 × 10 · 60 kg"), shared by the routine editor
 // and the plan export so a mode is described the same way everywhere. `speedUnit` as setLabel.
 export function exLine(cfg: Cfg, unit: string, speedUnit?: Maybe<string>): string {
-  return isoRun(exLineText(cfg, unit, speedUnit))
-}
-function exLineText(cfg: Cfg, unit: string, speedUnit: Maybe<string>): string {
   const mode = modeOf(cfg)
   const n = cfg.sets || 1
   // Added weight reads as added: "+10 kg" on a dip belt, "60 kg" on a barbell.
@@ -465,9 +443,8 @@ function exLineText(cfg: Cfg, unit: string, speedUnit: Maybe<string>): string {
   const load = !cfg.weight
     ? ''
     : backoff
-      ? ' · ' +
-        ltrRun((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
-      : ' · ' + ltrRun((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
+      ? ' · ' + ((isBw(cfg) ? '+' : '') + backoffWeights(cfg.weight, n, backoff).map(fmtNum).join(' → ') + ' ' + unit)
+      : ' · ' + ((isBw(cfg) ? '+' : '') + fmtNum(cfg.weight) + ' ' + unit)
   if (mode === 'cardio')
     return (
       `${n} × ${cfg.min || 20} min @ ${fmtSpeed(cfg.speed || 8, speedUnit)}` +

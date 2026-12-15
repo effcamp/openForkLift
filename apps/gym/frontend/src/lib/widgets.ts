@@ -5,8 +5,8 @@
 //
 // A widget runs without the app, so the page hands it a small snapshot whenever something it shows
 // changes: the plan for today and the coming week (so the widget can turn the page at midnight on
-// its own), this week's progress, the last PR, and a workout that is running. Every
-// word in it is already in the app's language, and the accent is the app's, so the widgets look
+// its own), this week's progress, the last PR, and a workout that is running. Its
+// words and the accent are the app's, so the widgets look
 // and talk like the app. Text only: no exercise animations or pictures (Gym visual licence).
 //
 // Since v1.4.4 (v 2) it also carries one block per thing a configurable widget can show
@@ -17,7 +17,6 @@
 // (lib/widget-logger.ts).
 //
 // Phone app only. Nothing here runs on the web.
-import { stripBidi } from './bidi.ts'
 import { MOBILE, nativePlatform } from './mobile.ts'
 import { EXIDX } from './exercises.ts'
 import { t, tn, dateLocale } from './i18n.ts'
@@ -106,7 +105,7 @@ function dayOf(S: State, iso: string, today: string): WidgetDay {
         let line = ''
         // In the exercise's own weight unit when it has one (#657).
         try {
-          line = stripBidi(exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed))
+          line = exLine(viewTarget(S, cfg.id, cfg), exUnitOf(S, cfg.id), speed)
         } catch {
           line = ''
         }
@@ -312,7 +311,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
       nothingPlanned: t('Nothing planned'),
       noWeighIn: t('No weigh-ins yet'),
       startNow: t('Start'),
-      // Android's "What to show" screen, in the app's language (OpenGymWidgetConfigure.java).
+      // Android's "What to show" screen (OpenGymWidgetConfigure.java).
       whatToShow: t('What to show'),
       secondThing: t('And beside it'),
       kinds: {

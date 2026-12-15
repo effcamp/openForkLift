@@ -46,9 +46,8 @@ cd mcp && npm test
   formatter config, so follow the surrounding code.
 - **Don't commit** `data/`; it is gitignored. Don't add exercise stills or animations:
   upstream's are licensed from Gym visual and ForkLift ships none (see [NOTICE.md](NOTICE.md)).
-- **Exercise fixes and translations go through `catalogue/`**, one JSON file per exercise and one
-  per language. [catalogue/README.md](catalogue/README.md) explains the fields and how the app is
-  built from them; don't edit the generated `frontend/src/lib/exercises-data.js` by hand.
+- **Exercise fixes go through `catalogue/`**, one JSON file per exercise.
+  [catalogue/README.md](catalogue/README.md) explains the fields and how the app is built from them; don't edit the generated `frontend/src/lib/exercises-data.js` by hand.
 - **Click through what you touched**, including the workout flow, in a browser before opening a
   pull request.
 - **Training logic gets a unit test.** Anything that decides what you lift next, or reads a logged
@@ -60,12 +59,8 @@ cd mcp && npm test
   same pull request; [the list is here](docs/ARCHITECTURE.md#code-that-exists-twice-on-purpose).
 - **Leave CHANGELOG.md alone.** Release notes are written at release time, from the merged pull
   requests.
-- **New UI strings go into every locale** in `frontend/src/locales/`. English is the source
-  language and has no file. `cd frontend && node scripts/check-locales.mjs` (run in CI) flags a
-  key that is missing, blank or has lost a `{n}` placeholder. Portuguese (Brazil) inherits from
-  Portuguese (Portugal) and has its own guard test: a new Portuguese string either gets a Brazilian
-  override or is accepted as shared, then `node scripts/pt-br-inheritance-fingerprint.mjs` prints
-  the numbers the test expects.
+- **The app is English only.** Wrap a new UI string in `t('…')`, or `tn()` for a count; there are no
+  language packs.
 
 ## Using AI tools
 
@@ -98,8 +93,6 @@ should come as a GitHub pull request.
 ## Good first issues
 
 - More starter plans
-- Exercise translations: any language in `catalogue/i18n/` with gaps, or a new one
-  (see [catalogue/README.md](catalogue/README.md#translating))
 - Percentage or training-max programming (5/3/1 style) on top of the progression engine in
   `src/lib/progression.ts`; the policy interface is already there
 - Accessibility passes on the workout and chart screens

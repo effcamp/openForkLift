@@ -1,6 +1,6 @@
-// The catalogue's groups in the app's language. USDA's food groups are stored in English; a
+// The catalogue's groups by shorter names than USDA's own; a
 // category from another source, or one a person gave their own food, keeps its own name.
-import { t } from './i18n-core.ts'
+import { t } from './i18n.ts'
 
 const USDA: Record<string, () => string> = {
   'Vegetables and Vegetable Products': () => t('Vegetables'),
