@@ -36,6 +36,7 @@ it("today's check-in: the verdict, no insights walk, and a tap opens Stats", asy
   const card = host.querySelector('[data-daily-form]')
   expect(card.textContent).toContain('Today looks like a good one')
   expect(card.querySelector('[data-insights]')).toBe(null)
+  expect(card.textContent).not.toContain('Insights show up')
   expect(perfSpy).not.toHaveBeenCalled()
   await act(async () => card.querySelector('button').click())
   expect(open).toHaveBeenCalledOnce()

@@ -188,7 +188,7 @@ export default function DailyFormCard({
 
   const shown = insights.filter(x => !x.flat).slice(0, 3)
   const flatOnes = insights.filter(x => x.flat)
-  const progress = !insights.length ? insightProgress(S, { vitals, perf }) : null
+  const progress = !compact && !insights.length ? insightProgress(S, { vitals, perf }) : null
   const hm = (m: number) => {
     const hh = Math.floor(m / 60),
       mm = Math.round(m % 60)
