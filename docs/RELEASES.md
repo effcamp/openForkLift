@@ -23,7 +23,8 @@ What a release publishes:
 | Tag `vX.Y.Z` | on that merge commit |
 | GitHub Release, notes from the commits | Releases page, marked *latest* |
 | `forklift-gym-api`, `forklift-gym-web`, `forklift-gym-mcp` | `ghcr.io/effcamp/forklift-<name>:X.Y.Z` and `:stable` |
-| Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed ([below](#the-apk)) | attached to the GitHub Release |
+| Android APK `openforklift-X.Y.Z.apk` (+ `.sha256`), signed, when the app changed ([below](#the-apk)) | attached to the GitHub Release |
+| `android.json`: which app goes with this server version | attached to the GitHub Release |
 
 The checks are the ones every PR runs: both workflows call `.github/workflows/checks.yml`. On a PR
 (`pr.yml`) the last job, **checks passed**, is the one the ruleset on `main` requires before merging.
@@ -124,7 +125,18 @@ The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the 
    versionCode, and with `apksigner` that it is signed;
 4. writes `openforklift-<version>.apk` and its `.sha256`.
 
-`publish` attaches both to the GitHub Release, and the job summary prints the signing certificate's
+**Only when the app changed.** Before building, `scripts/app-release.mjs source` makes a fingerprint of
+what would go into the APK: the built page (with the version left out), the Android project's files and
+the Capacitor plugins' versions. The last release's `android.json` holds the fingerprint of its app. The
+same one means nothing changed for phones: the release gets no APK, and its `android.json` is a copy of the
+last one. So every release, with an APK or not, says which app goes with it:
+
+```json
+{ "version": "0.7.0", "versionCode": 7000, "url": "https://github.com/…/openforklift-0.7.0.apk",
+  "sha256": "…", "size": 26115157, "source": "<fingerprint>" }
+```
+
+`publish` attaches the files to the GitHub Release, and the job summary prints the signing certificate's
 SHA-256. Compare it with the last release's: it must never change. A real release refuses to start
 without the `ANDROID_*` secrets. A test release without them still builds and attaches
 `openforklift-<version>-unsigned.apk`.
