@@ -42,3 +42,4 @@ How to read them:
 | [tooling](tooling.md) | 2026-12-14 | `9ac3cfc92` | Oxlint (type-aware) + Biome + `tsc` 7 in every package (chore/oxlint-biome), on `main` after the dependency bumps; [compared with baseline](baseline-vs-tooling.md) |
 | [server-ts](server-ts.md) | 2026-12-14 | `44835a35e` | Phase 2 midway: the API, the MCP server and test-postgres all TypeScript, and the app-logic and screens passes under way; [compared with tooling](tooling-vs-server-ts.md) |
 | [ui-ts](ui-ts.md) | 2026-12-14 | `130a3d8d8` | Phase 2 pass C done: every gym view and component TypeScript (#139 to #162); [compared with tooling](tooling-vs-ui-ts.md) |
+| [logic-ts](logic-ts.md) | 2026-12-15 | `e97145ac6` | Phase 2 done: the gym app's libraries and stores TypeScript too, stopgap casts removed (#138 to #187); [compared with tooling](tooling-vs-logic-ts.md) |
