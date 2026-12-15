@@ -83,7 +83,7 @@ describe('the in-workout settings sheet', () => {
     expect(el.querySelector('.dw-read').textContent).toBe('1:30')
     act(() => [...el.querySelectorAll('button')].find(b => b.textContent === 'Done').click())
     expect(S().restSec).toBe(90)
-    expect(S().compoundRestSec).toBe(180) // pinned, so the other row never moves with this one
+    expect('compoundRestSec' in S()).toBe(false) // nothing about the compounds was picked
     act(() => r.unmount()); el.remove()
   })
 

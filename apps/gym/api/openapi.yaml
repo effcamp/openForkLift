@@ -1933,7 +1933,7 @@ components:
               oneOf: [{ type: string }, { type: 'null' }]
               description: IANA zone ("Europe/Zurich"); the user's own clock.
         restSec: { type: number, description: 'Default rest after an accessory exercise, in seconds (0 for no timer).' }
-        compoundRestSec: { type: number, description: 'Default rest after a compound lift, in seconds (absent: 180, or 0 with restSec 0).' }
+        compoundRestSec: { type: number, description: 'Default rest after a compound lift, in seconds (absent: the larger of 180 and restSec, or 0 with restSec 0).' }
         effort:
           oneOf: [{ type: string, enum: [none, rir, rpe] }, { type: 'null' }]
         equipProfiles: { type: array, items: { type: object, additionalProperties: true } }

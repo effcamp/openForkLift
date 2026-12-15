@@ -5062,10 +5062,10 @@ function ExConfig({
           {t('A timer runs while you hold the set. Leave the weight at 0 for bodyweight holds.')}
         </div>
       )}
+      {!cardio && <LiftKindRow ex={ex} />}
       {/* Per-exercise rest (issue #10). Its own full-width row, like the other steppers with an
         explanation under them, and outside every mode branch because a heavy triple, a plank
         and a cardio interval all rest — they just do not all want the same break. */}
-      {!cardio && <LiftKindRow ex={ex} />}
       {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The wheel
         opens on the rest that applies now (#735), and 0:00 on it is no timer. */}
       <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>

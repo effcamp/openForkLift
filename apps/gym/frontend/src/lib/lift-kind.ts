@@ -16,11 +16,13 @@ const idOf = (ref: Ref): string | null => {
 }
 
 // Lifts that move several joints under load. Read off the name, because the catalogue has no
-// such field; the isolation words win, so a "leg extension" or a "calf press" is not a squat.
+// such field ("pull up", "pull-up" and "pullup" are all in it); the isolation words win, so a "leg
+// extension" or a "calf press" is not a squat. "Lateral" and "twist" are not among them: a raise is
+// caught by its own word, and a lateral pulldown, a lateral lunge and a unilateral row are compounds.
 const COMPOUND =
-  /squat|deadlift|\bpress\b|\brow\b|rowing|pull-?up|chin-?up|\bdips?\b|lunge|clean|snatch|jerk|thrust|good ?morning|step-?up|push-?up|leg press|hack|rack pull|pulldown|pull-down|swing|carry|floor press|landmine/i
+  /squat|deadlift|\bpress\b|\brow\b|rowing|pull[- ]?ups?\b|chin[- ]?ups?\b|muscle[- ]?up|\bdips?\b|lunge|clean|snatch|jerk|thrust|good[- ]?morning|step[- ]?ups?\b|push[- ]?ups?\b|hack|rack pull|pull[- ]?down|swing|carry|landmine/i
 const ISOLATION =
-  /curl|extension|raise|\bfly\b|flye|kickback|shrug|calf|crunch|pullover|pushdown|push-down|face pull|wrist|adduct|abduct|lateral|stretch|twist|\bsit-?up/i
+  /curl|extension|raise|\bfly\b|flye|kickback|shrug|calf|crunch|pull-?over|push[- ]?down|face pull|wrist|adduct|abduct|stretch|\bsit[- ]?up|scapula/i
 const SOFT_CATS = new Set(['stretching', 'mobility', 'yoga', 'pilates', 'cardio', 'rehab'])
 
 /** Whether an exercise reads as a compound lift, whatever you said about it: isMainLift asks that too. */

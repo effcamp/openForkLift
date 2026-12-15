@@ -260,10 +260,21 @@ describe('the rest wheels', () => {
     act(() => { sec.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true })) })
     act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
     expect(mocks.S.restSec).toBe(101)
-    expect(mocks.S.compoundRestSec).toBe(180) // and leaves the compounds' where they were
+    expect('compoundRestSec' in mocks.S).toBe(false)
     act(() => r.unmount()); h.remove()
     mount('workout')
     expect(rowTitled('Rest after accessories').querySelector('.lrow-v').textContent).toBe('1:41')
+  })
+
+  it('switching the accessories’ timer off leaves the compounds’ rest where it was', () => {
+    void mount('workout')
+    void act(() => rowTitled('Rest after accessories').click())
+    const { h, r } = doneIn(mocks.sheets.at(-1))
+    for (const w of h.querySelectorAll('[role="spinbutton"]'))
+      act(() => { w.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true })) })
+    act(() => { [...h.querySelectorAll('button')].find(b => b.textContent === 'Done').click() })
+    expect(mocks.S).toMatchObject({ restSec: 0, compoundRestSec: 180 })
+    act(() => r.unmount()); h.remove()
   })
 
   it('0:00 is the timer off', () => {

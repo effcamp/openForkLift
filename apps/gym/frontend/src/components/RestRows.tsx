@@ -52,10 +52,12 @@ export function RestRows() {
         title={t('Rest after accessories')}
         value={accessoryRest(S)}
         onPick={(s, sec) => {
-          // Until it is picked, the compound rest follows this one (compoundRest): changing the one
-          // row must not move the other.
-          s.compoundRestSec = compoundRest(s)
+          // Until it is picked, the compound rest can follow this one (compoundRest). It is written
+          // down only when this change would move it: a stored value counts as your own pick in the
+          // sync, over one made on another device.
+          const compounds = compoundRest(s)
           s.restSec = sec
+          if (compoundRest(s) !== compounds) s.compoundRestSec = compounds
         }}
       />
     </>

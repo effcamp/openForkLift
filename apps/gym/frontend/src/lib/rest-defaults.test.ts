@@ -4,6 +4,7 @@ import { isCompoundEx, isMainLift, liftKindOf, withLiftKind } from './lift-kind.
 import { warmupSource } from './warmup-ramp.ts'
 import { mergeStates, STAMPED_MAPS } from './sync-merge.ts'
 import { checkProfile } from './saved-data.ts'
+import { EXIDX } from './exercises.ts'
 import { upcomingSets } from './live-activity.ts'
 import { ENTRY_MAPS } from './profile-records.ts'
 import type { State } from '../types/model.ts'
@@ -58,6 +59,21 @@ describe('the default rests (#165)', () => {
 })
 
 describe('main lift or accessory', () => {
+  it('reads the catalogue’s names, however they are spelled', () => {
+    const named = (n: string) => Object.values(EXIDX).find(e => e?.n.toLowerCase() === n)?.id
+    const compound = [
+      'close grip pull up',
+      'muscle up',
+      'cable bar lateral pulldown',
+      'dumbbell lateral lunge',
+      'dumbbell twisting bench press'
+    ]
+    const not = ['scapula push-up', 'dumbbell lateral raise', 'lever leg extension', 'barbell curl']
+    for (const n of [...compound, ...not]) expect(named(n), n).toBeTruthy()
+    expect(compound.map(n => isCompoundEx(named(n)))).toEqual(compound.map(() => true))
+    expect(not.map(n => isCompoundEx(named(n)))).toEqual(not.map(() => false))
+  })
+
   it('your own say wins over the name, and null goes back to it', () => {
     const s = S({ liftKind: withLiftKind(withLiftKind({}, SQUAT, 'accessory', 1), CURL, 'main', 1) })
     expect([isMainLift(s, SQUAT), isMainLift(s, { id: CURL })]).toEqual([false, true])
