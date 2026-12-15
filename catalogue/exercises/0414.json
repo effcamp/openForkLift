@@ -1,0 +1,34 @@
+{
+  "id": "0414",
+  "name": "dumbbell standing alternate overhead press",
+  "bodyPart": "shoulders",
+  "equipment": "dumbbell",
+  "target": "front delts",
+  "secondaryMuscles": [
+    "triceps",
+    "core",
+    "side delts"
+  ],
+  "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.2,
+    "triceps-lateral-medial": 0.18,
+    "triceps-long": 0.05,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.05,
+    "rotator-cuff": 0.02
+  },
+  "description": "Standing, you press dumbbells overhead one arm at a time. It builds the shoulders and triceps while the core stays braced.",
+  "instructions": [
+    "Stand with your feet shoulder-width apart, holding a dumbbell in each hand at shoulder level with your palms facing forward.",
+    "Press one dumbbell overhead, fully extending your arm.",
+    "Lower the dumbbell back to shoulder level.",
+    "Repeat with the other arm.",
+    "Continue alternating arms for the desired number of repetitions."
+  ],
+  "textSource": "exercisedb"
+}

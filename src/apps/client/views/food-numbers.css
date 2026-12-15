@@ -1,0 +1,44 @@
+/* What the numbers say (views/FoodNutrients.tsx, FoodSources.tsx, FoodHow.tsx; area 7). */
+.fnum-seg{margin:0 0 12px}
+.fnum-intro{margin:0 2px 12px;line-height:1.45}
+.fnum-intro .icn{display:inline-block;vertical-align:-2px;margin-inline-end:4px}
+.fnum-row{width:100%;text-align:start;align-items:center}
+.fnum-row .lrow-m{min-width:0}
+.fnum-bar{margin-top:6px}
+.fnum-low .pbar i{background:var(--orange)}
+.fnum-close .pbar i{background:var(--yellow)}
+.fnum-good .pbar i{background:var(--green)}
+.fnum-high .pbar i{background:var(--red)}
+.fnum-v{display:flex;flex-direction:column;align-items:flex-end;flex:none;font-variant-numeric:tabular-nums;white-space:nowrap}
+.fnum-more{margin-top:6px;line-height:1.45}
+.fnum-own{gap:10px;flex-wrap:wrap}
+.fnum-own .lrow-m{flex:1 1 180px;min-width:0}
+.fnum-own-f{display:flex;align-items:center;gap:8px;flex:none}
+.fnum-own-in{max-width:9ch;text-align:end}
+.fnum-find .lrow-t{color:var(--acc-ink, var(--acc))}
+.fnum-how{display:block;font-size:var(--fs-subhead)}
+.fnum-how-f{margin:0;line-height:1.45}
+.fnum-how-v{margin:6px 0 0;font-variant-numeric:tabular-nums;line-height:1.45}
+.fnum-how p.small{margin:0}
+.fnum-how a{color:var(--acc-ink, var(--acc))}
+/* On the diary day (components/FoodPlan.tsx) and plan ahead (FoodShopping.tsx, FoodMealPlan.tsx). */
+.fnum-fits{margin-bottom:14px}
+.fnum-fits-h{display:flex;align-items:center;gap:8px}
+.fnum-fits-h h2{flex:1;margin:0;color:var(--label);font-weight:600;font-size:var(--fs-callout);display:flex;align-items:center;gap:6px}
+.fnum-fits p{margin:4px 0 10px}
+.fnum-week{display:flex;align-items:center;gap:6px}
+.fnum-week.on{color:var(--green)}
+.fnum-planned{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.fnum-planned .lrow-m{display:flex;flex-direction:column;gap:2px;flex:1;min-width:0}
+.fnum-planned b{display:flex;align-items:center;gap:6px}
+.fnum-tick{flex:none;display:grid;place-items:center;width:28px;height:28px;margin-inline-end:10px;border-radius:50%;border:2px solid var(--acc);color:transparent}
+.fnum-plan-row:active .fnum-tick,.fnum-plan-row:hover .fnum-tick{color:var(--acc)}
+.fnum-days{flex-wrap:wrap;margin:6px 0 10px}
+.fnum-plan-line{display:flex;flex-direction:column;align-items:stretch;gap:8px}
+.fnum-plan-top{display:flex;align-items:center;gap:10px}
+.fnum-plan-top .lrow-m{flex:1;min-width:0}
+.fnum-pick{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:32px}
+.fnum-box{flex:none;display:grid;place-items:center;width:22px;height:22px;margin-inline-end:12px;border-radius:6px;border:2px solid var(--label-3);color:var(--bg)}
+.fnum-box.on{background:var(--acc);border-color:var(--acc)}
+.fnum-done .lrow-t{text-decoration:line-through;color:var(--label-3)}
+.fnum-after{margin-top:12px}

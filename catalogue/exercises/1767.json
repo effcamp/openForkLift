@@ -1,0 +1,31 @@
+{
+  "id": "1767",
+  "name": "weighted triceps dip on high parallel bars",
+  "bodyPart": "upper arms",
+  "equipment": "weighted",
+  "target": "triceps",
+  "secondaryMuscles": [
+    "chest",
+    "front delts"
+  ],
+  "category": "strength",
+  "pattern": "dip",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.44,
+    "triceps-long": 0.12,
+    "lower-chest": 0.22,
+    "front-delts": 0.18,
+    "serratus": 0.02,
+    "rectus-abdominis": 0.02
+  },
+  "emphasis": "An upright torso keeps the triceps as the main mover, with the lower chest and front delts helping.",
+  "description": "A dip between two high parallel bars with extra weight attached. Builds triceps, chest and shoulder strength.",
+  "instructions": [
+    "Position yourself between two parallel bars with your hands gripping the bars and your arms fully extended.",
+    "Bend your elbows and lower your body until your upper arms are parallel to the ground.",
+    "Pause for a moment, then push through your palms to straighten your arms and return to the starting position.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "textSource": "exercisedb"
+}

@@ -27,7 +27,7 @@ With the defaults: the app is on <http://localhost:8080> (Vite, proxying `/api` 
 (gitignored). `nutrition` is not a server any more: it is there for `pnpm with-env nutrition -- …`, to
 run nutrition's scripts (migrate, seed, catalogue imports) against the same Postgres.
 
-`db` is the one Postgres (docs/WAVE3.md) as a Docker container on `POSTGRES_PORT` (5433, or your
+`db` is the one Postgres (docs/ARCHITECTURE.md) as a Docker container on `POSTGRES_PORT` (5433, or your
 worktree's), bound to 127.0.0.1 and trusting local connections, so `GYM_API__DATABASE_URL` carries
 no password. Its data stays in a volume (`<COMPOSE_PROJECT_NAME>-dev-pg19`, named for the Postgres major) between starts and goes
 with `node scripts/worktree.mjs rm`. gym-api started without it waits for it, and keeps its JSON
@@ -69,6 +69,32 @@ are expanded after the layers are merged.
   `*_API_KEY` there has a value, or a URL carries credentials.
 - No real hostnames, domains or addresses anywhere in the repo. Use `localhost` and `example.com`.
 
+## How a service reads its settings
+
+Each service has one `config.ts` (`src/services/api`, `src/services/mcp`), and it is the only file there
+that reads `process.env`: lint refuses it elsewhere. It lists every variable with what it may be and its
+default, with the helpers of `src/packages/env` (`onOff()`, `whole({ min: 1 })`, `httpOrigin()`, ...), and
+it is read before the service opens anything. Food's settings are in `src/packages/env/food.ts`: the API
+checks them with its own and hands them to the food bundle, and food's jobs read them by themselves.
+
+A service that cannot start says everything that is wrong at once, never shows a secret, and exits
+with code 1:
+
+```
+gym-api: cannot start, 2 settings to fix:
+  DATABASE_URL  is required: the address of Postgres, like postgres://user:password@db:5432/forklift
+  TRUST_PROXY   "ture" is not on or off (use 1 or 0)
+```
+
+A blank value is an unset one. For one release after 0.5.0, a wrong value of a setting outside `strict`
+only warns and does what it did before (`warnOnly` in `config.ts`, #214).
+
+The local MCP program (`src/services/mcp/index.ts`) starts without its settings and says what to set on
+the first tool call, because that is what an assistant shows.
+
+To add a setting: a line in `config.ts`, its explanation in `deploy/.env.example` (a test fails
+without it, or with one that nothing reads), and a default in `.env` if development needs another one.
+
 ## What uses it, and what doesn't
 
 - The root `package.json` scripts above, through `scripts/dev.mjs` and `scripts/env.mjs` (no
@@ -89,12 +115,11 @@ are expanded after the layers are merged.
   The result is written to `.data/compose/<app>.env` and passed to Compose both as `--env-file` and
   as the services' `env_file` (`FORKLIFT_ENV_FILE`). Values that hold a `'` or a newline can't be
   passed and stop the script. The shell still wins inside Compose for the `${…}` in the compose file.
-- **Not Docker Compose deployments.** Run plainly, `apps/gym/docker-compose.yml` reads a `.env` next
-  to itself (copied from the `.env.example` beside it; nutrition's options are listed in
-  `apps/nutrition/.env.example` and go in the same file) and publishes on every interface, as before.
+- **Not Docker Compose deployments.** Run plainly, `deploy/docker-compose.yml` reads a `.env` next to
+  itself (copied from the `.env.example` beside it) and publishes on every interface.
   The API seeds the bundled food catalogue on its first start, and runs nutrition's one-off imports
   in place (`docker compose exec api node /opt/forklift-nutrition/tools/import-usda.mjs <file>`). A deployment's `.env` holds real hostnames and secrets and lives only on the
-  server. The future `deploy/` stack gets its own `.env.example`.
+  server.
 - Vite still reads `.env` files in its own folder. There are none; keep it that way and
   put settings in the root files.
 

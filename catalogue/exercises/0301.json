@@ -1,0 +1,33 @@
+{
+  "id": "0301",
+  "name": "dumbbell decline bench press",
+  "bodyPart": "chest",
+  "equipment": "dumbbell",
+  "target": "pectorals",
+  "secondaryMuscles": [
+    "triceps",
+    "front delts"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "lower-chest": 0.34,
+    "mid-chest": 0.28,
+    "upper-chest": 0.02,
+    "front-delts": 0.12,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.05,
+    "lats": 0.03
+  },
+  "description": "A dumbbell press on a decline bench. The angle emphasises the lower chest.",
+  "instructions": [
+    "Lie down on a decline bench with your feet secured and your head lower than your hips.",
+    "Hold a dumbbell in each hand and extend your arms straight up above your chest, palms facing forward.",
+    "Lower the dumbbells slowly to the sides of your chest, keeping your elbows at a 90-degree angle.",
+    "Push the dumbbells back up to the starting position, fully extending your arms.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "femaleVariant": "2452",
+  "textSource": "exercisedb"
+}

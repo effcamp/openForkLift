@@ -28,7 +28,7 @@ const opt = (name, fallback) => {
 // still go to this checkout's docs/perf/ unless --out says otherwise.
 const here = join(dirname(fileURLToPath(import.meta.url)), '..')
 const root = resolve(opt('root', here))
-const front = join(root, 'apps/gym/frontend')
+const front = join(root, 'src/apps/client')
 const label = opt('label')
 if (!label || !/^[a-z0-9][a-z0-9._-]*$/.test(label)) {
   console.error('Give a --label: lower-case letters, digits, dots, dashes (it names the results and the bench images).')
@@ -50,45 +50,47 @@ const androidHome = process.env.ANDROID_HOME ?? '/opt/android-sdk'
 // name, group, cwd, command; runs (default 3) and warmup (default 1) are per task. `before` runs
 // untimed ahead of every timed run (e.g. a clean); `skipIf` returns a reason not to run.
 const tasks = [
-  { group: 'typecheck', name: 'typecheck gym-frontend', cwd: 'apps/gym/frontend', cmd: 'pnpm run typecheck' },
-  { group: 'typecheck', name: 'typecheck nutrition', cwd: 'apps/nutrition', cmd: 'pnpm run typecheck' },
-  { group: 'typecheck', name: 'typecheck db', cwd: 'packages/db', cmd: 'pnpm run typecheck' },
+  { group: 'typecheck', name: 'typecheck client', cwd: 'src/apps/client', cmd: 'pnpm run typecheck' },
+  { group: 'typecheck', name: 'typecheck food', cwd: 'src/packages/food', cmd: 'pnpm run typecheck' },
+  { group: 'typecheck', name: 'typecheck db', cwd: 'src/packages/db', cmd: 'pnpm run typecheck' },
+  { group: 'typecheck', name: 'typecheck core', cwd: 'src/packages/core', cmd: 'pnpm run typecheck' },
   { group: 'typecheck', name: 'typecheck all (root)', cwd: '.', cmd: 'pnpm run typecheck', skipIf: () => !rootScripts.typecheck && 'no root typecheck script' },
 
   { group: 'lint', name: 'lint (root)', cwd: '.', cmd: 'pnpm run lint', skipIf: () => !rootScripts.lint && 'not set up' },
   { group: 'lint', name: 'format check (root)', cwd: '.', cmd: 'pnpm run format:check', skipIf: () => !rootScripts['format:check'] && 'not set up' },
 
-  { group: 'build', name: 'web build (vite)', cwd: 'apps/gym/frontend', cmd: 'pnpm run build', before: () => rmSync(join(front, 'dist'), { recursive: true, force: true }) },
+  { group: 'build', name: 'web build (vite)', cwd: 'src/apps/client', cmd: 'pnpm run build', before: () => rmSync(join(front, 'dist'), { recursive: true, force: true }) },
 
-  { group: 'test', name: 'test gym-frontend (full vitest)', cwd: 'apps/gym/frontend', cmd: 'pnpm exec vitest run', runs: 2, warmup: 0 },
+  { group: 'test', name: 'test client (full vitest)', cwd: 'src/apps/client', cmd: 'pnpm exec vitest run', runs: 2, warmup: 0 },
   // The inner loop: one test file. (`vitest related` on a lib file pulls in most of the suite, since
   // nearly every screen imports lib/api.ts, so it measures about what the full run does.)
-  { group: 'test', name: 'test gym-frontend, one file (lib/backoff.test.js)', cwd: 'apps/gym/frontend', cmd: 'pnpm exec vitest run src/lib/backoff.test.js' },
-  { group: 'test', name: 'test gym-api (node:test + Postgres)', cwd: 'apps/gym/api', cmd: 'pnpm test', runs: 2, warmup: 0 },
-  { group: 'test', name: 'test gym-mcp', cwd: 'apps/gym/mcp', cmd: 'pnpm test', runs: 2, warmup: 0 },
-  { group: 'test', name: 'test nutrition', cwd: 'apps/nutrition', cmd: 'pnpm test', runs: 2, warmup: 0 },
+  { group: 'test', name: 'test core', cwd: 'src/packages/core', cmd: 'pnpm run test' },
+  { group: 'test', name: 'test core, one file (backoff.test.js)', cwd: 'src/packages/core', cmd: 'pnpm exec vitest run test/backoff.test.js' },
+  { group: 'test', name: 'test api (node:test + Postgres)', cwd: 'src/services/api', cmd: 'pnpm test', runs: 2, warmup: 0 },
+  { group: 'test', name: 'test mcp', cwd: 'src/services/mcp', cmd: 'pnpm test', runs: 2, warmup: 0 },
+  { group: 'test', name: 'test food', cwd: 'src/packages/food', cmd: 'pnpm test', runs: 2, warmup: 0 },
   { group: 'test', name: 'test scripts', cwd: '.', cmd: 'pnpm run test:scripts', runs: 2, warmup: 0 },
 
   // The release APK path without signing (scripts/release-apk.sh): phone web build, cap sync, then
   // Gradle from clean without a daemon, as CI runs it. Gradle's own caches stay warm.
   {
-    group: 'apk', name: 'APK: build:mobile + assembleSideloadRelease (clean, no daemon)', cwd: 'apps/gym/frontend', runs: 1, warmup: 0,
+    group: 'apk', name: 'APK: build:mobile + assembleSideloadRelease (clean, no daemon)', cwd: 'src/apps/client', runs: 1, warmup: 0,
     // cap sync rewrites capacitor.settings.gradle with local .pnpm paths: put it back afterwards,
     // pass or fail, unless it already had changes of someone's before the run.
-    cmd: 'f=android/capacitor.settings.gradle; clean=; git diff --quiet -- "$f" && clean=1; ' +
-      'pnpm run build:mobile && (cd android && ./gradlew --no-daemon -q clean assembleSideloadRelease); s=$?; ' +
+    cmd: 'f=../android/capacitor.settings.gradle; clean=; git diff --quiet -- "$f" && clean=1; ' +
+      'pnpm run build:mobile && (cd ../android && ./gradlew --no-daemon -q clean assembleSideloadRelease); s=$?; ' +
       '[ -n "$clean" ] && git checkout -q -- "$f"; exit $s',
     env: { ANDROID_HOME: androidHome },
     skipIf: () => !existsSync(androidHome) && `no Android SDK at ${androidHome}`
   },
 
   ...[
-    { image: 'gym-api', context: 'apps/gym/api', file: 'apps/gym/api/Dockerfile', target: 'default' },
-    { image: 'gym-web', context: 'apps/gym', file: 'apps/gym/web/Dockerfile' },
-    { image: 'gym-mcp', context: 'apps/gym', file: 'apps/gym/mcp/Dockerfile' }
-  ].map(({ image, context, file, target }) => ({
+    { image: 'gym-api', file: 'deploy/docker/api.Dockerfile' },
+    { image: 'gym-web', file: 'deploy/docker/web.Dockerfile' },
+    { image: 'gym-mcp', file: 'deploy/docker/mcp.Dockerfile' }
+  ].map(({ image, file }) => ({
     group: 'docker', name: `image ${image} (no cache)`, cwd: '.', runs: 1, warmup: 0, image,
-    cmd: `docker buildx build --no-cache --load --quiet --build-context workspace=. -f ${file} ${target ? `--target ${target} ` : ''}-t forklift-bench/${image}:${label} ${context}`
+    cmd: `docker buildx build --no-cache --load --quiet -f ${file} -t forklift-bench/${image}:${label} .`
   }))
 ]
 
@@ -130,7 +132,7 @@ function webSizes() {
   }
 }
 function apkSize() {
-  const apkDir = join(front, 'android/app/build/outputs/apk/sideload/release')
+  const apkDir = join(root, 'src/apps/android/app/build/outputs/apk/sideload/release')
   const apk = existsSync(apkDir) && readdirSync(apkDir).find(f => f.endsWith('.apk'))
   return apk ? round(statSync(join(apkDir, apk)).size / 1e6, 2) : undefined
 }
@@ -206,7 +208,7 @@ const report = {
   date: new Date().toISOString(),
   commit: sh('git rev-parse --short=9 HEAD'),
   machine: { cpus: os.cpus().length, memGB: round(os.totalmem() / 2 ** 30, 1) },
-  versions: { node: process.version, pnpm: sh('pnpm -v'), tsc: sh('pnpm -C apps/gym/frontend exec tsc -v'), docker: sh("docker version -f '{{.Server.Version}}'") },
+  versions: { node: process.version, pnpm: sh('pnpm -v'), tsc: sh('pnpm -C src/apps/client exec tsc -v'), docker: sh("docker version -f '{{.Server.Version}}'") },
   results, sizes, ci
 }
 
@@ -221,7 +223,7 @@ for (const r of results) {
 }
 if (sizes.web) {
   const w = sizes.web
-  md.push('', '## Web bundle (apps/gym/frontend/dist)', '', `${w.files} files, ${w.totalKB} KB in all. JavaScript: ${w.jsFiles} files, ${w.jsKB} KB, ${w.jsGzipKB} KB gzip, ${w.jsBrotliKB} KB brotli. CSS: ${w.cssKB} KB, ${w.cssGzipKB} KB gzip.`, '', 'Largest JavaScript files:', '', ...w.largestJs.map(l => `- \`${l.file}\`: ${l.kb} KB`))
+  md.push('', '## Web bundle (src/apps/client/dist)', '', `${w.files} files, ${w.totalKB} KB in all. JavaScript: ${w.jsFiles} files, ${w.jsKB} KB, ${w.jsGzipKB} KB gzip, ${w.jsBrotliKB} KB brotli. CSS: ${w.cssKB} KB, ${w.cssGzipKB} KB gzip.`, '', 'Largest JavaScript files:', '', ...w.largestJs.map(l => `- \`${l.file}\`: ${l.kb} KB`))
 }
 if (sizes.apkMB) md.push('', `APK (sideload release, unsigned): ${sizes.apkMB} MB.`)
 if (ci?.jobs) {

@@ -1,0 +1,34 @@
+{
+  "id": "6215",
+  "name": "dumbbell rollout",
+  "bodyPart": "waist",
+  "equipment": "dumbbell",
+  "target": "abs",
+  "secondaryMuscles": [
+    "front delts",
+    "lats",
+    "core"
+  ],
+  "category": "strength",
+  "pattern": "anti-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "rectus-abdominis": 0.5,
+    "obliques": 0.14,
+    "lats": 0.12,
+    "hip-flexors": 0.1,
+    "triceps-long": 0.04,
+    "serratus": 0.06,
+    "front-delts": 0.04
+  },
+  "description": "A rollout using dumbbells in place of a wheel. It challenges the abs.",
+  "instructions": [
+    "Kneel holding a dumbbell in each hand on the floor.",
+    "Brace your core.",
+    "Roll the dumbbells forward.",
+    "Go as far as you can keep your back flat.",
+    "Pull back to the start.",
+    "Avoid sagging at the hips."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Home Screen widget (OpenGymWidgetProvider): the words of the widget picker and the
+     configure screen's fallbacks (its colours are in colors.xml, from src/packages/theme). What a
+     widget shows comes from the app, which writes those words with the data. -->
+<resources>
+    <string name="widget_name">ForkLift</string>
+    <string name="widget_desc">Your week, weight goal, next workout, records or volume. You pick.</string>
+    <string name="widget_what">What to show</string>
+    <string name="widget_beside">And beside it (wide widget)</string>
+    <string name="widget_done">Done</string>
+    <string name="widget_kind_weight">Weight goal</string>
+    <string name="widget_kind_week">This week</string>
+    <string name="widget_kind_next">Next workout</string>
+    <string name="widget_kind_records">Records</string>
+    <string name="widget_kind_volume">Volume</string>
+    <string name="widget_empty">Open ForkLift once to fill this in.</string>
+
+    <style name="WidgetConfigTheme" parent="@android:style/Theme.Material.Light.Dialog.NoActionBar" />
+</resources>

@@ -1,0 +1,31 @@
+{
+  "id": "2487",
+  "name": "dumbbell rear delt fly",
+  "bodyPart": "shoulders",
+  "equipment": "dumbbell",
+  "target": "rear delts",
+  "secondaryMuscles": [
+    "rhomboids",
+    "upper back"
+  ],
+  "category": "strength",
+  "pattern": "rear-fly",
+  "mechanics": "isolation",
+  "muscles": {
+    "rear-delts": 0.62,
+    "mid-traps": 0.14,
+    "rhomboids": 0.12,
+    "rotator-cuff": 0.08,
+    "lower-traps": 0.04
+  },
+  "description": "A bent-over fly that targets the rear of the shoulders.",
+  "instructions": [
+    "Hinge forward with a flat back, holding dumbbells below your chest.",
+    "Keep a slight bend in your elbows.",
+    "Raise the dumbbells out to the sides.",
+    "Squeeze your shoulder blades together.",
+    "Lower slowly to the start.",
+    "Keep your neck neutral."
+  ],
+  "textSource": "opengym"
+}

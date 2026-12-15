@@ -93,7 +93,7 @@ keytool asks for the password. The certificate ends up readable inside every APK
 | `ANDROID_KEY_ALIAS` | `forklift` |
 | `ANDROID_KEY_PASSWORD` | the key password; for a PKCS12 keystore the same as the keystore password |
 
-**How the build uses it.** `apps/gym/frontend/android/app/build.gradle` reads `ANDROID_KEYSTORE_FILE`
+**How the build uses it.** `src/apps/android/app/build.gradle` reads `ANDROID_KEYSTORE_FILE`
 (a path), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and, optionally, `ANDROID_KEY_PASSWORD`
 (defaults to the store password). With them set, every release build (`assembleSideloadRelease`, …)
 is signed with the key; without them it stays unsigned (`app-*-release-unsigned.apk`), as for local
@@ -113,8 +113,8 @@ its certificate SHA-256 must stay the same from release to release.
 The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the SDK packages for
 `compileSdk`, then runs `scripts/release-apk.sh <version> <version_code> <out-dir>`:
 
-1. builds the gym web app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
-   `apps/gym/frontend/android`;
+1. builds the app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
+   `src/apps/android`;
 2. runs `assembleSideloadRelease` with `-PforkliftVersionName=<version>` and
    `-PforkliftVersionCode=<version_code>` (a local build without them keeps the numbers in `build.gradle`);
 3. checks with `aapt2` that the APK says `io.github.effcamp.forklift`, that versionName and that
@@ -141,4 +141,4 @@ ANDROID_HOME=/opt/android-sdk ANDROID_KEYSTORE_FILE=/tmp/throwaway.jks \
   scripts/release-apk.sh 0.1.0-rc.1 100 /tmp/apk
 ```
 
-Afterwards `git checkout apps/gym/frontend/android/capacitor.settings.gradle`: `cap sync` rewrites it.
+Afterwards `git checkout src/apps/android/capacitor.settings.gradle`: `cap sync` rewrites it.

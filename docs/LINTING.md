@@ -4,11 +4,12 @@ Three tools, one root config each, all run from the repo root:
 
 | What | Tool | Config | Command |
 |---|---|---|---|
-| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` (gym frontend, gym API, gym MCP, nutrition, db, test-postgres, e2e) | `pnpm typecheck` |
+| Type checks | TypeScript 7 (`tsc`, the native compiler once called tsgo) | each package's `tsconfig.json` (everything under `src/`, and e2e) | `pnpm typecheck` |
 | Lint | [Oxlint](https://oxc.rs/docs/guide/usage/linter.html) with type-aware rules ([tsgolint](https://github.com/oxc-project/tsgolint)) | `.oxlintrc.json`, `oxlint-baseline.json` | `pnpm lint` |
 | Format | [Biome](https://biomejs.dev/formatter/) (formatter only) | `biome.json` | `pnpm format`, `pnpm format:check` |
+| Colours | `scripts/lint-colours.mjs`: no colour outside the theme ([src/packages/theme](../src/packages/theme/README.md)) | `colour-ok` comments | `pnpm lint:colours`; `pnpm theme --check` for the generated files |
 
-`pnpm check` runs all three (stopping at the first that fails); the Release workflow's *format,
+`pnpm check` runs them all (stopping at the first that fails); the Release workflow's *format,
 lint, typecheck* check runs them all and reports each. Run it before you push: each takes a second
 or a few ([docs/perf/](perf/README.md)).
 
@@ -59,9 +60,8 @@ code's own style, except that the gym code has many long lines, which Biome wrap
 are left as they are: each one is formatted when it becomes TypeScript, which rewrites the file
 anyway. Biome's linter is off (Oxlint lints).
 
-`apps/nutrition` is left out: it is upstream reference code (PLAN.md, *Following upstream after
-gutting*) in upstream's own style, and reformatting it would bury upstream's changes when comparing.
-Take it out of `biome.json`'s ignore list when it is rewritten.
+`src/packages/food` is left out: it is still in openNutrition's own style. Take it out of `biome.json`'s
+ignore list when it is rewritten.
 
 ## Editors
 

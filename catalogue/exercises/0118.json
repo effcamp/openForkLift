@@ -1,0 +1,38 @@
+{
+  "id": "0118",
+  "name": "barbell reverse grip bent over row",
+  "bodyPart": "back",
+  "equipment": "barbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.32,
+    "mid-traps": 0.1,
+    "rhomboids": 0.1,
+    "rear-delts": 0.08,
+    "biceps": 0.14,
+    "brachialis": 0.06,
+    "brachioradialis": 0.02,
+    "erector-spinae": 0.1,
+    "hamstrings": 0.03,
+    "glute-max": 0.03,
+    "forearm-flexors": 0.02
+  },
+  "emphasis": "The underhand grip keeps the elbows close, so the lats and biceps do more than with an overhand grip.",
+  "description": "A bent-over row with an underhand grip. Targets the upper back and biceps.",
+  "instructions": [
+    "Hold a barbell with an underhand grip, palms facing forward, hands about shoulder-width apart.",
+    "Stand with your feet hip-width apart and soften your knees.",
+    "Hinge at the hips with a flat back and let your arms hang straight.",
+    "Pull the bar to your lower belly, keeping your elbows close to your sides.",
+    "Squeeze your shoulder blades, then lower the bar with control."
+  ],
+  "femaleVariant": "2467",
+  "textSource": "exercisedb"
+}

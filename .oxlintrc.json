@@ -14,7 +14,7 @@
   },
   "env": { "browser": true, "node": true, "es2026": true },
   "settings": { "react": { "version": "19.3" } },
-  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/drizzle/meta/**"],
+  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/migrations/meta/**"],
   "rules": {
     // Off: the automatic JSX runtime needs no React in scope.
     "react/react-in-jsx-scope": "off",
@@ -65,11 +65,17 @@
   "overrides": [
     {
       // The app runs in a browser. Its type check knows Node's globals all the same, for the API's
-      // files behind the tRPC client's types (apps/gym/frontend/tsconfig.json).
-      "files": ["apps/gym/frontend/src/**/*.ts", "apps/gym/frontend/src/**/*.tsx"],
+      // files behind the tRPC client's types (src/apps/client/tsconfig.json).
+      "files": ["src/apps/client/**/*.ts", "src/apps/client/**/*.tsx"],
       "rules": {
         "eslint/no-restricted-globals": ["error", "process", "Buffer", "global", "require", "module", "__dirname", "__filename", "setImmediate", "clearImmediate"]
       }
+    },
+    {
+      // A service's settings come from its config.ts, checked when it starts (docs/ENV.md).
+      "files": ["src/services/**/*.ts", "src/packages/**/*.ts"],
+      "excludeFiles": ["**/config.ts", "**/test/**", "src/packages/test-postgres/**"],
+      "rules": { "node/no-process-env": "error" }
     },
     {
       // JavaScript has no annotations, so every value it doesn't infer is `any`: the no-unsafe rules

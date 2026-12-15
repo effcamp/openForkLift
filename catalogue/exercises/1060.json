@@ -1,0 +1,36 @@
+{
+  "id": "1060",
+  "name": "barbell hip thrust",
+  "bodyPart": "upper legs",
+  "equipment": "barbell",
+  "target": "glutes",
+  "secondaryMuscles": [
+    "hamstrings",
+    "quadriceps",
+    "core"
+  ],
+  "category": "strength",
+  "pattern": "hip-extension",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.52,
+    "glute-med": 0.06,
+    "hamstrings": 0.12,
+    "vasti": 0.14,
+    "rectus-femoris": 0.02,
+    "adductors": 0.1,
+    "erector-spinae": 0.04
+  },
+  "emphasis": "The glutes are hardest at the top, with the hips fully extended.",
+  "description": "A bench-supported bridge with a barbell across your hips. It is a go-to move for building strong glutes.",
+  "instructions": [
+    "Sit on the floor with your upper back against a bench and a padded barbell over your hips.",
+    "Plant your feet hip-width apart and drive through your heels.",
+    "Lift your hips until your torso is level with the floor.",
+    "Squeeze your glutes at the top and keep your chin tucked.",
+    "Lower your hips under control.",
+    "Repeat without arching your lower back."
+  ],
+  "femaleVariant": "2216",
+  "textSource": "opengym"
+}

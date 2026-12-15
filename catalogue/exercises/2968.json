@@ -1,0 +1,39 @@
+{
+  "id": "2968",
+  "name": "dumbbell thruster",
+  "bodyPart": "full body",
+  "equipment": "dumbbell",
+  "target": "quads",
+  "secondaryMuscles": [
+    "glutes",
+    "front delts",
+    "triceps",
+    "core",
+    "hamstrings"
+  ],
+  "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.26,
+    "rectus-femoris": 0.04,
+    "glute-max": 0.16,
+    "adductors": 0.06,
+    "front-delts": 0.18,
+    "side-delts": 0.06,
+    "triceps-lateral-medial": 0.12,
+    "triceps-long": 0.02,
+    "upper-traps": 0.04,
+    "erector-spinae": 0.03,
+    "rectus-abdominis": 0.03
+  },
+  "description": "A front squat that flows into an overhead press. It is a hard whole-body move that raises your heart rate.",
+  "instructions": [
+    "Hold dumbbells at your shoulders and stand with your feet shoulder-width apart.",
+    "Squat down with your chest up.",
+    "Drive up through your heels and press the dumbbells overhead in one motion.",
+    "Lock out your arms at the top.",
+    "Lower the weights to your shoulders and go straight into the next rep."
+  ],
+  "textSource": "opengym"
+}

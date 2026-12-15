@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  // Bundled by esbuild (build.mjs), so it keeps upstream's imports: no file extension, and @/ for this folder.
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["dom", "dom.iterable", "esnext"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "erasableSyntaxOnly": false,
+    "verbatimModuleSyntax": false,
+    "isolatedModules": true,
+    "noUncheckedIndexedAccess": false,
+    "noFallthroughCasesInSwitch": false,
+    "paths": { "@/*": ["./*"] }
+  },
+  "include": ["**/*.ts"],
+  "exclude": ["node_modules", "dist"]
+}

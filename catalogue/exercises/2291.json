@@ -1,0 +1,37 @@
+{
+  "id": "2291",
+  "name": "cable wide grip lat pulldown",
+  "bodyPart": "back",
+  "equipment": "cable",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "rhomboids",
+    "upper back",
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.44,
+    "lower-traps": 0.08,
+    "mid-traps": 0.04,
+    "rhomboids": 0.08,
+    "rear-delts": 0.08,
+    "biceps": 0.12,
+    "brachialis": 0.07,
+    "brachioradialis": 0.05,
+    "forearm-flexors": 0.04
+  },
+  "description": "A pulldown with a wide grip that builds the broad muscles of the upper back.",
+  "instructions": [
+    "Sit at the pulldown station and secure your thighs under the pads.",
+    "Grab the bar with a wide overhand grip.",
+    "Lean back slightly and pull the bar down to your upper chest.",
+    "Drive your elbows down and back, squeezing your shoulder blades.",
+    "Control the bar back up until your arms are fully extended.",
+    "Avoid swinging your torso."
+  ],
+  "textSource": "opengym"
+}

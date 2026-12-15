@@ -1,0 +1,37 @@
+{
+  "id": "1595",
+  "name": "smith front squat",
+  "bodyPart": "upper legs",
+  "equipment": "smith machine",
+  "machineKind": "smith",
+  "target": "quads",
+  "secondaryMuscles": [
+    "glutes",
+    "core",
+    "hamstrings",
+    "upper back"
+  ],
+  "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.2,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "erector-spinae": 0.08,
+    "rectus-abdominis": 0.03,
+    "mid-traps": 0.03
+  },
+  "emphasis": "The upright torso puts more of the work on the quads and less on the hips and lower back than a back squat.",
+  "description": "A front squat with the bar guided by the smith machine. It trains the quads with an upright torso.",
+  "instructions": [
+    "Set the bar at shoulder height and rest it on the front of your shoulders with elbows up.",
+    "Unrack it and step your feet slightly forward.",
+    "Squat down until your thighs are about parallel to the floor.",
+    "Keep your elbows high and your chest up.",
+    "Press through your heels to stand and rerack when done."
+  ],
+  "textSource": "opengym"
+}

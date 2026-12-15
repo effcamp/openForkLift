@@ -1,0 +1,33 @@
+{
+  "id": "6584",
+  "name": "barbell feet flat bench press",
+  "bodyPart": "chest",
+  "equipment": "barbell",
+  "target": "pectorals",
+  "secondaryMuscles": [
+    "triceps",
+    "front delts"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "mid-chest": 0.34,
+    "upper-chest": 0.08,
+    "lower-chest": 0.1,
+    "front-delts": 0.18,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "serratus": 0.02,
+    "lats": 0.02
+  },
+  "description": "A bench press with your feet flat on the bench or surface instead of the floor, limiting leg drive and focusing on the chest.",
+  "instructions": [
+    "Lie on a bench and place your feet flat on it, knees bent.",
+    "Grip the bar slightly wider than your shoulders.",
+    "Lower the bar to your mid-chest.",
+    "Press it back up until your arms are straight.",
+    "Keep your lower back flat and your core tight."
+  ],
+  "textSource": "opengym"
+}

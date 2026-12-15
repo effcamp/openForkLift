@@ -11,10 +11,8 @@
       "!**/android",
       "!**/ios",
       "!**/coverage",
-      "!apps/nutrition",
-      "!apps/gym/frontend/src/lib/brand-glyph.ts",
-      "!apps/gym/api/nudge-copy.ts",
-      "!apps/gym/api/checkin-copy.ts"
+      "!src/packages/food",
+      "!src/apps/client/lib/brand-glyph.ts"
     ]
   },
   "formatter": { "indentStyle": "space", "indentWidth": 2, "lineWidth": 120 },

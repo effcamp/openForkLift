@@ -1,0 +1,26 @@
+# The images build from the repo root (deploy/docker/*.Dockerfile). Nothing goes in unless it is
+# listed, so a new folder, an env file or a key can't end up in a build by accident.
+*
+!package.json
+!pnpm-workspace.yaml
+!pnpm-lock.yaml
+!tsconfig.base.json
+!scripts/only-pnpm.mjs
+!src
+!catalogue/foods
+!deploy/gateway
+
+# Not needed to build or run
+**/node_modules
+**/dist
+**/test
+**/tests
+**/*.test.*
+**/*.md
+src/apps/android
+src/apps/client/resources
+
+# Local settings and data never go into an image
+**/.env*
+**/data
+**/*.log

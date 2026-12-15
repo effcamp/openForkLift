@@ -1,0 +1,36 @@
+{
+  "id": "0811",
+  "name": "trap bar deadlift",
+  "bodyPart": "full body",
+  "equipment": "trap bar",
+  "target": "glutes",
+  "secondaryMuscles": [
+    "hamstrings",
+    "quadriceps",
+    "lower back"
+  ],
+  "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.2,
+    "rectus-femoris": 0.02,
+    "glute-max": 0.24,
+    "hamstrings": 0.14,
+    "erector-spinae": 0.16,
+    "adductors": 0.1,
+    "upper-traps": 0.06,
+    "lats": 0.02,
+    "forearm-flexors": 0.06
+  },
+  "description": "A deadlift standing inside a hex bar, lifting by extending the hips and knees. It builds the glutes, quads and back with a friendly lifting position.",
+  "instructions": [
+    "Stand with your feet shoulder-width apart and the trap bar on the ground in front of you.",
+    "Bend at the hips and knees to lower yourself down and grip the handles of the trap bar with an overhand grip.",
+    "Keep your back straight and chest up as you begin to lift the trap bar off the ground by extending your hips and knees.",
+    "As you lift, focus on driving through your heels and squeezing your glutes at the top of the movement.",
+    "Lower the trap bar back down to the ground by bending at the hips and knees, keeping your back straight throughout the movement.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "textSource": "exercisedb"
+}

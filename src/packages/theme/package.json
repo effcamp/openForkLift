@@ -1,0 +1,31 @@
+{
+  "name": "@forklift/theme",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The app's colours in one place: a palette, the roles the UI uses, and the dark and light themes; writes the CSS, the Android colours and the manifest",
+  "license": "AGPL-3.0-or-later",
+  "type": "module",
+  "exports": {
+    ".": "./index.ts",
+    "./generate": "./generate.ts"
+  },
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "gen": "node generate.ts",
+    "test": "node --test test/*.test.ts",
+    "typecheck": "tsc -p ."
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

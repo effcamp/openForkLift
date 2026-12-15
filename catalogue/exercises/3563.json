@@ -1,0 +1,38 @@
+{
+  "id": "3563",
+  "name": "cable one arm pulldown",
+  "bodyPart": "back",
+  "equipment": "cable",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.48,
+    "lower-traps": 0.06,
+    "rhomboids": 0.06,
+    "rear-delts": 0.05,
+    "biceps": 0.13,
+    "brachialis": 0.08,
+    "brachioradialis": 0.05,
+    "obliques": 0.04,
+    "forearm-flexors": 0.05
+  },
+  "description": "A one arm cable pulldown from a high pulley, pulling the handle down to your side. It trains the lats.",
+  "instructions": [
+    "Attach a single handle to a high pulley cable machine.",
+    "Stand facing the machine with your feet shoulder-width apart.",
+    "Grasp the handle with an overhand grip and extend your arm fully.",
+    "Keep your back straight and your core engaged.",
+    "Pull the handle down towards your side while keeping your elbow close to your body.",
+    "Pause for a moment at the bottom of the movement, squeezing your lat muscle.",
+    "Slowly release the handle back to the starting position.",
+    "Repeat for the desired number of repetitions.",
+    "Switch sides and repeat the exercise with the other arm."
+  ],
+  "textSource": "exercisedb"
+}

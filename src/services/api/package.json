@@ -1,0 +1,38 @@
+{
+  "name": "@forklift/api",
+  "version": "1.4.6",
+  "private": true,
+  "type": "module",
+  "main": "server.ts",
+  "license": "AGPL-3.0-or-later",
+  "scripts": {
+    "start": "node server.ts",
+    "test": "node ../../packages/food/build.mjs && node --test --test-global-setup=node_modules/@forklift/test-postgres/shared.ts test/*.test.js",
+    "test:file": "node ../../packages/food/build.mjs && node --test --test-global-setup=node_modules/@forklift/test-postgres/shared.ts",
+    "typecheck": "tsc -p ."
+  },
+  "dependencies": {
+    "@forklift/contract": "workspace:*",
+    "@forklift/core": "workspace:*",
+    "@forklift/db": "workspace:*",
+    "@forklift/env": "workspace:*",
+    "@trpc/server": "catalog:",
+    "better-auth": "^1.7.30",
+    "web-push": "^4.0.0",
+    "zod": "catalog:"
+  },
+  "devDependencies": {
+    "@forklift/test-postgres": "workspace:*",
+    "@types/node": "catalog:",
+    "pg": "catalog:",
+    "postgres": "catalog:",
+    "typescript": "catalog:"
+  },
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "^12.29.0",
+      "onFail": "error"
+    }
+  }
+}

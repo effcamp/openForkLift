@@ -11,8 +11,7 @@
 #   The weekly Audit workflow backs them up for npm.
 # - Node stays on 26 (.nvmrc, engines) until we decide to move: no major bumps of the node image
 #   or of @types/node.
-# - Folders under apps/ move as the rewrite deletes upstream code: keep the directories below in
-#   step with them.
+# - Keep the directories below in step with the repo's folders.
 version: 2
 
 updates:
@@ -38,7 +37,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: gradle
-    directory: /apps/gym/frontend/android
+    directory: /src/apps/android
     schedule:
       interval: weekly
       day: monday
@@ -52,10 +51,7 @@ updates:
         update-types: [minor, patch]
 
   - package-ecosystem: docker
-    directories:
-      - /apps/gym/api
-      - /apps/gym/mcp
-      - /apps/gym/web
+    directory: /deploy/docker
     schedule:
       interval: weekly
       day: monday
@@ -73,7 +69,8 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
-    directory: /apps/gym
+    # Both copies in one PR: the one in apps/gym goes a release after the move (docs/UPGRADING.md).
+    directories: [/deploy, /apps/gym]
     schedule:
       interval: weekly
       day: monday

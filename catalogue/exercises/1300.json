@@ -1,0 +1,36 @@
+{
+  "id": "1300",
+  "name": "lever decline chest press",
+  "bodyPart": "chest",
+  "equipment": "leverage machine",
+  "machineKind": "chest-press",
+  "target": "pectorals",
+  "secondaryMuscles": [
+    "triceps",
+    "front delts"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "lower-chest": 0.34,
+    "mid-chest": 0.28,
+    "upper-chest": 0.02,
+    "front-delts": 0.12,
+    "triceps-lateral-medial": 0.16,
+    "triceps-long": 0.05,
+    "lats": 0.03
+  },
+  "description": "A machine press that travels along a decline path. It focuses on the lower chest and triceps in a fixed, stable motion.",
+  "instructions": [
+    "Adjust the seat height and backrest of the leverage machine to a comfortable position.",
+    "Sit on the machine with your back against the backrest and your feet flat on the floor.",
+    "Grasp the handles with an overhand grip and position your hands slightly wider than shoulder-width apart.",
+    "Push the handles forward and away from your body until your arms are fully extended.",
+    "Slowly lower the handles back towards your chest, keeping your elbows slightly bent.",
+    "Pause for a moment at the bottom, then push the handles back to the starting position.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "femaleVariant": "2454",
+  "textSource": "exercisedb"
+}

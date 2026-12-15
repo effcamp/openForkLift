@@ -1,0 +1,33 @@
+{
+  "id": "0313",
+  "name": "dumbbell hammer curl",
+  "bodyPart": "upper arms",
+  "equipment": "dumbbell",
+  "target": "biceps",
+  "secondaryMuscles": [
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "elbow-flexion",
+  "mechanics": "isolation",
+  "muscles": {
+    "brachialis": 0.38,
+    "brachioradialis": 0.34,
+    "biceps": 0.24,
+    "forearm-flexors": 0.04
+  },
+  "emphasis": "The neutral grip shifts work from the biceps to the brachialis and brachioradialis.",
+  "description": "The standard hammer curl with the palms facing in. It trains the brachialis, biceps and forearms.",
+  "instructions": [
+    "Stand up straight with a dumbbell in each hand, palms facing your torso.",
+    "Keep your elbows close to your torso and rotate the palms of your hands until they are facing forward.",
+    "This will be your starting position.",
+    "Now, keeping the upper arms stationary, exhale and curl the weights while contracting your biceps.",
+    "Continue to raise the weights until your biceps are fully contracted and the dumbbells are at shoulder level.",
+    "Hold the contracted position for a brief pause as you squeeze your biceps.",
+    "Then, inhale and slowly begin to lower the dumbbells back to the starting position.",
+    "Repeat for the recommended amount of repetitions."
+  ],
+  "femaleVariant": "2239",
+  "textSource": "exercisedb"
+}

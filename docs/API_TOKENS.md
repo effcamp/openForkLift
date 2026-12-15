@@ -1,0 +1,106 @@
+# Scoped API tokens
+
+A token is a key you make for **one program**: an AI assistant over [MCP](MCP_REMOTE.md), a
+planner that writes your next week, a script that reads your weigh-ins. It sees, and if you allow
+it changes, only the categories you tick, never more than your own profile can, and never another
+profile.
+
+Make them in **Settings → Integrations → API tokens**. A token is shown once; the server keeps
+only its SHA-256.
+
+## What a token can hold
+
+Each category is **Off**, **See** or **Change directly**:
+
+| Category | Covers in your profile | Most it can get |
+|---|---|---|
+| Workouts | the workout history, confirmed weights, your own exercises | Change directly |
+| Plans & routines | routines, the weekly plan, the floating week (`queue`), rotations, programmes, date targets, your own exercises, how each exercise is loaded (per side or a single stack, the bar or machine weight) | Change directly |
+| Body weight | weigh-ins, goal weight, weekly rate | Change directly |
+| Body measurements | check-ins and your own fields | Change directly |
+| Notes | day notes, standing exercise notes | See |
+| Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |
+
+Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
+to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
+the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none.
+
+Settings such as units, the week start and progression defaults ride along with any token that
+sees anything (they are needed to read the rest the way the app does) and are never writable.
+Never in any token's read: progress photos, the profile picture, your gym check-in cards, the
+workout in progress and the server's sync bookkeeping. Workouts may name a photo or video by its hash; the file itself needs a signed-in
+session.
+
+## The calls
+
+tRPC procedures (`src/services/api/trpc/router.ts`), all under `Authorization: Bearer ogt_…`: four for the gym
+profile, and the food ones. Nothing else accepts a token: not `auth.me`, not the sync, no account call.
+
+| Procedure | Method | What it does |
+|---|---|---|
+| `tokenData.me` | GET | whose profile, and the token's name, scopes and expiry |
+| `tokenData.get` | GET | the part of the profile the token may read, with `rev` (the records' cursor) |
+| `tokenData.rev` | GET | just the revision, to read again only when it moved |
+| `tokenData.put` | POST | `{ state, baseRev }`: the keys it may change, over the exact revision read |
+
+Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
+
+| Procedure | What it answers |
+|---|---|
+| `tokenFood.settings` | the hour a food day starts, and the meals of the day |
+| `tokenFood.day` | a day's meals, drinks, supplements, totals and targets |
+| `tokenFood.history` | each day of a range, supplements that count included, with its targets |
+| `tokenFood.targets` | the targets of a day, the ones set, and every change |
+| `tokenFood.checkIn` | the estimated burn, this week's proposal, the check-ins before |
+| `tokenFood.nutrients` | vitamins and minerals over a range against the reference |
+| `tokenFood.search` | foods of the catalogue on your server; nothing goes online |
+| `tokenFood.library` | recent foods, saved meals and recipes |
+| `tokenFood.match` | a meal in words as foods and amounts (a POST; it stores nothing) |
+| `tokenFood.log` | logs foods, recipes, saved meals and quick entries into one meal, all or nothing (Change directly) |
+| `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
+| `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
+
+`tokenFood.log` with `dryRun` saves nothing and answers what it would log. With a `key`, a call sent
+again is done once. Each save counts as one write (below), however many foods it holds; a dry run
+is none. Targets, check-in decisions, foods, recipes and supplements are changed in the app only.
+
+Without a tRPC client they are plain HTTP. The answer is in `result.data`; a refusal has its message
+in `error.message` and its code in `error.data.appCode`:
+
+```sh
+curl -H "Authorization: Bearer $TOKEN" https://gym.example.com/api/trpc/tokenData.get
+curl -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' \
+  -d '{"state": {"routines": [...]}, "baseRev": 42}' https://gym.example.com/api/trpc/tokenData.put
+```
+
+A write takes every key the token holds at Change directly. A key it may only see has to come back
+unchanged (send back the document you were given) and is ignored; any other key is `403 scope`.
+The server keeps the profile as records ([ARCHITECTURE.md](ARCHITECTURE.md#sync)) and writes only what differs from
+the profile the token read, so the rest stays as stored and every device pulls the change. `baseRev` is required: a write over a revision
+that moved is a `409` with the current scoped document, never a blind overwrite.
+
+A planner that writes your week holds Plans at Change directly, reads `tokenData.get`,
+changes `queue` or `routines`, and sends it back to `tokenData.put` with the revision it read.
+
+## Limits and logs
+
+- Per token: `TOKEN_READS_PER_MIN` (120) and `TOKEN_WRITES_PER_HOUR` (60); past them, `429` with
+  `Retry-After`. A refused token is not counted against an address (256 random bits are nothing
+  to guess), only its audit lines are throttled.
+- At most 10 tokens per profile. Each ends after 7, 30, 90 (default) or 365 days, or when revoked.
+- Making and revoking one, every write and every refused change are in the activity log (never the
+  token).
+
+## When a token stops working
+
+Revoked in Settings, expired, **Sign out everywhere**, or a new
+password. Each counts from the next request.
+
+## Server settings
+
+| Variable | Default | |
+|---|---|---|
+| `API_TOKENS` | on | `off` removes the calls and the Settings page (404) |
+| `TOKEN_READS_PER_MIN` | 120 | reads per token per minute |
+| `TOKEN_WRITES_PER_HOUR` | 60 | writes per token per hour |
+| `MCP` | off | `on` when the mcp container runs: Settings shows its address |

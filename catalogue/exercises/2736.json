@@ -1,0 +1,37 @@
+{
+  "id": "2736",
+  "name": "lever reverse grip lateral pulldown",
+  "bodyPart": "back",
+  "equipment": "leverage machine",
+  "machineKind": "lat-pulldown",
+  "target": "lats",
+  "secondaryMuscles": [
+    "biceps",
+    "rhomboids",
+    "rear delts"
+  ],
+  "category": "strength",
+  "pattern": "vertical-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.4,
+    "lower-traps": 0.06,
+    "mid-traps": 0.02,
+    "rhomboids": 0.06,
+    "rear-delts": 0.04,
+    "biceps": 0.22,
+    "brachialis": 0.11,
+    "brachioradialis": 0.04,
+    "forearm-flexors": 0.05
+  },
+  "description": "A reverse grip lat pulldown on a machine. Builds the lats and biceps.",
+  "instructions": [
+    "Adjust the seat so your knees fit under the pads and sit down.",
+    "Grip the handles with your palms facing you, arms straight.",
+    "Pull the handles down toward your upper chest, driving your elbows down.",
+    "Squeeze your back at the bottom.",
+    "Let the handles rise slowly until your arms are straight."
+  ],
+  "femaleVariant": "11302",
+  "textSource": "exercisedb"
+}

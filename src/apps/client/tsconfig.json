@@ -1,0 +1,18 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "target": "es2022",
+    "lib": ["es2024", "esnext.temporal", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "jsx": "react-jsx",
+    "allowJs": true,
+    "checkJs": false,
+    "isolatedModules": true,
+    // Node's types are for the API's files only, which the tRPC client's `AppRouter` type reaches
+    // (lib/trpc.ts). The app itself runs in a browser: .oxlintrc.json refuses Node's globals here.
+    "types": ["vite/client", "node"]
+  },
+  "include": ["**/*.ts", "**/*.tsx", "../../services/api/types/*.d.ts"],
+  "exclude": ["node_modules", "dist", "*.config.ts"]
+}

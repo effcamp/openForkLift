@@ -1,0 +1,37 @@
+{
+  "id": "5702",
+  "name": "barbell deadlift from deficit",
+  "bodyPart": "upper legs",
+  "equipment": "barbell",
+  "target": "glutes",
+  "secondaryMuscles": [
+    "hamstrings",
+    "lower back",
+    "quadriceps",
+    "grip muscles",
+    "core"
+  ],
+  "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.24,
+    "hamstrings": 0.2,
+    "erector-spinae": 0.2,
+    "vasti": 0.1,
+    "adductors": 0.1,
+    "lats": 0.04,
+    "upper-traps": 0.04,
+    "mid-traps": 0.02,
+    "forearm-flexors": 0.06
+  },
+  "description": "A deadlift performed while standing on a low platform. The longer range of motion trains the start of the pull and the legs.",
+  "instructions": [
+    "Stand on a low plate or platform with the bar over mid-foot.",
+    "Hinge down and grip the bar just outside your legs.",
+    "Flatten your back and brace your core.",
+    "Push the floor away and stand tall.",
+    "Lower the bar back under control."
+  ],
+  "textSource": "opengym"
+}

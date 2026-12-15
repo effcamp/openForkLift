@@ -1,0 +1,35 @@
+{
+  "id": "0861",
+  "name": "cable seated row",
+  "bodyPart": "back",
+  "equipment": "cable",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "biceps",
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.36,
+    "mid-traps": 0.14,
+    "rhomboids": 0.14,
+    "rear-delts": 0.08,
+    "biceps": 0.1,
+    "brachialis": 0.07,
+    "brachioradialis": 0.05,
+    "forearm-flexors": 0.03,
+    "erector-spinae": 0.03
+  },
+  "description": "A seated cable row, pulling the handles toward the torso. It trains the back and biceps.",
+  "instructions": [
+    "Sit on the cable row machine with your feet flat on the footrests and your knees slightly bent.",
+    "Grasp the handles with an overhand grip, keeping your back straight and your shoulders relaxed.",
+    "Pull the handles towards your body, squeezing your shoulder blades together.",
+    "Pause for a moment at the peak of the movement, then slowly release the handles back to the starting position.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "femaleVariant": "2245",
+  "textSource": "exercisedb"
+}

@@ -1,0 +1,35 @@
+{
+  "id": "7114",
+  "name": "ez barbell standing upright row",
+  "bodyPart": "shoulders",
+  "equipment": "ez barbell",
+  "target": "side delts",
+  "secondaryMuscles": [
+    "trapezius",
+    "biceps",
+    "upper back",
+    "forearms"
+  ],
+  "category": "strength",
+  "pattern": "upright-row",
+  "mechanics": "compound",
+  "muscles": {
+    "side-delts": 0.4,
+    "upper-traps": 0.26,
+    "front-delts": 0.14,
+    "biceps": 0.06,
+    "brachialis": 0.06,
+    "brachioradialis": 0.04,
+    "mid-traps": 0.04
+  },
+  "description": "A vertical pull with an EZ bar that builds the side shoulders and upper traps.",
+  "instructions": [
+    "Stand tall holding the EZ bar with a shoulder-width grip.",
+    "Let the bar hang in front of your thighs.",
+    "Pull it up along your body, leading with your elbows.",
+    "Stop around chest height without shrugging hard.",
+    "Lower the bar slowly to the start.",
+    "Keep your torso upright throughout."
+  ],
+  "textSource": "opengym"
+}

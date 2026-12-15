@@ -1,0 +1,173 @@
+// The profile document as records and back (src/records.ts): pure, no database.
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { splitProfile, joinProfile, liftColumns, patchProfile, placeList } from '../records.ts'
+import { SAMPLE } from './sample.ts'
+
+test('split: one record per list item, map key and setting; the running workout stays on the device', () => {
+  const recs = splitProfile(SAMPLE)
+  const ids = (k: string) => recs.filter(r => r.kind === k).map(r => r.id)
+  assert.deepEqual(ids('workout'), ['w1', 'w2'])
+  assert.deepEqual(ids('routine'), ['r2', 'r1'])
+  assert.deepEqual(ids('weigh_in'), ['2026-12-01|10', '2026-12-01|20', '2026-12-02'])
+  assert.deepEqual(ids('day_note'), ['2026-12-02'])
+  assert.deepEqual(ids('map_entry'), ['exWeights:bench', 'plates:kg'])
+  assert.ok(ids('setting').includes('reminder'))
+  assert.ok(!recs.some(r => r.id === 'active' || r.id === '_rev'))
+})
+
+test('a duplicate id in a list keeps both items', () => {
+  const recs = splitProfile({
+    routines: [
+      { id: 'r', name: 'a' },
+      { id: 'r', name: 'b' }
+    ]
+  })
+  assert.deepEqual(
+    recs.map(r => r.id),
+    ['r', 'r#2']
+  )
+  assert.deepEqual((joinProfile(recs).routines as unknown[]).length, 2)
+})
+
+test('join puts the document back as it was, lists in their order', () => {
+  const { active: _a, _rev: _r, ...want } = SAMPLE
+  const back = joinProfile(splitProfile(SAMPLE).reverse())
+  assert.deepEqual(back, {
+    ...want,
+    // every list and map kind is there, empty when it had nothing
+    exAliases: {},
+    exShownName: {},
+    barWeights: {},
+    balanceOverrides: {},
+    loadKind: {},
+    liftKind: {},
+    dbLoad: {},
+    dumbbells: {},
+    stackWeights: {},
+    exUnit: {},
+    dayPhotos: {},
+    exMerged: {},
+    exHidden: {},
+    exHideRules: {},
+    exGym: {},
+    sessionTargets: {},
+    exMedia: {},
+    recoverySessions: {},
+    gymNotes: {},
+    journalFolders: {},
+    activities: {},
+    bodyComp: {}
+  })
+})
+
+test("lifted columns: a workout's day and exercises, a weigh-in's day and weight", () => {
+  assert.deepEqual(liftColumns('workout', 'w1', SAMPLE.workouts[0]), {
+    date: '2026-12-01',
+    exerciseIds: ['bench', 'row']
+  })
+  assert.deepEqual(liftColumns('weigh_in', 'x', { d: '2026-12-01', w: 81.4 }), { date: '2026-12-01', weight: 81.4 })
+  assert.deepEqual(liftColumns('day_note', '2026-12-02', { tag: 'sick' }), { date: '2026-12-02', tag: 'sick' })
+  assert.deepEqual(liftColumns('map_entry', 'plates:kg', {}), { map: 'plates', key: 'kg' })
+  assert.deepEqual(liftColumns('workout', 'w', { d: 'not a day' }), { date: null, exerciseIds: [] })
+})
+
+test('the bookkeeping of the old document sync is no record', () => {
+  const recs = splitProfile({
+    ...SAMPLE,
+    deleted: { workouts: { w9: 1 } },
+    edited: {},
+    undone: {},
+    resetAt: 5,
+    resetIds: {},
+    _ts: 9,
+    _wid: 'x'
+  })
+  assert.deepEqual(
+    recs.filter(r => r.kind === 'setting' && /^(_|deleted|edited|undone|reset)/.test(r.id)),
+    []
+  )
+})
+
+test('patch: records written and deleted in place, the rest of the document as it was', () => {
+  const S = { ...SAMPLE, deleted: { x: 1 } }
+  const next = patchProfile(S, [
+    { kind: 'setting', id: 'unit', data: 'lb' },
+    { kind: 'setting', id: 'theme', deleted: true },
+    { kind: 'workout', id: 'w1', data: { id: 'w1', d: '2026-12-01', entries: [] } },
+    { kind: 'routine', id: 'r2', deleted: true },
+    { kind: 'map_entry', id: 'exWeights:row', data: { w: 60 } },
+    { kind: 'day_note', id: '2026-12-02', deleted: true }
+  ])
+  assert.equal(next.unit, 'lb')
+  assert.ok(!('theme' in next))
+  assert.deepEqual(
+    (next.workouts as { id: string; entries: unknown[] }[]).map(w => [w.id, w.entries.length]),
+    [
+      ['w1', 0],
+      ['w2', 0]
+    ]
+  )
+  assert.deepEqual(next.routines, [{ id: 'r1', name: 'Push' }])
+  assert.deepEqual(next.exWeights, { bench: { w: 80 }, row: { w: 60 } })
+  assert.deepEqual(next.dayNotes, {})
+  assert.deepEqual(next.active, { id: 'running' })
+  assert.deepEqual(next.deleted, { x: 1 })
+  assert.equal(next._rev, 41)
+  assert.deepEqual(SAMPLE.exWeights, { bench: { w: 80 } }, 'the document patched is a copy')
+})
+
+test('patch: a new or moved list item goes by its place, before the first item placed after it', () => {
+  const S = { workouts: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] }
+  const ords: Record<string, number> = { a: -1, b: 0, c: 4 }
+  const order = (patches: Parameters<typeof patchProfile>[1]) =>
+    (patchProfile(S, patches, (_k, id) => ords[id]).workouts as { id: string }[]).map(w => w.id).join('')
+  assert.equal(order([{ kind: 'workout', id: 'x', ord: 2, data: { id: 'x' } }]), 'abxc')
+  assert.equal(order([{ kind: 'workout', id: 'x', ord: -3, data: { id: 'x' } }]), 'xabc')
+  assert.equal(order([{ kind: 'workout', id: 'x', ord: null, data: { id: 'x' } }]), 'abcx')
+  assert.equal(order([{ kind: 'workout', id: 'a', ord: 5, data: { id: 'a' } }]), 'bca')
+  assert.equal(order([{ kind: 'workout', id: 'c', data: { id: 'c', name: 'kept' } }]), 'abc', 'no ord: it stays')
+})
+
+test('placeList: items keep their places while they run in order; the rest go between their neighbours', () => {
+  const at = (m: Record<string, number>) => (id: string) => m[id]
+  assert.deepEqual([...placeList(['a', 'b', 'c'], at({ a: 0, b: 1, c: 2 }))], [])
+  assert.deepEqual([...placeList(['x', 'a', 'b'], at({ a: 0, b: 1 }))], [['x', -1]])
+  assert.deepEqual([...placeList(['a', 'x', 'b'], at({ a: 0, b: 1 }))], [['x', 0.5]])
+  assert.deepEqual([...placeList(['a', 'b', 'x'], at({ a: 0, b: 1 }))], [['x', 2]])
+  assert.deepEqual(
+    [...placeList(['x', 'y'], at({}))],
+    [
+      ['x', 0],
+      ['y', 1]
+    ]
+  )
+  // c moved to the front: it keeps its place, the others go after it
+  assert.deepEqual(
+    [...placeList(['c', 'a', 'b'], at({ a: 0, b: 1, c: 2 }))],
+    [
+      ['a', 3],
+      ['b', 4]
+    ]
+  )
+})
+
+void test('hidden exercises (#226): one record per hidden exercise and per rule, joined back as maps', () => {
+  const S = {
+    exHidden: { '0025': { hidden: true, _ts: 5 }, '5915': { hidden: false, _ts: 10 } },
+    exHideRules: { 'cat=yoga': { hidden: true, _ts: 10 } }
+  }
+  const recs = splitProfile(S)
+  assert.deepEqual(
+    recs.map(r => [r.kind, r.id]).sort((a, b) => String(a[1]).localeCompare(String(b[1]))),
+    [
+      ['map_entry', 'exHidden:0025'],
+      ['map_entry', 'exHidden:5915'],
+      ['map_entry', 'exHideRules:cat=yoga']
+    ]
+  )
+  assert.deepEqual(liftColumns('map_entry', 'exHideRules:cat=yoga', null), { map: 'exHideRules', key: 'cat=yoga' })
+  const back = joinProfile(recs)
+  assert.deepEqual(back.exHidden, S.exHidden)
+  assert.deepEqual(back.exHideRules, S.exHideRules)
+})

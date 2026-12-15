@@ -1,0 +1,38 @@
+{
+  "id": "10329",
+  "name": "dumbbell kroc row",
+  "bodyPart": "back",
+  "equipment": "dumbbell",
+  "target": "upper back",
+  "secondaryMuscles": [
+    "lats",
+    "biceps",
+    "forearms",
+    "grip muscles",
+    "rear delts"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-pull",
+  "mechanics": "compound",
+  "muscles": {
+    "lats": 0.38,
+    "mid-traps": 0.1,
+    "rhomboids": 0.12,
+    "rear-delts": 0.1,
+    "biceps": 0.1,
+    "brachialis": 0.06,
+    "brachioradialis": 0.04,
+    "forearm-flexors": 0.04,
+    "obliques": 0.02,
+    "erector-spinae": 0.04
+  },
+  "description": "A heavy, high rep one-arm row with a little body momentum, great for lat and grip strength.",
+  "instructions": [
+    "Stand beside a bench with one hand and knee supported on it and hold a heavy dumbbell.",
+    "Let the weight hang with a stretch in the lat.",
+    "Row the dumbbell to your hip using controlled momentum.",
+    "Lower slowly to a full stretch.",
+    "Keep your back flat. Finish the reps, then switch arms."
+  ],
+  "textSource": "opengym"
+}

@@ -1,0 +1,32 @@
+{
+  "id": "6523",
+  "name": "lever linear hack squat",
+  "bodyPart": "upper legs",
+  "equipment": "leverage machine",
+  "machineKind": "hack-squat",
+  "target": "quads",
+  "secondaryMuscles": [
+    "glutes",
+    "hamstrings"
+  ],
+  "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.52,
+    "rectus-femoris": 0.08,
+    "glute-max": 0.22,
+    "glute-med": 0.02,
+    "adductors": 0.12,
+    "hamstrings": 0.04
+  },
+  "description": "A hack squat on a linear lever machine that loads your thighs and glutes along a fixed path.",
+  "instructions": [
+    "Stand on the platform with your back against the pad and shoulders under the supports.",
+    "Place your feet shoulder-width apart.",
+    "Lower into a squat until your thighs are about parallel.",
+    "Press through your feet to stand.",
+    "Keep your back against the pad throughout."
+  ],
+  "textSource": "opengym"
+}

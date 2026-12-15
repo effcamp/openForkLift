@@ -1,0 +1,10038 @@
+{
+ "1010": {
+  "bp": "upper legs",
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "quadriceps",
+   "adductors",
+   "calves"
+  ]
+ },
+ "1012": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "triceps",
+   "trapezius",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "1027": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.62,
+   "adductors": 0.19,
+   "hamstring": 0.12
+  }
+ },
+ "1029": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.32
+  }
+ },
+ "1030": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14
+  }
+ },
+ "1045": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.35,
+   "chest": 0.18,
+   "trapezius": 0.15,
+   "serratus": 0.13
+  }
+ },
+ "1047": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.64,
+   "upper-back": 0.38,
+   "forearm": 0.24,
+   "rear-delts": 0.12
+  }
+ },
+ "1060": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "1061": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring",
+   "quadriceps",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.23,
+   "quadriceps": 0.2,
+   "adductors": 0.13,
+   "lower-back": 0.1
+  }
+ },
+ "1063": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.91,
+   "adductors": 0.74,
+   "lower-back": 0.21,
+   "hamstring": 0.09
+  }
+ },
+ "1162": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "1165": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "1199": {
+  "primaries": [
+   "trapezius",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "hamstring",
+   "lower-back",
+   "upper-back",
+   "rear-delts",
+   "quadriceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "gluteal": 0.54,
+   "side-delts": 0.46,
+   "hamstring": 0.46,
+   "lower-back": 0.38,
+   "upper-back": 0.31,
+   "rear-delts": 0.31,
+   "quadriceps": 0.23,
+   "biceps": 0.15
+  }
+ },
+ "1200": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "gluteal",
+   "trapezius",
+   "serratus",
+   "calves"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.77,
+   "quadriceps": 0.69,
+   "side-delts": 0.38,
+   "gluteal": 0.38,
+   "trapezius": 0.31,
+   "serratus": 0.15,
+   "calves": 0.15
+  }
+ },
+ "1202": {
+  "primaries": [
+   "obliques",
+   "abs"
+  ],
+  "secondaries": [
+   "gluteal",
+   "front-delts",
+   "lower-back",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "obliques": 1,
+   "abs": 0.52,
+   "gluteal": 0.16,
+   "front-delts": 0.12,
+   "lower-back": 0.12,
+   "serratus": 0.08
+  }
+ },
+ "1204": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.44,
+   "upper-back": 0.25,
+   "forearm": 0.21,
+   "rear-delts": 0.1,
+   "obliques": 0.08
+  }
+ },
+ "1206": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "abs"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.68,
+   "lower-back": 0.27,
+   "adductors": 0.18,
+   "forearm": 0.07,
+   "abs": 0.07
+  }
+ },
+ "1253": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1254": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "1256": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "1257": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "1269": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.15,
+   "serratus": 0.05,
+   "biceps": 0.02
+  }
+ },
+ "1270": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.31,
+   "biceps": 0.04,
+   "serratus": 0.04
+  }
+ },
+ "1281": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.48,
+   "triceps": 0.3,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "1299": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.48,
+   "triceps": 0.3,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "1300": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.33,
+   "front-delts": 0.19,
+   "lats": 0.05
+  }
+ },
+ "1301": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "1313": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "1317": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "1318": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "1320": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "1321": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "1323": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "1324": {
+  "primaries": [
+   "upper-back",
+   "lats",
+   "rear-delts"
+  ],
+  "secondaries": [
+   "biceps",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.61,
+   "rear-delts": 0.5,
+   "biceps": 0.39,
+   "forearm": 0.19,
+   "lower-back": 0.08
+  }
+ },
+ "1325": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.68,
+   "biceps": 0.45,
+   "rear-delts": 0.32,
+   "forearm": 0.18
+  }
+ },
+ "1326": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs",
+   "chest"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.79,
+   "upper-back": 0.37,
+   "forearm": 0.21,
+   "rear-delts": 0.11,
+   "abs": 0.11,
+   "chest": 0.05
+  }
+ },
+ "1327": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "1347": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "triceps"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "triceps": 0
+  }
+ },
+ "1349": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.87,
+   "biceps": 0.53,
+   "rear-delts": 0.33,
+   "forearm": 0.27,
+   "lower-back": 0.27,
+   "hamstring": 0.07
+  }
+ },
+ "1350": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.94,
+   "biceps": 0.53,
+   "rear-delts": 0.38,
+   "forearm": 0.28
+  }
+ },
+ "1359": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.5,
+   "rear-delts": 0.46,
+   "lower-back": 0.38,
+   "forearm": 0.27,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "1371": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1372": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1375": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1376": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1379": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1383": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1384": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1385": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1391": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "1392": {
+  "muscleWeights": {
+   "calves": 1,
+   "gluteal": 0.4,
+   "hamstring": 0
+  }
+ },
+ "1393": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1394": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1395": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "1409": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring",
+   "quadriceps",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.32,
+   "quadriceps": 0.18,
+   "adductors": 0.18,
+   "lower-back": 0.11
+  }
+ },
+ "1410": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.94,
+   "adductors": 0.82,
+   "hamstring": 0.12,
+   "lower-back": 0.06
+  }
+ },
+ "1425": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.62,
+   "adductors": 0.19,
+   "hamstring": 0.12
+  }
+ },
+ "1429": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.43,
+   "biceps": 0.35,
+   "rear-delts": 0.17,
+   "forearm": 0.17,
+   "abs": 0.04
+  }
+ },
+ "1430": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.56,
+   "front-delts": 0.36,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "1431": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs",
+   "chest"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.79,
+   "upper-back": 0.37,
+   "forearm": 0.21,
+   "rear-delts": 0.11,
+   "abs": 0.11,
+   "chest": 0.05
+  }
+ },
+ "1432": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.48,
+   "biceps": 0.48,
+   "forearm": 0.24,
+   "rear-delts": 0.14,
+   "abs": 0.05
+  }
+ },
+ "1434": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ]
+ },
+ "1435": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.5,
+   "lower-back": 0.35,
+   "hamstring": 0.21
+  }
+ },
+ "1436": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "1451": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.39,
+   "front-delts": 0.32,
+   "serratus": 0.04,
+   "abs": 0.04
+  }
+ },
+ "1452": {
+  "primaries": [
+   "abs"
+  ],
+  "secondaries": [
+   "obliques",
+   "hip-flexors"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "obliques": 0.2,
+   "hip-flexors": 0.05
+  }
+ },
+ "1454": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.4,
+   "chest": 0.2,
+   "trapezius": 0.1,
+   "serratus": 0.1
+  }
+ },
+ "1456": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "1457": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "1459": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "1461": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "1462": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "1463": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "1464": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "1479": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "1517": {
+  "primaries": [
+   "trapezius",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "hamstring",
+   "lower-back",
+   "upper-back",
+   "rear-delts",
+   "quadriceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "gluteal": 0.54,
+   "side-delts": 0.46,
+   "hamstring": 0.46,
+   "lower-back": 0.38,
+   "upper-back": 0.31,
+   "rear-delts": 0.31,
+   "quadriceps": 0.23,
+   "biceps": 0.15
+  }
+ },
+ "1520": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "trapezius",
+   "lower-back"
+  ],
+  "secondaries": [
+   "calves",
+   "front-delts",
+   "adductors",
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.89,
+   "hamstring": 0.78,
+   "trapezius": 0.78,
+   "lower-back": 0.67,
+   "calves": 0.33,
+   "front-delts": 0.33,
+   "adductors": 0.33,
+   "upper-back": 0.22,
+   "forearm": 0.22
+  }
+ },
+ "1522": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "lower-back",
+   "trapezius",
+   "upper-back"
+  ],
+  "secondaries": [
+   "side-delts",
+   "front-delts",
+   "adductors",
+   "triceps",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 1,
+   "hamstring": 0.75,
+   "lower-back": 0.75,
+   "trapezius": 0.75,
+   "upper-back": 0.5,
+   "side-delts": 0.38,
+   "front-delts": 0.38,
+   "adductors": 0.38,
+   "triceps": 0.25,
+   "calves": 0.13
+  }
+ },
+ "1529": {
+  "primaries": [
+   "front-delts",
+   "quadriceps",
+   "triceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "trapezius",
+   "calves",
+   "serratus",
+   "adductors"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "quadriceps": 1,
+   "triceps": 0.8,
+   "gluteal": 0.7,
+   "side-delts": 0.4,
+   "trapezius": 0.4,
+   "calves": 0.3,
+   "serratus": 0.2,
+   "adductors": 0.2
+  }
+ },
+ "1530": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "lower-back",
+   "trapezius",
+   "upper-back"
+  ],
+  "secondaries": [
+   "side-delts",
+   "front-delts",
+   "adductors",
+   "triceps",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 1,
+   "hamstring": 0.75,
+   "lower-back": 0.75,
+   "trapezius": 0.75,
+   "upper-back": 0.5,
+   "side-delts": 0.38,
+   "front-delts": 0.38,
+   "adductors": 0.38,
+   "triceps": 0.25,
+   "calves": 0.13
+  }
+ },
+ "1532": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "1533": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "lower-back",
+   "trapezius",
+   "upper-back"
+  ],
+  "secondaries": [
+   "side-delts",
+   "front-delts",
+   "adductors",
+   "triceps",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 1,
+   "hamstring": 0.75,
+   "lower-back": 0.75,
+   "trapezius": 0.75,
+   "upper-back": 0.5,
+   "side-delts": 0.38,
+   "front-delts": 0.38,
+   "adductors": 0.38,
+   "triceps": 0.25,
+   "calves": 0.13
+  }
+ },
+ "1538": {
+  "primaries": [
+   "front-delts",
+   "quadriceps",
+   "triceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "trapezius",
+   "calves",
+   "serratus",
+   "adductors"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "quadriceps": 1,
+   "triceps": 0.8,
+   "gluteal": 0.7,
+   "side-delts": 0.4,
+   "trapezius": 0.4,
+   "calves": 0.3,
+   "serratus": 0.2,
+   "adductors": 0.2
+  }
+ },
+ "1543": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.62,
+   "lower-back": 0.43,
+   "adductors": 0.12,
+   "forearm": 0.12,
+   "lats": 0.05,
+   "trapezius": 0.05
+  }
+ },
+ "1547": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.14
+  }
+ },
+ "1557": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "1571": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "quadriceps": 1
+  }
+ },
+ "1575": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.32,
+   "adductors": 0.19,
+   "hamstring": 0.1
+  }
+ },
+ "1579": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "1583": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "1586": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.09
+  }
+ },
+ "1590": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.16
+  }
+ },
+ "1595": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "1597": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.62,
+   "lower-back": 0.43,
+   "adductors": 0.12,
+   "forearm": 0.12,
+   "lats": 0.05,
+   "trapezius": 0.05
+  }
+ },
+ "1607": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.22
+  }
+ },
+ "1614": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ]
+ },
+ "1615": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ]
+ },
+ "1616": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ]
+ },
+ "1627": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "1631": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.11
+  }
+ },
+ "1636": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "1677": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "1678": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.61
+  }
+ },
+ "1700": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "gluteal",
+   "trapezius",
+   "serratus",
+   "calves"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.77,
+   "quadriceps": 0.69,
+   "side-delts": 0.38,
+   "gluteal": 0.38,
+   "trapezius": 0.31,
+   "serratus": 0.15,
+   "calves": 0.15
+  }
+ },
+ "1719": {
+  "primaries": [
+   "triceps",
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.74,
+   "front-delts": 0.39,
+   "serratus": 0.04
+  }
+ },
+ "1720": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "1722": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "1723": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "1755": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.39,
+   "front-delts": 0.32,
+   "serratus": 0.04,
+   "abs": 0.04
+  }
+ },
+ "1756": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.77,
+   "lower-back": 0.23,
+   "adductors": 0.14,
+   "forearm": 0.09,
+   "obliques": 0.05
+  }
+ },
+ "1757": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.77,
+   "lower-back": 0.23,
+   "adductors": 0.14,
+   "forearm": 0.09,
+   "obliques": 0.05
+  }
+ },
+ "1760": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "front-delts",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.43,
+   "adductors": 0.24,
+   "lower-back": 0.1,
+   "abs": 0.08,
+   "front-delts": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "1767": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.39,
+   "front-delts": 0.32,
+   "serratus": 0.04,
+   "abs": 0.04
+  }
+ },
+ "1868": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.5,
+   "lower-back": 0.35,
+   "hamstring": 0.21
+  }
+ },
+ "1992": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "2133": {
+  "primaries": [
+   "forearm",
+   "trapezius"
+  ],
+  "secondaries": [
+   "obliques",
+   "lower-back",
+   "gluteal",
+   "abs",
+   "quadriceps",
+   "calves",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "forearm": 1,
+   "trapezius": 0.67,
+   "obliques": 0.33,
+   "lower-back": 0.33,
+   "gluteal": 0.27,
+   "abs": 0.2,
+   "quadriceps": 0.2,
+   "calves": 0.2,
+   "upper-back": 0.13
+  }
+ },
+ "2137": {
+  "primaries": [
+   "front-delts",
+   "side-delts"
+  ],
+  "secondaries": [
+   "triceps",
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "side-delts": 0.52,
+   "triceps": 0.43,
+   "chest": 0.14,
+   "trapezius": 0.14,
+   "serratus": 0.1,
+   "rear-delts": 0.05
+  }
+ },
+ "2144": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.32
+  }
+ },
+ "2146": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "2148": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring",
+   "quadriceps",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.23,
+   "quadriceps": 0.2,
+   "adductors": 0.13,
+   "lower-back": 0.1
+  }
+ },
+ "2188": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "2224": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "2234": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "2249": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "2267": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "2285": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "triceps",
+   "rear-delts",
+   "serratus",
+   "chest",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "triceps": 0.19,
+   "rear-delts": 0.13,
+   "serratus": 0.13,
+   "chest": 0.1,
+   "abs": 0.06
+  }
+ },
+ "2287": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "2289": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "2290": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "2291": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "2318": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "2330": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "2334": {
+  "muscleWeights": {
+   "calves": 1,
+   "gluteal": 0.4,
+   "hamstring": 0
+  }
+ },
+ "2335": {
+  "muscleWeights": {
+   "calves": 1,
+   "hamstring": 0
+  }
+ },
+ "2345": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "2364": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ]
+ },
+ "2393": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.58,
+   "biceps": 0.42,
+   "rear-delts": 0.26,
+   "forearm": 0.21,
+   "lower-back": 0.11,
+   "obliques": 0.05
+  }
+ },
+ "2415": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "2432": {
+  "primaries": [
+   "triceps",
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.74,
+   "front-delts": 0.39,
+   "serratus": 0.04
+  }
+ },
+ "2487": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "2500": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "2611": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.62,
+   "adductors": 0.19,
+   "hamstring": 0.12
+  }
+ },
+ "2616": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.64,
+   "upper-back": 0.38,
+   "forearm": 0.24,
+   "rear-delts": 0.12
+  }
+ },
+ "2661": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "2736": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.83,
+   "upper-back": 0.35,
+   "forearm": 0.22,
+   "rear-delts": 0.1
+  }
+ },
+ "2749": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "2754": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "2755": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "gluteal": 1
+  }
+ },
+ "2805": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "quadriceps",
+   "adductors",
+   "calves"
+  ]
+ },
+ "2910": {
+  "primaries": [
+   "obliques",
+   "forearm"
+  ],
+  "secondaries": [
+   "gluteal",
+   "trapezius",
+   "lower-back",
+   "abs",
+   "quadriceps"
+  ],
+  "muscleWeights": {
+   "obliques": 1,
+   "forearm": 0.87,
+   "gluteal": 0.4,
+   "trapezius": 0.4,
+   "lower-back": 0.33,
+   "abs": 0.2,
+   "quadriceps": 0.13
+  }
+ },
+ "2913": {
+  "primaries": [
+   "front-delts",
+   "trapezius",
+   "side-delts",
+   "serratus",
+   "abs",
+   "obliques"
+  ],
+  "secondaries": [
+   "triceps",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "trapezius": 1,
+   "side-delts": 0.8,
+   "serratus": 0.5,
+   "abs": 0.5,
+   "obliques": 0.5,
+   "triceps": 0.4,
+   "lower-back": 0.3
+  }
+ },
+ "2917": {
+  "primaries": [
+   "forearm",
+   "trapezius"
+  ],
+  "secondaries": [
+   "obliques",
+   "lower-back",
+   "gluteal",
+   "abs",
+   "quadriceps",
+   "calves",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "forearm": 1,
+   "trapezius": 0.67,
+   "obliques": 0.33,
+   "lower-back": 0.33,
+   "gluteal": 0.27,
+   "abs": 0.2,
+   "quadriceps": 0.2,
+   "calves": 0.2,
+   "upper-back": 0.13
+  }
+ },
+ "2921": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "serratus",
+   "trapezius",
+   "abs"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.74,
+   "side-delts": 0.26,
+   "chest": 0.26,
+   "serratus": 0.16,
+   "trapezius": 0.11,
+   "abs": 0.11
+  }
+ },
+ "2925": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.93,
+   "adductors": 0.18,
+   "hamstring": 0.09,
+   "calves": 0.07
+  }
+ },
+ "2950": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.54,
+   "adductors": 0.31,
+   "hamstring": 0.08
+  }
+ },
+ "2951": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "2960": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "2966": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "front-delts",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.43,
+   "adductors": 0.24,
+   "lower-back": 0.1,
+   "abs": 0.08,
+   "front-delts": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "2968": {
+  "primaries": [
+   "quadriceps",
+   "front-delts",
+   "gluteal"
+  ],
+  "secondaries": [
+   "triceps",
+   "adductors",
+   "side-delts",
+   "trapezius",
+   "lower-back",
+   "abs"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "front-delts": 0.6,
+   "gluteal": 0.53,
+   "triceps": 0.47,
+   "adductors": 0.2,
+   "side-delts": 0.2,
+   "trapezius": 0.13,
+   "lower-back": 0.1,
+   "abs": 0.1
+  }
+ },
+ "2982": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.91,
+   "front-delts": 0.36
+  }
+ },
+ "3006": {
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0
+  }
+ },
+ "3017": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.46,
+   "rear-delts": 0.46,
+   "lower-back": 0.46,
+   "forearm": 0.23,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "3030": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "3110": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "3142": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.91,
+   "adductors": 0.74,
+   "lower-back": 0.21,
+   "hamstring": 0.09
+  }
+ },
+ "3195": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ]
+ },
+ "3200": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "3235": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ]
+ },
+ "3281": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "3305": {
+  "primaries": [
+   "quadriceps",
+   "front-delts",
+   "gluteal"
+  ],
+  "secondaries": [
+   "triceps",
+   "adductors",
+   "side-delts",
+   "trapezius",
+   "lower-back",
+   "abs"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "front-delts": 0.6,
+   "gluteal": 0.53,
+   "triceps": 0.47,
+   "adductors": 0.2,
+   "side-delts": 0.2,
+   "trapezius": 0.13,
+   "lower-back": 0.1,
+   "abs": 0.1
+  }
+ },
+ "3311": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "3313": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.56,
+   "front-delts": 0.36,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "3335": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring",
+   "quadriceps",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.32,
+   "quadriceps": 0.18,
+   "adductors": 0.18,
+   "lower-back": 0.11
+  }
+ },
+ "3342": {
+  "primaries": [
+   "upper-back",
+   "rear-delts",
+   "side-delts"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "upper-back": 1,
+   "rear-delts": 0.68,
+   "side-delts": 0.59
+  }
+ },
+ "3351": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "3359": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.32
+  }
+ },
+ "3385": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "3399": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "3418": {
+  "bp": "full body",
+  "primaries": [
+   "lats",
+   "abs"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "hip-flexors"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "abs": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "hip-flexors": 0.4,
+   "triceps": 0
+  }
+ },
+ "3541": {
+  "primaries": [
+   "upper-back",
+   "rear-delts",
+   "side-delts"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "upper-back": 1,
+   "rear-delts": 0.68,
+   "side-delts": 0.59
+  }
+ },
+ "3563": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.44,
+   "upper-back": 0.25,
+   "forearm": 0.21,
+   "rear-delts": 0.1,
+   "obliques": 0.08
+  }
+ },
+ "3593": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "3616": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.32,
+   "adductors": 0.19,
+   "hamstring": 0.1
+  }
+ },
+ "3617": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.71,
+   "adductors": 0.48,
+   "hamstring": 0.19
+  }
+ },
+ "3652": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.77,
+   "lower-back": 0.23,
+   "adductors": 0.14,
+   "forearm": 0.09,
+   "obliques": 0.05
+  }
+ },
+ "3654": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "3685": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "3687": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14,
+   "rear-delts": 0.02
+  }
+ },
+ "3723": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.78,
+   "adductors": 0.3,
+   "hamstring": 0.09
+  }
+ },
+ "3724": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.91,
+   "front-delts": 0.36
+  }
+ },
+ "3731": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "3758": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "3759": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": []
+ },
+ "3768": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "3869": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14
+  }
+ },
+ "3880": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "front-delts",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.14,
+   "front-delts": 0.11,
+   "rear-delts": 0.11
+  }
+ },
+ "3888": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius",
+   "front-delts"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "triceps",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "3914": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "lats",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.9,
+   "biceps": 0.28,
+   "lats": 0.2,
+   "forearm": 0.13
+  }
+ },
+ "4100": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "4102": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs",
+   "chest"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.79,
+   "upper-back": 0.37,
+   "forearm": 0.21,
+   "rear-delts": 0.11,
+   "abs": 0.11,
+   "chest": 0.05
+  }
+ },
+ "4103": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "4104": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.5,
+   "rear-delts": 0.46,
+   "lower-back": 0.38,
+   "forearm": 0.27,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "4105": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "lower-back",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors",
+   "trapezius",
+   "forearm",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.92,
+   "lower-back": 0.67,
+   "hamstring": 0.58,
+   "adductors": 0.42,
+   "trapezius": 0.25,
+   "forearm": 0.25,
+   "lats": 0.08
+  }
+ },
+ "4107": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "4108": {
+  "primaries": [
+   "front-delts",
+   "side-delts"
+  ],
+  "secondaries": [
+   "triceps",
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "side-delts": 0.52,
+   "triceps": 0.43,
+   "chest": 0.14,
+   "trapezius": 0.14,
+   "serratus": 0.1,
+   "rear-delts": 0.05
+  }
+ },
+ "4115": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "4122": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "4126": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.46,
+   "rear-delts": 0.46,
+   "lower-back": 0.46,
+   "forearm": 0.23,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "4149": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.17,
+   "biceps": 0.02,
+   "serratus": 0.02
+  }
+ },
+ "4171": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "trapezius",
+   "hamstring"
+  ],
+  "secondaries": [
+   "forearm",
+   "lats",
+   "upper-back",
+   "quadriceps"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.91,
+   "trapezius": 0.73,
+   "hamstring": 0.55,
+   "forearm": 0.45,
+   "lats": 0.36,
+   "upper-back": 0.36,
+   "quadriceps": 0.18
+  }
+ },
+ "4178": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "4218": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "4295": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "4327": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "4338": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.11
+  }
+ },
+ "4347": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.14
+  }
+ },
+ "4362": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "4370": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "4390": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.86,
+   "adductors": 0.29,
+   "hamstring": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "4397": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "4409": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "4421": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.22
+  }
+ },
+ "4456": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "gluteal",
+   "calves",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.21,
+   "calves": 0.18,
+   "lower-back": 0.12
+  }
+ },
+ "4562": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.94,
+   "adductors": 0.82,
+   "hamstring": 0.12,
+   "lower-back": 0.06
+  }
+ },
+ "4681": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "4728": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "front-delts": 0.43,
+   "chest": 0.23
+  }
+ },
+ "4742": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "4755": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring",
+   "quadriceps",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.23,
+   "quadriceps": 0.2,
+   "adductors": 0.13,
+   "lower-back": 0.1
+  }
+ },
+ "4762": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.94,
+   "hamstring": 0.88,
+   "adductors": 0.12
+  }
+ },
+ "4848": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "4851": {
+  "primaries": [
+   "hamstring",
+   "lower-back",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "abs"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "lower-back": 0.83,
+   "gluteal": 0.72,
+   "adductors": 0.17,
+   "abs": 0.06
+  }
+ },
+ "4853": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.94,
+   "adductors": 0.82,
+   "hamstring": 0.12,
+   "lower-back": 0.06
+  }
+ },
+ "4864": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "4890": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "gluteal",
+   "calves",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.21,
+   "calves": 0.18,
+   "lower-back": 0.12
+  }
+ },
+ "4951": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "4958": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "4962": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.47,
+   "lower-back": 0.35,
+   "hamstring": 0.24
+  }
+ },
+ "5010": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.47,
+   "front-delts": 0.17,
+   "lats": 0.03
+  }
+ },
+ "5011": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.46,
+   "triceps": 0.4,
+   "serratus": 0.06
+  }
+ },
+ "5013": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.5,
+   "front-delts": 0.35,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "5014": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.83,
+   "lower-back": 0.83,
+   "quadriceps": 0.42,
+   "adductors": 0.42,
+   "forearm": 0.25,
+   "lats": 0.17,
+   "trapezius": 0.17,
+   "upper-back": 0.08
+  }
+ },
+ "5017": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "5091": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.46,
+   "triceps": 0.4,
+   "serratus": 0.06
+  }
+ },
+ "5093": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.91,
+   "front-delts": 0.36
+  }
+ },
+ "5121": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.91,
+   "adductors": 0.74,
+   "lower-back": 0.21,
+   "hamstring": 0.09
+  }
+ },
+ "5122": {
+  "primaries": [
+   "front-delts",
+   "quadriceps",
+   "triceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "trapezius",
+   "calves",
+   "serratus",
+   "adductors"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "quadriceps": 1,
+   "triceps": 0.8,
+   "gluteal": 0.7,
+   "side-delts": 0.4,
+   "trapezius": 0.4,
+   "calves": 0.3,
+   "serratus": 0.2,
+   "adductors": 0.2
+  }
+ },
+ "5123": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.83,
+   "upper-back": 0.35,
+   "forearm": 0.22,
+   "rear-delts": 0.1
+  }
+ },
+ "5224": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "5287": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "lower-back",
+   "trapezius"
+  ],
+  "secondaries": [
+   "adductors",
+   "calves",
+   "front-delts",
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.9,
+   "hamstring": 0.6,
+   "lower-back": 0.6,
+   "trapezius": 0.6,
+   "adductors": 0.4,
+   "calves": 0.25,
+   "front-delts": 0.25,
+   "upper-back": 0.2,
+   "forearm": 0.2
+  }
+ },
+ "5328": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "5476": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "5516": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "5577": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "5609": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "trapezius",
+   "biceps",
+   "forearm",
+   "side-delts"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.59,
+   "trapezius": 0.07,
+   "biceps": 0.07,
+   "forearm": 0.07,
+   "side-delts": 0.04
+  }
+ },
+ "5656": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "trapezius",
+   "biceps",
+   "forearm",
+   "side-delts"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.59,
+   "trapezius": 0.07,
+   "biceps": 0.07,
+   "forearm": 0.07,
+   "side-delts": 0.04
+  }
+ },
+ "5658": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "trapezius",
+   "biceps",
+   "forearm",
+   "side-delts"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.59,
+   "trapezius": 0.07,
+   "biceps": 0.07,
+   "forearm": 0.07,
+   "side-delts": 0.04
+  }
+ },
+ "5669": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "5696": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "5701": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "5702": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.83,
+   "lower-back": 0.83,
+   "quadriceps": 0.42,
+   "adductors": 0.42,
+   "forearm": 0.25,
+   "lats": 0.17,
+   "trapezius": 0.17,
+   "upper-back": 0.08
+  }
+ },
+ "5703": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.16
+  }
+ },
+ "5704": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "trapezius",
+   "lower-back"
+  ],
+  "secondaries": [
+   "calves",
+   "front-delts",
+   "adductors",
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.89,
+   "hamstring": 0.78,
+   "trapezius": 0.78,
+   "lower-back": 0.67,
+   "calves": 0.33,
+   "front-delts": 0.33,
+   "adductors": 0.33,
+   "upper-back": 0.22,
+   "forearm": 0.22
+  }
+ },
+ "5784": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "5823": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "5873": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "5911": {
+  "primaries": [
+   "hamstring",
+   "lower-back",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "abs"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "lower-back": 0.83,
+   "gluteal": 0.72,
+   "adductors": 0.17,
+   "abs": 0.06
+  }
+ },
+ "6032": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "6034": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "trapezius",
+   "hamstring"
+  ],
+  "secondaries": [
+   "forearm",
+   "lats",
+   "upper-back",
+   "quadriceps"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.91,
+   "trapezius": 0.73,
+   "hamstring": 0.55,
+   "forearm": 0.45,
+   "lats": 0.36,
+   "upper-back": 0.36,
+   "quadriceps": 0.18
+  }
+ },
+ "6161": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.16
+  }
+ },
+ "6215": {
+  "primaries": [
+   "abs"
+  ],
+  "secondaries": [
+   "obliques",
+   "lats",
+   "hip-flexors",
+   "serratus",
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "obliques": 0.28,
+   "lats": 0.24,
+   "hip-flexors": 0.2,
+   "serratus": 0.12,
+   "triceps": 0.08,
+   "front-delts": 0.08
+  }
+ },
+ "6354": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "6406": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "6424": {
+  "primaries": [
+   "hamstring",
+   "lower-back",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "abs"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "lower-back": 0.83,
+   "gluteal": 0.72,
+   "adductors": 0.17,
+   "abs": 0.06
+  }
+ },
+ "6513": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "6523": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "6544": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "front-delts",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.43,
+   "adductors": 0.24,
+   "lower-back": 0.1,
+   "abs": 0.08,
+   "front-delts": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "6552": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "6584": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.5,
+   "front-delts": 0.35,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "7107": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "7114": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "7237": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.83,
+   "lower-back": 0.83,
+   "quadriceps": 0.42,
+   "adductors": 0.42,
+   "forearm": 0.25,
+   "lats": 0.17,
+   "trapezius": 0.17,
+   "upper-back": 0.08
+  }
+ },
+ "7374": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "7384": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "hamstring",
+   "adductors",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.28,
+   "hamstring": 0.21,
+   "adductors": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "7547": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.91,
+   "adductors": 0.74,
+   "lower-back": 0.21,
+   "hamstring": 0.09
+  }
+ },
+ "7549": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "7566": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 1,
+   "adductors": 1,
+   "hamstring": 0.4,
+   "calves": 0
+  }
+ },
+ "7583": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.64,
+   "upper-back": 0.38,
+   "forearm": 0.24,
+   "rear-delts": 0.12
+  }
+ },
+ "7746": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.12,
+   "gluteal": 0.1
+  }
+ },
+ "8141": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.15,
+   "serratus": 0.05,
+   "biceps": 0.02
+  }
+ },
+ "8143": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.39,
+   "front-delts": 0.32,
+   "serratus": 0.04,
+   "abs": 0.04
+  }
+ },
+ "8192": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "8193": {
+  "primaries": [
+   "obliques"
+  ],
+  "secondaries": [
+   "abs",
+   "front-delts",
+   "gluteal",
+   "lats"
+  ],
+  "muscleWeights": {
+   "obliques": 1,
+   "abs": 0.4,
+   "front-delts": 0.2,
+   "gluteal": 0.2,
+   "lats": 0.2
+  }
+ },
+ "8297": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "triceps",
+   "rear-delts",
+   "upper-back",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "triceps": 0.23,
+   "rear-delts": 0.13,
+   "upper-back": 0.1,
+   "abs": 0.1,
+   "serratus": 0.06
+  }
+ },
+ "8375": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "8798": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "8800": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "9042": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "9698": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "9819": {
+  "primaries": [
+   "abs",
+   "hip-flexors"
+  ],
+  "secondaries": [
+   "obliques",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "hip-flexors": 0.77,
+   "obliques": 0.32,
+   "forearm": 0.18
+  }
+ },
+ "9931": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.11
+  }
+ },
+ "10047": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.77,
+   "lower-back": 0.23,
+   "adductors": 0.14,
+   "forearm": 0.09,
+   "obliques": 0.05
+  }
+ },
+ "10054": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "10106": {
+  "primaries": [
+   "trapezius",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "hamstring",
+   "lower-back",
+   "upper-back",
+   "rear-delts",
+   "quadriceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "gluteal": 0.54,
+   "side-delts": 0.46,
+   "hamstring": 0.46,
+   "lower-back": 0.38,
+   "upper-back": 0.31,
+   "rear-delts": 0.31,
+   "quadriceps": 0.23,
+   "biceps": 0.15
+  }
+ },
+ "10329": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.58,
+   "biceps": 0.42,
+   "rear-delts": 0.26,
+   "forearm": 0.21,
+   "lower-back": 0.11,
+   "obliques": 0.05
+  }
+ },
+ "0007": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "triceps"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "triceps": 0
+  }
+ },
+ "0009": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ]
+ },
+ "0015": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.65,
+   "upper-back": 0.4,
+   "forearm": 0.28,
+   "rear-delts": 0.13,
+   "abs": 0.05
+  }
+ },
+ "0017": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.48,
+   "biceps": 0.48,
+   "forearm": 0.24,
+   "rear-delts": 0.14,
+   "abs": 0.05
+  }
+ },
+ "0019": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest",
+   "upper-back",
+   "trapezius",
+   "biceps"
+  ]
+ },
+ "0025": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.5,
+   "front-delts": 0.35,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "0026": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.47,
+   "lower-back": 0.35,
+   "hamstring": 0.24
+  }
+ },
+ "0027": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.5,
+   "rear-delts": 0.46,
+   "lower-back": 0.38,
+   "forearm": 0.27,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "0028": {
+  "primaries": [
+   "front-delts",
+   "gluteal",
+   "triceps",
+   "quadriceps",
+   "trapezius",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "side-delts",
+   "adductors",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "gluteal": 0.88,
+   "triceps": 0.75,
+   "quadriceps": 0.75,
+   "trapezius": 0.75,
+   "hamstring": 0.63,
+   "lower-back": 0.63,
+   "side-delts": 0.38,
+   "adductors": 0.25,
+   "forearm": 0.25
+  }
+ },
+ "0029": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "0030": {
+  "primaries": [
+   "triceps",
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.74,
+   "front-delts": 0.39,
+   "serratus": 0.04
+  }
+ },
+ "0031": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0032": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.83,
+   "lower-back": 0.83,
+   "quadriceps": 0.42,
+   "adductors": 0.42,
+   "forearm": 0.25,
+   "lats": 0.17,
+   "trapezius": 0.17,
+   "upper-back": 0.08
+  }
+ },
+ "0033": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.47,
+   "front-delts": 0.17,
+   "lats": 0.03
+  }
+ },
+ "0038": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14,
+   "rear-delts": 0.02
+  }
+ },
+ "0039": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "0041": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "side-delts",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "chest": 0.18,
+   "side-delts": 0.15,
+   "trapezius": 0.09,
+   "serratus": 0.09
+  }
+ },
+ "0042": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.42,
+   "adductors": 0.23,
+   "lower-back": 0.15,
+   "abs": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "0043": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "0044": {
+  "primaries": [
+   "hamstring",
+   "lower-back",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "abs"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "lower-back": 0.83,
+   "gluteal": 0.72,
+   "adductors": 0.17,
+   "abs": 0.06
+  }
+ },
+ "0045": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.4,
+   "triceps": 0.4,
+   "biceps": 0
+  }
+ },
+ "0046": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "lower-back",
+   "adductors",
+   "hamstring",
+   "forearm",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.43,
+   "lower-back": 0.22,
+   "adductors": 0.17,
+   "hamstring": 0.13,
+   "forearm": 0.13,
+   "trapezius": 0.09
+  }
+ },
+ "0047": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.46,
+   "triceps": 0.4,
+   "serratus": 0.06
+  }
+ },
+ "0049": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "0052": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.33,
+   "front-delts": 0.18
+  }
+ },
+ "0054": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "0056": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0057": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0060": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0061": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0063": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "0064": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.58,
+   "biceps": 0.42,
+   "rear-delts": 0.26,
+   "forearm": 0.21,
+   "lower-back": 0.11,
+   "obliques": 0.05
+  }
+ },
+ "0066": {
+  "bp": "full body",
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "calves",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0067": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius",
+   "front-delts"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "triceps",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0068": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0069": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "abs",
+   "side-delts",
+   "trapezius",
+   "upper-back",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.51,
+   "adductors": 0.26,
+   "lower-back": 0.21,
+   "abs": 0.13,
+   "side-delts": 0.13,
+   "trapezius": 0.13,
+   "upper-back": 0.13,
+   "front-delts": 0.08
+  }
+ },
+ "0070": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "0073": {
+  "primaries": [
+   "lats",
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "serratus",
+   "abs",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "chest": 0.78,
+   "triceps": 0.44,
+   "serratus": 0.33,
+   "abs": 0.11,
+   "front-delts": 0.11
+  }
+ },
+ "0074": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "trapezius",
+   "hamstring"
+  ],
+  "secondaries": [
+   "forearm",
+   "lats",
+   "upper-back",
+   "quadriceps"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.91,
+   "trapezius": 0.73,
+   "hamstring": 0.55,
+   "forearm": 0.45,
+   "lats": 0.36,
+   "upper-back": 0.36,
+   "quadriceps": 0.18
+  }
+ },
+ "0076": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "lats",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.9,
+   "biceps": 0.28,
+   "lats": 0.2,
+   "forearm": 0.13
+  }
+ },
+ "0078": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.86,
+   "adductors": 0.29,
+   "hamstring": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "0080": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0082": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0085": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.79,
+   "lower-back": 0.42,
+   "adductors": 0.16,
+   "forearm": 0.13,
+   "lats": 0.08,
+   "trapezius": 0.05
+  }
+ },
+ "0086": {
+  "primaries": [
+   "front-delts",
+   "side-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "trapezius",
+   "rear-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "side-delts": 0.87,
+   "triceps": 0.87,
+   "trapezius": 0.33,
+   "rear-delts": 0.13,
+   "serratus": 0.13
+  }
+ },
+ "0088": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0091": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.35,
+   "chest": 0.18,
+   "trapezius": 0.15,
+   "serratus": 0.13
+  }
+ },
+ "0092": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0095": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "0099": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "0101": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "0106": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0109": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0110": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0113": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0114": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.93,
+   "adductors": 0.18,
+   "hamstring": 0.09,
+   "calves": 0.07
+  }
+ },
+ "0116": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.62,
+   "lower-back": 0.43,
+   "adductors": 0.12,
+   "forearm": 0.12,
+   "lats": 0.05,
+   "trapezius": 0.05
+  }
+ },
+ "0117": {
+  "primaries": [
+   "gluteal",
+   "adductors",
+   "quadriceps",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "forearm",
+   "trapezius",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "adductors": 0.69,
+   "quadriceps": 0.54,
+   "hamstring": 0.54,
+   "lower-back": 0.54,
+   "forearm": 0.23,
+   "trapezius": 0.15,
+   "lats": 0.15
+  }
+ },
+ "0118": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "lower-back",
+   "rear-delts",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.63,
+   "biceps": 0.63,
+   "lower-back": 0.31,
+   "rear-delts": 0.25,
+   "forearm": 0.13,
+   "hamstring": 0.09,
+   "gluteal": 0.09
+  }
+ },
+ "0120": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "0122": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.29,
+   "front-delts": 0.29,
+   "serratus": 0.03
+  }
+ },
+ "0123": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "0124": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.91,
+   "adductors": 0.74,
+   "lower-back": 0.21,
+   "hamstring": 0.09
+  }
+ },
+ "0126": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0127": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0148": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "0150": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "0151": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.36,
+   "triceps": 0.36,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0153": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "triceps"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "triceps": 0
+  }
+ },
+ "0154": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0155": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "upper-back",
+   "trapezius"
+  ]
+ },
+ "0157": {
+  "bp": "full body",
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "calves",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0158": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14,
+   "biceps": 0.02,
+   "serratus": 0.02
+  }
+ },
+ "0159": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0162": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "side-delts",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "chest": 0.18,
+   "side-delts": 0.15,
+   "trapezius": 0.09,
+   "serratus": 0.09
+  }
+ },
+ "0165": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.61
+  }
+ },
+ "0166": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.61
+  }
+ },
+ "0167": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "0168": {
+  "primaries": [
+   "adductors"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "adductors": 1
+  }
+ },
+ "0169": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.48,
+   "triceps": 0.3,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0171": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.31,
+   "biceps": 0.04,
+   "serratus": 0.04
+  }
+ },
+ "0175": {
+  "primaries": [
+   "abs"
+  ],
+  "secondaries": [
+   "obliques",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "obliques": 0.26,
+   "serratus": 0.05
+  }
+ },
+ "0177": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.64,
+   "upper-back": 0.38,
+   "forearm": 0.24,
+   "rear-delts": 0.12
+  }
+ },
+ "0178": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "front-delts",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.14,
+   "front-delts": 0.11,
+   "rear-delts": 0.11
+  }
+ },
+ "0179": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.31,
+   "biceps": 0.04,
+   "serratus": 0.04
+  }
+ },
+ "0180": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "0185": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.17,
+   "biceps": 0.02,
+   "serratus": 0.02
+  }
+ },
+ "0187": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0188": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14,
+   "biceps": 0.02
+  }
+ },
+ "0189": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.58,
+   "biceps": 0.42,
+   "rear-delts": 0.26,
+   "forearm": 0.21,
+   "lower-back": 0.11,
+   "obliques": 0.05
+  }
+ },
+ "0190": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0192": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "front-delts",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.14,
+   "front-delts": 0.11,
+   "rear-delts": 0.11
+  }
+ },
+ "0193": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "0194": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0195": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "0196": {
+  "primaries": [
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "abs"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.68,
+   "lower-back": 0.27,
+   "adductors": 0.18,
+   "forearm": 0.07,
+   "abs": 0.07
+  }
+ },
+ "0197": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "0198": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "0200": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "forearm": 0.02
+  }
+ },
+ "0201": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0202": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "lats",
+   "upper-back"
+  ]
+ },
+ "0203": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "lats",
+   "upper-back"
+  ]
+ },
+ "0205": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.68,
+   "biceps": 0.45,
+   "rear-delts": 0.32,
+   "forearm": 0.18
+  }
+ },
+ "0206": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0207": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "forearm": 0.04
+  }
+ },
+ "0208": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "0210": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0213": {
+  "primaries": [
+   "upper-back",
+   "lats",
+   "rear-delts"
+  ],
+  "secondaries": [
+   "biceps",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.61,
+   "rear-delts": 0.5,
+   "biceps": 0.39,
+   "forearm": 0.19,
+   "lower-back": 0.08
+  }
+ },
+ "0214": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "0218": {
+  "primaries": [
+   "upper-back",
+   "lats",
+   "rear-delts"
+  ],
+  "secondaries": [
+   "biceps",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.61,
+   "rear-delts": 0.5,
+   "biceps": 0.39,
+   "forearm": 0.19,
+   "lower-back": 0.08
+  }
+ },
+ "0219": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "0220": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "0225": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0227": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14,
+   "biceps": 0.02
+  }
+ },
+ "0228": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.22
+  }
+ },
+ "0233": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "lats",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.9,
+   "biceps": 0.28,
+   "lats": 0.2,
+   "forearm": 0.13
+  }
+ },
+ "0234": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "0236": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "0237": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "triceps",
+   "rear-delts",
+   "upper-back",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "triceps": 0.23,
+   "rear-delts": 0.13,
+   "upper-back": 0.1,
+   "abs": 0.1,
+   "serratus": 0.06
+  }
+ },
+ "0238": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "triceps",
+   "rear-delts",
+   "upper-back",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "triceps": 0.23,
+   "rear-delts": 0.13,
+   "upper-back": 0.1,
+   "abs": 0.1,
+   "serratus": 0.06
+  }
+ },
+ "0239": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "0241": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0245": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.83,
+   "upper-back": 0.35,
+   "forearm": 0.22,
+   "rear-delts": 0.1
+  }
+ },
+ "0246": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "0247": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0251": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.56,
+   "front-delts": 0.36,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "0253": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.65,
+   "upper-back": 0.4,
+   "forearm": 0.28,
+   "rear-delts": 0.13,
+   "abs": 0.05
+  }
+ },
+ "0279": {
+  "primaries": [
+   "chest",
+   "front-delts"
+  ],
+  "secondaries": [
+   "triceps",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.52,
+   "triceps": 0.43,
+   "abs": 0.13,
+   "serratus": 0.09
+  }
+ },
+ "0283": {
+  "primaries": [
+   "triceps",
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.73,
+   "front-delts": 0.32,
+   "abs": 0.14,
+   "serratus": 0.09
+  }
+ },
+ "0285": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0289": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.36,
+   "triceps": 0.36,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0292": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "obliques"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.58,
+   "biceps": 0.42,
+   "rear-delts": 0.26,
+   "forearm": 0.21,
+   "lower-back": 0.11,
+   "obliques": 0.05
+  }
+ },
+ "0293": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "lower-back",
+   "forearm",
+   "hamstring",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 1,
+   "biceps": 0.5,
+   "rear-delts": 0.46,
+   "lower-back": 0.38,
+   "forearm": 0.27,
+   "hamstring": 0.12,
+   "gluteal": 0.12
+  }
+ },
+ "0294": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0295": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0297": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.11
+  }
+ },
+ "0298": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.61
+  }
+ },
+ "0300": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "lower-back",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors",
+   "trapezius",
+   "forearm",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.92,
+   "lower-back": 0.67,
+   "hamstring": 0.58,
+   "adductors": 0.42,
+   "trapezius": 0.25,
+   "forearm": 0.25,
+   "lats": 0.08
+  }
+ },
+ "0301": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.33,
+   "front-delts": 0.19,
+   "lats": 0.05
+  }
+ },
+ "0302": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14,
+   "biceps": 0.02,
+   "serratus": 0.02
+  }
+ },
+ "0308": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.17,
+   "biceps": 0.02,
+   "serratus": 0.02
+  }
+ },
+ "0310": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "side-delts",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "chest": 0.18,
+   "side-delts": 0.15,
+   "trapezius": 0.09,
+   "serratus": 0.09
+  }
+ },
+ "0313": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.61
+  }
+ },
+ "0314": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.48,
+   "triceps": 0.3,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0315": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.16
+  }
+ },
+ "0318": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.16
+  }
+ },
+ "0319": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.31,
+   "biceps": 0.04,
+   "serratus": 0.04
+  }
+ },
+ "0324": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.48,
+   "triceps": 0.3,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0327": {
+  "primaries": [
+   "upper-back",
+   "lats"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "biceps",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.72,
+   "rear-delts": 0.44,
+   "biceps": 0.44,
+   "forearm": 0.17
+  }
+ },
+ "0333": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "rear-delts": 0.04
+  }
+ },
+ "0334": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "0336": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.82,
+   "adductors": 0.27,
+   "hamstring": 0.11,
+   "lower-back": 0.07
+  }
+ },
+ "0343": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.36,
+   "triceps": 0.36,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0348": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0351": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0352": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.36,
+   "triceps": 0.36,
+   "serratus": 0.04,
+   "rear-delts": 0.04
+  }
+ },
+ "0354": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "rear-delts": 0.04
+  }
+ },
+ "0355": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "0361": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "side-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.61,
+   "side-delts": 0.53,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.13,
+   "rear-delts": 0.05
+  }
+ },
+ "0368": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0369": {
+  "primaries": [
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1
+  }
+ },
+ "0372": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "0375": {
+  "primaries": [
+   "lats",
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "serratus",
+   "abs",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "chest": 0.78,
+   "triceps": 0.44,
+   "serratus": 0.33,
+   "abs": 0.11,
+   "front-delts": 0.11
+  }
+ },
+ "0378": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0380": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0381": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.86,
+   "adductors": 0.29,
+   "hamstring": 0.17,
+   "lower-back": 0.07
+  }
+ },
+ "0382": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0383": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0389": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0391": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0392": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "side-delts",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "chest": 0.18,
+   "side-delts": 0.15,
+   "trapezius": 0.09,
+   "serratus": 0.09
+  }
+ },
+ "0396": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "front-delts",
+   "trapezius",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "front-delts": 0.14,
+   "trapezius": 0.14,
+   "rear-delts": 0.11
+  }
+ },
+ "0404": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "side-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.61,
+   "side-delts": 0.53,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.13,
+   "rear-delts": 0.05
+  }
+ },
+ "0405": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "side-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.61,
+   "side-delts": 0.53,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.13,
+   "rear-delts": 0.05
+  }
+ },
+ "0406": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "0409": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0410": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "0413": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "0414": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "side-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.61,
+   "side-delts": 0.53,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.13,
+   "rear-delts": 0.05
+  }
+ },
+ "0416": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0417": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0423": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0426": {
+  "primaries": [
+   "front-delts",
+   "triceps",
+   "side-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "trapezius",
+   "serratus",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.61,
+   "side-delts": 0.53,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.13,
+   "rear-delts": 0.05
+  }
+ },
+ "0429": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0430": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0431": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "calves"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.93,
+   "adductors": 0.18,
+   "hamstring": 0.09,
+   "calves": 0.07
+  }
+ },
+ "0432": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.62,
+   "lower-back": 0.43,
+   "adductors": 0.12,
+   "forearm": 0.12,
+   "lats": 0.05,
+   "trapezius": 0.05
+  }
+ },
+ "0433": {
+  "primaries": [
+   "lats",
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "serratus",
+   "abs",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "chest": 0.78,
+   "triceps": 0.44,
+   "serratus": 0.33,
+   "abs": 0.11,
+   "front-delts": 0.11
+  }
+ },
+ "0434": {
+  "primaries": [
+   "hamstring",
+   "gluteal"
+  ],
+  "secondaries": [
+   "lower-back",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "gluteal": 0.62,
+   "lower-back": 0.43,
+   "adductors": 0.12,
+   "forearm": 0.12,
+   "lats": 0.05,
+   "trapezius": 0.05
+  }
+ },
+ "0436": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.04
+  }
+ },
+ "0437": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "0439": {
+  "primaries": [
+   "biceps",
+   "forearm"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.56
+  }
+ },
+ "0446": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.22
+  }
+ },
+ "0447": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.22
+  }
+ },
+ "0450": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.33,
+   "front-delts": 0.18
+  }
+ },
+ "0451": {
+  "primaries": [
+   "forearm",
+   "biceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "forearm": 1,
+   "biceps": 0.79
+  }
+ },
+ "0453": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0454": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.11
+  }
+ },
+ "0472": {
+  "primaries": [
+   "abs",
+   "hip-flexors"
+  ],
+  "secondaries": [
+   "obliques",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "hip-flexors": 0.77,
+   "obliques": 0.32,
+   "forearm": 0.18
+  }
+ },
+ "0488": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.94,
+   "hamstring": 0.88,
+   "adductors": 0.12
+  }
+ },
+ "0489": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.94,
+   "hamstring": 0.88,
+   "adductors": 0.12
+  }
+ },
+ "0493": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "abs",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.27,
+   "abs": 0.12,
+   "serratus": 0.08
+  }
+ },
+ "0499": {
+  "primaries": [
+   "upper-back",
+   "lats",
+   "rear-delts",
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm",
+   "abs",
+   "gluteal"
+  ],
+  "muscleWeights": {
+   "upper-back": 1,
+   "lats": 0.8,
+   "rear-delts": 0.53,
+   "biceps": 0.53,
+   "forearm": 0.23,
+   "abs": 0.13,
+   "gluteal": 0.1
+  }
+ },
+ "0518": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0525": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0526": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0527": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "trapezius",
+   "forearm",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0529": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius",
+   "front-delts"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "triceps",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0533": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0534": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "abs",
+   "front-delts",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.43,
+   "adductors": 0.24,
+   "lower-back": 0.1,
+   "abs": 0.08,
+   "front-delts": 0.06,
+   "upper-back": 0.06
+  }
+ },
+ "0535": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0537": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius",
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0538": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "trapezius",
+   "forearm",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0542": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius",
+   "front-delts"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "triceps",
+   "lower-back",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0552": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "hamstring",
+   "trapezius"
+  ],
+  "secondaries": [
+   "calves",
+   "forearm",
+   "front-delts",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0571": {
+  "primaries": [
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "trapezius",
+   "chest",
+   "triceps",
+   "lats"
+  ],
+  "muscleWeights": {
+   "lats": 0.4,
+   "upper-back": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "trapezius": 0.4,
+   "chest": 0,
+   "triceps": 0
+  }
+ },
+ "0572": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs",
+   "chest"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.79,
+   "upper-back": 0.37,
+   "forearm": 0.21,
+   "rear-delts": 0.11,
+   "abs": 0.11,
+   "chest": 0.05
+  }
+ },
+ "0573": {
+  "primaries": [
+   "lower-back",
+   "gluteal",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors"
+  ],
+  "muscleWeights": {
+   "lower-back": 1,
+   "gluteal": 0.94,
+   "hamstring": 0.88,
+   "adductors": 0.12
+  }
+ },
+ "0575": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "0576": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.32
+  }
+ },
+ "0577": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.32
+  }
+ },
+ "0578": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "lower-back",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors",
+   "trapezius",
+   "forearm",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.92,
+   "lower-back": 0.67,
+   "hamstring": 0.58,
+   "adductors": 0.42,
+   "trapezius": 0.25,
+   "forearm": 0.25,
+   "lats": 0.08
+  }
+ },
+ "0579": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.45,
+   "biceps": 0.43,
+   "forearm": 0.2,
+   "rear-delts": 0.18
+  }
+ },
+ "0581": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.94,
+   "biceps": 0.53,
+   "rear-delts": 0.38,
+   "forearm": 0.28
+  }
+ },
+ "0582": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ]
+ },
+ "0584": {
+  "primaries": [
+   "side-delts"
+  ],
+  "secondaries": [
+   "trapezius",
+   "front-delts",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.13,
+   "front-delts": 0.11,
+   "rear-delts": 0.08
+  }
+ },
+ "0585": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "quadriceps": 1
+  }
+ },
+ "0586": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.16
+  }
+ },
+ "0587": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.4,
+   "chest": 0.2,
+   "trapezius": 0.1,
+   "serratus": 0.1
+  }
+ },
+ "0588": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.94,
+   "biceps": 0.53,
+   "rear-delts": 0.38,
+   "forearm": 0.28
+  }
+ },
+ "0590": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "0591": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "chest",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.39,
+   "front-delts": 0.32,
+   "serratus": 0.04,
+   "abs": 0.04
+  }
+ },
+ "0592": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.14
+  }
+ },
+ "0593": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.68,
+   "lower-back": 0.59
+  }
+ },
+ "0594": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0596": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.14
+  }
+ },
+ "0597": {
+  "primaries": [
+   "gluteal"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "gluteal": 1
+  }
+ },
+ "0598": {
+  "primaries": [
+   "adductors"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "adductors": 1
+  }
+ },
+ "0599": {
+  "primaries": [
+   "hamstring"
+  ],
+  "secondaries": [
+   "calves"
+  ],
+  "muscleWeights": {
+   "hamstring": 1,
+   "calves": 0.09
+  }
+ },
+ "0601": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0602": {
+  "primaries": [
+   "rear-delts"
+  ],
+  "secondaries": [
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.43
+  }
+ },
+ "0603": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.4,
+   "chest": 0.2,
+   "trapezius": 0.1,
+   "serratus": 0.1
+  }
+ },
+ "0604": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "0605": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0606": {
+  "primaries": [
+   "lats",
+   "upper-back",
+   "biceps"
+  ],
+  "secondaries": [
+   "rear-delts",
+   "forearm",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.87,
+   "biceps": 0.53,
+   "rear-delts": 0.33,
+   "forearm": 0.27,
+   "lower-back": 0.27,
+   "hamstring": 0.07
+  }
+ },
+ "0607": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "triceps": 1
+  }
+ },
+ "0627": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0638": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0648": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "hamstring",
+   "trapezius",
+   "lower-back"
+  ],
+  "secondaries": [
+   "calves",
+   "front-delts",
+   "adductors",
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.89,
+   "hamstring": 0.78,
+   "trapezius": 0.78,
+   "lower-back": 0.67,
+   "calves": 0.33,
+   "front-delts": 0.33,
+   "adductors": 0.33,
+   "upper-back": 0.22,
+   "forearm": 0.22
+  }
+ },
+ "0651": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.65,
+   "upper-back": 0.4,
+   "forearm": 0.28,
+   "rear-delts": 0.13,
+   "abs": 0.05
+  }
+ },
+ "0652": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.48,
+   "biceps": 0.48,
+   "forearm": 0.24,
+   "rear-delts": 0.14,
+   "abs": 0.05
+  }
+ },
+ "0662": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "serratus",
+   "abs"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.46,
+   "front-delts": 0.38,
+   "serratus": 0.13,
+   "abs": 0.13
+  }
+ },
+ "0673": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.83,
+   "upper-back": 0.35,
+   "forearm": 0.22,
+   "rear-delts": 0.1
+  }
+ },
+ "0738": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0739": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "0740": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.71,
+   "adductors": 0.48,
+   "hamstring": 0.19
+  }
+ },
+ "0741": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "0742": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "0743": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.4,
+   "adductors": 0.2,
+   "hamstring": 0.07
+  }
+ },
+ "0744": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ]
+ },
+ "0748": {
+  "primaries": [
+   "chest",
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.5,
+   "front-delts": 0.35,
+   "serratus": 0.04,
+   "lats": 0.04
+  }
+ },
+ "0751": {
+  "primaries": [
+   "triceps",
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "chest": 0.74,
+   "front-delts": 0.39,
+   "serratus": 0.04
+  }
+ },
+ "0752": {
+  "primaries": [
+   "gluteal",
+   "hamstring",
+   "lower-back"
+  ],
+  "secondaries": [
+   "quadriceps",
+   "adductors",
+   "forearm",
+   "lats",
+   "trapezius",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "hamstring": 0.83,
+   "lower-back": 0.83,
+   "quadriceps": 0.42,
+   "adductors": 0.42,
+   "forearm": 0.25,
+   "lats": 0.17,
+   "trapezius": 0.17,
+   "upper-back": 0.08
+  }
+ },
+ "0753": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "triceps",
+   "front-delts",
+   "lats"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "triceps": 0.47,
+   "front-delts": 0.17,
+   "lats": 0.03
+  }
+ },
+ "0755": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "0757": {
+  "primaries": [
+   "chest"
+  ],
+  "secondaries": [
+   "front-delts",
+   "triceps",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "chest": 1,
+   "front-delts": 0.46,
+   "triceps": 0.4,
+   "serratus": 0.06
+  }
+ },
+ "0760": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.48,
+   "adductors": 0.26,
+   "hamstring": 0.11
+  }
+ },
+ "0762": {
+  "primaries": [
+   "rear-delts",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "lats",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "rear-delts": 1,
+   "upper-back": 0.9,
+   "biceps": 0.28,
+   "lats": 0.2,
+   "forearm": 0.13
+  }
+ },
+ "0763": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": []
+ },
+ "0765": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.4,
+   "chest": 0.2,
+   "trapezius": 0.1,
+   "serratus": 0.1
+  }
+ },
+ "0766": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.7,
+   "side-delts": 0.4,
+   "chest": 0.2,
+   "trapezius": 0.1,
+   "serratus": 0.1
+  }
+ },
+ "0767": {
+  "primaries": [
+   "trapezius"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "upper-back": 0.19,
+   "forearm": 0.19
+  }
+ },
+ "0768": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.88,
+   "adductors": 0.28,
+   "hamstring": 0.09,
+   "lower-back": 0.07
+  }
+ },
+ "0769": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves"
+  ]
+ },
+ "0770": {
+  "primaries": [
+   "quadriceps"
+  ],
+  "secondaries": [
+   "gluteal",
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.47,
+   "adductors": 0.27,
+   "lower-back": 0.12,
+   "hamstring": 0.1
+  }
+ },
+ "0772": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "0773": {
+  "primaries": [
+   "calves"
+  ],
+  "secondaries": [],
+  "muscleWeights": {
+   "calves": 1
+  }
+ },
+ "0774": {
+  "primaries": [
+   "front-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "side-delts",
+   "chest",
+   "trapezius",
+   "serratus",
+   "abs",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "triceps": 0.68,
+   "side-delts": 0.37,
+   "chest": 0.16,
+   "trapezius": 0.16,
+   "serratus": 0.11,
+   "abs": 0.08,
+   "lower-back": 0.08
+  }
+ },
+ "0775": {
+  "primaries": [
+   "side-delts",
+   "trapezius"
+  ],
+  "secondaries": [
+   "front-delts",
+   "biceps",
+   "forearm",
+   "upper-back"
+  ],
+  "muscleWeights": {
+   "side-delts": 1,
+   "trapezius": 0.65,
+   "front-delts": 0.35,
+   "biceps": 0.3,
+   "forearm": 0.1,
+   "upper-back": 0.1
+  }
+ },
+ "0776": {
+  "primaries": [
+   "trapezius",
+   "gluteal"
+  ],
+  "secondaries": [
+   "side-delts",
+   "hamstring",
+   "lower-back",
+   "upper-back",
+   "rear-delts",
+   "quadriceps",
+   "biceps"
+  ],
+  "muscleWeights": {
+   "trapezius": 1,
+   "gluteal": 0.54,
+   "side-delts": 0.46,
+   "hamstring": 0.46,
+   "lower-back": 0.38,
+   "upper-back": 0.31,
+   "rear-delts": 0.31,
+   "quadriceps": 0.23,
+   "biceps": 0.15
+  }
+ },
+ "0786": {
+  "bp": "full body",
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors",
+   "front-delts"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "triceps",
+   "abs",
+   "obliques",
+   "side-delts"
+  ]
+ },
+ "0788": {
+  "primaries": [
+   "front-delts",
+   "side-delts",
+   "triceps"
+  ],
+  "secondaries": [
+   "trapezius",
+   "rear-delts",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "front-delts": 1,
+   "side-delts": 0.87,
+   "triceps": 0.87,
+   "trapezius": 0.33,
+   "rear-delts": 0.13,
+   "serratus": 0.13
+  }
+ },
+ "0808": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0811": {
+  "primaries": [
+   "gluteal",
+   "quadriceps",
+   "lower-back",
+   "hamstring"
+  ],
+  "secondaries": [
+   "adductors",
+   "trapezius",
+   "forearm",
+   "lats"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.92,
+   "lower-back": 0.67,
+   "hamstring": 0.58,
+   "adductors": 0.42,
+   "trapezius": 0.25,
+   "forearm": 0.25,
+   "lats": 0.08
+  }
+ },
+ "0812": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "front-delts": 0.43,
+   "chest": 0.23
+  }
+ },
+ "0813": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "front-delts": 0.43,
+   "chest": 0.23
+  }
+ },
+ "0814": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "front-delts": 0.43,
+   "chest": 0.23
+  }
+ },
+ "0818": {
+  "primaries": [
+   "lats",
+   "biceps"
+  ],
+  "secondaries": [
+   "upper-back",
+   "forearm",
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.64,
+   "upper-back": 0.38,
+   "forearm": 0.24,
+   "rear-delts": 0.12
+  }
+ },
+ "0830": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "front-delts",
+   "chest"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "front-delts": 0.43,
+   "chest": 0.23
+  }
+ },
+ "0841": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "upper-back",
+   "biceps",
+   "forearm",
+   "rear-delts",
+   "abs"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.48,
+   "biceps": 0.48,
+   "forearm": 0.24,
+   "rear-delts": 0.14,
+   "abs": 0.05
+  }
+ },
+ "0852": {
+  "primaries": [
+   "quadriceps",
+   "gluteal",
+   "adductors"
+  ],
+  "secondaries": [
+   "hamstring",
+   "calves",
+   "lower-back",
+   "abs",
+   "obliques"
+  ]
+ },
+ "0857": {
+  "primaries": [
+   "abs"
+  ],
+  "secondaries": [
+   "obliques",
+   "lats",
+   "hip-flexors",
+   "serratus",
+   "triceps",
+   "front-delts"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "obliques": 0.28,
+   "lats": 0.24,
+   "hip-flexors": 0.2,
+   "serratus": 0.12,
+   "triceps": 0.08,
+   "front-delts": 0.08
+  }
+ },
+ "0860": {
+  "primaries": [
+   "triceps"
+  ],
+  "secondaries": [
+   "rear-delts"
+  ],
+  "muscleWeights": {
+   "triceps": 1,
+   "rear-delts": 0.04
+  }
+ },
+ "0861": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm",
+   "lower-back"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "upper-back": 0.78,
+   "biceps": 0.47,
+   "rear-delts": 0.22,
+   "forearm": 0.22,
+   "lower-back": 0.08
+  }
+ },
+ "0868": {
+  "primaries": [
+   "biceps"
+  ],
+  "secondaries": [
+   "forearm"
+  ],
+  "muscleWeights": {
+   "biceps": 1,
+   "forearm": 0.19
+  }
+ },
+ "0869": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ },
+ "0874": {
+  "primaries": [
+   "abs"
+  ],
+  "secondaries": [
+   "obliques",
+   "serratus"
+  ],
+  "muscleWeights": {
+   "abs": 1,
+   "obliques": 0.26,
+   "serratus": 0.05
+  }
+ },
+ "0878": {
+  "primaries": [
+   "quadriceps",
+   "gluteal"
+  ],
+  "secondaries": [
+   "adductors",
+   "lower-back",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "quadriceps": 1,
+   "gluteal": 0.64,
+   "adductors": 0.38,
+   "lower-back": 0.24,
+   "hamstring": 0.12
+  }
+ },
+ "0881": {
+  "primaries": [
+   "gluteal",
+   "quadriceps"
+  ],
+  "secondaries": [
+   "adductors",
+   "hamstring"
+  ],
+  "muscleWeights": {
+   "gluteal": 1,
+   "quadriceps": 0.78,
+   "adductors": 0.3,
+   "hamstring": 0.09
+  }
+ },
+ "0970": {
+  "primaries": [
+   "lats"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ],
+  "muscleWeights": {
+   "lats": 1,
+   "biceps": 0.4,
+   "rear-delts": 0.4,
+   "forearm": 0.4,
+   "triceps": 0
+  }
+ },
+ "0988": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0990": {
+  "primaries": [
+   "lats",
+   "upper-back"
+  ],
+  "secondaries": [
+   "biceps",
+   "rear-delts",
+   "forearm"
+  ]
+ },
+ "0997": {
+  "primaries": [
+   "front-delts"
+  ],
+  "secondaries": [
+   "chest",
+   "triceps",
+   "trapezius",
+   "serratus",
+   "side-delts"
+  ]
+ }
+}

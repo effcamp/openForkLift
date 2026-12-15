@@ -1,0 +1,37 @@
+{
+  "id": "5328",
+  "name": "barbell standing shoulders press",
+  "bodyPart": "shoulders",
+  "equipment": "barbell",
+  "target": "front delts",
+  "secondaryMuscles": [
+    "triceps",
+    "upper chest",
+    "trapezius",
+    "core"
+  ],
+  "category": "strength",
+  "pattern": "vertical-push",
+  "mechanics": "compound",
+  "muscles": {
+    "front-delts": 0.38,
+    "side-delts": 0.14,
+    "triceps-lateral-medial": 0.2,
+    "triceps-long": 0.06,
+    "upper-chest": 0.06,
+    "upper-traps": 0.06,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.03,
+    "erector-spinae": 0.03
+  },
+  "description": "An overhead press done standing. It builds shoulder strength and total-body stability.",
+  "instructions": [
+    "Hold the bar at shoulder height with hands just outside shoulder-width.",
+    "Stand tall with glutes and core braced.",
+    "Press the bar straight overhead, moving your head back slightly.",
+    "Lock out with the bar over mid-foot.",
+    "Lower the bar back to your shoulders.",
+    "Avoid leaning back."
+  ],
+  "textSource": "opengym"
+}

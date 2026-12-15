@@ -75,7 +75,7 @@ if (import.meta.main) {
   const env = composeEnv(app, loadLayers({ root: repoRoot, shell: {} }).vars)
   mkdirSync(join(repoRoot, '.data/compose'), { recursive: true })
   writeFileSync(env.FORKLIFT_ENV_FILE, toEnvFile(env), { mode: 0o600 })
-  const dir = join(repoRoot, 'apps', app)
+  const dir = join(repoRoot, 'deploy')
   console.error(`compose: project ${env.COMPOSE_PROJECT_NAME}, env ${env.FORKLIFT_ENV_FILE}`)
   const r = spawnSync('docker', [
     'compose', '--project-directory', dir, '-f', join(dir, 'docker-compose.yml'),

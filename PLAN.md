@@ -18,9 +18,9 @@ it and reimplement what we like.
 
 ## What we start from
 
-Both upstreams already have more of this than expected:
+Both upstreams had more of this than expected (as of 2026-12-13):
 
-| | openGym (`apps/gym`) | openNutrition (`apps/nutrition`) |
+| | openGym | openNutrition |
 |---|---|---|
 | UI | React 19 + Vite **SPA**, offline-first (localStorage mirrored to a file on the phone) | Next.js (server-rendered), PWA |
 | Android | Capacitor app, **bundles the UI**, works alone or synced to a server | Capacitor *shell* that opens the server's pages (or runs an embedded PGlite server in "phone only" mode) |
@@ -32,8 +32,8 @@ Both upstreams already have more of this than expected:
 | Extras we probably gut | iOS, Apple Watch, Wear OS, Garmin, Zepp, Helm/k8s/Nix, website, fastlane, trainers, AI coach, catalogue media sizes | iOS, website, app-store docs, food-data import scripts we don't use |
 
 **Decided 2026-12-13: this is a rewrite.** Most code gets rewritten for our needs, with upstream as the
-reference and a source of code to port. The upstream copies in `apps/gym` and `apps/nutrition` stay
-until each part is replaced, then they're deleted.
+reference and a source of code to port. What was kept of the two copies is in `src/` since 2026-12-15
+(#213); git history has the rest.
 
 **Starting point:** model the app on **openGym's frontend** (it is already a bundled, offline-first
 Capacitor SPA with a Health Connect plugin) and add nutrition to it as a new module that talks to the
@@ -41,60 +41,35 @@ nutrition API. Keep openNutrition's backend (API and database) and drop its Next
 
 ---
 
-## Target architecture
+## Architecture
+
+One app, one API with one Postgres, and an optional MCP server, behind one address. How the parts fit is in
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), and where things live in
+[CLAUDE.md](CLAUDE.md#where-things-live).
 
 ```
-                 phone (Android)                                    home server (Docker)
- ┌─────────────────────────────────────────┐          ┌───────────────────────────────────────────┐
- │ openForkLift app (Capacitor + React)     │  HTTPS   │ proxy fit.example.com ─► gateway (nginx)     │
- │  • Lifting module   (from openGym)       │ ───────► │        /api/gym/*        ─► gym-api        │
- │  • Food module      (new, nutrition API) │ when     │        /api/nutrition/*  ─► nutrition-api ─► postgres
- │  • Health module    (Health Connect)     │ reachable│        /api/health/*     ─► health-api    ─► postgres
- │  • local store + outbox (offline-first)  │          │        /mcp              ─► mcp            │
- └──────────────▲──────────────────────────┘          └───────────────▲───────────────────────────┘
-                │ Health Connect (on device only)                     │ later: Cloudflare Tunnel
-   Google Health/Fit · openScale Sync · others                         │ (mcp.example.com, auth in front)
-                                                                     Claude chat / Claude Code
+ phone (Android)                             home server (Docker, deploy/docker-compose.yml)
+ ┌──────────────────────────────┐   HTTPS   ┌──────────────────────────────────────────┐
+ │ ForkLift (Capacitor + React) │  when     │ web (nginx): the app, /api ─► api ─► db  │
+ │  lifting, food, health       │ reachable │                       /mcp ─► mcp ─► api │
+ │  local store, offline-first  │ ────────► │                              (optional)  │
+ └──────────────▲───────────────┘           └───────────────▲──────────────────────────┘
+                │ Health Connect (on device only)           │ later: a public address for /mcp only
+   Google Health/Fit, openScale Sync, others                Claude
 ```
 
-### Target repo layout (reached step by step, not in one go)
+What was decided, and holds:
 
-```
-apps/
-  android/            the one app: React + Vite SPA + Capacitor android/ (grown from apps/gym/frontend)
-services/
-  gym-api/            from apps/gym/api
-  nutrition-api/      from apps/nutrition (API routes + Drizzle schema; pages removed later)
-  health-api/         new: stores Health Connect records (weights, body fat, steps, sleep, HR, …)
-  mcp/                from apps/gym/mcp, extended with nutrition + health tools
-  gateway/            nginx: one origin, routes /api/* to each service, serves the web build
-packages/
-  shared/             shared types, API clients, units, date handling
-deploy/
-  docker-compose.yml  the whole stack for the server
-  .env.example
-upstream/
-  UPSTREAM.md         last reviewed upstream commits + notes on what we took
-.github/workflows/    android release, service images, upstream digest
-```
-
-While moving, keep `apps/gym` and `apps/nutrition` building. Move a piece, make it run, commit, then delete
-the old copy.
-
-### Services: why separate, and what stays simple
-
-- **Separate containers** per service so each can be rebuilt or restarted on its own, and so a later
-  rewrite of one (e.g. gym-api moving off JSON files) doesn't touch the others.
-- **One public origin** (`fit.example.com`) through the gateway: one TLS cert, one CORS story, and the app
-  only needs one server address.
-- **One user** (you). Multi-user, invites, trainers and admin screens can go. Auth: one long-lived,
-  revocable **device token** per phone (the phone signs in once with the owner's password; docs/WAVE2_DESIGN.md) plus scoped tokens for
-  MCP. Nutrition and health APIs accept the same token (validated by gym-api or a shared secret).
-- **Database (decided): one Postgres container for everything**, one schema per service (`gym`,
-  `nutrition`, `health`), each owned by its own service and DB user. openGym's JSON files are **not** kept:
-  they're simple and easy to back up, but each save rewrites a whole file, they can't be queried or joined,
-  and the whole point here (charts, MCP, "protein vs. volume") is querying lifting, food and health data
-  together. Read-only views for cross-domain analytics, used by MCP. Backups: nightly `pg_dump` to the array.
+- **One API, not one service per domain.** The first plan had separate gym, nutrition and health services.
+  Wave 3 put food in the gym's API: one sign-in, one database, one thing to deploy. Health records go there
+  too. The MCP server stays a container of its own, because it may face the internet and holds no data.
+- **One public origin** through nginx: one certificate, and the app needs one address.
+- **One user.** One password, a revocable device token per phone, scoped tokens for programs.
+- **One Postgres for everything**, a schema per domain, so that lifting, food and health can be read
+  together (charts, MCP).
+- **A monorepo with three kinds of code** (decided 2026-12-15, #213): `src/apps`, `src/services` and
+  `src/packages`. Apps and services import packages, never each other. Everything that is not code (images,
+  Compose, nginx) is in `deploy/`.
 
 ---
 
@@ -242,12 +217,12 @@ Absorbing openScale itself is possible (both are open source) but not worth it u
   incremental sync), so each run only fetches what's new.
 - **Background reads**: Android 14+ has a background-read permission; a WorkManager job (e.g. every few
   hours plus on app open) reads changes and queues them for upload.
-- **health-api** stores the raw records keyed by Health Connect record ID (safe to re-upload, no
+- **The API** stores the raw records keyed by Health Connect record ID (safe to re-upload, no
   duplicates) and exposes daily summaries.
 - **Avoid loops**: the app also *writes* workouts and nutrition to Health Connect (both upstreams do).
   When reading, skip records whose data origin is our own package.
-- Start from upstream's two native plugins (`apps/gym/frontend/android/…` and
-  `apps/nutrition/mobile/android/…/OnHealthPlugin.java`, deleted with the WebView shell; git
+- Start from upstream's two native plugins (`src/apps/android/…` and
+  openNutrition's `OnHealthPlugin.java`, deleted with the WebView shell; git
   history has it) and merge them into one.
 
 ---
@@ -274,7 +249,7 @@ Once we move and cut code, `git subtree pull` will conflict on nearly everything
   openGym `97f0c91`, openNutrition `d49f618`).
 - Review new work with:
   ```sh
-  git fetch upstream-gym main
+  git fetch --no-tags upstream-gym main        # their tags would hide ours
   git log --oneline 97f0c91..FETCH_HEAD -- api frontend mcp      # only the parts we still use
   git diff 97f0c91..FETCH_HEAD -- api/server.js                 # details
   ```
@@ -308,7 +283,7 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] The app says ForkLift (in-app text, titles, manifest, widget, all locales; nutrition as "ForkLift Nutrition")
       and links use `forklift://`; upstream domains and links removed (#55). Internal identifiers, storage keys
       and backup file names keep their upstream names on purpose
-- [ ] Own icon and logo mark (the wordmark already reads ForkLift)
+- [x] Own icon and logo mark (#60)
 - [x] Release keystore created, backed up, stored as GitHub secrets (#47; docs/RELEASES.md#android-signing-key;
       the Gradle build signs release builds when given it, #46)
 - [x] `release` branch, rulesets on `release` and `v*` tags, Release workflow: checks → images on GHCR →
@@ -321,29 +296,29 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Extra deployment targets: Helm, Kubernetes, Nix, Mac guide, both websites, the Cloudflare
       worker, the routines library, fastlane listings (2026-12-13). Deployment stays one basic
       docker compose, configured through `.env`.
-- [ ] Remove the rest Phase 1 marked as unneeded (iOS, watches, trainers, multi-user/invites,
-      AI coach, AI meal photos, exercise media, unused food importers)
+- [x] Remove the rest Phase 1 marked as unneeded (iOS, watches, trainers, multi-user/invites,
+      AI coach, AI meal photos, exercise media); #57 has the list
 - [x] iOS app (gym) and every watch: Apple Watch, Wear OS, Garmin, Zepp OS and the server's
       watch relay (2026-12-13, chore/remove-ios-and-watches)
 - [x] Multi-user (gym): trainers, invites, admin dashboard, community library, OIDC and web guest
       mode. One profile per server: the first sign-up is the owner and closes sign-up; the admin
       socket and `recover.js` stay for lockout recovery (2026-12-14, chore/single-user)
-- [ ] Each removal its own commit, so it is easy to revert
+- [x] Each removal its own commit, so it is easy to revert
 
 ### Phase 4: monorepo restructure
-- [ ] Move to `apps/android`, `services/*`, `deploy/`, `packages/shared` (layout above)
-- [ ] Gateway + single `fit.example.com`, one docker compose for the whole stack
-- [ ] One device token accepted by every service
+- [x] Move to `src/apps`, `src/services`, `src/packages` and `deploy/` (#213, 2026-12-15)
+- [ ] Remove the copies at the old paths in `apps/gym`, a release after the move
+- [x] One address and one docker compose for the whole stack (#110)
+- [x] One device token for everything (#68)
 
 ### Phase 5: food in the app
-- [ ] Nutrition module in the app: diary, barcode scan (the app's zxing-cpp scanner, CodeScannerPlugin, already reads EAN/UPC), foods,
-      recipes, targets, built offline-first with an outbox
-- [ ] Port UI from openNutrition's React components where it saves time
-- [x] Retire the openNutrition Next.js pages; nutrition-api is API only (#110)
+- [x] Nutrition module in the app: diary, barcode scan, foods, recipes, targets, built offline-first with an
+      outbox (Wave 3, #73 to #115)
+- [x] Retire the openNutrition Next.js pages; food runs in the one API (#110)
 
 ### Phase 6: Health Connect
 - [ ] One merged native plugin: read (changes token, background) and write (workouts, nutrition)
-- [ ] health-api + Postgres; upload with dedupe by record ID
+- [ ] Health records in the API and Postgres; upload with dedupe by record ID
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 
 ### Phase 7: Claude
@@ -363,7 +338,7 @@ The repo is meant to be public, and done properly:
 
 - **Branches + PRs**: `main` is protected; work happens on branches and merges through PRs.
   Small PRs, squash-merge. Releases ship by running the *Release* workflow (see *Releases*).
-- **Commits**: Conventional Commits (`feat(gym-api): …`, `fix(android): …`); the release's version number and
+- **Commits**: Conventional Commits (`feat(api): …`, `fix(android): …`); the release's version number and
   notes are generated from them. With squash-merge, the **PR title** is the commit that counts, so it must
   follow the convention too.
 - **CI**: the full checks run in the *Release* workflow, before anything is published, not on every PR
@@ -378,7 +353,7 @@ The repo is meant to be public, and done properly:
   Every Dockerfile uses a Node 26 base (openNutrition's and gym-mcp's moved up from Node 22 on
   2026-12-13).
 - **Tests**: unit tests beside the code; API tests against a real Postgres via Testcontainers
-  (`packages/test-postgres`, decided 2026-12-13);
+  (`src/packages/test-postgres`, decided 2026-12-13);
   a few end-to-end checks for sync.
 - **Checking changes in the app**: Playwright in `e2e/`, on a phone-sized Chromium. Agents drive
   the running app with the Playwright CLI and record a video and trace of the session
@@ -399,8 +374,8 @@ The repo is meant to be public, and done properly:
 - **Database**: versioned migrations only (Drizzle, as openNutrition already uses), never hand edits.
   Roll forward only (decided 2026-12-14): no down migrations or rollbacks; a bad migration is fixed by
   a new one.
-- **Docs**: README (what it is, how to run it), `docs/` for architecture decisions (short ADRs), CONTRIBUTING,
-  SECURITY (how to report), CHANGELOG.
+- **Docs**: README (what it is, how to run it) and `docs/` (docs/README.md lists every guide). Release
+  notes are the GitHub Releases.
 - **Secrets**: never in the repo; GitHub secrets for signing; secret scanning on.
 - **Environment** ([docs/ENV.md](docs/ENV.md)): root `.env` is committed with every non-secret dev default;
   gitignored `.env.local` holds overrides and secrets and wins. `pnpm dev*` loads both. `.env.runner`
@@ -421,8 +396,8 @@ The repo is meant to be public, and done properly:
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
 | 9 | Env files | Committed `.env` (defaults, no secrets) + gitignored `.env.local` (overrides, secrets) at the root, loaded by the root `package.json` scripts; worktrees also read the main checkout's `.env.local` |
 | 10 | Branching and releases | `main` + `release`. Work accumulates on `main`; the manually run *Release* workflow tests `main`, builds and pushes the images, then merges `main` into `release` with a merge commit, tags `vX.Y.Z`, publishes the GitHub Release and moves `:stable`. Version from Conventional Commits. Only the release deploy key may push `release` and `v*` tags. amd64 images, public on GHCR. No dev/staging/prod chain |
-| 11 | openGym names left after the rebrand (2026-12-14) | Renamed where a person or a deployment sees them: the compose project (`forklift`, one-time move in docs/UPGRADING.md), the MCP env (`FORKLIFT_URL`, `FORKLIFT_TOKEN`, `FORKLIFT_LOCALE`, `FORKLIFT_API_URL`), the upload header (`X-ForkLift-Account`), backup file names (`forklift-backup-*`; old ones still read and pruned), the admin socket, image label and frontend package. **Kept** where the name is stored data, since renaming would need a migration for nothing a person sees: files and IndexedDB/cache names on the phone, Health Connect record ids, window events and Android class names (a renamed widget provider drops placed widgets), and the token hash prefixes (`opengym-token:`, `opengym-refresh:`; changing them ends every token). Upstream's own docs under `apps/gym/` still say openGym. |
-| 12 | API style (2026-12-14) | tRPC 11 with Zod 4 input schemas, served at `/api/trpc` (api/trpc/). Every field has a `.describe()`, so the same schemas can define the MCP tools. No OpenAPI adapter. One implementation per operation (server.ts `ops`); the gym's REST routes the procedures replaced were removed on 2026-12-15 (#218), once every app and server was on 0.4.0: app and server are updated together, and nothing is kept for an older one. Food is there too (`food.*`, api/trpc/food/): its schemas and answer types are one contract, which nutrition's operations (apps/nutrition/src/ops.ts) are compiled against; its REST handlers went with the gym's routes. Login, sign-up, the password change, OAuth, media bytes and the food export stay REST. The app's side (2026-12-15): `frontend/src/lib/trpc.ts` (the typed client, over `lib/api.ts`) and `lib/query.ts` (TanStack Query for what the server answers; the training log stays in the store and its sync); screens move over by area. Food has (2026-12-15): `lib/food-queries.ts` and `lib/supplement-data.ts` say what is read and what a change asks again; `store/useFood.ts` keeps only what is the device's own, the units and the diary writes that wait without a connection. Gym records (2026-12-15): the sync goes over `sync.pull` and `sync.push` (`lib/sync-transport.ts`), and screens read the records with Query hooks over the store (`store/gym-records.ts`). The store and its per-record sync stay the truth, offline included; an edit is a plain store update, not a Query mutation, because what follows it (undo, a toast, a typed field) reads the result at once and a paused mutation would be a second outbox |
-| 13 | Saved data (2026-12-15, #186) | The app checks what it loads with Zod Mini (`frontend/src/lib/saved-data.ts`): the saved copy, the phone's file, kept copies, backups and pulled records. Loose on purpose: only what a reader would break on or miscount with; unknown fields pass, so a newer app's data survives an older one. A broken record is mended or left out, the original kept on the device (Settings, Data & backup) and the server's copy left alone. Types stay in `types/model.ts`, tied to the schemas at compile time. The API's schemas are not reused in the app: they describe calls, not the profile, and bring all of Zod (98 KB gzipped against 7) |
+| 11 | openGym names left after the rebrand (2026-12-14) | Renamed where a person or a deployment sees them: the compose project (`forklift`, one-time move in docs/UPGRADING.md), the MCP env (`FORKLIFT_URL`, `FORKLIFT_TOKEN`, `FORKLIFT_LOCALE`, `FORKLIFT_API_URL`), the upload header (`X-ForkLift-Account`), backup file names (`forklift-backup-*`; old ones still read and pruned), the admin socket, image label and frontend package. **Kept** where the name is stored data, since renaming would need a migration for nothing a person sees: files and IndexedDB/cache names on the phone, Health Connect record ids, window events and Android class names (a renamed widget provider drops placed widgets), and the token hash prefixes (`opengym-token:`, `opengym-refresh:`; changing them ends every token). |
+| 12 | API style (2026-12-14) | tRPC 11 with Zod 4 input schemas, served at `/api/trpc` (`src/services/api/trpc`). Every field has a `.describe()`, so the same schemas can define the MCP tools. No OpenAPI adapter. One implementation per operation (server.ts `ops`); the gym's REST routes the procedures replaced were removed on 2026-12-15 (#218), once every app and server was on 0.4.0: app and server are updated together, and nothing is kept for an older one. Food is there too (`food.*`, `src/packages/contract/food`): its schemas and answer types are one contract, which nutrition's operations (src/packages/food/ops.ts) are compiled against; its REST handlers went with the gym's routes. Login, sign-up, the password change, OAuth, media bytes and the food export stay REST. The app's side (2026-12-15): `src/apps/client/lib/trpc.ts` (the typed client, over `lib/api.ts`) and `lib/query.ts` (TanStack Query for what the server answers; the training log stays in the store and its sync); screens move over by area. Food has (2026-12-15): `lib/food-queries.ts` and `lib/supplement-data.ts` say what is read and what a change asks again; `store/useFood.ts` keeps only what is the device's own, the units and the diary writes that wait without a connection. Gym records (2026-12-15): the sync goes over `sync.pull` and `sync.push` (`lib/sync-transport.ts`), and screens read the records with Query hooks over the store (`store/gym-records.ts`). The store and its per-record sync stay the truth, offline included; an edit is a plain store update, not a Query mutation, because what follows it (undo, a toast, a typed field) reads the result at once and a paused mutation would be a second outbox |
+| 13 | Saved data (2026-12-15, #186) | The app checks what it loads with Zod Mini (`src/apps/client/lib/saved-data.ts`): the saved copy, the phone's file, kept copies, backups and pulled records. Loose on purpose: only what a reader would break on or miscount with; unknown fields pass, so a newer app's data survives an older one. A broken record is mended or left out, the original kept on the device (Settings, Data & backup) and the server's copy left alone. Types stay in `src/packages/core/model.ts`, tied to the schemas at compile time. The API's schemas are not reused in the app: they describe calls, not the profile, and bring all of Zod (98 KB gzipped against 7) |
 | 14 | No TanStack DB (2026-12-15, #102) | Screens read through TanStack Query hooks; the store and its per-record sync stay the truth for the gym records. A trial of TanStack DB on them missed the bar: 68 KB gzip more on first load (limit 25), slower edits, 3 of 11 offline scenarios lost an edit, and only a release candidate. Results and when to look again: docs/perf/tanstack-db.md |
-| 15 | Nutrition label reader (2026-12-15, #223) | On the phone, with PaddleOCR's small models on ONNX Runtime's WebAssembly (`frontend/src/lib/ocr.ts`, `label-parse.ts`), in a worker. No Google ML Kit (closed source), no vision model or server call: reading needs no signal and no photo leaves the phone (saving the food still needs the server). On 22 label photos it read 129 of 146 values, Tesseract 68. Costs about 28 MB of app size, loaded only when a label is read. What it reads is a filled form to compare with the photo, with doubtful lines marked; it never corrects a number by itself |
+| 15 | Nutrition label reader (2026-12-15, #223) | On the phone, with PaddleOCR's small models on ONNX Runtime's WebAssembly (`src/apps/client/lib/ocr.ts`, `label-parse.ts`), in a worker. No Google ML Kit (closed source), no vision model or server call: reading needs no signal and no photo leaves the phone (saving the food still needs the server). On 22 label photos it read 129 of 146 values, Tesseract 68. Costs about 28 MB of app size, loaded only when a label is read. What it reads is a filled form to compare with the photo, with doubtful lines marked; it never corrects a number by itself |

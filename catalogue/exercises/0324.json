@@ -1,0 +1,36 @@
+{
+  "id": "0324",
+  "name": "dumbbell incline palm-in press",
+  "bodyPart": "chest",
+  "equipment": "dumbbell",
+  "target": "pectorals",
+  "secondaryMuscles": [
+    "front delts",
+    "triceps"
+  ],
+  "category": "strength",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "upper-chest": 0.38,
+    "mid-chest": 0.14,
+    "lower-chest": 0.02,
+    "front-delts": 0.26,
+    "triceps-lateral-medial": 0.12,
+    "triceps-long": 0.04,
+    "serratus": 0.02,
+    "rotator-cuff": 0.02
+  },
+  "description": "An incline dumbbell press with the palms facing in. It works the upper chest and the front shoulders.",
+  "instructions": [
+    "Set up an incline bench at a 45-degree angle.",
+    "Sit on the bench with a dumbbell in each hand, palms facing each other.",
+    "Plant your feet firmly on the ground and keep your back straight against the bench.",
+    "Start with the dumbbells at shoulder level, elbows bent and palms facing each other.",
+    "Press the dumbbells up and away from your body, extending your arms fully.",
+    "Pause for a moment at the top, then slowly lower the dumbbells back to the starting position.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "femaleVariant": "2505",
+  "textSource": "exercisedb"
+}

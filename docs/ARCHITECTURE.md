@@ -1,0 +1,119 @@
+# How ForkLift fits together
+
+A map of the code for people about to change it. To run a server, read
+[SELF_HOSTING.md](SELF_HOSTING.md).
+
+```mermaid
+flowchart LR
+  subgraph Phone
+    A["Android app<br/>src/apps/android + client"]
+    HC[(Health Connect)]
+  end
+  B["Browser<br/>src/apps/client"]
+  AI["AI assistant"]
+  subgraph Server["Server (deploy/docker-compose.yml)"]
+    W["web: nginx<br/>the app, and the gateway"]
+    API["api: node:http<br/>src/services/api"]
+    M["mcp (optional)<br/>src/services/mcp"]
+    PG[(Postgres)]
+    D[("./data<br/>uploads, secret, audit log")]
+  end
+  A <--> HC
+  A -- "HTTPS, device token" --> W
+  B -- "HTTPS, cookie" --> W
+  AI -- "/mcp, scoped token" --> W
+  W -- /api --> API
+  W -- /mcp --> M
+  M -- "the token it was given" --> API
+  API --> PG
+  API --> D
+```
+
+One React app runs in the browser and, inside a Capacitor shell, on Android. It works offline: the
+device holds everything the profile owns and syncs when it can reach the server. The server is one API
+on plain `node:http` with one Postgres.
+
+## The code
+
+| Folder | What it is | May import |
+|---|---|---|
+| `src/apps/client` | The app (React, Vite). `App.tsx` routes to `views/`, `sheets.tsx` holds the bottom sheets, `components/` the shared UI, `store/` the state, `lib/` what talks to the device or the server | `core`, `contract`, types of the API |
+| `src/apps/android` | The Capacitor shell and the native plugins (rest alarm, Health Connect, scanner, widgets) | the client's build |
+| `src/services/api` | Sign-in, sync, tokens, media and notifications, and the `food.*` procedures | every package |
+| `src/services/mcp` | The MCP server for AI assistants, over stdio or HTTPS | `core` |
+| `src/packages/core` | The training rules as pure functions: progression, 1RM, recovery, merging, the exercise library | nothing |
+| `src/packages/contract` | What the app and the API say to each other about food: Zod inputs, answer types | Zod |
+| `src/packages/env` | Reads and checks a service's settings when it starts (docs/ENV.md), and food's list of them | Zod |
+| `src/packages/food` | The food backend, bundled into the API | `contract`, `env` |
+| `src/packages/db` | The Drizzle schema, migrations and record storage of the profile | Drizzle |
+| `src/packages/test-postgres` | A throwaway Postgres for tests | Testcontainers |
+| `src/packages/theme` | The colours: a palette, the roles the UI uses, the dark and light themes, and the generator of the CSS, Android colours and manifest | nothing |
+
+`scripts/layout.test.mjs` fails when an import goes the wrong way. Packages never import an app or a
+service, and `core` needs neither a browser nor Node, so the app, the API and the MCP server give the
+same answer from the same function.
+
+## State in the app
+
+- `store/useStore.ts` holds everything the profile owns (`S`): routines, workouts, weigh-ins, settings.
+  It is kept in `localStorage`, mirrored to a file on the phone (a WebView's storage can be evicted), and
+  synced when signed in. `store/useUI.ts` is what should not survive a reload.
+- Screens read gym records with the hooks of `store/gym-records.ts`: TanStack Query over the store,
+  which stays the truth and works offline.
+- What the server answers (food, tokens, settings of the server) is read with TanStack Query through the
+  typed tRPC client (`lib/trpc.ts`, `lib/query.ts`). Food keeps only the diary writes that still wait for
+  a connection (`store/useFood.ts`).
+
+## Sync
+
+The server keeps the profile as records in Postgres, one per workout, routine, setting and so on. A
+device sends the records it changed (`sync.push`), each made on the version it last saw, and pulls every
+record written since its cursor (`sync.pull`). A change made on an older version wins only when it was
+made after the record's last edit. `lib/record-sync.ts` is the app's side (what to send),
+`lib/sync-transport.ts` its two calls, `src/packages/db` the server's. The API's reminders, the API
+tokens and the MCP server read and write the same records.
+
+## The API
+
+What the app and the MCP server call are tRPC procedures at `/api/trpc`: `trpc/router.ts` lists them,
+`trpc/schemas.ts` holds their Zod inputs with every field described, and food's are in
+`src/packages/contract/food`. Each calls one operation in `server.ts` (`ops`). A refused call answers
+with its status and message, its code in `error.data.appCode` and any other fields in `error.data.extra`.
+
+The few REST routes (sign-in, the password, the assistants' OAuth, photos and videos, the food export,
+the health check, Android's nudge check) are the `routes` object of `server.ts`, described in
+`openapi.yaml`; `test/openapi-routes.test.js` keeps the two in step.
+
+**Sign-in.** One owner, one password (argon2id). A browser gets a session cookie, a phone a device
+token, a program a [scoped token](API_TOKENS.md). All are rows in Postgres stored as hashes, and
+changing the password ends every other session.
+
+## Rules that exist twice
+
+`nudge`, `queue` and `checkin-reminder` are in both `src/packages/core` and `src/services/api`: the
+server works out reminders from its own reading of the records. No test compares the code, so change both
+sides together; their tests hold mirrored cases.
+
+Each equipment profile carries its gym's plates, dumbbells, bars and stacks as ordinary fields, and the
+top-level fields of the same names stay the active gym's copy. `src/apps/client/lib/gym-inventory.ts`
+keeps the two in step.
+
+## Food rules
+
+- Each nutrient has one code and one unit (energy in kcal, macros in g, minerals in mg). Sources are
+  converted at import; the app converts only to show.
+- **A missing value is unknown, 0 is a measured zero.** A sum with an unknown part is `partial`, shown
+  as "≥". Nothing is filled in.
+- A diary entry keeps the nutrients it was logged with and a copy of the food, so a later change to the
+  catalogue never rewrites history.
+- g and ml convert only with a known density.
+- A supplement says what its amount means: the nutrient itself, a chemical form, or another ingredient.
+  A form becomes an elemental amount only for exactly defined compounds
+  (`src/packages/food/modules/supplements/compounds.ts`).
+- A food day is the person's local day, decided on the device.
+
+## Images and releases
+
+`deploy/docker/` builds three images from the repo root: the API, the web image (the app and the
+gateway) and the MCP server. The *Release* workflow tests, builds and publishes them with the signed
+APK: [RELEASES.md](RELEASES.md).

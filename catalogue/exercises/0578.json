@@ -1,0 +1,36 @@
+{
+  "id": "0578",
+  "name": "lever deadlift",
+  "bodyPart": "upper legs",
+  "equipment": "leverage machine",
+  "machineKind": "other",
+  "target": "glutes",
+  "secondaryMuscles": [
+    "hamstrings",
+    "quadriceps"
+  ],
+  "category": "strength",
+  "pattern": "hinge",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.2,
+    "rectus-femoris": 0.02,
+    "glute-max": 0.24,
+    "hamstrings": 0.14,
+    "erector-spinae": 0.16,
+    "adductors": 0.1,
+    "upper-traps": 0.06,
+    "lats": 0.02,
+    "forearm-flexors": 0.06
+  },
+  "description": "A machine deadlift that lets you hinge and stand up against a set load. Works the glutes, hamstrings and lower back.",
+  "instructions": [
+    "Stand on the platform between the handles with your feet hip-width apart.",
+    "Push your hips back, bend your knees and grip the handles at your sides with a flat back.",
+    "Drive through your feet and stand up tall, squeezing your glutes.",
+    "Lower the handles by pushing your hips back and bending your knees.",
+    "Keep your chest up and your back flat throughout."
+  ],
+  "femaleVariant": "3099",
+  "textSource": "exercisedb"
+}

@@ -1,0 +1,39 @@
+{
+  "id": "5287",
+  "name": "barbell full clean",
+  "bodyPart": "full body",
+  "equipment": "barbell",
+  "target": "quads",
+  "secondaryMuscles": [
+    "glutes",
+    "hamstrings",
+    "upper back",
+    "front delts",
+    "forearms"
+  ],
+  "category": "olympic",
+  "pattern": "olympic",
+  "mechanics": "compound",
+  "muscles": {
+    "glute-max": 0.18,
+    "hamstrings": 0.12,
+    "vasti": 0.18,
+    "rectus-femoris": 0.02,
+    "erector-spinae": 0.12,
+    "upper-traps": 0.12,
+    "mid-traps": 0.04,
+    "gastrocnemius": 0.05,
+    "front-delts": 0.05,
+    "adductors": 0.08,
+    "forearm-flexors": 0.04
+  },
+  "description": "The full clean lifts the barbell from the floor to the shoulders while dropping into a front squat. It builds explosive power.",
+  "instructions": [
+    "Stand with the bar over mid-foot and grip it just outside your knees.",
+    "Pull the bar explosively with a flat back.",
+    "Drop under the bar and catch it on your shoulders in a front squat.",
+    "Stand up fully.",
+    "Lower the bar with control to the floor."
+  ],
+  "textSource": "opengym"
+}

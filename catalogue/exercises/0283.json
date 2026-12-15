@@ -1,0 +1,34 @@
+{
+  "id": "0283",
+  "name": "diamond push-up",
+  "bodyPart": "upper arms",
+  "equipment": "body weight",
+  "target": "triceps",
+  "secondaryMuscles": [
+    "chest",
+    "front delts"
+  ],
+  "category": "calisthenics",
+  "pattern": "horizontal-push",
+  "mechanics": "compound",
+  "muscles": {
+    "triceps-lateral-medial": 0.34,
+    "triceps-long": 0.1,
+    "mid-chest": 0.22,
+    "lower-chest": 0.06,
+    "upper-chest": 0.04,
+    "front-delts": 0.14,
+    "serratus": 0.04,
+    "rectus-abdominis": 0.06
+  },
+  "description": "A push-up with the hands forming a diamond under the chest. It puts heavy focus on the triceps.",
+  "instructions": [
+    "Start in a high plank position with your hands close together, forming a diamond shape with your thumbs and index fingers.",
+    "Keep your body in a straight line from head to toe, engaging your core and glutes.",
+    "Lower your chest towards the diamond shape formed by your hands, keeping your elbows close to your body.",
+    "Pause for a moment at the bottom, then push yourself back up to the starting position.",
+    "Repeat for the desired number of repetitions."
+  ],
+  "femaleVariant": "2697",
+  "textSource": "exercisedb"
+}

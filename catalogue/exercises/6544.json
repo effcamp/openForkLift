@@ -1,0 +1,35 @@
+{
+  "id": "6544",
+  "name": "cable goblet squat",
+  "bodyPart": "upper legs",
+  "equipment": "cable",
+  "target": "quads",
+  "secondaryMuscles": [
+    "glutes",
+    "core",
+    "hamstrings"
+  ],
+  "category": "strength",
+  "pattern": "squat",
+  "mechanics": "compound",
+  "muscles": {
+    "vasti": 0.44,
+    "rectus-femoris": 0.07,
+    "glute-max": 0.22,
+    "adductors": 0.12,
+    "erector-spinae": 0.05,
+    "rectus-abdominis": 0.04,
+    "front-delts": 0.03,
+    "mid-traps": 0.03
+  },
+  "description": "A squat holding a low cable at your chest. The front load helps you stay upright and drives the thighs and glutes.",
+  "instructions": [
+    "Attach a handle or rope to a low pulley and hold it against your chest.",
+    "Step back until there is tension and set your feet shoulder-width apart.",
+    "Sit your hips down and back, keeping your chest tall.",
+    "Lower until your thighs are about parallel to the floor.",
+    "Push through your feet to stand up.",
+    "Keep your elbows pointing down throughout."
+  ],
+  "textSource": "opengym"
+}

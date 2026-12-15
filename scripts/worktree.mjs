@@ -22,10 +22,10 @@ export const PORT_BASE = 20000
 export const SLOT_SIZE = 100
 export const MAX_SLOT = 99
 export const PORTS = {
-  WEB_PORT: 0, //            gym web (nginx) published by apps/gym/docker-compose.yml
+  WEB_PORT: 0, //            gym web (nginx) published by deploy/docker-compose.yml
   GYM_API__PORT: 2, //       gym api run natively (root scripts pass it to the api as PORT)
   GYM_MCP_PORT: 3, //        gym mcp when run directly
-  GYM_WEB__PORT: 10, //      gym frontend dev server (vite)
+  GYM_WEB__PORT: 10, //      client dev server (vite)
   E2E_PORT: 20, //           app under test in e2e/ (Playwright and the browse recorder)
   POSTGRES_PORT: 30, //      a Postgres published to the host, if a stack needs one
 }
@@ -156,25 +156,25 @@ const run = (cmd, args, opts = {}) => {
 // from pnpm's one content-addressed store, so after the first install a worktree's node_modules is
 // mostly hard links: seconds, and next to no extra disk.
 export const INSTALLABLE = {
-  gym: 'apps/gym',
-  'gym-api': 'apps/gym/api',
-  'gym-frontend': 'apps/gym/frontend',
-  'gym-mcp': 'apps/gym/mcp',
-  nutrition: 'apps/nutrition',
+  client: 'src/apps/client',
+  api: 'src/services/api',
+  mcp: 'src/services/mcp',
+  core: 'src/packages/core',
+  db: 'src/packages/db',
+  food: 'src/packages/food',
   e2e: 'e2e',
-  'test-postgres': 'packages/test-postgres',
+  'test-postgres': 'src/packages/test-postgres',
 }
 
 // Folders a project type-checks against without depending on them: the app's tRPC client and the MCP
-// server take their types from the API's source, which reaches packages/db. The MCP server's tests run
+// server take their types from the API's source. The MCP server's tests run
 // the API itself, food included, against a Postgres of their own.
 const TYPES_FROM = {
-  'gym-api': ['packages/db'],
-  'gym-frontend': ['apps/gym/api', 'packages/db'],
-  'gym-mcp': ['apps/gym/api', 'packages/db', 'apps/nutrition', 'packages/test-postgres'],
+  client: ['src/services/api'],
+  mcp: ['src/services/api', 'src/packages/food'],
 }
 
-/** `pnpm install` arguments for `--install all` or `--install gym-frontend,nutrition`. */
+/** `pnpm install` arguments for `--install all` or `--install client,food`. */
 export function installArgs(list) {
   const base = ['install', '--frozen-lockfile', '--prefer-offline']
   if (list === 'all') return base
@@ -183,9 +183,9 @@ export function installArgs(list) {
   for (const key of keys) {
     if (!INSTALLABLE[key]) throw new Error(`--install: unknown ${key}; one of ${Object.keys(INSTALLABLE).join(', ')}, all`)
   }
-  // `./dir` selects a workspace project by folder; pnpm installs it and the projects it depends on.
+  // `./dir...` selects a workspace project by folder, and the projects it depends on.
   const dirs = new Set(keys.flatMap((key) => [INSTALLABLE[key], ...(TYPES_FROM[key] ?? [])]))
-  return [...base, ...[...dirs].flatMap((dir) => ['--filter', `./${dir}`])]
+  return [...base, ...[...dirs].flatMap((dir) => ['--filter', `./${dir}...`])]
 }
 
 // ---- commands -----------------------------------------------------------------------------------

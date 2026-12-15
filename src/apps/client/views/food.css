@@ -1,0 +1,186 @@
+/* The Food tab (views/Food.tsx, FoodAdd.tsx, components/FoodAmountSheet.tsx). */
+.food-totals{display:flex;flex-direction:column;gap:12px}
+.food-macro .pbar i{background:var(--acc)}
+.food-macro.food-protein .pbar i{background:var(--teal)}
+.food-macro.food-carbohydrate .pbar i{background:var(--orange)}
+.food-macro.food-fat .pbar i{background:var(--blue)}
+.food-macro.over .pbar-n{color:var(--orange-ink)}
+.food-note{margin:4px 2px 8px}
+.food-loading{padding:24px 2px}
+.food-error{margin-bottom:14px}
+.food-meal{margin-top:18px}
+.food-meal-h{display:flex;align-items:center;gap:10px;min-height:44px}
+.food-meal-h .sect-t{flex:1;margin:0}
+.food-entry{width:100%;text-align:start}
+.food-entry .lrow-v{font-variant-numeric:tabular-nums}
+.food-daynote{margin-top:18px}
+.food-amount-row{display:flex;align-items:baseline;gap:10px;margin:14px 0 10px}
+.food-amount-n{max-width:9ch;font-size:var(--fs-title2)}
+.food-amount .chips{flex-wrap:wrap;margin:0 0 6px}
+.food-amount-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px;text-align:center}
+.food-amount-macros b{display:block;font-variant-numeric:tabular-nums;font-size:var(--fs-body);font-weight:600}
+.food-amount-h{margin:10px 0 6px}
+/* Faster logging (area 2): the add screen's shortcuts, own portions, quick entry, describe. */
+.food-actions{display:flex;gap:8px;margin:0 0 12px}
+.food-actions .btn{flex:1}
+.food-chips{flex-wrap:wrap;margin:0 0 10px}
+.food-chips .chip svg{width:14px;height:14px;vertical-align:-2px}
+.food-add-seg{margin:2px 0 10px}
+.food-row-quick{display:flex;align-items:center}
+.food-row-quick .food-entry{flex:1;min-width:0}
+.food-again{flex:none;margin-inline-end:6px;background:var(--acc-soft);color:var(--acc-ink)}
+.food-more{justify-content:center;color:var(--acc-ink)}
+.food-online{margin-top:12px}
+.food-amount-top{display:flex;align-items:flex-start;gap:10px}
+.food-amount-top>div{flex:1;min-width:0}
+.food-star.on{color:var(--yellow)}
+.food-portion{display:flex;gap:8px;align-items:center;margin:4px 0 6px}
+.food-portion .field{flex:1;min-width:0}
+.food-portion-btn{margin:4px 0 6px}
+.food-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+.food-quick-f{display:flex;flex-direction:column;gap:4px}
+.food-describe .field.area{margin:10px 0 6px;width:100%}
+.food-describe-list{margin:12px 0 4px}
+.food-describe-row{gap:10px}
+.food-describe-row .lrow-m{min-width:0}
+.food-describe-row .lrow-v{flex:none;white-space:nowrap}
+.food-describe-amt{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
+.food-describe-amt .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.food-describe-n{max-width:7ch;flex:none}
+.food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
+.food-online-t{margin-top:18px}
+/* Your foods, categories (views/FoodLibrary.tsx, OwnFood.tsx). */
+.food-lib-link{margin-bottom:14px}
+.food-lib-row .lrow-m.tap{background:none;border:0;padding:0;color:inherit;font:inherit}
+.food-more{width:100%;justify-content:center;color:var(--acc-ink)}
+.food-form-row{gap:10px}
+.food-form-row .lrow-m{cursor:default}
+.food-form-in{max-width:58%;text-align:end}
+.food-form-n{max-width:9ch;padding:8px 0;text-align:end;background:none;border:0;color:inherit;font:inherit}
+.food-form-n::placeholder{color:var(--label-3)}
+.food-form-u{min-width:3ch}
+.food-form-check{color:var(--orange)}
+.food-scan img{display:block;width:100%;max-height:46vh;object-fit:contain;border-radius:14px;background:var(--surface)}
+.food-scan output{display:block}
+.food-scan-acts{display:flex;flex-direction:column;gap:8px;margin:0 0 18px}
+.food-form-seg{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+/* Targets and the weekly check-in (views/FoodTargets.tsx, FoodSetup.tsx, FoodCheckIn.tsx). */
+.food-t-row{gap:8px}
+.food-t-in{width:9ch;text-align:end}
+.food-t-u{min-width:4ch;color:var(--label2, inherit);opacity:.75}
+.food-t-pct{min-width:5ch;text-align:end;font-variant-numeric:tabular-nums;opacity:.75}
+.food-presets{flex-direction:column;align-items:stretch;gap:8px}
+.food-presets .chips{display:flex;flex-wrap:wrap;gap:6px;overflow:visible}
+.food-presets .chip{background:var(--surface-2);text-transform:none}
+.food-presets .chip.on{background:var(--acc)}
+.food-own{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.food-own-f{display:inline-flex;align-items:center;gap:4px}
+.food-own-f .food-t-in{width:6ch}
+.food-seg{display:block}
+.food-fit{margin:-10px 2px 14px}
+.food-fit.off{color:var(--orange-ink)}
+.food-date{background:none;border:0;color:inherit;font:inherit}
+.food-save{width:100%;margin:6px 0 18px}
+.food-first{display:flex;flex-direction:column;gap:8px;margin-bottom:14px}
+.food-notargets{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.food-checkin{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-top:12px}
+.food-checkin .lrow-m{display:flex;flex-direction:column;flex:1}
+.food-big{font-size:var(--fs-title1, 28px);margin:2px 0 4px}
+.food-big b{font-variant-numeric:tabular-nums}
+.food-up{color:var(--green)}
+.food-down{color:var(--orange-ink)}
+.food-ci{width:100%;border-collapse:collapse;margin-top:10px;font-variant-numeric:tabular-nums}
+.food-ci th,.food-ci td{padding:6px 4px;text-align:end}
+.food-ci th[scope=row]{text-align:start;font-weight:500}
+.food-ci-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+/* Recipes (views/RecipeEdit.tsx, components/FoodPickerSheet.tsx). */
+.food-ing{align-items:flex-start}
+.food-ing-amt{display:flex;align-items:center;gap:8px;margin-top:8px}
+.food-miss{color:var(--orange-ink)}
+.food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
+.food-recipe-sum{margin-top:14px}
+.food-picker-list{max-height:55vh;overflow:auto}
+.food-ing-amt{flex-wrap:wrap;min-width:0}
+.food-ing-amt .menu-btn{max-width:100%;min-width:0}
+.food-ing-amt .menu-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* Drinks, water and supplements (components/FoodWater.tsx, FoodSupplements.tsx, views/Supplements.tsx, SupplementEdit.tsx). */
+.food-water{margin-top:14px}
+.food-water .pbar i{background:var(--blue)}
+.food-water-t{display:inline-flex;align-items:center;gap:6px;color:var(--label)}
+.food-water-t svg{width:18px;height:18px}
+.food-water .food-actions{margin:10px 0 0}
+.food-water .food-actions .btn{flex:1 1 auto;white-space:nowrap}
+.food-drink-macros{grid-template-columns:repeat(3,1fr)}
+.food-supps{margin-top:22px}
+.food-supp-empty{width:100%;margin-top:18px;gap:12px;text-align:start}
+.food-supp-empty .lrow-m{display:flex;flex-direction:column}
+.food-dose-h{display:flex;align-items:center;justify-content:space-between;min-height:32px;margin:6px 2px 4px}
+.food-dose{gap:10px}
+.food-dose .lrow-m{min-width:0}
+.food-taken{display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--acc-ink);font-size:var(--fs-footnote, 13px)}
+.food-taken svg{width:15px;height:15px}
+.food-supp-take{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:14px 0 10px}
+.food-supp-take .lrow-m{display:flex;flex-direction:column}
+.food-fold{margin-top:16px}
+.food-fold>summary{cursor:pointer;font-weight:600;padding:6px 0;color:var(--label)}
+.food-label-line{gap:10px}
+.food-label-line .lrow-m{min-width:0}
+.food-label-line .lrow-v{flex:none;white-space:nowrap}
+.food-warn{color:var(--orange-ink, var(--orange))}
+.food-supp-line{margin-bottom:10px;display:flex;flex-direction:column;gap:8px;align-items:stretch}
+.food-supp-line .menu-btn{align-self:flex-start;max-width:100%}
+.food-supp-name{display:flex;align-items:center;gap:5px;min-width:0}
+.food-supp-name .food-star{flex:none;width:14px;height:14px}
+/* Logging again (area 2): repeat the day before, an empty meal's offer, "usually with", the meal menu. */
+.food-repeat{margin-top:14px}
+.food-offer .lrow-t{color:var(--acc-ink)}
+.food-offer-i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc-soft);color:var(--acc-ink)}
+.food-offer-i svg{width:14px;height:14px}
+.food-mealmenu{display:flex;flex-direction:column;gap:8px}
+.food-mealmenu .chips{flex-wrap:wrap;margin:0}
+.food-saved{gap:8px}
+
+/* Settings → Food: a meal's name with its move and remove buttons */
+.food-slot { gap: 4px; }
+.food-slot-in { flex: 1; min-width: 0; }
+.food-slot-save { gap: 8px; }
+.food-danger { color: var(--red); }
+/* height in feet and inches: two short fields side by side */
+.food-t-ft { width: 3.5em; }
+/* Lifting next to food (components/FoodTraining.tsx, area 8): the day's training as chips, the
+   protein meals as dots, and today's food on Home (components/FoodHome.tsx). */
+.food-train{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.food-train-chip{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:5px 11px;border:0;border-radius:99px;background:var(--surface-2);color:var(--label-2);font:inherit;font-size:var(--fs-footnote)}
+.food-train-chip svg{width:15px;height:15px;flex:none;color:var(--acc-ink)}
+.food-train-chip.done{background:var(--acc-soft);color:var(--acc-ink);font-weight:500}
+.food-train-chip.rest svg{color:var(--indigo)}
+button.food-train-chip:disabled{opacity:1;cursor:default}
+.food-pmeals{margin-top:12px;padding-top:12px;border-top:.5px solid var(--sep)}
+.food-pmeals-h{display:flex;align-items:center;gap:10px}
+.food-pmeals-h>span:first-child{flex:1;min-width:0}
+.food-pmeals-dots{display:inline-flex;gap:5px}
+.food-pmeals-dots i{width:10px;height:10px;border-radius:50%;background:var(--surface-3)}
+.food-pmeals-dots i.on{background:var(--teal)}
+.food-pmeals p{margin:3px 0 0}
+.food-pmeals.compact{font-size:var(--fs-footnote)}
+.food-home .pbar{height:6px}
+.food-home-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+.food-home-m{display:flex;flex-direction:column;gap:3px;min-width:0}
+.food-home-m b{font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--fs-subhead)}
+.food-home-m.food-protein .pbar i{background:var(--teal)}
+.food-home-m.food-carbohydrate .pbar i{background:var(--orange)}
+.food-home-m.food-fat .pbar i{background:var(--blue)}
+.food-home-m.over b{color:var(--orange-ink)}
+.food-home-water{display:flex;align-items:center;gap:6px;margin-top:12px}
+.food-home-water svg{width:16px;height:16px;color:var(--blue)}
+.food-home-water .muted{margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.food-home .card-head{margin-bottom:10px}
+.food-home>.pbar i{background:var(--acc)}
+
+.food-form-set { border: 0; margin: 0; padding: 0; min-width: 0; }
+.food-form-set:disabled { opacity: .5; }
+/* the page title: the date stays on one line, so the day buttons beside it never move */
+/* the date is a button on another day: 44 px tall to tap, laid out like the plain line */
+.food-title{flex:1}
+.food-title .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.food .hdr .food-day{display:block;max-width:100%;padding:12px 0;margin:-8px 0 -12px;background:none;border:0;font-family:inherit;color:var(--acc-ink);text-align:start}
