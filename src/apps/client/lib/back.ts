@@ -8,12 +8,14 @@
 //
 // Once a `backButton` listener exists, the plugin stops falling through to finish() —
 // back can then ONLY leave the app through App.exitApp(), which is why the last step is
-// an explicit press-again-to-exit rather than a silent no-op.
+// an explicit press-again-to-exit rather than a silent no-op. Home is the only place that
+// step happens: from anywhere else, back ends up on Home first.
 import { MOBILE } from './mobile.ts'
+import { nav } from './nav.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 
-export type BackAction = 'ignore' | 'sheet' | 'history' | 'exit' | 'arm-exit'
+export type BackAction = 'ignore' | 'sheet' | 'history' | 'home' | 'exit' | 'arm-exit'
 /** The sheet on top, as much of it as back reads. */
 interface TopSheet {
   id: string
@@ -30,6 +32,7 @@ interface BackDeps {
   closeSheet: (id: string) => void
   toast: (msg: string) => void
   goBack: () => void
+  goHome: () => void
   exit: () => void
   now?: () => number
 }
@@ -50,9 +53,12 @@ export function decideBack({
   exitArmed: boolean
 }): BackAction {
   if (top) return top.locked ? 'ignore' : 'sheet' // a locked sheet swallows back on purpose
-  // A root tab must not replay older tabs or abandoned detail pages before it can exit.
-  const atRoot = pathname === '/' || /^\/(home|plan|stats|library)\/?$/i.test(String(pathname))
-  if (canGoBack && !atRoot) return 'history'
+  if (!/^\/(home\/?)?$/i.test(String(pathname))) {
+    // Another tab goes to Home, without replaying older tabs or abandoned detail pages. So does a
+    // page with nothing before it (the app was opened on it).
+    const atTab = /^\/(plan|food|stats|library)\/?$/i.test(String(pathname))
+    return canGoBack && !atTab ? 'history' : 'home'
+  }
   return exitArmed ? 'exit' : 'arm-exit'
 }
 
@@ -62,6 +68,7 @@ export function makeBackHandler({
   closeSheet,
   toast,
   goBack,
+  goHome,
   exit,
   now = Date.now
 }: BackDeps): (ev?: { canGoBack?: boolean }) => BackAction {
@@ -84,6 +91,7 @@ export function makeBackHandler({
     const top = sheets[sheets.length - 1]
     if (action === 'sheet' && top) closeSheet(top.id)
     else if (action === 'history') goBack()
+    else if (action === 'home') goHome()
     else if (action === 'arm-exit') {
       armedAt = now()
       armedKey = key
@@ -128,6 +136,7 @@ export async function initBackButton(): Promise<() => void> {
       closeSheet: id => useUI.getState().closeSheet(id),
       toast: msg => useUI.getState().toast(msg),
       goBack: () => window.history.back(),
+      goHome: () => nav('/home', { replace: true }), // as the tab bar switches tabs
       exit: () => void App.exitApp()
     })
     const sub = await App.addListener('backButton', ev => (overlayTakesBack() ? 'overlay' : handler(ev)))
