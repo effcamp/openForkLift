@@ -396,7 +396,7 @@ export function initHealthSync(getState: GetState, apply: Apply | null = null): 
   // also settles whether it is on, which the saves wait for (syncHealth).
   setTimeout(
     () =>
-      loadHealth()
+      void loadHealth()
         .then(h => {
           void mirrorOn(h.on)
           readHealth(getState, { force: true }).catch(() => {})

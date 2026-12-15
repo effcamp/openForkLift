@@ -6,6 +6,8 @@ interface ImportMetaEnv {
   readonly VITE_DEMO?: string
   /** '1' in the phone build (pnpm build:mobile). */
   readonly VITE_MOBILE?: string
+  /** '1' shows TanStack Query's panel in the dev server (start.tsx). */
+  readonly VITE_QUERY_DEVTOOLS?: string
   /** Where exercise stills and clips come from, and the clips' file type (lib/exercises.ts). */
   readonly VITE_IMG_BASE?: string
   readonly VITE_GIF_BASE?: string
