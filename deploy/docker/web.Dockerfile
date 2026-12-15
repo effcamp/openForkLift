@@ -8,30 +8,25 @@
 # specific native binaries, which is what breaks `vite build` with unrelated-looking
 # module-resolution errors.
 #
-# Dependencies come from the repo's pnpm workspace (one pnpm-lock.yaml at the root), passed in as
-# the `workspace` build context; compose sets it. By hand, from apps/gym:
-#   docker build --build-context workspace=../.. -f web/Dockerfile .
+# Built from the repo root, its only build context:
+#   docker build -f deploy/docker/web.Dockerfile .
 FROM --platform=$BUILDPLATFORM node:26-alpine AS build
 # The pnpm version is the root package.json's packageManager field, so there is one place to bump it.
-RUN --mount=type=bind,from=workspace,source=package.json,target=/tmp/root-package.json \
-    npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")"
-WORKDIR /ws
-COPY --from=workspace package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-COPY --from=workspace scripts/only-pnpm.mjs ./scripts/
-COPY frontend/package.json ./apps/gym/frontend/
-# The frontend sits at /app/frontend. frontend/src imports packages/db/src/records.ts by a relative
-# path that, from there, climbs to / (`..` stops at the root), so the file is copied to /packages/db
-# (below).
-# `pnpm deploy` writes the frontend's own node_modules (dev dependencies included: vite builds it)
-# from the lockfile. --ignore-scripts: the web image only needs `vite build`, and no postinstall
-# should be able to break it (@capacitor/assets' sharp download once timed out on the shared
-# runners; the icon tool is now run with npx, docs/MOBILE.md, and not installed here).
+COPY package.json /tmp/root-package.json
+RUN npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.json').packageManager.split('+')[0]")" \
+ && npm cache clean --force
+WORKDIR /app
+COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
+COPY scripts/only-pnpm.mjs ./scripts/
+COPY apps/gym/frontend/package.json ./apps/gym/frontend/
+COPY packages/db/package.json ./packages/db/
+# --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
+# break it.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter forklift-gym-frontend deploy --frozen-lockfile --ignore-scripts /app/frontend
-WORKDIR /app/frontend
-# The profile as records (lib/profile-records.ts imports it from packages/db, at this same place relative to the app).
-COPY --from=workspace packages/db/src/records.ts /packages/db/src/records.ts
-COPY frontend/ ./
+    pnpm --filter 'forklift-gym-frontend...' install --frozen-lockfile --ignore-scripts
+COPY packages/db ./packages/db
+COPY apps/gym/frontend ./apps/gym/frontend
+WORKDIR /app/apps/gym/frontend
 # The release being built (the Release workflow passes it), shown in the app as its version.
 # Unset, the app reports package.json's version, which only marks a build that is not a release.
 ARG APP_BUILD=""
@@ -42,7 +37,7 @@ RUN APP_BUILD="$APP_BUILD" pnpm run build
 # the old name never got 1.31.9 and the fixes in it (https://nginx.org/en/CHANGES). Same image,
 # same Dockerfiles, same uid 101 layout. Dependabot and Renovate do not follow a renamed image.
 FROM nginx/nginx-unprivileged:1-alpine
-# Same reason as in api/Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
+# Same reason as in api.Dockerfile: alpine fixes land faster than the nginx image is rebuilt.
 # The base's last instruction is USER 101, and apk then exits 99 — it cannot open its log as
 # that user. Upgrade as root, then switch back. 101 has to be the last USER in this file so
 # the entrypoint and the nginx master both stay uid 101. It can bind port 80 under Docker,
@@ -74,7 +69,7 @@ ARG VCS_REF=dev
 ARG BUILD_DATE=unknown
 
 LABEL org.opencontainers.image.title="forklift-gym-web" \
-    org.opencontainers.image.description="Frontend for Self-hosted gym & body-weight tracker — plan routines, log workouts (supersets & cardio too), track your weight and progress, passkey login. Your data, your server." \
+    org.opencontainers.image.description="Frontend for Self-hosted gym & body-weight tracker — plan routines, log workouts (supersets & cardio too), track your weight and progress, Your data, your server." \
     org.opencontainers.image.source="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.url="https://github.com/effcamp/openForkLift" \
     org.opencontainers.image.documentation="https://github.com/effcamp/openForkLift#readme" \
@@ -83,7 +78,7 @@ LABEL org.opencontainers.image.title="forklift-gym-web" \
     org.opencontainers.image.revision=$VCS_REF \
     org.opencontainers.image.created=$BUILD_DATE
 
-COPY web/nginx.conf.template /etc/nginx/templates/default.conf.template
+COPY deploy/gateway/nginx.conf.template /etc/nginx/templates/default.conf.template
 # Stops the container at start-up on a BASE_PATH the config cannot serve ("/gym/", "gym"), instead
 # of a server that 404s under the prefix. nginx's entrypoint runs these scripts in order; 05 is
 # before the template rendering at 20.
@@ -91,14 +86,14 @@ COPY web/nginx.conf.template /etc/nginx/templates/default.conf.template
 # the #! line names "sh\r" and the container restarts with "not found" (#1025). As root: user 101
 # may not write in /docker-entrypoint.d, so the sed failed the build there.
 USER root
-COPY --chmod=755 web/05-check-base-path.sh /docker-entrypoint.d/
+COPY --chmod=755 deploy/gateway/05-check-base-path.sh /docker-entrypoint.d/
 RUN sed -i 's/\r$//' /docker-entrypoint.d/05-check-base-path.sh
 # Listens on IPv6 too: the base image's script for that runs before the template is rendered (20)
 # and loses its line, so this one (30) adds it back after.
-COPY --chmod=755 web/30-listen-on-ipv6.sh /docker-entrypoint.d/
+COPY --chmod=755 deploy/gateway/30-listen-on-ipv6.sh /docker-entrypoint.d/
 RUN sed -i 's/\r$//' /docker-entrypoint.d/30-listen-on-ipv6.sh
 USER 101
-COPY --from=build /app/frontend/dist /usr/share/nginx/html
+COPY --from=build /app/apps/gym/frontend/dist /usr/share/nginx/html
 # No exercise stills or animations: upstream's are licensed from Gym visual for openGym only, so
 # the image has none and the app shows a plain tile per exercise.
 

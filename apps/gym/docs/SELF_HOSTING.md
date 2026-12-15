@@ -430,7 +430,7 @@ not run. It allows no frames at all. Requests the app makes itself stay open: a 
 the openNutrition link talks to whatever server you chose. If your reverse proxy injects a script of its own (analytics,
 say), it gets blocked; give the `web` service a policy that allows it in `environment:`, or
 `CONTENT_SECURITY_POLICY=frame-ancestors 'none'` for the old, minimal header. The default is in
-`web/Dockerfile`.
+`deploy/docker/web.Dockerfile`.
 
 The web image renders its nginx config from these when the container starts, so they take effect
 on a **prebuilt image** — no rebuild. `BACKEND` and `PORT` together are what `/api` is proxied to,

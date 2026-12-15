@@ -27,7 +27,7 @@ server {
     # Sent on every response below. NOTE: an `add_header` inside a location replaces the whole
     # inherited set rather than adding to it, so the two locations further down that set their
     # own Cache-Control have to repeat these. The Content-Security-Policy is CONTENT_SECURITY_POLICY
-    # (default in web/Dockerfile): scripts only from this origin plus the one inline script in
+    # (default in deploy/docker/web.Dockerfile): scripts only from this origin plus the one inline script in
     # index.html, by its hash, so an injected <script> or handler does not run, and no frames at
     # all. Permissions-Policy lets the page use the camera (the barcode scanner, CameraScan.jsx) and turns
     # off the device APIs it never uses; Cross-Origin-Opener-Policy keeps a page this one opens, or that opens it, out

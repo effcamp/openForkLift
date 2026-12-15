@@ -197,9 +197,9 @@ jobs:
       fail-fast: true
       matrix:
         include:
-          - { image: gym-api, context: apps/gym/api, file: apps/gym/api/Dockerfile, target: default, description: "ForkLift gym API" }
-          - { image: gym-web, context: apps/gym, file: apps/gym/web/Dockerfile, target: "", description: "ForkLift gym web app (nginx)" }
-          - { image: gym-mcp, context: apps/gym, file: apps/gym/mcp/Dockerfile, target: "", description: "ForkLift MCP server" }
+          - { image: gym-api, file: deploy/docker/api.Dockerfile, description: "ForkLift gym API" }
+          - { image: gym-web, file: deploy/docker/web.Dockerfile, description: "ForkLift gym web app (nginx)" }
+          - { image: gym-mcp, file: deploy/docker/mcp.Dockerfile, description: "ForkLift MCP server" }
     name: image (${{ matrix.image }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -215,10 +215,8 @@ jobs:
       - name: Build
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
-          context: ${{ matrix.context }}
+          context: .
           file: ${{ matrix.file }}
-          target: ${{ matrix.target }}
-          build-contexts: workspace=.
           platforms: linux/amd64
           pull: true
           load: true # check it below, then push

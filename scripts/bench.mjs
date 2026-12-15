@@ -83,12 +83,12 @@ const tasks = [
   },
 
   ...[
-    { image: 'gym-api', context: 'apps/gym/api', file: 'apps/gym/api/Dockerfile', target: 'default' },
-    { image: 'gym-web', context: 'apps/gym', file: 'apps/gym/web/Dockerfile' },
-    { image: 'gym-mcp', context: 'apps/gym', file: 'apps/gym/mcp/Dockerfile' }
-  ].map(({ image, context, file, target }) => ({
+    { image: 'gym-api', file: 'deploy/docker/api.Dockerfile' },
+    { image: 'gym-web', file: 'deploy/docker/web.Dockerfile' },
+    { image: 'gym-mcp', file: 'deploy/docker/mcp.Dockerfile' }
+  ].map(({ image, file }) => ({
     group: 'docker', name: `image ${image} (no cache)`, cwd: '.', runs: 1, warmup: 0, image,
-    cmd: `docker buildx build --no-cache --load --quiet --build-context workspace=. -f ${file} ${target ? `--target ${target} ` : ''}-t forklift-bench/${image}:${label} ${context}`
+    cmd: `docker buildx build --no-cache --load --quiet -f ${file} -t forklift-bench/${image}:${label} .`
   }))
 ]
 

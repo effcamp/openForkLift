@@ -298,8 +298,8 @@ writes the records. A scoped API token reads the profile from the records (`toke
 (`writeDiff`); a list item that moved or is new takes a place between its neighbours.
 
 packages/db is TypeScript that Node runs as it is, which Node does only outside `node_modules`, so
-the API loads it from its folder in the repo and from `/opt/forklift-db` in the image
-(`FORKLIFT_DB_MODULE`).
+the API imports it by name (`@forklift/db`), a workspace link to its folder in the repo and in the
+image alike.
 
 The gym's compose stack (`apps/gym/docker-compose.yml`) runs its own `postgres:19-alpine` (`db`,
 volume `pgdata`, not published) and points the api at it, so a deployment syncs records. It needs

@@ -43,10 +43,10 @@ root with `pnpm install`; it installs every app, `e2e/` and `packages/*`.
 - **Name clashes.** `pnpm <script>` runs a script unless pnpm has a command of that name: use
   `pnpm run setup` (e2e's Playwright setup) and `pnpm run env` (root), since `pnpm setup` and
   `pnpm env` are pnpm's own.
-- **Docker images** install from the same lockfile. Each Dockerfile gets the repo root as an extra
-  build context named `workspace` (compose sets `additional_contexts`) and runs `pnpm deploy`, which
-  writes a self-contained `node_modules` for that one app. By hand:
-  `docker build --build-context workspace=../.. ./api` from `apps/gym`.
+- **Docker images** install from the same lockfile. They are in `deploy/docker/`, build
+  from the repo root and keep the repo's folders inside the image, so a workspace package is a link to
+  its folder there as it is here. By hand: `docker build -f deploy/docker/api.Dockerfile .`. The root
+  `.dockerignore` lists what may go in: a new top-level folder an image needs has to be added there.
 
 ## What each worktree gets
 

@@ -24,7 +24,7 @@ Every Monday, for each ecosystem:
 | --- | --- | --- |
 | npm (the one pnpm workspace, catalog included) | `/` | one PR for all minor and patch updates; each major alone |
 | Gradle | `apps/gym/frontend/android` | one PR for minor and patch; each major alone |
-| Docker base images | `apps/gym/api`, `apps/gym/mcp`, `apps/gym/web` | one PR for minor and patch; each major alone |
+| Docker base images | `deploy/docker` | one PR for minor and patch; each major alone |
 | Docker Compose images (Postgres only; our own images are ignored) | `apps/gym` | one PR for minor and patch; a Postgres major alone |
 | GitHub Actions (pinned to commit SHAs) | `/` | one PR for minor and patch; each major alone |
 

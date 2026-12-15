@@ -86,7 +86,7 @@ async function rpc(url, init) {
    longer has deleted. `headers` sign the owner in. The server's own readers (reminders, the nudge
    check, media) see it by the time this returns. */
 export async function putProfile(base, headers, S) {
-  const { splitProfile } = await import('../../../../packages/db/src/records.ts');
+  const { splitProfile } = await import('@forklift/db/records');
   const h = { 'Sec-Fetch-Site': 'same-origin', ...headers };
   const have = new Map();
   for (let since = 0; ;) {
@@ -115,7 +115,7 @@ export async function putProfile(base, headers, S) {
 
 /* The owner's profile as a running server's records hold it, and the cursor it was read at. */
 export async function readProfile(base, headers) {
-  const { joinProfile } = await import('../../../../packages/db/src/records.ts');
+  const { joinProfile } = await import('@forklift/db/records');
   const { status, body: page } = await rpcQuery(base, 'sync.pull', { since: 0, limit: 5000 }, headers);
   if (status !== 200) throw new Error(`sync.pull: ${status}`);
   return { S: joinProfile(page.records.filter(x => !x.deleted)), cursor: page.cursor };
