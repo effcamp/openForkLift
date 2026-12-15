@@ -22,5 +22,5 @@ a phone's connection the saved requests count for more.
 |---|---:|---:|
 | API image | 343.1 MB | 343.2 MB |
 | Nutrition bundle (`api.mjs`) | 1,636 KB | 1,661 KB |
-| API tests | 348 | 353, in 47.8 s |
+| API tests | 348 | 355, in about 48 s |
 | Nutrition tests | 397 | 397, in 18.7 s |
