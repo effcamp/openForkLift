@@ -7,6 +7,7 @@
    The token only ever travels over https (plain http to this machine aside), and it is never put
    into a result or an error message. */
 
+import { stdioConfig, type StdioConfig } from './config.ts'
 import { currentProfile } from './state.ts'
 import type { AppRouterInputs, AppRouterOutputs } from '../api/trpc/router.ts'
 
@@ -225,7 +226,7 @@ const isTrpcError = (e: TrpcEnvelope | null): e is Required<Pick<TrpcEnvelope, '
 
 /** { base, token } from the environment, or ENOCONFIG saying what to set. Inside a request the
  *  HTTP server took (http.ts), the token that request carried, whatever the environment says. */
-export function apiConfig(env: NodeJS.ProcessEnv = process.env): ApiConfig {
+export function apiConfig(env: StdioConfig = stdioConfig()): ApiConfig {
   const ctx = currentProfile()
   if (ctx?.api) return ctx.api
   const url = env.FORKLIFT_URL?.trim() || ''

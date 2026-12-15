@@ -1,11 +1,6 @@
 // Apply pending migrations from ./migrations. Safe to run repeatedly.
-import { createDb } from '../db'
+import { openDb } from './import/lib'
 
-const url = process.env.DATABASE_URL
-if (!url) {
-  console.error('DATABASE_URL is not set')
-  process.exit(1)
-}
-const h = await createDb(url, { migrate: true })
-await h.close()
+const { close } = await openDb()
+await close()
 console.log('migrations applied')

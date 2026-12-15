@@ -20,24 +20,24 @@ import net from 'node:net'
 import os from 'node:os'
 import path from 'node:path'
 import crypto from 'node:crypto'
+import type { SocketConfig } from './config.ts'
 
 const MAX_LINE = 4096
 
-type Env = NodeJS.ProcessEnv
 /** What a request is answered with: a plain object, sent back as one JSON line. */
 export type AdminAnswer = Record<string, unknown>
 const errCode = (e: unknown) => (e && typeof e === 'object' && 'code' in e ? e.code : undefined)
 const errMessage = (e: unknown) => (e instanceof Error ? e.message : String(e))
 
 /** The directory the socket lives in: ADMIN_SOCKET_DIR, else a per-user, per-data-dir one in the temp dir. */
-export function socketDir(env: Env = process.env): string {
-  if (env.ADMIN_SOCKET_DIR) return env.ADMIN_SOCKET_DIR
-  const data = path.resolve(env.DATA_DIR || '/data')
+export function socketDir(config: SocketConfig): string {
+  if (config.ADMIN_SOCKET_DIR) return config.ADMIN_SOCKET_DIR
+  const data = path.resolve(config.DATA_DIR)
   const tag = crypto.createHash('sha256').update(data).digest('hex').slice(0, 10)
   const uid = typeof process.getuid === 'function' ? process.getuid() : 'u'
   return path.join(os.tmpdir(), `forklift-admin-${uid}-${tag}`)
 }
-export const socketPath = (env: Env = process.env): string => path.join(socketDir(env), 'admin.sock')
+export const socketPath = (config: SocketConfig): string => path.join(socketDir(config), 'admin.sock')
 
 /** Creates the directory 0700, or checks the one there is ours and private. Throws when it is not. */
 export function privateDir(dir: string): string {
@@ -60,19 +60,19 @@ export function privateDir(dir: string): string {
  * safe place for it (logged; the instance runs without the command then).
  */
 export function startAdminSocket({
-  env = process.env,
+  config,
   handle,
   log = console
 }: {
-  env?: Env
+  config: SocketConfig
   handle: (msg: unknown) => AdminAnswer | Promise<AdminAnswer>
   log?: Pick<Console, 'error'>
 }): net.Server | null {
   if (process.platform === 'win32') return null
   let file
   try {
-    privateDir(socketDir(env))
-    file = socketPath(env)
+    privateDir(socketDir(config))
+    file = socketPath(config)
     // A socket left by the previous process; only ever one of ours, in our private directory.
     try {
       if (fs.lstatSync(file).isSocket()) fs.unlinkSync(file)
@@ -126,11 +126,12 @@ export function startAdminSocket({
 
 /** One request to the running server: resolves with its answer. For recover.js. */
 export function askAdminSocket(
+  config: SocketConfig,
   msg: Record<string, unknown>,
-  { env = process.env, timeoutMs = 10000 }: { env?: Env; timeoutMs?: number } = {}
+  { timeoutMs = 10000 }: { timeoutMs?: number } = {}
 ): Promise<AdminAnswer> {
   return new Promise((resolve, reject) => {
-    const conn = net.createConnection(socketPath(env))
+    const conn = net.createConnection(socketPath(config))
     let buf = ''
     const timer = setTimeout(() => {
       conn.destroy()

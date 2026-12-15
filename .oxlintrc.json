@@ -72,6 +72,12 @@
       }
     },
     {
+      // A service's settings come from its config.ts, checked when it starts (docs/ENV.md).
+      "files": ["src/services/**/*.ts", "src/packages/**/*.ts"],
+      "excludeFiles": ["**/config.ts", "**/test/**", "src/packages/test-postgres/**"],
+      "rules": { "node/no-process-env": "error" }
+    },
+    {
       // JavaScript has no annotations, so every value it doesn't infer is `any`: the no-unsafe rules
       // would flag nearly every line. They start to count once a file is TypeScript.
       "files": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],

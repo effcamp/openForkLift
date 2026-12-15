@@ -18,6 +18,7 @@ COPY scripts/only-pnpm.mjs ./scripts/
 FROM pnpm AS deps
 COPY src/services/mcp/package.json ./src/services/mcp/
 COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/env/package.json ./src/packages/env/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
     pnpm --filter '@forklift/mcp...' install --frozen-lockfile --prod --ignore-scripts
 
@@ -41,8 +42,10 @@ RUN rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY --from=deps /app/src/services/mcp/node_modules ./src/services/mcp/node_modules
+COPY --from=deps /app/src/packages/env/node_modules ./src/packages/env/node_modules
 
 COPY src/packages/core ./src/packages/core
+COPY src/packages/env ./src/packages/env
 COPY src/services/mcp ./src/services/mcp
 WORKDIR /app/src/services/mcp
 

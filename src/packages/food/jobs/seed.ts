@@ -4,9 +4,10 @@
 import path from 'node:path'
 import { openDb } from './import/lib'
 import { seedCatalogue } from './import/seed-catalogue'
+import { jobConfig } from '../server/config'
 
-const SEED = process.env.NUTRITION_SEED ?? path.join(process.cwd(), '../../../catalogue/foods')
 const { db, close } = await openDb()
+const SEED = jobConfig().NUTRITION_SEED ?? path.join(process.cwd(), '../../../catalogue/foods')
 try {
   await seedCatalogue(db, SEED)
 } finally {

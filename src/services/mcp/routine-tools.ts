@@ -15,6 +15,7 @@ import { getRoutine, type ProfileState } from './tools.ts'
 import { localUid, invalidate, withProfile, currentProfile } from './state.ts'
 import { apiConfig, apiCall, callName, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
 import { savesOf, WRITE_LIMIT } from './write-tools.ts'
+import { stdioConfig, type StdioConfig } from './config.ts'
 import {
   createRoutine,
   updateRoutine,
@@ -43,7 +44,7 @@ interface PlanWrite {
   change: (S: ProfileState) => Outcome
   exact?: number | null
   dryRun?: boolean
-  env: NodeJS.ProcessEnv
+  env: StdioConfig
   fetchImpl?: FetchImpl | undefined
   view: (S: ProfileState, out: Done) => object
 }
@@ -271,7 +272,7 @@ export const createRoutineTool = defineTool({
       .describe('The unit cardio speed is given in; defaults to the profile speed unit.'),
     dry_run: z.boolean().optional().describe('Return the preview without saving anything.')
   },
-  handler: async (p, { env = process.env, fetchImpl } = {}) =>
+  handler: async (p, { env = stdioConfig(), fetchImpl } = {}) =>
     writePlan({
       env,
       fetchImpl,
@@ -322,7 +323,7 @@ export const updateRoutineTool = defineTool({
       .describe('The revision the user saw (get_routine): nothing is saved if the profile moved since.'),
     dry_run: z.boolean().optional().describe('Return the preview without saving anything.')
   },
-  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+  handler: async (p, { env = stdioConfig(), fetchImpl } = {}) => {
     if (p.name == null && p.exercises == null && p.add_exercises == null && p.weekdays == null && p.policy == null) {
       return {
         saved: false,
@@ -359,7 +360,7 @@ export const deleteRoutineTool = defineTool({
       .describe('The revision the user saw (get_routine): nothing is deleted if the profile moved since.'),
     dry_run: z.boolean().optional().describe('Return the preview without saving anything.')
   },
-  handler: async (p, { env = process.env, fetchImpl } = {}) => {
+  handler: async (p, { env = stdioConfig(), fetchImpl } = {}) => {
     // oxlint-disable-next-line typescript/no-unnecessary-boolean-literal-compare -- tests call the handler without the schema
     if (p.confirm !== true)
       return { saved: false, problems: [{ field: 'confirm', problem: 'ask the user first, then pass confirm: true' }] }

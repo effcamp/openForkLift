@@ -69,6 +69,32 @@ are expanded after the layers are merged.
   `*_API_KEY` there has a value, or a URL carries credentials.
 - No real hostnames, domains or addresses anywhere in the repo. Use `localhost` and `example.com`.
 
+## How a service reads its settings
+
+Each service has one `config.ts` (`src/services/api`, `src/services/mcp`), and it is the only file there
+that reads `process.env`: lint refuses it elsewhere. It lists every variable with what it may be and its
+default, with the helpers of `src/packages/env` (`onOff()`, `whole({ min: 1 })`, `httpOrigin()`, ...), and
+it is read before the service opens anything. Food's settings are in `src/packages/env/food.ts`: the API
+checks them with its own and hands them to the food bundle, and food's jobs read them by themselves.
+
+A service that cannot start says everything that is wrong at once, never shows a secret, and exits
+with code 1:
+
+```
+gym-api: cannot start, 2 settings to fix:
+  DATABASE_URL  is required: the address of Postgres, like postgres://user:password@db:5432/forklift
+  TRUST_PROXY   "ture" is not on or off (use 1 or 0)
+```
+
+A blank value is an unset one. For one release after 0.5.0, a wrong value of a setting outside `strict`
+only warns and does what it did before (`warnOnly` in `config.ts`, #214).
+
+The local MCP program (`src/services/mcp/index.ts`) starts without its settings and says what to set on
+the first tool call, because that is what an assistant shows.
+
+To add a setting: a line in `config.ts`, its explanation in `deploy/.env.example` (a test fails
+without it, or with one that nothing reads), and a default in `.env` if development needs another one.
+
 ## What uses it, and what doesn't
 
 - The root `package.json` scripts above, through `scripts/dev.mjs` and `scripts/env.mjs` (no

@@ -71,8 +71,7 @@ test('allowed CIDR blocks, ranges and single addresses open only what they name'
 
 test('an invalid entry is reported and ignored while valid ones still apply', async t => {
   const h = await startServer(t, 'bogus, 10.0.0.0/99, 172.16.0.0/12');
-  assert.match(h.log, /ALLOWED_PRIVATE_IPS entry "bogus"/);
-  assert.match(h.log, /ALLOWED_PRIVATE_IPS entry "10.0.0.0\/99"/);
+  assert.match(h.log, /ALLOWED_PRIVATE_IPS .*"bogus", "10.0.0.0\/99"/);
   assert.equal(await h.subscribe('https://172.20.0.1/x'), 200);
   assert.equal(await h.subscribe('https://10.0.0.1/x'), 400);
 });

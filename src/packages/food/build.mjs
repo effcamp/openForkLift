@@ -17,7 +17,8 @@ const OUT = argOut > 0 ? path.resolve(process.argv[argOut + 1]) : path.join(ROOT
 
 const entry = `
 import { fileURLToPath } from 'node:url'
-import { createDb, setDbForTests } from '@/db'
+import { createDb, useDb } from '@/db'
+import { useConfig } from '@/server/config'
 import { count } from 'drizzle-orm'
 import { foods } from '@/db/schema'
 import { seedCatalogue } from './jobs/import/seed-catalogue'
@@ -26,11 +27,12 @@ export { useTrainingSource } from '@/modules/training/source'
 export { callFood, refusal } from '@/ops'
 export { exportFood } from '@/export'
 
-/** Opens the shared database and brings nutrition's tables up to date. */
-export async function open(url) {
-  process.env.NUTRITION_MIGRATIONS ||= fileURLToPath(new URL('./migrations', import.meta.url))
-  const handle = await createDb(url, { migrate: true })
-  setDbForTests(handle)
+/** Opens the shared database and brings nutrition's tables up to date. The settings: src/packages/env/food.ts. */
+export async function open(url, settings) {
+  useConfig(settings)
+  const migrations = fileURLToPath(new URL('./migrations', import.meta.url))
+  const handle = await createDb(url, { migrate: true, migrations, max: settings.DATABASE_POOL_MAX })
+  useDb(handle)
   opened = handle
   return handle
 }

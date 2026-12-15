@@ -5,14 +5,11 @@ import dns from 'node:dns'
 import net from 'node:net'
 import type { LookupFunction } from 'node:net'
 
-// String(v || '') as the JavaScript had it: a number or any other value is read as its text.
-// oxlint-disable-next-line typescript/no-base-to-string -- profile data may hold any value
-const text = (v: unknown): string => String(v || '')
-export function parseAllowedPrivateIps(raw: unknown): net.BlockList {
+/** ALLOWED_PRIVATE_IPS: addresses, ranges (a-b) and CIDR blocks, and the entries that are none of them. */
+export function readPrivateIps(raw: string): { list: net.BlockList; bad: string[] } {
   const list = new net.BlockList()
-  for (const entry of text(raw)
-    .split(/[\s,]+/)
-    .filter(Boolean)) {
+  const bad: string[] = []
+  for (const entry of raw.split(/[\s,]+/).filter(Boolean)) {
     const [from = '', to] = entry.split('-')
     const [addr = '', prefix] = entry.split('/')
     const family = net.isIPv6(addr) || net.isIPv6(from) ? 'ipv6' : 'ipv4'
@@ -22,18 +19,20 @@ export function parseAllowedPrivateIps(raw: unknown): net.BlockList {
       else if (net.isIP(entry)) list.addAddress(entry, family)
       else throw new Error('not an address, range or CIDR block')
     } catch {
-      console.warn(
-        `ALLOWED_PRIVATE_IPS entry "${entry.slice(0, 60)}" is not a valid address, range or CIDR block — ignored`
-      )
+      bad.push(entry.slice(0, 60))
     }
   }
-  return list
+  return { list, bad }
 }
-const ALLOWED_PRIVATE_IPS = parseAllowedPrivateIps(process.env.ALLOWED_PRIVATE_IPS)
+let allowed = new net.BlockList()
+/** The private addresses this server may connect out to all the same (server.ts, at the start). */
+export function allowPrivateIps(list: net.BlockList): void {
+  allowed = list
+}
 
 export function isAllowedPrivateAddr(v: string): boolean {
   const family = net.isIPv6(v) ? 'ipv6' : net.isIPv4(v) ? 'ipv4' : null
-  return family !== null && ALLOWED_PRIVATE_IPS.check(v.replace(/%.*$/, ''), family)
+  return family !== null && allowed.check(v.replace(/%.*$/, ''), family)
 }
 
 export function isPrivateAddr(ip: unknown): boolean {

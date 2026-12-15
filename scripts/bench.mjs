@@ -53,6 +53,7 @@ const tasks = [
   { group: 'typecheck', name: 'typecheck client', cwd: 'src/apps/client', cmd: 'pnpm run typecheck' },
   { group: 'typecheck', name: 'typecheck food', cwd: 'src/packages/food', cmd: 'pnpm run typecheck' },
   { group: 'typecheck', name: 'typecheck db', cwd: 'src/packages/db', cmd: 'pnpm run typecheck' },
+  { group: 'typecheck', name: 'typecheck core', cwd: 'src/packages/core', cmd: 'pnpm run typecheck' },
   { group: 'typecheck', name: 'typecheck all (root)', cwd: '.', cmd: 'pnpm run typecheck', skipIf: () => !rootScripts.typecheck && 'no root typecheck script' },
 
   { group: 'lint', name: 'lint (root)', cwd: '.', cmd: 'pnpm run lint', skipIf: () => !rootScripts.lint && 'not set up' },

@@ -103,6 +103,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **English only** (#215). A string is written where it is used, in `t('…')` (`tn()` for a count), and shown as
   it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `packages/core/i18n.ts`).
   A profile from before may still hold `lang`, `langAuto`, `enParens` or `enOnly`: nothing reads them.
+- **Settings** (root docs/ENV.md). Only a service's `config.ts` reads `process.env`, once, at the start; the
+  rest gets values handed to it. A new one needs a line there and one in `deploy/.env.example`.
 - **Dependencies stay few.** The app is React, Router, Zustand, tRPC, TanStack Query and Zod Mini plus Capacitor plugins; the
   API has web-push, `@trpc/server` and Zod. A new dependency needs a good reason; raise it before adding one.
 - **TypeScript** (strict). Imports inside a package carry the real extension (`./x.ts`); another package

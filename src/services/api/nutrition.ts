@@ -9,6 +9,8 @@ import fs from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { HttpError } from './http-error.ts'
 import type { CallFood, FoodOp } from '@forklift/contract/food/ops'
+import type { FoodConfig } from '@forklift/env/food'
+import type { ApiConfig } from './config.ts'
 
 /** Which export: null for what the request leaves out. */
 export interface ExportAsked {
@@ -25,7 +27,7 @@ export interface FoodFile {
  * are nutrition's own types (BodySource, TrainingSource in src/packages/food/modules); the bundle
  * takes them as they are, so they pass through here unchecked. */
 interface Bundle {
-  open(url: string): Promise<unknown>
+  open(url: string, settings: FoodConfig): Promise<unknown>
   useBodySource(source: object): void
   useTrainingSource(source: object): void
   seedIfEmpty?: (log: (line: string) => void) => Promise<boolean>
@@ -42,37 +44,29 @@ interface Log {
   error(msg: string): void
 }
 export interface NutritionOptions {
-  url: string
-  origin: string
+  /** The server's settings: food takes its own from them (src/packages/env/food.ts). */
+  config: ApiConfig
   body?: object
   training?: object
   log?: Log
 }
 
-const BUNDLE =
-  process.env.FORKLIFT_NUTRITION_API || fileURLToPath(new URL('../../packages/food/dist/api.mjs', import.meta.url))
+const BUILT_HERE = fileURLToPath(new URL('../../packages/food/dist/api.mjs', import.meta.url))
 
 let api: Bundle | null = null
 let failed: string | null = null
 
 // Loads the bundle and migrates nutrition's tables. Retried by the caller's own loop: a database
 // that is not up yet is the same wait as for the gym's tables.
-export async function openNutrition({
-  url,
-  origin,
-  body,
-  training,
-  log = console
-}: NutritionOptions): Promise<boolean> {
-  if (!fs.existsSync(BUNDLE)) {
-    failed = 'the nutrition API is not built (pnpm --filter opennutrition build:api)'
+export async function openNutrition({ config, body, training, log = console }: NutritionOptions): Promise<boolean> {
+  const bundle = config.FORKLIFT_NUTRITION_API ?? BUILT_HERE
+  if (!fs.existsSync(bundle)) {
+    failed = 'the nutrition API is not built (pnpm --filter @forklift/food build)'
     log.warn(`gym-api: ${failed}; food answers 503`)
     return false
   }
-  // nutrition's config reads these; the one API's own values hold for it too.
-  process.env.APP_URL ||= origin
-  const mod = (await import(pathToFileURL(BUNDLE).href)) as Bundle
-  await mod.open(url)
+  const mod = (await import(pathToFileURL(bundle).href)) as Bundle
+  await mod.open(config.DATABASE_URL, config)
   // Weigh-ins and day notes come from the gym's records (docs/WAVE3.md, step 2.2).
   if (body) mod.useBodySource(body)
   // Training-day targets and the check-in's lifts read the gym's workouts (step 3, area 6).
@@ -83,8 +77,8 @@ export async function openNutrition({
   // A new server gets the bundled catalogue (USDA Foundation Foods, a few NIH supplement labels)
   // the first time it starts, in the background, so food search works without a one-off job. On
   // in the image (NODE_ENV=production); NUTRITION_SEED_ON_START=1 or 0 says so elsewhere.
-  const seed = process.env.NUTRITION_SEED_ON_START ?? (process.env.NODE_ENV === 'production' ? '1' : '0')
-  if (seed === '1' && mod.seedIfEmpty) {
+  const seed = config.NUTRITION_SEED_ON_START ?? config.NODE_ENV === 'production'
+  if (seed && mod.seedIfEmpty) {
     mod
       .seedIfEmpty(line => log.log(`gym-api: seeded ${line}`))
       .catch((e: unknown) =>

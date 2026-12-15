@@ -3,7 +3,7 @@ import { eq, sql } from 'drizzle-orm'
 import type { ZodType } from 'zod'
 import type { FoodOp } from '@forklift/contract/food/ops'
 import { logMealInput } from '@forklift/contract/food/schemas'
-import { createDb, getDb, setDbForTests, type Db } from '@/db'
+import { createDb, getDb, useDb, type Db } from '@/db'
 import { users, type UserSettings } from '@/db/schema'
 import { exportFile, type ExportAsked } from '@/export'
 import { DEFAULT_SETTINGS } from '@/modules/account/service'
@@ -19,11 +19,11 @@ export async function runMigration(db: Db, file: string) {
 /** Fresh in-memory PGlite with all migrations applied, installed as the process db. */
 export async function freshDb(): Promise<{ db: Db; close: () => Promise<void> }> {
   const h = await createDb('pglite:memory', { migrate: true })
-  setDbForTests(h)
+  useDb(h)
   return {
     db: h.db,
     close: async () => {
-      setDbForTests(undefined)
+      useDb(undefined)
       await h.close()
     },
   }

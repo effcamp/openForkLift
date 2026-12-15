@@ -13,6 +13,7 @@ import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
 import { apiConfig, apiCall, callName, McpError, type CallAnswer } from './api-client.ts'
+import { stdioConfig } from './config.ts'
 import * as logLib from '@forklift/core/log-workout'
 import { friendlyDuration } from './labels.ts'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
@@ -278,7 +279,7 @@ export const logWorkout = defineTool({
     'Calling again with the same description does not log it twice. Supersets are not supported here.'
   ].join(' '),
   schema: logSchema,
-  handler: async (params, { env = process.env, fetchImpl } = {}) => {
+  handler: async (params, { env = stdioConfig(), fetchImpl } = {}) => {
     const cfg = apiConfig(env)
     const opts = fetchImpl ? { fetchImpl } : {}
     // One clock for every attempt: a retry after a conflict files the same workout, not a later one.

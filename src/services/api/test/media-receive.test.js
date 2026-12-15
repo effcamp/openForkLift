@@ -12,7 +12,10 @@ import v8 from 'node:v8';
 import vm from 'node:vm';
 import { Readable } from 'node:stream';
 import { createMediaStore, mediaLimits, MediaError } from '../media.ts';
+import { readConfig } from '../config.ts';
 import * as M from './media-samples.mjs';
+
+const defaults = readConfig({ DATABASE_URL: 'postgres://db/x' });
 
 v8.setFlagsFromString('--expose-gc');
 const gc = vm.runInNewContext('gc');
@@ -22,7 +25,7 @@ function setup(t, limits = {}, opts = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-recv-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');
-  const store = createMediaStore({ dir, limits: { ...mediaLimits({}), minFreeMB: 0, ...limits }, log: quiet, ...opts });
+  const store = createMediaStore({ dir, limits: { ...mediaLimits(defaults), minFreeMB: 0, ...limits }, log: quiet, ...opts });
   const tmpFiles = uid => { try { return fs.readdirSync(path.join(dir, uid, '.tmp')); } catch { return []; } };
   const files = uid => { try { return fs.readdirSync(path.join(dir, uid)).filter(n => !n.startsWith('.')); } catch { return []; } };
   return { dir, store, tmpFiles, files };

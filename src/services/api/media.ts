@@ -27,6 +27,7 @@ import crypto from 'node:crypto'
 import fs from 'node:fs'
 import path from 'node:path'
 import type { IncomingMessage } from 'node:http'
+import type { MediaConfig } from './config.ts'
 import { syncDir, syncFile } from './durable.ts'
 
 export type MediaKind = 'image' | 'gif' | 'video' | 'audio'
@@ -110,30 +111,19 @@ const FILE_RE = /^([0-9a-f]{64})\.(jpg|png|webp|gif|mp4|mov|webm|wav)$/
 
 /* ---------------------------------------------------------------- limits */
 
-const OFF = /^(0|false|no|off)$/i
-/** The instance's media settings, read from the environment (docs/SELF_HOSTING.md). Every MB
- *  value is MiB and may be fractional. A value that does not parse falls back to its default
- *  rather than to 0: a typo must not turn the quota off or refuse every upload. */
-export function mediaLimits(env: NodeJS.ProcessEnv | Record<string, string | undefined> = process.env): MediaLimits {
-  const num = (key: string, def: number, min: number) => {
-    const raw = env[key]
-    if (raw == null || raw.trim() === '') return def
-    const n = Number(raw)
-    return Number.isFinite(n) && n >= min ? n : def
-  }
-  return {
-    enabled: !OFF.test((env.MEDIA_UPLOADS || '').trim()),
-    quotaMB: num('MEDIA_QUOTA_MB', 200, 0), // 0 = no cap
-    imageMB: num('MEDIA_IMAGE_MAX_MB', 2, 0.001),
-    gifMB: num('MEDIA_GIF_MAX_MB', 8, 0.001),
-    videoMB: num('MEDIA_VIDEO_MAX_MB', 100, 0.001), // v1.4.5: 40 before; the app shrinks big videos first
-    videoSec: num('MEDIA_VIDEO_MAX_SEC', 60, 1),
-    audioMB: num('MEDIA_AUDIO_MAX_MB', 2, 0.001), // a sound of one's own: 30 s of WAV is 1.3 MB
-    gcGraceDays: num('MEDIA_GC_GRACE_DAYS', 14, 0),
-    uploadsPerHour: Math.floor(num('MEDIA_UPLOADS_PER_HOUR', 600, 1)),
-    minFreeMB: num('MEDIA_MIN_FREE_MB', 512, 0) // 0 = no floor
-  }
-}
+/** The instance's media settings (config.ts, docs/SELF_HOSTING.md), under the names used here. */
+export const mediaLimits = (c: MediaConfig): MediaLimits => ({
+  enabled: c.MEDIA_UPLOADS,
+  quotaMB: c.MEDIA_QUOTA_MB,
+  imageMB: c.MEDIA_IMAGE_MAX_MB,
+  gifMB: c.MEDIA_GIF_MAX_MB,
+  videoMB: c.MEDIA_VIDEO_MAX_MB,
+  videoSec: c.MEDIA_VIDEO_MAX_SEC,
+  audioMB: c.MEDIA_AUDIO_MAX_MB,
+  gcGraceDays: c.MEDIA_GC_GRACE_DAYS,
+  uploadsPerHour: c.MEDIA_UPLOADS_PER_HOUR,
+  minFreeMB: c.MEDIA_MIN_FREE_MB
+})
 /** The block system.config hands out. Public: the caps are not a secret, and the editor needs
  *  them before the first upload to refuse a file the server would refuse anyway. */
 // `workouts: true`: this server keeps the files a logged workout's `media` names (its GC walks
@@ -593,7 +583,7 @@ function streamToFile(
 
 export interface MediaStoreOptions {
   dir: string
-  limits?: Partial<MediaLimits> | undefined
+  limits: MediaLimits
   now?: () => number
   readState?: (uid: string) => unknown
   idleMs?: number
@@ -612,7 +602,7 @@ export function createMediaStore({
   idleMs = 60000,
   log = console
 }: MediaStoreOptions) {
-  const L: MediaLimits = { ...mediaLimits({}), ...limits }
+  const L = limits
   const quotaBytes = L.quotaMB > 0 ? Math.round(L.quotaMB * MB) : 0
   const capMB = (kind: MediaKind) =>
     kind === 'video' ? L.videoMB : kind === 'gif' ? L.gifMB : kind === 'audio' ? L.audioMB : L.imageMB

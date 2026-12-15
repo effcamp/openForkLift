@@ -144,6 +144,7 @@ jobs:
               s=0
               pnpm -C src/packages/test-postgres test || s=1
               pnpm -C src/packages/db test || s=1
+              pnpm -C src/packages/env test || s=1
               exit $s
           # Biome's format check, Oxlint against its baseline and tsc in every package (docs/LINTING.md).
           # All of them run, so one failure doesn't hide another.
