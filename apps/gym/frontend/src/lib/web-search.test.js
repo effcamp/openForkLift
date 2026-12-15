@@ -15,5 +15,6 @@ describe('exerciseSearchUrl', () => {
   it('has nothing to search without a name', () => {
     expect(exerciseSearchUrl({ n: '  ' })).toBeNull()
     expect(exerciseSearchUrl(null)).toBeNull()
+    expect(exerciseSearchUrl({ n: 'Unknown exercise', missing: true })).toBeNull()
   })
 })

@@ -1789,7 +1789,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           </Row>
           {/* Motion and text size (lib/display-prefs.ts): this device only, like the app icon. */}
           <DisplayRows />
-          {/* How the muscle map is drawn. The exercise drawings follow it until they are set below. */}
+          {/* How the muscle map is drawn. */}
           <Row icon="figureStrength" iconTint="var(--teal)" title={t('Body diagram')}>
             <Segmented
               className="seg-inline"

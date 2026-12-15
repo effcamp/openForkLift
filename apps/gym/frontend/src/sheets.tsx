@@ -4683,7 +4683,7 @@ function ExConfig({
         <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
       ) : (
         <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
-          <h3 className={exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
+          <h3 className={'exdetail-name ' + exerciseNameClass(ex)}>{exerciseNameFor(ex)}</h3>
           <div className="row ex-acts">
             <ExerciseSearch ex={ex} />
             <FavButton id={ex.id} />
