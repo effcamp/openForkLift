@@ -9,8 +9,6 @@ const bool = (def: boolean) =>
 
 const schema = z.object({
   APP_URL: z.string().default('http://localhost:3000'),
-  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
-  TRUST_PROXY: bool(false),
 
   /** Shown on /privacy: who runs this server and how to reach them. */
   PRIVACY_OPERATOR: z.string().optional(),

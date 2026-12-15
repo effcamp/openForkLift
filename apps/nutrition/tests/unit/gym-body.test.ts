@@ -2,7 +2,7 @@
 // gym's goal weight is the one that counts, and its sex, birth year and height win over the copies.
 import { describe, expect, it } from 'vitest'
 import { withGymBody } from '@/modules/checkin/service'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 
 const user = {
   id: 'u',

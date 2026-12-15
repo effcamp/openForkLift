@@ -1,6 +1,6 @@
 /* Nutrition's operations as tRPC procedures (trpc/food/router.ts), against the real server.ts and the
-   built nutrition bundle: each answers what its REST route answers, refuses with that route's status
-   and code, and a write sent over one and repeated over the other is done once. */
+   built nutrition bundle: each answers, refuses with nutrition's own status and code, and a write
+   repeated with its key is done once. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -14,7 +14,6 @@ import { appRouter } from '../trpc/router.ts';
 import { boundPort, tokenFor, withSessions } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
-const REST = '/api/nutrition/v1';
 const DAY = '2026-12-14';
 const NOBODY = '00000000-0000-4000-8000-000000000000';
 
@@ -43,8 +42,6 @@ async function startServer(t, env = {}) {
     send(`/api/trpc/food.${proc}${input === undefined ? '' : '?input=' + encodeURIComponent(JSON.stringify(input))}`, { headers });
   h.mutate = (proc, input, headers = h.me) =>
     send(`/api/trpc/food.${proc}`, { method: 'POST', headers, body: JSON.stringify(input) });
-  h.rest = (method, p, body, headers = {}) =>
-    send(REST + p, { method, headers: { ...h.me, ...headers }, body: body && JSON.stringify(body) });
   h.ready = async () => {
     for (let i = 0; i < 200; i++) {
       const r = await h.query('me.get');
@@ -80,7 +77,7 @@ void test('every food procedure says what it does, and every field what it is', 
   assert.deepEqual(missing, []);
 });
 
-void test('the food procedures answer what their REST routes answer', async t => {
+void test('each food procedure answers, and what it wrote can go again', async t => {
   const h = await startServer(t);
   data(await h.ready());
 
@@ -105,43 +102,41 @@ void test('the food procedures answer what their REST routes answer', async t =>
   assert.deepEqual([line.food?.id, line.amount, line.unit], [food.id, 200, 'g']);
 
   const range = { from: '2026-12-01', to: DAY };
-  const days = `from=${range.from}&to=${range.to}`;
-  for (const [proc, route, input] of [
-    ['me.get', '/me'],
-    ['targets.get', `/me/targets?date=${DAY}`, { date: DAY }],
-    ['checkIn.get', `/checkin?date=${DAY}`, { date: DAY }],
-    ['diary.day', `/diary/${DAY}`, { date: DAY }],
-    ['diary.companions', `/diary/companions?date=${DAY}`, { date: DAY }],
-    ['diary.shopping', `/diary/shopping?${days}`, range],
-    ['savedMeals.list', '/saved-meals'],
-    ['foods.search', '/foods?q=skyr&remember=1', { q: 'skyr', remember: true }],
-    ['foods.search', '/foods?mine=true&pageSize=50', { mine: true, pageSize: 50 }],
-    ['foods.search', '/foods?category=Dairy&sort=protein', { category: 'Dairy', sort: 'protein' }],
-    ['foods.recentSearches', '/foods/recent-searches'],
-    ['foods.recent', '/foods/recent'],
-    ['foods.frequent', `/foods/frequent?today=${DAY}`, { today: DAY }],
-    ['foods.categories', '/foods/categories'],
-    ['foods.get', `/foods/${food.id}`, { id: food.id }],
-    ['foods.duplicates', `/foods/${food.id}/duplicates`, { id: food.id }],
-    ['foods.barcode', '/barcode/4006381333931', { code: '4006381333931' }],
-    ['foods.sources', '/sources'],
-    ['favourites.list', '/favourites'],
-    ['servings.list', '/me/servings'],
-    ['recipes.list', '/recipes'],
-    ['recipes.get', `/recipes/${recipe.id}`, { id: recipe.id }],
-    ['analytics.nutrients', `/analytics/nutrients?${days}`, range],
-    ['analytics.sources', `/analytics/sources?nutrient=iron&date=${DAY}`, { nutrient: 'iron', date: DAY }],
-    ['analytics.history', `/analytics/history?${days}`, range],
-    ['supplements.search', '/supplements?q=creatine', { q: 'creatine' }],
-    ['supplements.get', `/supplements/${supp.id}`, { id: supp.id }],
-    ['supplements.compounds', '/supplements/compounds'],
-    ['stack.list', `/stack?date=${DAY}`, { date: DAY }],
-    ['intakes.list', `/intakes?${days}`, range]
+  for (const [proc, input] of [
+    ['me.get'],
+    ['targets.get', { date: DAY }],
+    ['checkIn.get', { date: DAY }],
+    ['diary.day', { date: DAY }],
+    ['diary.companions', { date: DAY }],
+    ['diary.shopping', range],
+    ['savedMeals.list'],
+    ['foods.search', { q: 'skyr', remember: true }],
+    ['foods.search', { mine: true, pageSize: 50 }],
+    ['foods.search', { category: 'Dairy', sort: 'protein' }],
+    ['foods.recentSearches'],
+    ['foods.recent'],
+    ['foods.frequent', { today: DAY }],
+    ['foods.categories'],
+    ['foods.get', { id: food.id }],
+    ['foods.duplicates', { id: food.id }],
+    ['foods.barcode', { code: '4006381333931' }],
+    ['foods.sources'],
+    ['favourites.list'],
+    ['servings.list'],
+    ['recipes.list'],
+    ['recipes.get', { id: recipe.id }],
+    ['analytics.nutrients', range],
+    ['analytics.sources', { nutrient: 'iron', date: DAY }],
+    ['analytics.history', range],
+    ['supplements.search', { q: 'creatine' }],
+    ['supplements.get', { id: supp.id }],
+    ['supplements.compounds'],
+    ['stack.list', { date: DAY }],
+    ['intakes.list', range]
   ]) {
     const a = data(await h.query(proc, input));
-    const b = await h.rest('GET', route);
-    assert.equal(b.status, 200, route);
-    assert.deepEqual(a, b.body, proc);
+    // once and alone: not frequent yet, nor a category
+    if (a.items && !['foods.frequent', 'foods.categories'].includes(proc)) assert.ok(a.items.length, 'nothing in an answer');
   }
   assert.equal(data(await h.query('diary.day', { date: DAY })).totals.food.totals.energy, 63 + 126 + 63);
 
@@ -155,7 +150,7 @@ void test('the food procedures answer what their REST routes answer', async t =>
     assert.deepEqual(data(await h.mutate(proc, { id })), { ok: true }, proc);
 });
 
-void test('a refusal has the REST route\'s status and code', async t => {
+void test('a refusal has nutrition\'s own status and code', async t => {
   const h = await startServer(t);
   await h.ready();
   assert.equal((await h.query('me.get', undefined, {})).status, 401, 'signed out');
@@ -185,21 +180,16 @@ void test('a refusal has the REST route\'s status and code', async t => {
   // A barcode nobody knows, or that is not one, is an answer.
   assert.equal(data(await h.query('foods.barcode', { code: '4006381333931' })).status, 'not_found');
   assert.deepEqual(data(await h.query('foods.barcode', { code: '123' })), { status: 'invalid' });
-  assert.equal((await h.rest('GET', '/barcode/4006381333931')).status, 404);
-  assert.equal((await h.rest('GET', '/barcode/123')).status, 400);
 });
 
-void test('a write repeated with its key is done once, over REST or tRPC', async t => {
+void test('a write repeated with its key is done once', async t => {
   const h = await startServer(t);
   await h.ready();
   const entries = async () => data(await h.query('diary.day', { date: DAY })).meals.find(m => m.id === 'breakfast').entries;
 
   const one = data(await h.mutate('diary.add', custom('Porridge', { key: 'k1' })));
   assert.deepEqual(data(await h.mutate('diary.add', custom('Porridge', { key: 'k1' }))), one, 'the same answer again');
-  // An app updated between a try and its retry: sent over REST, repeated over tRPC.
-  const rest = await h.rest('POST', '/diary/entries', custom('Toast'), { 'Idempotency-Key': 'k2' });
-  assert.equal(rest.status, 201);
-  assert.deepEqual(data(await h.mutate('diary.add', custom('Toast', { key: 'k2' }))), rest.body);
+  data(await h.mutate('diary.add', custom('Toast', { key: 'k2' })));
   assert.equal((await entries()).length, 2);
 
   // Two taps of the same moment: one is logged, the other told it is being saved or given its answer.
@@ -351,12 +341,12 @@ void test('too many online searches: a 429 that says how long to wait, as everyw
   assert.equal(r.headers.get('retry-after'), String(r.body.error.data.extra.retryAfter));
 });
 
-void test('pausing a supplement leaves its other settings alone, over REST and tRPC', async t => {
+void test('pausing a supplement leaves its other settings alone', async t => {
   const h = await startServer(t);
   await h.ready();
   const supp = data(await h.mutate('supplements.create', { name: 'Caffeine', category: 'other', form: 'tablet', servingQuantity: 1, servingUnit: 'tablet', ingredients: [] })).supplement;
   const { id } = data(await h.mutate('stack.add', { supplementId: supp.id, favourite: true, countsTowardTotals: false })).item;
   const kept = i => [i.active, i.favourite, i.countsTowardTotals];
   assert.deepEqual(kept(data(await h.mutate('stack.update', { id, active: false })).item), [false, true, false]);
-  assert.deepEqual(kept((await h.rest('PATCH', `/stack/${id}`, { active: true })).body.item), [true, true, false]);
+  assert.deepEqual(kept(data(await h.mutate('stack.update', { id, active: true })).item), [true, true, false]);
 });

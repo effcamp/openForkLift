@@ -1,6 +1,5 @@
-// Every operation the app calls, once: the REST handlers (src/app/api/v1) and the gym API's tRPC
-// procedures (apps/gym/api/trpc/food/router.ts) both run these, so the two answer alike. An input
-// is what its schema made of it (apps/gym/api/trpc/food/schemas.ts); an answer is the REST body.
+// Every operation the app calls, run by the gym API's tRPC procedures (apps/gym/api/trpc/food/router.ts).
+// An input is what its schema made of it (apps/gym/api/trpc/food/schemas.ts).
 // The contract (ops.ts beside the schemas) says what each takes and answers, and `ContractHolds`
 // below holds this file to it.
 import { eq } from 'drizzle-orm'
@@ -23,7 +22,7 @@ import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
 import {
   contributeFood, deleteContribution, findDuplicates, foodCategories, foodDto, getFood, lookupBarcode, markDuplicate,
-  recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution, type SearchInput,
+  recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution,
 } from '@/modules/foods/service'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
 import { syncIfStale } from '@/modules/integration/opengym'
@@ -41,12 +40,12 @@ import type { FoodOps } from '@contract/ops'
 import { HttpError, limit, notFound } from '@/server/http'
 import { onceFor } from '@/server/idempotency'
 import { LIMITS } from '@/server/ratelimit'
-import { publicUser, type User } from '@/server/session'
+import { publicUser, type User } from '@/server/user'
 import { clientToday } from '@/server/today'
 
 export { refusal } from '@/server/http'
 
-/** Whose data an operation works on (server/api.ts withUser gives a REST handler the same). */
+/** Whose data an operation works on. */
 export interface OpCtx {
   db: Db
   user: User
@@ -85,8 +84,8 @@ export const ops = {
   'targets.set': async ({ db, user }: OpCtx, input: In<'targets.set'>) => ({ target: await setTargets(db, user.id, input) }),
 
   // the client says which day it is where the person lives; within a day of the server's date
-  'checkIn.get': async ({ db, user }: OpCtx, { date }: { date?: string }) => checkInState(db, user, clientToday(date)),
-  'checkIn.decide': async ({ db, user }: OpCtx, { date, ...input }: Omit<In<'checkIn.decide'>, 'date'> & { date?: string }) => ({
+  'checkIn.get': async ({ db, user }: OpCtx, { date }: In<'checkIn.get'>) => checkInState(db, user, clientToday(date)),
+  'checkIn.decide': async ({ db, user }: OpCtx, { date, ...input }: In<'checkIn.decide'>) => ({
     checkIn: await decideCheckIn(db, user, clientToday(date), input),
   }),
 
@@ -113,9 +112,8 @@ export const ops = {
   },
   'savedMeals.log': async ({ db, user }: OpCtx, { id, date, mealSlot }: In<'savedMeals.log'>) => ({ entries: (await logSavedMeal(db, user, id, date, mealSlot)).map(entryDto) }),
 
-  // a REST search can also filter by source, barcode and completeness
-  'foods.search': async ({ db, user }: OpCtx, { remember, ...input }: In<'foods.search'> & Partial<Pick<SearchInput, 'source' | 'hasBarcode' | 'complete'>>) => {
-    const r = await searchFoods(db, user.id, { source: undefined, hasBarcode: undefined, complete: false, ...input }, user.locale)
+  'foods.search': async ({ db, user }: OpCtx, { remember, ...input }: In<'foods.search'>) => {
+    const r = await searchFoods(db, user.id, input, user.locale)
     if (input.q && input.page === 1 && remember) await rememberSearch(db, user.id, input.q)
     return { items: r.items.map(foodDto), hasMore: r.hasMore, page: input.page }
   },
@@ -204,7 +202,7 @@ export const ops = {
     return { ...(await history(db, user, from, to)), weightGoal: s.targetWeightKg ? { kg: s.targetWeightKg, source: s.targetWeightSource ?? 'manual' } : null }
   },
 
-  'supplements.search': async ({ db, user }: OpCtx, input: In<'supplements.search'> & { category?: string }) => searchSupplements(db, user.id, input),
+  'supplements.search': async ({ db, user }: OpCtx, input: In<'supplements.search'>) => searchSupplements(db, user.id, input),
   'supplements.get': async ({ db, user }: OpCtx, { id }: In<'supplements.get'>) => fullSupplement(await getSupplement(db, user.id, id)),
   'supplements.create': async ({ db, user }: OpCtx, input: In<'supplements.create'>) => fullSupplement(await createUserSupplement(db, user, input)),
   'supplements.update': async ({ db, user }: OpCtx, { id, ...input }: In<'supplements.update'>) => fullSupplement(await updateUserSupplement(db, user, id, input)),
@@ -267,10 +265,11 @@ export type ContractHolds = None<Misfits>
 
 // --------------------------------------------------------------- the host's call --
 
-// The writes an outbox may send twice, with the REST route each is: a key is kept per route.
-const ROUTE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> = {
+// The writes an outbox may send twice, and what each one's keys are filed under. The names are the
+// REST routes these once were: keys already stored, and waiting on a phone, go by them.
+const SCOPE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> = {
   'diary.add': () => 'POST /api/v1/diary/entries',
-  // no REST route: only a token logs a whole meal (apps/gym/api/trpc/token-food.ts)
+  // never a route: only a token logs a whole meal (apps/gym/api/trpc/token-food.ts)
   'diary.logMeal': () => 'diary.logMeal',
   'diary.duplicate': (i) => `POST /api/v1/diary/entries/${i.id}/duplicate`,
   'diary.copy': () => 'POST /api/v1/diary/copy',
@@ -280,12 +279,16 @@ const ROUTE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> 
   'recipes.create': () => 'POST /api/v1/recipes',
 }
 
-/** Runs one operation as the one local user. The host has signed the owner in, and checked the input. */
+/** Runs one operation, once per key when the input has one. */
+export async function runOp(ctx: OpCtx, name: keyof FoodOps, input?: { id?: string; key?: string }): Promise<unknown> {
+  const run = () => (ops[name] as (c: OpCtx, input: unknown) => Promise<unknown>)(ctx, input)
+  const scope = SCOPE[name]
+  if (!scope || !input?.key) return run()
+  return (await onceFor(ctx.db, ctx.user.id, scope(input), input.key, async () => ({ status: 201, data: await run() }))).data
+}
+
+/** Runs one operation as the one local user. The gym API has signed the owner in, and checked the input. */
 export async function callFood(name: keyof FoodOps, input?: { id?: string; key?: string }): Promise<unknown> {
   const db = await getDb()
-  const ctx: OpCtx = { db, user: await localUser(db) }
-  const run = () => (ops[name] as (c: OpCtx, input: unknown) => Promise<unknown>)(ctx, input)
-  const route = ROUTE[name]
-  if (!route || !input?.key) return run()
-  return (await onceFor(db, ctx.user.id, route(input), input.key, async () => ({ status: 201, data: await run() }))).data
+  return runOp({ db, user: await localUser(db) }, name, input)
 }

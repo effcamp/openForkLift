@@ -11,7 +11,7 @@ import { PACE_KG_PER_WEEK, suggestTargets } from '@/lib/targets'
 import { liftTrends, sessionKcal, strengthVerdict } from '@/lib/training'
 import { HttpError } from '@/server/http'
 import { training as gymTraining } from '../training/source'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
 import type { decideSchema } from '@contract/schemas'
 

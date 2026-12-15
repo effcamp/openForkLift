@@ -1,7 +1,6 @@
 /* Nutrition's operations, as types: what each one takes (its schema, once parsed) and what it
    answers. apps/nutrition/src/ops.ts implements them and is checked against this; nutrition.ts calls
-   them in the built bundle; router.ts makes the `food.*` procedures of them. The REST route of each
-   answers the same body.
+   them in the built bundle; router.ts makes the `food.*` procedures of them.
 
    The answers are the app's own types (frontend/src/types/food.ts), which describe the fields the
    app reads; the server may send more. Types only: nothing here is in the running server. */

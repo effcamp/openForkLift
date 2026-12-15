@@ -119,12 +119,7 @@ tags:
       assistants that add ForkLift by URL. Only with `MCP=on`, otherwise 404. What it issues is an
       ordinary scoped API token, made when the person approves it on the consent screen.
   - name: nutrition
-    description: >-
-      The food diary, foods, recipes, targets and check-ins: nutrition's own route handlers
-      (apps/nutrition/src/app/api/v1), served here for the owner on the same database
-      (docs/WAVE3.md, step 2.4). Request and answer bodies are as those handlers define them.
-      Nutrition's own sign-in, accounts, admin, pairing and Web Push are not served. What the app
-      uses of it is also there as the `food.*` procedures (api/trpc/food/router.ts).
+    description: The food export. Everything else of food is a tRPC procedure (`food.*`, trpc/food/router.ts).
   - name: trpc
     description: >-
       Everything else the app and the MCP server call, as tRPC procedures (api/trpc/router.ts):
@@ -467,57 +462,33 @@ paths:
         '413': { description: The body is over the API's cap. }
         '415': { description: The body is not JSON. }
 
-  /api/nutrition/v1/{path}:
-    parameters:
-      - name: path
-        in: path
-        required: true
-        description: The route under nutrition's `/api/v1` (`diary/2026-12-14`, `foods`, ...).
-        schema: { type: string }
+  /api/nutrition/v1/me/export:
     get:
       tags: [nutrition]
-      operationId: nutritionGet
-      summary: GET a nutrition resource
+      operationId: foodExport
+      summary: The food export, as a file
+      description: |
+        Everything the food side keeps of the owner: diary, foods, recipes, targets, check-ins,
+        supplements. All of it as JSON, or one table as CSV. At most 10 an hour.
+      parameters:
+        - name: format
+          in: query
+          description: "`csv` for one table; JSON when left out."
+          schema: { type: string, enum: [csv] }
+        - name: kind
+          in: query
+          description: The CSV's table; the diary when left out.
+          schema: { type: string, enum: [diary, intakes] }
       responses:
-        '200': { description: The handler's answer, as nutrition's API documents it. }
+        '200':
+          description: The file, named in `Content-Disposition`.
+          content:
+            application/json: { schema: { type: object } }
+            text/csv: { schema: { type: string } }
+        '400': { description: No such table (`bad_kind`). }
         '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such nutrition route. }
-        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
-    post:
-      tags: [nutrition]
-      operationId: nutritionPost
-      summary: POST a nutrition resource
-      responses:
-        '200': { description: The handler's answer, as nutrition's API documents it. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such nutrition route. }
-        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
-    put:
-      tags: [nutrition]
-      operationId: nutritionPut
-      summary: PUT a nutrition resource
-      responses:
-        '200': { description: The handler's answer, as nutrition's API documents it. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such nutrition route. }
-        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
-    patch:
-      tags: [nutrition]
-      operationId: nutritionPatch
-      summary: PATCH a nutrition resource
-      responses:
-        '200': { description: The handler's answer, as nutrition's API documents it. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such nutrition route. }
-        '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
-    delete:
-      tags: [nutrition]
-      operationId: nutritionDelete
-      summary: DELETE a nutrition resource
-      responses:
-        '200': { description: The handler's answer, as nutrition's API documents it. }
-        '401': { $ref: '#/components/responses/Unauthorized' }
-        '404': { description: No such nutrition route. }
+        '403': { description: Only the owner has nutrition data. }
+        '429': { description: Too many exports (`rate_limited`). }
         '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
   /api/nudge-check:
     get:

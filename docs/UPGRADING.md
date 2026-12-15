@@ -6,7 +6,7 @@ and `docker compose up -d`.
 ## After 0.4.0: update the app, the server and the MCP server together
 
 The REST routes that the app and the MCP server stopped using are gone (`/api/me`, `/api/config`,
-`/api/gym/sync`, `/api/token/*` and others). Update the phone app and the server at about the same
+`/api/gym/sync`, `/api/token/*`, `/api/nutrition/v1/*` except the export, and others). Update the phone app and the server at about the same
 time, whichever first. Nothing on the phone is lost in between: what you log waits there and syncs
 once both are new.
 
