@@ -19,7 +19,7 @@ Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHAN
   coach and the extra deployment targets. Deployment stays a basic docker compose for one server,
   with nothing hard-coded.
 - 2026-12-13: exercise media (catalogue pictures and animations) and AI meal photos / label scanner:
-  **cut**.
+  **cut**. The label scanner came back on 2026-12-15 without AI: the phone reads the label itself (#223).
 - 2026-12-13: second round of answers recorded in each row and in [Open questions](#open-questions).
   Training modes (circuits, bands, tempo, ladders) are kept for now, **to be revisited after a few
   weeks of real use**. Charts and progress views stay; only the gamification and recaps are cut.
@@ -192,7 +192,7 @@ Health Connect (openScale) and manual entry.
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |
-| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | cut | Decided 2026-12-13: no AI photo features |
+| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | rewrite | Decided 2026-12-15 (#223): back without AI or a server. The phone reads the photo itself (`gym/lib/label-scan.ts`) and you check the filled form |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
 | Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | cut | Decided 2026-12-13: cut; USDA + Open Food Facts only. Removed in Wave 1 |
@@ -394,7 +394,7 @@ All answered (2026-12-13).
 10. Supplements: keep, with the DSLD label database for now.
 11. Allergens: cut.
 12. Food databases: USDA + Open Food Facts only.
-13. ~~AI meal photos / label scanner~~ Decided: cut.
+13. ~~AI meal photos / label scanner~~ Decided: cut; the label scanner is back without AI (#223).
 14. Patterns: leave to Claude via MCP.
 
 **Body and health**

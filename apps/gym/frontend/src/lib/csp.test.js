@@ -22,6 +22,10 @@ describe('web Content-Security-Policy', () => {
     expect(scripts).not.toContain("'unsafe-inline'")
     expect(scripts).not.toContain("'unsafe-eval'")
   })
+  it('lets the label reader start its WebAssembly (lib/ocr.worker.ts), which is not eval', () => {
+    expect(directive('script-src')).toContain("'wasm-unsafe-eval'")
+    expect(directive('worker-src')).toContain("'self'")
+  })
   it('keeps what the app needs: blob: media, no frames, no embedding or plugins', () => {
     expect(directive('img-src')).toContain('blob:')
     expect(directive('media-src')).toContain('blob:')
