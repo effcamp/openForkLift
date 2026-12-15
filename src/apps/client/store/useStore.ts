@@ -1537,7 +1537,7 @@ export const useStore = create<StoreState>()((set, get) => {
     reached()
     if (got.length) {
       const base = inPulledUnit(get().S, got)
-      const out = applyPulled(base, r.known, readableRecords(got), { adopt })
+      const out = applyPulled(base, r.known, readableRecords(got), { adopt, defaults: DEF })
       takeRecords(base === get().S ? out : { ...out, changed: true })
     }
     r.cursor = since
@@ -1591,7 +1591,9 @@ export const useStore = create<StoreState>()((set, get) => {
       if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(tok))) return
       // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
       for (let pass = 0; pass < 200; pass++) {
-        const batch = r.inflight || pendingChanges(get().S, r.known, lastEditAt || serverNow(), newOpId).slice(0, 500)
+        const batch =
+          r.inflight ||
+          pendingChanges(get().S, r.known, lastEditAt || serverNow(), newOpId, { defaults: DEF }).slice(0, 500)
         if (!batch.length) break
         r.inflight = batch
         saveRecs()

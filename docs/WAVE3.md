@@ -267,6 +267,10 @@ transaction:
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
   own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
   keep the order they were made in (#92).
+- **A default is not a choice**: a setting an update added starts at its default on each device
+  (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
+  fills the record in when there is none and loses to whatever another device chose; a pulled value is
+  taken over it. Before this, updating a phone switched back on what had been switched off elsewhere.
 - **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
   no-op.
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,

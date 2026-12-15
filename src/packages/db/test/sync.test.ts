@@ -76,6 +76,17 @@ test('a conflict: the later edit wins, the earlier one hears what the record is'
   assert.ok(newer!.status === 'ok' && newer!.version === 3)
 })
 
+// A device that has just been updated sends a new setting's default with `at` 0 (the app's
+// lib/record-sync.ts): it fills an empty place and never replaces a choice.
+void test('a default, sent as made at 0, is written where there is nothing and loses to a choice', async () => {
+  const send = (opId: string, id: string, baseVersion: number, at: number, data: unknown) =>
+    applyChanges(db, [{ opId, kind: 'setting', id, baseVersion, at, data }]).then(r => r[0])
+  assert.equal((await send('def-1', 'newSwitch', 0, 0, true))?.status, 'ok')
+  assert.equal((await send('def-2', 'newSwitch', 1, 5000, false))?.status, 'ok')
+  const late = await send('def-3', 'newSwitch', 0, 0, true)
+  assert.ok(late?.status === 'kept' && late.record.data === false && late.record.version === 2)
+})
+
 // A phone whose clock runs a day ahead must not win every conflict from then on (#92): an edit
 // cannot have been made after it reached the server, so its time is taken as the server's now.
 test("an edit stamped in the server's future counts as made now, and a later real edit still wins", async () => {
