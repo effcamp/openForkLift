@@ -183,6 +183,13 @@
       "when": 1797266540269,
       "tag": "0025_drop_passkeys",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797349294638,
+      "tag": "0026_catalogue_schema",
+      "breakpoints": true
     }
   ]
 }

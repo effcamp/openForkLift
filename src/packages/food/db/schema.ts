@@ -13,6 +13,7 @@ import {
   type AnyPgColumn,
   boolean,
   date,
+  foreignKey,
   index,
   integer,
   jsonb,
@@ -28,8 +29,22 @@ import {
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
-/** Every table of the food side, in the one Postgres's `nutrition` schema (root docs/WAVE3.md). */
+/** The food side's own data, in the one Postgres's `nutrition` schema (root docs/WAVE3.md). */
 export const nutrition = pgSchema('nutrition')
+
+/**
+ * The general food data (USDA, NIH DSLD, Open Food Facts lookups, CSV imports): reference data that
+ * can be reimported, refreshed or dropped, and is left out of backups (docs/design/FOOD_CATALOGUE.md).
+ *
+ * `foods`, `food_barcodes`, `supplements` and `supplement_ingredients` are partitioned by `source`
+ * (migration 0026): rows with source `user` live in `nutrition.own_*`, every other source in the
+ * table of the same name here. Code reads and writes the parent tables declared below and Postgres
+ * routes each row. A catalogue row's id is derived from (source, source_id)
+ * (`food_catalogue.stable_id`), so a wipe and reseed gives every food back the id your diary,
+ * favourites, servings, recipes and stack point at. Those links are therefore plain uuids, not
+ * foreign keys.
+ */
+export const foodCatalogue = pgSchema('food_catalogue')
 
 /** Label facts from Open Food Facts: Nutri-Score and NOVA group. */
 export type FoodScores = { nutriscore?: string; nova?: number }
@@ -142,7 +157,7 @@ export const checkIns = nutrition.table(
 
 export type FoodSource = 'usda' | 'off' | 'csv' | 'user'
 
-export const importRuns = nutrition.table('import_runs', {
+export const importRuns = foodCatalogue.table('import_runs', {
   id: serial('id').primaryKey(),
   source: text('source').notNull(),
   sourceVersion: text('source_version'),
@@ -157,7 +172,8 @@ export const importRuns = nutrition.table('import_runs', {
 export const foods = nutrition.table(
   'foods',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    /** For a catalogue row, food_catalogue.stable_id(source, source_id), set by a trigger. */
+    id: uuid('id').notNull().defaultRandom(),
     source: text('source').$type<FoodSource>().notNull(),
     sourceId: text('source_id').notNull(),
     name: text('name').notNull(),
@@ -201,6 +217,7 @@ export const foods = nutrition.table(
     updatedAt: updatedAt(),
   },
   (t) => [
+    primaryKey({ columns: [t.id, t.source] }),
     uniqueIndex('foods_source_uq').on(t.source, t.sourceId),
     index('foods_barcode_idx').on(t.barcode),
     index('foods_status_idx').on(t.status),
@@ -212,16 +229,23 @@ export const foodBarcodes = nutrition.table(
   'food_barcodes',
   {
     barcode: text('barcode').notNull(),
-    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+    foodId: uuid('food_id').notNull(),
+    /** the food's source: it decides the partition, like foods' */
+    source: text('source').$type<FoodSource>().notNull(),
   },
-  (t) => [primaryKey({ columns: [t.barcode, t.foodId] }), index('food_barcodes_barcode_idx').on(t.barcode)],
+  (t) => [
+    primaryKey({ columns: [t.barcode, t.foodId, t.source] }),
+    index('food_barcodes_barcode_idx').on(t.barcode),
+    foreignKey({ name: 'food_barcodes_food_fk', columns: [t.foodId, t.source], foreignColumns: [foods.id, foods.source] }).onDelete('cascade'),
+  ],
 )
 
 export const favouriteFoods = nutrition.table(
   'favourite_foods',
   {
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+    /** a food's id (catalogue or own): no foreign key, see foodCatalogue */
+    foodId: uuid('food_id').notNull(),
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
@@ -233,7 +257,7 @@ export const userServings = nutrition.table(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    foodId: uuid('food_id').notNull().references(() => foods.id, { onDelete: 'cascade' }),
+    foodId: uuid('food_id').notNull(),
     label: text('label').notNull(),
     quantity: real('quantity').notNull(),
     unit: text('unit', { enum: ['g', 'ml'] }).notNull(),
@@ -296,7 +320,7 @@ export const recipeIngredients = nutrition.table(
     id: uuid('id').primaryKey().defaultRandom(),
     recipeId: uuid('recipe_id').notNull().references(() => recipes.id, { onDelete: 'cascade' }),
     position: integer('position').notNull().default(0),
-    foodId: uuid('food_id').references(() => foods.id, { onDelete: 'set null' }),
+    foodId: uuid('food_id'),
     amount: real('amount').notNull(),
     unit: text('unit').notNull(),
     snapshot: jsonb('snapshot').$type<FoodSnapshot>().notNull(),
@@ -316,7 +340,7 @@ export const diaryEntries = nutrition.table(
     date: date('date', { mode: 'string' }).notNull(),
     mealSlot: text('meal_slot').notNull(),
     position: integer('position').notNull().default(0),
-    foodId: uuid('food_id').references(() => foods.id, { onDelete: 'set null' }),
+    foodId: uuid('food_id'),
     recipeId: uuid('recipe_id').references(() => recipes.id, { onDelete: 'set null' }),
     sourceKind: text('source_kind').$type<EntrySourceKind>().notNull(),
     name: text('name').notNull(),
@@ -371,7 +395,8 @@ export type SupplementCategory = 'creatine' | 'protein' | 'preworkout' | 'electr
 export const supplements = nutrition.table(
   'supplements',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
+    /** For a catalogue row, food_catalogue.stable_id(source, source_id), set by a trigger. */
+    id: uuid('id').notNull().defaultRandom(),
     /** null = shared catalogue record (DSLD import); otherwise a user's own product. */
     ownerId: uuid('owner_id').references(() => users.id, { onDelete: 'cascade' }),
     source: text('source', { enum: ['dsld', 'user', 'off'] }).notNull(),
@@ -393,6 +418,7 @@ export const supplements = nutrition.table(
     updatedAt: updatedAt(),
   },
   (t) => [
+    primaryKey({ columns: [t.id, t.source] }),
     uniqueIndex('supplements_source_uq').on(t.source, t.sourceId),
     index('supplements_barcode_idx').on(t.barcode),
     index('supplements_owner_idx').on(t.ownerId),
@@ -411,8 +437,8 @@ export const supplements = nutrition.table(
 export const supplementIngredients = nutrition.table(
   'supplement_ingredients',
   {
-    id: uuid('id').primaryKey().defaultRandom(),
-    supplementId: uuid('supplement_id').notNull().references(() => supplements.id, { onDelete: 'cascade' }),
+    id: uuid('id').notNull().defaultRandom(),
+    supplementId: uuid('supplement_id').notNull(),
     position: integer('position').notNull().default(0),
     name: text('name').notNull(),
     amount: real('amount'),
@@ -424,8 +450,14 @@ export const supplementIngredients = nutrition.table(
     elementalAmount: real('elemental_amount'),
     elementalSource: text('elemental_source', { enum: ['declared', 'calculated'] }),
     notes: text('notes'),
+    /** the supplement's source: it decides the partition, like supplements' */
+    source: text('source', { enum: ['dsld', 'user', 'off'] }).notNull(),
   },
-  (t) => [index('supplement_ingredients_supp_idx').on(t.supplementId)],
+  (t) => [
+    primaryKey({ columns: [t.id, t.source] }),
+    index('supplement_ingredients_supp_idx').on(t.supplementId),
+    foreignKey({ name: 'supplement_ingredients_supplement_fk', columns: [t.supplementId, t.source], foreignColumns: [supplements.id, supplements.source] }).onDelete('cascade'),
+  ],
 )
 
 export interface SupplementSchedule {
@@ -441,7 +473,8 @@ export const userSupplements = nutrition.table(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    supplementId: uuid('supplement_id').notNull().references(() => supplements.id, { onDelete: 'cascade' }),
+    /** a supplement's id (catalogue or own): no foreign key, see foodCatalogue */
+    supplementId: uuid('supplement_id').notNull(),
     schedule: jsonb('schedule').$type<SupplementSchedule>(),
     favourite: boolean('favourite').notNull().default(false),
     countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
@@ -480,7 +513,7 @@ export const supplementIntakes = nutrition.table(
   {
     id: uuid('id').primaryKey().defaultRandom(),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    supplementId: uuid('supplement_id').references(() => supplements.id, { onDelete: 'set null' }),
+    supplementId: uuid('supplement_id'),
     date: date('date', { mode: 'string' }).notNull(),
     takenAt: ts('taken_at').notNull().defaultNow(),
     /** The schedule slot this intake fulfils ("08:00"), if it was a scheduled dose. */

@@ -55,7 +55,7 @@ export async function upsertSupplements(db: Db, list: NormalizedSupplement[], ow
       .onConflictDoUpdate({ target: [supplements.source, supplements.sourceId], set: values })
       .returning({ id: supplements.id })
     await db.delete(supplementIngredients).where(eq(supplementIngredients.supplementId, row.id))
-    if (s.ingredients.length) await db.insert(supplementIngredients).values(s.ingredients.map((i, position) => ({ ...i, supplementId: row.id, position })))
+    if (s.ingredients.length) await db.insert(supplementIngredients).values(s.ingredients.map((i, position) => ({ ...i, supplementId: row.id, source: s.source, position })))
     ids.push(row.id)
   }
   return ids
@@ -148,7 +148,13 @@ export async function updateUserSupplement(db: Db, user: User, id: string, input
 
 export async function deleteUserSupplement(db: Db, user: User, id: string) {
   await ownSupplement(db, user.id, id)
-  await db.delete(supplements).where(and(eq(supplements.id, id), eq(supplements.ownerId, user.id)))
+  // Links to a supplement are plain uuids (db/schema.ts, foodCatalogue): what the foreign keys did, done here.
+  await db.transaction(async (txRaw) => {
+    const tx = txRaw as unknown as Db
+    await tx.delete(userSupplements).where(eq(userSupplements.supplementId, id))
+    await tx.update(supplementIntakes).set({ supplementId: null }).where(eq(supplementIntakes.supplementId, id))
+    await tx.delete(supplements).where(and(eq(supplements.id, id), eq(supplements.ownerId, user.id)))
+  })
 }
 
 // ---------------------------------------------------------------------- stack --
