@@ -44,20 +44,7 @@ export const withTimeout = <T>(promise: Promise<T>, ms: number = NATIVE_TIMEOUT_
     void promise.then(resolve, reject).finally(() => clearTimeout(tm))
   })
 
-// Any small secret under a key of its own.
-export async function secureGet(key: string): Promise<string | null> {
-  const { store: p } = await plugin()
-  if (p) {
-    try {
-      const v = await withTimeout(p.get(key))
-      return typeof v === 'string' && v ? v : null
-    } catch {
-      /* fall through */
-    }
-  }
-  return memory.get(key) || null
-}
-// The same read, except that a platform store which is there and fails (a timeout, the iOS
+// Reads a secret, null when there is none. A platform store which is there and fails (a timeout, the iOS
 // Keychain refusing a whenUnlocked item while the phone is locked and the app was started in the
 // background) throws instead of answering "nothing saved". A caller that would otherwise forget a
 // secret it holds (lib/cf-access.ts, #1529) can tell the two apart.

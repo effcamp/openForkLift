@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it } from 'vitest'
 import {
-  bindOwnExercise, dateLocale, exerciseAsTypedClass, exerciseNameClass, exerciseNameFor, exerciseOwnName,
+  bindOwnExercise, dateLocale, exerciseNameClass, exerciseNameFor, exerciseOwnName,
   exerciseOwnNameClass, t, tn, tnf,
 } from './i18n.ts'
 
@@ -44,7 +44,6 @@ describe('exercise names', () => {
   it('a catalogue name is title-cased, and so is one nobody marked as your own', () => {
     expect(exerciseNameFor(bench)).toBe('barbell bench press')
     expect(exerciseNameClass(bench)).toBe('capitalize')
-    expect(exerciseAsTypedClass(bench)).toBe('')
     expect(exerciseNameClass({ id: 'custom-1', n: 'my own press' })).toBe('capitalize')
     expect(exerciseNameClass(undefined)).toBe('capitalize')
     expect(exerciseOwnName(undefined)).toBe('')
@@ -54,7 +53,6 @@ describe('exercise names', () => {
   it('never title-cases one of your own exercises', () => {
     expect(exerciseNameClass(own)).toBe('')
     expect(exerciseOwnNameClass(own)).toBe('')
-    expect(exerciseAsTypedClass(own)).toBe('nocap')
     // whoever knows better which exercises are the user's own says so (lib/exercises.ts does)
     bindOwnExercise(ex => ex?.id === 'custom-1')
     expect(exerciseNameClass({ id: 'custom-1', n: 'my own press' })).toBe('')

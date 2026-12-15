@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { EXIDX, EXDB, smOf } from './exercises.ts'
 import {
   MUSCLE_NAME, exerciseMuscleSnapshot, hasExplicitMuscleMetadata, levelsOf, loadOf,
-  loadOfWorkouts, loadOfWeeklyPlan, matchesMuscleGroups, muscleBalanceWindow, muscleGroupsOf,
+  loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow, muscleGroupsOf,
   musclesOf, muscleWeightsOf, rankOf
 } from './muscles.ts'
 
@@ -29,20 +29,12 @@ describe('multi-muscle exercise metadata', () => {
 
   it('falls back to the legacy body-part map when an optional multi-group field is empty', () => {
     expect(muscleGroupsOf({ bp: 'back', muscleGroups: [] })).toEqual(['lats', 'upper-back', 'lower-back'])
-    expect(matchesMuscleGroups({ bp: 'back', muscleGroups: [] }, ['lower-back'])).toBe(true)
   })
 
   it('falls back consistently when explicit groups contain only unknown names', () => {
     const ex = { bp: 'back', muscleGroups: ['not-a-drawable-name'] }
     expect(muscleGroupsOf(ex)).toEqual(['lats', 'upper-back', 'lower-back'])
     expect(musclesOf(ex)).toEqual({ lats: 0.4, 'upper-back': 0.4, 'lower-back': 0.2 })
-  })
-
-  it('matches an exercise when any requested muscle group matches', () => {
-    const ex = { muscleGroups: ['chest', 'triceps'] }
-    expect(matchesMuscleGroups(ex, ['hamstring', 'triceps'])).toBe(true)
-    expect(matchesMuscleGroups(ex, ['hamstring', 'gluteal'])).toBe(false)
-    expect(matchesMuscleGroups(ex, [])).toBe(true)
   })
 
   it('counts one effective set per unique group instead of double counting duplicates', () => {

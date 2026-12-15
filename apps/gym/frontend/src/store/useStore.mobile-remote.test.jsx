@@ -142,7 +142,7 @@ function zombiePhone(local) {
 // they are signed out so no poll of theirs runs later.
 let stores = []
 // The pairing's token, from secure storage (lib/remote.ts keeps it out of the file).
-const deviceToken = async () => (await import('../lib/secure-store.ts')).secureGet('forklift.deviceToken')
+const deviceToken = async () => (await import('../lib/secure-store.ts')).secureRead('forklift.deviceToken')
 
 async function freshStore() {
   vi.resetModules()

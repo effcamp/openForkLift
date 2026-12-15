@@ -109,9 +109,6 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string): OwnFoodBody {
   }
 }
 
-/** Your own food, as opposed to one of the catalogue's. */
-export const isOwn = (f: Pick<Food, 'source'>) => f.source === 'user'
-
 /** The form with a photographed label's values in place of its own; what a label does not say
  *  (name, brand, barcode) stays. A line the label had but could not be read is left empty. */
 export function formFromLabel(f: OwnFoodForm, r: LabelReading): OwnFoodForm {

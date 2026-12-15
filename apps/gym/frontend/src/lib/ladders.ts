@@ -92,12 +92,6 @@ export function nextRung(S: LadderState | null | undefined, exId: string): strin
   return at && at.index < at.ladder.steps.length - 1 ? (at.ladder.steps[at.index + 1] ?? null) : null
 }
 
-/** The rung below, or null. */
-export function prevRung(S: LadderState | null | undefined, exId: string): string | null {
-  const at = ladderOf(S, exId)
-  return at && at.index > 0 ? (at.ladder.steps[at.index - 1] ?? null) : null
-}
-
 /** The highest rung of `ladder` you logged a done set of: its index, or -1 for none yet. */
 export function reachedRung(S: LadderState | null | undefined, ladder: Ladder): number {
   const done = new Set<string>()

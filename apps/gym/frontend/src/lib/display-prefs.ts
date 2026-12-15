@@ -57,10 +57,6 @@ export function systemTextScale(win: DisplayWindow | null | undefined = globalTh
   return Math.min(SYSTEM_MAX, Math.max(SYSTEM_MIN, Math.round(k * 100) / 100))
 }
 
-/** Whether the shell tells us the phone's text size (then "Default" reads "Like the phone"). */
-export function followsSystemText(win: DisplayWindow | null | undefined = globalThis): boolean {
-  return typeof win?.OpenGymText?.scale === 'function' || Number(win?.__ogTextScale) > 0
-}
 const MOTIONS: readonly DisplayPrefs['motion'][] = ['system', 'less']
 const QUERY = /prefers-reduced-motion\s*:\s*reduce/
 

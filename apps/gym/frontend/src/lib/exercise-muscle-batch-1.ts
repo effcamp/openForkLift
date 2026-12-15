@@ -161,14 +161,3 @@ export const USER_EXERCISE_MUSCLE_OVERRIDES: Overlay = Object.freeze({
   ...overridesFor(['0596'], MACHINE_FLY_WEIGHTS),
   ...overridesFor(['0607'], TRICEPS_EXTENSION_WEIGHTS)
 })
-
-const MACHINES: Overlay = MACHINE_BATCH_2
-
-export function exerciseMuscleMetadataFor(id: string): MuscleMeta {
-  return {
-    ...(COMPOUND_LIFT_BATCH_1[id] ?? {}),
-    ...(MACHINES[id] ?? {}),
-    ...(OLYMPIC_LIFT_METADATA[id] ?? {}),
-    ...(USER_EXERCISE_MUSCLE_OVERRIDES[id] ?? {})
-  }
-}

@@ -33,7 +33,7 @@ import {
 } from '@/db/schema'
 import { config } from '@/server/config'
 import { HttpError } from '@/server/http'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 import { LOCALE_IDS, type Locale } from '@/i18n/locales'
 import { settingsSchema, updateMeInput, type targetsSchema } from '@contract/schemas'
 

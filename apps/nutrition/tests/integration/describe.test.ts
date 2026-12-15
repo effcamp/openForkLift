@@ -1,7 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { call, freshDb, signUp } from '../helpers'
-import { POST as describeMeal } from '@/app/api/v1/foods/describe/route'
-import { PATCH as patchMe } from '@/app/api/v1/me/route'
+import { freshDb, run, setOld, signUp } from '../helpers'
 import { splitMeal } from '@/modules/foods/match'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
@@ -64,7 +62,7 @@ describe('describe your meal', () => {
     expect(splitMeal('蛋和飯', 'zh-Hant')).toEqual(['蛋', '飯'])
   })
   it('matches each part to a food with an amount it understands', async () => {
-    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' } })
+    const r = await run(alice, 'foods.describe', { text: '2 eggs, a banana and 200 g greek yogurt and a moon rock' })
     expect(r.status).toBe(200)
     const [eggs, banana, yogurt, rock] = r.json.items
     expect(eggs).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, unit: 'serving:p1' })
@@ -74,15 +72,15 @@ describe('describe your meal', () => {
   })
   it('matches a food written as one Chinese character', async () => {
     const zh = await signUp('zh-one')
-    await call(patchMe, 'PATCH', '/api/v1/me', { cookie: zh.cookie, body: { locale: 'zh-Hans' } })
-    const r = await call(describeMeal, 'POST', '/x', { cookie: zh.cookie, body: { text: '一个蛋' } })
+    await setOld(zh, { locale: 'zh-Hans' })
+    const r = await run(zh, 'foods.describe', { text: '一个蛋' })
     expect(r.status).toBe(200)
     expect(r.json.items[0]).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 1 })
   })
   it('reads a meal described in Traditional Chinese, without spaces', async () => {
     const tw = await signUp('zh-hant')
-    await call(patchMe, 'PATCH', '/api/v1/me', { cookie: tw.cookie, body: { locale: 'zh-Hant' } })
-    const r = await call(describeMeal, 'POST', '/x', { cookie: tw.cookie, body: { text: '兩顆蛋、一根香蕉和200克希臘優格' } })
+    await setOld(tw, { locale: 'zh-Hant' })
+    const r = await run(tw, 'foods.describe', { text: '兩顆蛋、一根香蕉和200克希臘優格' })
     expect(r.status).toBe(200)
     const [eggs, banana, yogurt] = r.json.items
     expect(eggs).toMatchObject({ food: { name: 'Egg, whole, raw' }, amount: 2, unit: 'serving:p1' })
@@ -93,13 +91,13 @@ describe('describe your meal', () => {
     // 梨 is pear; "pear" is also the start of "pearl", which is not a pear
     await upsertFoods(h.db, [base({ sourceId: 'pearl', name: 'Onions, pearl, raw', nutrients: { energy: 40 } })])
     const tw = await signUp('zh-pear')
-    await call(patchMe, 'PATCH', '/api/v1/me', { cookie: tw.cookie, body: { locale: 'zh-Hant' } })
-    const r = await call(describeMeal, 'POST', '/x', { cookie: tw.cookie, body: { text: '一顆梨' } })
+    await setOld(tw, { locale: 'zh-Hant' })
+    const r = await run(tw, 'foods.describe', { text: '一顆梨' })
     expect(r.status).toBe(200)
     expect(r.json.items[0].food).toBeNull()
   })
   it('a described plate means cooked rice, unless it says raw', async () => {
-    const r = await call(describeMeal, 'POST', '/x', { cookie: alice.cookie, body: { text: '150 g rice, 80 g raw rice' } })
+    const r = await run(alice, 'foods.describe', { text: '150 g rice, 80 g raw rice' })
     expect(r.json.items[0].food.name).toBe('Rice, white, long-grain, cooked')
     expect(r.json.items[1].food.name).toBe('Rice, white, long-grain, raw')
   })

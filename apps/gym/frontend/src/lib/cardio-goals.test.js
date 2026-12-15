@@ -3,7 +3,6 @@ import {
   kindOfName, kindOfEntry, kindOfSport, cardioWeekTotals, goalValue, cardioGoalsOf, withCardioGoals, readGoal,
   shownUnit, toShown, fromShown, suggestedShown, unitsOf,
 } from './cardio-goals.ts'
-import { cardioWeeks, cardioGoalOf } from './lifetime.ts'
 import { stampChange, mergeStates } from './sync-merge.ts'
 
 const done = (o) => ({ ...o, done: true })
@@ -106,10 +105,6 @@ describe('the sums per week', () => {
     expect(now.by.rope.n).toBe(1)
     expect(now.by.any.min).toBeCloseTo(11 + 1651 / 60 + 1)
   })
-  it('cardioWeeks keeps its shape, with sport counted', () => {
-    const w = cardioWeeks(S0(), { today: '2026-11-06' })
-    expect(w.at(-1)).toEqual({ week: '2026-11-02', min: 260 })
-  })
 })
 
 describe('the goals, and the number from before 1.4.5', () => {
@@ -135,7 +130,7 @@ describe('the goals, and the number from before 1.4.5', () => {
     const S = { cardioGoal: 150 }
     withCardioGoals(S, [{ kind: 'swim', unit: 'km', v: 2 }, { kind: 'any', unit: 'min', v: 200 }])
     expect(S.cardioGoals).toEqual([{ kind: 'swim', unit: 'km', v: 2 }, { kind: 'any', unit: 'min', v: 200 }])
-    expect(cardioGoalOf(S)).toBe(200)
+    expect(S.cardioGoal).toBe(200)
     withCardioGoals(S, [{ kind: 'swim', unit: 'km', v: 2 }])
     expect(S.cardioGoal).toBe(0)
     expect(cardioGoalsOf(S)).toEqual([{ kind: 'swim', unit: 'km', v: 2 }])

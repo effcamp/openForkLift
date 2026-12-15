@@ -47,7 +47,7 @@ describe('normalizeLayout', () => {
     expect(JSON.stringify(L.presetLayout('everything')).length).toBeLessThan(6000)
   })
   it('is stable: normalising twice changes nothing', () => {
-    for (const id of [...L.PRESET_IDS, 'default']) {
+    for (const id of [...Object.keys(L.PRESETS), 'default']) {
       const once = L.presetLayout(id)
       expect(L.normalizeLayout(once)).toEqual(once)
     }
@@ -97,37 +97,11 @@ describe('fitSurface', () => {
     expect(and.tiles.filter(x => !x.fit).every(x => x.why === 'count')).toBe(true)
     expect(L.fitSurface('widget', e).tiles.filter(x => x.fit).length).toBe(3)
   })
-  it('sends only what fits', () => {
-    const s = L.shownOn('android', L.presetLayout('everything'))
-    expect(s.t.length).toBe(6)
-    expect(s.a.length).toBe(3)
-  })
 })
 
 describe('editing', () => {
-  it('adds, resizes, moves and removes, and stays valid all along', () => {
-    let x = L.presetLayout('minimal')
-    x = L.addTile(x, 'app', 'hr', 's')
-    x = L.addTile(x, 'app', 'hr', 'm')
-    expect(x.app.t.filter(y => y.k === 'hr')).toEqual([{ k: 'hr', s: 's' }])
-    x = L.resizeTile(x, 'app', 'hr', 'm')
-    x = L.moveTile(x, 'app', x.app.t.length - 1, 0)
-    expect(x.app.t[0]).toEqual({ k: 'hr', s: 'm' })
-    x = L.moveTile(x, 'app', 0, 99)
-    expect(x.app.t[0].k).toBe('hr')
-    x = L.removeTile(x, 'app', 'hr')
-    expect(x.app.t.some(y => y.k === 'hr')).toBe(false)
-    x = L.addAction(x, 'lock', 'restAdd')
-    x = L.moveAction(x, 'lock', 1, 0)
-    expect(x.lock.a).toEqual(['restAdd', 'log'])
-    x = L.removeAction(x, 'lock', 'log')
-    expect(x.lock.a).toEqual(['restAdd'])
-    x = L.resetSurface(x, 'lock')
-    expect(x.lock).toEqual(L.presetLayout('default').lock)
-  })
   it('knows which preset is in use', () => {
     expect(L.presetMatches(L.presetLayout('lifter'), 'lifter')).toBe(true)
-    expect(L.presetMatches(L.addTile(L.presetLayout('lifter'), 'app', 'gym'), 'lifter')).toBe(false)
   })
 })
 

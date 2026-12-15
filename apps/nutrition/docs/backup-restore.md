@@ -34,7 +34,7 @@ Stop the server and copy the `DATABASE_URL` directory (e.g. `./data/pglite`). Ne
 
 ## Per-user export
 
-Users can download all their data as JSON in Settings (`/api/v1/me/export`). It is a portability format, not a
+Users can download all their data as JSON in Settings (`/api/nutrition/v1/me/export`). It is a portability format, not a
 restore mechanism for the whole server.
 
 ## Upgrades

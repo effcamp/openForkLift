@@ -16,7 +16,6 @@ const mocks = vi.hoisted(() => {
     startRest: vi.fn(), startWork: vi.fn(), toast: vi.fn(), menuSheet: vi.fn(),
     stopRest: null, stopWork: null,
     afterScrollRestore: vi.fn(fn => { fn(); return () => {} }),
-    scrollRestorePending: vi.fn(() => false),
   }
   state.stopRest = vi.fn(() => { state.timer = null })
   state.stopWork = vi.fn(() => { state.work = null })
@@ -52,7 +51,7 @@ vi.mock('../sheets.tsx', () => ({
   effortPickerSheet: vi.fn(), exerciseHistorySheet: vi.fn(), addRoutineToSessionSheet: vi.fn(),
 }))
 vi.mock('../components/Media.tsx', () => ({ default: () => null, Thumb: () => null }))
-vi.mock('../components/Modals.tsx', () => ({ afterScrollRestore: mocks.afterScrollRestore, scrollRestorePending: mocks.scrollRestorePending }))
+vi.mock('../components/Modals.tsx', () => ({ afterScrollRestore: mocks.afterScrollRestore }))
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})), IS_APPLE: false, IS_ANDROID: false, BIO: 'biometrics',
 }))
@@ -108,7 +107,6 @@ const box = pred => [...container.querySelectorAll('[role="checkbox"]')].find(b 
 beforeEach(() => {
   mocks.timer = null; mocks.work = null
   mocks.afterScrollRestore.mockReset(); mocks.afterScrollRestore.mockImplementation(fn => { fn(); return () => {} })
-  mocks.scrollRestorePending.mockReset(); mocks.scrollRestorePending.mockImplementation(() => false)
 })
 afterEach(async () => {
   if (root) await act(async () => { root.unmount() })
@@ -160,7 +158,6 @@ for (const view of ['list', 'compact']) {
       // Both sides ticked via their checkboxes (ticking is what advances, regardless of effort).
       await press(box(l => /Left/.test(l) && /Set 1/.test(l))); await rerender()
       // The restore window is open when the set completes (a sheet closed in the same tap).
-      mocks.scrollRestorePending.mockImplementation(() => true)
       const queued = []
       mocks.afterScrollRestore.mockImplementation(fn => { queued.push(fn); return () => {} })
       await press(box(l => /Right/.test(l) && /Set 1/.test(l))); await rerender()

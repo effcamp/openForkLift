@@ -5,7 +5,7 @@ import { eq } from 'drizzle-orm'
 import { freshDb, signUp } from '../helpers'
 import { diaryEntries, users } from '@/db/schema'
 import { logMeal } from '@/modules/diary/service'
-import type { User } from '@/server/session'
+import type { User } from '@/server/user'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let user: User

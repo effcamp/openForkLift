@@ -95,12 +95,12 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Postgres.** The API needs `DATABASE_URL` (`pnpm dev:gym` starts one; `pnpm dev:db` alone). Its
   tests start one per run (`packages/test-postgres/shared.ts`) with a database per server started,
   so Docker must be running; `readServerDb(dataDir)` in `api/test/helpers.mjs` reads what a server saved.
-- **Nutrition in this API.** `/api/nutrition/v1/*` runs nutrition's own route handlers from a bundle
-  (`api/nutrition.ts`, built by `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api`
-  build it). Change those handlers in `apps/nutrition`, not here. What the app calls is one operation
-  each in `apps/nutrition/src/ops.ts`, run by its REST handler and by its `food.*` procedure; what it
-  takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`, `ops.ts`), and nutrition
-  does not compile when the two differ.
+- **Nutrition in this API.** Food runs from a bundle of `apps/nutrition` (`api/nutrition.ts`, built by
+  `apps/nutrition/scripts/build-api.mjs`; `pnpm test` and `pnpm dev:gym-api` build it). Change it there,
+  not here. What the app calls is one operation each in `apps/nutrition/src/ops.ts`, run by its `food.*`
+  procedure; what it takes (Zod) and answers is the contract in `api/trpc/food/` (`schemas.ts`,
+  `ops.ts`), and nutrition does not compile when the two differ. The food export is the one route
+  (`GET /api/nutrition/v1/me/export`), because it is a file.
 - **English only** (#215). A string is written where it is used, in `t('…')` (`tn()` for a count), and shown as
   it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `lib/i18n.ts`).
   A profile from before may still hold `lang`, `langAuto`, `enParens` or `enOnly`: nothing reads them.

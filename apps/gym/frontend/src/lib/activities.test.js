@@ -1,8 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import {
   readActivity, activitiesOf, withActivity, activityTotals, activityStimuli, activityFromHealth, mergeHealthActivities,
-  isOwnRecord, activityLine,
-} from './activities.ts'
+  isOwnRecord, } from './activities.ts'
 import { fatigueOf } from './recovery.ts'
 
 const at = (iso, h = 18) => new Date(`${iso}T${String(h).padStart(2, '0')}:00:00`).getTime()
@@ -30,7 +29,6 @@ describe('activities: the stored entry', () => {
     const tot = activityTotals(S, '2026-10-01', '2026-10-31')
     expect(tot).toMatchObject({ n: 3, min: 150, km: 18.5, days: 2 })
     expect(tot.sports[0]).toMatchObject({ sport: 'run', n: 2, min: 90 })
-    expect(activityLine({ sport: 'run', min: 42, km: 8.1 })).toBe('Run · {0} min · 8.1 km')
   })
 })
 

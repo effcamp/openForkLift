@@ -1,7 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { call, freshDb, signUp } from '../helpers'
-import { GET as sources } from '@/app/api/v1/analytics/sources/route'
-import { POST as add } from '@/app/api/v1/diary/entries/route'
+import { freshDb, run, signUp } from '../helpers'
 import { upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
@@ -22,23 +20,23 @@ beforeAll(async () => {
     { ...base, source: 'usda', sourceId: 'E1', name: 'Amaranth leaves, raw', category: null, nutrients: { energy: 30, iron: 2 } },
     { ...base, source: 'usda', sourceId: 'S1', name: 'Spices, five-spice powder', category: 'Spices and Herbs', nutrients: { energy: 300, iron: 30 } },
   ] as NormalizedFood[])
-  await call(add, 'POST', '/x', { cookie: ida.cookie, body: { date: TODAY, mealSlot: 'lunch', custom: { name: 'Lentil curry', nutrients: { energy: 450, iron: 6 } }, amount: 1, unit: 'serving', sourceKind: 'custom' } })
+  await run(ida, 'diary.add', { date: TODAY, mealSlot: 'lunch', custom: { name: 'Lentil curry', nutrients: { energy: 450, iron: 6 } }, amount: 1, unit: 'serving', sourceKind: 'custom' })
 })
 afterAll(() => h.close())
 
 describe('good sources of a nutrient', () => {
   it('lists your own foods first, then plain foods, without spices, fortified cereal or sweets', async () => {
-    const r = await call(sources, 'GET', `/x?nutrient=iron&date=${TODAY}`, { cookie: ida.cookie })
+    const r = await run(ida, 'analytics.sources', { nutrient: 'iron', date: TODAY })
     expect(r.status).toBe(200)
     expect(r.json.mine).toEqual([expect.objectContaining({ name: 'Lentil curry', perPortion: 6, times: 1 })])
     expect(r.json.catalogue.map((f: { name: string }) => f.name)).toEqual(['Liver, beef', 'Spinach, raw', 'Amaranth leaves, raw'])
   })
   it('per 100 kcal favours the lean source', async () => {
-    const r = await call(sources, 'GET', `/x?nutrient=iron&per=100kcal&date=${TODAY}`, { cookie: ida.cookie })
+    const r = await run(ida, 'analytics.sources', { nutrient: 'iron', per: '100kcal', date: TODAY })
     expect(r.json.catalogue[0].name).toBe('Spinach, raw')
   })
   it('has no list for things you should eat less of', async () => {
-    expect((await call(sources, 'GET', '/x?nutrient=sodium', { cookie: ida.cookie })).status).toBe(400)
-    expect((await call(sources, 'GET', '/x?nutrient=gold', { cookie: ida.cookie })).status).toBe(400)
+    expect((await run(ida, 'analytics.sources', { nutrient: 'sodium' })).status).toBe(400)
+    expect((await run(ida, 'analytics.sources', { nutrient: 'gold' })).status).toBe(400)
   })
 })

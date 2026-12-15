@@ -167,9 +167,3 @@ export async function previewPhoneSound(uri: string | null = null): Promise<void
     /* the sound is gone */
   }
 }
-
-export function _resetReminderSounds(): void {
-  pluginP = null
-  made.clear()
-  lastByKind = {}
-}

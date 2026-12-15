@@ -130,15 +130,3 @@ export function barWeightFor(S: BarState | null | undefined, exOrId: ExRef): num
   if (own != null && own > 0) return own
   return barTypeWeight(S, ex.eq)
 }
-
-/**
- * Plates per side: (total − bar) / 2, rounded to 2 decimals. null when there is nothing
- * sensible to show — a missing number, or a total at or below the bar itself. A bar of 0
- * ("no bar") splits the whole total.
- */
-export function plateSplit(total: number | null | undefined, bar: number | null | undefined): number | null {
-  // `bar` of 0 is a real answer, not a missing one: with no bar every kilo you logged is on the
-  // ends, so the split is simply half of it (issue #138).
-  if (total == null || !(total > 0) || bar == null || !(bar >= 0) || total <= bar) return null
-  return Math.round(((total - bar) / 2) * 100) / 100
-}

@@ -1,8 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
-import { call, freshDb, signUp } from '../helpers'
-import { GET as report } from '@/app/api/v1/analytics/nutrients/route'
-import { POST as add } from '@/app/api/v1/diary/entries/route'
-import { PATCH as patchMe } from '@/app/api/v1/me/route'
+import { freshDb, run, signUp } from '../helpers'
 import { referenceFor, driStatus } from '@/lib/nutrients/dri'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -12,11 +9,11 @@ const entry = (date: string, name: string, nutrients: Record<string, number>) =>
 beforeAll(async () => {
   h = await freshDb()
   alice = await signUp('alice')
-  await call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { profile: { goal: 'maintain', sex: 'female', birthYear: 1996, heightCm: 168, everyday: 'mixed', trainingDays: 3 } } } })
+  await run(alice, 'me.update', { settings: { profile: { goal: 'maintain', sex: 'female', birthYear: 1996, heightCm: 168, everyday: 'mixed', trainingDays: 3 } } })
   for (const d of ['2026-10-10', '2026-10-11']) {
     // iron and vitamin C stated on everything; calcium only on a small part of the energy
-    await call(add, 'POST', '/x', { cookie: alice.cookie, body: entry(d, 'Lentil bowl', { energy: 1500, iron: 6, vitamin_c: 90, sodium: 2600 }) })
-    await call(add, 'POST', '/x', { cookie: alice.cookie, body: entry(d, 'Yogurt', { energy: 300, iron: 0, vitamin_c: 0, calcium: 400 }) })
+    await run(alice, 'diary.add', entry(d, 'Lentil bowl', { energy: 1500, iron: 6, vitamin_c: 90, sodium: 2600 }))
+    await run(alice, 'diary.add', entry(d, 'Yogurt', { energy: 300, iron: 0, vitamin_c: 0, calcium: 400 }))
   }
 })
 afterAll(() => h.close())
@@ -41,7 +38,7 @@ describe('reference values', () => {
 
 describe('nutrient report', () => {
   it('averages per logged day, judges iron low for a woman, calcium unknown, sodium high, with sources', async () => {
-    const r = await call(report, 'GET', '/x?from=2026-10-09&to=2026-10-11', { cookie: alice.cookie })
+    const r = await run(alice, 'analytics.nutrients', { from: '2026-10-09', to: '2026-10-11' })
     expect(r.status).toBe(200)
     expect(r.json).toMatchObject({ days: 2, sex: 'female' })
     const by = Object.fromEntries(r.json.items.map((i: { code: string }) => [i.code, i]))
@@ -53,9 +50,9 @@ describe('nutrient report', () => {
     expect(by.sodium).toMatchObject({ status: 'high', limit: true })
   })
   it('your own number replaces the reference until you take it back', async () => {
-    const set = (refs: Record<string, number>) => call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { nutrientRefs: refs } } })
+    const set = (refs: Record<string, number>) => run(alice, 'me.update', { settings: { nutrientRefs: refs } })
     expect((await set({ iron: 6 })).status).toBe(200)
-    const get = async () => Object.fromEntries((await call(report, 'GET', '/x?from=2026-10-09&to=2026-10-11', { cookie: alice.cookie })).json.items.map((i: { code: string }) => [i.code, i]))
+    const get = async () => Object.fromEntries((await run(alice, 'analytics.nutrients', { from: '2026-10-09', to: '2026-10-11' })).json.items.map((i: { code: string }) => [i.code, i]))
     expect((await get()).iron).toMatchObject({ reference: 6, standard: 18, own: true, status: 'good' })
     expect((await set({ gold: 1 } as Record<string, number>)).status).toBe(400)
     expect((await set({ iron: -1 })).status).toBe(400)

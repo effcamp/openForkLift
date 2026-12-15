@@ -277,13 +277,6 @@ export function notedExercises(notes: readonly JournalNote[]): { id: string; cou
   return [...n.entries()].sort((a, b) => b[1] - a[1]).map(([id, count]) => ({ id, count }))
 }
 
-/** Days that hold a dated note in `month` ('YYYY-MM'), for the calendar strip's dots. */
-export function noteDaysIn(notes: readonly JournalNote[], month: string): Set<string> {
-  const out = new Set<string>()
-  for (const n of notes) if (n.d && n.d.startsWith(month)) out.add(n.d)
-  return out
-}
-
 /* ---------- folders: saved filters ---------- */
 
 /** Every folder, alphabetical, as { id, name, filter }. */

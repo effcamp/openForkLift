@@ -194,16 +194,6 @@ export function withActivity(
 export const activityName = (a: Maybe<{ title?: string; sport?: unknown }>, tr: Tr = s => s): string =>
   a?.title ? a.title : tr(isSport(a?.sport) ? SPORT_LABEL[a.sport] : SPORT_LABEL.other)
 
-/** "Run · 42 min · 8.1 km" (km in the profile's unit is the caller's business: `dist` formats it). */
-export function activityLine(
-  a: Maybe<Activity>,
-  tr: Tr = s => s,
-  dist: (km: number) => string = km => `${km} km`
-): string {
-  if (!a) return ''
-  return [activityName(a, tr), tr('{0} min', a.min), a.km ? dist(a.km) : null].filter(Boolean).join(' · ')
-}
-
 /** Minutes, sessions and km per sport in the days [from, to], for a month or a report line. */
 export interface SportTotal {
   sport: Sport

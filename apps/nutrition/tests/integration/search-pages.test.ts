@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { freshDb, signUp } from '../helpers'
-import { searchFoods, searchSchema, upsertFoods } from '@/modules/foods/service'
+import { searchFoodsInput } from '@contract/schemas'
+import { searchFoods, upsertFoods } from '@/modules/foods/service'
 import type { NormalizedFood } from '@/modules/sources/types'
 
 let h: Awaited<ReturnType<typeof freshDb>>
@@ -22,7 +23,7 @@ describe('search pages', () => {
     const seen: string[] = []
     const names: string[] = []
     for (let page = 1; page <= 3; page++) {
-      const r = await searchFoods(h.db, ann.id, searchSchema.parse({ q: 'broccoli', page, pageSize: 10 }))
+      const r = await searchFoods(h.db, ann.id, searchFoodsInput.parse({ q: 'broccoli', page, pageSize: 10 }))
       seen.push(...r.items.map((f) => f.id))
       names.push(...r.items.map((f) => f.name))
       expect(r.hasMore).toBe(page < 3)
@@ -33,7 +34,7 @@ describe('search pages', () => {
   })
 
   it('sorts by protein per kcal when asked, still only among matches', async () => {
-    const r = await searchFoods(h.db, ann.id, searchSchema.parse({ q: 'broccoli', sort: 'protein' }))
+    const r = await searchFoods(h.db, ann.id, searchFoodsInput.parse({ q: 'broccoli', sort: 'protein' }))
     expect(r.items[0].name).toBe('Broccoli dish 07')
     expect(r.items.every((f) => f.name.startsWith('Broccoli'))).toBe(true)
   })

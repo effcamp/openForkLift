@@ -2,7 +2,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Modals, { afterScrollRestore, scrollRestorePending } from './Modals.tsx'
+import Modals, { afterScrollRestore } from './Modals.tsx'
 
 const mocks = vi.hoisted(() => {
   const listeners = new Set()
@@ -392,7 +392,6 @@ describe('pinning the page behind a sheet', () => {
     dom.requestAnimationFrame = fn => { rafs.push(fn); return rafs.length }
     await setSheets([sheet('effort-picker')])
     await setSheets([])                                        // the pick closes it and ticks the set
-    expect(scrollRestorePending()).toBe(true)
 
     // The order is the whole point, so record it rather than counting: the handed-over scroll must
     // come STRICTLY after the last restore. Equal-time is a fail; on a phone that is a coin toss.
@@ -405,7 +404,6 @@ describe('pinning the page behind a sheet', () => {
     vi.advanceTimersByTime(400)
     expect(order).toEqual(['scrollTo', 'handed over'])         // no keyboard, so no late re-assert
     expect(order.indexOf('handed over')).toBeGreaterThan(order.lastIndexOf('scrollTo'))
-    expect(scrollRestorePending()).toBe(false)
     vi.advanceTimersByTime(1000)
     expect(order.at(-1)).toBe('handed over')                   // and nothing undoes it afterwards
     vi.useRealTimers()
@@ -469,7 +467,6 @@ describe('pinning the page behind a sheet', () => {
     vi.setSystemTime(Date.now() - 100)                         // the clock now reads 100 ms behind
     vi.advanceTimersByTime(360)
     expect(ran).toHaveBeenCalledTimes(1)
-    expect(scrollRestorePending()).toBe(false)
     const later = vi.fn()
     afterScrollRestore(later)
     expect(later).toHaveBeenCalledTimes(1)
@@ -479,7 +476,6 @@ describe('pinning the page behind a sheet', () => {
   it('runs a scroll of its own straight away when no sheet is closing', async () => {
     vi.useFakeTimers()
     vi.advanceTimersByTime(1000)                               // whatever closed earlier is long done
-    expect(scrollRestorePending()).toBe(false)
     const ran = vi.fn()
     afterScrollRestore(ran)
     expect(ran).toHaveBeenCalledTimes(1)                       // the plain checkbox tick's path

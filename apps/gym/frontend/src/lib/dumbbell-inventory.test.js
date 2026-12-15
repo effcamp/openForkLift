@@ -2,7 +2,7 @@
 // and the stepper of dumbbell lifts snap to. Without one, everything stays on the increment.
 import { describe, expect, it } from 'vitest'
 import {
-  presetWeights, cleanWeights, dumbbellsOf, ownsDumbbells, withDumbbells, ownedWeightsFor,
+  presetWeights, cleanWeights, dumbbellsOf, withDumbbells, ownedWeightsFor,
   ownedUp, ownedDown, ownedFloor, stepOwned, ownedDeload, ownedAround, withDbLoad,
 } from './dumbbells.ts'
 import { nextPrescription, selectDeloadCandidate } from './progression.ts'
@@ -55,7 +55,7 @@ describe('the inventory', () => {
     // An empty list is no inventory again, stamped so the clear wins a sync too.
     const cleared = withDumbbells({ ...S, dumbbells: next }, [], 8)
     expect(cleared.kg).toEqual({ weights: [], _ts: 8 })
-    expect(ownsDumbbells({ unit: 'kg', dumbbells: cleared })).toBe(false)
+    expect(dumbbellsOf({ unit: 'kg', dumbbells: cleared })).toEqual([])
     // A profile switched to lb sees its lb list, not a conversion of the kg one.
     expect(dumbbellsOf({ unit: 'lb', dumbbells: next })).toEqual([5, 10])
   })

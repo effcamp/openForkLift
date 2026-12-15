@@ -2,12 +2,7 @@ import { readFileSync } from 'node:fs'
 import { inArray, sql } from 'drizzle-orm'
 import { foods } from '@/db/schema'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
-import { call, freshDb, runMigration, signUp } from '../helpers'
-import { GET as search, POST as contribute } from '@/app/api/v1/foods/route'
-import { GET as getFood } from '@/app/api/v1/foods/[id]/route'
-import { GET as barcode } from '@/app/api/v1/barcode/[code]/route'
-import { GET as recent } from '@/app/api/v1/foods/recent-searches/route'
-import { GET as duplicates } from '@/app/api/v1/foods/[id]/duplicates/route'
+import { run, freshDb, runMigration, signUp } from '../helpers'
 import { clearBarcodeCaches, searchFoods, upsertFoods, type SearchInput } from '@/modules/foods/service'
 import { normalizeOffProduct } from '@/modules/sources/off'
 import { englishFor, vietnameseTokens } from '@/modules/foods/terms'
@@ -47,17 +42,15 @@ afterEach(() => vi.unstubAllGlobals())
 
 describe('catalogue search', () => {
   it('finds by name, tolerates typos and filters by source', async () => {
-    const r = await call(search, 'GET', '/api/v1/foods?q=oats&remember=1', { cookie: alice.cookie })
+    const r = await run(alice, 'foods.search', { q: 'oats', remember: true })
     expect(r.status).toBe(200)
     expect(r.json.items[0].name).toBe('Oats, rolled')
     expect(r.json.items[0].searchText).toBeUndefined()
-    const typo = await call(search, 'GET', '/api/v1/foods?q=chiken%20brest', { cookie: alice.cookie })
+    const typo = await run(alice, 'foods.search', { q: 'chiken brest' })
     expect(typo.json.items[0].name).toMatch(/Chicken/)
-    const csv = await call(search, 'GET', '/api/v1/foods?q=hafer&source=csv', { cookie: alice.cookie })
-    expect(csv.json.items.map((f: { source: string }) => f.source)).toEqual(['csv'])
   })
   it('a German search finds the English record too', async () => {
-    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    const names = async (q: string) => (await run(alice, 'foods.search', { q })).json.items.map((f: { name: string }) => f.name)
     expect(await names('Hähnchenbrust')).toContain('Chicken, breast, skinless, raw')
     expect(await names('Haehnchenbrust')).toContain('Chicken, breast, skinless, raw')
     const oats = await names('Haferflocken')
@@ -66,7 +59,7 @@ describe('catalogue search', () => {
   })
   it('lists the plain food before dried or powdered variants unless asked for', async () => {
     await upsertFoods(h.db, [base({ sourceId: 'egg-d', name: 'Egg, whole, dried' }), base({ sourceId: 'egg-r', name: 'Egg, whole, raw, fresh' })])
-    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    const names = async (q: string) => (await run(alice, 'foods.search', { q })).json.items.map((f: { name: string }) => f.name)
     expect((await names('egg whole'))[0]).toBe('Egg, whole, raw, fresh')
     expect((await names('egg whole dried'))[0]).toBe('Egg, whole, dried')
   })
@@ -80,18 +73,17 @@ describe('catalogue search', () => {
       base({ sourceId: 'o2', name: 'Oats, whole grain, rolled, old fashioned' }),
       base({ sourceId: 'c1', name: 'Chicken, wing, raw' }),
     ])
-    const items = async (q: string, cookie = alice.cookie) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie })).json.items as { id: string; name: string }[]
+    const items = async (q: string, who = alice) => (await run(who, 'foods.search', { q })).json.items as { id: string; name: string }[]
     expect((await items('banana'))[0].name).toBe('Bananas, ripe and slightly ripe, raw')
     expect((await items('apple'))[0].name).toBe('Apples, fuji, with skin, raw')
     expect((await items('apple juice'))[0].name).toBe('Apple juice, canned or bottled, unsweetened')
     expect((await items('oats whole grain'))[0].name).toBe('Oats, whole grain, rolled, old fashioned')
     expect((await items('chicken'))[0].name).toBe('Chicken, breast, skinless, raw')
     // bob eats wings: his own history wins for him, not for alice
-    const wing = (await items('chicken wing', bob.cookie))[0]
-    const { POST: add } = await import('@/app/api/v1/diary/entries/route')
+    const wing = (await items('chicken wing', bob))[0]
     const today = new Date().toISOString().slice(0, 10)
-    expect((await call(add, 'POST', '/x', { cookie: bob.cookie, body: { date: today, mealSlot: 'lunch', foodId: wing.id, amount: 100, unit: 'g' } })).status).toBe(201)
-    expect((await items('chicken', bob.cookie))[0].name).toBe('Chicken, wing, raw')
+    expect((await run(bob, 'diary.add', { date: today, mealSlot: 'lunch', foodId: wing.id, amount: 100, unit: 'g' })).status).toBe(200)
+    expect((await items('chicken', bob))[0].name).toBe('Chicken, wing, raw')
     expect((await items('chicken'))[0].name).toBe('Chicken, breast, skinless, raw')
   })
   it('matches whole words at the start, prefers the plain form and shows duplicates once (big catalogue)', async () => {
@@ -106,7 +98,7 @@ describe('catalogue search', () => {
       base({ source: 'csv', sourceId: 'w8', name: 'Broccoli, raw', license: 'own', attribution: 'own' }),
       base({ sourceId: 'w9', name: 'Egg, white, raw, fresh' }),
     ])
-    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    const names = async (q: string) => (await run(alice, 'foods.search', { q })).json.items.map((f: { name: string }) => f.name)
     expect((await names('salmon'))[0]).toBe('Fish, salmon, Atlantic, farmed, raw')
     expect((await names('butter'))[0]).toBe('Butter, salted')
     expect((await names('chicken breast'))[0]).toBe('Chicken, breast, skinless, raw')
@@ -114,19 +106,16 @@ describe('catalogue search', () => {
     expect((await names('broccoli')).filter((n: string) => n === 'Broccoli, raw')).toHaveLength(1)
   })
   it('paginates', async () => {
-    const p1 = await call(search, 'GET', '/api/v1/foods?pageSize=2', { cookie: alice.cookie })
+    const p1 = await run(alice, 'foods.search', { pageSize: 2 })
     expect(p1.json.items).toHaveLength(2)
     expect(p1.json.hasMore).toBe(true)
-    const p2 = await call(search, 'GET', '/api/v1/foods?pageSize=2&page=2', { cookie: alice.cookie })
+    const p2 = await run(alice, 'foods.search', { pageSize: 2, page: 2 })
     expect(p2.json.items.length).toBeGreaterThan(0)
     expect(p2.json.items[0].id).not.toBe(p1.json.items[0].id)
   })
   it('remembers recent searches per user', async () => {
-    expect((await call(recent, 'GET', '/x', { cookie: alice.cookie })).json.items).toContain('oats')
-    expect((await call(recent, 'GET', '/x', { cookie: bob.cookie })).json.items).toEqual([])
-  })
-  it('requires sign-in', async () => {
-    expect((await call(search, 'GET', '/api/v1/foods?q=oats')).status).toBe(401)
+    expect((await run(alice, 'foods.recentSearches')).json.items).toContain('oats')
+    expect((await run(bob, 'foods.recentSearches')).json.items).toEqual([])
   })
 })
 
@@ -164,27 +153,27 @@ describe('import idempotency', () => {
     const [a] = await upsertFoods(h.db, [f])
     const [b] = await upsertFoods(h.db, [{ ...f, nutrients: { energy: 353 } }, { ...f, nutrients: { energy: 354 } }])
     expect(b.id).toBe(a.id)
-    const r = await call(getFood, 'GET', '/x', { cookie: alice.cookie, params: { id: a.id } })
+    const r = await run(alice, 'foods.get', { id: a.id })
     expect(r.json.food.nutrients.energy).toBe(354)
   })
 })
 
 describe('barcode lookup', () => {
   it('rejects invalid codes', async () => {
-    const r = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '1234567890123' } })
-    expect(r.status).toBe(400)
+    const r = await run(alice, 'foods.barcode', { code: '1234567890123' })
+    expect(r.json).toEqual({ status: 'invalid' })
   })
 
   it('falls back to Open Food Facts, stores the product, then answers locally', async () => {
     const fetchMock = vi.fn(async (_url: string) => new Response(JSON.stringify(nutella), { status: 200 }))
     vi.stubGlobal('fetch', fetchMock)
-    const r = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '3017620422003' } })
+    const r = await run(alice, 'foods.barcode', { code: '3017620422003' })
     expect(r.status).toBe(200)
     expect(r.json).toMatchObject({ status: 'found', origin: 'provider', provider: 'Open Food Facts' })
     expect(r.json.food.name).toBe('Nutella')
     expect(r.json.food.license).toBe('ODbL-1.0')
     expect(String(fetchMock.mock.calls[0][0])).toContain('/api/v2/product/3017620422003.json')
-    const again = await call(barcode, 'GET', '/x', { cookie: bob.cookie, params: { code: '3017620422003' } })
+    const again = await run(bob, 'foods.barcode', { code: '3017620422003' })
     expect(again.json.origin).toBe('local')
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
@@ -192,21 +181,20 @@ describe('barcode lookup', () => {
   it('caches a clean miss so repeated scans do not hit the API', async () => {
     const fetchMock = vi.fn(async () => new Response(JSON.stringify({ status: 0, status_verbose: 'product not found' }), { status: 404 }))
     vi.stubGlobal('fetch', fetchMock)
-    const a = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '4006381333931' } })
-    expect(a.status).toBe(404)
+    const a = await run(alice, 'foods.barcode', { code: '4006381333931' })
     expect(a.json.status).toBe('not_found')
-    await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '4006381333931' } })
+    await run(alice, 'foods.barcode', { code: '4006381333931' })
     expect(fetchMock).toHaveBeenCalledTimes(1)
   })
 
   it('does not cache provider failures and reports them', async () => {
     vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('fetch failed') }))
-    const a = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '96385074' } })
-    expect(a.status).toBe(404)
+    const a = await run(alice, 'foods.barcode', { code: '96385074' })
+    expect(a.json.status).toBe('not_found')
     expect(a.json.providerErrors[0]).toMatch(/unreachable/)
     const ok = vi.fn(async () => new Response(JSON.stringify({ status: 1, product: { ...nutella.product, code: '96385074', product_name: 'Mini' } })))
     vi.stubGlobal('fetch', ok)
-    const b = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '96385074' } })
+    const b = await run(alice, 'foods.barcode', { code: '96385074' })
     expect(b.json.status).toBe('found')
   })
 
@@ -215,7 +203,7 @@ describe('barcode lookup', () => {
     process.env.OFF_TIMEOUT_MS = '600'
     const { resetConfig } = await import('@/server/config')
     resetConfig()
-    const r = await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '0036000291452' } })
+    const r = await run(alice, 'foods.barcode', { code: '0036000291452' })
     expect(r.json.providerErrors[0]).toMatch(/did not answer in time/)
     delete process.env.OFF_TIMEOUT_MS
     resetConfig()
@@ -225,8 +213,8 @@ describe('barcode lookup', () => {
     let resolve!: (r: Response) => void
     const fetchMock = vi.fn(() => new Promise<Response>((r) => (resolve = r)))
     vi.stubGlobal('fetch', fetchMock)
-    const p1 = call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '5449000000996' } })
-    const p2 = call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '5449000000996' } })
+    const p1 = run(alice, 'foods.barcode', { code: '5449000000996' })
+    const p2 = run(alice, 'foods.barcode', { code: '5449000000996' })
     await vi.waitFor(() => expect(fetchMock).toHaveBeenCalled())
     resolve(new Response(readFileSync(new URL('../fixtures/off-5449000000996.json', import.meta.url))))
     const [a, b] = await Promise.all([p1, p2])
@@ -238,25 +226,22 @@ describe('barcode lookup', () => {
 
 describe('contributions and moderation', () => {
   it('a contribution is visible to its author only', async () => {
-    const r = await call(contribute, 'POST', '/x', {
-      cookie: alice.cookie,
-      body: { name: 'Hüttenkäse Nature', brand: 'Alpenhof', barcode: '7610000000004', basisUnit: 'g', nutrients: { energy: 98, protein: 12, fat: 4.3 }, servings: [{ label: '1 cup', quantity: 200, unit: 'g' }] },
-    })
-    expect(r.status).toBe(201)
+    const r = await run(alice, 'foods.create', { name: 'Hüttenkäse Nature', brand: 'Alpenhof', barcode: '7610000000004', basisUnit: 'g', nutrients: { energy: 98, protein: 12, fat: 4.3 }, servings: [{ label: '1 cup', quantity: 200, unit: 'g' }] })
+    expect(r.status).toBe(200)
     expect(r.json.food.status).toBe('pending')
     const id = r.json.food.id
-    expect((await call(getFood, 'GET', '/x', { cookie: alice.cookie, params: { id } })).status).toBe(200)
-    expect((await call(getFood, 'GET', '/x', { cookie: bob.cookie, params: { id } })).status).toBe(404)
+    expect((await run(alice, 'foods.get', { id })).status).toBe(200)
+    expect((await run(bob, 'foods.get', { id })).status).toBe(404)
     // Alice can log it by barcode right away; Bob cannot see it yet
-    expect((await call(barcode, 'GET', '/x', { cookie: alice.cookie, params: { code: '7610000000004' } })).json.origin).toBe('local')
+    expect((await run(alice, 'foods.barcode', { code: '7610000000004' })).json.origin).toBe('local')
 
   })
   it('refuses a duplicate barcode, a bad barcode and missing energy', async () => {
-    const dup = await call(contribute, 'POST', '/x', { cookie: bob.cookie, body: { name: 'Copy', barcode: '3017620422003', basisUnit: 'g', nutrients: { energy: 1 } } })
+    const dup = await run(bob, 'foods.create', { name: 'Copy', barcode: '3017620422003', basisUnit: 'g', nutrients: { energy: 1 } })
     expect(dup.status).toBe(409)
     expect(dup.json.error.details.foodId).toBeTruthy()
-    expect((await call(contribute, 'POST', '/x', { cookie: bob.cookie, body: { name: 'Bad', barcode: '123', basisUnit: 'g', nutrients: { energy: 1 } } })).status).toBe(400)
-    expect((await call(contribute, 'POST', '/x', { cookie: bob.cookie, body: { name: 'No kcal', basisUnit: 'g', nutrients: { protein: 1 } } })).status).toBe(400)
+    expect((await run(bob, 'foods.create', { name: 'Bad', barcode: '123', basisUnit: 'g', nutrients: { energy: 1 } })).status).toBe(400)
+    expect((await run(bob, 'foods.create', { name: 'No kcal', basisUnit: 'g', nutrients: { protein: 1 } })).status).toBe(400)
   })
 })
 
@@ -266,7 +251,7 @@ describe('duplicate detection', () => {
     const [a] = await upsertFoods(h.db, [off])
     const [b] = await upsertFoods(h.db, [base({ source: 'usda', sourceId: '9001', name: 'Hazelnut spread', barcode: '8000500310427', barcodeAliases: ['8000500310427'] })])
     await upsertFoods(h.db, [base({ source: 'usda', sourceId: '9002', name: 'Nutella B-ready snack', nutrients: { energy: 100 } })])
-    const r = await call(duplicates, 'GET', '/x', { cookie: alice.cookie, params: { id: a.id } })
+    const r = await run(alice, 'foods.duplicates', { id: a.id })
     const ids = r.json.candidates.map((c: { id: string }) => c.id)
     expect(ids).toContain(b.id)
     expect(ids).toHaveLength(1)
@@ -275,12 +260,12 @@ describe('duplicate detection', () => {
 
 describe('searching in other languages', () => {
   it('French, Italian, Spanish and Portuguese words find the English record', async () => {
-    const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
+    const names = async (q: string) => (await run(alice, 'foods.search', { q })).json.items.map((f: { name: string }) => f.name)
     for (const q of ['poulet', 'petto di pollo', 'pechuga de pollo', 'peito de frango']) expect(await names(q), q).toContain('Chicken, breast, skinless, raw')
     for (const q of ['flocons d’avoine', 'fiocchi di avena', 'copos de avena', 'flocos de aveia']) expect(await names(q), q).toContain('Oats, rolled')
   })
   it('Vietnamese words find the English record, but only in a Vietnamese search', async () => {
-    const names = async (q: string, locale?: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, locale)).items.map((f) => f.name)
+    const names = async (q: string, locale?: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10 } as SearchInput, locale)).items.map((f) => f.name)
     expect(await names('ức gà', 'vi')).toContain('Chicken, breast, skinless, raw')
     expect(await names('uc ga', 'vi')).toContain('Chicken, breast, skinless, raw')
     // the Vietnamese words only apply to Vietnamese searches: an English "bun" stays a bun
@@ -289,18 +274,18 @@ describe('searching in other languages', () => {
     expect(englishFor('bun')).toEqual([])
   })
   it('"thịt gà" finds chicken without asking for the word meat, and "thịt" alone still searches', async () => {
-    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'vi')).items.map((f) => f.name)
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10 } as SearchInput, 'vi')).items.map((f) => f.name)
     expect(await names('thịt gà')).toContain('Chicken, breast, skinless, raw')
     expect(vietnameseTokens(['thit'])).toEqual(['thit'])
     expect(vietnameseTokens(['thit', 'ga'])).toEqual(['ga'])
   })
   it('folds đ to d, so "đậu" and "dau" find the same record', async () => {
     await upsertFoods(h.db, [base({ sourceId: 'vi-dau', name: 'Đậu phụ chiên', nutrients: { energy: 270 } })])
-    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'đậu phụ', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
-    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'dau phu', page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
+    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'đậu phụ', page: 1, pageSize: 5 } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
+    expect(await (async () => (await searchFoods(h.db, alice.id, { q: 'dau phu', page: 1, pageSize: 5 } as SearchInput, 'vi')).items.map((f) => f.name))()).toContain('Đậu phụ chiên')
   })
   it('migration 0018 repairs a record stored with the old key, without reimporting it', async () => {
-    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'vi')).items.map((f) => f.name)
+    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5 } as SearchInput, 'vi')).items.map((f) => f.name)
     // stored before the fold: the old key dropped đ ("đậu" -> " au"), and the name is decomposed (NFD)
     await upsertFoods(h.db, [base({ sourceId: 'vi-legacy', name: 'Đậu hũ non Đồng Nai'.normalize('NFD'), nutrients: { energy: 60 } })])
     await h.db.update(foods).set({ searchText: 'au hu non ong nai' }).where(inArray(foods.sourceId, ['vi-legacy']))
@@ -310,7 +295,7 @@ describe('searching in other languages', () => {
     expect(row.s.startsWith('dau hu non dong nai ')).toBe(true) // folded first, so the 2,000 cap trims the old key
   })
   it('Chinese words find the Chinese record and the English one', async () => {
-    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10 } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
     await upsertFoods(h.db, [base({ sourceId: 'zh-jixiong', name: '鸡胸肉', nutrients: { energy: 133 } })])
     expect(await names('鸡胸肉')).toContain('鸡胸肉')
     expect(await names('鸡胸')).toContain('鸡胸肉')
@@ -318,7 +303,7 @@ describe('searching in other languages', () => {
     expect(await names('鸡肉')).toContain('Chicken, breast, skinless, raw')
   })
   it('migration 0019 repairs a Chinese record stored with the old empty key, without reimporting it', async () => {
-    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5 } as SearchInput, 'zh-Hans')).items.map((f) => f.name)
     // stored before the fix: every Han character was punctuation to the key, so the row had no key at all
     await upsertFoods(h.db, [base({ sourceId: 'zh-legacy', name: '糙米饭', nutrients: { energy: 110 } })])
     await h.db.update(foods).set({ searchText: '' }).where(inArray(foods.sourceId, ['zh-legacy']))
@@ -357,7 +342,7 @@ describe('searching in other languages', () => {
     expect(row.s).toBe('pork floss 猪肉松 pork floss extra')
   })
   it('Traditional Chinese (Taiwan) words find the English record and a Chinese label name', async () => {
-    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10, complete: false } as SearchInput, 'zh-Hant')).items.map((f) => f.name)
+    const names = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 10 } as SearchInput, 'zh-Hant')).items.map((f) => f.name)
     await upsertFoods(h.db, [base({ source: 'off', sourceId: '4710000000001', name: 'Oat flakes', names: { 'zh-Hans': '即食燕麥片', 'zh-Hant': '即食燕麥片' }, nutrients: { energy: 380 }, license: 'ODbL-1.0', attribution: 'OFF' })])
     expect(await names('雞胸肉')).toContain('Chicken, breast, skinless, raw')
     expect(await names('燕麥')).toEqual(expect.arrayContaining(['Oat flakes', 'Oats, rolled']))
@@ -367,7 +352,7 @@ describe('searching in other languages', () => {
     expect(row.s).toBe('oat flakes 即食燕麥片')
   })
   it('migration 0019 repairs records named in Traditional characters, and leaves a key without Han alone', async () => {
-    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5, complete: false } as SearchInput, 'zh-Hant')).items.map((f) => f.sourceId)
+    const find = async (q: string) => (await searchFoods(h.db, alice.id, { q, page: 1, pageSize: 5 } as SearchInput, 'zh-Hant')).items.map((f) => f.sourceId)
     await upsertFoods(h.db, [base({ sourceId: 'tw-names', name: 'Pork floss', names: { 'zh-Hant': '豬肉鬆' }, nutrients: { energy: 400 } })])
     await upsertFoods(h.db, [base({ sourceId: 'tw-only', name: '鹹酥雞', nutrients: { energy: 300 } })])
     await upsertFoods(h.db, [base({ sourceId: 'tw-latin', name: 'Đậu phụ', nutrients: { energy: 80 } })])

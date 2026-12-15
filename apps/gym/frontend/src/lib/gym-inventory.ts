@@ -38,11 +38,6 @@ import type { EquipProfile, ExCfg, SetRow, State, Workout } from '../types/model
 type Obj = Record<string, unknown>
 /** The profile as this file reads it: the active gym's copy at the top, the gyms' own in equipProfiles. */
 type GymState = Partial<State> & { invGym?: unknown; edited?: Obj | null }
-/** The gym a session or a saved workout was done at. */
-export interface SessionGym {
-  id: unknown
-  name: string
-}
 
 export const INV_KEYS: readonly string[] = ['plates', 'dumbbells', 'barDefaults', 'stackWeights']
 // The fields whose entries carry their own `_ts` (per unit, per exercise).

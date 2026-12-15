@@ -1,8 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
-import { call, freshDb, signUp } from '../helpers'
-import { POST as external } from '@/app/api/v1/foods/external-search/route'
-import { PATCH as patchMe } from '@/app/api/v1/me/route'
+import { freshDb, run, setOld, signUp } from '../helpers'
 import { countryCodes, offCountryTag } from '@/lib/offCountry'
 import { resetRateLimits } from '@/server/ratelimit'
 
@@ -40,23 +38,23 @@ describe('Open Food Facts country (#59)', () => {
   })
 
   it('searches in the chosen country only when asked, and everywhere otherwise', async () => {
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'IT' } } })).json.user.settings.offCountry).toBe('IT')
+    expect((await setOld(ola, { settings: { offCountry: 'IT' } })).settings.offCountry).toBe('IT')
     let f = offSearch()
-    expect((await call(external, 'POST', '/x', { cookie: ola.cookie, body: { provider: 'off', q: 'nutella', inCountry: true } })).status).toBe(200)
+    expect((await run(ola, 'foods.external', { provider: 'off', q: 'nutella', inCountry: true })).status).toBe(200)
     const url = new URL(String(f.mock.calls[0][0]))
     expect(url.searchParams.get('tagtype_0')).toBe('countries')
     expect(url.searchParams.get('tag_0')).toBe('en:italy')
     f = offSearch()
-    await call(external, 'POST', '/x', { cookie: ola.cookie, body: { provider: 'off', q: 'nutella' } })
+    await run(ola, 'foods.external', { provider: 'off', q: 'nutella' })
     expect(new URL(String(f.mock.calls[0][0])).searchParams.get('tag_0')).toBeNull()
   })
 
   it('takes no country without one set, and refuses a made-up one', async () => {
-    await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: null } } })
+    await setOld(ola, { settings: { offCountry: null } })
     const f = offSearch()
-    await call(external, 'POST', '/x', { cookie: ola.cookie, body: { provider: 'off', q: 'nutella', inCountry: true } })
+    await run(ola, 'foods.external', { provider: 'off', q: 'nutella', inCountry: true })
     expect(new URL(String(f.mock.calls[0][0])).searchParams.get('tag_0')).toBeNull()
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'QQ' } } })).status).toBe(400)
-    expect((await call(patchMe, 'PATCH', '/x', { cookie: ola.cookie, body: { settings: { offCountry: 'switzerland' } } })).status).toBe(400)
+    await expect(setOld(ola, { settings: { offCountry: 'QQ' } })).rejects.toThrow('Unknown country')
+    await expect(setOld(ola, { settings: { offCountry: 'switzerland' } })).rejects.toThrow('Invalid string')
   })
 })

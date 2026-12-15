@@ -355,14 +355,6 @@ export const builtinCsvColumn = (f: MeasurementField): string =>
   f.csv || (f.kind === 'percent' ? 'body_fat_percent' : f.key.replace(/[A-Z]/g, c => '_' + c.toLowerCase()) + '_cm')
 export const customCsvColumn = (name: string, unit: string | null | undefined): string =>
   unit === 'none' ? name : `${name} (${unitOf({ unit }) || 'cm'})`
-export function parseCustomCsvColumn(header: string | null | undefined): { name: string; unit: CustomUnit } {
-  const h = (header ?? '').trim()
-  const m = /^(.*\S)\s*\((cm|in|%|kg|lb)\)$/.exec(h)
-  return m?.[1] && m[2] ? { name: m[1], unit: m[2] as CustomUnit } : { name: h, unit: 'none' }
-}
-// A value in a column's unit, into canonical storage (cm, kg, percent or the plain number).
-export const fromCsvUnit = (v: number, unit: string): number =>
-  unit === 'in' ? v * 2.54 : unit === 'lb' ? v / LB_PER_KG : v
 // Whether readings in `a` can be shown in `b` (cm and in, kg and lb), with a legacy field's
 // missing unit counting as a length.
 export const sameMeasurementKind = (a: unknown, b: unknown): boolean =>

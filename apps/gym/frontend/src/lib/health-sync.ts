@@ -39,7 +39,6 @@ type GetState = () => Maybe<State>
 type Apply = (fn: (s: State) => void) => void
 /** What went wrong with the last write or read. */
 export type HealthError = 'permission' | 'unavailable' | 'failed'
-export type ReadKind = 'hr' | 'weight' | 'body' | 'vitals' | 'sport'
 
 /** The phone's own record of Health Connect (HEALTH_FILE): its switches and what it wrote. */
 export interface HealthFile {
