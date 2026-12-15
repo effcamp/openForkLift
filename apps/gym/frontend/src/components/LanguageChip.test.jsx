@@ -1,5 +1,6 @@
 // @vitest-environment happy-dom
 // #1037: the first screen names the language on screen and one tap picks another, for this device.
+import { readFileSync } from 'node:fs'
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -49,6 +50,13 @@ describe('Language on the first screen', () => {
     expect(localStorage.getItem('gym_lang_pick')).toBe('de')
     expect(m.setLang).toHaveBeenCalledWith('de', true, false)
     act(() => r2.unmount())
+  })
+  // .btn.sm is position:relative for its hit area: a rule no more specific leaves the chip in the
+  // page, on top of the logo.
+  it('stays in the corner of the screen', () => {
+    const css = readFileSync('src/index.css', 'utf8')
+    expect(css).toMatch(/\.btn\.lang-chip\{position:fixed;/)
+    expect(css.lastIndexOf('.btn.lang-chip{')).toBeGreaterThan(css.indexOf('.btn.sm,'))
   })
   it('offers the same list as Settings', () => {
     expect(languageOptions().map(o => o.value)).toContain('pt-BR')
