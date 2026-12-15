@@ -30,7 +30,7 @@ const sha256 = (data) => createHash('sha256').update(data).digest('hex');
 /** The files of `git ls-tree -r` that end up in an APK: no tests, no notes, and not the file
  *  `cap sync` rewrites with the paths of whichever machine ran it. */
 export function shipped(lines) {
-  return lines.filter((l) => l && !/\/src\/(test|androidTest|debug|play|fdroid)\/|\.md$|\.gitignore$|capacitor\.settings\.gradle$/.test(l.split('\t')[1] ?? ''));
+  return lines.filter((l) => l && !/\/src\/(test\w*|androidTest|debug|play|fdroid)\/|\.md$|\.gitignore$|capacitor\.settings\.gradle$/.test(l.split('\t')[1] ?? ''));
 }
 
 /** One fingerprint from [name, hash] pairs, whatever order they come in. */
