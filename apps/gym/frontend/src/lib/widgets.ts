@@ -366,7 +366,7 @@ export async function startWidgetSync({ useStore }: { useStore: WidgetStore }): 
   const schedule = () => {
     if (useStore.getState().tourSandbox) return
     clearTimeout(tm ?? undefined)
-    tm = setTimeout(write, WRITE_DEBOUNCE_MS)
+    tm = setTimeout(() => void write(), WRITE_DEBOUNCE_MS)
   }
   const off = useStore.subscribe((s, prev) => {
     if (s.S !== prev.S) schedule()

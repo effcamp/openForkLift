@@ -12,7 +12,7 @@
     "typecheck": "tsc -p ."
   },
   "dependencies": {
-    "@trpc/server": "^11.36.7",
+    "@trpc/server": "catalog:",
     "web-push": "^4.0.0",
     "zod": "catalog:"
   },

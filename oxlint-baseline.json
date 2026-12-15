@@ -2757,12 +2757,6 @@
   "apps/nutrition/scripts/import/off.ts": {
    "typescript(no-unsafe-assignment)": 1
   },
-  "apps/nutrition/src/app/api/v1/barcode/[code]/route.ts": {
-   "typescript(switch-exhaustiveness-check)": 1
-  },
-  "apps/nutrition/src/app/api/v1/diary/shopping/route.ts": {
-   "typescript(no-unnecessary-type-conversion)": 1
-  },
   "apps/nutrition/src/db/schema.ts": {
    "typescript(consistent-type-imports)": 1
   },
@@ -2814,7 +2808,6 @@
    "eslint(no-control-regex)": 1
   },
   "apps/nutrition/src/modules/foods/service.ts": {
-   "typescript(no-deprecated)": 1,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-conversion)": 1
   },
@@ -2865,9 +2858,6 @@
   },
   "apps/nutrition/src/server/config.ts": {
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "apps/nutrition/src/server/idempotency.ts": {
-   "typescript(no-unsafe-assignment)": 1
   },
   "apps/nutrition/src/server/publicFetch.ts": {
    "typescript(no-unsafe-argument)": 1,

@@ -4,12 +4,13 @@
 
    Queries are GET (/api/trpc/sync.pull?input=...), mutations POST with a JSON body, and both take
    batches (/api/trpc/auth.me,system.config?batch=1). Login, sign-up, the password change, OAuth,
-   photo and video uploads and nutrition stay REST only: they set cookies, take forms or bytes, or
-   are another program's handlers.
+   photo and video uploads and the food export stay REST only: they set cookies, or take or give
+   bytes.
 
    The app imports `AppRouter` (a type only) for its client. */
 import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { HttpError } from '../http-error.ts'
+import { foodRouter } from './food/router.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
   activityInput,
@@ -196,6 +197,9 @@ export const appRouter = router({
       .input(cancelRestTimerInput)
       .mutation(({ ctx, input }) => ctx.ops.cancelRestTimer(ctx.user, input.deviceId))
   }),
+
+  // /api/nutrition/v1/*, the owner's only.
+  food: foodRouter,
 
   // POST /api/activity
   activity: sessionProcedure

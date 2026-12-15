@@ -66,7 +66,7 @@ import {
   TOKEN_PREFIX
 } from './tokens.ts'
 import * as oauth from './oauth.ts'
-import { PREFIX as NUTRITION, openNutrition, serveNutrition } from './nutrition.ts'
+import { PREFIX as NUTRITION, callFood, openNutrition, serveNutrition } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
 import type { SessionRow, SessionsDb } from './sessions.ts'
 import type { OAuthClient, OAuthDb, PendingRequest, IssuedCode, MadeToken } from './oauth.ts'
@@ -2244,6 +2244,12 @@ const ops = {
   clearCookie,
   /** Whether the API can take the session of the owner's gzipped sync push. */
   gzipFor: (s: Session | null) => !!s && isOwner(s.user),
+
+  /** Nutrition's operations (nutrition.ts), for the owner; throws the 403 otherwise. */
+  food(user: User): typeof callFood {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner has nutrition data')
+    return callFood
+  },
 
   health() {
     return dataWritable()

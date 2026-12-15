@@ -1,9 +1,11 @@
 // The app itself, started by main.ts once Temporal is there.
-import { StrictMode } from 'react'
+import { StrictMode, Suspense, lazy } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
 import App from './App.tsx'
 import { MOBILE } from './lib/mobile.ts'
 import { useStore } from './store/useStore.ts'
+import { queryClient, startQuerySync } from './lib/query.ts'
 import { startMediaSync } from './lib/media-sync.ts'
 import { startNativeKeyboard } from './lib/native-keyboard.ts'
 import { registerDailyFormSource } from './lib/daily-form.ts'
@@ -30,10 +32,27 @@ applyDisplay()
 // Settings → About → Network log (lib/net-log.ts): from the very first request on.
 if (MOBILE) startNetLog()
 
+// What the server answered, kept in step with the account and the connection (lib/query.ts).
+startQuerySync(useStore)
+
+// TanStack Query's panel, in the dev server only and only when asked (VITE_QUERY_DEVTOOLS=1 in
+// .env.local): its button sits over the tab bar. A build has neither the panel nor its code.
+const QueryDevtools =
+  import.meta.env.DEV && import.meta.env.VITE_QUERY_DEVTOOLS === '1'
+    ? lazy(() => import('@tanstack/react-query-devtools').then(m => ({ default: m.ReactQueryDevtools })))
+    : null
+
 const render = () =>
   createRoot(document.getElementById('root')!).render(
     <StrictMode>
-      <App />
+      <QueryClientProvider client={queryClient}>
+        <App />
+        {QueryDevtools && (
+          <Suspense fallback={null}>
+            <QueryDevtools />
+          </Suspense>
+        )}
+      </QueryClientProvider>
     </StrictMode>
   )
 render()

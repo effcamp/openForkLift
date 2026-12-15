@@ -1,15 +1,11 @@
-import { updateMe, updateMeSchema } from '@/modules/account/service'
+import { updateMeSchema } from '@/modules/account/service'
+import { ops } from '@/ops'
 import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
-import { publicUser } from '@/server/session'
 
-export const GET = route(async (req) => {
-  const { user } = await withUser(req)
-  return json({ user: publicUser(user) })
-})
+export const GET = route(async (req) => json(await ops['me.get'](await withUser(req))))
 
 export const PATCH = route(async (req) => {
-  const { db, user } = await withUser(req)
-  const input = await body(req, updateMeSchema)
-  return json({ user: publicUser(await updateMe(db, user, input)) })
+  const c = await withUser(req)
+  return json(await ops['me.update'](c, await body(req, updateMeSchema)))
 })

@@ -1040,7 +1040,7 @@ export const useStore = create<StoreState>()((set, get) => {
       return saveMirror()
     }
     if (now) return write()
-    saveTm = setTimeout(write, 800)
+    saveTm = setTimeout(() => void write(), 800)
     return null
   }
 
@@ -1212,7 +1212,7 @@ export const useStore = create<StoreState>()((set, get) => {
         return
       }
       stopTimer(pushTm)
-      pushTm = setTimeout(() => get().pushState(), 1500)
+      pushTm = setTimeout(() => void get().pushState(), 1500)
     }
   }
   // Boot's last step: from here on changes push, and one made during boot goes now.
@@ -1220,7 +1220,7 @@ export const useStore = create<StoreState>()((set, get) => {
     set({ ready: true, ...extra })
     if (pushPending && get().user) {
       stopTimer(pushTm)
-      pushTm = setTimeout(() => get().pushState(), 1500)
+      pushTm = setTimeout(() => void get().pushState(), 1500)
     }
     pushPending = false
   }
@@ -2340,7 +2340,7 @@ export const useStore = create<StoreState>()((set, get) => {
       syncFromSaved()
       if (owesPush && get().user && get().ready) {
         stopTimer(pushTm)
-        pushTm = setTimeout(() => get().pushState(), 1500)
+        pushTm = setTimeout(() => void get().pushState(), 1500)
       }
       void checkRev(true)
     },

@@ -64,6 +64,14 @@
   },
   "overrides": [
     {
+      // The app runs in a browser. Its type check knows Node's globals all the same, for the API's
+      // files behind the tRPC client's types (apps/gym/frontend/tsconfig.json).
+      "files": ["apps/gym/frontend/src/**/*.ts", "apps/gym/frontend/src/**/*.tsx"],
+      "rules": {
+        "eslint/no-restricted-globals": ["error", "process", "Buffer", "global", "require", "module", "__dirname", "__filename", "setImmediate", "clearImmediate"]
+      }
+    },
+    {
       // JavaScript has no annotations, so every value it doesn't infer is `any`: the no-unsafe rules
       // would flag nearly every line. They start to count once a file is TypeScript.
       "files": ["**/*.js", "**/*.jsx", "**/*.mjs", "**/*.cjs"],
