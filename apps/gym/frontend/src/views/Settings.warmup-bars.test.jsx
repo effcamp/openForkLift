@@ -58,7 +58,7 @@ beforeEach(() => {
   mocks.wheel = null
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    workouts: [], routines: [], exWeights: {},
   }
   host = document.createElement('div')
   document.body.appendChild(host)

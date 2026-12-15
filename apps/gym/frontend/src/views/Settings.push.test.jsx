@@ -61,7 +61,7 @@ let host, root
 beforeEach(() => {
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: true, effort: 'none',
-    gifSize: 'full', workouts: [], routines: [], exWeights: {},
+    workouts: [], routines: [], exWeights: {},
   }
   mocks.toast = vi.fn()
   host = document.createElement('div')

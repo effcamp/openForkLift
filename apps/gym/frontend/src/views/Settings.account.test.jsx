@@ -68,7 +68,7 @@ const titles = el => [...el.querySelectorAll('.lrow-t')].map(t => t.textContent)
 const rowByTitle = (el, title) => [...el.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
 
 beforeEach(() => {
-  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', gifSize: 'full', workouts: [], routines: [], exWeights: {} }
+  mocks.S = { unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none', workouts: [], routines: [], exWeights: {} }
   mocks.user = { id: 'u1', name: 'andi' }
   mocks.sync = { status: 'ok', offline: false, pending: false, auth: false, lastError: null, lastSynced: Date.now(), server: null }
   mocks.config = { signup_open: false }

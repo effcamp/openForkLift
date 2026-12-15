@@ -470,24 +470,9 @@
   "apps/gym/frontend/src/components/MachinePicker.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1
   },
-  "apps/gym/frontend/src/components/Media.clip-memory.test.jsx": {
-   "react(immutability)": 1
-  },
-  "apps/gym/frontend/src/components/Media.motion.test.jsx": {
-   "typescript(no-floating-promises)": 7
-  },
   "apps/gym/frontend/src/components/Media.test.jsx": {
    "eslint(no-unused-vars)": 4,
-   "typescript(no-floating-promises)": 10,
-   "typescript(unbound-method)": 3
-  },
-  "apps/gym/frontend/src/components/Media.tsx": {
-   "jsx-a11y(click-events-have-key-events)": 1,
-   "jsx-a11y(no-static-element-interactions)": 1,
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(set-state-in-effect)": 1,
-   "typescript(no-misused-promises)": 2
+   "typescript(no-floating-promises)": 6
   },
   "apps/gym/frontend/src/components/MiniBodyMap.test.jsx": {
    "typescript(no-floating-promises)": 1
@@ -635,10 +620,7 @@
    "typescript(no-floating-promises)": 1
   },
   "apps/gym/frontend/src/components/WorkoutSettingsSheet.test.jsx": {
-   "typescript(no-floating-promises)": 12
-  },
-  "apps/gym/frontend/src/components/WorkoutThumb.tsx": {
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-floating-promises)": 11
   },
   "apps/gym/frontend/src/components/backup-restore.ts": {
    "typescript(no-floating-promises)": 1
@@ -2331,9 +2313,6 @@
   "apps/gym/frontend/src/views/Settings.connstatus.test.jsx": {
    "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 10
-  },
-  "apps/gym/frontend/src/views/Settings.gifsize.test.jsx": {
-   "typescript(no-floating-promises)": 4
   },
   "apps/gym/frontend/src/views/Settings.health.test.jsx": {
    "typescript(no-floating-promises)": 1

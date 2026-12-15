@@ -195,17 +195,14 @@ export function LinkCard({ url, compact, mini }: { url: unknown; compact?: boole
 export default function CustomMedia({
   ex,
   compact,
-  minimizable
+  mini = false
 }: {
   ex: { url?: unknown } | null | undefined
   compact?: boolean | undefined
-  minimizable?: boolean | undefined
+  mini?: boolean | undefined
 }) {
-  const gifSize = useStore(s => s.S.gifSize)
   const link = cleanUrl(ex?.url)
-  if (!link) return null
-  if (minimizable && gifSize === 'off') return null
-  return <LinkCard url={link} compact={compact} mini={!!minimizable && gifSize === 'mini'} />
+  return link ? <LinkCard url={link} compact={compact} mini={mini} /> : null
 }
 
 /**

@@ -172,11 +172,19 @@ and Gradle 9.9, with Capacitor 9 (minSdk 26, Android 8.0). Targeting 37 brings A
 declares `ACCESS_LOCAL_NETWORK` and asks for it at start (MainActivity), or a server on the home network
 can't be reached.
 
-**Emulator** (optional, not installed). The VM has `/dev/kvm`, so an x86_64 emulator can run headless
-for agent testing: add yourself to the `kvm` group, then
-`sdkmanager "emulator" "system-images/android-37.0/google_apis/x86_64"`, create an AVD with
-`avdmanager`, and start it with `emulator -avd <name> -no-window -no-audio`. Expect 2 to 3 GB of RAM
-while it runs, which counts against the limits below.
+**Emulator** (optional). With `/dev/kvm` an x86_64 emulator runs headless, to check what a browser
+can't show (a link leaving the app, notifications, plugins). Once: add yourself to the `kvm` group,
+then
+
+```sh
+sdkmanager "emulator" "system-images/android-36/google_apis/x86_64"
+echo no | avdmanager create avd -n s24 -k "system-images;android-36;google_apis;x86_64" -d pixel_7
+```
+
+Start it with `emulator -avd s24 -no-window -no-audio -gpu swiftshader_indirect -no-snapshot`, then
+`adb install -r -g <apk>`, `adb shell input tap <x> <y>` and `adb exec-out screencap -p > shot.png`.
+Playwright's `_android` reaches the app's WebView in a debug build. It takes 2 to 3 GB of RAM while it
+runs, which counts against the limits below, so stop it when done.
 
 ## Limits
 
