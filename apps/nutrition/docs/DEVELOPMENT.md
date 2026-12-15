@@ -26,7 +26,7 @@ The API seeds the bundled catalogue (`seed/`) by itself on its first start in th
 What the app calls is an operation in `src/ops.ts`, over the `src/modules/*` services that take
 `(db, user, input)`. The gym API's `food.*` tRPC procedures check the input and run it
 through the bundle. The inputs' schemas and the answers'
-types are the contract in `apps/gym/api/trpc/food/` (imported as `@contract/*`): a new operation goes
+types are the contract in `src/services/api/trpc/food/` (imported as `@contract/*`): a new operation goes
 into its `ops.ts`, `schemas.ts` and `router.ts`, then here, and `pnpm typecheck` says what is missing. The
 caller is the owner the gym API signed in (`modules/account/local.ts`); the tests run operations as
 several people, with the same input check (`run` in `tests/helpers.ts`). The training and body data come from the gym's records through

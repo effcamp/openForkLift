@@ -35,11 +35,11 @@ number.
   push (Biome format check, Oxlint with type-aware rules, `tsc` 7 in every package); `pnpm format` fixes the
   formatting. New lint problems fail; ones the code already had sit in `oxlint-baseline.json`, which
   only shrinks: after fixing some, run `pnpm lint --prune` and commit it.
-- **Gym tests in the inner loop**: from `apps/gym/frontend`, run `pnpm test:changed` (or
+- **Gym tests in the inner loop**: from `src/apps/client`, run `pnpm test:changed` (or
   `pnpm test:related <files>`, `pnpm test:watch`) instead of the full 3 to 4 minute suite; run `pnpm test`
   once before you push. New test files run in Node; add `// @vitest-environment happy-dom` only if they
   need a DOM. Details: [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#running-only-the-tests-a-change-touches).
-- **Dates and times** (issue #92): go through `apps/gym/frontend/src/lib/time.ts` (Temporal; Node-loadable,
+- **Dates and times** (issue #92): go through `src/apps/client/lib/time.ts` (Temporal; Node-loadable,
   so the API and MCP use it too). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
   decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
   zone. Never `new Date('YYYY-MM-DD')`, `toISOString().slice(0, 10)` for a local day, or ± 86 400 000 ms
@@ -80,7 +80,7 @@ own branch and its own git worktree.
 ```sh
 # start: worktree from a fresh origin/main, its own port block and compose project in .env.local
 cd <main checkout>
-node scripts/worktree.mjs new <name> <type>/<topic> [--install gym-frontend,nutrition|all]
+node scripts/worktree.mjs new <name> <type>/<topic> [--install client,food|all]
 cd .claude/worktrees/<name>          # do all the work from here
 
 # finish: push and open a PR into main
@@ -108,6 +108,6 @@ What all worktrees share, and how not to step on each other:
 - **Ports and containers.** Use the ports in your worktree's `.env.local` (`WEB_PORT`, `GYM_WEB__PORT`, …),
   never an app's default port, and always run docker compose with that `.env.local` so
   `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
-  need Postgres use `packages/test-postgres` (Testcontainers, random ports).
+  need Postgres use `src/packages/test-postgres` (Testcontainers, random ports).
 - **Disk and memory.** Each worktree is a full checkout (~145 MB) plus its own `node_modules` (hard links into pnpm's shared store, so little extra disk). The machine fits about 3 to 4 full app stacks with a browser
   at once; stop yours when done. Remove the worktree once its branch is merged or abandoned.

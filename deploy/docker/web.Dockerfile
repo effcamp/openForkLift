@@ -18,15 +18,15 @@ RUN npm install -g --no-audit --no-fund "$(node -p "require('/tmp/root-package.j
 WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
 COPY scripts/only-pnpm.mjs ./scripts/
-COPY apps/gym/frontend/package.json ./apps/gym/frontend/
-COPY packages/db/package.json ./packages/db/
+COPY src/apps/client/package.json ./src/apps/client/
+COPY src/packages/db/package.json ./src/packages/db/
 # --ignore-scripts: the web image only needs `vite build`, and no postinstall should be able to
 # break it.
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
-    pnpm --filter 'forklift-gym-frontend...' install --frozen-lockfile --ignore-scripts
-COPY packages/db ./packages/db
-COPY apps/gym/frontend ./apps/gym/frontend
-WORKDIR /app/apps/gym/frontend
+    pnpm --filter '@forklift/client...' install --frozen-lockfile --ignore-scripts
+COPY src/packages/db ./src/packages/db
+COPY src/apps/client ./src/apps/client
+WORKDIR /app/src/apps/client
 # The release being built (the Release workflow passes it), shown in the app as its version.
 # Unset, the app reports package.json's version, which only marks a build that is not a release.
 ARG APP_BUILD=""
@@ -93,7 +93,7 @@ RUN sed -i 's/\r$//' /docker-entrypoint.d/05-check-base-path.sh
 COPY --chmod=755 deploy/gateway/30-listen-on-ipv6.sh /docker-entrypoint.d/
 RUN sed -i 's/\r$//' /docker-entrypoint.d/30-listen-on-ipv6.sh
 USER 101
-COPY --from=build /app/apps/gym/frontend/dist /usr/share/nginx/html
+COPY --from=build /app/src/apps/client/dist /usr/share/nginx/html
 # No exercise stills or animations: upstream's are licensed from Gym visual for openGym only, so
 # the image has none and the app shows a plain tile per exercise.
 
@@ -123,7 +123,7 @@ ENV MEDIA_UPLOAD_MAX=112m
 ENV MCP_BACKEND=mcp
 ENV MCP_PORT=3100
 # Sent on every page and file. Scripts run only from this origin, plus the one inline script in
-# frontend/index.html by its hash (src/lib/csp.test.js keeps the two in step). No frames at all
+# src/apps/client/index.html by its hash (lib/csp.test.js keeps the two in step). No frames at all
 # (frame-src 'none'; the YouTube player was removed): the print frame, lib/print-doc.ts, has no
 # address, so frame-src never applies to it. connect-src stays open to any https: and http: address: the device talks
 # to servers the person chose (WebDAV backup, the openNutrition link). Behind a proxy that injects a script of its own (analytics), set this to a

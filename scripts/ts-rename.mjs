@@ -3,9 +3,9 @@
 // names them, across the whole repo: `git mv x.js x.ts` (`.jsx` to `.tsx`, or `--tsx=<file>` for
 // a `.js` file that holds JSX), then every relative import, `vi.mock`, dynamic import and `new URL`
 // that resolves to a moved file, an index.html's root-absolute `/src/main.jsx`, the bare file
-// names in apps/gym/mcp/scripts/check-node-loadable.mjs, and path mentions in comments and docs (`lib/history.js`) where that path names only one file.
+// names in src/services/mcp/scripts/check-node-loadable.mjs, and path mentions in comments and docs (`lib/history.js`) where that path names only one file.
 //
-//   node scripts/ts-rename.mjs apps/gym/frontend/src/lib/format.js apps/gym/frontend/src/lib/onerm.js
+//   node scripts/ts-rename.mjs src/apps/client/lib/format.js src/apps/client/lib/onerm.js
 //   node scripts/ts-rename.mjs --dry-run <files>     # print what would change
 //   node scripts/ts-rename.mjs --tsx=src/lib/x.js <files>   # x.js holds JSX: x.tsx
 //
@@ -72,9 +72,9 @@ for (const file of tracked) {
       return to ? q + spec.replace(/\.jsx?$/, to.slice(to.lastIndexOf('.'))) + q : all
     })
   }
-  if (file === 'apps/gym/mcp/scripts/check-node-loadable.mjs') {
+  if (file === 'src/services/mcp/scripts/check-node-loadable.mjs') {
     for (const [from, to] of moves) {
-      if (posix.dirname(from) !== 'apps/gym/frontend/src/lib') continue
+      if (posix.dirname(from) !== 'src/apps/client/lib') continue
       text = text.split(`'${posix.basename(from)}'`).join(`'${posix.basename(to)}'`)
     }
   }

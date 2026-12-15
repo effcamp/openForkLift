@@ -2,13 +2,10 @@
 # Every worktree links its packages from the same content-addressed store, so a new worktree's
 # install is mostly hard links (docs/DEV_ENVIRONMENT.md).
 packages:
-  - packages/*
+  - src/apps/client
+  - src/services/*
+  - src/packages/*
   - e2e
-  - apps/gym
-  - apps/gym/api
-  - apps/gym/frontend
-  - apps/gym/mcp
-  - apps/nutrition
 # Install scripts are off unless listed here (pnpm asks with `pnpm approve-builds`). esbuild's
 # checks its platform binary; the rest aren't needed: core-js and protobufjs only print or check, and
 # cpu-features and ssh2 are optional native speedups under Testcontainers.

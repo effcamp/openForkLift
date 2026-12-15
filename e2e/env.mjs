@@ -34,5 +34,5 @@ export const session = process.env.PLAYWRIGHT_CLI_SESSION || `forklift-${port}`
 
 // The app under test. For now that is the gym frontend's Vite dev server; this moves to
 // apps/android when the app is restructured (PLAN.md, Phase 4).
-export const appDir = join(repoRoot, 'apps/gym/frontend')
+export const appDir = join(repoRoot, 'src/apps/client')
 export const appCommand = `pnpm exec vite --host 127.0.0.1 --port ${port} --strictPort`
