@@ -107,7 +107,7 @@ export function invalidChange(c: Partial<Change> | null | undefined): string | n
 }
 
 // One row written: the next version and the next place in the sequence; the lifted columns
-// follow the data (left as they were for a deletion).
+// follow the data (left as they were for a deletion, but for a map entry's, which are its id).
 // postgres.js's own types do not follow its dynamic helpers (a table name, a row object), so the
 // handle is untyped in here.
 type AnySql = any
@@ -117,7 +117,9 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
   const deleted = !!c.deleted
   const data = deleted ? (cur?.data ?? null) : (c.data ?? null)
   const ord = c.ord !== undefined ? c.ord : (cur?.ord ?? null)
-  const lifted = deleted ? {} : liftColumns(c.kind, c.id, data)
+  // A map entry's columns come from its id and may not be null, which Postgres checks on the row to
+  // insert even when the record is there and only updated: a deletion needs them too.
+  const lifted = deleted && c.kind !== 'map_entry' ? {} : liftColumns(c.kind, c.id, data)
   const cols: Record<string, unknown> = {}
   for (const [k, v] of Object.entries(lifted)) cols[COLUMN[k]!] = v
   // Drizzle sets the shared client to pass JSON and dates through as they are, so they go as text.
