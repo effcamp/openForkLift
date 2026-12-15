@@ -941,7 +941,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
-          {/* The daily-form check-in (v1.4.5, lib/daily-form.js): asked once on its own, then this. */}
+          {/* The daily-form check-in (v1.4.5, lib/daily-form.ts): asked once on its own, then this. */}
           {on('health') && (
             <Row
               icon="moon"
@@ -963,7 +963,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
             </Row>
           )}
           {/* #1535: a workout started on the Apple Watch or Wear OS watch asks a short check-in first.
-            On by default once the check-in is (lib/daily-form.js watchCheckinOn). */}
+            On by default once the check-in is (lib/daily-form.ts watchCheckinOn). */}
           {on('health') && MOBILE && S.dailyForm === true && (
             <Row
               icon="watch"

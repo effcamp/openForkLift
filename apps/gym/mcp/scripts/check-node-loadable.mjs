@@ -24,7 +24,7 @@ const MODULES = [
   'i18n-core.ts', 'format.ts', 'exercises.ts', 'exercises-data.js',
   'history.ts', 'muscles.ts', 'onerm.ts', 'progression.ts', 'queue.ts',
   'exercise-match.ts', 'log-workout.ts', 'finish-workout.ts', 'dumbbells.ts', 'backfill.ts', 'workout-date.ts', 'sync-merge.ts',
-  'routine-write.js', 'routines.ts', 'time.ts'
+  'routine-write.ts', 'routines.ts', 'time.ts'
 ]
 
 let failed = 0

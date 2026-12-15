@@ -14,7 +14,7 @@
 // ready to draw. A widget that finds a block null shows nothing of it.
 //
 // Since v1.4.5 it also has `logger`: the running workout's next sets, so the widget can log one
-// (lib/widget-logger.js).
+// (lib/widget-logger.ts).
 //
 // Phone app only. Nothing here runs on the web.
 import { stripBidi } from './bidi.ts'
@@ -30,7 +30,7 @@ import { accentPair, accentValue } from './accent.ts'
 import { speedUnitOf } from './speed.ts'
 import { isOn } from './modules.ts'
 import { viewTarget, exUnitOf, shownWeight } from './ex-unit.ts'
-import { buildLogger } from './widget-logger.js'
+import { buildLogger } from './widget-logger.ts'
 
 export const WIDGET_SNAPSHOT_VERSION = 2
 // What the weight goal's little curve draws: the last weigh-ins.
@@ -191,7 +191,7 @@ export function buildWidgetSnapshot (S, { today = todayISO() } = {}) {
     weekLeft: (() => { try { const l = workoutsLeft(st, today); return l ? { left: l.left, of: l.of } : null } catch { return null } })(),
     lastPR: lastPrOf(st),
     active: activeOf(st),
-    // v1.4.5: the set to log from the widget, with what its − and + step through (lib/widget-logger.js).
+    // v1.4.5: the set to log from the widget, with what its − and + step through (lib/widget-logger.ts).
     // Null with no workout running; a widget from before ignores it.
     logger: (() => { try { return buildLogger(st) } catch { return null } })(),
     // v 2: the configurable widget's blocks.

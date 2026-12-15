@@ -168,7 +168,7 @@ import { glyphOf } from '../lib/glyphs.ts'
 import { markAllSetsDone, sessionHistory } from '../lib/backfill.ts'
 import { bestSetFor } from '../lib/exercise-history.ts'
 import { bindLiveActions } from '../lib/live-activity.ts'
-import { bindWidgetActions } from '../lib/widget-logger.js'
+import { bindWidgetActions } from '../lib/widget-logger.ts'
 import {
   isWarmupRow,
   isFailureSet,
@@ -3992,7 +3992,7 @@ function ActiveWorkout() {
     }
   }
   // Log set on the Home Screen widget: the same tick, once the widget's numbers are in the row
-  // (lib/widget-logger.js puts them there first).
+  // (lib/widget-logger.ts puts them there first).
   useEffect(
     () =>
       bindWidgetActions({

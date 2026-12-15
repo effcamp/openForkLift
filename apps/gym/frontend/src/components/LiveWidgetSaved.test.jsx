@@ -57,7 +57,7 @@ const subOf = title => rowOf(title)?.querySelector('.lrow-s')?.textContent
 const said = () => host.querySelector('.gl-stage').getAttribute('aria-label')
 const flip = async title => { await click(rowSwitch(title)); await rerender(<LiveWidgetSettings />) }
 
-const { sampleLive } = await import('../lib/live-samples.js')
+const { sampleLive } = await import('../lib/live-samples.ts')
 const { glanceOf, normalizeGlance, detailsFor } = await import('../lib/live-glance.ts')
 
 // What the phone is sent for the three moments and a superset, with the profile as it is now.
@@ -146,7 +146,7 @@ describe('every control reaches what it claims to change', () => {
     expect(payload()).toBe(before)
     expect(glanceOf(mocks.S).card).toBe(true)
   })
-  it('Record hints sets the detail the Home Screen widget’s line is built from (lib/widget-logger.js), as Android’s row says', async () => {
+  it('Record hints sets the detail the Home Screen widget’s line is built from (lib/widget-logger.ts), as Android’s row says', async () => {
     mocks.S.liveWidget = normalizeGlance(null)
     expect(detailsFor(glanceOf(mocks.S), 'lift')).toContain('record')
     await render(<LiveWidgetSettings />)

@@ -1278,7 +1278,7 @@ export async function liveStatus(): Promise<LiveStatus> {
 }
 
 /**
- * Shows `live` (a sample from lib/live-samples.js, with the settings to try) as the real Live
+ * Shows `live` (a sample from lib/live-samples.ts, with the settings to try) as the real Live
  * Activity or notification, marked a preview (`pv`): its buttons move it along on the phone but
  * queue nothing, so nothing reaches the history. Never while a workout runs (`S.active`): that
  * card is the workout's, and never while the widget is switched off on this phone. Ends by itself

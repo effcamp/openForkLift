@@ -8,34 +8,19 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '../lib/i18n.ts'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '../lib/format.ts'
 import { setLabel } from '../lib/history.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'
-import { buildCombinedEntries as buildCombinedEntriesJs, deriveSessionName } from '../lib/session-merge.ts'
+import { buildCombinedEntries, deriveSessionName } from '../lib/session-merge.ts'
 import { daySessionsStatus, type DaySession } from '../lib/day-sessions.ts'
 import { exOr } from '../lib/exercises.ts'
 import { speedUnitOf } from '../lib/speed.ts'
 import { glyphOf } from '../lib/glyphs.ts'
-import { leftoversBefore as leftoversBeforeJs } from '../lib/leftovers.js'
+import { leftoversBefore, type Leftovers } from '../lib/leftovers.ts'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
-import type { Entry, Routine, State } from '../types/model.ts'
-
-/** What the last session left undone (lib/leftovers.js). */
-interface Leftovers {
-  key: string
-  d: string
-  routines: Routine[]
-  ex: unknown[]
-}
+import type { Routine, State } from '../types/model.ts'
 
 /** A session as Start builds it (lib/session-merge.ts). */
-interface BuiltSession {
-  routines: Routine[]
-  routineIds: string[]
-  entries: (Entry & { target?: unknown })[]
-}
+type BuiltSession = ReturnType<typeof buildCombinedEntries>
 
-// Typed views of the readers, until those lib files are TypeScript.
-const leftoversBefore = leftoversBeforeJs as (S: State, today: string, ids: readonly string[]) => Leftovers | null
-const buildCombinedEntries = buildCombinedEntriesJs as (S: State, ids: readonly string[]) => BuiltSession
 const idsOf = (ids: string | readonly string[] | null | undefined): string[] => ([] as string[]).concat(ids ?? [])
 
 const ui = () => useUI.getState()

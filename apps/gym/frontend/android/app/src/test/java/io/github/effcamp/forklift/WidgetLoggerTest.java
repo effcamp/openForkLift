@@ -11,7 +11,7 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 import org.junit.Test;
 
-/** The widget's set buttons (lib/widget-logger.js writes the logger block they walk through). */
+/** The widget's set buttons (lib/widget-logger.ts writes the logger block they walk through). */
 public class WidgetLoggerTest {
     private static JSONObject logger() throws Exception {
         return new JSONObject("{\"wid\":\"w1\",\"more\":true,\"labels\":{\"logSet\":\"Log set\",\"allDone\":\"All sets done\",\"openApp\":\"Open openGym\"},"

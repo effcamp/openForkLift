@@ -99,7 +99,7 @@ import { buildSessionEntries, buildPlannedEntry, buildSessionEntry, plannedConfi
 import { finishCompare, finishCardio } from './lib/finish-compare.ts'
 import { joinSessionNoProg } from './lib/session-noprog.ts'
 import { buildCombinedEntries, deriveSessionName } from './lib/session-merge.ts'
-import { leadEntries } from './lib/leftovers.js'
+import { leadEntries } from './lib/leftovers.ts'
 import { workoutsOn, backfillStart, backfillEnd, completeBackfill, historyAsOf, sessionHistory } from './lib/backfill.ts'
 import { moveWorkout, sameWorkout, startTimeOf, durationMinOf, setWorkoutDuration, rebuildPrHistory, MAX_DURATION_MIN, endsInFuture } from './lib/workout-date.ts'
 import { editCompletedSession, editLeftEmpty, editedRecord, editChangesNothing } from './lib/session-edit.ts'
@@ -114,7 +114,7 @@ import { copyText } from './lib/clipboard.ts'
 import { queueRemaining, pinState } from './lib/queue.ts'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, dayNoteLine, canNoteDay, canTagDay, withDayNote } from './lib/day-notes.ts'
 import { isOn } from './lib/modules.ts'
-import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.js'
+import { checkinMode, withForm, readForm, goLighter, canGoLighter, LIGHTER_KINDS } from './lib/daily-form.ts'
 import { sleepHoursOn } from './lib/vitals.ts'
 import DailyCheckin from './components/DailyCheckin.tsx'
 
@@ -3397,9 +3397,9 @@ export function DayNoteRow({ iso, note }) {
 /* ============================ workout lifecycle ============================ */
 // `routineIds` accepts `string | string[] | null` — `[r.id]` for one routine,
 // `effectiveRoutineIds(...)` for today's planned session, `[]` / null for explicit freestyle.
-// `opts.lead`: exercises a last session did not get to (lib/leftovers.js, #985), done first.
+// `opts.lead`: exercises a last session did not get to (lib/leftovers.ts, #985), done first.
 export function startFlow(routineIds, opts = {}) {
-  // The daily-form check-in comes first (v1.4.5, lib/daily-form.js): only when switched on
+  // The daily-form check-in comes first (v1.4.5, lib/daily-form.ts): only when switched on
   // (Settings → Workout), never with the Health module off, once a day.
   if (!opts.checked && checkinMode(S(), todayISO())) { dailyCheckinSheet(routineIds, opts); return }
   // No weigh-in before the session: the body weight comes from the scale (openScale through
@@ -3447,7 +3447,7 @@ export function beginWorkout(routineIds, bw, { id = null, start = null, lead = n
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.
     }
   })
-  // "Go lighter" from the check-in (lib/daily-form.js): today's numbers only, said so.
+  // "Go lighter" from the check-in (lib/daily-form.ts): today's numbers only, said so.
   if (lighter) {
     let n = 0
     update(s => { n = goLighter(s, lighter) })

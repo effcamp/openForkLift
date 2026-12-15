@@ -8,7 +8,7 @@ import { fmtDate, fmtNum, fmtDur } from '../../frontend/src/lib/format.ts'
 import { t } from './i18n.ts'
 import type { RoutineSlot } from '../../frontend/src/types/model.ts'
 
-/** A routine slot with the plan fields the tools read (lib/routine-write.js writes them). */
+/** A routine slot with the plan fields the tools read (lib/routine-write.ts writes them). */
 export interface Slot extends RoutineSlot {
   weight?: number | null
   min?: number

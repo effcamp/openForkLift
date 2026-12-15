@@ -1,6 +1,6 @@
 // Changes to the session running on this device, applied to `S.active` in one store update, the
 // way the manual controls change a session (swap, add, remove, move, rest). Today the daily
-// check-in's "go lighter" uses it (lib/daily-form.js); upstream built it for the AI Coach's
+// check-in's "go lighter" uses it (lib/daily-form.ts); upstream built it for the AI Coach's
 // mid-workout answers, which ForkLift cut.
 // One handler per change type and no default case: a type this file does not know does nothing.
 //

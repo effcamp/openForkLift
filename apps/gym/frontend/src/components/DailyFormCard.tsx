@@ -9,7 +9,7 @@ import { fmtNum, todayISO } from '../lib/format.ts'
 import { MOBILE, nativePlatform } from '../lib/mobile.ts'
 import { loadHealth as loadHealthJs, onHealthChange as onHealthChangeJs } from '../lib/health-sync.ts'
 import { vitalsSummary as vitalsSummaryJs } from '../lib/vitals.ts'
-import { formDays as formDaysJs, formScore, offerCheckin } from '../lib/daily-form.js'
+import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.js'
 import { Button } from './ui.tsx'
 import {
@@ -20,7 +20,6 @@ import {
 import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
 import type { State } from '../types/model.ts'
-import type { DailyForm } from './DailyCheckin.tsx'
 
 /** One comparison (lib/form-insights.js formInsights). */
 export interface Insight {
@@ -52,7 +51,7 @@ interface HealthFile {
 const loadHealth = loadHealthJs as () => Promise<HealthFile | null>
 const onHealthChange = onHealthChangeJs as (cb: (f: HealthFile | null) => void) => () => void
 const vitalsSummary = vitalsSummaryJs as (store: NonNullable<HealthFile['vitals']>, today: string) => Vitals
-const formDays = formDaysJs as unknown as (S: State) => (DailyForm & { d: string })[]
+
 const formInsights = formInsightsJs as (S: State, opts: { vitals: unknown; perf: unknown }) => Insight[]
 const insightProgress = insightProgressJs as (
   S: State,

@@ -33,7 +33,7 @@ import {
   type GlanceKind,
   type KindPicks
 } from '../lib/live-glance.ts'
-import * as liveSamplesJs from '../lib/live-samples.js'
+import { sampleLive, sampleIds, sampleLabel, sampleBase } from '../lib/live-samples.ts'
 import * as liveNotesJs from '../lib/live-notes.js'
 import { EFFORT as EFFORT_JS, effortOf as effortOfJs } from '../lib/history.ts'
 import type { State } from '../types/model.ts'
@@ -60,14 +60,7 @@ const setLiveOff = (v: boolean) => {
 }
 const askLiveNotifications = (): Promise<boolean> => liveActivityJs.askLiveNotifications()
 const recordHintsOn = recordHintsOnJs as (S: State) => boolean
-const sampleLive = liveSamplesJs.sampleLive as unknown as (
-  S: State,
-  id: string,
-  o: { glance: Glance; timer?: unknown; now?: number }
-) => LiveGlanceData | null
-const sampleIds = liveSamplesJs.sampleIds as (S: State) => string[]
-const sampleLabel = liveSamplesJs.sampleLabel as (id: string) => string
-const sampleBase = liveSamplesJs.sampleBase as (id: string, base: number, now: number) => number
+
 const optionNotes = liveNotesJs.optionNotes as (
   S: State,
   G: Glance,

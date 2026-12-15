@@ -23,7 +23,7 @@ import { initBackButton } from './lib/back.ts'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 import { pageMotion } from './lib/page-motion.ts'
 import { startWidgetSync } from './lib/widgets.js'
-import { startWidgetActions } from './lib/widget-logger.js'
+import { startWidgetActions } from './lib/widget-logger.ts'
 import { startWidgetLinks } from './lib/widget-links.ts'
 import { todayRoutineIds } from './lib/voice.ts'
 import { startLiveActivitySync, requestLiveFinish } from './lib/live-activity.ts'
@@ -460,7 +460,7 @@ export default function App() {
     const stops = [], gone = { v: false }
     const keep = fn => { if (gone.v) fn(); else stops.push(fn) }
     startWidgetSync({ useStore }).then(keep).catch(() => {})
-    // Sets logged from the widget while the app was away (lib/widget-logger.js).
+    // Sets logged from the widget while the app was away (lib/widget-logger.ts).
     startWidgetActions({ useStore }).then(keep).catch(() => {})
     startLiveActivitySync({ useStore, useUI, useCircuit }).then(keep).catch(() => {})
     return () => { gone.v = true; stops.forEach(fn => fn()) }
