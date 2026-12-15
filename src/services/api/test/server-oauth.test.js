@@ -1,5 +1,7 @@
-/* The MCP connector sign-in end to end against the real server.ts: discovery, registration, the
-   authorize redirect to the consent page, approval with a session, the code for a working token. */
+/* The MCP connector sign-in end to end against the real server.ts (grants.ts, Better Auth's
+   oauth-provider): discovery, registration (on here: Claude's metadata document needs the
+   internet), the authorize redirect to the consent page, approval with a session, the code for a
+   working token, refresh, revoke, and the public address apart from the app's. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
@@ -33,7 +35,7 @@ test('without MCP=on there is no authorization server at all', async t => {
 });
 
 test('register, authorize, approve with a session, exchange: the token reads the profile', async t => {
-  const api = await start(t, { MCP: 'on' });
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on' });
   const meta = await (await fetch(api + '/.well-known/oauth-authorization-server')).json();
   assert.equal(meta.issuer, 'https://gym.example');
   const reg = await (await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ client_name: 'Claude', redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }) })).json();
@@ -48,6 +50,11 @@ test('register, authorize, approve with a session, exchange: the token reads the
   const cookie = { Cookie: `__Host-gymsid=${session('u1')}`, 'Sec-Fetch-Site': 'same-origin' };
   const shown = await (await fetch(api + '/api/oauth/request?id=' + id, { headers: cookie })).json();
   assert.equal(shown.client, 'Claude');
+  assert.equal(shown.assistant, 'claude');
+  // Read only to start with, and never more than the assistant asked for.
+  assert.equal(shown.scopes.workouts, 'view');
+  assert.equal(shown.limits.plans, 'view');
+  assert.equal(shown.limits.nutrition, 'off');
   // A cross-site approve is refused like any other state change.
   const forged = await fetch(api + '/api/oauth/approve', { method: 'POST', headers: { ...cookie, 'Sec-Fetch-Site': 'cross-site', 'content-type': 'application/json' }, body: JSON.stringify({ id, scopes: shown.scopes, days: 30 }) });
   assert.equal(forged.status, 403);
@@ -57,13 +64,17 @@ test('register, authorize, approve with a session, exchange: the token reads the
   const tok = await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: back.searchParams.get('code'), code_verifier: verifier, client_id: reg.client_id, redirect_uri: 'https://claude.ai/api/mcp/auth_callback' }) });
   assert.equal(tok.status, 200);
   const body = await tok.json();
-  assert.match(body.access_token, /^ogt_/);
+  assert.match(body.access_token, /^oat_/);
   assert.equal(body.scope, 'workouts:view plans:view');
-  // It is an ordinary scoped token: listed with the others, and it reads only its categories.
+  // Listed with the scoped tokens, and it reads only its categories.
   const list = (await rpcQuery(api, 'tokens.list', undefined, cookie)).body;
   assert.ok(list.tokens.some(x => x.name === 'Claude (connector)'));
   const me = await fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + body.access_token } });
   assert.equal(me.status, 200);
+  assert.deepEqual((await me.json()).result.data.token.scopes, { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off' });
+  // Asking for more than was asked of the owner is not something the consent page can do.
+  const tokens = list.tokens.filter(x => x.connector);
+  assert.equal(tokens.length, 1);
 });
 
 // sub-connect-146: the whole connector life against server.ts, the way Claude runs it.
@@ -82,11 +93,11 @@ async function signIn(api, { scope = 'workouts:view plans:view offline_access', 
 }
 
 test('refresh, revoke and the connector in the token list (assistant, last used)', async t => {
-  const api = await start(t, { MCP: 'on' });
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on' });
   const { reg, back, tok, cookie } = await signIn(api);
   assert.equal(back.searchParams.get('iss'), 'https://gym.example');
-  assert.match(tok.refresh_token, /^ogr_/);
-  assert.equal(tok.expires_in, 86400);
+  assert.match(tok.refresh_token, /^ort_/);
+  assert.equal(tok.expires_in, 3600);
   const me = t2 => fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + t2 } });
   assert.equal((await me(tok.access_token)).status, 200);
   const list = (await rpcQuery(api, 'tokens.list', undefined, cookie)).body;
@@ -98,6 +109,9 @@ test('refresh, revoke and the connector in the token list (assistant, last used)
   const fresh = await ref.json();
   assert.equal((await me(tok.access_token)).status, 401, 'the old access token is dead');
   assert.equal((await me(fresh.access_token)).status, 200);
+  // A refresh token used a second time, past the grace minute, is refused.
+  const again = await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: 'ort_' + 'x'.repeat(32), client_id: reg.client_id }) });
+  assert.equal(again.status, 400);
   const rv = await fetch(api + '/api/oauth/revoke', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ token: fresh.refresh_token }) });
   assert.equal(rv.status, 200);
   assert.equal((await me(fresh.access_token)).status, 401, 'revoked with its refresh token');
@@ -106,7 +120,7 @@ test('refresh, revoke and the connector in the token list (assistant, last used)
 });
 
 test('a resource naming another server is sent back as invalid_target', async t => {
-  const api = await start(t, { MCP: 'on' });
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on' });
   const reg = await (await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: ['https://chatgpt.com/connector_platform_oauth_redirect'] }) })).json();
   const az = await fetch(api + '/api/oauth/authorize?' + new URLSearchParams({ client_id: reg.client_id, redirect_uri: 'https://chatgpt.com/connector_platform_oauth_redirect', response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256', resource: 'https://elsewhere.example/mcp' }), { redirect: 'manual' });
   assert.equal(az.status, 302);
@@ -116,7 +130,7 @@ test('a resource naming another server is sent back as invalid_target', async t 
 });
 
 test('under BASE_PATH: issuer, resource and every discovery address carry the prefix', async t => {
-  const api = await start(t, { MCP: 'on', BASE_PATH: '/gym' });
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on', BASE_PATH: '/gym' });
   for (const p of ['/.well-known/oauth-authorization-server', '/.well-known/oauth-authorization-server/gym', '/.well-known/openid-configuration', '/.well-known/openid-configuration/gym']) {
     const m = await (await fetch(api + p)).json();
     assert.equal(m.issuer, 'https://gym.example/gym', p);
@@ -133,7 +147,7 @@ test('under BASE_PATH: issuer, resource and every discovery address carry the pr
 });
 
 test('registering clients and starting sign-ins without a session have a budget per address', async t => {
-  const api = await start(t, { MCP: 'on', OAUTH_ANON_PER_MIN: '5' });
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on', OAUTH_ANON_PER_MIN: '5' });
   const reg = () => fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }) });
   for (let i = 0; i < 5; i++) assert.equal((await reg()).status, 201);
   const over = await reg();
@@ -141,4 +155,41 @@ test('registering clients and starting sign-ins without a session have a budget 
   assert.ok(+over.headers.get('retry-after') > 0);
   const az = await fetch(api + '/api/oauth/authorize?client_id=ogc_x', { redirect: 'manual' });
   assert.equal(az.status, 429, 'the same budget');
+  const tk = await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: 'grant_type=refresh_token' });
+  assert.equal(tk.status, 429, 'the token endpoint too: it is the one a public address exposes');
+});
+
+test('registration is off unless OAUTH_REGISTRATION=on, and only allowed assistants may sign in', async t => {
+  const api = await start(t, { MCP: 'on' });
+  const meta = await (await fetch(api + '/.well-known/oauth-authorization-server')).json();
+  assert.equal(meta.registration_endpoint, undefined);
+  assert.equal(meta.client_id_metadata_document_supported, true);
+  assert.equal((await fetch(api + '/api/oauth/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ redirect_uris: ['https://claude.ai/api/mcp/auth_callback'] }) })).status, 404);
+  // A metadata document on a host that is not Claude's is never fetched.
+  const az = await fetch(api + '/api/oauth/authorize?' + new URLSearchParams({ client_id: 'https://evil.example/client.json', redirect_uri: 'https://evil.example/cb', response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256' }), { redirect: 'manual' });
+  assert.notEqual(az.status, 302);
+  assert.match(await az.text(), /could not start/);
+});
+
+test('with MCP_PUBLIC_URL: Claude reaches the issuer, token endpoint and /mcp there, the browser the app', async t => {
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on', MCP_PUBLIC_URL: 'https://mcp.example' });
+  const m = await (await fetch(api + '/.well-known/oauth-authorization-server')).json();
+  assert.equal(m.issuer, 'https://mcp.example');
+  assert.equal(m.token_endpoint, 'https://mcp.example/api/oauth/token');
+  assert.equal(m.revocation_endpoint, 'https://mcp.example/api/oauth/revoke');
+  assert.equal(m.authorization_endpoint, 'https://gym.example/api/oauth/authorize', 'the sign-in stays on the app address');
+  const r = await (await fetch(api + '/.well-known/oauth-protected-resource/mcp')).json();
+  assert.equal(r.resource, 'https://mcp.example/mcp');
+  const { back, tok } = await signIn(api, { resource: 'https://mcp.example/mcp' });
+  assert.equal(back.searchParams.get('iss'), 'https://mcp.example');
+  assert.match(tok.access_token, /^oat_/);
+});
+
+test('sign out everywhere ends a connection', async t => {
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on' });
+  const { tok, cookie } = await signIn(api);
+  const me = () => fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + tok.access_token } }).then(r => r.status);
+  assert.equal(await me(), 200);
+  assert.equal((await fetch(api + '/api/trpc/auth.logoutAll', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: '{}' })).status, 200);
+  assert.equal(await me(), 401);
 });

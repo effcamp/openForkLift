@@ -106,4 +106,4 @@ export const sessionProcedure = publicProcedure.use(({ ctx, next }) => {
 
 /** A scoped token (Settings → API tokens, src/services/api/tokens.ts): the MCP server and other programs. Never
  * a session: a token reaches these procedures only. */
-export const tokenProcedure = publicProcedure.use(({ ctx, next }) => next({ ctx: { t: ctx.ops.token(ctx.req) } }))
+export const tokenProcedure = publicProcedure.use(async ({ ctx, next }) => next({ ctx: { t: await ctx.ops.token(ctx.req) } }))

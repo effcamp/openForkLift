@@ -3,29 +3,34 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useParams, useNavigate } from 'react-router-dom'
 import { api } from '../lib/api.ts'
 import { t } from '@forklift/core/i18n'
-import { TOKEN_CATEGORIES, TOKEN_DAYS, levelsOf, type TokenScopes } from '../lib/api-tokens.ts'
+import { TOKEN_CATEGORIES, levelsOf, type TokenScopes } from '../lib/api-tokens.ts'
 import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
 import { ICON, TINT } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
 import './connect.css'
 
-/* The consent screen of the MCP connector's sign-in (api/oauth.js, docs/MCP_REMOTE.md): Claude,
+/* The consent screen of the MCP connector's sign-in (api/grants.ts, docs/MCP_REMOTE.md): Claude,
    ChatGPT or another assistant sent the browser here. It says who is asking and where the answer
-   goes, lets the person pick what it may see and change, and only then makes the token. */
+   goes, lets the person pick what it may see and change (read only to start with, never more than
+   the assistant asked for), and only then lets it in. */
 /** A pending sign-in from an assistant (GET /api/oauth/request). */
 interface OauthRequest {
   client: string
   redirectHost: string
   loopback?: boolean
+  /** What the page starts on: each category asked for, read only. */
   scopes?: TokenScopes | null
+  /** The most each category may get: what the assistant asked for. */
+  limits?: TokenScopes | null
 }
 
-// What the assistant asked for, else enough to read the training and plan it.
+// What the page starts on, else enough to read the training.
 const askedFor = ({ scopes }: OauthRequest): TokenScopes =>
   scopes && Object.values(scopes).some(v => v !== 'off')
     ? scopes
-    : { workouts: 'view', plans: 'apply', bodyweight: 'view', measurements: 'off', notes: 'off', nutrition: 'off' }
+    : { workouts: 'view', plans: 'view', bodyweight: 'view', measurements: 'off', notes: 'off', nutrition: 'off' }
+const rank = (lv: string | undefined) => Math.max(0, ['off', 'view', 'apply'].indexOf(lv ?? 'off'))
 
 export default function Connect() {
   const { id } = useParams()
@@ -40,13 +45,12 @@ export default function Connect() {
   })
   const [picked, setPicked] = useState<TokenScopes | null>(null)
   const scopes = picked ?? (req ? askedFor(req) : null)
-  const [days, setDays] = useState(90)
   const [problem, setProblem] = useState<string | null>(null)
   const reply = useMutation({
     mutationFn: (yes: boolean) =>
       api<{ redirect: string }>(yes ? '/api/oauth/approve' : '/api/oauth/deny', {
         method: 'POST',
-        body: JSON.stringify(yes ? { id, scopes, days } : { id })
+        body: JSON.stringify(yes ? { id, scopes } : { id })
       }),
     onSuccess: r => window.location.assign(r.redirect),
     onError: e => setProblem(e.message || t('Something went wrong'))
@@ -100,6 +104,8 @@ export default function Connect() {
         footer={t('See reads. Change directly also writes, over the exact version it read.')}
       >
         {TOKEN_CATEGORIES.map(c => {
+          const levels = levelsOf(c).filter(lv => !req.limits || rank(lv) <= rank(req.limits[c.id]))
+          if (levels.length < 2) return null
           return (
             <SelectRow
               key={c.id}
@@ -107,7 +113,7 @@ export default function Connect() {
               iconTint={TINT[c.id]}
               title={categoryLabel(c.id)}
               value={scopes[c.id] ?? 'off'}
-              options={levelsOf(c).map(lv => ({ value: lv, label: levelLabel(lv) }))}
+              options={levels.map(lv => ({ value: lv, label: levelLabel(lv) }))}
               onChange={v => {
                 setPicked({ ...scopes, [c.id]: v })
                 setProblem(null)
@@ -116,19 +122,11 @@ export default function Connect() {
           )
         })}
       </Section>
-      <Section footer={t('It shows up under Settings → API tokens, where you can revoke it any time.')}>
-        <SelectRow
-          icon="clock"
-          iconTint="var(--grey)"
-          title={t('Ends')}
-          value={days}
-          options={TOKEN_DAYS.map(d => ({
-            value: d,
-            label: d === 365 ? t('After a year') : d ? t('After {0} days', d) : t('When you revoke it')
-          }))}
-          onChange={setDays}
-        />
-      </Section>
+      <p className="intg-lead">
+        {t(
+          'It shows up under Settings, API tokens, where you can end it any time. It also ends after 90 days without use.'
+        )}
+      </p>
       {problem && (
         <div className="intg-problem" role="alert">
           {problem}
