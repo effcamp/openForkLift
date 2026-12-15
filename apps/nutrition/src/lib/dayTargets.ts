@@ -15,27 +15,6 @@ export interface DayTargetsConf {
   perDay?: number[]
 }
 
-/** What a custom week adds up to against seven base days (0 = the week total is kept). */
-export const weekBalance = (perDay: number[] | undefined) => (perDay ?? []).reduce((a, v) => a + (v || 0), 0)
-
-/**
- * Bring a custom week back to its total: the difference is taken from (or given to) the days that
- * are not above the base, in steps of 10 kcal; the high days stay as the person set them.
- */
-export function balanceWeek(perDay: number[]): number[] {
-  const out = Array.from({ length: 7 }, (_, i) => Math.round(perDay[i] || 0))
-  const off = weekBalance(out)
-  if (off === 0) return out
-  let idx = out.map((v, i) => (off > 0 ? v <= 0 : v >= 0) ? i : -1).filter((i) => i >= 0)
-  if (!idx.length) idx = [0, 1, 2, 3, 4, 5, 6]
-  const each = Math.trunc(off / idx.length / 10) * 10
-  for (const i of idx) out[i] -= each
-  out[idx[idx.length - 1]] -= off - each * idx.length
-  return out
-}
-
-export const DEFAULT_DAY_TARGETS: DayTargetsConf = { enabled: false, source: 'weekdays', weekdays: [1, 3, 5], extraKcal: 200 }
-
 /**
  * The day's targets: + extra on training days, and on rest days the same amount spread back out so
  * the week adds up (extra x training days / rest days). Carbs carry the difference (4 kcal per g).
@@ -60,7 +39,7 @@ export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | unde
 const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay()
 
 /**
- * Whether a date is a training day. Weekdays: fixed. openGym: a workout done that day, else the plan
+ * Whether a date is a training day. Weekdays: fixed. The gym: a workout done that day, else the plan
  * for that day (routine = training, 'rest' = rest); unknown days count as rest.
  */
 export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: Set<string>; plan: Record<string, string> } | null): boolean | null {

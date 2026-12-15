@@ -1,15 +1,13 @@
 // Historical insights from logged data only. Averages are taken over days that have at least
 // one entry (and say so); a day whose energy total is a lower bound is marked incomplete.
 
-import { and, asc, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
-import { MEASURE_KINDS } from '@/lib/measurements'
-import { z } from 'zod'
+import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
-import { bodyMeasurements, bodyWeights, diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
+import { diaryEntries, foods, supplementIntakes } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
-import { HttpError, notFound } from '@/server/http'
+import { HttpError } from '@/server/http'
 import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { dayTargetsResolver } from '../account/dayTargets'
@@ -161,137 +159,6 @@ export async function history(db: Db, user: User, from: string, to: string) {
     supplements: [...suppSeries.entries()].map(([key, v]) => ({ name: key.split('|')[0], unit: v.unit, byDate: v.byDate })),
     bodyWeights: weights,
   }
-}
-
-// ---------------------------------------------------------------------- rings --
-
-export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements'] as const
-export type RingMetric = (typeof RING_METRICS)[number]
-const RING_NUTRIENTS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const
-
-export interface RingDay {
-  date: string
-  logged: boolean
-  /** food plus supplement intakes that count toward totals; absent = unknown. supplements = doses taken */
-  values: Partial<Record<RingMetric, number>>
-  /** the day's targets; supplements = doses scheduled for that day */
-  targets: Partial<Record<RingMetric, number>>
-  partial: RingMetric[]
-}
-
-/**
- * Per-day values for the rings: energy and macros against that day's targets, and scheduled
- * supplement doses taken against doses due. A dose counts as taken when the supplement was
- * logged that day (one intake per dose); doses are due from the day it joined the stack.
- */
-export async function rings(db: Db, user: User, from: string, to: string): Promise<RingDay[]> {
-  const entries = await db
-    .select({ date: diaryEntries.date, name: diaryEntries.name, servingLabels: SERVING_LABELS, nutrients: diaryEntries.nutrients, flags: diaryEntries.nutrientFlags, mealSlot: diaryEntries.mealSlot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit })
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, user.id), gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
-  const intakes = await db
-    .select({ date: supplementIntakes.date, nutrients: supplementIntakes.nutrients, counts: supplementIntakes.countsTowardTotals, supplementId: supplementIntakes.supplementId })
-    .from(supplementIntakes)
-    .where(and(eq(supplementIntakes.userId, user.id), gte(supplementIntakes.date, from), lte(supplementIntakes.date, to)))
-  const stack = await db
-    .select({ supplementId: userSupplements.supplementId, schedule: userSupplements.schedule, active: userSupplements.active, createdAt: userSupplements.createdAt })
-    .from(userSupplements)
-    .where(eq(userSupplements.userId, user.id))
-  const targets = await targetHistory(db, user.id)
-  const foodBy = byDate(entries)
-  const suppBy = byDate(intakes)
-  // a range that ends today ends on the person's today (server/today.ts)
-  const forDay = await dayTargetsResolver(db, user, clientToday(to))
-  return eachDate(from, to).map((date) => {
-    const food = foodBy.get(date) ?? []
-    const supp = suppBy.get(date) ?? []
-    const tg = forDay(targetsOn(targets, date), date).targets as Partial<Record<string, number>> | null
-    const values: RingDay['values'] = {}
-    const target: RingDay['targets'] = {}
-    const partial: RingMetric[] = []
-    // supplements add what their labels state; a label that does not mention a nutrient says
-    // nothing about it, so it never turns a food total into a lower bound
-    const sum = sumNutrients(food.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
-    for (const c of RING_NUTRIENTS) {
-      const extra = supp.filter((x) => x.counts).map((x) => x.nutrients[c]).filter((v): v is number => v !== undefined)
-      const base = food.length ? sum.totals[c] : undefined
-      if (base !== undefined || extra.length) values[c] = (base ?? 0) + extra.reduce((a, v) => a + v, 0)
-      if (sum.flags[c] === 'partial') partial.push(c)
-      if (tg?.[c] !== undefined) target[c] = tg[c]
-    }
-    const ml = food.reduce((a, e) => a + waterMl(e), 0)
-    if (ml > 0) values.water = Math.round(ml)
-    if (tg?.water !== undefined) target.water = tg.water
-    const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
-    let due = 0
-    let taken = 0
-    for (const s of stack) {
-      const sch = s.schedule
-      if (!s.active || !sch || !sch.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
-      if (sch.days.length && !sch.days.includes(weekday)) continue
-      due += sch.times.length
-      taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
-    }
-    if (due) {
-      target.supplements = due
-      values.supplements = taken
-    }
-    return { date, logged: food.length > 0, values, targets: target, partial }
-  })
-}
-
-// ---------------------------------------------------------------- body weight --
-
-export const weightSchema = z.object({ date: z.iso.date(), weightKg: z.number().min(20).max(400), note: z.string().max(200).nullish() })
-
-export async function upsertWeight(db: Db, userId: string, input: z.infer<typeof weightSchema>) {
-  const [row] = await db
-    .insert(bodyWeights)
-    .values({ userId, date: input.date, weightKg: input.weightKg, note: input.note ?? null })
-    .onConflictDoUpdate({ target: [bodyWeights.userId, bodyWeights.date], set: { weightKg: input.weightKg, note: input.note ?? null, source: 'manual' } })
-    .returning()
-  return row
-}
-
-export async function listWeights(db: Db, userId: string, from: string, to: string) {
-  return db
-    .select({ id: bodyWeights.id, date: bodyWeights.date, weightKg: bodyWeights.weightKg, note: bodyWeights.note, source: bodyWeights.source })
-    .from(bodyWeights)
-    .where(and(eq(bodyWeights.userId, userId), gte(bodyWeights.date, from), lte(bodyWeights.date, to)))
-    .orderBy(asc(bodyWeights.date))
-}
-
-export async function deleteWeight(db: Db, userId: string, id: string) {
-  if (!z.uuid().safeParse(id).success) throw notFound('weight')
-  const r = await db.delete(bodyWeights).where(and(eq(bodyWeights.id, id), eq(bodyWeights.userId, userId))).returning({ id: bodyWeights.id })
-  if (!r.length) throw notFound('weight')
-}
-
-export const measurementSchema = z
-  .object({ date: z.iso.date(), kind: z.enum(MEASURE_KINDS), value: z.number().positive().max(400) })
-  .refine((m) => m.kind !== 'bodyFat' || m.value <= 75, { message: 'Body fat is a percentage', path: ['value'] })
-
-export async function upsertMeasurement(db: Db, userId: string, input: z.infer<typeof measurementSchema>) {
-  const [row] = await db
-    .insert(bodyMeasurements)
-    .values({ userId, ...input })
-    .onConflictDoUpdate({ target: [bodyMeasurements.userId, bodyMeasurements.date, bodyMeasurements.kind], set: { value: input.value } })
-    .returning({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
-  return row
-}
-
-export async function listMeasurements(db: Db, userId: string, from: string, to: string) {
-  return db
-    .select({ id: bodyMeasurements.id, date: bodyMeasurements.date, kind: bodyMeasurements.kind, value: bodyMeasurements.value })
-    .from(bodyMeasurements)
-    .where(and(eq(bodyMeasurements.userId, userId), gte(bodyMeasurements.date, from), lte(bodyMeasurements.date, to)))
-    .orderBy(asc(bodyMeasurements.date), asc(bodyMeasurements.kind))
-}
-
-export async function deleteMeasurement(db: Db, userId: string, id: string) {
-  if (!z.uuid().safeParse(id).success) throw notFound('measurement')
-  const r = await db.delete(bodyMeasurements).where(and(eq(bodyMeasurements.id, id), eq(bodyMeasurements.userId, userId))).returning({ id: bodyMeasurements.id })
-  if (!r.length) throw notFound('measurement')
 }
 
 /** Sex and age for the reference values: the gym's profile first, when it is plugged in. */

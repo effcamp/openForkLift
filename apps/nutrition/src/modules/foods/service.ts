@@ -1,6 +1,6 @@
 // The local food catalogue: storage, search, barcode lookup, duplicates and contributions.
 
-import { and, desc, eq, getTableColumns, inArray, isNull, notLike, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, getTableColumns, inArray, isNull, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { foodBarcodes, foods, recentSearches } from '@/db/schema'
@@ -12,7 +12,7 @@ import type { User } from '@/server/user'
 import { LICENSES } from '../sources/licenses'
 import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
-import { englishFor, vietnameseTokens } from './terms'
+import { englishFor } from './terms'
 import { dedupeKey, searchKey } from './text'
 import type { contributionSchema, searchFoodsInput } from '@contract/schemas'
 
@@ -162,12 +162,6 @@ export async function foodCategories(db: Db, userId: string) {
 
 // Forms nobody means unless they type them: sorted after the plain food.
 const STOPWORDS = new Set(['of', 'the', 'and', 'with', 'a', 'an', 'de', 'di', 'da', 'do', 'du', 'des', 'del', 'della', 'dei', 'd', 'la', 'le', 'les', 'el', 'il', 'lo', 'et', 'e', 'y', 'con', 'avec', 'com', 'mit', 'und', 'der', 'die', 'das', 'von'])
-// Vietnamese searches: unaccented syllables collide with most of the list above (la = lá leaf, le = lê pear,
-// da = da skin, do = đỏ red, de = dê goat, di = dì, du = đu đủ, d = đ, lo = lò/lọ, e = ê, y = ý, con = con
-// classifier, com = cơm rice), so only words that cannot be Vietnamese food words stay:
-//   va (và, and), voi (với, with), and English of / the / and / with (people mix English in).
-// Left out on purpose: "an" (ăn, to eat: "đồ ăn vặt") and "a" (à/á).
-const STOPWORDS_VI = new Set(['va', 'voi', 'of', 'the', 'and', 'with'])
 // Whole words (plural and -d forms too), so "pie" never hits "pieces".
 const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 'babyfood', 'infant', 'imitation', 'juice', 'nectar', 'sauce', 'chip', 'overripe', 'unripe', 'sweetened', 'concentrate', 'strained', 'fried', 'coated', 'breaded', 'cake', 'patty', 'patties', 'sandwich', 'salad', 'stick', 'scalloped', 'flavored', 'pie', 'soup', 'casserole', 'dip', 'melon', 'nugget', 'alaska', 'getrocknet', 'gedorrt', 'paniert', 'frittiert']
 // Words that mark the everyday version of a food; more of them ranks higher (English and Swiss German).
@@ -176,8 +170,7 @@ const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 's
 const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
-/** `locale`: the person's language, so a record named in that language (Swiss database) ranks by that name. */
-export async function searchFoods(db: Db, userId: string, input: SearchInput, locale?: string): Promise<{ items: Food[]; hasMore: boolean }> {
+export async function searchFoods(db: Db, userId: string, input: SearchInput): Promise<{ items: Food[]; hasMore: boolean }> {
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId), isNull(foods.duplicateOf)]
   if (input.category) where.push(sql`${foods.category} ilike ${'%' + escapeLike(input.category) + '%'}`)
@@ -190,24 +183,22 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
     const words = key.split(' ').filter((t) => t.length > 0)
-    const stop = locale === 'vi' ? STOPWORDS_VI : STOPWORDS
-    const content = words.filter((t) => !stop.has(t))
-    const picked = content.length ? content : words
-    const tokens = (locale === 'vi' ? vietnameseTokens(picked) : picked).slice(0, 8)
+    const content = words.filter((t) => !STOPWORDS.has(t))
+    const tokens = (content.length ? content : words).slice(0, 8)
     const like = (w: string) => sql`${foods.searchText} like ${'%' + escapeLike(w) + '%'}`
     // each word, or its English equivalent ("haferflocken" -> "oats"), must appear
     const allTokens = sql.join(
       tokens.map((t) => {
-        const alts = englishFor(t, locale).map((a) => sql.join(a.split(' ').map(like), sql` and `))
+        const alts = englishFor(t).map((a) => sql.join(a.split(' ').map(like), sql` and `))
         return alts.length ? sql`(${like(t)} or ${sql.join(alts.map((a) => sql`(${a})`), sql` or `)})` : like(t)
       }),
       sql` and `,
     )
     // the same query in English, for ranking
-    const en = tokens.map((t) => englishFor(t, locale)[0] ?? t).join(' ')
+    const en = tokens.map((t) => englishFor(t)[0] ?? t).join(' ')
     // token match OR trigram word similarity, so "protien" still finds "protein"
     where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
-    const first = englishFor(tokens[0], locale)[0] ?? tokens[0]
+    const first = englishFor(tokens[0])[0] ?? tokens[0]
     const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
     const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
     // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
@@ -222,9 +213,8 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
       sql`(select count(*) from nutrition.diary_entries de where de.user_id = ${userId} and de.food_id = ${foods.id} and de.date > current_date - 120) desc`,
       // the plain food first: "chicken breast" means the meat, not fried coated breast or a salad, unless asked for
       ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
-      // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats";
-      // in French "pomme" is the name of an apple, not the start of "Pommes frites"
-      sql`(case when ${locale && locale !== 'en' ? sql`lower(${locale === 'zh-Hant' ? sql`coalesce(${foods.names} ->> 'zh-Hant', ${foods.names} ->> 'zh-TW')` : sql`${foods.names} ->> ${locale}`}) ~ ${'^' + reEscape(input.q.trim().toLowerCase()) + '(s|es)?\\s*(,|\\(|$)'}` : sql`false`} then 3 when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
+      // what was typed beats its translation: "Haferflocken" lists the record of that name before "Oats"
+      sql`(case when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
       sql`(case when ${startsWith(tokens[0])} or ${startsWith(first)} then 1 else 0 end) desc`,
       // the everyday form: "chicken" means a raw breast, "oats" rolled, "banana" ripe, not overripe
@@ -394,7 +384,7 @@ export async function lookupBarcode(db: Db, userId: string, raw: string, format?
 /**
  * Candidate duplicates of a record: same barcode from another source, or same normalised
  * name+brand with energy within 10 %. Similar names alone never count. Nothing is merged
- * automatically; a moderator confirms with markDuplicate().
+ * automatically; the person confirms with markDuplicate().
  */
 export async function findDuplicates(db: Db, userId: string, id: string): Promise<Food[]> {
   const f = await getFood(db, userId, id)
@@ -469,8 +459,6 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
       attribution: LICENSES.user.attribution,
       completeness: completeness(nutrients),
       qualityFlags: quality,
-      // admins publish directly; everyone else waits for review but can use it right away
-      status: user.role === 'admin' ? 'active' : 'pending',
       createdBy: user.id,
       searchText: searchKey(input.name, input.brand),
     })
@@ -481,11 +469,11 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
 
 async function ownFood(db: Db, user: User, id: string) {
   const [f] = await db.select().from(foods).where(and(eq(foods.id, id), eq(foods.source, 'user'))).limit(1)
-  if (!f || (f.createdBy !== user.id && user.role !== 'admin')) throw new HttpError(404, 'not_found', 'No food of yours with this id')
+  if (!f || f.createdBy !== user.id) throw new HttpError(404, 'not_found', 'No food of yours with this id')
   return f
 }
 
-/** Change a product you added. Others see the change after review again, unless an admin made it. */
+/** Change a product you added. */
 export async function updateContribution(db: Db, user: User, id: string, input: z.infer<typeof contributionSchema>): Promise<Food> {
   const before = await ownFood(db, user, id)
   let bc = null
@@ -515,7 +503,6 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       ingredientsText: input.ingredientsText ?? before.ingredientsText,
       completeness: completeness(nutrients),
       qualityFlags: energyLooksInconsistent(nutrients) ? ['energy_inconsistent'] : [],
-      status: user.role === 'admin' ? before.status : 'pending',
       searchText: searchKey(input.name, input.brand),
       updatedAt: new Date(),
     })
@@ -530,21 +517,6 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
 export async function deleteContribution(db: Db, user: User, id: string) {
   await ownFood(db, user, id)
   await db.delete(foods).where(eq(foods.id, id))
-}
-
-export async function pendingContributions(db: Db) {
-  // own foods brought over from another app are private: they are not offered for review
-  return db.select().from(foods).where(and(eq(foods.status, 'pending'), notLike(foods.sourceId, 'import:%'))).orderBy(foods.createdAt).limit(200)
-}
-
-export async function reviewContribution(db: Db, id: string, decision: 'approve' | 'reject', note: string | null) {
-  const [r] = await db
-    .update(foods)
-    .set({ status: decision === 'approve' ? 'active' : 'rejected', reviewNote: note, updatedAt: new Date() })
-    .where(and(eq(foods.id, id), eq(foods.source, 'user')))
-    .returning()
-  if (!r) throw notFound('contribution')
-  return r
 }
 
 /** API shape of a catalogue record. */

@@ -1,8 +1,8 @@
-// What openGym's training means for eating: strength trends next to the diet, the rough cost of a
+// What the gym's training means for eating: strength trends next to the diet, the rough cost of a
 // session, and protein spread over the day. Pure functions, used by the server (check-in) and the
 // client (Today). Nothing here changes a target by itself.
 
-/** The compound lifts openGym's catalogue knows by id, with our own short names (i18n keys). Only these
+/** The compound lifts the exercise catalogue knows by id, with our own short names. Only these
  *  and the person's own named exercises are tracked: a strength trend needs a lift people recognise. */
 export const LIFTS: Record<string, string> = {
   '0025': 'bench',
@@ -21,7 +21,7 @@ export const LIFTS: Record<string, string> = {
 }
 
 export interface LiftBest {
-  /** openGym exercise id */
+  /** the gym's exercise id */
   id: string
   /** a key of LIFTS, or null for the person's own exercise (then `name` is theirs) */
   key: string | null
@@ -98,33 +98,4 @@ export function strengthVerdict(trends: LiftTrend[]): StrengthVerdict {
   if (avg <= -3) return 'slipping'
   if (avg >= 3) return 'climbing'
   return 'holding'
-}
-
-/**
- * Protein feedings: a meal counts when it brings at least 0.4 g per kg of body weight (Schoenfeld &
- * Aragon 2018), at least 20 g. Without a weight, a quarter of the day's protein target stands in.
- * Four is the goal (fewer if the diary has fewer meals); it is a nudge, there is no hard ceiling per meal (Trommelen 2023).
- */
-export function proteinFeedings(mealProtein: number[], weightKg: number | null, proteinTarget?: number, slots = 4) {
-  const per = weightKg ? Math.max(20, Math.round(weightKg * 0.4)) : proteinTarget ? Math.max(20, Math.round(proteinTarget / 4)) : 25
-  return { per, count: mealProtein.filter((g) => g >= per).length, goal: Math.max(1, Math.min(4, slots)) }
-}
-
-/**
- * When this person usually starts training, in minutes after local midnight: the median start of the
- * timed sessions given (start = end minus duration), to the quarter hour. Null with fewer than three,
- * or when the middle half spreads over three hours (no habit to plan a snack around).
- */
-export function usualStartMinutes(workouts: { endMs?: number; minutes: number | null }[]): number | null {
-  const mins = workouts
-    .filter((w) => w.endMs && w.minutes)
-    .map((w) => {
-      const d = new Date(w.endMs! - w.minutes! * 60_000)
-      return d.getHours() * 60 + d.getMinutes()
-    })
-    .sort((a, b) => a - b)
-  if (mins.length < 3) return null
-  const q = (p: number) => mins[Math.floor(p * (mins.length - 1))]
-  if (q(0.75) - q(0.25) > 180) return null
-  return Math.round(q(0.5) / 15) * 15
 }

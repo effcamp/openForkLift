@@ -6,7 +6,7 @@ import { and, asc, desc, eq, gte, inArray, isNull, lte, or, sql, type SQL } from
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { supplementIngredients, supplementIntakes, supplements, userSupplements, type SupplementSnapshot } from '@/db/schema'
-import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { normalizeBarcode } from '@/lib/barcode'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/user'
 import { searchKey } from '../foods/text'
@@ -91,14 +91,6 @@ export async function searchSupplements(db: Db, userId: string, input: z.infer<t
     items: page.map((s) => supplementDto(s, ings.filter((i) => i.supplementId === s.id).sort((a, b) => a.position - b.position))),
     hasMore: rows.length > input.pageSize,
   }
-}
-
-export async function supplementByBarcode(db: Db, userId: string, raw: string) {
-  const n = normalizeBarcode(raw)
-  if (!n) throw new HttpError(400, 'invalid_barcode', 'Not a valid EAN/UPC code')
-  const [s] = await db.select().from(supplements).where(and(inArray(supplements.barcode, allBarcodeKeys(n)), visibleTo(userId))).limit(1)
-  if (!s) return null
-  return getSupplement(db, userId, s.id)
 }
 
 function fromUserInput(input: z.infer<typeof userSupplementSchema>, sourceId: string): NormalizedSupplement {

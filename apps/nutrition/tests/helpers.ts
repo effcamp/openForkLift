@@ -1,12 +1,12 @@
 import { readFileSync } from 'node:fs'
 import { eq, sql } from 'drizzle-orm'
-import type { z, ZodType } from 'zod'
+import type { ZodType } from 'zod'
 import type { FoodOp } from '@contract/ops'
 import { logMealInput } from '@contract/schemas'
 import { createDb, getDb, setDbForTests, type Db } from '@/db'
-import { users } from '@/db/schema'
+import { users, type UserSettings } from '@/db/schema'
 import { exportFile, type ExportAsked } from '@/export'
-import { createUser, updateMe, updateMeSchema } from '@/modules/account/service'
+import { DEFAULT_SETTINGS } from '@/modules/account/service'
 import { refusal, runOp } from '@/ops'
 import type { User } from '@/server/user'
 
@@ -38,7 +38,7 @@ let n = 0
 /** A fresh person. The app has one user; the tests use several, to see that nobody's data shows up in another's. */
 export async function signUp(name = 'user'): Promise<Person> {
   const email = `${name}${++n}-${Date.now()}@example.test`
-  const u = await createUser(await getDb(), { email, displayName: name })
+  const [u] = await (await getDb()).insert(users).values({ email, displayName: name, settings: { ...DEFAULT_SETTINGS } }).returning({ id: users.id })
   return { id: u.id, email }
 }
 
@@ -90,7 +90,8 @@ export async function exportedJson(who: Person): Promise<Record<string, unknown>
   return JSON.parse((await exported(who)).text) as Record<string, unknown>
 }
 
-/** Sets what the app no longer has a switch for, but an account may hold: its language, the weight goal, ... */
-export async function setOld(who: Person, change: z.input<typeof updateMeSchema>): Promise<User> {
-  return updateMe(await getDb(), await userOf(who), updateMeSchema.parse(change))
+/** Sets what the app has no switch for here, but an account may hold: the weight goal, a country. */
+export async function setOld(who: Person, change: Partial<UserSettings>): Promise<void> {
+  const { settings } = await userOf(who)
+  await (await getDb()).update(users).set({ settings: { ...settings, ...change } }).where(eq(users.id, who.id))
 }

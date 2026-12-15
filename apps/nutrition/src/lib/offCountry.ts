@@ -41,18 +41,6 @@ const slug = (s: string) =>
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-|-$/g, '')
 
-/** Every country with a name, as ISO 3166 alpha-2 codes. */
-export function countryCodes(): string[] {
-  const names = new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' })
-  const out: string[] = []
-  for (let a = 65; a <= 90; a++)
-    for (let b = 65; b <= 90; b++) {
-      const code = String.fromCharCode(a, b)
-      if (!NOT_COUNTRY.has(code) && names.of(code)) out.push(code)
-    }
-  return out
-}
-
 /** Open Food Facts' tag for a country code ("CH" → "en:switzerland"), or null for a code that is no country. */
 export function offCountryTag(code: string): string | null {
   if (!/^[A-Z]{2}$/.test(code) || NOT_COUNTRY.has(code)) return null

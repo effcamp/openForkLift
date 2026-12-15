@@ -1,7 +1,7 @@
 import { scriptRegExp } from './scripts'
 
-// Han is active; kana and Hangul are declared in scripts.ts for the Japanese and Korean packs, but
-// keeping them before those packs exist would make keys that no locale can search.
+// Han is active, so a product with a Chinese name is found by it; kana and Hangul are only declared
+// in scripts.ts (docs/search-scripts.md).
 const DROP = scriptRegExp(['han'])
 
 /** Lowercase, strip accents and punctuation, collapse whitespace, keep Han: the form stored in search_text. */

@@ -15,19 +15,6 @@ export interface MealPlanItem {
 
 export const MAX_PLAN = 40
 
-/** The weekday of an ISO date, 0 = Sunday, the same everywhere on earth. */
-export const weekdayOf = (date: string) => new Date(Date.parse(date + 'T12:00:00Z')).getUTCDay()
-
-/** What the plan puts on this date, in plan order. */
-export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string): MealPlanItem[] {
-  const d = weekdayOf(date)
-  return (plan ?? []).filter((p) => p.days.includes(d))
-}
-
-/** Logged already: an entry from that saved meal sits in that meal on that day. */
-export const isLogged = (item: Pick<MealPlanItem, 'mealId' | 'slot'>, entries: { savedMealId?: string | null; mealSlot: string }[]) =>
-  entries.some((e) => e.savedMealId === item.mealId && e.mealSlot === item.slot)
-
 /** Tidy a plan: known weekdays once each and sorted, no line without a day, no repeats of the same meal in the same slot. */
 export function cleanPlan(plan: MealPlanItem[]): MealPlanItem[] {
   const out: MealPlanItem[] = []
@@ -40,5 +27,3 @@ export function cleanPlan(plan: MealPlanItem[]): MealPlanItem[] {
   }
   return out.slice(0, MAX_PLAN)
 }
-
-export const newPlanId = () => Math.random().toString(36).slice(2, 10)

@@ -56,7 +56,7 @@ describe('one account never reaches another', () => {
   let alice: Person
   let bob: Person
   const ids: string[] = []
-  const SECRET = /Alice (secret|stew|breakfast|powder)|my bowl/
+  const SECRET = /Alice (stew|breakfast|powder)|my bowl/
   /** Makes something of Alice's; its id is in the answer, under `key`. */
   const made = async (op: FoodOp, input: unknown, key: string) => {
     const r = await run(alice, op, input)
@@ -70,7 +70,9 @@ describe('one account never reaches another', () => {
   beforeAll(async () => {
     alice = await signUp('alice')
     bob = await signUp('bob')
-    const foodId = await made('foods.create', { name: 'Alice secret bar', basisUnit: 'g', nutrients: { energy: 400, protein: 30, vitamin_c: 60, iron: 8 } }, 'food')
+    // a food of one's own is in the shared catalogue, so it is not one of the ids tried below
+    const foodId = await made('foods.create', { name: 'Oat bar', basisUnit: 'g', nutrients: { energy: 400, protein: 30, vitamin_c: 60, iron: 8 } }, 'food')
+    ids.pop()
     const entryId = await made('diary.add', { date: '2026-10-01', mealSlot: 'breakfast', foodId, amount: 50, unit: 'g' }, 'entry')
     await made('recipes.create', { name: 'Alice stew', servings: 2, ingredients: [{ foodId, amount: 100, unit: 'g' }] }, 'recipe')
     await made('savedMeals.create', { name: 'Alice breakfast', entryIds: [entryId] }, 'meal')
@@ -101,7 +103,7 @@ describe('one account never reaches another', () => {
   })
 
   it('search and lists never show the other account\'s own', async () => {
-    const asked = { from: '2026-09-01', to: '2026-10-31', date: '2026-10-01', today: '2026-10-02', q: 'Alice secret' }
+    const asked = { from: '2026-09-01', to: '2026-10-31', date: '2026-10-01', today: '2026-10-02', q: 'Alice stew' }
     for (const op of ['foods.search', 'foods.recent', 'foods.frequent', 'favourites.list', 'recipes.list', 'savedMeals.list', 'stack.list', 'intakes.list', 'servings.list', 'supplements.search', 'diary.day'] as const) {
       const r = await run(bob, op, asked)
       expect(r.status, op).toBe(200)

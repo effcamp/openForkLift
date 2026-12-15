@@ -26,11 +26,7 @@
 - **IU conversions**: only vitamin D. Vitamin A and E IU values are kept but not added to totals.
 - **Recipes** snapshot their ingredients when saved; editing a catalogue food later does not update existing
   recipes until the recipe is saved again.
-- **Moderation** is simple: approve or reject contributions; no edit history or voting.
 - **Charts** are custom SVG with tooltips and table views; no zooming or export.
-- **Languages**: English, German, French, Italian, Spanish, Portuguese, Vietnamese, Simplified Chinese and Traditional Chinese (Taiwan). Add one by copying `src/i18n/de.ts`
-  and listing it in `src/i18n/locales.ts`; the compiler and `tests/unit/i18n.test.ts` catch missing keys.
 - **Native apps**: none yet; the PWA installs on Android and iOS.
 - **Name**: "OpenNutrition" is also used by an unrelated open dataset project. Check before publishing under
   this name.
-- **Shared code with openGym**: the apps share a visual language but no code package yet.

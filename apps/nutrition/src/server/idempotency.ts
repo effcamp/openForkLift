@@ -21,8 +21,7 @@ interface Answer {
 
 /**
  * Runs a write once per key. A key belongs to one operation (`scope`): the same key sent to another
- * write must not replay this answer there, and it can never meet the push reminders' own claims
- * (push:…) in the same table.
+ * write must not replay this answer there.
  */
 export async function onceFor(db: Db, userId: string, scope: string, raw: string, run: () => Promise<Answer>): Promise<Answer & { replayed: boolean }> {
   if (raw.length > 100) throw new HttpError(400, 'invalid_idempotency_key', 'The retry key is too long')
@@ -30,7 +29,7 @@ export async function onceFor(db: Db, userId: string, scope: string, raw: string
   const where = and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, key))
   // answers stored before keys were scoped (a retry queued across the upgrade): still replayed
   const [legacy] = await db.select().from(idempotencyKeys).where(and(eq(idempotencyKeys.userId, userId), eq(idempotencyKeys.key, raw))).limit(1)
-  if (legacy && legacy.status > 0 && legacy.response !== null && !raw.startsWith('push:')) return { status: legacy.status, data: legacy.response, replayed: true }
+  if (legacy && legacy.status > 0 && legacy.response !== null) return { status: legacy.status, data: legacy.response, replayed: true }
 
   const [reserved] = await db.insert(idempotencyKeys).values({ userId, key, status: 0, response: null }).onConflictDoNothing().returning()
   if (!reserved) {

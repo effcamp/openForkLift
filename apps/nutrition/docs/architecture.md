@@ -12,7 +12,6 @@ src/
   app/                 UI routes ((app) signed-in, (auth), (public)) and api/v1 route handlers
   components/          design system and shared UI (openGym idiom)
   db/                  schema.ts (all tables) and the Postgres / PGlite client
-  i18n/                en.ts plus de, fr, it, es, pt (every pack defines every key; the compiler checks)
   lib/nutrients/       registry (codes + canonical units), units, calculation engine  <- pure
   lib/barcode.ts       GTIN normalisation (EAN-13/8, UPC-A/E)
   lib/client/          browser API client, cache, formatting, food category names, page stack, edge swipe
@@ -25,7 +24,7 @@ src/
     supplements/       products, compound chemistry, stack, schedule, intakes
     ai/                vision providers, strict schema, image handling, confirm workflow
     analytics/         history, averages, body weight
-    integration/       scoped API tokens, versioned summary for other apps
+    training/          the gym's workouts and plan, read as day summaries
   server/              config, sessions, password hashing, rate limiting, HTTP helpers, the client's "today"
 scripts/               migrate, seed, import/*
 mobile/                the iPhone app (Capacitor shell around your own server, docs/APP_STORES.md);
