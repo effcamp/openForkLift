@@ -14,7 +14,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = snap
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({ toast: m => mocks.toasts.push(m), openSheet: render => { mocks.sheets.push(render) } })
   const useUI = selector => (selector ? selector(snap()) : snap())
   useUI.getState = snap

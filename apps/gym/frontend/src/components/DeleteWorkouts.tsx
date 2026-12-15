@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { todayISO, fmtDate } from '../lib/format.ts'
 import { workoutsToDelete, deleteWorkoutsOnly, restoreWorkouts } from '../lib/delete-workouts.ts'

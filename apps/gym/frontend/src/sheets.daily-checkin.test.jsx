@@ -5,7 +5,7 @@ import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { startFlow } from './sheets.jsx'
 import { isWarmupRow } from './lib/workout-model.ts'
 

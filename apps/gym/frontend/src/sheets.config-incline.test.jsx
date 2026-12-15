@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { EXIDX } from './lib/exercises.ts'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { exConfigSheet } from './sheets.jsx'
 
 const TREADMILL = '2259'   // walking on treadmill

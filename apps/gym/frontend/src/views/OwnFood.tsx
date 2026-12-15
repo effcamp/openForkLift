@@ -6,7 +6,7 @@
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
 import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import {

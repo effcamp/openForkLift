@@ -2,7 +2,7 @@
 // AddSheet, rebuilt): a food into the meal the hour suggests, a barcode, a quick entry, a meal
 // described in words, a drink or a supplement. Each opens the screen or sheet that already does it.
 import { menuSheet } from '../sheets.jsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'

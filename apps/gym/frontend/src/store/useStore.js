@@ -721,7 +721,7 @@ export const useStore = create((set, get) => {
       try { localStorage.removeItem(SYNC_KEY) } catch { /* nothing to take back */ }
       if (!toldNoRoom) {
         toldNoRoom = true
-        import('./useUI.js')
+        import('./useUI.ts')
           .then(({ useUI }) => useUI.getState().toast(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.')))
           .catch(() => {})
       }
@@ -989,7 +989,7 @@ export const useStore = create((set, get) => {
       confirmed(get().S)
       if (offlineChanges) {
         offlineChanges = false
-        import('./useUI.js').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
+        import('./useUI.ts').then(({ useUI }) => useUI.getState().toast(t('Back online and synced with the server.'))).catch(() => {})
       }
     } catch (e) {
       if (!isCurrent(tok)) return
@@ -998,7 +998,7 @@ export const useStore = create((set, get) => {
       failed(e, { pending: true })
       if (e.status === 413 && !toldTooLarge) {
         toldTooLarge = true
-        import('./useUI.js')
+        import('./useUI.ts')
           .then(({ useUI }) => useUI.getState().toast(t('Sync failed: the server refused the upload as too large. Your changes have not reached the server.')))
           .catch(() => {})
       }
@@ -1051,7 +1051,7 @@ export const useStore = create((set, get) => {
     // (followSignIn). Said, so a workout that leaves the screen mid-set is not taken for lost; only
     // where the workout is on screen (a tab on Stats never showed it), and it goes on right here.
     if (!seenOwner && owner && get().S.active && /^#\/workout(?:[/?]|$)/.test(location.hash || '')) {
-      import('./useUI.js')
+      import('./useUI.ts')
         .then(({ useUI }) => useUI.getState().toast(t('Signed in from another tab. Your workout came along, keep going here.')))
         .catch(() => {})
     }
@@ -1324,7 +1324,7 @@ export const useStore = create((set, get) => {
   // while the session can still call the server push off. A hold hands back what it held first.
   const stopTimers = async () => {
     try {
-      const ui = (await import('./useUI.js')).useUI.getState()
+      const ui = (await import('./useUI.ts')).useUI.getState()
       ui.abandonWork?.()
       ui.stopRest?.()
     } catch { /* no timers to stop */ }

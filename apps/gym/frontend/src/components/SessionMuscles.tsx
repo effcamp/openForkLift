@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { isWarmupRow } from '../lib/workout-model.ts'

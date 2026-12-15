@@ -5,7 +5,7 @@
 // lib/food-prefs.ts.
 import { useEffect, useState } from 'react'
 import { useFood, useFoodPrefs } from '../store/useFood.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'

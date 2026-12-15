@@ -4,7 +4,7 @@
 // (lib/drinks.ts), so the day's Drinks list shows it and a tap there changes or deletes it.
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood, useFoodPrefs } from '../store/useFood.ts'
 import { glassesMl, mlFrom, volumeIn } from '../lib/food-prefs.ts'
 import { energyNum, energyUnitLabel, volumeText, volumeUnitLabel } from '../lib/food-labels.ts'

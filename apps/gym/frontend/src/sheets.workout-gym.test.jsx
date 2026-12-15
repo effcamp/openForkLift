@@ -4,7 +4,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { WorkoutRow, workoutDetailSheet } from './sheets.jsx'
 
 const mounted = []

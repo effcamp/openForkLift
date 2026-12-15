@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { cancelGlideCheck } from './lib/scroll-top.ts'
 import App from './App.jsx'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 
 vi.mock('./lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('./lib/api.ts', async importOriginal => {

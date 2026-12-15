@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({ S: null }))
 vi.mock('../store/useStore.js', () => ({
   useStore: selector => selector({ S: mocks.S, update: fn => { const next = JSON.parse(JSON.stringify(mocks.S)); fn(next); mocks.S = next } }),
 }))
-vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
+vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ openSheet: () => {} }) } }))
 
 import CardioWeekCard, { GoalSheet } from './CardioWeek.tsx'
 import { cardioGoalsOf } from '../lib/cardio-goals.ts'

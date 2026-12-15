@@ -3,7 +3,7 @@
 // in the shop, or copy the list into a note. The sums are nutrition's (/diary/shopping).
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { copyText } from '../lib/clipboard.ts'

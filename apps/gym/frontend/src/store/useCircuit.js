@@ -9,7 +9,7 @@
 // the same path a rest or a hold that runs itself uses, so a locked phone still beeps "Go".
 import { create } from 'zustand'
 import { useStore } from './useStore.js'
-import { useUI } from './useUI.js'
+import { useUI } from './useUI.ts'
 import {
   startRun, tickRun, doneStep, skipStep, pauseRun, resumeRun, stopRun, runStep, stepEndsAt, leftOf,
   logStation, trimUnlogged, runResult, circuitOf, stationsOf, lockCues, programAdvance, stationNow,

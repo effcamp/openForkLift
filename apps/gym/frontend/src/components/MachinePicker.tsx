@@ -3,7 +3,7 @@
 // lib/machine-kinds.ts; this is only how they are shown.
 import { useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { exerciseNameText } from '../lib/format.ts'

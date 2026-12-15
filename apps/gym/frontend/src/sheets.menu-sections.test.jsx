@@ -2,7 +2,7 @@
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { menuSheet } from './sheets.jsx'
 
 // menuSheet's `sections` (v1.3.11): a long menu in groups with small headers; a group with

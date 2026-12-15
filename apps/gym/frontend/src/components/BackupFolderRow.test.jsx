@@ -14,7 +14,7 @@ vi.mock('../lib/mobile.ts', () => ({
   resetBackupFolder: async () => { m.folder = {}; return m.folder },
   onBackupFolderChange: fn => { m.listeners.add(fn); return () => m.listeners.delete(fn) },
 }))
-vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: m.toast }) } }))
+vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: m.toast }) } }))
 
 const { default: BackupFolderRow } = await import('./BackupFolderRow.tsx')
 

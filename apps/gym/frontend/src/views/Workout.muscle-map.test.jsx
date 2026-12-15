@@ -6,7 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import { SessionMuscles } from '../components/SessionMuscles.tsx'
 import { DEF, useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { EXIDX } from '../lib/exercises.ts'
 import { musclesOf } from '../lib/muscles.ts'
 

@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { EXIDX } from './lib/exercises.ts'
 import { exConfigSheet } from './sheets.jsx'
 import { useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 
 const mounted = []
 function open(existing) {

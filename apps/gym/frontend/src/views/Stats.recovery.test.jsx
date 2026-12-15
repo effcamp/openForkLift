@@ -10,7 +10,7 @@ import { fatigueStateOf } from '../lib/recovery-view.ts'
 import Stats from './Stats.tsx'
 import Modals from '../components/Modals.tsx'
 import { bindUI } from '../components/ui.tsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 const DAY = 86400000
 const HOUR = 3600000

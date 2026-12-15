@@ -218,7 +218,7 @@ export function printDocument(html, name) {
     // A dismissed sheet stays quiet. A phone with no print service at all (#991) says so: the
     // store comes in through a dynamic import, since plain Node tests load this file too.
     if (err?.code !== 'no-service') return
-    import('../store/useUI.js').then(({ useUI }) => useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))).catch(() => {})
+    import('../store/useUI.ts').then(({ useUI }) => useUI.getState().toast(t('This phone has no print service. Turn one on in its settings and try again.'))).catch(() => {})
   })
   printInFrame(html)
   return Promise.resolve()

@@ -46,7 +46,7 @@ vi.mock('../store/useStore.js', () => {
   useStore.getState = snap
   return { useStore }
 })
-vi.mock('../store/useUI.js', () => {
+vi.mock('../store/useUI.ts', () => {
   const snap = () => ({
     toast: (...a) => mocks.toast(...a),
     openSheet: render => { mocks.sheets.push(render); return { id: 's', close: () => {}, lock: () => {} } },
@@ -72,7 +72,7 @@ vi.mock('../components/QrCanvas.tsx', () => ({ default: ({ value, fmt }) => <i d
 
 import CheckIn, { openAddCard, openEditCard } from './CheckIn.tsx'
 import { bindUI } from '../components/ui.tsx'
-import { useUI as mockedUI } from '../store/useUI.js'
+import { useUI as mockedUI } from '../store/useUI.ts'
 
 /* ------------------------------- harness ------------------------------- */
 

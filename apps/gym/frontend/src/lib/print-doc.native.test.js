@@ -8,7 +8,7 @@ vi.mock('./mobile.ts', () => ({
   MOBILE: true,
   printHtml: async () => { if (h.fail) throw Object.assign(new Error('nope'), { code: h.fail }) },
 }))
-vi.mock('../store/useUI.js', () => ({ useUI: { getState: () => ({ toast: msg => h.toasts.push(msg) }) } }))
+vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: msg => h.toasts.push(msg) }) } }))
 
 const { printDocument } = await import('./print-doc.js')
 const settle = () => new Promise(r => setTimeout(r, 20))

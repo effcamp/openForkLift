@@ -2,7 +2,7 @@
 // opens, one field with the folders already in use as chips to tap, and No folder.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { cleanFolder, folderOf, foldersOf, FOLDER_MAX } from '../lib/routine-folders.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'

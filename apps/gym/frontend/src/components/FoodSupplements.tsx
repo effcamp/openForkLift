@@ -3,7 +3,7 @@
 // time's open doses all at once. The stack itself is on its own screen (views/Supplements.tsx).
 import { useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'

@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useNavigate, useParams, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t, tn } from '../lib/i18n.ts'
 import { DAYS, exerciseNameText, fmtNum, todayISO, weekOrder, weekStartOf } from '../lib/format.ts'
 import { confirmSheet } from '../sheets.jsx'

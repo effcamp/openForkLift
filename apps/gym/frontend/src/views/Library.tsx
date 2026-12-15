@@ -1,6 +1,6 @@
 import { laddersSheet } from '../components/Ladders.tsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
 import { searchWithBrands } from '../lib/brand-search.ts'

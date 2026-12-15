@@ -1,7 +1,7 @@
 // A search that returns one food: a recipe's ingredient (nutrition's FoodPicker). Opens with the
 // words of a recipe line that found no food, so a tap or two places it.
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'

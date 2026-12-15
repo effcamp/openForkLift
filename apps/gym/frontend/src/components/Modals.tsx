@@ -3,22 +3,15 @@ import {
   useLayoutEffect,
   useRef,
   type MouseEvent as ReactMouseEvent,
-  type ReactNode,
   type TouchEvent as ReactTouchEvent
 } from 'react'
-import { useUI } from '../store/useUI.js'
+import { useUI, type Sheet } from '../store/useUI.ts'
 import { keyboardOpen } from '../lib/viewport-guard.ts'
 import { dismissesOnRelease, scrolledAboveTop as scrolledAboveTopJs } from '../lib/sheet-dismiss.ts'
 import { trapTab as trapTabJs, canTakeFocusBack as canTakeFocusBackJs } from '../lib/focus-trap.ts'
 
-/** One open sheet (store/useUI.js openSheet). */
-export interface OpenSheet {
-  id: number | string
-  kind?: 'sheet' | 'center' | 'viewer'
-  locked?: boolean
-  wide?: boolean
-  render: (close: () => void) => ReactNode
-}
+/** One open sheet (store/useUI.ts openSheet). */
+export type OpenSheet = Sheet
 
 // Typed views, until lib/sheet-dismiss.ts and lib/focus-trap.ts are TypeScript.
 const scrolledAboveTop = scrolledAboveTopJs as (target: EventTarget, sheet: HTMLElement | null) => boolean
@@ -89,7 +82,7 @@ interface Drag {
 
 // One bottom sheet (or centered dialog) with swipe-to-dismiss.
 function Sheet({ sheet }: { sheet: OpenSheet }) {
-  const closeSheet = useUI(s => s.closeSheet) as (id: OpenSheet['id']) => void // not the whole store: an open sheet re-rendered on every rest tick
+  const closeSheet = useUI(s => s.closeSheet) // not the whole store: an open sheet re-rendered on every rest tick
   const ref = useRef<HTMLDivElement | null>(null)
   // startY null = no gesture. axis stays null until the finger has travelled far enough to
   // tell a vertical pull from a sideways scroll; 'x' hands the gesture to whatever scrolls
@@ -282,8 +275,8 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
 }
 
 export default function Modals() {
-  const sheets = useUI(s => s.sheets) as OpenSheet[]
-  const closeSheet = useUI(s => s.closeSheet) as (id: OpenSheet['id']) => void
+  const sheets = useUI(s => s.sheets)
+  const closeSheet = useUI(s => s.closeSheet)
   const prevLen = useRef(0)
   const suppressPop = useRef(false)
   const pushedEntries = useRef(0)
@@ -355,7 +348,7 @@ export default function Modals() {
     if (!sheets.length) return undefined
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        const open = useUI.getState().sheets as OpenSheet[]
+        const open = useUI.getState().sheets
         const top = open[open.length - 1]
         if (top && !top.locked) useUI.getState().closeSheet(top.id)
       }

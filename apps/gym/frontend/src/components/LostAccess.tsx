@@ -2,7 +2,7 @@
 // password, and nothing is ever sent by e-mail, so the way back is the server's own command,
 // run by whoever runs the server (api/recover.js). It sets a new password and signs out every
 // browser and phone.
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { Button } from './ui.tsx'
 

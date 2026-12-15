@@ -15,7 +15,7 @@ vi.mock('../lib/rest-alert.ts', () => ({
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({ ok: true })) }))
 
-import { useUI, restoreRest, REST_KEY } from './useUI.js'
+import { useUI, restoreRest, REST_KEY } from './useUI.ts'
 import { useStore } from './useStore.js'
 import { armRestAlert, holdRestAlert } from '../lib/rest-alert.ts'
 

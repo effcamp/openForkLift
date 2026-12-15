@@ -11,7 +11,7 @@ const h = vi.hoisted(() => ({ ingest: null }))
 vi.mock('./lib/media-ingest.ts', () => ({ ingestMediaFile: (...a) => h.ingest(...a) }))
 
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { _setLangState } from './lib/i18n-core.ts'
 import { bindUI } from './components/ui.tsx'
 import { createMediaStore, memoryBackend, _setMediaStore } from './lib/media-store.ts'

@@ -1,7 +1,7 @@
 // Logging something from your foods (and, later, recipes) the way the add screen logs a search
 // result: the amount sheet at the food's own start, into the meal of the hour or the one asked
 // for, then back to the day.
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { mealFor } from '../lib/food-day.ts'

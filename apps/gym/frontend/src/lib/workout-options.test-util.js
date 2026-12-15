@@ -3,7 +3,7 @@
 // Opens that menu the way a tap does and returns its row with this label, ready to click.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 
 export function workoutOption(host, label) {
   const row = host.querySelector('[data-tour="wd-options"]')

@@ -5,7 +5,7 @@
 // whether it counts toward the day's totals. Saved on nutrition's server (lib/supplement-api.ts).
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useSupplements, stackState } from '../store/useSupplements.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'

@@ -9,7 +9,7 @@ import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
 import Modals from '../components/Modals.tsx'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { DEF, useStore } from '../store/useStore.js'
 
 vi.mock('../lib/sound.ts', async importOriginal => ({

@@ -28,7 +28,7 @@ import {
 } from 'react'
 import { t } from '../lib/i18n.ts'
 import { vibrate } from '../lib/sound.ts'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import * as durationJs from '../lib/duration.ts'
 import { Button } from './ui.tsx'
 

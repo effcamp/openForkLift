@@ -5,7 +5,7 @@
 // place wait below for you to find a food for them.
 import { useEffect, useState, type ChangeEvent } from 'react'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum, uid } from '../lib/format.ts'
 import { unitName, unitOptions } from '../lib/food-amount.ts'

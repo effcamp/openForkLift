@@ -1,5 +1,5 @@
 // Pausing a running workout (#976). A phone call, the kids, a machine queue: the workout clock
-// stops, and so do the rest, a hold and its count-in (store/useUI.js pauseAuto), with their
+// stops, and so do the rest, a hold and its count-in (store/useUI.ts pauseAuto), with their
 // notifications. Resuming carries on from where it stopped.
 //
 // S.active.pausedAt is when it was paused (ms), so a reload, another device and the watch all see

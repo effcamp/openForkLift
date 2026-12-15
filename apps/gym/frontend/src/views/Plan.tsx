@@ -1,7 +1,7 @@
 import { useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { DAYN, DAYS, weekOrder, weekStartOf, uid, exCount, routineCount, todayISO, fmtDate } from '../lib/format.ts'
 import { t } from '../lib/i18n.ts'
 import { nameIn, said } from '../lib/a11y-name.ts'

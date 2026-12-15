@@ -3,7 +3,7 @@
 // only sheet left, so closing it does not uncover a second Finish for a workout already saved.
 import { beforeEach, expect, it } from 'vitest'
 import { DEF, useStore } from './store/useStore.js'
-import { useUI } from './store/useUI.js'
+import { useUI } from './store/useUI.ts'
 import { finishWorkoutNow } from './sheets.jsx'
 
 const clone = v => JSON.parse(JSON.stringify(v))

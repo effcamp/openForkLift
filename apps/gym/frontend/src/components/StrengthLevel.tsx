@@ -2,7 +2,7 @@
 // card, and the small "About you" sheet (sex and year of birth) the levels read.
 import { useRef, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { nameIn } from '../lib/a11y-name.ts'
 import { fmtNum, fmtDate, exerciseNameText } from '../lib/format.ts'

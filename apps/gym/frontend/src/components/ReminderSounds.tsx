@@ -3,7 +3,7 @@
 // the system picker or the timer's built-in tones. Tap one to hear it.
 import { useEffect, useState } from 'react'
 import { useStore } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { unlock, chime } from '../lib/sound.ts'
 import { REST_SOUND_IDS } from '../lib/rest-sounds.ts'

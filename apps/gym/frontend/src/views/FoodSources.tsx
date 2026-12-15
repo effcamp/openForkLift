@@ -3,7 +3,7 @@
 // or per 100 kcal, one of each kind. Tap one to log it today, in the meal of the hour.
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { useFood, dayState } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'

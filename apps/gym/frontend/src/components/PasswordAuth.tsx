@@ -4,7 +4,7 @@
 // api/server.js, api/sessions.js); this only words them.
 import { useEffect, useRef, useState, type SyntheticEvent } from 'react'
 import { useStore, hasData } from '../store/useStore.js'
-import { useUI } from '../store/useUI.js'
+import { useUI } from '../store/useUI.ts'
 import { t } from '../lib/i18n.ts'
 import { dateLocale } from '../lib/i18n-core.ts'
 import { fmtAgo } from '../lib/format.ts'
