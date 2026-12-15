@@ -71,7 +71,7 @@ function answer(url, init) {
 
 const out = {}
 const median = l => [...l].sort((a, b) => a - b)[l.length >> 1]
-async function time(name, run, before = () => {}) {
+async function time(name, run, before = async () => {}) {
   const t = []
   for (let i = 0; i < RUNS + 3; i++) {
     await before(i)
@@ -89,13 +89,13 @@ it('times the gym records', async () => {
   for (const r of splitProfile(clone(S))) put(r)
   const signedIn = state => useStore.setState({ S: state, user: { id: 'u' }, ready: true, config: { records: true } })
 
-  await time('sync: first pull (all records)', () => useStore.getState().pullState(), () => {
+  await time('sync: first pull (all records)', () => useStore.getState().pullState(), async () => {
     localStorage.clear()
     signedIn(clone(DEF))
   })
   expect(useStore.getState().S.workouts).toHaveLength(600)
   await time('sync: pull with nothing new', () => useStore.getState().pullState())
-  await time('sync: push one edited workout', () => useStore.getState().pushState(), i =>
+  await time('sync: push one edited workout', () => useStore.getState().pushState(), async i =>
     useStore.getState().update(s => { s.workouts.at(-1).note = 'n' + i }))
   expect(useStore.getState().sync.status).toBe('ok')
 
@@ -103,7 +103,7 @@ it('times the gym records', async () => {
   useStore.setState({ user: null })
   await time('store: edit a workout', i => useStore.getState().update(s => { s.workouts.at(-1).note = 'm' + i }))
   const settle = () => new Promise(r => setTimeout(r, 0))
-  for (const [name, View] of [['History', History], ['Stats', Stats], ['Plan', Plan]]) {
+  for (const [name, View] of Object.entries({ History, Stats, Plan })) {
     let root, host
     const mount = () => {
       host = document.createElement('div')
@@ -111,14 +111,14 @@ it('times the gym records', async () => {
     }
     const draw = () => act(() => root.render(<MemoryRouter><View /></MemoryRouter>))
     await time(`${name}: first render`, draw, async () => {
-      if (root) await act(async () => root.unmount())
+      if (root) await act(async () => { root.unmount() })
       mount()
     })
     await time(`${name}: edit a workout, drawn`, i => act(async () => {
       useStore.getState().update(s => { s.workouts.at(-1).note = name + i })
       await settle()
     }))
-    await act(async () => root.unmount())
+    await act(async () => { root.unmount() })
   }
   if (process.env.BENCH_OUT) writeFileSync(process.env.BENCH_OUT, JSON.stringify(out, null, 2) + '\n')
   console.table(out)

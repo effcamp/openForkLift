@@ -28,7 +28,7 @@ async function records(page: Page): Promise<SyncRecord[]> {
 
 test('a workout logged offline survives a restart and reaches the server once', async ({ page, context, baseURL }) => {
   test.setTimeout(45_000)
-  const headers = { Origin: baseURL!, 'Sec-Fetch-Site': 'same-origin' }
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   // the first run makes the owner; a reused database already has one
   const made = await page.request.post('/api/register/password', {
     data: { name: 'Lifter', password: PASSWORD },
@@ -90,7 +90,7 @@ test('a workout logged offline survives a restart and reaches the server once', 
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect.poll(async () => (await mine()).length).toBe(1)
   const [w] = await mine()
-  expect(w!.data.entries![0]!.sets.map(s => [s.done, s.r])).toEqual([
+  expect(w?.data.entries?.[0]?.sets.map(s => [s.done, s.r])).toEqual([
     [true, 9],
     [true, 8]
   ])
@@ -98,5 +98,5 @@ test('a workout logged offline survives a restart and reaches the server once', 
   await page.reload()
   await expect(page.getByText(name).first()).toBeVisible()
   await page.waitForLoadState('networkidle')
-  expect((await mine()).map(r => r.version)).toEqual([w!.version])
+  expect((await mine()).map(r => r.version)).toEqual([w?.version])
 })
