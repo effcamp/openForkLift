@@ -52,11 +52,11 @@ import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
 import { exerciseTotal } from '@forklift/core/exercises'
+import type { Rotation, Routine, State } from '@forklift/core/model'
 
 // Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
 // loads it lazily as well).
 const Library = lazy(() => import('./Library.tsx'))
-import type { Rotation, Routine, State } from '@forklift/core/model'
 
 /** The pass that runs (core/queue.ts queueOf). */
 interface Queue {
@@ -97,8 +97,8 @@ const favsThenFolders = (routines: Routine[]): RoutineGroup[] => [
 ]
 
 // Lift (the Plan screen, #241) has three views: Schedule (how you train, and when), Routines
-// (what you train) and Exercises (the exercise library). The last one you looked at comes back: a per-device convenience, never synced, so it
-// lives in this browser's storage and not in S.
+// (what you train) and Exercises (the exercise library). The last one you looked at comes back:
+// a per-device convenience, never synced, so it lives in this browser's storage and not in S.
 export const PLAN_VIEW_KEY = 'gym_plan_view'
 const VIEWS = ['schedule', 'routines', 'exercises']
 const readView = () => {
