@@ -3,7 +3,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import SyncBanner, { PENDING_GRACE_MS, useConnectionTrouble } from './SyncBanner.tsx'
-import { connectionView } from './ServerSync.tsx'
+import { actionLabel, connectionView } from './ServerSync.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
@@ -172,6 +172,9 @@ describe('not connected — it says so, and what to do', () => {
   it('a breaking change on one side: says which has to be updated, and offers the refresh in a browser', () => {
     const view = (code, mobile) => connectionView(sync('error', { pending: true, lastError: { status: 503, code } }), { mobile, online: true })
     expect(view('app-old', true)).toMatchObject({ tone: 'wait', banner: 'Update ForkLift to keep syncing. Your changes are saved on this phone until then.' })
+    const selfUpdating = connectionView(sync('error', { lastError: { status: 503, code: 'app-old' } }), { mobile: true, online: true, updates: true })
+    expect([selfUpdating.action, actionLabel(selfUpdating)]).toEqual(['update', 'Update'])
+    expect(actionLabel(view('app-old', true))).toBeNull()
     expect(view('app-old', false)).toMatchObject({ action: 'reload', banner: 'ForkLift was updated. Refresh to keep syncing. Your changes are saved here until then.' })
     expect(view('server-old', true)).toMatchObject({ banner: 'Your server is older than this app. Your changes are saved here and sync once it is updated.' })
   })

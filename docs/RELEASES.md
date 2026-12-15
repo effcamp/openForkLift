@@ -156,9 +156,9 @@ SHA-256. Compare it with the last release's: it must never change. A real releas
 without the `ANDROID_*` secrets. A test release without them still builds and attaches
 `openforklift-<version>-unsigned.apk`.
 
-Phones get it through [Obtainium](https://github.com/ImranR98/Obtainium): add the repository's
-Releases page as the source, and it offers each new APK. Pre-releases (test runs) are off unless you
-tick them.
+The first install is by hand, from the Releases page. From then on the app updates itself once its
+server runs the new version ([design/APP_UPDATES.md](design/APP_UPDATES.md)). Test releases are never
+offered: no server runs them.
 
 Build it on a dev machine the same way (docs/DEV_ENVIRONMENT.md, *Building the Android app*). With a
 throwaway key it shows the signing works without touching the real one:

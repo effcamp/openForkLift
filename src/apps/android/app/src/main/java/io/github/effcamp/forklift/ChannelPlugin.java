@@ -8,7 +8,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
  * Which build this is: "sideload" (the APK built from this repository) or "play" (Google Play).
- * The page asks once (lib/channel.ts). No build updates itself.
+ * The page asks once (lib/channel.ts). Only the first updates itself.
  */
 @CapacitorPlugin(name = "Channel")
 public class ChannelPlugin extends Plugin {

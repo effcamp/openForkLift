@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_MOBILE?: string
   /** '1' shows TanStack Query's panel in the dev server (start.tsx). */
   readonly VITE_QUERY_DEVTOOLS?: string
+  /** Where the phone app looks for releases (lib/app-update.ts), to try an update without one. */
+  readonly VITE_UPDATES_URL?: string
 }
 
 // The native bridge Capacitor puts on window before the app's script runs (absent in a browser).

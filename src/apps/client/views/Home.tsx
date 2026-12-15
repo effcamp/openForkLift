@@ -40,6 +40,7 @@ import RecoveryHint from '../components/RecoveryHint.tsx'
 import { isOn } from '@forklift/core/modules'
 import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
+import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 import type { Workout } from '@forklift/core/model'
 
@@ -201,6 +202,8 @@ export default function Home() {
           {trouble && <span className="tab-dot" aria-hidden="true" />}
         </button>
       </div>
+
+      <UpdateCard />
 
       <div className="card">
         {/* A running programme (core/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
