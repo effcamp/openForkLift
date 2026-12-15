@@ -36,9 +36,9 @@ describe('the "left" beacon on the phone build', () => {
   it('is never sent, paired or not: the api() call beside it is the one that reaches the server', () => {
     const sendBeacon = vi.fn(() => true)
     vi.stubGlobal('navigator', { ...navigator, sendBeacon })
-    expect(beacon('/api/activity', { active: false })).toBe(false)
+    expect(beacon('activity', { active: false })).toBe(false)
     setRemoteAuth('https://gym.example.com', 'TOKEN')
-    expect(beacon('/api/activity', { active: false })).toBe(false)
+    expect(beacon('activity', { active: false })).toBe(false)
     expect(sendBeacon).not.toHaveBeenCalled()
   })
 })

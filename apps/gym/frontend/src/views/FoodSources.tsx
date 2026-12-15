@@ -1,20 +1,20 @@
 // Good sources of one vitamin or mineral (nutrition's nutrients/[code] page; root docs/WAVE3.md
 // step 3, area 7): what your usual portions already bring, then plain foods rich in it, per 100 g
 // or per 100 kcal, one of each kind. Tap one to log it today, in the meal of the hour.
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood, dayState } from '../store/useFood.ts'
+import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import { pctOf, per100kcal } from '../lib/food-numbers.ts'
-import { nutrientSources } from '../lib/food-numbers-api.ts'
-import { getFood } from '../lib/food-library-api.ts'
+import { trpc } from '../lib/query.ts'
+import { trpcClient } from '../lib/trpc.ts'
 import { basisOf, defaultAmount } from '../lib/food-amount.ts'
 import { logSheet } from '../components/FoodLog.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Section, Segmented } from '../components/ui.tsx'
-import type { NutrientSources } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 import './food-numbers.css'
@@ -26,38 +26,18 @@ export default function FoodSources() {
   const { code = '' } = useParams()
   const today = foodToday()
   const [per, setPer] = useState<Per>('100g')
-  const [r, setR] = useState<NutrientSources | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
-  const { day } = useFood(dayState(today))
-  const load = useFood(s => s.load)
-  useEffect(() => {
-    if (!day) void load(today)
-  }, [today]) // the meals to log into
-  useEffect(() => {
-    let live = true
-    setR(null)
-    nutrientSources(code, per, today).then(
-      x => {
-        if (live) {
-          setR(x)
-          setError(null)
-        }
-      },
-      e => {
-        if (live) setError((e as Error).message)
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [code, per, version])
+  const {
+    data: r,
+    error,
+    refetch
+  } = useQuery(trpc.food.analytics.sources.queryOptions({ nutrient: code, per, date: today }))
+  const day = useDiaryDay(today) // the meals to log into
   const name = nutrientLabel(code)
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
 
   async function open(id: string) {
     try {
-      const f = await getFood(id)
+      const { food: f } = await trpcClient.food.foods.get.query({ id })
       const b = basisOf(f)
       // a food you ate before opens at the portion you logged last time
       const start = f.last ? { amount: f.last.amount, unit: f.last.unit } : defaultAmount(b)
@@ -86,11 +66,11 @@ export default function FoodSources() {
           <h1>{t('{0}: good sources', name)}</h1>
         </div>
       </div>
-      {error && (
+      {error && !r && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => setVersion(v => v + 1)}>
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>

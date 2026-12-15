@@ -2,27 +2,23 @@
 // Reached from the add screen with the day and meal it was opened for: tap a food to log it there,
 // the pencil to change one of your own. Your foods are in search too; this is where you add,
 // change and delete them and your recipes, and browse the catalogue by group.
-import { useEffect, useState, type ReactNode } from 'react'
+import type { ReactNode } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
-import { useFood, dayState } from '../store/useFood.ts'
+import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { dayFrom } from '../lib/food-day.ts'
 import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-amount.ts'
 import { categoryLabel } from '../lib/food-categories.ts'
-import {
-  categories,
-  foodsInCategory,
-  myFoods,
-  onLibraryChange,
-  recipes as listRecipes
-} from '../lib/food-library-api.ts'
+import { useFoodPages } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
 import { logSheet } from '../components/FoodLog.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { recipeBasis } from '../lib/recipe.ts'
-import type { Food, FoodCategory, Recipe } from '../types/food.ts'
+import type { Food, Recipe } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import { energyNum } from '../lib/food-labels.ts'
 import './food.css'
@@ -51,57 +47,18 @@ function Row({ f, onPick, onEdit }: { f: Food; onPick: (f: Food) => void; onEdit
   )
 }
 
-/** A list read page by page: the first page on show, "More" for the next. */
-function usePaged(load: (page: number) => Promise<{ items: Food[]; hasMore: boolean }>, key: string) {
-  const [items, setItems] = useState<Food[] | null>(null)
-  const [page, setPage] = useState(1)
-  const [hasMore, setHasMore] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
-  useEffect(
-    () =>
-      onLibraryChange(() => {
-        setPage(1)
-        setVersion(v => v + 1)
-      }),
-    []
-  )
-  useEffect(() => {
-    setItems(null)
-    setPage(1)
-  }, [key])
-  useEffect(() => {
-    let live = true
-    load(page).then(
-      r => {
-        if (!live) return
-        setItems(s => (page === 1 || !s ? r.items : [...s, ...r.items]))
-        setHasMore(r.hasMore)
-        setError(null)
-      },
-      e => {
-        if (live) setError((e as Error).message)
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [key, page, version])
-  return { items, hasMore, error, more: () => setPage(p => p + 1) }
-}
-
 function List({
   list,
   onPick,
   onEdit,
   empty
 }: {
-  list: ReturnType<typeof usePaged>
+  list: ReturnType<typeof useFoodPages>
   onPick: (f: Food) => void
   onEdit?: (f: Food) => void
   empty: ReactNode
 }) {
-  if (list.error && !list.items) return <div className="muted small food-note">{list.error}</div>
+  if (list.error && !list.items) return <div className="muted small food-note">{list.error.message}</div>
   if (!list.items) return <div className="muted food-loading">{t('Loading…')}</div>
   if (!list.items.length) return <>{empty}</>
   return (
@@ -109,8 +66,13 @@ function List({
       {list.items.map(f => (
         <Row key={f.id} f={f} onPick={onPick} onEdit={onEdit} />
       ))}
-      {list.hasMore && (
-        <button type="button" className="lrow tap food-more" onClick={list.more}>
+      {list.hasNextPage && (
+        <button
+          type="button"
+          className="lrow tap food-more"
+          disabled={list.isFetching}
+          onClick={() => void list.fetchNextPage()}
+        >
           <span className="lrow-t">{t('More')}</span>
         </button>
       )}
@@ -119,7 +81,7 @@ function List({
 }
 
 function Mine({ onPick, onEdit, onNew }: { onPick: (f: Food) => void; onEdit: (f: Food) => void; onNew: () => void }) {
-  const list = usePaged(myFoods, 'mine')
+  const list = useFoodPages({ q: '', mine: true, pageSize: 50 })
   return (
     <>
       <Button icon="plus" onClick={onNew}>
@@ -151,20 +113,14 @@ function Recipes({
   onEdit: (r: Recipe) => void
   onNew: () => void
 }) {
-  const [list, setList] = useState<Recipe[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  const [version, setVersion] = useState(0)
-  useEffect(() => onLibraryChange(() => setVersion(v => v + 1)), [])
-  useEffect(() => {
-    listRecipes().then(setList, e => setError((e as Error).message))
-  }, [version])
+  const { data: list, error } = useQuery(trpc.food.recipes.list.queryOptions(undefined, { select: r => r.items }))
   return (
     <>
       <Button icon="plus" onClick={onNew}>
         {t('New recipe')}
       </Button>
       <div style={{ height: 12 }} />
-      {error && !list && <div className="muted small food-note">{error}</div>}
+      {error && !list && <div className="muted small food-note">{error.message}</div>}
       {!list && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {list && !list.length && (
         <EmptyState
@@ -207,12 +163,8 @@ function Recipes({
 }
 
 function Categories({ onOpen }: { onOpen: (c: string) => void }) {
-  const [list, setList] = useState<FoodCategory[] | null>(null)
-  const [error, setError] = useState<string | null>(null)
-  useEffect(() => {
-    categories().then(setList, e => setError((e as Error).message))
-  }, [])
-  if (error) return <div className="muted small food-note">{error}</div>
+  const { data: list, error } = useQuery(trpc.food.foods.categories.queryOptions(undefined, { select: r => r.items }))
+  if (error && !list) return <div className="muted small food-note">{error.message}</div>
   if (!list) return <div className="muted food-loading">{t('Loading…')}</div>
   if (!list.length)
     return (
@@ -234,7 +186,7 @@ function Categories({ onOpen }: { onOpen: (c: string) => void }) {
 }
 
 function InCategory({ name, onPick }: { name: string; onPick: (f: Food) => void }) {
-  const list = usePaged(p => foodsInCategory(name, p), 'cat:' + name)
+  const list = useFoodPages({ q: '', category: name })
   return <List list={list} onPick={onPick} empty={<EmptyState icon="magnifier" title={t('No foods found')} />} />
 }
 
@@ -247,11 +199,7 @@ export default function FoodLibrary() {
   const asked = params.get('view')
   const view: View = asked === 'categories' || asked === 'recipes' ? asked : 'mine'
   const category = view === 'categories' ? params.get('category') : null
-  const { day } = useFood(dayState(date))
-  const load = useFood(s => s.load)
-  useEffect(() => {
-    if (!day) load(date)
-  }, [date]) // the meals to log into
+  const day = useDiaryDay(date) // the meals to log into
 
   const keep = new URLSearchParams()
   if (date !== today) keep.set('date', date)

@@ -2,11 +2,12 @@
 // the day with "Take", the stack, and the last two weeks of what was taken. + finds a product in
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,
-// whether it counts toward the day's totals. Saved on nutrition's server (lib/supplement-api.ts).
+// whether it counts toward the day's totals. Saved on nutrition's server.
 import { useEffect, useState, type ChangeEvent } from 'react'
+import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useSupplements, stackState } from '../store/useSupplements.ts'
+import { stackChanged, takeDose, untake, useStack } from '../lib/supplement-data.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
@@ -21,12 +22,15 @@ import {
   toggleDay
 } from '../lib/supplements.ts'
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
-import * as api from '../lib/supplement-api.ts'
+import { ALONE } from '../lib/food-queries.ts'
+import { queryClient, trpc } from '../lib/query.ts'
+import { trpcClient } from '../lib/trpc.ts'
+import { useSettled } from '../lib/use-settled.ts'
 import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
-import type { DsldHit, Intake, StackItem, Supplement, SupplementIngredient } from '../types/food.ts'
+import type { Intake, StackItem, Supplement, SupplementIngredient } from '../types/food.ts'
 import { foodToday } from '../lib/food-prefs.ts'
 import './food.css'
 
@@ -111,13 +115,12 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   const [counts, setCounts] = useState(item?.countsTowardTotals ?? true)
   const [fav, setFav] = useState(item?.favourite ?? false)
   const [busy, setBusy] = useState(false)
-  const store = useSupplements.getState()
 
   const takeNow = async () => {
     setBusy(true)
     // counts as the next scheduled dose of the day that is still open
     const time = item ? nextTake(item).scheduledTime : null
-    await takeWithToast(() => store.take({ supplementId: s.id, countsTowardTotals: counts }, date, time, servings))
+    await takeWithToast(() => takeDose({ supplementId: s.id, countsTowardTotals: counts }, date, time, servings))
     setBusy(false)
     close()
   }
@@ -125,9 +128,9 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
     setBusy(true)
     const change = { schedule: scheduleFrom(times, days, servings), countsTowardTotals: counts, favourite: fav }
     try {
-      if (item) await api.updateStack(item.id, change)
-      else await api.addToStack(s.id, change)
-      await store.changed()
+      if (item) await trpcClient.food.stack.update.mutate({ ...change, id: item.id })
+      else await trpcClient.food.stack.add.mutate({ ...change, supplementId: s.id })
+      await stackChanged()
       toast(item ? t('Saved') : t('Added to your supplements'))
       close()
     } catch (e) {
@@ -140,18 +143,20 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
     if (!item) return
     setBusy(true)
     try {
-      await api.removeFromStack(item.id)
-      await store.changed()
+      await trpcClient.food.stack.remove.mutate({ id: item.id })
+      await stackChanged()
       toast(t('{0} left your supplements', s.name), {
         action: t('Undo'),
         onAction: () => {
-          api
-            .addToStack(s.id, {
+          trpcClient.food.stack.add
+            .mutate({
+              supplementId: s.id,
               schedule: item.schedule,
               countsTowardTotals: item.countsTowardTotals,
               favourite: item.favourite
             })
-            .then(() => useSupplements.getState().changed(), fail)
+            .then(stackChanged)
+            .catch(fail)
         }
       })
       close()
@@ -292,43 +297,17 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
 
 function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: () => void }) {
   const [q, setQ] = useState('')
-  const [dq, setDq] = useState('')
-  const [found, setFound] = useState<Supplement[] | null>(null)
-  const [dsld, setDsld] = useState<DsldHit[] | null>(null)
-  const [dsldBusy, setDsldBusy] = useState(false)
-  const [dsldErr, setDsldErr] = useState<string | null>(null)
-  useEffect(() => {
-    const id = setTimeout(() => setDq(q.trim()), 250)
-    return () => clearTimeout(id)
-  }, [q])
-  useEffect(() => {
-    let live = true
-    api.searchSupplements(dq).then(
-      r => {
-        if (live) setFound(r)
-      },
-      () => {
-        if (live) setFound([])
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [dq])
-  const searchDsld = async () => {
-    setDsldBusy(true)
-    setDsldErr(null)
-    try {
-      setDsld(await api.searchDsld(dq))
-    } catch (e) {
-      setDsldErr((e as Error).message)
-    } finally {
-      setDsldBusy(false)
-    }
-  }
+  const dq = useSettled(q.trim(), 250)
+  const { data: found } = useQuery(
+    trpc.food.supplements.search.queryOptions({ q: dq }, { select: r => r.items, placeholderData: keepPreviousData })
+  )
+  // the NIH database goes online and has a limit: asked with the button, never as you type
+  const dsld = useMutation({
+    mutationFn: (words: string) => trpcClient.food.supplements.searchDsld.query({ q: words }, ALONE)
+  })
   const importLabel = async (id: string) => {
     try {
-      onOpen(await api.importDsld(id))
+      onOpen((await trpcClient.food.supplements.importDsld.mutate({ labelId: id }, ALONE)).supplement)
     } catch (e) {
       fail(e)
     }
@@ -343,11 +322,11 @@ function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: 
         aria-label={t('Search supplements')}
         onChange={(e: ChangeEvent<HTMLInputElement>) => {
           setQ(e.target.value)
-          setDsld(null)
+          dsld.reset()
         }}
         onClear={() => {
           setQ('')
-          setDsld(null)
+          dsld.reset()
         }}
       />
       <div style={{ height: 10 }} />
@@ -374,16 +353,16 @@ function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: 
       {dq.length >= 2 && (
         <>
           <div style={{ height: 10 }} />
-          <Button icon="globe" onClick={searchDsld} disabled={dsldBusy}>
-            {dsldBusy ? t('Loading…') : t('Search the NIH label database')}
+          <Button icon="globe" onClick={() => dsld.mutate(dq)} disabled={dsld.isPending}>
+            {dsld.isPending ? t('Loading…') : t('Search the NIH label database')}
           </Button>
         </>
       )}
-      {dsldErr && <div className="muted small food-note">{dsldErr}</div>}
-      {dsld && (
+      {dsld.error && <div className="muted small food-note">{dsld.error.message}</div>}
+      {dsld.data && (
         <div className="sect-b food-online">
-          {!dsld.length && <div className="lrow muted">{t('No labels found')}</div>}
-          {dsld.map(d => (
+          {!dsld.data.items.length && <div className="lrow muted">{t('No labels found')}</div>}
+          {dsld.data.items.map(d => (
             <div key={d.id} className="lrow">
               <span className="lrow-m">
                 <span className="lrow-t">{d.name}</span>
@@ -407,40 +386,22 @@ function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: 
   )
 }
 
-function History({ date, version }: { date: string; version: unknown }) {
-  const [list, setList] = useState<Intake[] | null>(null)
+function History({ date }: { date: string }) {
   const from = shiftDay(date, -(HISTORY_DAYS - 1))
-  useEffect(() => {
-    let live = true
-    api.intakes(from, date).then(
-      r => {
-        if (live) setList(r)
-      },
-      () => {
-        if (live) setList([])
-      }
-    )
-    return () => {
-      live = false
-    }
-  }, [date, from, version])
+  const { data: list } = useQuery(trpc.food.intakes.list.queryOptions({ from, to: date }, { select: r => r.items }))
   const remove = async (h: Intake) => {
     try {
-      await useSupplements.getState().untake(h)
-      setList(l => (l ?? []).filter(x => x.id !== h.id))
+      await untake(h)
       toast(t('Deleted'), {
         action: t('Undo'),
         onAction: () => {
           if (!h.supplementId) return
-          useSupplements
-            .getState()
-            .take(
-              { supplementId: h.supplementId, countsTowardTotals: h.countsTowardTotals },
-              h.date,
-              h.scheduledTime,
-              h.servings
-            )
-            .then(() => api.intakes(from, date).then(setList), fail)
+          takeDose(
+            { supplementId: h.supplementId, countsTowardTotals: h.countsTowardTotals },
+            h.date,
+            h.scheduledTime,
+            h.servings
+          ).catch(fail)
         }
       })
     } catch (e) {
@@ -492,11 +453,7 @@ export default function Supplements() {
   const [params] = useSearchParams()
   const today = foodToday()
   const date = dayFrom(params.get('date'), today)
-  const { items, error, loading } = useSupplements(stackState(date))
-  const load = useSupplements(s => s.load)
-  useEffect(() => {
-    load(date)
-  }, [date, load])
+  const { data: items, error, isFetching, refetch } = useStack(date)
   const productParam = params.get('product')
   const back = date === today ? '/food' : `/food?date=${date}`
   const here = `/food/supplements${date === today ? '' : `?date=${date}`}`
@@ -522,7 +479,9 @@ export default function Supplements() {
           close()
           openProduct(
             s,
-            (useSupplements.getState().stacks[date]?.items ?? []).find(i => i.supplementId === s.id) ?? null
+            queryClient
+              .getQueryData(trpc.food.stack.list.queryKey({ date }))
+              ?.items.find(i => i.supplementId === s.id) ?? null
           )
         }}
         onOwn={() => {
@@ -536,8 +495,8 @@ export default function Supplements() {
   useEffect(() => {
     if (!productParam || !items) return
     let live = true
-    api.getSupplement(productParam).then(
-      s => {
+    trpcClient.food.supplements.get.query({ id: productParam }).then(
+      ({ supplement: s }) => {
         if (live) {
           nav(here, { replace: true })
           openProduct(s, items.find(i => i.supplementId === s.id) ?? null)
@@ -553,7 +512,7 @@ export default function Supplements() {
   const due = items ? dueDoses(items) : []
   const quickTake = (i: StackItem) => {
     const n = nextTake(i)
-    takeWithToast(() => useSupplements.getState().take(i, date, n.scheduledTime, n.servings))
+    takeWithToast(() => takeDose(i, date, n.scheduledTime, n.servings))
   }
 
   return (
@@ -573,14 +532,14 @@ export default function Supplements() {
 
       {error && !items && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => load(date)}>
+          <Button size="sm" icon="reset" onClick={() => void refetch()}>
             {t('Try again')}
           </Button>
         </div>
       )}
-      {!items && loading && <div className="muted food-loading">{t('Loading…')}</div>}
+      {!items && isFetching && <div className="muted food-loading">{t('Loading…')}</div>}
 
       {due.length > 0 && (
         <section className="sect food-meal" aria-label={t('Due today')}>
@@ -605,9 +564,7 @@ export default function Supplements() {
                   <Button
                     size="xs"
                     variant="tinted"
-                    onClick={() =>
-                      takeWithToast(() => useSupplements.getState().take(d.item, date, d.time, d.servings))
-                    }
+                    onClick={() => takeWithToast(() => takeDose(d.item, date, d.time, d.servings))}
                   >
                     {t('Take')}
                   </Button>
@@ -664,7 +621,7 @@ export default function Supplements() {
         </section>
       )}
 
-      {items && <History date={date} version={items} />}
+      {items && <History date={date} />}
     </div>
   )
 }

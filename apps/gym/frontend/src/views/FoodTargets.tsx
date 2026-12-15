@@ -3,11 +3,12 @@
 // check-in keeps them in step with the weight), from which day they hold, and training days: more
 // food when you train, read from the gym's workouts and plan, fixed weekdays, or your own week.
 // Saved on nutrition's server; the body weight is the gym's own.
-import { Fragment, useEffect, useState } from 'react'
+import { Fragment, useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { useFood } from '../store/useFood.ts'
+import { patchSettings, saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { DAYN, DAYS, fmtDate, fmtNum } from '../lib/format.ts'
 import { shiftDay } from '../lib/food-day.ts'
@@ -24,10 +25,10 @@ import {
   splitGrams,
   weekBalance
 } from '../lib/food-targets.ts'
-import { getTargetsInfo, putTargets } from '../lib/food-api.ts'
+import { targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
-import type { DayTargets, DayTargetsConf, TargetsInfo } from '../types/food.ts'
+import type { DayTargets, DayTargetsConf } from '../types/food.ts'
 import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '../lib/food-prefs.ts'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
@@ -71,17 +72,15 @@ const valsOf = (t0: DayTargets | null): Vals => Object.fromEntries(FIELDS.map(([
 function TargetsForm({
   base,
   weightKg,
-  unit,
-  onSaved
+  unit
 }: {
   base: DayTargets | null
   weightKg: number | null
   unit: 'kg' | 'lb'
-  onSaved: () => void
 }) {
-  const food = useFood()
+  const user = useFoodUser()
   // energy and water are kept in kcal and ml, and typed in the units the settings say
-  const prefs = food.prefs
+  const prefs = useFoodPrefs()
   const shown = (k: Field, v: number | null): number | null =>
     v == null
       ? null
@@ -94,13 +93,17 @@ function TargetsForm({
     v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
   const unitOf = (k: Field, u: string): string =>
     k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
-  const savedPk = food.user?.settings.macroPerKg
-    ? { protein: food.user.settings.macroPerKg.protein ?? 2, fat: food.user.settings.macroPerKg.fat ?? 0.8 }
+  const savedPk = user?.settings.macroPerKg
+    ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 }
     : null
   const initial = valsOf(base)
   const today = foodToday()
-  const [vals, setVals] = useState<Vals>(initial)
-  const [pk, setPk] = useState<{ protein: number; fat: number } | null>(savedPk)
+  // What is saved until something is typed: an answer that comes in later never undoes typing.
+  const [typed, setTyped] = useState<Vals | null>(null)
+  const vals = typed ?? initial
+  const setVals = (change: (v: Vals) => Vals) => setTyped(v => change(v ?? initial))
+  const [pkSet, setPk] = useState<{ protein: number; fat: number } | null | undefined>(undefined)
+  const pk = pkSet === undefined ? savedPk : pkSet
   const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
   const [from, setFrom] = useState(today)
   const [busy, setBusy] = useState(false)
@@ -147,10 +150,15 @@ function TargetsForm({
     }
     setBusy(true)
     try {
-      await putTargets(from, targets)
-      if (JSON.stringify(pk) !== JSON.stringify(savedPk)) await food.patchSettings({ macroPerKg: pk })
+      const pkChanged = JSON.stringify(pk) !== JSON.stringify(savedPk)
+      await saveTargets(from, targets, pkChanged ? { macroPerKg: pk } : undefined)
+      // what holds today is on screen again; targets for a later day stay as typed
+      if (from <= today) {
+        setTyped(null)
+        setPk(undefined)
+        setFrom(today)
+      }
       toast(t('Saved'))
-      onSaved()
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -312,15 +320,15 @@ const pct = (v: number | null) => (v === null ? '' : `${v} %`)
 
 /** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
 function DayTargetsSection({ base }: { base: DayTargets | null }) {
-  const food = useFood()
+  const user = useFoodUser()
+  const eu = useFoodPrefs().energyUnit
   const S = useStore(s => s.S)
-  const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...food.user?.settings.dayTargets }
+  const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
   // the link between the two apps is gone: its days now come from the gym's own records
   const source = c.source === 'opengym' ? 'gym' : c.source
   const set = async (next: Partial<DayTargetsConf>) => {
     try {
-      await food.patchSettings({ dayTargets: { ...c, source, ...next } })
-      await food.targetsChanged()
+      await patchSettings({ dayTargets: { ...c, source, ...next } })
     } catch (e) {
       toast((e as Error).message)
     }
@@ -332,7 +340,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
   const planned = Object.values(S.week ?? {}).filter(v =>
     Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v !== 'rest'
   ).length
-  const perWeek = source === 'weekdays' ? c.weekdays.length : planned || food.user?.settings.profile?.trainingDays || 3
+  const perWeek = source === 'weekdays' ? c.weekdays.length : planned || user?.settings.profile?.trainingDays || 3
   const footer = !base?.energy
     ? t('Set an energy target first.')
     : !c.enabled
@@ -353,7 +361,6 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
             perWeek
           )
   // the steppers count in kcal or kJ; what is saved is whole kcal within nutrition's limits
-  const eu = food.prefs.energyUnit
   const inUnit = (kcal: number) => Math.round(energyIn(kcal, eu))
   const toKcal = (v: number | null, lo: number, hi: number) => Math.min(hi, Math.max(lo, kcalFrom(v ?? 0, eu)))
   return (
@@ -451,24 +458,14 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
 
 export default function FoodTargets() {
   const nav = useNavigate()
-  const food = useFood()
   const S = useStore(s => s.S)
   const today = foodToday()
-  const [info, setInfo] = useState<TargetsInfo | null>(null)
-  const [error, setError] = useState<string | null>(null)
+  const targetsQ = useQuery(targetsQuery(today))
+  const userQ = useQuery(userQuery())
+  const info = targetsQ.data
+  const error = (!info && targetsQ.error) || (!userQ.data && userQ.error)
   const weightKg = latestWeightKg(S)
   const unit = weightUnitOf(S)
-  const load = () =>
-    Promise.all([getTargetsInfo(today), food.user ? null : food.loadUser()]).then(
-      ([i]) => {
-        setInfo(i)
-        setError(null)
-      },
-      e => setError((e as Error).message)
-    )
-  useEffect(() => {
-    void load()
-  }, [])
 
   return (
     <div className="narrow food">
@@ -482,15 +479,22 @@ export default function FoodTargets() {
       </div>
       {error && (
         <div className="card food-error">
-          <div>{error}</div>
+          <div>{error.message}</div>
           <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void load()}>
+          <Button
+            size="sm"
+            icon="reset"
+            onClick={() => {
+              void targetsQ.refetch()
+              void userQ.refetch()
+            }}
+          >
             {t('Try again')}
           </Button>
         </div>
       )}
       {!info && !error && <div className="muted food-loading">{t('Loading…')}</div>}
-      {info && food.user && (
+      {info && userQ.data && (
         <>
           {!info.base && (
             <div className="card food-first">
@@ -503,16 +507,7 @@ export default function FoodTargets() {
               </Button>
             </div>
           )}
-          <TargetsForm
-            key={JSON.stringify(info.base)}
-            base={info.base}
-            weightKg={weightKg}
-            unit={unit}
-            onSaved={() => {
-              void load()
-              void food.targetsChanged()
-            }}
-          />
+          <TargetsForm base={info.base} weightKg={weightKg} unit={unit} />
           <DayTargetsSection base={info.base} />
           <Section>
             <Row

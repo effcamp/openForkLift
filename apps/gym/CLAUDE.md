@@ -61,10 +61,14 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **The app's calls to the API.** Screens ask through TanStack Query: `useQuery(trpc.tokens.list.queryOptions())`
   from `frontend/src/lib/query.ts` (defaults, the account's cache, what is asked again); code outside
   React calls `trpcClient` (`lib/trpc.ts`). Both send over `lib/api.ts`, so errors have `status` and
-  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. The REST routes
-  that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
+  `code` as `api()`'s do. `{ context: { alone: true } }` keeps a call out of a batch. `orRest`
+  asks the REST route of a server from before tRPC: for starting, signing out and calls whose failure
+  nobody sees. The REST routes that stay REST (sign-in, OAuth, media, the food export) are called with `api()`, inside a query's `queryFn`
   on a screen. Query keys starting with `'gym'` mirror the on-device training log. Types come from the
   API's source, so `apps/gym/api` must be there to type-check the frontend, not to build it.
+  In food, a write then says what it changed (`diaryChanged`, `libraryChanged`, ... in
+  `lib/food-queries.ts`), and diary writes go through `diary.*` in `store/useFood.ts`, which keeps
+  them when there is no connection. Tests answer calls with `test-utils/trpc.ts` or `food-server.ts`.
 - **Sync.** The server keeps the profile as records in Postgres (root docs/WAVE3.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor over
   `/api/gym/sync`, the only sync there is (`/api/data` and the state files are gone). A new

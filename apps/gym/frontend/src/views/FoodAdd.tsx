@@ -5,10 +5,11 @@
 // by date or by how often, favourites, + on a recent food to eat it again at the same portion,
 // describe your meal, a quick entry from macros, the most protein per kcal first, and Open Food
 // Facts or USDA when the catalogue does not have it.
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useState, type ChangeEvent } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { useFood, dayState } from '../store/useFood.ts'
+import { diary, useDiaryDay } from '../store/useFood.ts'
 import { t } from '../lib/i18n.ts'
 import { fmtNum } from '../lib/format.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
@@ -17,14 +18,9 @@ import { proteinPer100kcal, tidySearches, withOwnServings } from '../lib/food-sh
 import { shortNames } from '../lib/food-copy.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { energyNum, energyText, foodsCount, mealLabel } from '../lib/food-labels.ts'
-import {
-  externalSearch,
-  frequentFoods,
-  liveProviders,
-  recentFoods,
-  recentSearches,
-  searchFoods
-} from '../lib/food-api.ts'
+import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import { useSettled } from '../lib/use-settled.ts'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { describeSheet } from '../components/DescribeSheet.tsx'
@@ -75,7 +71,7 @@ function FoodRow({
   density?: boolean
 }) {
   // the portion logged last time may be one of this person's own ("1 × small banana")
-  const mine = useFood(s => s.servings)
+  const mine = useServings().data
   const b = withOwnServings(basisOf(f), f.id, mine ?? [])
   const start = f.last ?? defaultAmount(b)
   const kcal = nutrientsFor(b, start.amount, start.unit)?.energy
@@ -115,82 +111,49 @@ function FoodRow({
 
 /** Search results, a page at a time, with the online sources after them. */
 function Results({ q, byProtein, onPick }: { q: string; byProtein: boolean; onPick: (f: Food, kind: Kind) => void }) {
-  const [items, setItems] = useState<Food[] | null>(null)
-  const [hasMore, setHasMore] = useState(false)
-  const [page, setPage] = useState(1)
-  const [error, setError] = useState<string | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [providers, setProviders] = useState<ExternalProvider[]>([])
-  const [online, setOnline] = useState<{ provider: ExternalProvider; items: Food[] } | null>(null)
-  const [onlineBusy, setOnlineBusy] = useState(false)
-  const asked = useRef(0)
-
-  useEffect(() => {
-    liveProviders().then(setProviders, () => setProviders([]))
-  }, [])
-  useEffect(() => {
-    setPage(1)
-    setOnline(null)
-  }, [q, byProtein])
-  useEffect(() => {
-    const query = q.trim()
-    if (!query) {
-      setItems(null)
-      setBusy(false)
-      return
-    }
-    const n = ++asked.current
-    setBusy(true)
-    const timer = setTimeout(
-      () => {
-        searchFoods(query, page, byProtein)
-          .then(
-            r => {
-              if (n !== asked.current) return
-              setItems(s => (page === 1 || !s ? r.items : [...s, ...r.items.filter(x => !s.some(y => y.id === x.id))]))
-              setHasMore(r.hasMore)
-              setError(null)
-            },
-            e => {
-              if (n === asked.current) setError((e as Error).message)
-            }
-          )
-          .finally(() => {
-            if (n === asked.current) setBusy(false)
-          })
-      },
-      page === 1 ? SEARCH_DELAY_MS : 0
-    )
-    return () => clearTimeout(timer)
-  }, [q, byProtein, page])
-
-  const searchOnline = async (provider: ExternalProvider) => {
-    setOnlineBusy(true)
-    try {
-      setOnline({ provider, items: await externalSearch(provider, q.trim()) })
-    } catch (e) {
-      // the provider is busy or down (a 429 or 5xx passed on by the server): say who, not "something"
-      const st = (e as { status?: number }).status
-      toast(
-        st === 429 || (st && st >= 500)
-          ? t('{0} did not answer. Try again in a minute.', PROVIDER[provider].name)
-          : (e as Error).message
-      )
-    } finally {
-      setOnlineBusy(false)
-    }
-  }
+  const words = q.trim()
+  const asked = useSettled(words, SEARCH_DELAY_MS)
+  const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
+    { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
+    { enabled: !!asked }
+  )
+  const busy = isFetching || asked !== words
+  // the online sources this server has turned on
+  const { data: providers = [] } = useQuery(
+    trpc.food.foods.sources.queryOptions(undefined, {
+      select: r =>
+        r.sources
+          .filter(s => s.live)
+          .flatMap((s): ExternalProvider[] => (s.id === 'off' || s.id === 'usda' ? [s.id] : []))
+    })
+  )
+  const online = useMutation(
+    trpc.food.foods.external.mutationOptions({
+      trpc: ALONE,
+      onError: (e, { provider }) => {
+        // the provider is busy or down (a 429 or 5xx passed on by the server): say who, not "something"
+        const st = (e as { status?: number }).status
+        toast(
+          st === 429 || (st && st >= 500)
+            ? t('{0} did not answer. Try again in a minute.', PROVIDER[provider].name)
+            : e.message
+        )
+      }
+    })
+  )
+  // what another search found online is not an answer to this one
+  const onlineItems = online.variables?.q === words ? online.data?.items : undefined
 
   return (
     <>
-      {error && <div className="muted small food-note">{error}</div>}
+      {error && <div className="muted small food-note">{error.message}</div>}
       {items && items.length > 0 && (
         <div className="sect-b">
           {items.map(f => (
             <FoodRow key={f.id} f={f} onPick={x => onPick(x, 'search')} density={byProtein} />
           ))}
-          {hasMore && (
-            <button type="button" className="lrow tap food-more" disabled={busy} onClick={() => setPage(p => p + 1)}>
+          {hasNextPage && (
+            <button type="button" className="lrow tap food-more" disabled={busy} onClick={() => void fetchNextPage()}>
               <span className="lrow-t">{busy ? t('Loading…') : t('Show more')}</span>
             </button>
           )}
@@ -199,12 +162,18 @@ function Results({ q, byProtein, onPick }: { q: string; byProtein: boolean; onPi
       {items && items.length === 0 && !busy && (
         <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />
       )}
-      {items && q.trim().length >= 2 && providers.length > 0 && (
+      {items && words.length >= 2 && providers.length > 0 && (
         <div className="sect-b food-online">
           {providers.map(p => (
-            <button key={p} type="button" className="lrow tap" disabled={onlineBusy} onClick={() => searchOnline(p)}>
+            <button
+              key={p}
+              type="button"
+              className="lrow tap"
+              disabled={online.isPending}
+              onClick={() => online.mutate({ provider: p, q: words })}
+            >
               <span className="lrow-m">
-                <span className="lrow-t">{onlineBusy ? t('Loading…') : PROVIDER[p].search()}</span>
+                <span className="lrow-t">{online.isPending ? t('Loading…') : PROVIDER[p].search()}</span>
                 <span className="lrow-s">
                   {t('When the food is not in your catalogue. What you log from there joins it.')}
                 </span>
@@ -214,14 +183,14 @@ function Results({ q, byProtein, onPick }: { q: string; byProtein: boolean; onPi
           ))}
         </div>
       )}
-      {online && (
+      {onlineItems && (
         <>
           <h2 className="sect-t food-online-t">{t('Online results')}</h2>
-          {online.items.length === 0 ? (
+          {onlineItems.length === 0 ? (
             <div className="muted small food-note">{t('No foods found')}</div>
           ) : (
             <div className="sect-b">
-              {online.items.map(f => (
+              {onlineItems.map(f => (
                 <FoodRow key={f.id} f={f} onPick={x => onPick(x, 'search')} />
               ))}
             </div>
@@ -242,19 +211,12 @@ function SavedMeals({
   meal: string
   onLogged: (n: number, meal: string) => void
 }) {
-  const list = useFood(s => s.savedMeals)
-  const [error, setError] = useState<string | null>(null)
+  const { data: list, error } = useSavedMeals()
   const [busy, setBusy] = useState<string | null>(null)
-  useEffect(() => {
-    useFood
-      .getState()
-      .loadSavedMeals()
-      .catch(e => setError((e as Error).message))
-  }, [])
   const log = async (id: string) => {
     setBusy(id)
     try {
-      onLogged((await useFood.getState().logSavedMeal(id, date, meal)).length, meal)
+      onLogged((await diary.logMeal(id, date, meal)).length, meal)
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -269,14 +231,14 @@ function SavedMeals({
       danger: true,
       onConfirm: async () => {
         try {
-          await useFood.getState().deleteSavedMeal(id)
+          await diary.removeMeal(id)
           toast(t('Deleted'))
         } catch (e) {
           toast((e as Error).message)
         }
       }
     })
-  if (error) return <div className="muted small food-note">{error}</div>
+  if (error && !list) return <div className="muted small food-note">{error.message}</div>
   if (!list) return <div className="muted food-loading">{t('Loading…')}</div>
   if (!list.length)
     return <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
@@ -318,38 +280,23 @@ export default function FoodAdd() {
   const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const askedMeal = params.get('meal')
-  const { day } = useFood(dayState(date))
-  const food = useFood()
-  const favs = useFood(s => s.favourites)
+  const day = useDiaryDay(date) // the meals to log into
   const [q, setQ] = useState('')
   const [view, setView] = useState<'recent' | 'favourites' | 'meals'>('recent')
   const [often, setOften] = useState(readOften)
   const [byProtein, setByProtein] = useState(false)
-  const [recent, setRecent] = useState<Food[] | null>(null)
-  const [searches, setSearches] = useState<string[]>([])
-  const [error, setError] = useState<string | null>(null)
-  const back = date === today ? '/food' : `/food?date=${date}`
-
-  useEffect(() => {
-    if (!day) food.load(date)
-  }, [date]) // the meals to log into
-  useEffect(() => {
-    if (!useFood.getState().servings) food.loadServings().catch(() => {})
-  }, [])
-  useEffect(() => {
-    recentSearches().then(
-      s => setSearches(tidySearches(s)),
-      () => {}
+  const { data: searches = [] } = useQuery(
+    trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
+  )
+  const latestQ = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often, select: r => r.items }))
+  const oftenQ = useQuery(
+    trpc.food.foods.frequent.queryOptions(
+      { today, ...(askedMeal ? { meal: askedMeal } : {}) },
+      { enabled: often, select: r => r.items }
     )
-  }, [])
-  useEffect(() => {
-    if (view === 'favourites' || !favs) food.loadFavourites().catch(e => setError((e as Error).message))
-  }, [view])
-  useEffect(() => {
-    setRecent(null)
-    const get = often ? frequentFoods(today, askedMeal) : recentFoods()
-    get.then(setRecent, e => setError((e as Error).message))
-  }, [often])
+  )
+  const favsQ = useFavourites()
+  const back = date === today ? '/food' : `/food?date=${date}`
 
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
   const meal = mealFor(meals, askedMeal, new Date().getHours())
@@ -377,7 +324,7 @@ export default function FoodAdd() {
       foodId: f.id,
       favourite: f,
       onSave: async c => {
-        await food.add(
+        await diary.add(
           {
             date,
             mealSlot: c.meal,
@@ -396,12 +343,12 @@ export default function FoodAdd() {
   // eat again: the same portion as last time, one tap, with Undo; stays here for the next one
   const again = async (f: Food) => {
     try {
-      const e = await food.logLast(f, date, meal)
+      const e = await diary.logLast(f, date, meal)
       if (e)
         toast(t('Logged {0}', f.name), {
           action: t('Undo'),
           onAction: () => {
-            food.remove(e).catch(err => toast((err as Error).message))
+            diary.remove(e).catch(err => toast((err as Error).message))
           }
         })
     } catch (err) {
@@ -434,7 +381,9 @@ export default function FoodAdd() {
   }
 
   const searching = !!q.trim()
-  const list = view === 'favourites' ? favs : recent
+  const shown = view === 'favourites' ? favsQ : often ? oftenQ : latestQ
+  const list = shown.data
+  const error = view === 'meals' || list ? null : shown.error
   // The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx).
   const barcode = () => startBarcode(nav, { date: params.get('date'), meal: params.get('meal') })
 
@@ -520,7 +469,7 @@ export default function FoodAdd() {
             ]}
             className="food-add-seg"
           />
-          {error && <div className="muted small food-note">{error}</div>}
+          {error && <div className="muted small food-note">{error.message}</div>}
           {view === 'recent' && (
             <div className="chips food-chips" role="group" aria-label={t('Order')}>
               <button

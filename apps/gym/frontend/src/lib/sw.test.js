@@ -195,7 +195,7 @@ describe('sw.js re-registers a rotated push subscription with the page\'s device
   it('sends the device id the page left', async () => {
     await loadSW()
     await (await globalThis.caches.open(DEVICE_CACHE)).put(DEVICE_URL, new Response('dev1234abcd'))
-    expect(await rotate()).toEqual([['api/push/subscribe', {
+    expect(await rotate()).toEqual([['api/trpc/push.subscribe', {
       subscription: { endpoint: 'https://push.example/e2', keys: { p256dh: 'p2', auth: 'a2' } },
       deviceId: 'dev1234abcd'
     }]])

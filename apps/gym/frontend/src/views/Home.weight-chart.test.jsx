@@ -9,6 +9,7 @@ import { useStore } from '../store/useStore.ts'
 import Home from './Home.tsx'
 
 const mocks = vi.hoisted(() => ({ charts: [] }))
+vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../sheets.tsx', () => ({
   bwSheet: vi.fn(), goalSheet: vi.fn(), dayOverrideSheet: vi.fn(),

@@ -42,16 +42,16 @@ describe('the "left" beacon of the web app', () => {
     history.replaceState(null, '', '/myGym/')
     const sendBeacon = vi.fn(() => true)
     vi.stubGlobal('navigator', { ...navigator, sendBeacon })
-    expect(beacon('/api/activity', { active: false })).toBe(true)
+    expect(beacon('activity', { active: false })).toBe(true)
     const [url, blob] = sendBeacon.mock.calls[0]
-    expect(url).toBe('/myGym/api/activity')
+    expect(url).toBe('/myGym/api/trpc/activity')
     expect(blob.type).toBe('application/json')
     expect(JSON.parse(await blob.text())).toEqual({ active: false })
   })
 
   it('a browser without sendBeacon just skips it', () => {
     vi.stubGlobal('navigator', { ...navigator, sendBeacon: undefined })
-    expect(beacon('/api/activity', { active: false })).toBe(false)
+    expect(beacon('activity', { active: false })).toBe(false)
   })
 })
 
