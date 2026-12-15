@@ -1,4 +1,4 @@
-/* GET /api/config: the flags the login screen and the pre-login boot need (signup_open for the
+/* system.config: the flags the login screen and the pre-login boot need (signup_open for the
    sign-up form) are public; the rest is for a session. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -8,7 +8,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, rpcQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -38,33 +38,33 @@ async function startServer(t, env = {}) {
   return { api: `http://127.0.0.1:${port}`, dataDir };
 }
 
-test('GET /api/config: the login flags are public, the session-only keys need a session', async t => {
+test('system.config: the login flags are public, the session-only keys need a session', async t => {
   const h = await startServer(t);
-  const config = headers => fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
+  const config = headers => rpcQuery(h.api, 'system.config', undefined, headers).then(r => r.body);
 
   // Nobody signed in — what the login screen and boot() actually read, and nothing else.
-  assert.deepEqual(await config(), { signup_open: false, signed_in: false, records: true });
+  assert.deepEqual(await config(), { signup_open: false, signed_in: false });
 
   // A session cookie, and the paired mobile app's header, get the session-only keys.
-  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { signup_open: false, signed_in: true, api_tokens: true, records: true });
+  assert.deepEqual(await config({ Cookie: `gymsid=${mint(UID)}` }), { signup_open: false, signed_in: true, api_tokens: true });
   assert.equal((await config({ Authorization: `Bearer ${mint(UID)}` })).signed_in, true);
 
   // A signature that does not verify is a stranger, not a session.
   const forged = await config({ Cookie: 'gymsid=u_cfg_1:99999999999999:0.notarealmac' });
-  assert.deepEqual(forged, { signup_open: false, signed_in: false, records: true });
+  assert.deepEqual(forged, { signup_open: false, signed_in: false });
 });
 
-/* The console of every guest start showed "GET /api/me 401": the session cookie is HttpOnly, so
+/* The console of every guest start showed auth.me's 401: the session cookie is HttpOnly, so
    the app had to ask to learn that nobody is signed in. `signed_in` is that answer, on the route
-   the app reads first anyway. It has to say exactly what /api/me would: a `false` beside a
-   session that /api/me accepts would leave a signed-in browser on the sign-in screen. And
-   /api/me keeps its 401: paired phones, older apps and scripts read the status. */
-test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me keeps its 401', async t => {
+   the app reads first anyway. It has to say exactly what auth.me would: a `false` beside a
+   session that auth.me accepts would leave a signed-in browser on the sign-in screen. And
+   auth.me keeps its 401: a paired phone reads the status. */
+test('system.config: signed_in says what auth.me would answer, and auth.me keeps its 401', async t => {
   const h = await startServer(t);
   const both = async headers => {
-    const cfg = await fetch(`${h.api}/api/config`, headers ? { headers } : undefined).then(r => r.json());
-    const me = await fetch(`${h.api}/api/me`, headers ? { headers } : undefined);
-    return { signedIn: cfg.signed_in, me: me.status, body: await me.json() };
+    const cfg = await rpcQuery(h.api, 'system.config', undefined, headers).then(r => r.body);
+    const me = await rpcQuery(h.api, 'auth.me', undefined, headers);
+    return { signedIn: cfg.signed_in, me: me.status, body: me.body };
   };
   const expired = (() => {   // a correctly signed cookie whose time is up
     const payload = `${UID}:${Date.now() - 1000}:0`;
@@ -81,7 +81,7 @@ test('GET /api/config: signed_in says what GET /api/me would answer, and /api/me
   for (const [who, headers, yes] of cases) {
     const r = await both(headers);
     assert.equal(r.signedIn, yes, `${who}: signed_in`);
-    assert.equal(r.me, yes ? 200 : 401, `${who}: /api/me status is what it always was`);
+    assert.equal(r.me, yes ? 200 : 401, `${who}: auth.me's status`);
     if (yes) assert.equal(r.body.user.id, UID); else assert.deepEqual(r.body, { error: 'not signed in' });
   }
 });

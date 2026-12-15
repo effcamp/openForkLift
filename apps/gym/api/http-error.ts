@@ -20,7 +20,7 @@ export class HttpError extends Error {
     this.extra = opts.extra
     this.headers = opts.headers
   }
-  /** The REST answer's body, in the order the routes always wrote it. */
+  /** A REST route's answer. */
   body(): Record<string, unknown> {
     return { error: this.message, ...(this.code ? { code: this.code } : {}), ...this.extra }
   }

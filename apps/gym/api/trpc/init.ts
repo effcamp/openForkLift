@@ -1,8 +1,7 @@
 /* The tRPC setup the API's procedures are built from (router.ts): the request context, how a refusal
    becomes a tRPC error, and the three ways in (anyone, a signed-in session, a scoped token).
 
-   The operations themselves are server.ts's `ops`, the same ones the REST routes call, so a
-   procedure and its REST route can't drift apart. An HttpError they throw (http-error.ts) is
+   The operations themselves are server.ts's `ops`. An HttpError they throw (http-error.ts) is
    answered with its own status and message, and its `code` (the one a client switches on, such as
    'records-not-ready') and any extra fields go in the error's `data`. Anything else is a real 500:
    logged by the handler, and answered as 'server error' without its message or stack. */
@@ -65,11 +64,10 @@ const t = initTRPC
               : shape.message,
         data: {
           ...shape.data,
-          // The REST answer's status, which tRPC answers with too.
           httpStatus: app ? app.status : shape.data.httpStatus,
-          /** The code a client switches on, as the REST routes answer it: 'locked', 'base-rev', ... */
+          /** The code a client switches on, such as 'locked', 'base-rev', ... */
           appCode: app?.code ?? null,
-          /** The rest of the REST answer's fields: `retryAfter`, a conflict's `rev` and `state`. */
+          /** The refusal's other fields: `retryAfter`, a conflict's `rev` and `state`. */
           extra: app?.extra ?? null,
           /** What the input schema refused, field by field. */
           issues: zod ? zod.issues.map(i => ({ path: i.path.map(String), message: i.message })) : null
