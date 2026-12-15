@@ -4,7 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { onlineManager } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEF, useStore } from './useStore.ts'
-import { editGymRecords, gymKeys, gymQuery, useMeasurements, useWorkouts } from './gym-records.ts'
+import { editGymRecords, gymKeys, useMeasurements, useWorkouts } from './gym-records.ts'
 import { queryClient } from '../lib/query.ts'
 import type { State, Workout } from '../types/model.ts'
 
@@ -28,7 +28,7 @@ const settle = () => act(() => new Promise<void>(r => setTimeout(r, 0)))
 
 describe('gym records through Query', () => {
   it('the cache holds the store’s own list, at once', () => {
-    void queryClient.ensureQueryData(gymQuery('workouts'))
+    queryClient.setQueryData(gymKeys.list('workouts'), useStore.getState().S.workouts)
     useStore.getState().update(s => void s.workouts.push(workout('b')))
     expect(queryClient.getQueryData(gymKeys.list('workouts'))).toBe(useStore.getState().S.workouts)
   })
@@ -79,7 +79,7 @@ describe('gym records through Query', () => {
     onlineManager.setOnline(false)
     editGymRecords(s => void s.workouts.push(workout('b')))
     expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['a', 'b'])
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1')!) as State
+    const saved = JSON.parse(localStorage.getItem('gym_state_v1') ?? '{}') as State
     expect(saved.workouts).toHaveLength(2)
     expect(queryClient.getQueryData<Workout[]>(gymKeys.list('workouts'))).toHaveLength(2)
   })

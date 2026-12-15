@@ -8,6 +8,7 @@
    render of History, Stats and Plan, and an edit until the screen shows it. Medians, in ms. Results
    and how to read them: root docs/perf/gym-query.md. */
 import { writeFileSync } from 'node:fs'
+import { env } from 'node:process'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -53,7 +54,7 @@ function profile(): State {
       ex: EXERCISES.map(id => ({ id, sets: 3, reps: 10, weight: 40 }))
     })),
     bodyweight: workouts.filter((_, i) => i % 2).map(w => ({ id: 'b' + w.id, d: w.d, t: w.start, w: 80 }))
-  } as unknown as State
+  }
 }
 
 // The server, over tRPC or REST, whichever the app asks.
@@ -105,19 +106,20 @@ const editLast = (note: string) =>
     const w = s.workouts.at(-1)
     if (w) w.note = note
   })
-const signIn = (S: State) => useStore.setState({ S, user: { id: 'u' }, ready: true, config: { records: true } } as never)
+const signIn = (S: State) =>
+  useStore.setState({ S, user: { id: 'u' }, ready: true, config: { records: true } } as never)
 
 it('times the gym records', { timeout: 600_000 }, async () => {
   ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
   vi.stubGlobal('fetch', (url: string, init?: RequestInit) => Promise.resolve(answer(url, init)))
-  for (const r of splitProfile(profile() as unknown as Record<string, unknown>)) put(r)
+  for (const r of splitProfile(profile())) put(r)
 
   await time(
     'sync: first pull (all records)',
     () => useStore.getState().pullState(),
     () => {
       localStorage.clear()
-      signIn(structuredClone(DEF) as unknown as State)
+      signIn(structuredClone(DEF))
     }
   )
   expect(useStore.getState().S.workouts).toHaveLength(DAYS)
@@ -159,6 +161,6 @@ it('times the gym records', { timeout: 600_000 }, async () => {
     )
     clear()
   }
-  if (process.env.BENCH_OUT) writeFileSync(process.env.BENCH_OUT, JSON.stringify(out, null, 2) + '\n')
+  if (env.BENCH_OUT) writeFileSync(env.BENCH_OUT, JSON.stringify(out, null, 2) + '\n')
   else console.table(out)
 })

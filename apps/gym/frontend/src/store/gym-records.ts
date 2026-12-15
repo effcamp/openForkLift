@@ -1,7 +1,8 @@
-/* The gym records (workouts, routines, weigh-ins, measurements) as TanStack Query queries. This device holds the truth, not the server: the records live in the profile store
-   (store/useStore.ts), which saves every change on the device first and hands it to the per-record
-   sync (lib/record-sync.ts), connected or not. Query sits in front of that store and keeps no copy
-   of its own:
+/* The gym records (workouts, routines, weigh-ins, measurements) as TanStack Query queries. This
+   device holds the truth, not the server: the records live in the profile store (useStore.ts),
+   which saves every change on the device first and hands it to the per-record sync
+   (lib/record-sync.ts), connected or not. Query sits in front of that store and keeps no copy of
+   its own:
 
    - A query's data is the store's own list, the same object, put into the cache the moment the
      store changes, whoever changed it (an edit here, a pull, another tab, a restored backup).
@@ -31,11 +32,18 @@ export interface GymRecords {
 export type GymCollection = keyof GymRecords
 
 // Where the profile keeps each list.
-const FIELD = { workouts: 'workouts', routines: 'routines', weighIns: 'bodyweight', measurements: 'measurements' } as const
+const FIELD = {
+  workouts: 'workouts',
+  routines: 'routines',
+  weighIns: 'bodyweight',
+  measurements: 'measurements'
+} as const
 const COLLECTIONS = Object.keys(FIELD) as GymCollection[]
 // One empty list for a profile without one, so what reads it by identity sees no change.
 const NONE: never[] = []
 const read = <C extends GymCollection>(S: State, c: C): GymRecords[C] => (S[FIELD[c]] ?? NONE) as GymRecords[C]
+
+const current = <C extends GymCollection>(c: C): GymRecords[C] => read(useStore.getState().S, c)
 
 /** The query keys. Everything under 'gym' mirrors this device's store, so nothing invalidates it. */
 export const gymKeys = {
@@ -55,15 +63,13 @@ queryClient.setQueryDefaults(gymKeys.all, {
 })
 
 /** A list of records as query options, for useQuery or the query client. */
-export const gymQuery = <C extends GymCollection>(c: C) => {
-  const list = (): GymRecords[C] => read(useStore.getState().S, c)
-  return queryOptions({
+export const gymQuery = <C extends GymCollection>(c: C) =>
+  queryOptions({
     queryKey: gymKeys.list(c),
-    queryFn: list,
+    queryFn: () => current(c),
     // On the first render, and after someone empties the cache: the store always has the answer.
-    initialData: list
+    initialData: () => current(c)
   })
-}
 
 // Subscribed as this module loads, before any screen subscribes to the store: a screen that reads
 // both never draws one ahead of the other.
@@ -71,11 +77,12 @@ useStore.subscribe((now, was) => {
   if (now.S === was.S) return
   for (const c of COLLECTIONS) {
     const list = read(now.S, c)
-    if (list !== read(was.S, c)) queryClient.setQueryData(gymKeys.list(c), list as never)
+    if (list !== read(was.S, c)) queryClient.setQueryData(gymKeys.list(c), list)
   }
 })
 
-const useList = <C extends GymCollection>(c: C): GymRecords[C] => useQuery(gymQuery(c), queryClient).data as GymRecords[C]
+// Never undefined (initialData above), which the types can't tell for a list picked by name.
+const useList = <C extends GymCollection>(c: C): GymRecords[C] => useQuery(gymQuery(c), queryClient).data ?? current(c)
 
 /** The finished workouts and their sets, oldest first. */
 export const useWorkouts = () => useList('workouts')

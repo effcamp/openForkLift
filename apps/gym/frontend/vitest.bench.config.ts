@@ -1,7 +1,6 @@
 // The timings (src/**/*.bench.tsx), which `pnpm test` never runs: `pnpm bench:records`.
-import { mergeConfig } from 'vite'
+import type { UserConfig } from 'vite'
 import base from './vite.config.js'
 
-const config = mergeConfig(base, {})
-config.test = { ...config.test, include: ['src/**/*.bench.tsx'] }
-export default config
+const { test, ...config } = base as UserConfig & { test: object }
+export default { ...config, test: { ...test, include: ['src/**/*.bench.tsx'] } }
