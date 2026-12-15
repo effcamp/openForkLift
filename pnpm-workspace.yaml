@@ -18,15 +18,22 @@ allowBuilds:
   esbuild: true
   protobufjs: false
   ssh2: false
-# @playwright/cli and @trpc/server offer agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
+# @playwright/cli and tRPC offer agent skills; the repo keeps its own (.claude/skills/validate-in-browser).
 permissions:
   '@playwright/cli':
     skills: false
+  '@trpc/client':
+    skills: false
   '@trpc/server':
+    skills: false
+  '@trpc/tanstack-react-query':
     skills: false
 # One version of each dependency several packages share, so they can't drift apart (#90). A package
 # asks for it as "catalog:"; bump it here.
 catalog:
+  '@trpc/client': ^11.36.7
+  '@trpc/server': ^11.36.7
+  '@trpc/tanstack-react-query': ^11.36.7
   '@types/node': ^26.6.12
   '@vitest/coverage-v8': ^5.1.2
   drizzle-kit: ^0.31.11

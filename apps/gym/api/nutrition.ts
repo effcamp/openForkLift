@@ -173,10 +173,10 @@ export async function serveNutrition(
     headers.set(k, Array.isArray(v) ? v.join(', ') : v)
   }
   const hasBody = !['GET', 'HEAD'].includes(method)
-  let body: Buffer | undefined
+  let body: Uint8Array<ArrayBuffer> | undefined
   if (hasBody) {
     try {
-      body = await readRaw(req)
+      body = new Uint8Array(await readRaw(req))
     } catch (e) {
       res.writeHead((e as { status?: number }).status || 400, { 'Content-Type': 'application/json' })
       res.end(JSON.stringify({ error: { code: 'body_too_large', message: 'The request is too large' } }))

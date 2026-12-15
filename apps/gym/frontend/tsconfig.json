@@ -20,7 +20,9 @@
     "noUncheckedIndexedAccess": true,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
-    "types": ["vite/client"]
+    // Node's types are for the API's files only, which the tRPC client's `AppRouter` type reaches
+    // (src/lib/trpc.ts). The app itself runs in a browser: .oxlintrc.json refuses Node's globals here.
+    "types": ["vite/client", "node"]
   },
-  "include": ["src/**/*.ts", "src/**/*.tsx"]
+  "include": ["src/**/*.ts", "src/**/*.tsx", "../api/types/*.d.ts"]
 }
