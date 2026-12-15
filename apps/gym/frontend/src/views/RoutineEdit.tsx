@@ -526,7 +526,7 @@ function useRoutineReorder(
  */
 export function removeRoutineExercise(routineId: string, i: number) {
   const st = useStore.getState()
-  const routine = (st.S as State).routines.find(x => x.id === routineId)
+  const routine = st.S.routines.find(x => x.id === routineId)
   const slot = routine?.ex?.[i]
   if (!slot) return false
   const before = structuredClone(routine?.ex ?? [])
@@ -537,7 +537,7 @@ export function removeRoutineExercise(routineId: string, i: number) {
     ex.splice(i, 1)
     cleanupSg(ex)
   })
-  const now = (useStore.getState().S as State).routines.find(x => x.id === routineId)
+  const now = useStore.getState().S.routines.find(x => x.id === routineId)
   const after = JSON.stringify(now?.ex)
   const del = Number((now?._f as { ex?: number } | undefined)?.ex) || 0
   useUI.getState().toast(t('“{0}” left the routine.', exerciseNameText(exOr(slot.id))), {
@@ -561,7 +561,7 @@ export function undoRemoveRoutineExercise({
   base: number
   del: number
 }) {
-  if (!(useStore.getState().S as State).routines.some(x => x.id === routineId)) {
+  if (!useStore.getState().S.routines.some(x => x.id === routineId)) {
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
@@ -641,7 +641,7 @@ export default function RoutineEdit() {
       (ex: Exercise, quick: boolean) => {
         // The slot and the history as they are now, not as this render saw them: a sync can land
         // while the picker is open, and the new exercise's weight comes from its own sessions.
-        const live = useStore.getState().S as State
+        const live = useStore.getState().S
         const slot = live.routines.find(x => x.id === id)?.ex[i]
         if (!slot || slot.id !== openedOn) {
           picker.close()
@@ -772,7 +772,7 @@ export default function RoutineEdit() {
       toast(t('Add an exercise first, then pick how it runs.'))
       return
     }
-    const live = (useStore.getState().S as State).routines.find(x => x.id === id)?.ex as Slot[] | undefined
+    const live = useStore.getState().S.routines.find(x => x.id === id)?.ex
     const sg = live?.find(e => e.sg)?.sg || 'sg' + uid()
     const cfg = defaultCircuit(v)
     edit(ex => {
@@ -780,11 +780,11 @@ export default function RoutineEdit() {
       for (const e of ex) e.sg = sg
     })
     saveGroup(sg, {
-      ...supersetMeta(routineIn(useStore.getState().S as State).ex as Slot[], units[0] || [0]),
+      ...supersetMeta(routineIn(useStore.getState().S).ex, units[0] || [0]),
       circuit: cfg
     })
     // Straight to its numbers, which is what anyone picking a type wants to set next.
-    const ex2 = routineIn(useStore.getState().S as State).ex as Slot[]
+    const ex2 = routineIn(useStore.getState().S).ex as Slot[]
     supersetSheet(
       {
         ...supersetMeta(

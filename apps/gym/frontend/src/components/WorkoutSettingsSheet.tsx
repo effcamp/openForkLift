@@ -45,7 +45,7 @@ export function WorkoutSettings({ close }: { close: () => void }) {
           onClick={() =>
             durationSheet({
               title: t('Rest timer'),
-              value: S.restSec,
+              value: S.restSec ?? 0,
               max: REST_MAX,
               off: t('Off'),
               footer: t('Scroll to 0:00 to turn the rest timer off.'),

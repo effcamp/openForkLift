@@ -95,7 +95,7 @@ function TrainIt({ ladder, rung, close }: { ladder: Ladder; rung: number; close:
         )}
       </div>
       <div className="list">
-        {(S.routines as Routine[]).map(r => (
+        {S.routines.map(r => (
           <button type="button" key={r.id} className="item" onClick={() => put(r.id)}>
             <span className="lrow-i">
               <Icon name={glyphOf(r.emoji)} />

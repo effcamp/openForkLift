@@ -33,7 +33,7 @@ const toast = (m: string) => useUI.getState().toast(m)
 // The saved record `w` stands for, as the store holds it now: another device, the date row or
 // this very sheet may have written it since the caller got its copy.
 const useRecord = (w: Workout): Workout | null =>
-  useStore(s => ((s.S as State).workouts || []).find(x => x && sameWorkout(x, w)) ?? null)
+  useStore(s => (s.S.workouts || []).find(x => x && sameWorkout(x, w)) ?? null)
 
 /** The number of photos and videos a workout shows, for the history row's small badge. */
 export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length
@@ -82,7 +82,7 @@ export default function WorkoutMediaSection({ w, hint = false }: { w: Workout; h
     ev.target.value = '' // picking the same file again still fires onChange
     // Only as many as still fit go through the ingest: a batch of twelve on a phone would
     // otherwise re-encode (and store as pending) six files nothing will ever name.
-    const now = (useStore.getState().S as State).workouts?.find(x => x && sameWorkout(x, w))
+    const now = useStore.getState().S.workouts?.find(x => x && sameWorkout(x, w))
     const files = picked.slice(0, Math.max(0, WORKOUT_MEDIA_MAX - workoutMediaOf(now).length))
     let added = 0
     let full = files.length < picked.length

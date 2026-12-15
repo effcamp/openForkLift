@@ -61,7 +61,7 @@ export function CircuitResults({ w }: { w: Workout | null | undefined }) {
   const list = (Array.isArray(w?.circuits) ? w.circuits : []) as CircuitResult[]
   if (!list.length) return null
   // "The time before" is the newest one saved before this workout, not after it.
-  const before = ((workouts || []) as Workout[]).filter(x => x && x.id !== w?.id && (x.start || 0) < (w?.start || 0))
+  const before = (workouts || []).filter(x => x && x.id !== w?.id && (x.start || 0) < (w?.start || 0))
   return (
     <div className="cr" data-circuit-results>
       {list.map((c, k) => {

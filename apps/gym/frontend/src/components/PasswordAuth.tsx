@@ -13,7 +13,8 @@ import { askAddDeviceData, confirmSheet } from '../sheets.jsx'
 import { Row, Button } from './ui.tsx'
 
 /** The signed-in owner, as the sign-in routes answer it. */
-interface SignedInUser {
+type SignedInUser = {
+  id: string
   name: string
 }
 /** A refused call (lib/api.ts): the HTTP status and the server's body. */

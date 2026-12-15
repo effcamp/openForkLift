@@ -58,7 +58,7 @@ export function CsvExportSheet({ close }: { close: () => void }) {
   const r: DateRange = range === 'all' ? { from: null, to: null } : rangeOf(range, { from, to, today })
   const counts = countsOf(S, r)
   const save = async (kind: 'body' | 'workouts') => {
-    const st = useStore.getState().S as State
+    const st = useStore.getState().S
     const text = csvOf[kind](st, r)
     const name = 'opengym-' + (kind === 'body' ? 'body' : 'workouts') + '-' + today + '.csv'
     close()

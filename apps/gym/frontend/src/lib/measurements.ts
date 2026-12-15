@@ -1,7 +1,7 @@
 // Canonical storage: lengths in cm, masses in kg, percentages and plain numbers as-is. A custom
 // field's unit selects its display unit ('none' is a score or a count with no unit at all).
 // Legacy fields without one still follow the profile's cm/in choice.
-import type { ISODate, Millis } from '../types/model.ts'
+import type { CustomMeasurement, ISODate, MeasurementEntry, Millis, OtherReading } from '../types/model.ts'
 import { textOf } from './text.ts'
 import { instantAt, isDay } from './time.ts'
 
@@ -25,33 +25,12 @@ export interface MeasurementField {
   custom?: boolean
   unit?: string
 }
-/** A field the person added (S.customMeasurements). */
-export interface CustomMeasurement {
-  id: string
-  name: string
-  enabled?: boolean
-  unit?: string
-}
-/** A custom field's reading in an entry. */
-export interface OtherReading {
-  id: string
-  name: string
-  value: number | null
-  unit?: string
-}
-/** One day's measurements (S.measurements), built-in fields by key. */
-export interface MeasurementEntry {
-  d: ISODate
-  t: Millis
-  note?: string
-  other: OtherReading[]
-  [key: string]: unknown
-}
+export type { CustomMeasurement, MeasurementEntry, OtherReading } from '../types/model.ts'
 /** What these helpers read and write of the profile. */
 export interface MeasurementState {
   measurements?: MeasurementEntry[]
   customMeasurements?: CustomMeasurement[]
-  measurementEnabled?: string[]
+  measurementEnabled?: string[] | null
   measureUnit?: unknown
   unit?: unknown
 }

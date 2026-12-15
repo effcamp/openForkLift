@@ -32,7 +32,7 @@ export default function Login() {
   // Boot already fetched this; retry here only if that attempt failed, so a server whose config
   // arrived late still offers sign-up.
   useEffect(() => {
-    loadConfig()
+    void loadConfig()
   }, [loadConfig])
   const register = () => useUI.getState().openSheet((close: () => void) => <RegisterSheet close={close} />)
   const head = (

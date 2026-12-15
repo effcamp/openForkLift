@@ -48,21 +48,16 @@ import type { BodyCompRecord, State } from '../types/model.ts'
 type MState = State & {
   measurements: MeasurementEntry[]
   customMeasurements: CustomMeasurement[]
-  measurementEnabled?: string[]
-  measureUnit?: string
 }
 /** A field's value as the form holds it, in display units; null for empty. */
 type FormValues = Record<string, number | null | undefined>
 
 // Every write leaves the list in its one-entry-per-day shape (normalizeMeasurementsState).
-const update = (fn: (s: MState) => void, ...rest: unknown[]) =>
-  useStore.getState().update(
-    (s: State) => {
-      fn(s as MState)
-      normalizeMeasurementsState(s)
-    },
-    ...rest
-  )
+const update = (fn: (s: MState) => void, push?: boolean) =>
+  useStore.getState().update((s: State) => {
+    fn(s as MState)
+    normalizeMeasurementsState(s)
+  }, push)
 const toast = (message: string) => useUI.getState().toast(message)
 
 // The label after a number: empty for a unitless field (#718).

@@ -132,7 +132,7 @@ const readView = () => {
  *  list place, weekdays, reschedules and loop included (lib/routines.ts routineSnapshot). */
 export function deleteRoutineWithUndo(id: string) {
   const st = useStore.getState()
-  const snap = routineSnapshot(st.S, id)
+  const snap = routineSnapshot(st.S as PlanState, id)
   if (!snap) return false
   const before = st.S
   st.update((s: State) => {
@@ -192,7 +192,8 @@ export function undoTakeOut({ id, at, label, snap, mark, marks }: TakeOut) {
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
-  useStore.getState().update((s: PlanState) => {
+  const update = useStore.getState().update as Update
+  update(s => {
     if (loopMark(s) === mark) {
       s.rotation = snap.rotation
       s.queue = snap.queue

@@ -10,21 +10,21 @@ import { t } from '../lib/i18n.ts'
 import { fmtClock, fmtNum, todayISO } from '../lib/format.ts'
 import { effectiveRoutines } from '../lib/history.ts'
 import { latestWeightKg } from '../lib/food-body.ts'
-import { proteinMealsOf, trainingDay, type WorkoutTimes } from '../lib/food-training.ts'
+import { proteinMealsOf, trainingDay } from '../lib/food-training.ts'
 import Icon from './Icon.tsx'
 import type { DayTargets, DiaryDay } from '../types/food.ts'
 import type { State } from '../types/model.ts'
 import { energyText } from '../lib/food-labels.ts'
 
 /** A clock time for minutes after midnight, in the app's language. */
-const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime()) as string
+const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime())
 
 /** What the gym says about `date`: chips for the sessions done, the one planned, or a rest day. */
 export function TrainingChips({ date }: { date: string }) {
   const S = useStore(s => s.S) as State
   const planned = (effectiveRoutines(S, date) as { name: string }[]).map(r => r.name)
   const d = trainingDay({
-    workouts: (S.workouts ?? []) as WorkoutTimes[],
+    workouts: S.workouts ?? [],
     date,
     today: todayISO(),
     planned,
