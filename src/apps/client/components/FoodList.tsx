@@ -587,6 +587,31 @@ function Results({ q, into, editRecipe }: { q: string; into: Into; editRecipe: (
   )
 }
 
+/** Which part of the list is open. */
+function ViewChips({ view, onPick }: { view: View; onPick: (v: View) => void }) {
+  // the last chips are off the edge: back from a form or a category, the one that is on shows
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    strip.current?.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [])
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app
+    <div ref={strip} className="chips food-strip" role="group" aria-label={t('Show')}>
+      {VIEWS.map(v => (
+        <button
+          key={v}
+          type="button"
+          className={'chip nocap' + (v === view ? ' on' : '')}
+          aria-pressed={v === view}
+          onClick={() => onPick(v)}
+        >
+          {VIEW_NAME[v]()}
+        </button>
+      ))}
+    </div>
+  )
+}
+
 /** The list itself. `top` sits between the search and the chips, and steps aside for what is found. */
 export default function FoodList({ into, top }: { into: Into; top?: ReactNode }) {
   const nav = useNavigate()
@@ -594,12 +619,6 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
   const [q, setQ] = useState('')
   const view = VIEWS.find(v => v === params.get('view')) ?? 'recent'
   const category = view === 'categories' ? params.get('category') : null
-  // the last chips are off the edge: the one that is on shows, back from a form or a category too
-  const strip = useRef<HTMLDivElement>(null)
-  // oxlint-disable-next-line react/exhaustive-effect-dependencies -- read off the page once they have changed
-  useEffect(() => {
-    strip.current?.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
-  }, [view, category])
   const go = (v: View, more: Record<string, string> = {}) => {
     const next = new URLSearchParams(params)
     next.delete('category')
@@ -634,20 +653,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
       ) : (
         <>
           {top}
-          {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
-          <div ref={strip} className="chips food-strip" role="group" aria-label={t('Show')}>
-            {VIEWS.map(v => (
-              <button
-                key={v}
-                type="button"
-                className={'chip nocap' + (v === view ? ' on' : '')}
-                aria-pressed={v === view}
-                onClick={() => go(v)}
-              >
-                {VIEW_NAME[v]()}
-              </button>
-            ))}
-          </div>
+          <ViewChips view={view} onPick={go} />
           {view === 'recent' && <Recent into={into} asked={params.get('meal')} onSearch={setQ} />}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
