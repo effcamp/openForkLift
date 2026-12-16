@@ -40,84 +40,80 @@ const soft: Hues = {
   grey: '#969aa6'
 }
 
-type TrialName = 'harbour' | 'ember' | 'dusk' | 'lagoon' | 'clay'
+type TrialName = 'white' | 'blue' | 'orange' | 'violet' | 'yellow'
 
+// Neutral greys with no tint; only the accent has a colour.
 export const PICKS: Record<TrialName, Palette> = {
-  // navy and sky blue
-  harbour: {
-    bg: '#0f1826',
-    el: '#142032',
-    surface: '#1b2a40',
-    s2: '#25374f',
-    s3: '#314561',
-    sel: '#48607f',
-    text: '#e6eefa',
-    line: '#7f9cc4',
-    acc: '#7dbdff',
-    acc2: '#5aa3ee',
-    onAcc: '#0b1a2c',
-    hues: { ...soft, blue: '#8c9bf5', grey: '#93a1b5' }
+  white: {
+    bg: '#000000',
+    el: '#0d0d0d',
+    surface: '#1a1a1a',
+    s2: '#262626',
+    s3: '#363636',
+    sel: '#5c5c5c',
+    text: '#ffffff',
+    line: '#9a9a9a',
+    acc: '#f2f2f2',
+    acc2: '#d0d0d0',
+    onAcc: '#111111',
+    hues: { ...soft, grey: '#9a9a9a' }
   },
-  // warm espresso and honey
-  ember: {
-    bg: '#1a1512',
-    el: '#211b17',
-    surface: '#2b231e',
-    s2: '#382e27',
-    s3: '#473b32',
-    sel: '#655548',
-    text: '#f7ede2',
-    line: '#b59a82',
-    acc: '#efb54f',
-    acc2: '#d99a30',
-    onAcc: '#241604',
-    hues: { ...soft, green: '#9cc77a', orange: '#f0935a', yellow: '#efc65f', grey: '#a89a8e' }
+  blue: {
+    bg: '#121212',
+    el: '#181818',
+    surface: '#1f1f1f',
+    s2: '#2b2b2b',
+    s3: '#3a3a3a',
+    sel: '#5e5e5e',
+    text: '#ffffff',
+    line: '#9a9a9a',
+    acc: '#6cb4ff',
+    acc2: '#4a9af0',
+    onAcc: '#06192c',
+    hues: { ...soft, blue: '#8c9bf5', grey: '#9a9a9a' }
   },
-  // aubergine and lavender
-  dusk: {
-    bg: '#17132a',
-    el: '#1e1935',
-    surface: '#282243',
-    s2: '#352d56',
-    s3: '#443a6b',
-    sel: '#5f538c',
-    text: '#efeafc',
-    line: '#9c8fce',
-    acc: '#bda6ff',
-    acc2: '#a287f5',
-    onAcc: '#1a1036',
-    hues: { ...soft, indigo: '#9a9aff', grey: '#9f98b8' },
+  orange: {
+    bg: '#121212',
+    el: '#181818',
+    surface: '#1f1f1f',
+    s2: '#2b2b2b',
+    s3: '#3a3a3a',
+    sel: '#5e5e5e',
+    text: '#ffffff',
+    line: '#9a9a9a',
+    acc: '#ff9248',
+    acc2: '#ec7a2c',
+    onAcc: '#2a1200',
+    hues: { ...soft, orange: '#f0cd6a', grey: '#9a9a9a' }
+  },
+  violet: {
+    bg: '#1e1e1e',
+    el: '#242424',
+    surface: '#2c2c2c',
+    s2: '#383838',
+    s3: '#474747',
+    sel: '#666666',
+    text: '#ffffff',
+    line: '#9a9a9a',
+    acc: '#b79dff',
+    acc2: '#9c7ef5',
+    onAcc: '#180d36',
+    hues: { ...soft, grey: '#9a9a9a' },
     fat: soft.pink
   },
-  // deep spruce and sea glass
-  lagoon: {
-    bg: '#0c1c1f',
-    el: '#112528',
-    surface: '#183034',
-    s2: '#213e43',
-    s3: '#2c4e54',
-    sel: '#426a71',
-    text: '#e4f4f3',
-    line: '#7fb0b3',
-    acc: '#5fd4c4',
-    acc2: '#3fb8a8',
-    onAcc: '#05211e',
-    hues: { ...soft, green: '#5fd4c4', mint: '#a4e6d8', grey: '#8ea6a8' }
-  },
-  // neutral graphite and peach
-  clay: {
-    bg: '#1b1c1f',
-    el: '#222327',
-    surface: '#2b2d32',
-    s2: '#373940',
-    s3: '#464951',
-    sel: '#62666f',
-    text: '#f2f2f4',
-    line: '#9a9da8',
-    acc: '#ffab8f',
-    acc2: '#f08c6c',
-    onAcc: '#2c1108',
-    hues: { ...soft, orange: '#f5b15b' }
+  yellow: {
+    bg: '#1e1e1e',
+    el: '#242424',
+    surface: '#2c2c2c',
+    s2: '#383838',
+    s3: '#474747',
+    sel: '#666666',
+    text: '#ffffff',
+    line: '#9a9a9a',
+    acc: '#ffd24d',
+    acc2: '#ebb92b',
+    onAcc: '#241a00',
+    hues: { ...soft, grey: '#9a9a9a' }
   }
 }
 
@@ -149,7 +145,7 @@ export function trialSkins(base: Skin): Record<TrialName, Skin> {
           acc: p.acc,
           'acc-2': p.acc2,
           'on-acc': p.onAcc,
-          'on-green': p.onAcc,
+          'on-green': '#0b1a10',
           ...(p.fat ? { 'fat-line': p.fat } : {}),
           heart: p.hues.pink,
           brand: p.acc,
