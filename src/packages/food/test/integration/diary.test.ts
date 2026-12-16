@@ -271,7 +271,7 @@ describe('meal plan', () => {
 
     // skipped on one day: kept with the plan
     const skipped = [{ id: 'a1', mealId: String(mealId), slot: 'breakfast', days: [1], skip: ['2026-10-12'] }]
-    expect((await run(alice, 'me.update', { settings: { mealPlan: skipped } })).json.user.settings.mealPlan).toEqual(skipped)
+    expect(await run(alice, 'me.update', { settings: { mealPlan: skipped } })).toMatchObject({ json: { user: { settings: { mealPlan: skipped } } } })
 
     // the saved meal deleted: it leaves the plan, the entries stay and just lose the link
     expect((await run(alice, 'savedMeals.remove', { id: mealId })).status).toBe(200)
