@@ -3,7 +3,7 @@
 <resources>
     <color name="accent">#FFFFD24D</color>
     <color name="accent_highlight">#66FFD24D</color>
-    <color name="splash_bg">#FF0C0E12</color>
+    <color name="splash_bg">#FF121212</color>
     <color name="scan_bg">#FF000000</color>
     <color name="scan_text">#FFFFFFFF</color>
     <color name="widget_bg">#FFFFFFFF</color>

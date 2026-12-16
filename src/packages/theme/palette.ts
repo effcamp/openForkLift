@@ -77,7 +77,7 @@ export const tint = {
   fill: '#767680'
 } as const
 
-/** The logo's green, and the printed report's (Tailwind's lime ramp). */
+/** The printed report's green (Tailwind's lime ramp). */
 export const lime = {
   400: '#a3e635',
   500: '#84cc16',
@@ -85,14 +85,14 @@ export const lime = {
   800: '#3f6212'
 } as const
 
-/** The logo's other colours: the near-black it sits on, and the word mark in each theme. */
+/** The boot screen's greys, and the word mark in each theme. The logo is the yellow accent's on the charcoal background. */
 export const brand = {
-  night: '#0c0e12',
-  card: '#1a1d24',
-  ink: '#12151b',
-  dim: '#a9b0bc',
-  fog: '#e6e8ec',
-  mist: '#eef1f6'
+  night: greys.charcoal.bg,
+  card: greys.charcoal.card,
+  ink: '#161616',
+  dim: '#b0b0b0',
+  fog: '#e8e8e8',
+  mist: '#f1f1f1'
 } as const
 
 type Hues = Record<

@@ -2,7 +2,7 @@
   "appId": "io.github.effcamp.forklift",
   "appName": "ForkLift",
   "webDir": "dist",
-  "backgroundColor": "#0c0e12",
+  "backgroundColor": "#121212",
   "android": {
     "path": "../android",
     "allowMixedContent": true
@@ -15,7 +15,7 @@
       "launchShowDuration": 8000,
       "launchAutoHide": true,
       "launchFadeOutDuration": 180,
-      "backgroundColor": "#0c0e12",
+      "backgroundColor": "#121212",
       "showSpinner": false
     }
   }
