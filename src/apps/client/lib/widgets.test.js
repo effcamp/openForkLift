@@ -70,9 +70,9 @@ describe('buildWidgetSnapshot', () => {
 
   it('carries the accent and its words, and stands up to a thin state', () => {
     const snap = buildWidgetSnapshot(S(), { today: TODAY })
-    expect(snap.accent).toBe('#a3e635')
-    expect(snap.ink).toBe('#0c0e12')
-    expect(buildWidgetSnapshot(S({ accent: 'custom', accentCustom: '#123456' }), { today: TODAY }).accent).toBe('#a3e635')
+    expect(snap.accent).toBe('#ffd24d')
+    expect(snap.ink).toBe('#241a00')
+    expect(buildWidgetSnapshot(S({ accent: 'custom', accentCustom: '#123456' }), { today: TODAY }).accent).toBe('#ffd24d')
     for (const k of ['today', 'restDay', 'upNext', 'thisWeek', 'lastPR', 'done', 'running']) {
       expect(typeof snap.labels[k], k).toBe('string')
     }

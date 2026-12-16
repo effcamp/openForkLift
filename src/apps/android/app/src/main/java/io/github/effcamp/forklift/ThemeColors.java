@@ -6,9 +6,9 @@ final class ThemeColors {
     private ThemeColors() {}
 
     /** The accent (a fill). */
-    static final int ACCENT = 0xFFA3E635;
+    static final int ACCENT = 0xFFFFD24D;
     /** Text and glyphs on the accent. */
-    static final int ON_ACCENT = 0xFF0C0E12;
+    static final int ON_ACCENT = 0xFF241A00;
     /** Behind a camera. */
     static final int SCRIM = 0xFF000000;
     /** Over the scrim. */
