@@ -2,6 +2,6 @@
   "extends": "../../../tsconfig.base.json",
   // No DOM and no Node types: this code runs in the browser, in the phone app and in Node, so it may
   // use nothing that only one of them has.
-  "compilerOptions": { "lib": ["es2024", "esnext.temporal"], "types": [], "allowJs": true, "checkJs": false },
+  "compilerOptions": { "types": [], "allowJs": true, "checkJs": false },
   "include": ["*.ts"]
 }

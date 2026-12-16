@@ -502,7 +502,7 @@ describe('a complete managed pass left behind by a sync merge', () => {
 })
 
 // #536: a loop may hold a routine twice and rest days. It runs as segments, each a pass of the
-// queue as before (so queue.ts and the reminders' src/services/api/queue.ts are untouched); a rest pushes the
+// queue as before (so queue.ts is untouched); a rest pushes the
 // next segment's start back by a day.
 describe('rest days and repeats (#536)', () => {
   const loop = (sequence, { rotation, ...over } = {}) => S({ scheduleMode: 'rotation', ...over, rotation: { id: 'r1', sequence, label: 'Loop', ...rotation } })

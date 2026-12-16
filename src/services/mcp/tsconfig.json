@@ -2,7 +2,7 @@
   "extends": "../../../tsconfig.base.json",
   // It checks the .ts files of core and the API that it reaches with these options (so no
   // exactOptionalPropertyTypes), and core's exercise list is JavaScript.
-  "compilerOptions": { "lib": ["es2024", "esnext.temporal"], "allowJs": true, "checkJs": false, "noImplicitOverride": true },
+  "compilerOptions": { "allowJs": true, "checkJs": false, "noImplicitOverride": true },
   // The API's router types reach its server.ts, which needs its declaration of web-push.
   "include": ["*.ts", "../api/types/*.d.ts"]
 }

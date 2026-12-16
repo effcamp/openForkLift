@@ -9,13 +9,12 @@ import https from 'node:https'
 import zlib from 'node:zlib'
 import { pipeline } from 'node:stream/promises'
 import * as webpush from 'web-push' // v4 is ESM with named exports only
-import { dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.ts'
+import { checkinPush, dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.ts'
 import {
-  reminderOf as checkinReminderOf,
   dueKeys as checkinDueKeys,
   dueKind as checkinDueKind,
-  checkinPush
-} from './checkin-reminder.ts'
+  reminderOf as checkinReminderOf
+} from '@forklift/core/checkin-reminder'
 import { originHint } from './verify-error.ts'
 import { HttpError } from './http-error.ts'
 import { handleTrpc } from './trpc/handler.ts'
@@ -34,13 +33,13 @@ import { createBackoff, createWindow } from './rate-limit.ts'
 import { cleanLabel, createAuth, type AuthSession, type LegacySession } from './auth.ts'
 import { startAdminSocket } from './admin-socket.ts'
 import { createMediaStore, mediaLimits, mediaConfig, MediaError, HASH_RE } from './media.ts'
-import { effectiveRoutineId } from './queue.ts'
-import { instantAt, wallClock, zoneOf } from './zone.ts'
+import { minutesLate, nowIn, nudgeRoutineId, plannedRoutineId, zoneOf, type Now } from './reminders.ts'
 import { atomicWrite as durableWrite } from './durable.ts'
 import { orExit } from '@forklift/env'
 import { features, readConfig } from './config.ts'
 import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH_ENDPOINT } from './net-guard.ts'
-import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
+import { excusedOn } from '@forklift/core/day-notes'
+import { nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
 import type { UsageCount } from '@forklift/db'
@@ -620,19 +619,7 @@ const deviceIdOf = (v: unknown): string | undefined =>
   typeof v === 'string' && /^[A-Za-z0-9_-]{8,64}$/.test(v) ? v : undefined
 
 // "Workout planned today" reminder — one per user per day, at their chosen time.
-// effectiveRoutineId (queue-aware) lives in ./queue.ts — see there for the DONE RULE.
-// Computes "now" in an arbitrary IANA zone (e.g. "Europe/Lisbon") instead of the server's own —
-// each user's reminder fires by their own clock, wherever they and their phone actually are.
-function userNow(tz: string) {
-  // Weekday is derived from the zone's own date, not the server's — a Sunday-evening review
-  // has to be Sunday where the user is, which is what the reminder already assumes for time.
-  const ms = Date.now()
-  try {
-    return { ...wallClock(ms, tz), ms, tz }
-  } catch {
-    return null
-  } // unknown/invalid tz string — skip this user rather than guess
-}
+// The rules are in reminders.ts; each one fires by the user's own clock, wherever they are.
 // The tick used to want the exact minute: `reminder.time === now.hhmm`, checked every 10 s. Any
 // restart, redeploy or stalled event loop across that one minute lost the whole day's reminder —
 // "sometimes it just doesn't come". A reminder that is due is now sent for up to this many
@@ -641,28 +628,18 @@ function userNow(tz: string) {
 const REMINDER_WINDOW_MIN = 15
 // How often the tick looks. 10 s keeps a reminder within ~9 s of its minute; the tests shorten it.
 const REMINDER_TICK_MS = config.REMINDER_TICK_MS
-// Minutes since the reminder's time on the user's clock; negative before it, NaN when either
-// side does not parse. Same-day only — a 23:55 reminder is not owed at 00:05 the next day.
-// Counted between instants (zone.ts instantAt), not clock faces: on the night the clock springs
-// forward a 02:30 reminder is due at 03:30, as on the phone, where comparing faces found it
-// already 30 minutes late at 03:00 and lost that day's reminder (#92).
-const minutesLate = (time: string | undefined, now: Now) => {
-  const due = instantAt(now.date, time, now.tz)
-  return Number.isFinite(due) ? Math.floor((now.ms - due) / 60000) : NaN
-}
-// Missed-workout nudge (nudge.ts): opt-in on top of the reminder, so it needs everything the
+// Missed-workout nudge (core nudge.ts): opt-in on top of the reminder, so it needs everything the
 // reminder does (a push subscription, the reminder on, a zone). Owed from 20:00 — or 2 h after the
 // reminder — until 21:30 on the user's clock, the same catch-up idea as the reminder's window: a
 // restart inside the evening still sends it. Once per local date (`user.lastNudge`), never while
-// a workout is on screen, and nudgeFor() decides the day and the back-off.
-type Now = NonNullable<ReturnType<typeof userNow>>
+// a workout is on screen, and nudgeRoutineId() decides the day and the back-off.
 function nudgeTick(user: User, S: Profile, now: Now): void {
   // The tick calls this only with the reminder on.
   const rem = S.reminder
   if (!rem?.nudge || user.lastNudge === now.date) return
   if (!nudgeWindowOpen(rem.time, now.hhmm)) return
   if (livePresence(user.id)) return // a session is under way — today's workout in the making
-  const rid = nudgeFor(S, now.date)
+  const rid = nudgeRoutineId(S, now.date)
   if (!rid) return
   const routine = (S.routines ?? []).find(r => r?.id === rid)
   console.log('nudge firing', user.id, rid)
@@ -692,7 +669,7 @@ function stateSummary(uid: string): StateSummary | null {
   const r = S?.reminder
   const sum: StateSummary = {
     S,
-    // The profile's zone (zone.ts zoneOf): the phone stamps it on every load, reminder on or off.
+    // The profile's zone (zoneOf): the phone stamps it on every load, reminder on or off.
     rem: r && typeof r === 'object' ? { on: !!r.on, tz: zoneOf(S), time: r.time, nudge: !!r.nudge } : { on: false },
     settled: '', // a local date the reminder was found to owe nothing on, for this profile
     chk: (() => {
@@ -704,13 +681,13 @@ function stateSummary(uid: string): StateSummary | null {
   stateSummaries.set(uid, sum)
   return sum
 }
-// The check-in reminder (checkin-reminder.ts, src/packages/core/checkin-reminder.ts): one push on a
+// The check-in reminder (core checkin-reminder.ts): one push on a
 // day where a measurement, a weigh-in or a progress photo is due, at its own time on the user's
 // clock, with the same catch-up window and once-per-date rule as the workout reminder
 // (`user.lastCheckin`). Its own switch: it goes out with the workout reminder off too.
 function checkinTick(user: User, sum: StateSummary): void {
-  const now = userNow(sum.chk.tz || 'UTC')
-  if (!now || user.lastCheckin === now.date || sum.chkSettled === now.date) return
+  const now = nowIn(sum.chk.tz || 'UTC')
+  if (user.lastCheckin === now.date || sum.chkSettled === now.date) return
   const late = minutesLate(sum.chk.time, now)
   if (!(late >= 0 && late <= REMINDER_WINDOW_MIN)) return
   const S = readState(user.id)
@@ -734,8 +711,7 @@ setInterval(() => {
       const sum = stateSummary(user.id)
       if (sum?.chk?.on) checkinTick(user, sum)
       if (!sum?.rem.on) continue
-      const now = userNow(sum.rem.tz || 'UTC')
-      if (!now) continue
+      const now = nowIn(sum.rem.tz || 'UTC')
       const late = minutesLate(sum.rem.time, now)
       const reminderOpen =
         late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date
@@ -754,8 +730,8 @@ setInterval(() => {
       if (excusedOn(S, now.date)) {
         sum.settled = now.date
         continue
-      } // noted as sick, away, … (nudge.ts excusedOn)
-      const rid = effectiveRoutineId(S, now.date)
+      } // noted as sick, away, … (core day-notes.ts excusedOn)
+      const rid = plannedRoutineId(S, now.date)
       if (!rid) {
         sum.settled = now.date
         continue
@@ -2606,8 +2582,7 @@ const ops = {
   // day was trained or excused somewhere else since the phone last synced. A few bytes instead of
   // the whole document, which can be megabytes, because the phone pays for every byte of a
   // background check: `done` (a workout dated that day, or a day
-  // note), `nudge` (whether the server's copy of the nudge rule, src/services/api/nudge.ts, would still nudge
-  // that day; a plan changed on another device moves it too) and the records' cursor it was read
+  // note), `nudge` (whether the server would still nudge that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
   nudgeCheck(user: User, date: string) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
@@ -2618,7 +2593,7 @@ const ops = {
     const done = workouts.some(w => w?.d === date) || excusedOn(doc, date)
     let nudge = false
     try {
-      nudge = !done && !!nudgeFor(doc, date)
+      nudge = !done && !!nudgeRoutineId(doc, date)
     } catch {
       nudge = true
     } // unreadable: keep what the phone planned

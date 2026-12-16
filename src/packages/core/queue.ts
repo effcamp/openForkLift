@@ -34,9 +34,8 @@
 // Pins change which session is NEXT, never what counts as DONE, so weekTally, the reminders'
 // tally and whatever a planner reads back are untouched.
 //
-// DONE RULE — kept word for word with the api's reminder copy (src/services/api/queue.ts), and the rule a
-// planner has to mirror, so nobody disagrees about which session is next: a session is done
-// when any FINISHED workout on that routine exists after the week was applied. Missed sets are
+// DONE RULE — the server's reminders read it here too (src/services/api/reminders.ts), and a planner
+// has to mirror it, so nobody disagrees about which session is next: a session is done when any FINISHED workout on that routine exists after the week was applied. Missed sets are
 // the planner's business. `S.active` is not in `S.workouts`, so a session in progress never
 // counts. The name clause is for a "past workout" logged with an early clock: its start predates
 // `since`, but it is dated inside the week (on or after `startsOn`) and its name — a merged
@@ -114,7 +113,9 @@ export const queueOf = (S: QueueState | null | undefined): LiveQueue | null => {
   // First valid occurrence of each id: a queue is a set of sessions, and a repeated id would
   // otherwise show twice in the progress row and count twice in the week's tally. The persisted
   // payload is never rewritten — normalizing is a read, not a migration.
-  const ids = q.ids.filter((id, i) => q.ids.indexOf(id) === i && routines.some(r => r.id === id))
+  // Sets, not a list walked inside a list: the server asks this of whatever the records hold.
+  const known = new Set(routines.map(r => r.id))
+  const ids = [...new Set(q.ids.filter(id => known.has(id)))]
   if (!ids.length) return null
   const since = q.since ?? 0
   const startsOn = typeof q.startsOn === 'string' ? q.startsOn : since > 0 && isInstant(since) ? dayOf(since) : null
