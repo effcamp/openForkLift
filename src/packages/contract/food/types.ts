@@ -168,6 +168,8 @@ export interface NutrientTotals {
 export interface DiaryMeal {
   id: string
   name: string
+  /** whether it counts as a protein meal, when chosen (core/food-prefs.ts isProteinMeal) */
+  proteinMeal?: boolean
   entries: DiaryEntry[]
   subtotal: NutrientTotals
 }
@@ -370,7 +372,11 @@ export interface FoodSettings {
   /** saved meals on certain weekdays, waiting in their meal until eaten (lib/food-plan.ts) */
   mealPlan?: MealPlanItem[]
   /** the day's meals, in order (one to ten); the built-in ones carry their English names */
-  mealSlots?: { id: string; name: string }[]
+  mealSlots?: {
+    id: string
+    name: string /** absent = not chosen (core/food-prefs.ts isProteinMeal) */
+    proteinMeal?: boolean
+  }[]
   /** 0 to 6: the hour a food day starts (lib/food-prefs.ts) */
   dayStartHour?: number
 }

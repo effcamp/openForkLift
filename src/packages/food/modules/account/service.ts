@@ -54,6 +54,12 @@ export async function updateMe(db: Db, user: User, input: z.infer<typeof updateM
     const [now] = await tx.select({ settings: users.settings }).from(users).where(eq(users.id, user.id)).for('update')
     const before = now?.settings ?? user.settings
     const settings = input.settings ? { ...before, ...input.settings } : before
+    // a list without a meal's protein choice (a rename, an app from before it) does not undo that choice
+    if (input.settings?.mealSlots)
+      settings.mealSlots = input.settings.mealSlots.map((s) => {
+        const proteinMeal = s.proteinMeal ?? before.mealSlots.find((b) => b.id === s.id)?.proteinMeal
+        return { id: s.id, name: s.name, ...(proteinMeal === undefined ? {} : { proteinMeal }) }
+      })
     const { settings: _s, ...rest } = input
     const [u] = await tx
       .update(users)

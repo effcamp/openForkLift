@@ -57,7 +57,8 @@ const updatedAt = () => ts('updated_at').notNull().defaultNow()
 
 /** What the app reads of a person's settings. An older account may hold more, which stays as it is. */
 export interface UserSettings {
-  mealSlots: { id: string; name: string }[]
+  /** proteinMeal: the choice made in Settings; absent = not chosen, and the app decides from the name */
+  mealSlots: { id: string; name: string; proteinMeal?: boolean }[]
   /** more food on training days, less on rest days, same weekly total */
   dayTargets?: import('@/lib/dayTargets').DayTargetsConf
   /** Open Food Facts country (ISO code) a search can stay in */

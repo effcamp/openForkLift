@@ -248,7 +248,7 @@ export async function getDay(db: Db, user: User, date: string) {
   const drinkList = entries.filter((e) => e.mealSlot === DRINKS_SLOT)
   const meals = slots.map((s) => {
     const list = entries.filter((e) => e.mealSlot === s.id)
-    return { id: s.id, name: s.name, entries: list.map(entryDto), subtotal: sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))) }
+    return { id: s.id, name: s.name, ...(s.proteinMeal === undefined ? {} : { proteinMeal: s.proteinMeal }), entries: list.map(entryDto), subtotal: sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags }))) }
   })
   const counted = intakes.filter((i) => i.countsTowardTotals)
   const food = sumNutrients(entries.map((e) => ({ nutrients: e.nutrients, flags: e.nutrientFlags })))
