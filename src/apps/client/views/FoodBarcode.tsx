@@ -174,7 +174,7 @@ export default function FoodBarcode() {
       {state.kind !== 'looking' && (
         <>
           {raw && <h2 className="sect-t food-bc-next">{t('Another barcode')}</h2>}
-          {canScan() && (
+          {canScan() ? (
             <Button
               variant={raw ? 'tinted' : 'primary'}
               icon="barcode"
@@ -184,16 +184,18 @@ export default function FoodBarcode() {
             >
               {t('Scan a barcode')}
             </Button>
+          ) : (
+            // the app's scanner has this button itself, and reads a picture better than the browser does
+            <Button
+              variant="tinted"
+              icon="image"
+              disabled={scanning}
+              onClick={() => void fromPicture()}
+              style={{ marginBottom: 12 }}
+            >
+              {t('Choose from gallery')}
+            </Button>
           )}
-          <Button
-            variant="tinted"
-            icon="image"
-            disabled={scanning}
-            onClick={() => void fromPicture()}
-            style={{ marginBottom: 12 }}
-          >
-            {t('Choose from gallery')}
-          </Button>
           <form className="food-bc-form" onSubmit={submit}>
             <input
               className="input"

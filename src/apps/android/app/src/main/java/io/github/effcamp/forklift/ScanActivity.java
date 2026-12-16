@@ -76,7 +76,7 @@ public class ScanActivity extends AppCompatActivity {
     private boolean warned;
 
     /** Enough for the thin bars of a code in a corner of the picture; a phone's photo is larger. */
-    private static final int PICTURE_MAX = 3000;
+    private static final int PICTURE_MAX = 4096;
 
     private final ActivityResultLauncher<PickVisualMediaRequest> pickPicture = registerForActivityResult(
         new ActivityResultContracts.PickVisualMedia(),
