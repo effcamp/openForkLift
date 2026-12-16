@@ -193,7 +193,7 @@ Health Connect (openScale) and manual entry.
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |
-| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | rewrite | Decided 2026-12-15 (#223): back without AI or a server. The phone reads the photo itself (`gym/lib/label-scan.ts`) and you check the filled form |
+| Label scanner (AI) | Photograph a nutrition table, AI fills the form | `/api/v1/ai/label` | rewrite | Decided 2026-12-15 (#223): back without AI or a server. The phone reads the photo itself (`gym/lib/label-scan.ts`) and you check the filled form. Supplement labels too, and pictures from the gallery (#347) |
 | USDA FoodData Central | Bundled foods (seed) | `nut/seed/`, `scripts/import/usda.ts` | keep | Base database |
 | Open Food Facts | Barcode lookups, optional bulk import | `scripts/import/off.ts`, `docs/data-sources.md` | keep | Barcodes |
 | Swiss and Taiwan databases | Regional food tables | `scripts/import/swiss.ts`, `tfda.ts`, `swiss-names.ts` | cut | Decided 2026-12-13: cut; USDA + Open Food Facts only. Removed in Wave 1 |

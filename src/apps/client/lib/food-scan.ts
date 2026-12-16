@@ -1,6 +1,6 @@
 // Scanning a food barcode with the app's own scanner (lib/scan.ts: CodeScannerPlugin, zxing-cpp,
 // nothing leaves the phone). On the web there is no plugin: the barcode screen takes a typed code.
-import { scanCode } from './scan.ts'
+import { importCodeFromImage, scanCode } from './scan.ts'
 import { MOBILE } from './mobile.ts'
 import { t } from '@forklift/core/i18n'
 import type { BarcodeFormat } from '@forklift/contract/food/barcode'
@@ -20,6 +20,13 @@ export async function scanFoodBarcode(): Promise<{ code: string; format: Barcode
     if (m === 'unsupported') throw new Error(t('Scanning is not available on this device.'))
     throw new Error(t('Could not start the scanner'))
   }
+}
+
+/** The food barcode in a picture from the gallery, or null without one. */
+export async function foodBarcodeIn(picture: File): Promise<{ code: string; format: BarcodeFormat } | null> {
+  const found = await importCodeFromImage(picture)
+  if (!found || formatOf(found.fmt) === 'unknown') return null
+  return { code: found.value, format: formatOf(found.fmt) }
 }
 
 /** Where a barcode's screen is, keeping the day and meal the add flow was opened for. */

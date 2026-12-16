@@ -12,6 +12,7 @@ import type {
   SupplementForm,
   SupplementIngredient
 } from '@forklift/contract/food/types'
+import type { SupplementLine, SupplementReading } from './supplement-parse.ts'
 
 export const CATEGORIES: SupplementCategory[] = [
   'creatine',
@@ -198,6 +199,85 @@ export function formFromSupplement(
           compoundId: i.amountBasis === 'compound' ? (compounds.find(c => c.name === i.form)?.id ?? '') : ''
         }))
       : [blankRow()]
+  }
+}
+
+// A nutrient by the names labels print, without what is in brackets: "Vitamin D3 (cholecalciferol)".
+// The same names as the server's guessNutrientCode, with French ones for Canadian labels.
+const NUTRIENT_NAMES: [RegExp, string][] = [
+  [/^calories$|^energy$/, 'energy'],
+  [/^(total )?(fat|lipides)$/, 'fat'],
+  [/^(total )?(carbohydrates?|glucides)$/, 'carbohydrate'],
+  [/^(total )?(sugars?|sucres)$/, 'sugars'],
+  [/^(dietary )?(fib(er|re)|fibres)$/, 'fibre'],
+  [/^(total )?(proteins?|proteines)$/, 'protein'],
+  [
+    /^(sodium|potassium|calcium|magnesium|phosphorus|iron|zinc|copper|manganese|selenium|iodine|caffeine|creatine)$/,
+    ''
+  ],
+  [/^(thiamine?|vitamine? b1)$/, 'vitamin_b1'],
+  [/^(riboflavine?|vitamine? b2)$/, 'vitamin_b2'],
+  [/^(niacin(amide)?|vitamine? b3)$/, 'vitamin_b3'],
+  [/^(pantothenic acid|vitamine? b5)$/, 'vitamin_b5'],
+  [/^(biotine?|vitamine? b7)$/, 'vitamin_b7'],
+  [/^(folate|folic acid|vitamine? b9)$/, 'vitamin_b9'],
+  [/^vitamine? (b6|b12|a|c|e)$/, 'vitamin_'],
+  [/^vitamine? d[23]?$/, 'vitamin_d'],
+  [/^vitamine? k[12]?$/, 'vitamin_k'],
+  [/^(epa|eicosapentaenoic acid)$/, 'omega3_epa'],
+  [/^(dha|docosahexaenoic acid)$/, 'omega3_dha']
+]
+const bare = (name: string): string =>
+  name
+    .normalize('NFD')
+    .replace(/\p{M}/gu, '')
+    .toLowerCase()
+    .replace(/\([^)]*\)?/g, ' ')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim()
+/** "Magnesium citrate": the weight of a salt, not of the mineral in it. */
+const SALT =
+  /^(magnesium|zinc|calcium|iron|ferrous|potassium|sodium|creatine)\b.*\b(oxide|citrate|malate|(bis)?glycinate|chloride|carbonate|gluconate|picolinate|sulfate|sulphate|fumarate|phosphate|threonate|taurate|lactate|monohydrate|hydrochloride|hcl)\b/
+
+/** A line read off a label as a row of the form: what its amount is goes by its name alone. */
+function rowFromLabel(l: SupplementLine, compounds: Compound[]): IngredientRow {
+  const name = bare(l.name)
+  const row = { ...blankRow(), name: l.name.slice(0, 160), amount: l.amount, unit: l.unit }
+  const compound = compounds.find(c => bare(c.name) === name)
+  if (compound || SALT.test(name)) return { ...row, amountBasis: 'compound', compoundId: compound?.id ?? '' }
+  const known = NUTRIENT_NAMES.find(([re]) => re.test(name))
+  if (!known) return { ...row, amountBasis: 'ingredient' }
+  const code = known[1] === '' ? name : known[1] === 'vitamin_' ? 'vitamin_' + name.split(' ')[1] : known[1]
+  return { ...row, nutrientCode: code }
+}
+
+const SERVED_AS: Record<string, SupplementForm> = {
+  capsule: 'capsule',
+  tablet: 'tablet',
+  softgel: 'softgel',
+  gummy: 'gummy',
+  scoop: 'powder',
+  g: 'powder',
+  ml: 'liquid'
+}
+
+/** The form with what a photo of the label says; what was typed besides that stays. */
+export function formFromSupplementLabel(
+  f: SupplementFormValues,
+  r: SupplementReading,
+  compounds: Compound[]
+): SupplementFormValues {
+  return {
+    ...f,
+    ...(r.serving
+      ? {
+          servingQuantity: r.serving.quantity,
+          servingUnit: r.serving.unit,
+          servingWeightG: r.serving.weightG,
+          form: SERVED_AS[r.serving.unit] ?? f.form
+        }
+      : {}),
+    ingredients: r.lines.map(l => rowFromLabel(l, compounds))
   }
 }
 

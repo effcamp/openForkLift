@@ -6,11 +6,21 @@ import wasm from 'onnxruntime-web/ort-wasm-simd-threaded.wasm?url'
 import findUrl from '../assets/ocr/find.onnx?url'
 import readUrl from '../assets/ocr/read.onnx?url'
 import chars from '../assets/ocr/chars.json'
-import { readLabel } from './label-read.ts'
+import { readLabel, readSupplement } from './label-read.ts'
 import type { Model, OcrModels, Picture } from './ocr.ts'
 import type { LabelReading } from './label-parse.ts'
+import type { SupplementReading } from './supplement-parse.ts'
 
-export type WorkerAnswer = { reading: LabelReading | null } | { error: string }
+/** What a photo is of, and what is read off it. */
+export interface Readings {
+  food: LabelReading
+  supplement: SupplementReading
+}
+export interface WorkerJob {
+  picture: Picture
+  of: keyof Readings
+}
+export type WorkerAnswer = { reading: Readings[keyof Readings] | null } | { error: string }
 
 ort.env.wasm.wasmPaths = { wasm }
 // more threads need a page isolated from other origins, which the app's is not
@@ -34,11 +44,12 @@ const load = async (): Promise<OcrModels> => {
   return { find, read, chars }
 }
 
-self.addEventListener('message', (e: MessageEvent<Picture>) => {
+self.addEventListener('message', (e: MessageEvent<WorkerJob>) => {
   const answer = async (): Promise<WorkerAnswer> => {
     try {
       models ??= load()
-      return { reading: await readLabel(e.data, await models) }
+      const { picture, of } = e.data
+      return { reading: await (of === 'food' ? readLabel : readSupplement)(picture, await models) }
     } catch (err) {
       models = null
       return { error: String((err as Error | null)?.message ?? err) }

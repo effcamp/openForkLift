@@ -130,7 +130,7 @@ function meaning(word: string): Meaning | null {
 }
 
 /** "1,5" is one and a half, "1,200" twelve hundred. */
-const num = (s: string) => Number(/^[1-9]\d{0,2},\d{3}$/.test(s) ? s.replace(',', '') : s.replace(',', '.'))
+export const num = (s: string) => Number(/^[1-9]\d{0,2},\d{3}$/.test(s) ? s.replace(',', '') : s.replace(',', '.'))
 
 // A word, or a number with what follows it ("1.5 g", "< 1 g", "65mg", "8 %", "0").
 const TOKEN = /(?:(<|less than |moins de )\s*)?(\d+(?:[.,]\d+)?)\s*(mcg|ug|µg|mg|g|%)?(?![a-z0-9])|([a-z]{2,})/g
@@ -190,7 +190,7 @@ function scan(text: string, from: LabelKey | null = null): Scan {
   return { found, open: now && now !== 'added' && now !== 'other' ? now : null }
 }
 
-interface Placed {
+export interface Placed {
   text: string
   /** middle of the left and right edges, and the letters' height */
   left: [number, number]
@@ -198,7 +198,7 @@ interface Placed {
   h: number
 }
 const mid = (a: Quad[number], b: Quad[number]): [number, number] => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2]
-const place = (b: TextBox): Placed => ({
+export const place = (b: TextBox): Placed => ({
   text: b.text,
   left: mid(b.quad[0], b.quad[3]),
   right: mid(b.quad[1], b.quad[2]),
@@ -206,7 +206,7 @@ const place = (b: TextBox): Placed => ({
 })
 
 /** The boxes on the same line to the right of one, nearest first, following the line's own slope. */
-function rightOf(b: Placed, all: readonly Placed[], slope: number): Placed[] {
+export function rightOf(b: Placed, all: readonly Placed[], slope: number): Placed[] {
   return all
     .filter(o => {
       const dx = o.left[0] - b.right[0]
@@ -218,7 +218,7 @@ function rightOf(b: Placed, all: readonly Placed[], slope: number): Placed[] {
 }
 
 /** How much the table's lines slope, from its wider boxes. */
-function slopeOf(all: readonly Placed[]): number {
+export function slopeOf(all: readonly Placed[]): number {
   const s = all
     .filter(b => b.right[0] - b.left[0] > b.h * 4)
     .map(b => (b.right[1] - b.left[1]) / (b.right[0] - b.left[0]))
