@@ -21,10 +21,11 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
   const call = async (path: string, data: unknown) => {
     const r = await page.request.post('/api/trpc/' + path, { headers, data })
     expect(r.ok(), path).toBe(true)
-    return ((await r.json()) as { result: { data: Record<string, { id: string }> } }).result.data
+    const made = Object.values(((await r.json()) as { result: { data: Record<string, { id?: string }> } }).result.data)
+    return made[0]?.id ?? ''
   }
   const custom = { name: 'Planned smoothie', nutrients: { energy: 590 } }
-  const entry = await call('food.diary.add', {
+  const entryId = await call('food.diary.add', {
     date: '2026-02-02',
     mealSlot: 'lunch',
     custom,
@@ -32,8 +33,7 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
     unit: 'serving',
     sourceKind: 'custom'
   })
-  const saved = await call('food.savedMeals.create', { name: 'Smoothie lunch', entryIds: [entry.entry!.id] })
-  const mealId = Object.values(saved)[0]!.id
+  const mealId = await call('food.savedMeals.create', { name: 'Smoothie lunch', entryIds: [entryId] })
   const mealPlan = [{ id: 'e2e', mealId, slot: 'lunch', days: [0, 1, 2, 3, 4, 5, 6] }]
   await call('food.me.update', { settings: { mealPlan } })
 
@@ -63,5 +63,5 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
   await expect(waiting).toHaveCount(0)
 
   await call('food.savedMeals.remove', { id: mealId })
-  await call('food.diary.remove', { id: entry.entry!.id })
+  await call('food.diary.remove', { id: entryId })
 })
