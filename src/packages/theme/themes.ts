@@ -5,6 +5,7 @@
 //
 // A value is a palette colour, an alpha of one (`alpha()`), or another role of the same theme
 // (`ref('green')`), which then follows that role, Increase Contrast included.
+import { trialSkins } from './trial.ts'
 import { alpha, black, brand, ink, lime, neutral, paper, system, tint, white } from './palette.ts'
 
 /** Every role, as its CSS custom property is named (without the `--`). */
@@ -207,38 +208,38 @@ const light: Theme = {
   'brand-word': brand.ink
 }
 
-export const SKINS = {
-  forklift: {
-    dark,
-    light,
-    // Apple's increased-contrast system colours, firmer secondary text and lines. The brand's green
-    // keeps its shades; its words go one step deeper in the light theme (7:1 on white).
-    darkMore: {
-      ...darkMoreHues,
-      'label-2': alpha(tint.labelDark, 0.78),
-      'label-3': alpha(tint.labelDark, 0.55),
-      'label-4': alpha(tint.labelDark, 0.36),
-      'label-dim': alpha(tint.labelDark, 0.66),
-      sep: alpha(tint.sepDark, 0.95),
-      'sep-op': alpha(tint.sepDark, 0.8),
-      'on-acc': black
-    },
-    lightMore: {
-      ...lightMoreHues,
-      'label-2': alpha(tint.labelLight, 0.82),
-      'label-3': alpha(tint.labelLight, 0.6),
-      'label-4': alpha(tint.labelLight, 0.4),
-      'label-dim': alpha(tint.labelLight, 0.82),
-      sep: alpha(tint.labelLight, 0.6),
-      'sep-op': alpha(tint.labelLight, 0.5),
-      'acc-ink': lime[800],
-      'green-ink': lime[800],
-      'win-ink': lime[800],
-      'signal-ok': lime[800],
-      'signal-warn': ref('orange')
-    }
+const forklift: Skin = {
+  dark,
+  light,
+  // Apple's increased-contrast system colours, firmer secondary text and lines. The brand's green
+  // keeps its shades; its words go one step deeper in the light theme (7:1 on white).
+  darkMore: {
+    ...darkMoreHues,
+    'label-2': alpha(tint.labelDark, 0.78),
+    'label-3': alpha(tint.labelDark, 0.55),
+    'label-4': alpha(tint.labelDark, 0.36),
+    'label-dim': alpha(tint.labelDark, 0.66),
+    sep: alpha(tint.sepDark, 0.95),
+    'sep-op': alpha(tint.sepDark, 0.8),
+    'on-acc': black
+  },
+  lightMore: {
+    ...lightMoreHues,
+    'label-2': alpha(tint.labelLight, 0.82),
+    'label-3': alpha(tint.labelLight, 0.6),
+    'label-4': alpha(tint.labelLight, 0.4),
+    'label-dim': alpha(tint.labelLight, 0.82),
+    sep: alpha(tint.labelLight, 0.6),
+    'sep-op': alpha(tint.labelLight, 0.5),
+    'acc-ink': lime[800],
+    'green-ink': lime[800],
+    'win-ink': lime[800],
+    'signal-ok': lime[800],
+    'signal-warn': ref('orange')
   }
-} satisfies Record<string, Skin>
+}
+
+export const SKINS = { forklift, ...trialSkins(forklift) } satisfies Record<string, Skin>
 
 export type SkinName = keyof typeof SKINS
 export const DEFAULT_SKIN: SkinName = 'forklift'
