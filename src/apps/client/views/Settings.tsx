@@ -825,26 +825,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
               onClick={() => useUI.getState().openSheet((close: () => void) => <WarmupRampSheet close={close} />)}
             />
           )}
-          {/* The saved side of the workout ⋯ menu's "Collapse completed exercises" (#241): on here, every
-            session starts with it, and the menu still flips it for one session. Setting it here
-            also drops a running session's own choice, so the switch does what it says right away. */}
-          <Row
-            icon="minimize"
-            iconTint="var(--teal)"
-            title={t('Collapse completed exercises')}
-            subtitle={t('Keep the current exercise open')}
-          >
-            <Switch
-              aria-label={t('Collapse completed exercises')}
-              checked={!!S.collapseCompleted}
-              onChange={v =>
-                update((s: State) => {
-                  s.collapseCompleted = v
-                  if (s.active) delete s.active.collapseCompleted
-                })
-              }
-            />
-          </Row>
         </Section>
         <Section title={t('Before and during')}>
           {/* #930: the Start button starts today's plan in one tap (the default), or asks which

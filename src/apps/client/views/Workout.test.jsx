@@ -175,10 +175,18 @@ function installDom() {
   root = createRoot(container)
 }
 
-async function mount(entries, cur = 0, overrides = {}) {
+async function mountFolded(entries, cur = 0, overrides = {}) {
   mocks.S = workout(entries, cur, overrides)
   installDom()
   await act(async () => { root.render(React.createElement(Workout)) })
+}
+
+// Only the current exercise starts open (#340). Most tests are about rows, whichever exercise they
+// are in, so they open the rest by hand first.
+async function mount(entries, cur = 0, overrides = {}) {
+  await mountFolded(entries, cur, overrides)
+  for (const line of container.querySelectorAll('button.wl-summary'))
+    await act(async () => { line.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 }
 
 async function unmount() {
@@ -348,18 +356,18 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
-  it('auto-captures a completed weighted exercise without prompting, leaving the marker where it is', async () => {
+  it('auto-captures a completed weighted exercise without prompting, and moves the marker on', async () => {
     await mount([exercise('plain-bench', [false]), exercise('next', [false])])
 
     await toggleSet(0)
 
     expect(mocks.S.active.entries[0].topW).toBe(60)
     expect(mocks.S.exWeights['plain-bench']).toBeUndefined()   // written at the finish, not while ticking
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(1)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
-  it('auto-captures superset members without prompting, then leaves the marker on the completed unit', async () => {
+  it('auto-captures superset members without prompting, then moves the marker past the completed unit', async () => {
     const group = 'superset-1'
     await mount([
       exercise('superset-a', [false], { sg: group }),
@@ -375,7 +383,7 @@ describe('Workout set completion flow', () => {
     await rerender()
     await toggleSet(1)
 
-    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.S.active.cur).toBe(2)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
@@ -395,7 +403,7 @@ describe('Workout set completion flow', () => {
 
       await toggleSet(0)
 
-      expect(mocks.S.active.cur).toBe(0)
+      expect(mocks.S.active.cur).toBe(1)
       expect(mocks.startRest).toHaveBeenCalledTimes(1)
       expect(mocks.startRest).toHaveBeenCalledWith(expect.any(Number), 0, expect.objectContaining({ forSet: 0 }))
     },
@@ -416,12 +424,12 @@ describe('Workout set completion flow', () => {
 
     await toggleSet(1)
 
-    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.S.active.cur).toBe(2)
     expect(mocks.startRest).toHaveBeenCalledTimes(1)
     expect(mocks.startRest).toHaveBeenCalledWith(expect.any(Number), 1, expect.objectContaining({ forSet: 0 }))
   })
 
-  it('leaves the completed ordinary exercise selected and still rests before the next exercise\'s warm-up (#853)', async () => {
+  it('moves on from the completed ordinary exercise and still rests before the next exercise\'s warm-up (#853)', async () => {
     await mount([
       exercise('current-loaded', [false]),
       exercise('next', [false, false], {
@@ -435,7 +443,7 @@ describe('Workout set completion flow', () => {
 
     await toggleSet(0)
 
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(1)
     expect(mocks.startRest).toHaveBeenCalledTimes(1)
   })
 
@@ -483,7 +491,7 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).not.toHaveBeenCalled()
   })
 
-  it('leaves a completed superset selected without opening a top-weight sheet', async () => {
+  it('moves on from a completed superset without opening a top-weight sheet', async () => {
     const group = 'superset-1'
     await mount([
       exercise('superset-a', [true, true, true], { sg: group, asked: true }),
@@ -492,11 +500,11 @@ describe('Workout set completion flow', () => {
     ], 1)
     await toggleSet(5)
 
-    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.S.active.cur).toBe(2)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
-  it('does not auto-select an unfinished superset after completing an ordinary exercise', async () => {
+  it('moves on to the next unfinished unit, a superset included, after completing an ordinary exercise', async () => {
     await mount([
       exercise('current-hold', [false], { asked: true, target: { mode: 'time', sec: 30, weight: 0 } }),
       exercise('already-done', [true], { asked: true }),
@@ -506,26 +514,26 @@ describe('Workout set completion flow', () => {
 
     await toggleSet(0)
 
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(2)
     expect(mocks.workoutCompleteSheet).not.toHaveBeenCalled()
     expect(mocks.toast).toHaveBeenCalledWith('Hold logged')
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
-  it('does not auto-select earlier unfinished work after completing an ordinary exercise', async () => {
+  it('goes back to earlier unfinished work when nothing is left after the completed exercise', async () => {
     await mount([
       exercise('pending-earlier', [false], { asked: true }),
       exercise('current-hold', [false], { asked: true, target: { mode: 'time', sec: 30, weight: 0 } }),
     ], 1)
 
-    await toggleSet(0)
+    await toggleSet(1)
 
-    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.S.active.cur).toBe(0)
     expect(mocks.workoutCompleteSheet).not.toHaveBeenCalled()
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
-  it('leaves a completed ordinary exercise selected without declaring completion while work remains', async () => {
+  it('moves on from a completed ordinary exercise without declaring completion while work remains', async () => {
     await mount([
       exercise('current-loaded', [false]),
       exercise('pending', [false], { asked: true }),
@@ -534,7 +542,7 @@ describe('Workout set completion flow', () => {
     await toggleSet(0)
 
     expect(mocks.workoutCompleteSheet).not.toHaveBeenCalled()
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(1)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
@@ -567,7 +575,7 @@ describe('Workout add exercise flow', () => {
       active: { routineId: 'routine-1' },
       routines: [{ id: 'routine-1', ex: [] }],
     }],
-  ])('inserts after the current unit and leaves the inserted exercise selected after completion in a %s session', async (_label, overrides) => {
+  ])('inserts after the current unit, selects the inserted exercise, and moves on once it is complete in a %s session', async (_label, overrides) => {
     await mount([
       exercise('current', [true], { asked: true }),
       exercise('pending', [false], { asked: true }),
@@ -582,10 +590,10 @@ describe('Workout add exercise flow', () => {
     expect(mocks.S.active.cur).toBe(1)
 
     await rerender()
-    await toggleSet(1)
+    await toggleSet(0)   // the finished one before it folded
 
     expect(mocks.S.active.entries[1].sets[0].done).toBe(true)
-    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.S.active.cur).toBe(2)
     expect(mocks.workoutCompleteSheet).not.toHaveBeenCalled()
   })
 
@@ -1742,9 +1750,8 @@ describe('workout list view', () => {
     expect(mocks.S.active.workoutView).toBe('list')
   })
 
-  // Since !92 finishing an exercise no longer moves the current marker on its own (cards use
-  // Next, the list uses "Set current"); completion still starts the rest like cards do.
-  it('completing a set in list mode starts the rest and leaves the current marker in place, like cards do', async () => {
+  // Only the current exercise is open (#340), so finishing it has to bring up the next one.
+  it('completing the current exercise starts the rest and moves the current marker on', async () => {
     await mount([
       exercise('plain-bench', [false], { asked: true }),
       exercise('plain-row', [false], { asked: true }),
@@ -1753,7 +1760,7 @@ describe('workout list view', () => {
     await toggleSet(0)
 
     expect(mocks.S.active.entries[0].sets[0].done).toBe(true)
-    expect(mocks.S.active.cur).toBe(0)
+    expect(mocks.S.active.cur).toBe(1)
     expect(mocks.startRest).toHaveBeenCalledWith(90, expect.any(Number), expect.objectContaining({ forSet: expect.any(Number) }))
   })
 
@@ -1863,82 +1870,105 @@ describe('workout view header menu', () => {
   const item = (menu, label) => menuItemsOf(menu).find(it => it.label === label)
 
 
-  it('leads with Workout settings and the three things done mid-session, folds the rest under More, no Discard (#751), and the fold for finished exercises', async () => {
+  it('leads with Workout settings and the three things done mid-session, folds the rest under More, no Discard (#751), and the fold for the other exercises', async () => {
     await mount([exercise('plain-bench', [false])], 0, { active: { workoutView: 'list', routineIds: [] } })
 
     const menu = await openMenu()
     // v1.4.4: four rows on show, the once-in-a-while ones in one More fold.
     expect(menu.sections.map(g => g.more ? 'more' : g.items.filter(Boolean).map(it => it.label))).toEqual([
-      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Collapse completed exercises'], 'more',
+      ['Workout settings'], ['Pause workout', 'Add exercise', 'Add session note', 'Collapse the other exercises'], 'more',
     ])
     expect(menuItemsOf({ sections: menu.sections[2].more }).map(it => it.label)).toEqual(['Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression'])
     // No Discard here: it ended this menu as a red trash, right where the exercise ⋯ keeps
     // Remove exercise, and got hit by mistake (#751). The Finish sheet has it.
     expect(menuItemsOf(menu).map(it => it.label)).toEqual([
-      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Collapse completed exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
+      'Workout settings', 'Pause workout', 'Add exercise', 'Add session note', 'Collapse the other exercises', 'Add routine', 'Rename workout', 'Mark all sets done', 'Don’t count for progression',
     ])
     expect(menuItemsOf(menu).some(it => it.danger)).toBe(false)
     expect(item(menu, 'Workout settings').sub).toBe('3:00 / 1:30 rest · Silent')
     expect(item(menu, 'Don’t count for progression')).toMatchObject({ sub: 'Every exercise in this workout', on: false })
-    expect(item(menu, 'Collapse completed exercises').on).toBe(false)
+    // one exercise: there is nothing else to fold
+    expect(item(menu, 'Collapse the other exercises').disabled).toBe(true)
 
     await act(async () => { item(menu, 'Rename workout').onClick() })
     expect(mocks.renameWorkoutSheet).toHaveBeenCalled()
   })
 
-  it('toggles completed exercises for the running list session and can show them again', async () => {
-    await mount([exercise('bench', [true]), exercise('row', [false])], 1, { active: { workoutView: 'list' } })
-    let layout = await openMenu()
-    expect(item(layout, 'Collapse completed exercises').on).toBe(false)
-    await act(async () => { item(layout, 'Collapse completed exercises').onClick() })
-    await rerender()
-    expect(container.querySelectorAll('.wl-summary').length).toBe(1)
-    expect(mocks.S.collapseCompleted).toBeUndefined()
-    layout = await openMenu()
-    expect(item(layout, 'Collapse completed exercises').on).toBe(true)
-    await act(async () => { item(layout, 'Collapse completed exercises').onClick() })
-    await rerender()
+  it('opens every exercise at once, and folds all but the current one again', async () => {
+    await mountFolded([exercise('bench', [true]), exercise('row', [false]), exercise('squat', [false])], 1)
+    expect(container.querySelectorAll('.wl-summary').length).toBe(2)
+    let menu = await openMenu()
+    await act(async () => { item(menu, 'Open all exercises').onClick() })
     expect(container.querySelector('.wl-summary')).toBeNull()
-    expect(container.querySelectorAll('[role="checkbox"]').length).toBe(2)
+    expect(container.querySelectorAll('[role="checkbox"]').length).toBe(3)
+    menu = await openMenu()
+    await act(async () => { item(menu, 'Collapse the other exercises').onClick() })
+    expect(container.querySelectorAll('.wl-summary').length).toBe(2)
+    expect(container.querySelector('.wl-unit.cur .setrow')).toBeTruthy()
   })
 
 })
 
-describe('collapsing completed workout exercises', () => {
+describe('collapsing workout exercises (#241, #340)', () => {
   const units = () => [...container.querySelectorAll('.wl-unit')]
+  const folded = () => units().map(u => !!u.querySelector('button.wl-summary'))
+  const fold = index => units()[index].querySelector('.wl-fold')
+  const line = index => units()[index].querySelector('button.wl-summary')
   const setCurrent = async index => {
     const button = [...units()[index].querySelectorAll('button')].find(b => b.textContent.trim() === 'Set current')
-    await act(async () => { button.dispatchEvent(new dom.Event('click', { bubbles: true })) })
+    await click(button)
     await rerender()
   }
 
-  it.each(['list'])('folds the current exercise in %s the moment its last set is ticked, and opens it again on a tap', async workoutView => {
-    await mount([exercise('bench', [true, false]), exercise('row', [false])], 0,
-      { workoutView, active: { workoutView, collapseCompleted: true } })
+  it('starts with the current exercise open and the others on one line, with the sets done so far', async () => {
+    await mountFolded([
+      exercise('bench', [true, true]), exercise('row', [true, false]),
+      exercise('fly', [true], { sg: 'pair' }), exercise('press', [false], { sg: 'pair' }),
+      exercise('squat', [false]),
+    ], 4)
+    expect(folded()).toEqual([true, true, true, false])
+    expect(line(0).querySelector('.tag').textContent).toBe('2 sets')
+    expect(line(1).querySelector('.tag')).toBeNull()
+    expect(line(1).textContent).toContain('1 / 2 sets')
+    expect(line(2).querySelector('.tag').textContent).toBe('1 set')
+    expect(line(2).textContent).toContain('0 / 1 sets')
+  })
+
+  it('folds and opens any of them with the arrow, the current one and supersets included, without moving Current', async () => {
+    await mountFolded([
+      exercise('bench', [false]),
+      exercise('fly', [false], { sg: 'pair' }), exercise('press', [false], { sg: 'pair' }),
+    ], 0)
+    expect(fold(0).getAttribute('aria-expanded')).toBe('true')
+    expect(fold(0).getAttribute('aria-label')).toBe('Exercise 1 / 2: Collapse')
+    await click(fold(0))
+    expect(folded()).toEqual([true, true])
+    expect(fold(0).getAttribute('aria-label')).toBe('Exercise 1 / 2: Open')
+    await click(fold(1))
+    expect(folded()).toEqual([true, false])
+    expect(units()[1].querySelectorAll('.setrow').length).toBe(2)
+    await click(line(0))
+    await click(fold(1))
+    expect(folded()).toEqual([false, true])
+    expect(mocks.S.active.cur).toBe(0)
+  })
+
+  it('folds the exercise whose last set is ticked and opens the next, and a tap opens it again', async () => {
+    await mountFolded([exercise('bench', [true, false]), exercise('row', [false])], 0)
     const loggedBefore = structuredClone(mocks.S.active.entries[0].sets)
     await toggleSet(1)
     await rerender()
-    // the marker moved on to what is left, so the finished one folded
     expect(mocks.S.active.cur).toBe(1)
-    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
-    expect(units()[0].querySelector('.setrow')).toBeNull()
-    expect(units()[0].querySelector('.exmedia')).toBeNull()
+    expect(folded()).toEqual([true, false])
     expect(units()[1].classList.contains('cur')).toBe(true)
-    expect(units()[1].querySelector('.setrow')).toBeTruthy()
     expect(mocks.S.active.entries[0].sets).toEqual([...loggedBefore.slice(0, 1), { ...loggedBefore[1], done: true, at: expect.any(Number) }])
-    // a tap on the line opens the sets again, without making it current
-    const summary = units()[0].querySelector('button.wl-summary')
-    expect(summary.getAttribute('aria-expanded')).toBe('false')
-    await click(summary)
+    await click(line(0))
     expect(units()[0].querySelectorAll('.setrow').length).toBe(2)
     expect(mocks.S.active.cur).toBe(1)
-    const fold = [...units()[0].querySelectorAll('button')].find(b => b.textContent.trim() === 'Fold away')
-    expect(fold.getAttribute('aria-expanded')).toBe('true')
-    await click(fold)
-    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
-    // Set current still brings it back as the one you are on
+    await click(fold(0))
+    // Set current brings it back as the one you are on, and the one you leave folds
     await setCurrent(0)
-    expect(units()[0].querySelectorAll('.setrow').length).toBe(2)
+    expect(folded()).toEqual([false, true])
     // unticking and ticking again is not new progress: the marker stays
     await toggleSet(1)
     await toggleSet(1)
@@ -1946,63 +1976,50 @@ describe('collapsing completed workout exercises', () => {
     expect(mocks.S.active.cur).toBe(0)
   })
 
-  it('keeps the marker where it is when collapsing is off', async () => {
-    await mount([exercise('bench', [true, false]), exercise('row', [false])], 0, { active: { workoutView: 'list' } })
-    await toggleSet(1)
-    await rerender()
-    expect(mocks.S.active.cur).toBe(0)
-    expect(container.querySelector('.wl-summary')).toBeNull()
+  it('opens the exercise that becomes current even if it was folded by hand before', async () => {
+    await mountFolded([exercise('bench', [false]), exercise('row', [false])], 0)
+    await click(fold(0))
+    await setCurrent(1)
+    expect(folded()).toEqual([true, false])
+    await setCurrent(0)
+    expect(folded()).toEqual([false, true])
   })
 
-  it('leaves the marker alone when the exercise finished last is not the current one', async () => {
-    await mount([exercise('bench', [false]), exercise('row', [false]), exercise('squat', [false])], 2,
-      { active: { workoutView: 'list', collapseCompleted: true } })
+  it('leaves the marker alone when the exercise finished is not the current one', async () => {
+    await mountFolded([exercise('bench', [false]), exercise('row', [false]), exercise('squat', [false])], 2)
+    await click(line(0))
     await toggleSet(0)
     await rerender()
     expect(mocks.S.active.cur).toBe(2)
-    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
+    // opened by hand, so it stays open until you fold it
+    expect(folded()).toEqual([false, true, false])
   })
 
   it('stays on the last exercise when nothing is left, and offers the finish', async () => {
-    await mount([exercise('bench', [true]), exercise('row', [false])], 1,
-      { active: { workoutView: 'list', collapseCompleted: true } })
+    await mountFolded([exercise('bench', [true]), exercise('row', [false])], 1)
     await toggleSet(0)   // the bench is folded already, so the row's set is the only tick on screen
     await rerender()
     expect(mocks.S.active.cur).toBe(1)
     expect(mocks.workoutCompleteSheet).toHaveBeenCalledOnce()
-    expect(units()[1].querySelector('.wl-summary')).toBeNull()
+    expect(folded()).toEqual([true, false])
   })
 
-  it('leaves completed exercises expanded unless the option is enabled', async () => {
-    await mount([exercise('bench', [true]), exercise('row', [false])], 1, { workoutView: 'list' })
-    expect(container.querySelector('.wl-summary')).toBeNull()
-  })
+  it.each([['a saved workout', { editingWorkoutId: 'w1' }], ['a past workout', { backfill: true }]])(
+    'shows everything in %s, and ticking does not move the marker', async (_label, active) => {
+      await mountFolded([exercise('bench', [false]), exercise('row', [false])], 0, { active })
+      expect(folded()).toEqual([false, false])
+      await toggleSet(0)
+      await rerender()
+      expect(mocks.S.active.cur).toBe(0)
+      expect(folded()).toEqual([false, false])
+      await click(fold(1))
+      expect(folded()).toEqual([false, true])
+    })
 
-  it('keeps an unfinished warm-up, one unfinished side and an empty exercise expanded', async () => {
-    await mount([
-      exercise('warmup', [false, true], { sets: [{ w: 20, r: 5, phase: 'warmup', done: false }, { w: 60, r: 5, done: true }] }),
-      exercise('side', [false], { target: { mode: 'reps', side: true }, sets: [{ done: false, sides: { L: { done: true }, R: { done: false } } }] }),
-      exercise('empty', []), exercise('current', [false]),
-    ], 3, { active: { workoutView: 'list', collapseCompleted: true } })
-    expect(container.querySelector('.wl-summary')).toBeNull()
-  })
-
-  it('collapses a superset only after all members are done and the group is no longer current', async () => {
-    await mount([exercise('bench', [true], { sg: 'pair' }), exercise('row', [false], { sg: 'pair' }), exercise('squat', [false])], 2,
-      { workoutView: 'list', active: { workoutView: 'list', collapseCompleted: true } })
-    expect(units()[0].querySelector('.wl-summary')).toBeNull()
-    await toggleSet(1)
-    await rerender()
-    expect(units()[0].querySelectorAll('.wl-summary .tag').length).toBe(2)
-    await setCurrent(0)
-    expect(units()[0].querySelectorAll('[role="checkbox"]').length).toBe(2)
-  })
-
-  it('treats duplicate exercise occurrences separately when restoring a running session', async () => {
-    await mount([exercise('bench', [true]), exercise('bench', [false]), exercise('row', [false])], 2,
-      { active: { collapseCompleted: true } })
-    expect(units()[0].querySelector('.wl-summary')).toBeTruthy()
-    expect(units()[1].querySelector('.wl-summary')).toBeNull()
+  it('treats the same exercise twice as two', async () => {
+    await mountFolded([exercise('bench', [true]), exercise('bench', [false]), exercise('row', [false])], 2)
+    await click(line(1))
+    expect(folded()).toEqual([true, false, false])
   })
 })
 
@@ -2037,9 +2054,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
   }
 
   it('folds every finished exercise to one line as the session goes, superset included, and keeps it after a reload', async () => {
-    // switched on once in Settings: the session itself never chose
-    await mount(session(), 0, { workoutView: 'list', collapseCompleted: true, active: { workoutView: 'list' } })
-    expect(mocks.S.active.collapseCompleted).toBeUndefined()
+    await mountFolded(session(), 0, { workoutView: 'list', active: { workoutView: 'list' } })
     await toggleSet(0)
     await toggleSet(1)
     await rerender()
@@ -2067,7 +2082,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
   })
 
   it('brings the next exercise up when it is left low on the screen, and leaves the page alone when it is in reach', async () => {
-    await mount(session(), 0, { active: { workoutView: 'list', collapseCompleted: true } })
+    await mountFolded(session(), 0, { active: { workoutView: 'list' } })
     await flushFrame()   // the list's own open-at-current scroll
     layout('1-2', 700)
     mocks.scrollCalls.length = 0
@@ -2079,7 +2094,7 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     expect(mocks.scrollCalls[0].options).toEqual({ block: 'start', behavior: 'smooth' })
 
     await unmount()
-    await mount(session(), 0, { active: { workoutView: 'list', collapseCompleted: true } })
+    await mountFolded(session(), 0, { active: { workoutView: 'list' } })
     await flushFrame()
     layout('1-2', 300)
     mocks.scrollCalls.length = 0
@@ -2090,21 +2105,30 @@ describe('list layout: only what is left to do (Discord request, #241)', () => {
     expect(mocks.scrollCalls).toEqual([])
   })
 
-  it('is one switch in Settings for every session, and the workout menu still flips it for this one', async () => {
-    await mount([exercise('bench', [true]), exercise('row', [false])], 1, { collapseCompleted: true, active: { workoutView: 'list' } })
-    expect(container.querySelectorAll('.wl-summary').length).toBe(1)
-    await click(container.querySelector('button[aria-label="Workout options"]'))
-    const toggleItem = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0]).find(it => it.label === 'Collapse completed exercises')
-    expect(toggleItem.on).toBe(true)
-    await act(async () => { toggleItem.onClick() })
-    await rerender()
-    expect(mocks.S.active.collapseCompleted).toBe(false)
-    expect(mocks.S.collapseCompleted).toBe(true)
-    expect(container.querySelector('.wl-summary')).toBeNull()
+  // The list slides its rows to their new places (use-list-reorder); measured on the way, the next
+  // exercise read as low on the screen and the page overshot it.
+  it('judges where the next exercise will stand, not where it is drawn while it slides up', async () => {
+    await mountFolded([exercise('bench', [false]), exercise('row', [false])], 0)
+    await flushFrame()
+    layout('1', 700)
+    const proto = dom.Element.prototype
+    proto.getAnimations = () => [{ finish() {} }]
+    Object.defineProperty(proto, 'offsetTop', { configurable: true, get() { return this.dataset?.unitKey === '1' ? 700 : 0 } })
+    try {
+      mocks.scrollCalls.length = 0
+      await toggleSet(0)
+      await rerender()
+      expect(mocks.S.active.cur).toBe(1)
+      // the list's top (-400) plus its place in it: 300, in reach, whatever the rect says
+      expect(mocks.scrollCalls).toEqual([])
+    } finally {
+      delete proto.getAnimations
+      delete proto.offsetTop
+    }
   })
 
   it('opens a folded exercise when its chip at the top is tapped, and scrolls to it', async () => {
-    await mount([exercise('bench', [true]), exercise('row', [false])], 1, { active: { workoutView: 'list', collapseCompleted: true } })
+    await mountFolded([exercise('bench', [true]), exercise('row', [false])], 1, { active: { workoutView: 'list' } })
     await flushFrame()
     mocks.scrollCalls.length = 0
     await click(container.querySelectorAll('.wchip')[0])
@@ -2128,9 +2152,9 @@ describe('exercise chips at the top of the workout (#323)', () => {
     expect(chip(1).className).toBe('wchip partial cur')
     await toggleSet(1)
     await rerender()
-    expect(chip(1).className).toBe('wchip done cur')
-    // ticking never moved the marker, so the chip did not either
-    expect(mocks.S.active.cur).toBe(0)
+    // finished: the marker moved on to the next one
+    expect(chip(1).className).toBe('wchip done')
+    expect(chip(2).className).toBe('wchip todo cur')
   })
 
   it.each(['list'])('rides in the pinned header in %s and scrolls to the unit without moving Current', async workoutView => {

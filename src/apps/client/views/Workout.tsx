@@ -2599,12 +2599,6 @@ function ActiveWorkout() {
       ? t('{0} · do these back-to-back, rest when done', m.name)
       : t('Superset · do these back-to-back, rest when done')
   }
-  // Collapse finished exercises in the list (#241). The current unit stays open, superset
-  // members included, until you move on (ticking its last set does that, see toggle); an empty
-  // exercise or a half-done warm-up or side stays open too.
-  // The session's own choice (the Layout menu) wins over the saved one (Settings → Workout), the
-  // way the layout itself does, so someone who always wants it switches it on once.
-  const collapseOn = !!(A.collapseCompleted ?? S.collapseCompleted)
   // A routine that is one circuit and nothing else (Plan → routine → Routine type) opens on its
   // player, ready to start: that is the whole point of it. Once per workout, and only before any set.
   useEffect(() => {
@@ -2617,29 +2611,33 @@ function ActiveWorkout() {
     circuitAutoOpened.add(live.id)
     if (!useCircuit.getState().run) useCircuit.getState().openAt(only[0])
   }, [A.id])
-  // A finished unit you tapped open again to look at or fix (Discord: "minimize completed exercises
-  // so I view only what I have yet to do"). This screen's own memory: a reload folds it back.
-  // Keyed by index like the units, so a different number of exercises starts over.
-  const [openedState, setOpenedState] = useState(() => ({ len: A.entries.length, keys: new Set() }))
-  const opened = openedState.len === A.entries.length ? openedState.keys : new Set()
+  // Every unit folds to one line, supersets as one (#241, #340). In a running workout the current
+  // one is open and the rest are folded until you open them; a saved or past workout, where you
+  // came to change the numbers, starts with all of them open. What you opened or folded by hand
+  // is this screen's own memory, kept by the unit's exercises, so it follows a move. The current
+  // unit always starts open: whatever was chosen for it before is dropped as the marker arrives.
+  const folding = !editing && !A.backfill
+  const foldKey = (u: readonly number[]) => unitKeys[units.findIndex(x => x[0] === u[0])] ?? ''
+  const curKey = foldKey(unit)
+  const [foldState, setFoldState] = useState(() => ({ cur: curKey, open: new Map<string, boolean>() }))
+  if (foldState.cur !== curKey) {
+    const open = new Map(foldState.open)
+    open.delete(curKey)
+    setFoldState({ cur: curKey, open })
+  }
   const finished = (u: number[]) =>
     u.every((idx: number) => A.entries[idx]!.sets.length > 0 && A.entries[idx]!.sets.every((s: SetRow) => s.done))
-  // A unit you opened stays open when it moves (hold-to-move): remembered by its exercises, not
-  // its place, so the open state does not jump to whatever lands where it was (owner 2026-11-24).
-  const keyOfUnit = new Map(units.map((u, k) => [u.join('-'), unitKeys[k]]))
-  const openedHas = (key: string) => opened.has(keyOfUnit.get(key) ?? key)
-  const collapsed = new Set(
-    collapseOn
-      ? units.filter(u => !u.includes(cur) && !openedHas(u.join('-')) && finished(u)).map(u => u.join('-'))
-      : []
-  )
-  const setUnitOpen = (key: string, open: boolean) =>
-    setOpenedState(prev => {
-      const keys = new Set(prev.len === A.entries.length ? prev.keys : [])
-      const k = keyOfUnit.get(key) ?? key
-      if (open) keys.add(k)
-      else keys.delete(k)
-      return { len: A.entries.length, keys }
+  const openByDefault = (key: string) => !folding || key === curKey
+  const isOpen = (key: string) => foldState.open.get(key) ?? openByDefault(key)
+  const collapsed = new Set(units.filter(u => !isOpen(foldKey(u))).map(u => u.join('-')))
+  const setUnitsOpen = (keys: string[], open: boolean) =>
+    setFoldState(prev => {
+      const next = new Map(prev.open)
+      for (const k of keys) {
+        if (open === openByDefault(k)) next.delete(k)
+        else next.set(k, open)
+      }
+      return { ...prev, open: next }
     })
   const wc = workoutControls(S)
   // Superset flow: center the actionable row when completing a set moves to the partner or
@@ -3347,10 +3345,9 @@ function ActiveWorkout() {
     })
   // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
   // values as Settings), then what you do to this workout most: add an exercise, write the
-  // session note, fold finished exercises away. Adding a whole routine, renaming and keeping the session out
+  // session note, open or fold the exercises. Adding a whole routine, renaming and keeping the session out
   // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
   // session away: that is the Finish sheet's (#751).
-  // Folding here stays this session's own (s.active.collapseCompleted); Settings has the saved one.
   // Pause (#976, core/workout-pause.ts): the workout clock stops, and so do the rest, a hold and its
   // count-in with their alerts. Resume picks them all up where they stood.
   const togglePause = () => {
@@ -3395,14 +3392,14 @@ function ActiveWorkout() {
             { icon: 'plusCircle', label: t('Add exercise'), onClick: addExercise },
             { icon: 'note', label: A.note ? t('Edit session note') : t('Add session note'), onClick: sessionNoteSheet },
             {
-              icon: 'minimize',
-              label: t('Collapse completed exercises'),
-              sub: t('Keep the current exercise open'),
-              on: collapseOn,
+              icon: collapsed.size ? 'chevronDown' : 'minimize',
+              label: collapsed.size ? t('Open all exercises') : t('Collapse the other exercises'),
+              disabled: units.length < 2,
               onClick: () =>
-                update((s: Live) => {
-                  if (s.active) s.active.collapseCompleted = !collapseOn
-                })
+                setUnitsOpen(
+                  unitKeys.filter(k => collapsed.size || k !== curKey),
+                  collapsed.size > 0
+                )
             }
           ]
         },
@@ -3919,12 +3916,11 @@ function ActiveWorkout() {
         return
       }
 
-      // With finished exercises folding away in the list, the one you just finished does too: the
-      // marker moves on to what is left, so the open unit is the next thing to do (Discord: "view
-      // only what I have yet to do"). The scroll anchor holds what is on screen while it folds,
+      // The exercise you just finished folds away: the marker moves on to what is left, so the
+      // open unit is the next thing to do. The scroll anchor holds what is on screen while it folds,
       // and revealCur brings the next exercise up if it was left low on the screen. Only on new
-      // progress, never on a re-tick, and never in the other layouts, where the marker stays put.
-      if (collapseOn && freshUnitDone && nextUnit && freshUnit?.includes(fresh.cur)) {
+      // progress, never on a re-tick, and never in a saved or past workout, where the marker stays put.
+      if (folding && freshUnitDone && nextUnit && freshUnit?.includes(fresh.cur)) {
         revealCur.current = true
         update((s: Live) => {
           if (s.active) s.active.cur = nextUnit[0]
@@ -4152,9 +4148,14 @@ function ActiveWorkout() {
     if (!revealCur.current) return
     revealCur.current = false
     return afterScrollRestore(() => {
-      const el = listRef.current?.querySelector<HTMLElement>('.wl-unit.cur')
-      if (!el || typeof el.getBoundingClientRect !== 'function') return
-      const top = el.getBoundingClientRect().top
+      const list = listRef.current
+      const el = list?.querySelector<HTMLElement>('.wl-unit.cur')
+      if (!list || !el || typeof el.getBoundingClientRect !== 'function') return
+      // Still sliding up to its place (use-list-reorder's FLIP): its rect is where it started, so
+      // where it is going to stand comes from the layout.
+      const top = el.getAnimations?.().length
+        ? list.getBoundingClientRect().top + el.offsetTop - list.offsetTop
+        : el.getBoundingClientRect().top
       const under = hdrRef.current?.getBoundingClientRect?.().bottom || 0
       const screen = window.innerHeight || 0
       if (!screen || (top >= under && top <= screen * 0.55)) return
@@ -4168,6 +4169,8 @@ function ActiveWorkout() {
     if (!el || typeof el.scrollIntoView !== 'function') return
     const hdrH = hdrRef.current?.offsetHeight
     if (hdrH) listRef.current?.style.setProperty('--whdr-h', hdrH + 'px')
+    // scrollIntoView aims at where a sliding unit is drawn, not where it will stand: end the slide.
+    for (const a of el.getAnimations?.() ?? []) a.finish()
     const still =
       typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches
     el.scrollIntoView(glide && !still ? { block: 'start', behavior: 'smooth' } : { block: 'start' })
@@ -4179,7 +4182,7 @@ function ActiveWorkout() {
   const pickChip = (chip: { key: string; unit: number[] }) => {
     setVisibleExercise(chip.unit[0]!)
     // A folded unit opens as you jump to it: you tapped it to see it.
-    if (collapsed.has(chip.key)) setUnitOpen(chip.key, true)
+    if (collapsed.has(chip.key)) setUnitsOpen([foldKey(chip.unit)], true)
     const go = () =>
       scrollToUnit(listRef.current?.querySelector<HTMLElement>(`.wl-unit[data-unit-key="${chip.key}"]`), true)
     if (window.requestAnimationFrame) window.requestAnimationFrame(go)
@@ -4351,7 +4354,7 @@ function ActiveWorkout() {
   }, [])
 
   return (
-    <WorkoutScrollAnchor enabled={collapseOn} collapsed={[...collapsed].join(',')}>
+    <WorkoutScrollAnchor enabled collapsed={[...collapsed].join(',')}>
       {/* In list mode the whole session scrolls under the header, so the header (name, clock,
         set counter, discard/finish, progress) stays pinned — the one thing you want in view
         while you are somewhere in the middle of a long stack. Cards mode never scrolls far. */}
@@ -4489,8 +4492,9 @@ function ActiveWorkout() {
             const unitName = u.map((idx: number) => exerciseNameText(exOr(A.entries[idx]!.id))).join(' + ')
             const isCur = u.includes(cur)
             const isCollapsed = collapsed.has(u.join('-'))
-            // Finished and tapped open again: it says it can fold back, and does on a tap.
-            const reopened = collapseOn && !isCur && !isCollapsed && openedHas(u.join('-')) && finished(u)
+            const unitLabel = multi
+              ? t('Superset {0} / {1}', ui + 1, units.length)
+              : t('Exercise {0} / {1}', ui + 1, units.length)
             return (
               <section
                 key={unitKeys[ui]}
@@ -4514,46 +4518,31 @@ function ActiveWorkout() {
                         <Icon name="grip" />
                       </button>
                     )}
-                    <span className="muted small">
-                      {multi
-                        ? t('Superset {0} / {1}', ui + 1, units.length)
-                        : t('Exercise {0} / {1}', ui + 1, units.length)}
-                    </span>
+                    <span className="muted small">{unitLabel}</span>
                   </span>
                   <span className="row" style={{ gap: 6 }}>
                     {/* One of each per exercise down the list, so each says which (P4): "Exercise 2 / 5: Set current". */}
-                    {reopened && (
-                      <button
-                        className="chip"
-                        aria-expanded="true"
-                        aria-controls={'workout-unit-' + u.join('-')}
-                        aria-label={nameIn(
-                          multi
-                            ? t('Superset {0} / {1}', ui + 1, units.length)
-                            : t('Exercise {0} / {1}', ui + 1, units.length),
-                          t('Fold away')
-                        )}
-                        onClick={() => setUnitOpen(u.join('-'), false)}
-                      >
-                        {t('Fold away')}
-                      </button>
-                    )}
                     {isCur ? (
                       <span className="tag acc">{t('Current')}</span>
                     ) : (
                       <button
                         className="chip"
-                        aria-label={nameIn(
-                          multi
-                            ? t('Superset {0} / {1}', ui + 1, units.length)
-                            : t('Exercise {0} / {1}', ui + 1, units.length),
-                          t('Set current')
-                        )}
+                        aria-label={nameIn(unitLabel, t('Set current'))}
                         onClick={() => focusUnit(u[0])}
                       >
                         {t('Set current')}
                       </button>
                     )}
+                    <button
+                      type="button"
+                      className="iconbtn wl-fold"
+                      aria-expanded={!isCollapsed}
+                      aria-controls={'workout-unit-' + u.join('-')}
+                      aria-label={nameIn(unitLabel, isCollapsed ? t('Open') : t('Collapse'))}
+                      onClick={() => setUnitsOpen([foldKey(u)], isCollapsed)}
+                    >
+                      <Icon name={isCollapsed ? 'chevronDown' : 'chevronUp'} />
+                    </button>
                   </span>
                 </div>
                 <div id={'workout-unit-' + u.join('-')}>
@@ -4566,19 +4555,28 @@ function ActiveWorkout() {
                       className="wl-summary"
                       aria-expanded="false"
                       title={t('Show the sets')}
-                      onClick={() => setUnitOpen(u.join('-'), true)}
+                      onClick={() => setUnitsOpen([foldKey(u)], true)}
                     >
-                      {u.map((idx: number) => (
-                        <span key={idx} className="row between" style={{ gap: 8 }}>
-                          <span className={exerciseNameClass(exOr(A.entries[idx]!.id))} style={{ fontWeight: 600 }}>
-                            {exerciseNameFor(exOr(A.entries[idx]!.id))}
+                      {u.map((idx: number) => {
+                        const { id, sets } = A.entries[idx]!
+                        return (
+                          <span key={idx} className="row between" style={{ gap: 8 }}>
+                            <span className={exerciseNameClass(exOr(id))} style={{ fontWeight: 600 }}>
+                              {exerciseNameFor(exOr(id))}
+                            </span>
+                            {finished([idx]) ? (
+                              <span className="tag acc nocap">
+                                <Icon name="check" />
+                                {tn('{0} set', '{0} sets', sets.length)}
+                              </span>
+                            ) : (
+                              <span className="muted small wl-left">
+                                {t('{0} / {1} sets', sets.filter((s: SetRow) => s.done).length, sets.length)}
+                              </span>
+                            )}
                           </span>
-                          <span className="tag acc nocap">
-                            <Icon name="check" />
-                            {t('{0} sets', A.entries[idx]!.sets.length)}
-                          </span>
-                        </span>
-                      ))}
+                        )
+                      })}
                     </button>
                   ) : multi ? (
                     <div className="ss-card">

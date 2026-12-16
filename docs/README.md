@@ -42,7 +42,7 @@ Why a feature works the way it does.
 | Note | Covers |
 |---|---|
 | [SET_TYPES](design/SET_TYPES.md) | Drop sets and rest-pause: the set row and how totals are counted |
-| [LIST_VIEW](design/LIST_VIEW.md) | The cards, list, compact and focus layouts of the workout screen |
+| [LIST_VIEW](design/LIST_VIEW.md) | The workout screen: one list, and how its exercises fold |
 | [COMBINE_ROUTINES](design/COMBINE_ROUTINES.md) | More than one routine in a session |
 | [SESSION_TARGETS](design/SESSION_TARGETS.md) | Exact rows for one planned workout, written from outside |
 | [DELOAD_WEEKS](design/DELOAD_WEEKS.md) | Deload weeks without a programme |

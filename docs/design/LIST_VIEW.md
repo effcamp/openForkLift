@@ -1,40 +1,30 @@
-# Workout view — cards / list / compact / focus
+# Workout view
 
-The active workout screen (`src/apps/client/views/Workout.tsx`) has four layouts, chosen by
-`S.workoutView` (`'cards' | 'list' | 'compact' | 'focus'`, default `'cards'`). All four use the
-same active session and completion pipeline.
+The active workout screen (`src/apps/client/views/Workout.tsx`) is one list: every exercise stacked
+under a pinned header, a superset as one unit. openGym's cards, compact and focus layouts are gone
+(FEATURES.md, decided 2026-12-13); a profile may still hold `workoutView`, which nothing reads.
 
-| Value | What you see |
-|---|---|
-| `cards` | One unit at a time, `Prev` / `Next` + swipe. The original flow. |
-| `list` | Every unit stacked and scrollable. Each non-current unit has a **Set current** chip in its header; completion still auto-advances the current marker, starts rest and can open the top-weight sheet. Blocks render with the `compact` `ExerciseBlock` prop (smaller). |
-| `compact` | `list`, with each `ExerciseBlock` also rendered `dense`: no media, no tag chips (Cardio / per-side / target / equipment / **Best:**), no note lines, no "Last time …" recap, no bar-and-plates chip, no progression-guidance line, no "Make superset with previous/next". Just the name, the ⋯ menu and the set rows. |
-| `focus` | One set at a time with large load/reps controls, nullable RPE, Complete/Skip actions, and a set pager. Supersets show one member at a time in round order. Existing Prev/Next and horizontal swipe still move between exercise units. |
+## Folding (#241, #340)
 
-Focus keeps its visible-set pointer in component state only. It starts at the first incomplete
-set, falls back to the final set when the exercise is complete, and is not persisted. Completing
-a set still routes through `ActiveWorkout.toggle`, so sound, haptics, rest, timed work,
-high-water protection, and superset progression remain shared with every other layout.
+Each unit folds to its header and one line per exercise with the sets done so far.
 
-Everything `compact` hides is still on the ⋯ menu (note, details, history, bar weight,
-progression settings) or is display-only.
+- In a running workout the **current** unit starts open and the others folded. Ticking the last set of
+  the current unit folds it and moves the marker to the next unfinished one, which opens.
+- The arrow in a unit's header folds or opens it, the current one included, without moving the marker.
+  A tap on a folded line or on its chip at the top opens it too. ⋯ → **Open all exercises** /
+  **Collapse the other exercises** does them all.
+- What was opened or folded by hand is the screen's own memory, kept by the unit's exercises so it
+  follows a move. It is forgotten when that unit becomes current, and when the screen is left.
+- A saved workout being edited and a past one being logged start with everything open, and ticking never
+  moves the marker there.
 
-Unknown / absent values read as `cards`, so a profile written before the setting existed is
-unchanged.
+There is no setting for it; `collapseCompleted` in an older profile is not read.
 
-Orthogonal to all four: **Settings → During a workout → Workout controls** (`S.wc`) decides
-whether Move / Swap / Remove, the pair buttons, the drop/burst shortcuts and the `+/-`
-steppers show inline. The lean default keeps them in each exercise's ⋯ menu; turning
-`exerciseButtons` on adds a footer Move / Swap / Remove row that acts on the current unit
-(and, in `list` / `compact`, the "…act on the exercise marked Current" hint).
+`components/WorkoutScrollAnchor.tsx` holds the page still while units fold. The next unit is brought up only
+when it would stand under the header or low on the screen (`revealCur`), judged by where it will stand, as
+the rows slide to their places (`lib/use-list-reorder.ts`).
 
-## Where it is set
+## Controls
 
-- **Saved default:** Settings → During a workout → **Workout view** (a 4-way `Segmented`).
-- **Per session:** the workout header's **⋮** button opens a `menuSheet` with the four
-  layouts; picking one writes `s.active.workoutView`.
-
-`beginWorkout` / `beginBackfill` (`src/apps/client/sheets.tsx`) snapshot `S.workoutView` onto
-`s.active.workoutView` when the session is created, and the render prefers
-`A.workoutView || S.workoutView`. So the ⋮ menu re-lays-out the running session only, and
-changing the saved default never disturbs a workout already in progress.
+Settings → Fine-tuning (`S.wc`) decides whether Move / Swap / Remove, the pair buttons, the drop and burst
+shortcuts and the +/- steppers show inline. By default they are in each exercise's ⋯ menu.

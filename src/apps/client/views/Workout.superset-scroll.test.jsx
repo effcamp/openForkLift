@@ -188,7 +188,7 @@ describe('the superset card after a rating', () => {
     await mount([lifted('0025'), lifted('0043'), lifted('0001')], 0)
     rowsAt(400); const seen = watchScrolls()
     mocks.storeSnapshot().update(s => { s.active.entries[0].sg = 'g'; s.active.entries[1].sg = 'g' }); await rerender()
-    expect(container.querySelectorAll('.setrow')).toHaveLength(9)
+    expect(container.querySelectorAll('.setrow')).toHaveLength(6)   // the pair; the third is folded
     expect(seen).toEqual([])
   })
   // Exercise ⋯ → Move up: the unit changes place and the marker's index follows it. Not a move,
@@ -198,7 +198,7 @@ describe('the superset card after a rating', () => {
     const seen = watchScrolls()
     // Through the exercise's own ⋯ menu, as a thumb does it: the move records the marker's new
     // index itself, which is what tells it apart from a real move.
-    await press(container.querySelectorAll('button[aria-label^="More, "]')[1])
+    await press(container.querySelector('.wl-unit.cur button[aria-label^="More, "]'))
     const items = menuItemsOf(mocks.menuSheet.mock.calls.at(-1)[0])
     await act(async () => { items.find(i => i.label === 'Move up').onClick() })
     await rerender()
