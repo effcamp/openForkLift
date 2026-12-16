@@ -1,5 +1,7 @@
 // Where a popover menu goes (components/Modals.tsx): under the button that opened it, its end edge on
-// the button's, or above it when there is no room below. Always whole on the screen.
+// the button's. With no room below it goes as low as the screen allows, over the button if need be,
+// and a long menu always ends at the bottom of the screen: its rows are for a thumb, and growing up
+// from the button put the first ones at the very top (issue #346).
 const GAP = 6
 const EDGE = 8
 
@@ -14,10 +16,11 @@ export function popoverAt(
   screen: Size,
   rtl = false
 ): { top: number; left: number } {
-  const below = button.bottom + GAP
-  const fits = below + menu.height <= screen.height - EDGE
-  const top = fits ? below : button.top - GAP - menu.height
   const left = rtl ? button.left : button.right - menu.width
   const within = (v: number, size: number, room: number) => Math.max(EDGE, Math.min(v, room - EDGE - size))
-  return { top: within(top, menu.height, screen.height), left: within(left, menu.width, screen.width) }
+  const long = menu.height > screen.height / 2
+  return {
+    top: within(long ? screen.height : button.bottom + GAP, menu.height, screen.height),
+    left: within(left, menu.width, screen.width)
+  }
 }
