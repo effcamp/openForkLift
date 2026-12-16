@@ -89,7 +89,7 @@ function installDom() {
 // element scrollIntoView was called on.
 async function mount(entries, cur = 0, view = 'list') {
   mocks.S = {
-    unit: 'kg', restSec: 90, sound: false, effort: 'none', collapseCompleted: false,
+    unit: 'kg', restSec: 90, sound: false, effort: 'none',
     workouts: [], exWeights: {}, routines: [],
     active: { id: 'active', name: 'Test', start: Date.now(), cur, entries, workoutView: view },
   }

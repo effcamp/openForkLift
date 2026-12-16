@@ -1576,7 +1576,7 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 96,
+   "typescript(no-non-null-assertion)": 94,
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 5,
    "typescript(no-unsafe-call)": 4,
@@ -1588,7 +1588,7 @@
    "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/settings-pages.test.jsx": {
-   "typescript(no-floating-promises)": 19
+   "typescript(no-floating-promises)": 18
   },
   "src/apps/client/views/week-start.test.jsx": {
    "typescript(no-floating-promises)": 11
