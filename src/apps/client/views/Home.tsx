@@ -26,9 +26,11 @@ import { queueOf, queueView, weekTally, pinState } from '@forklift/core/queue'
 import { workoutsLeft } from '@forklift/core/week-left'
 import { WeeklySetsHomeLine } from '../components/WeeklySets.tsx'
 import { scheduleModeOf } from '@forklift/core/rotation'
+import { canRestOn, plannedWithoutRest, setDayPlan } from '@forklift/core/rest-day'
 import { useConnectionTrouble } from '../components/SyncBanner.tsx'
 import { Button } from '../components/ui.tsx'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
+import { useUI } from '../store/useUI.ts'
 import { glyphOf } from '../lib/glyphs.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { weighInAt } from '@forklift/core/bodyweight'
@@ -165,6 +167,20 @@ export default function Home() {
     else if (todayRoutines.length) startOrPreview(effectiveRoutineIds(S, todayISO()))
     else dayOverrideSheet(todayISO())
   }
+  // Today as a rest day, until you change your mind (core/rest-day.ts). In a rotation the session
+  // stays next; on fixed weekdays today's is passed over.
+  const canRest = canRestOn(S, todayISO())
+  const behindRest = plannedWithoutRest(S, todayISO())
+  const restToday = () => {
+    const iso = todayISO()
+    const was = S.dayPlan?.[iso]
+    useStore.getState().update(s => setDayPlan(s, iso, 'rest'))
+    useUI.getState().toast(rotating ? t('Rest day. {0} stays up next.', todayName) : t('Rest day. Enjoy it.'), {
+      action: t('Undo'),
+      onAction: () => useStore.getState().update(s => setDayPlan(s, iso, was))
+    })
+  }
+  const trainAfterAll = () => useStore.getState().update(s => setDayPlan(s, todayISO(), undefined))
   // A chip on the coach week's progress row starts that one routine, in any order. A session
   // already in progress wins, as on the today row — starting another would overwrite it.
   const progChip = programmeChip(S)
@@ -401,10 +417,22 @@ export default function Home() {
           way in, "Choose a different workout" on the weigh-in sheet, does not exist when the
           weigh-in is switched off. This is that door, and it starts nothing on its own. */}
         {!S.active && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginTop: 4 }}>
+          <div className="today-acts">
             <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={startPickerSheet}>
               {t('Choose a different workout')}
             </Button>
+            {/* A day off, and back again: the plan waits behind it (core/rest-day.ts). */}
+            {canRest ? (
+              <Button size="sm" variant="ghost" className="dim" icon="moon" onClick={restToday}>
+                {t('Rest today')}
+              </Button>
+            ) : (
+              behindRest.length > 0 && (
+                <Button size="sm" variant="tinted" icon="reset" onClick={trainAfterAll}>
+                  {t('Train after all')}
+                </Button>
+              )
+            )}
           </div>
         )}
       </div>
