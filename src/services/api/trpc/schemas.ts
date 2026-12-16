@@ -149,3 +149,21 @@ export const reportIdInput = z.object({ id: z.string().max(64).describe('The rep
 export const closeReportInput = reportIdInput.extend({
   note: z.string().trim().min(1).max(500).describe('What became of it, such as the pull request that fixed it.')
 })
+
+export const usageInput = z.object({
+  client: z.enum(['app', 'web']).describe('The Android app, or a browser.'),
+  counts: z
+    .array(
+      z.object({
+        day: z.iso.date().describe('The device’s own calendar day.'),
+        screen: z.string().min(1).max(80).describe('The screen, without ids.'),
+        name: z.string().max(90).describe('The button, in the app’s own words; empty for the screen being opened.'),
+        count: z.number().int().min(1).max(100_000).describe('How often, since the last time it was sent.')
+      })
+    )
+    .max(500)
+    .describe('What was used since the last time.')
+})
+export const usageSummaryInput = z.object({
+  days: z.number().int().min(1).max(400).default(30).describe('How many days back.')
+})

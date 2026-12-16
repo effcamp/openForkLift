@@ -24,6 +24,7 @@ import {
   integer,
   jsonb,
   pgSchema,
+  primaryKey,
   text,
   timestamp
 } from 'drizzle-orm/pg-core'
@@ -84,6 +85,20 @@ export const sessions = core.table(
     updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
   },
   t => [index('sessions_user').on(t.userId)]
+)
+
+/** How often each screen and button of the app was used, by day (docs/USAGE_STATS.md). `name` is the
+    button's, '' for the screen itself having been opened; `client` is 'app' or 'web'. */
+export const usageDaily = core.table(
+  'usage_daily',
+  {
+    day: date('day').notNull(),
+    client: text('client').notNull(),
+    screen: text('screen').notNull(),
+    name: text('name').notNull(),
+    count: integer('count').notNull()
+  },
+  t => [primaryKey({ columns: [t.day, t.client, t.screen, t.name] })]
 )
 
 /* Sign-in, kept by Better Auth (src/services/api/auth.ts, issue #240). The property names are the

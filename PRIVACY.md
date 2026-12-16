@@ -4,6 +4,9 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
 
 - **No telemetry.** The app and its services send no analytics, crash reports or usage data to
   anyone, the project included.
+- **Usage counts, only if you turn them on.** With `USAGE_STATS` set on your server, the app counts
+  which of its screens and buttons you use, by day, and sends the counts to that server and nowhere
+  else. They hold no food, workout or text of yours ([docs/USAGE_STATS.md](docs/USAGE_STATS.md)).
 - **Your server, your data.** Your workouts, routines, food diary, body data and settings are stored
   on the server you run and pair the app with. Whoever runs that server looks after them.
 - **Health Connect** (Android). Only after you switch it on, the app reads the body, sleep, heart
