@@ -452,7 +452,8 @@ export const settingsSchema = z.object({
           .string()
           .regex(/^[a-z0-9_-]{1,32}$/)
           .describe('The meal it goes in, by id.'),
-        days: weekdays.describe('On which weekdays, 0 = Sunday to 6 = Saturday.')
+        days: weekdays.describe('On which weekdays, 0 = Sunday to 6 = Saturday.'),
+        skip: z.array(day).max(40).optional().describe('Dates to leave it out, though their weekday is on.')
       })
     )
     .max(80)
