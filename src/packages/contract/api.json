@@ -129,6 +129,7 @@
 "exShownName": {"type":"object","additionalProperties":{"anyOf":[{"type":"null"},{"type":"string"}]}},
 "exWeights": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"w":{"type":"number"}}},{"type":"undefined"}]}},
 "favEx": {"type":"array","items":{"type":"string"}},
+"foldMeals": {"type":"boolean"},
 "heightCm": {"type":"number"},
 "hints": {"type":"object","additionalProperties":{"anyOf":[{"type":"boolean"},{"type":"undefined"}]}},
 "holdSound": {},

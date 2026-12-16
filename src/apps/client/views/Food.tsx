@@ -5,9 +5,11 @@
 // nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies, saves or plans it (components/FoodMealMenu.tsx); under a meal, the foods that usually come with what is in it, one tap each.
+// Once a later meal has food, the ones before it fold to one line (components/FoodMealFolded.tsx).
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -33,6 +35,8 @@ import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import FoodDayBar from '../components/FoodDayBar.tsx'
 import { useDaySwipe } from '../lib/use-day-swipe.ts'
+import FoodMealFolded from '../components/FoodMealFolded.tsx'
+import { foldedMeals } from '../lib/food-fold.ts'
 import { mealMenu } from '../components/FoodMealMenu.tsx'
 import FoodMacros from '../components/FoodMacros.tsx'
 import FoodTop from '../components/FoodTop.tsx'
@@ -307,6 +311,10 @@ function Meals({
 }) {
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
   const prev = shiftDay(date, -1)
+  // the meals that fold by themselves, less the ones opened by hand until the day or the page is left
+  const fold = useStore(s => s.S.foldMeals !== false)
+  const foldable = foldedMeals(fold ? day.meals : [], id => !!planned[id]?.length)
+  const [opened, setOpened] = useState<readonly string[]>([])
   const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
   return (
     <>
@@ -316,6 +324,8 @@ function Meals({
         const wasKcal = was ? kcalOf(was.subtotal.totals) : null
         const usual = comp[m.id] ?? []
         const plan = planned[m.id] ?? []
+        if (foldable.has(m.id) && !opened.includes(m.id))
+          return <FoodMealFolded key={m.id} meal={m} open={() => setOpened(o => [...o, m.id])} />
         return (
           <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
             <div className="food-meal-h">
@@ -325,6 +335,16 @@ function Meals({
                   {(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : energyNum(kcal))}{' '}
                   {energyUnitLabel()}
                 </span>
+              )}
+              {foldable.has(m.id) && (
+                <button
+                  type="button"
+                  className="iconbtn"
+                  aria-label={t('Collapse {0}', mealLabel(m))}
+                  onClick={() => setOpened(o => o.filter(id => id !== m.id))}
+                >
+                  <Icon name="chevronUp" />
+                </button>
               )}
               <button
                 type="button"
@@ -525,7 +545,7 @@ export default function Food() {
                 : t('Repeat the day before · {0}', foodsCount(repeat))}
             </Button>
           )}
-          <Meals day={day} date={date} before={before} comp={comp} planned={planned} />
+          <Meals key={date} day={day} date={date} before={before} comp={comp} planned={planned} />
           <div style={{ height: 18 }} />
           {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
           <SupplementsToday date={date} />
