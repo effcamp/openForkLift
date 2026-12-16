@@ -31,4 +31,15 @@ describe('the toast', () => {
     expect(rule).toMatch(/left:50%/)
     expect(rule).toMatch(/width:max-content;max-width:88vw/)
   })
+
+  // The screenshot offer sits at the top; during a rest, the rest bar's rule gave it a bottom as
+  // well, and it covered the whole screen (#340).
+  it('lets go of the bottom edge when it sits at the top, in every state of the page', () => {
+    const rules = [...css.matchAll(/\n([^\n{}]*#toast(?:\.at-top)?(?:,[^\n{}]*)?)\{([^}]*)\}/g)]
+    const bottoms = rules.filter(r => /(^|;)bottom:calc/.test(r[2]) && r[1] !== '#toast')
+    expect(bottoms.length).toBeGreaterThan(1)
+    const top = rules.find(r => r[1].includes('.at-top'))
+    expect(top[2]).toMatch(/bottom:auto/)
+    for (const b of bottoms) expect(top[1].split(',')).toContain(b[1] + '.at-top')
+  })
 })
