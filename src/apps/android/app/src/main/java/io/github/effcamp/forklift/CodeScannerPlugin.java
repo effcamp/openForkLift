@@ -25,8 +25,7 @@ import java.util.List;
  * It opens the app's own camera screen (ScanActivity), which reads the code with zxing-cpp, an
  * open-source reader inside the app with no network code of its own: neither the pictures nor
  * anything about the scan leave the phone. It replaces Google's ML Kit scanner, which is closed
- * source, came through Play services and sends usage logs to Google. Every build has it (the
- * F-Droid and offline builds included), so none of them needs the WebView's camera any more.
+ * source, came through Play services and sends usage logs to Google.
  */
 @CapacitorPlugin(name = "CodeScanner")
 public class CodeScannerPlugin extends Plugin {

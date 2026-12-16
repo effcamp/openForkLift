@@ -74,11 +74,11 @@ const tasks = [
   // The release APK path without signing (scripts/release-apk.sh): phone web build, cap sync, then
   // Gradle from clean without a daemon, as CI runs it. Gradle's own caches stay warm.
   {
-    group: 'apk', name: 'APK: build:mobile + assembleSideloadRelease (clean, no daemon)', cwd: 'src/apps/client', runs: 1, warmup: 0,
+    group: 'apk', name: 'APK: build:mobile + assembleRelease (clean, no daemon)', cwd: 'src/apps/client', runs: 1, warmup: 0,
     // cap sync rewrites capacitor.settings.gradle with local .pnpm paths: put it back afterwards,
     // pass or fail, unless it already had changes of someone's before the run.
     cmd: 'f=../android/capacitor.settings.gradle; clean=; git diff --quiet -- "$f" && clean=1; ' +
-      'pnpm run build:mobile && (cd ../android && ./gradlew --no-daemon -q clean assembleSideloadRelease); s=$?; ' +
+      'pnpm run build:mobile && (cd ../android && ./gradlew --no-daemon -q clean assembleRelease); s=$?; ' +
       '[ -n "$clean" ] && git checkout -q -- "$f"; exit $s',
     env: { ANDROID_HOME: androidHome },
     skipIf: () => !existsSync(androidHome) && `no Android SDK at ${androidHome}`
@@ -132,7 +132,7 @@ function webSizes() {
   }
 }
 function apkSize() {
-  const apkDir = join(root, 'src/apps/android/app/build/outputs/apk/sideload/release')
+  const apkDir = join(root, 'src/apps/android/app/build/outputs/apk/release')
   const apk = existsSync(apkDir) && readdirSync(apkDir).find(f => f.endsWith('.apk'))
   return apk ? round(statSync(join(apkDir, apk)).size / 1e6, 2) : undefined
 }
@@ -225,7 +225,7 @@ if (sizes.web) {
   const w = sizes.web
   md.push('', '## Web bundle (src/apps/client/dist)', '', `${w.files} files, ${w.totalKB} KB in all. JavaScript: ${w.jsFiles} files, ${w.jsKB} KB, ${w.jsGzipKB} KB gzip, ${w.jsBrotliKB} KB brotli. CSS: ${w.cssKB} KB, ${w.cssGzipKB} KB gzip.`, '', 'Largest JavaScript files:', '', ...w.largestJs.map(l => `- \`${l.file}\`: ${l.kb} KB`))
 }
-if (sizes.apkMB) md.push('', `APK (sideload release, unsigned): ${sizes.apkMB} MB.`)
+if (sizes.apkMB) md.push('', `APK (release, unsigned): ${sizes.apkMB} MB.`)
 if (ci?.jobs) {
   md.push('', `## Last Release run on GitHub ([${ci.runId}](https://github.com/effcamp/openForkLift/actions/runs/${ci.runId}), \`${ci.sha}\`)`, '', `Wall time ${ci.wallSeconds} s.`, '', '| Job | Seconds |', '|---|---:|', ...ci.jobs.map(j => `| ${j.name} | ${j.seconds} |`))
 } else if (ci?.error) md.push('', `CI times not read: ${ci.error}`)

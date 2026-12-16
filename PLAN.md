@@ -154,7 +154,7 @@ A server learns about a new version from the GitHub Release (feed or notificatio
    backup, and store it in GitHub Actions secrets. Every update must be signed with the same key, or
    Android refuses to update and you have to uninstall (and lose local data).
 3. **An `apk` job in `release.yml`**, beside `images` (done, #74): `scripts/release-apk.sh` builds the web
-   app, syncs it, runs `assembleSideloadRelease` with `versionName` = the version and `versionCode` = the
+   app, syncs it, runs `assembleRelease` with `versionName` = the version and `versionCode` = the
    plan step's `version_code` (`major*1000000 + minor*1000 + patch`, so it always rises), checks the signature,
    and `publish` attaches `openforklift-<version>.apk` to the GitHub Release (docs/RELEASES.md, *The APK*).
 4. **The app updates itself** (#272, [docs/design/APP_UPDATES.md](docs/design/APP_UPDATES.md)): it follows

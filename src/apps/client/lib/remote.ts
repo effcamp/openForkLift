@@ -14,7 +14,7 @@ import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
 import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
 import { clearCfAccess } from './cf-access.ts'
-import { httpsOnlyBuild } from './channel.ts'
+import { httpsOnlyBuild } from './build-info.ts'
 import { t } from '@forklift/core/i18n'
 
 /** The pairing file (lib/mobile.ts loadRemoteFile): the server, the account, and the token when the secure store would not hold it. */

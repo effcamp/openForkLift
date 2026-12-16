@@ -27,7 +27,7 @@ describe('normalizeServerUrl', () => {
   })
 })
 
-// A release APK pairs with https:// servers only (lib/channel.ts httpsOnlyBuild). The phone itself
+// A release APK pairs with https:// servers only (lib/build-info.ts httpsOnlyBuild). The phone itself
 // is no network, and a debug build, the browser or a dev bundle may still use plain http.
 describe('httpsRequired', () => {
   it('refuses plain http to another host in a release build', () => {
