@@ -210,6 +210,10 @@ export const updateSavedMealSchema = z.object({
 })
 export const createSavedMealInput = savedMealSchema.extend({ key: retryKey })
 export const updateSavedMealInput = updateSavedMealSchema.extend(savedMealIdInput.shape)
+export const duplicateSavedMealInput = savedMealIdInput.extend({
+  name: z.string().trim().min(1).max(80).describe('What to call the copy.'),
+  key: retryKey
+})
 export const logSavedMealInput = logSavedMealSchema.extend(savedMealIdInput.shape).extend({ key: retryKey })
 
 // --------------------------------------------------------------------- foods --

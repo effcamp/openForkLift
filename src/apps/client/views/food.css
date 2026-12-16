@@ -45,7 +45,6 @@
 .food-row-quick{display:flex;align-items:center;position:relative}
 .food-row-quick+.food-row-quick::before{content:'';position:absolute;top:0;inset-inline:14px 0;height:var(--hair);background:var(--sep)}
 .food-row-quick .food-entry{flex:1;min-width:0}
-.food-edit{flex:none}
 .food-again{flex:none;margin-inline-end:6px;background:var(--acc-soft);color:var(--acc-ink)}
 .food-more{justify-content:center;color:var(--acc-ink)}
 .food-online{margin-top:12px}

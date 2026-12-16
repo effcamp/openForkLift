@@ -1,7 +1,7 @@
 // Everything there is to log, in one list (issue #308): search, then recents, favourites, recipes,
 // saved meals, your own foods and the catalogue's categories. Every row works the same way: + logs
-// the portion it shows and stays here for the next one, a tap opens it. What is your own has a
-// pencil too. Which part is open is in the address (?view=), so a form's way back lands on it.
+// the portion it shows and stays here for the next one, a tap opens it. What is your own can be
+// changed there, behind ⋯ (components/FoodLibraryMenu.tsx). Which part is open is in the address (?view=), so a form's way back lands on it.
 // views/FoodAdd.tsx shows it for one meal.
 import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
@@ -29,6 +29,7 @@ import {
   type LogInto
 } from './FoodLog.ts'
 import EmptyState from './EmptyState.tsx'
+import { MoreButton, mealActions, ownFoodActions, recipeActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
 import type { ExternalProvider, Food, NewEntry, Recipe, SavedMeal } from '@forklift/contract/food/types'
@@ -78,7 +79,7 @@ interface Into extends LogInto {
   done: () => void
 }
 
-/** One thing to log. + logs `portion`, a tap on the rest opens it, the pencil changes it. */
+/** One thing to log. + logs `portion`, a tap on the rest opens it. */
 function LogRow({
   name,
   sub,
@@ -86,8 +87,7 @@ function LogRow({
   atLeast,
   portion,
   onOpen,
-  onLog,
-  onEdit
+  onLog
 }: {
   name: string
   sub: string
@@ -96,7 +96,6 @@ function LogRow({
   portion: string
   onOpen: () => void
   onLog: () => Promise<void>
-  onEdit?: () => void
 }) {
   const [busy, setBusy] = useState(false)
   const log = async () => {
@@ -113,11 +112,6 @@ function LogRow({
         </span>
         <span className="lrow-v">{typeof kcal === 'number' ? (atLeast ? '≥ ' : '') + energyNum(kcal) : '–'}</span>
       </button>
-      {onEdit && (
-        <button type="button" className="iconbtn food-edit" aria-label={t('Edit {0}', name)} onClick={onEdit}>
-          <Icon name="pencil" />
-        </button>
-      )}
       <button
         type="button"
         className="iconbtn food-again"
@@ -136,13 +130,14 @@ function FoodRow({
   kind,
   into,
   density,
-  onEdit
+  edit
 }: {
   f: Food
   kind: Kind
   into: Into
   density?: boolean
-  onEdit?: () => void
+  /** opens the form of a food of one's own */
+  edit?: (id: string) => void
 }) {
   // the portion logged last time may be one of this person's own ("1 × small banana")
   const item = foodToLog(f, kind, useServings().data)
@@ -161,14 +156,13 @@ function FoodRow({
         .join(' · ')}
       kcal={portionKcal(item)}
       portion={portion}
-      onOpen={() => logSheet(item, into, { done: into.done })}
+      onOpen={() => logSheet(item, into, { done: into.done, actions: edit && ownFoodActions(f, edit) })}
       onLog={() => logAgain(item, into)}
-      onEdit={onEdit}
     />
   )
 }
 
-function RecipeRow({ r, into, onEdit }: { r: Recipe; into: Into; onEdit: () => void }) {
+function RecipeRow({ r, into, edit }: { r: Recipe; into: Into; edit: (id: string) => void }) {
   const item = recipeToLog(r)
   const { weightG, perServing, flags } = r.nutrition
   return (
@@ -178,15 +172,24 @@ function RecipeRow({ r, into, onEdit }: { r: Recipe; into: Into; onEdit: () => v
       kcal={perServing.energy}
       atLeast={flags.energy === 'partial'}
       portion={t('1 portion')}
-      onOpen={() => logSheet(item, into, { done: into.done })}
+      onOpen={() => logSheet(item, into, { done: into.done, actions: recipeActions(r, edit) })}
       onLog={() => logAgain(item, into)}
-      onEdit={onEdit}
     />
   )
 }
 
 /** A saved meal opened: what is in it. */
-function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: () => void }) {
+function SavedMealSheet({
+  m,
+  into,
+  edit,
+  close
+}: {
+  m: SavedMeal
+  into: Into
+  edit: (id: string) => void
+  close: () => void
+}) {
   const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const log = async () => {
@@ -196,8 +199,13 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
   }
   return (
     <div className="food-mealinfo">
-      <h3>{m.name}</h3>
-      <div className="muted small">{foodsCount(m.items.length)}</div>
+      <div className="food-amount-top">
+        <div>
+          <h3>{m.name}</h3>
+          <div className="muted small">{foodsCount(m.items.length)}</div>
+        </div>
+        <MoreButton name={m.name} close={close} {...mealActions(m, edit)} />
+      </div>
       <div className="sect-b food-saved-items">
         {m.items.map((i, n) => (
           <div key={n} className="lrow">
@@ -231,7 +239,7 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
 const logMeal = (m: SavedMeal, into: Into) => logNow(m.name, into, () => diary.logMeal(m.id, into.date, into.meal))
 
 /** Meals saved from the day (⋯ on a meal): + puts all their foods into the meal at once. */
-function MealRow({ m, into, onEdit }: { m: SavedMeal; into: Into; onEdit: () => void }) {
+function MealRow({ m, into, edit }: { m: SavedMeal; into: Into; edit: (id: string) => void }) {
   return (
     <LogRow
       name={m.name}
@@ -240,10 +248,11 @@ function MealRow({ m, into, onEdit }: { m: SavedMeal; into: Into; onEdit: () => 
       atLeast={m.totals.flags.energy === 'partial'}
       portion={foodsCount(m.items.length)}
       onOpen={() =>
-        useUI.getState().openSheet((close: () => void) => <SavedMealSheet m={m} into={into} close={close} />)
+        useUI
+          .getState()
+          .openSheet((close: () => void) => <SavedMealSheet m={m} into={into} edit={edit} close={close} />)
       }
       onLog={() => logMeal(m, into)}
-      onEdit={onEdit}
     />
   )
 }
@@ -382,7 +391,7 @@ function Recipes({ into, edit }: { into: Into; edit: (id: string) => void }) {
           />
         }
       >
-        {r => <RecipeRow key={r.id} r={r} into={into} onEdit={() => edit(r.id)} />}
+        {r => <RecipeRow key={r.id} r={r} into={into} edit={edit} />}
       </Rows>
     </>
   )
@@ -398,7 +407,7 @@ function Meals({ into, edit }: { into: Into; edit: (id: string) => void }) {
         <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
       }
     >
-      {m => <MealRow key={m.id} m={m} into={into} onEdit={() => edit(m.id)} />}
+      {m => <MealRow key={m.id} m={m} into={into} edit={edit} />}
     </Rows>
   )
 }
@@ -420,7 +429,7 @@ function Mine({ into, edit }: { into: Into; edit: (id: string) => void }) {
           />
         }
       >
-        {f => <FoodRow key={f.id} f={f} kind="search" into={into} onEdit={() => edit(f.id)} />}
+        {f => <FoodRow key={f.id} f={f} kind="search" into={into} edit={edit} />}
       </Pages>
     </>
   )
@@ -519,10 +528,10 @@ function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
       {own && (
         <div className="sect-b food-own-found">
           {recipes.map(r => (
-            <RecipeRow key={r.id} r={r} into={into} onEdit={() => edit('recipes', 'recipes')(r.id)} />
+            <RecipeRow key={r.id} r={r} into={into} edit={edit('recipes', 'recipes')} />
           ))}
           {meals.map(m => (
-            <MealRow key={m.id} m={m} into={into} onEdit={() => edit('meals', 'meals')(m.id)} />
+            <MealRow key={m.id} m={m} into={into} edit={edit('meals', 'meals')} />
           ))}
         </div>
       )}
