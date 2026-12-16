@@ -73,7 +73,8 @@ test('noteState does nothing at all for a profile that never uploaded', t => {
 
 test('the hourly sweep keeps referenced files and removes the rest only after the grace', t => {
   const h = setup(t);
-  const keep = h.place('u1', M.jpeg()), drop = h.place('u1', M.jpeg(3000));
+  const keep = h.place('u1', M.jpeg());
+  h.place('u1', M.jpeg(3000));
   h.S.set('u1', ref(keep));
   assert.deepEqual(h.store.usage('u1'), { bytes: 4000, count: 2, quotaBytes: 200 * 1048576 });
   h.store.noteState('u1', ref(keep));

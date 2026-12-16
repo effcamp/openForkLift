@@ -242,15 +242,7 @@ describe('the target of one exercise', () => {
 // 2027-03-28, 23 and 25-hour days) and a US one (2026-11-01). The programme is started "today" by
 // the same local date the builder reads, never by a UTC date (toISOString), which on a Monday just
 // after midnight in Zurich is still Sunday and once made this test think it was week 2.
-const CLOCKS = [
-  ['Monday 00:30 after the EU autumn change', [2026, 9, 26, 0, 30]],
-  ['Sunday 23:30, the 25-hour day', [2026, 9, 25, 23, 30]],
-  ['Sunday 02:30, inside the repeated hour', [2026, 9, 25, 2, 30]],
-  ['Sunday 01:30, the US autumn change', [2026, 10, 1, 1, 30]],
-  ['Monday 00:30 after the EU spring change', [2027, 2, 29, 0, 30]],
-  ['Sunday 02:30, the skipped hour', [2027, 2, 28, 2, 30]],
-  ['an ordinary Wednesday noon', [2026, 9, 21, 12, 0]],
-]
+
 const daysBefore = (iso, n) => { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 
 ('a session in a running programme (session-start.ts), %s', (_, clock) => {

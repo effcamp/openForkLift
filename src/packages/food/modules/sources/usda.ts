@@ -208,7 +208,6 @@ export function usdaAdapter(): FoodSourceAdapter {
     id: 'usda',
     name: 'USDA FoodData Central',
     license: LICENSES.usda,
-    persistable: true,
     async search(query, opts = {}) {
       if (!c.USDA_API_KEY) throw new ProviderError('USDA FoodData Central', 'not_configured', 'USDA_API_KEY is not set')
       throttle.take()

@@ -34,7 +34,7 @@ describe('exercise settings in a live workout', () => {
     useStore.setState(s => ({ S: { ...s.S, unit: 'kg', restSec: 120 } }))
     document.body.innerHTML = ''
   })
-  afterEach(() => { act(() => { roots.splice(0).forEach(r => { try { r.unmount() } catch (e) { /* gone */ } }) }) })
+  afterEach(() => { act(() => { roots.splice(0).forEach(r => { try { r.unmount() } catch { /* gone */ } }) }) })
 
   it('saves a change when the sheet is swiped away, once', () => {
     const onSave = vi.fn()

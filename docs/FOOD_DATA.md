@@ -130,11 +130,3 @@ pnpm import:csv --delete --id=ifct                               # the whole tab
 3. Check `food_catalogue.import_runs` for counts and errors. Diary history is unaffected (snapshots), and your
    favourites, servings and recipes keep their foods: a catalogue row's id comes from its source and source id
    ([design/FOOD_CATALOGUE.md](design/FOOD_CATALOGUE.md)).
-
-## Commercial barcode APIs
-
-`src/packages/food/modules/sources/registry.ts` exposes `registerCommercialProvider(name, factory)`. Implement the
-`FoodSourceAdapter` interface (`lookupBarcode`), set `persistable: false` unless your contract allows storing
-and showing results to other users, register it and set `COMMERCIAL_BARCODE_PROVIDER=<name>`. Non-persistable
-results are logged from a snapshot without entering the shared catalogue. No commercial adapter ships with
-ForkLift.

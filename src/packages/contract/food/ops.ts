@@ -46,15 +46,6 @@ interface Ok {
   ok: boolean
 }
 
-/** A barcode's answer. A food that may not be stored has no id; it is logged from its own values. */
-export type BarcodeAnswer =
-  | Exclude<BarcodeLookup, { status: 'found_transient' }>
-  | { status: 'found_transient'; provider: string; food: TransientFood }
-export type TransientFood = Pick<
-  Food,
-  'name' | 'brand' | 'source' | 'basisUnit' | 'nutrients' | 'density' | 'servings' | 'defaultServingId'
-> & { id: null }
-
 /** A row of the stack as a change to it answers: without its product and the day's doses. */
 export type StackRow = Omit<StackItem, 'supplement' | 'today'>
 
@@ -104,7 +95,7 @@ export interface FoodOps {
   'foods.markDuplicate': Op<Parsed<'markDuplicateInput'>, { food: Food }>
   'foods.external': Op<Parsed<'externalSearchInput'>, { items: Food[] }>
   'foods.describe': Op<Parsed<'describeInput'>, { items: DescribedLine[] }>
-  'foods.barcode': Op<Parsed<'barcodeInput'>, BarcodeAnswer>
+  'foods.barcode': Op<Parsed<'barcodeInput'>, BarcodeLookup>
   'foods.sources': Op<undefined, { sources: { id: string; name: string; live: boolean }[] }>
 
   'favourites.list': Op<undefined, { items: Food[] }>

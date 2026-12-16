@@ -314,7 +314,7 @@ describe('routine long-press reorder', () => {
   })
 
   it('autoscrolls only after lift and stops frames on cancel', () => {
-    const layout = mount([configured('a'), configured('b'), configured('c'), configured('d')])
+    mount([configured('a'), configured('b'), configured('c'), configured('d')])
     host.style.overflowY = 'auto'
     Object.defineProperty(host, 'clientHeight', { configurable: true, value: 320 })
     Object.defineProperty(host, 'scrollHeight', { configurable: true, value: 900 })
@@ -459,7 +459,7 @@ describe('routine long-press reorder', () => {
   })
 
   it('falls back to page/window autoscroll without a nested scroll host', () => {
-    const layout = mount([configured('a'), configured('b'), configured('c')])
+    mount([configured('a'), configured('b'), configured('c')])
     const rootElement = document.documentElement
     Object.defineProperty(document, 'scrollingElement', { configurable: true, value: rootElement })
     Object.defineProperty(rootElement, 'clientHeight', { configurable: true, value: 300 })

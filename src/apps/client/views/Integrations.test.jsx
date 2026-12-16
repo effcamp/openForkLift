@@ -76,10 +76,6 @@ const showSheet = async () => {
   await act(async () => { await Promise.resolve() })
 }
 const sheetBtn = text => [...sheetHost.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-const type = (input, v) => act(() => {
-  Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(input, v)
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-})
 
 describe('the cards', () => {
   it('a guest in a browser: Health Connect lives in the phone app, MCP needs a server, nothing fake to connect', async () => {

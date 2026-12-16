@@ -97,5 +97,4 @@ void test('food: a source that is on needs its key', () => {
   assert.equal(load({}), '')
   assert.equal(load({ USDA_ENABLED: '1', USDA_API_KEY: 'k' }), '')
   assert.match(load({ USDA_ENABLED: '1' }), /USDA_API_KEY {2}is missing/)
-  assert.match(load({ COMMERCIAL_BARCODE_PROVIDER: 'x' }), /COMMERCIAL_BARCODE_API_KEY {2}is missing/)
 })

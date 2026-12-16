@@ -92,11 +92,3 @@ export function instantAt(day: ISODate, clock: ClockTime, tz: string = zoneHere(
   const time = new Temporal.PlainTime(Number(match[1]), Number(match[2]))
   return plain(day).toZonedDateTime({ timeZone: tz, plainTime: time }).epochMilliseconds
 }
-
-/** The instant a calendar day starts in a zone (not always 00:00: a few zones skip midnight). */
-export const startOfDay = (day: ISODate, tz: string = zoneHere()): Millis =>
-  plain(day).toZonedDateTime({ timeZone: tz }).epochMilliseconds
-
-/** How many hours a calendar day lasts in a zone: 24, or 23 and 25 around DST (23.5 in Lord Howe). */
-export const hoursInDay = (day: ISODate, tz: string = zoneHere()): number =>
-  plain(day).toZonedDateTime({ timeZone: tz }).hoursInDay

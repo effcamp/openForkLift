@@ -249,7 +249,7 @@ describe('the web boot', () => {
 
 describe('signing out never loses a change silently', () => {
   const owedCopy = () => inStepWith({ ...clone(DEF), workouts: [workout('w1')] })
-  const sync = () => api.mock.calls.filter(([p]) => p.startsWith('/api/gym/sync')).length
+  
 
   it('refuses while a change is owed, says how many, and wipes nothing', async () => {
     owedCopy()
@@ -374,7 +374,7 @@ describe('a sign-out the server did not answer', () => {
 
     // Still unreachable: the old session is not even asked about.
     api.mockReset()
-    api.mockImplementation(async (path, o) => {
+    api.mockImplementation(async path => {
       if (path === '/api/config') return { allow_guest: true }
       if (path === '/api/logout') throw httpError(502)
       if (path === '/api/me') return { user: USER }

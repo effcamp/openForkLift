@@ -6,7 +6,6 @@ import {
 } from '../pyramid.ts'
 import { buildSets, setsRepsOf } from '../history.ts'
 import { policyFor } from '../progression.ts'
-import { convertWeight } from '../units.ts'
 
 // Pyramid sets (CONTEXT.md): one rep target per set, in order, a set's target being a number or
 // "max". No load is prescribed and the exercise is never progressed automatically.

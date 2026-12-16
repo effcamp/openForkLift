@@ -1,7 +1,7 @@
 import { splitClusterReps, isClusterSet, syncSideAggregate as syncSides } from '../workout-model.ts'
 import { describe, it, expect } from 'vitest'
 import {
-  phaseForSet, isWarmupRow, modeForSet, modeForEntry,
+  isWarmupRow, modeForSet, modeForEntry,
   setType, isDropSet, isRestPauseSet, dropsOf, clustersOf, extraVolumeOf,
   addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt,
   nextDropWeight, nextBurstReps, splitBurstReps,

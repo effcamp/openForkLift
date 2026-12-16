@@ -4,11 +4,9 @@ import {
   clockOf,
   dayOf,
   daysBetween,
-  hoursInDay,
   instantAt,
   isClock,
   isDay,
-  startOfDay,
   startOfWeek,
   today,
   weekdayOf,
@@ -109,17 +107,6 @@ describe.each(ZONES)('in %s', zone => {
     expect(clockOf(instantAt('2027-10-03', '02:15', 'Australia/Lord_Howe'), 'Australia/Lord_Howe')).toBe('02:45')
     expect(() => instantAt('2026-12-14', '25:00', 'UTC')).toThrow(RangeError)
     expect(instantAt('2026-12-14', '08:00')).toBe(instantAt('2026-12-14', '08:00', zone))
-  })
-
-  it('knows how long a day is and when it starts', () => {
-    here()
-    expect(hoursInDay('2027-03-14', 'America/Halifax')).toBe(23)
-    expect(hoursInDay('2027-11-07', 'America/Halifax')).toBe(25)
-    expect(hoursInDay('2026-12-14', 'America/Halifax')).toBe(24)
-    expect(hoursInDay('2027-10-03', 'Australia/Lord_Howe')).toBe(23.5)
-    expect(hoursInDay('2027-04-04', 'Australia/Lord_Howe')).toBe(24.5)
-    expect(startOfDay('2026-12-14', 'America/Halifax')).toBe(at('2026-12-14T04:00:00Z'))
-    expect(startOfDay('2027-03-14', 'UTC')).toBe(at('2027-03-14T00:00:00Z'))
   })
 
   it('rolls over at local midnight', () => {

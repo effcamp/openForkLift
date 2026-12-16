@@ -1,7 +1,7 @@
 // #261: a note on a day you did not train. The helpers, and how two devices merge their notes.
 import { describe, expect, it } from 'vitest'
 import { DAY_NOTE_TAGS, DAY_NOTE_LABEL, DAY_NOTE_ICON, canNoteDay, canTagDay, dayNoteLine, dayNoteOf, excusedOn, readDayNote, withDayNote } from '@forklift/core/day-notes'
-import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange, STAMPED_MAPS } from '@forklift/core/sync-merge'
+import { highestStamp, localExtras, mergeStates, resetIdsOf, stampChange } from '@forklift/core/sync-merge'
 import { NOTE_MAX } from '@forklift/core/history'
 import { buildReminderNotifications } from './mobile.ts'
 

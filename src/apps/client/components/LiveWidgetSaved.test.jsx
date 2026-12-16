@@ -50,11 +50,7 @@ beforeEach(() => {
 })
 afterEach(async () => { await act(async () => root.unmount()); host.remove() })
 
-const moment = name => [...host.querySelectorAll('.gl-moments button')].find(b => b.textContent === name)
-const tab = name => [...host.querySelectorAll('.gl-surface button')].find(b => b.textContent === name)
 const rowOf = title => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === title)
-const subOf = title => rowOf(title)?.querySelector('.lrow-s')?.textContent
-const said = () => host.querySelector('.gl-stage').getAttribute('aria-label')
 const flip = async title => { await click(rowSwitch(title)); await rerender(<LiveWidgetSettings />) }
 
 const { sampleLive } = await import('../lib/live-samples.ts')

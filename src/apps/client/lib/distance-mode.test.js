@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { defaultConfig, buildSets, setLabel, setsRepsOf, exLine, modeOf, fmtMetres, metricRowsForEntry } from '@forklift/core/history'
 import { modeForSet } from '@forklift/core/workout-model'
-import { workoutsCSV } from './export-csv.ts'
 import { exerciseHistory } from './exercise-history.ts'
 
 // Reddit + #1011/#1012: carries and sleds by distance, a load over metres per set.

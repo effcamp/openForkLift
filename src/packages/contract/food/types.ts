@@ -61,8 +61,6 @@ export interface Food {
 /** GET /barcode/:code: the catalogue (or a provider, which stores it there) knew the code, or not. */
 export type BarcodeLookup =
   | { status: 'found'; origin: 'local' | 'provider'; provider: string | null; food: Food }
-  /** a provider that may not be stored: the food has no id and is logged from its own values */
-  | { status: 'found_transient'; provider: string; food: Food }
   | { status: 'not_found'; barcode: string; providerErrors: string[] }
   | { status: 'invalid' }
 

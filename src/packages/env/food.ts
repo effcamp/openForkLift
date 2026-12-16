@@ -26,10 +26,6 @@ export const foodShape = {
   DSLD_ENABLED: onOff().default(true),
   DSLD_BASE_URL: httpUrl().default('https://api.ods.od.nih.gov/dsld/v9'),
 
-  /** A commercial barcode source (src/packages/food/modules/sources/registry.ts). None ships. */
-  COMMERCIAL_BARCODE_PROVIDER: text().optional(),
-  COMMERCIAL_BARCODE_API_KEY: text().optional(),
-
   /** Connections one part of the code may open. The API's records use 5 and food 10 when it is unset. */
   DATABASE_POOL_MAX: whole({ min: 1 }).optional()
 } as const
@@ -40,6 +36,4 @@ export type FoodConfig = ConfigOf<typeof foodShape>
 export const foodRules = (c: FoodConfig, add: (name: keyof typeof foodShape, why: string) => void): void => {
   if (c.USDA_ENABLED && !c.USDA_API_KEY)
     add('USDA_API_KEY', 'is missing, and USDA_ENABLED is on: set a key, or turn it off')
-  if (c.COMMERCIAL_BARCODE_PROVIDER && !c.COMMERCIAL_BARCODE_API_KEY)
-    add('COMMERCIAL_BARCODE_API_KEY', 'is missing, and COMMERCIAL_BARCODE_PROVIDER is set')
 }
