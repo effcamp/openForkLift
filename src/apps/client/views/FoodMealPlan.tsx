@@ -3,7 +3,6 @@
 // and one tap on its circle logs it. Every change is saved at once, in nutrition's mealPlan setting.
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, useDiaryDay } from '../store/useFood.ts'
 import { useSavedMeals, userQuery } from '../lib/food-queries.ts'
@@ -15,6 +14,7 @@ import { DayChips, WEEK } from '../components/FoodPlan.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, Section } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { MealPlanItem } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
@@ -43,7 +43,6 @@ function Pick({ label, children }: { label: string; children: ReactNode }) {
 }
 
 export default function FoodMealPlan() {
-  const nav = useNavigate()
   const today = foodToday()
   const day = useDiaryDay(today)
   const userQ = useQuery(userQuery())
@@ -76,14 +75,7 @@ export default function FoodMealPlan() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back="/food" onClick={() => nav('/food')} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Meal plan')}</h1>
-        </div>
-      </div>
+      <PageHeader back="/food" from={t('Food')} title={t('Meal plan')} />
       {error && <div className="card food-error">{error.message}</div>}
       {(!user || !saved) && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {user && saved && (

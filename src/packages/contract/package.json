@@ -2,7 +2,7 @@
   "name": "@forklift/contract",
   "version": "0.0.0",
   "private": true,
-  "description": "What the API's food procedures take and answer: the Zod schemas and the types the app, the API and the food package share",
+  "description": "What the app and the API agree on: the food procedures' Zod schemas and types, the food rules both sides run (barcodes, first targets) and what a token can be given",
   "license": "AGPL-3.0-or-later",
   "type": "module",
   "exports": {

@@ -24,8 +24,8 @@ import {
 } from '../lib/food-how.ts'
 import { targetsQuery, useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import Icon from '../components/Icon.tsx'
 import { Row, Section } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-numbers.css'
@@ -127,14 +127,7 @@ export default function FoodHow() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Back')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('How your numbers are calculated')}</h1>
-        </div>
-      </div>
+      <PageHeader back={back} from={t('Back')} title={t('How your numbers are calculated')} />
       <p className="muted fnum-intro">
         {t('No black box. These are the rules behind your targets, filled in with your own numbers.')}
       </p>

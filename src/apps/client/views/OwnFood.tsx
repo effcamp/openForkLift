@@ -29,12 +29,12 @@ import { barcodePath } from '../lib/food-scan.ts'
 import { askPhoto, forgetScan, keptScan, readLabelPhoto } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
 import { confirmSheet } from '../sheets.tsx'
-import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
 import { energyIn, foodToday, KJ_PER_KCAL } from '@forklift/core/food-prefs'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 
@@ -320,20 +320,7 @@ export default function OwnFood() {
     kcal == null ? null : eu === 'kj' ? Math.round(energyIn(kcal, eu) * 10) / 10 : kcal
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back={back}
-          onClick={() => nav(back)}
-          aria-label={t('Your foods')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{isNew ? t('New food') : t('Edit food')}</h1>
-        </div>
-      </div>
+      <PageHeader back={back} from={t('Your foods')} title={isNew ? t('New food') : t('Edit food')} />
       {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (

@@ -44,22 +44,13 @@ import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
 import type { UsageCount } from '@forklift/db'
 import { cleaner, createFiling } from './report-filing.ts'
-import {
-  scopedState,
-  mergeScoped,
-  readCategories,
-  allows,
-  ScopeError,
-  TOKEN_CATEGORIES,
-  TOKEN_DAYS,
-  DEFAULT_DAYS
-} from './tokens.ts'
+import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_DAYS } from './tokens.ts'
 import { createGrants, clientHostAllowed, ALL_SCOPES } from './grants.ts'
 import type { Grant } from './grants.ts'
 import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
 import { callFood, exportFood, nutritionReady, openNutrition, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
-import type { TokenCategory, TokenLevel } from './tokens.ts'
+import { TOKEN_CATEGORIES, TOKEN_DAYS, type TokenCategory, type TokenLevel } from '@forklift/contract/tokens'
 import type { Profile } from './profile.ts'
 import {
   recordsOn,

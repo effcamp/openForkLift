@@ -1,5 +1,5 @@
 // The first targets (root docs/WAVE3.md step 3, area 6): nutrition's setup survey as one screen. The
-// goal, the pace, the body and the activity give suggested targets (lib/food-targets.ts), which can
+// goal, the pace, the body and the activity give suggested targets (packages/contract/food/targets.ts), which can
 // be edited before saving. The body answers are the gym's own (sex, birth year, height, the latest
 // weigh-in) and go back there; the rest is kept with nutrition for the check-in's first guess.
 import { useState } from 'react'
@@ -11,10 +11,11 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
 import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
-import { PACE_KG_PER_WEEK, bodyOk, suggestTargets, trainingDaysFromLog } from '../lib/food-targets.ts'
+import { PACE_KG_PER_WEEK, suggestTargets } from '@forklift/contract/food/targets'
+import { bodyOk, trainingDaysFromLog } from '../lib/food-targets.ts'
 import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
-import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '@forklift/contract/food/types'
 import { cmFrom, energyIn, feetInches, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
@@ -169,21 +170,12 @@ export default function FoodSetup() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back="/food/targets"
-          onClick={() => nav('/food/targets')}
-          aria-label={t('Targets')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Your targets')}</h1>
-          <div className="sub">{t('A few questions, and targets to start from')}</div>
-        </div>
-      </div>
+      <PageHeader
+        back="/food/targets"
+        from={t('Targets')}
+        title={t('Your targets')}
+        sub={t('A few questions, and targets to start from')}
+      />
 
       <Section title={t('Your goal')}>
         {GOALS.map(g => (

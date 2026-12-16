@@ -1,12 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import {
-  proteinFeedings,
-  proteinMealsOf,
-  sessionKcal,
-  trainingDay,
-  usualStartMinutes,
-  workoutMinutes
-} from './food-training.ts'
+import { proteinFeedings, proteinMealsOf, trainingDay, usualStartMinutes, workoutMinutes } from './food-training.ts'
 
 // a session on `d` starting at hh:mm local time, `min` minutes long
 const at = (d: string, hh: number, mm = 0, min = 60, more: Record<string, unknown> = {}) => {
@@ -59,19 +52,6 @@ describe('proteinMealsOf', () => {
     expect(proteinMealsOf([meal(undefined, 0)], 80)).toBeNull()
     expect(proteinMealsOf([meal(40)], null, null)).toBeNull()
     expect(proteinMealsOf([meal(40)], null, 120)).toMatchObject({ per: 30, count: 1 })
-  })
-})
-
-describe('sessionKcal', () => {
-  it('is MET 5 by weight and hours, to the nearest 10', () => {
-    expect(sessionKcal(60, 80)).toBe(400)
-    expect(sessionKcal(45, 72)).toBe(270)
-  })
-  it('counts three hours at most and needs ten minutes and a weight', () => {
-    expect(sessionKcal(300, 80)).toBe(1200)
-    expect(sessionKcal(5, 80)).toBeNull()
-    expect(sessionKcal(60, null)).toBeNull()
-    expect(sessionKcal(null, 80)).toBeNull()
   })
 })
 

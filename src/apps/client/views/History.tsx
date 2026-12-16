@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
 import { t, tn } from '@forklift/core/i18n'
 import { WorkoutRow, DayNoteRow, workoutDetailSheet, logPastWorkoutSheet } from '../sheets.tsx'
 import { Button } from '../components/ui.tsx'
-import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { todayISO } from '@forklift/core/format'
 import { activitiesOf } from '../lib/activities.ts'
 import { ActivityRow } from '../components/ActivitySheet.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { State, Workout } from '@forklift/core/model'
 
 type DayNote = NonNullable<ReturnType<typeof dayNoteOf>>
@@ -51,7 +50,6 @@ export const HISTORY_PAGE = 60
 let grownTo = HISTORY_PAGE
 
 export default function History() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const workouts = useWorkouts()
   const rows = historyRows(S)
@@ -80,21 +78,13 @@ export default function History() {
   }, [more, shown])
   return (
     <>
-      <div className="hdr">
-        <button
-          className="iconbtn"
-          data-back="/stats"
-          data-tour="history-back"
-          onClick={() => nav('/stats')}
-          aria-label={t('Stats')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('History')}</h1>
-          <div className="sub">{tn('{0} workout', '{0} workouts', workouts.length)}</div>
-        </div>
-      </div>
+      <PageHeader
+        back="/stats"
+        tour="history-back"
+        from={t('Stats')}
+        title={t('History')}
+        sub={tn('{0} workout', '{0} workouts', workouts.length)}
+      />
       {rows.length > 0 && (
         <Button icon="plus" data-tour="history-add" onClick={logPastWorkoutSheet} style={{ marginBottom: 12 }}>
           {t('Log a past workout')}

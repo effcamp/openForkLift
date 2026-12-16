@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { suggestTargets, type Profile } from '@/lib/targets'
+import { suggestTargets, type Profile } from '@forklift/contract/food/targets'
 
 const base: Profile = { goal: 'maintain', sex: 'male', birthYear: 1996, heightCm: 180, weightKg: 80, everyday: 'sitting', trainingDays: 4 }
 

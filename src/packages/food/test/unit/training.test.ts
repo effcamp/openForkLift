@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { e1rm, liftTrends, sessionKcal, strengthVerdict, type WorkoutLike } from '@/lib/training'
+import { sessionKcal } from '@forklift/contract/food/targets'
+import { e1rm, liftTrends, strengthVerdict, type WorkoutLike } from '@/lib/training'
 
 describe('training maths', () => {
   it('estimates a one-rep max like openGym and refuses high reps', () => {
