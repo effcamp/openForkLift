@@ -84,6 +84,22 @@ function assertSlot(user: User, slot: string) {
   if (!user.settings.mealSlots.some((s) => s.id === slot)) throw new HttpError(400, 'unknown_meal', `Unknown meal "${slot}"`)
 }
 
+type QuickEntry = NonNullable<AddEntryInput['custom']>
+
+/** A quick entry's snapshot; with a weight, the portion can be logged again by the gram. */
+function quickSnapshot({ name, nutrients, weightG }: QuickEntry): FoodSnapshot {
+  return {
+    foodId: null, recipeId: null, source: 'custom', sourceId: null, name, brand: null,
+    basisUnit: 'serving', nutrients: cleanNutrients(nutrients), flags: {}, density: null,
+    servings: [weightG ? { id: 'entry', label: 'portion', quantity: weightG, unit: 'g' } : { id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry',
+    packageQuantity: null, license: null, attribution: null, capturedFrom: null,
+  }
+}
+
+/** A quick entry that says what it weighs is kept by weight ("256 g"), not as "1 serving". */
+const quickPortion = (amount: number, unit: string, q: QuickEntry | null | undefined) =>
+  q?.weightG && unit === 'serving' ? { amount: amount * q.weightG, unit: 'g' } : { amount, unit }
+
 async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promise<FoodSnapshot> {
   if (input.foodId) {
     const food = await getFood(db, user.id, input.foodId)
@@ -95,16 +111,7 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
     const r = await getOwnRecipe(db, user.id, input.recipeId)
     return snapshotFromRecipe(r.recipe, r.ingredients)
   }
-  if (input.custom) {
-    // with a weight, the portion can be logged again by the gram
-    const w = input.custom.weightG
-    return {
-      foodId: null, recipeId: null, source: 'custom', sourceId: null, name: input.custom.name, brand: null,
-      basisUnit: 'serving', nutrients: cleanNutrients(input.custom.nutrients), flags: {}, density: null,
-      servings: [w ? { id: 'entry', label: 'portion', quantity: w, unit: 'g' } : { id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry',
-      packageQuantity: null, license: null, attribution: null, capturedFrom: null,
-    }
-  }
+  if (input.custom) return quickSnapshot(input.custom)
   if (input.snapshot) {
     const s = input.snapshot
     return {
@@ -132,9 +139,7 @@ export async function nextPosition(db: Db, userId: string, date: string, slot: s
 export async function addEntry(db: Db, user: User, input: AddEntryInput): Promise<DiaryEntry> {
   assertSlot(user, input.mealSlot)
   const snapshot = await resolveSnapshot(db, user, input)
-  // a quick entry that says what it weighs is kept by weight ("256 g"), not as "1 serving"
-  const w = input.custom?.weightG
-  const { amount, unit } = w && input.unit === 'serving' ? { amount: input.amount * w, unit: 'g' } : input
+  const { amount, unit } = quickPortion(input.amount, input.unit, input.custom)
   const computed = computeEntry(snapshot, amount, unit)
   const [row] = await db
     .insert(diaryEntries)
@@ -170,15 +175,22 @@ async function ownEntry(db: Db, userId: string, id: string): Promise<DiaryEntry>
 export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry> {
   const e = await ownEntry(db, user.id, id)
   if (input.mealSlot) assertSlot(user, input.mealSlot)
-  const amount = input.amount ?? e.amount
-  const u = input.unit ?? e.unit
-  const computed = input.amount !== undefined || input.unit !== undefined ? computeEntry(e.snapshot, amount, u) : {}
+  const quick = input.custom
+  if (quick && (e.foodId || e.recipeId || e.snapshot.source !== 'custom')) throw new HttpError(400, 'not_a_quick_entry', 'Only a quick entry has a name and numbers to change')
+  const snapshot = quick ? quickSnapshot(quick) : e.snapshot
+  // new numbers are for the whole portion, so the amount starts over as one of it
+  const { amount, unit: u } = quick
+    ? quickPortion(input.amount ?? 1, input.unit ?? 'serving', quick)
+    : { amount: input.amount ?? e.amount, unit: input.unit ?? e.unit }
+  const computed = quick || input.amount !== undefined || input.unit !== undefined ? computeEntry(snapshot, amount, u) : {}
   const [row] = await db
     .update(diaryEntries)
     .set({
       amount,
       unit: u,
       ...computed,
+      name: quick ? snapshot.name : e.name,
+      snapshot,
       mealSlot: input.mealSlot ?? e.mealSlot,
       date: input.date ?? e.date,
       note: input.note === undefined ? e.note : input.note,

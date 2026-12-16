@@ -6,7 +6,7 @@
 import * as z from 'zod/mini'
 import { notServed } from './food-error.ts'
 import { setAside, setAsideText } from './set-aside.ts'
-import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry } from '@forklift/contract/food/types'
+import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry, QuickEntryBody } from '@forklift/contract/food/types'
 
 export type OutboxItem =
   | { op: 'add'; key: string; body: NewEntry; name: string; at: number }
@@ -98,6 +98,21 @@ export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry 
   }
 }
 
+/** A quick entry with its new name and numbers, as the server will have it: changing it again starts from these. */
+function quickChanged(e: DiaryEntry, { name, nutrients, weightG }: QuickEntryBody): DiaryEntry {
+  const portion = weightG
+    ? { id: 'entry', label: 'portion', quantity: weightG, unit: 'g' as const }
+    : { id: 'entry', label: 'entry', quantity: 1, unit: 'serving' as const }
+  return {
+    ...e,
+    name,
+    nutrients,
+    equivalentQuantity: weightG ?? null,
+    equivalentUnit: weightG ? 'g' : null,
+    snapshot: { ...e.snapshot, nutrients, servings: [portion], defaultServingId: 'entry' }
+  }
+}
+
 /**
  * The day as the server sent it, with what waits on this device: adds in their meal, deletes gone,
  * changes of amount, unit or meal shown. The totals stay the server's.
@@ -120,7 +135,8 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
       if (gone.has(e.id)) return []
       const p = patched.get(e.id)
       if (!p) return [e]
-      const next = { ...e, ...p }
+      const { custom, ...rest } = p
+      const next = { ...(custom ? quickChanged(e, custom) : e), ...rest }
       if (next.date !== date) return []
       if (next.mealSlot !== m.id) {
         moved.push(next)

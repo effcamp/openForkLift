@@ -97,8 +97,12 @@ export function nutrientsFor(b: NutritionBasis, amount: number, unit: string): N
   return out
 }
 
+/** A quick entry's one portion is called "entry" in the diary's data; people read "serving". */
+const servingName = (label: string): string => (label === 'entry' ? t('serving') : label)
+
 /** "1 cup (240 ml)": a portion with its size, said once when its own name already says it, as a label's often does. */
 function portionLabel(label: string, quantity: number, unit: string): string {
+  if (unit === 'serving') return servingName(label)
   const said = label.matchAll(/(\d+(?:[.,]\d+)?)\s*([a-z]+)/gi)
   for (const [, n = '', u = ''] of said)
     if (u.toLowerCase() === unit && round1(Number(n.replace(',', '.'))) === round1(quantity)) return label
@@ -109,7 +113,7 @@ function portionLabel(label: string, quantity: number, unit: string): string {
 export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()): UnitOption[] {
   const own: UnitOption[] = (b.servings ?? []).map(s => ({
     value: `serving:${s.id}`,
-    label: s.unit === 'serving' ? s.label : portionLabel(s.label, s.quantity, s.unit)
+    label: portionLabel(s.label, s.quantity, s.unit)
   }))
   if (b.packageQuantity)
     own.push({
@@ -236,7 +240,7 @@ export function amountLabel(
   const n = fmt(Math.round(amount * 100) / 100)
   if (unit.startsWith('serving:')) {
     const s = (b.servings ?? []).find(x => `serving:${x.id}` === unit)
-    return `${n} × ${s ? s.label : t('serving')}`
+    return `${n} × ${s ? servingName(s.label) : t('serving')}`
   }
   if (unit === 'serving') return `${n} × ${t('serving')}`
   if (unit === 'package') return `${n} × ${t('package')}`

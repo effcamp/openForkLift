@@ -451,6 +451,12 @@ export interface CheckInState {
 }
 
 /** A new entry (POST /diary/entries). */
+export interface QuickEntryBody {
+  name: string
+  nutrients: NutrientMap
+  /** what the whole portion weighs, if known */
+  weightG?: number
+}
 export interface NewEntry {
   date: ISODate
   mealSlot: string
@@ -460,7 +466,7 @@ export interface NewEntry {
   foodId?: string
   recipeId?: string
   /** a quick entry: a name and the numbers for the whole portion (amount 1, unit 'serving') */
-  custom?: { name: string; nutrients: NutrientMap }
+  custom?: QuickEntryBody
   /** numbers someone guessed or read off a menu, not weighed */
   estimated?: boolean
   /** a food that is not in the catalogue (an entry logged again from its own snapshot) */
@@ -484,6 +490,8 @@ export interface EntryPatch {
   unit?: string
   mealSlot?: string
   date?: ISODate
+  /** a quick entry's new name and numbers; its amount starts over as that portion */
+  custom?: QuickEntryBody
 }
 
 /** A recipe as the server sends it (GET /recipes, /recipes/:id): nutrition worked out from its ingredients. */

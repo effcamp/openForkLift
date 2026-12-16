@@ -53,6 +53,18 @@ describe('logging and totals', () => {
     const half = await run(alice, 'diary.update', { id: entry.id, amount: 128, unit: 'g' })
     expect((half.json as { entry: typeof entry }).entry.nutrients.energy).toBeCloseTo(265)
   })
+  it('changes a quick entry’s name and numbers, and nothing else’s (#302)', async () => {
+    const day = '2026-03-04'
+    const quick = { date: day, mealSlot: 'dinner', custom: { name: 'Rolls', nutrients: { energy: 530 } }, amount: 2, unit: 'serving', sourceKind: 'custom', estimated: true }
+    type Answer = { entry: { id: string } }
+    const { entry } = (await run(alice, 'diary.add', quick)).json as Answer
+    const custom = { name: 'California rolls', nutrients: { energy: 500, protein: 12 }, weightG: 250 }
+    const r = await run(alice, 'diary.update', { id: entry.id, custom, mealSlot: 'lunch' })
+    expect(r.status).toBe(200)
+    expect((r.json as Answer).entry).toMatchObject({ name: 'California rolls', amount: 250, unit: 'g', mealSlot: 'lunch', estimated: true, nutrients: { energy: 500, protein: 12 }, snapshot: { name: 'California rolls' } })
+    const food = (await run(alice, 'diary.add', { date: day, mealSlot: 'dinner', foodId: milk, amount: 200, unit: 'ml' })).json as Answer
+    expect((await run(alice, 'diary.update', { id: food.entry.id, custom })).status).toBe(400)
+  })
   it('logs ml, custom quick entries and shows meal subtotals and day totals', async () => {
     await run(alice, 'diary.add', { date: D, mealSlot: 'breakfast', foodId: milk, amount: 200, unit: 'ml' })
     await run(alice, 'diary.add', { date: D, mealSlot: 'lunch', custom: { name: 'Canteen pasta', nutrients: { energy: 650, protein: 25 } }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true })

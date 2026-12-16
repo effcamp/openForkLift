@@ -9,9 +9,10 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { MACROS } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel } from '../lib/food-labels.ts'
-import { energyFromMacros, quickNutrients, type QuickValues } from '../lib/food-shortcuts.ts'
+import { energyFromMacros, quickNutrients, quickOf, type QuickValues } from '../lib/food-shortcuts.ts'
 import { Button, NumberField, TextField } from './ui.tsx'
 import { MealChips } from './FoodAmountSheet.tsx'
+import type { DiaryEntry } from '@forklift/contract/food/types'
 
 const G_PER_OZ = 28.349523125
 
@@ -19,15 +20,20 @@ interface Props {
   date: string
   meal: string
   meals: { id: string; name: string }[]
-  onLogged: (name: string, meal: string) => void
+  onLogged?: (name: string, meal: string) => void
+  /** the quick entry to change, instead of logging a new one */
+  entry?: DiaryEntry
   close: () => void
 }
 
-function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
-  const [name, setName] = useState('')
-  const [vals, setVals] = useState<QuickValues>({ energy: null, protein: null, carbohydrate: null, fat: null })
+const EMPTY: QuickValues = { energy: null, protein: null, carbohydrate: null, fat: null }
+
+function QuickEntry({ date, meal: m0, meals, onLogged, entry, close }: Props) {
+  const [was] = useState(() => (entry ? quickOf(entry) : null))
+  const [name, setName] = useState(was?.name ?? '')
+  const [vals, setVals] = useState<QuickValues>(was?.values ?? EMPTY)
   // what the portion weighs, in grams; typed in ounces with imperial amounts
-  const [weight, setWeight] = useState<number | null>(null)
+  const [weight, setWeight] = useState<number | null>(was?.weightG ?? null)
   const [meal, setMeal] = useState(m0)
   const [busy, setBusy] = useState(false)
   const nutrients = quickNutrients(vals)
@@ -57,8 +63,14 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
     if (!nutrients) return
     // no name needed: "Quick entry" is a fine label for a number off a menu
     const label = name.trim() || t('Quick entry')
+    const custom = { name: label, nutrients: { ...was?.rest, ...nutrients }, ...(weight ? { weightG: weight } : {}) }
     setBusy(true)
     try {
+      if (entry) {
+        await diary.update(entry, { amount: 1, unit: 'serving', mealSlot: meal, custom })
+        close()
+        return
+      }
       await diary.add({
         date,
         mealSlot: meal,
@@ -66,10 +78,10 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
         unit: 'serving',
         sourceKind: 'custom',
         estimated: true,
-        custom: { name: label, nutrients, ...(weight ? { weightG: weight } : {}) }
+        custom
       })
       close()
-      onLogged(label, meal)
+      onLogged?.(label, meal)
     } catch (e) {
       useUI.getState().toast((e as Error).message)
     } finally {
@@ -78,7 +90,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
   }
   return (
     <div className="food-quick">
-      <h3>{t('Quick entry')}</h3>
+      <h3>{entry ? t('Edit quick entry') : t('Quick entry')}</h3>
       <p className="muted small">
         {t(
           'The numbers for the whole portion, off a menu or a packet. Leave the energy empty to work it out from protein, carbs and fat.'
@@ -116,7 +128,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
       <MealChips meals={meals} value={meal} onChange={setMeal} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={save} disabled={busy || !nutrients}>
-        {t('Log')}
+        {entry ? t('Save') : t('Log')}
       </Button>
     </div>
   )
