@@ -25,19 +25,16 @@ interface Way {
   run: () => void
 }
 
-/** The ways to add, the first one nearest the thumb, and the × where the + was. */
+/** The ways to add, the first one on top, and the × where the + was. They come in from the × upwards. */
 function Dial({ ways, close }: { ways: Way[]; close: () => void }) {
   return (
     <>
-      <button type="button" className="fab open" aria-label={t('Close')} onClick={close}>
-        <Icon name="plus" />
-      </button>
       {ways.map((w, i) => (
         <button
           key={w.icon}
           type="button"
           className="dial-way"
-          style={{ '--i': i } as CSSProperties}
+          style={{ '--i': ways.length - 1 - i } as CSSProperties}
           aria-label={w.full}
           onClick={() => {
             close()
@@ -48,6 +45,9 @@ function Dial({ ways, close }: { ways: Way[]; close: () => void }) {
           <span>{w.label}</span>
         </button>
       ))}
+      <button type="button" className="fab open" aria-label={t('Close')} onClick={close}>
+        <Icon name="plus" />
+      </button>
     </>
   )
 }

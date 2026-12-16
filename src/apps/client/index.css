@@ -2469,12 +2469,12 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 body{--fab-b:calc(80px + var(--sab));--fab-e:max(16px,calc(50vw - 264px))}
 body.resting{--fab-b:calc(172px + var(--sab))}
 .fab{
-  width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;
+  width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;
   background:var(--acc);color:var(--on-acc);
   box-shadow:0 10px 24px -8px var(--shadow-55),0 2px 6px -2px var(--shadow-40);
 }
 .fab .icn{font-size:1.625rem;--icon-stroke:2.2;transition:transform var(--med) var(--ease)}
-.fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:3px;border-radius:18px}
+.fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:3px;border-radius:50%}
 #food-fab{
   position:fixed;inset-inline-end:var(--fab-e);bottom:var(--fab-b);z-index:45;
   transition:opacity var(--fast),transform var(--med) var(--ease),visibility 0s;
@@ -2488,10 +2488,9 @@ body.resting{--fab-b:calc(172px + var(--sab))}
 body.fab-on #app{padding-bottom:calc(var(--fab-b) + 76px)}
 body.fab-on #totop,body.fab-on.resting #totop{bottom:calc(var(--fab-b) + 68px);margin-inline-end:6px}
 body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
-/* From the bottom up, so the first way is nearest the thumb. */
 .dial{
   position:absolute;inset-inline-end:var(--fab-e);bottom:var(--fab-b);
-  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;
+  display:flex;flex-direction:column;align-items:flex-end;gap:10px;
 }
 .dial:focus-visible{outline:none}
 .dial .fab{margin-top:6px}

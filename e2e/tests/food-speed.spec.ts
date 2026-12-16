@@ -152,7 +152,8 @@ test("the diary's + opens its ways upwards, closes again, and any meal can be pi
     await expect(way).toBeInViewport({ ratio: 1 })
     tops.push((await way.boundingBox())?.y ?? Number.NaN)
   }
-  expect(tops).toEqual([...tops].sort((a, b) => b - a)) // each one above the one before
+  expect(tops).toEqual([...tops].sort((a, b) => a - b)) // Food on top, all of them above the button
+  expect(Math.max(...tops)).toBeLessThan((await plus.boundingBox())?.y ?? 0)
   // the phone's back, a tap beside them, and the ×
   for (const close of [
     () => page.goBack(),
