@@ -173,6 +173,7 @@ Health Connect (openScale) and manual entry.
 | Eat again, repeat yesterday, copy, pick several | Fast logging | `/api/v1/diary/copy`, `/entries/[id]/duplicate` | keep | Speed |
 | Describe your meal (no AI) | "2 eggs, a banana and 200 g skyr" → matches via the search | `/api/v1/foods/describe` | keep | Instant, no AI; also a natural MCP tool |
 | Usually with (companions) | Offers the butter that always comes with your toast | `/api/v1/diary/companions` | keep | Small |
+| Earlier meals collapse | none upstream | — | trial | New, asked for 2026-12-16: once a later meal has food, the ones before it are one line each on the Diary. On by default, switch in Settings → Food; to take it out, revert its PR |
 | Quick entry from macros | Type P/C/F, energy worked out | diary | keep | Small |
 | Own portions | "My scoop is 32 g" | `/api/v1/me/servings` | keep | Needed |
 | Saved meals | Log a group of foods at once | `/api/v1/saved-meals` | keep | Needed |
