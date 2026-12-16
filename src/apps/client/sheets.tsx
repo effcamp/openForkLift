@@ -712,6 +712,10 @@ function MenuSheet({ title, titleClass = '', subtitle, items, sections, close }:
 export function menuSheet(opts: MenuOpts) {
   ui().openSheet(close => <MenuSheet {...opts} close={close} />)
 }
+/** The same menu as a popover at the button that opens it: for a few actions, from inside a sheet. */
+export function menuPopover(anchor: HTMLElement, label: string, items: MenuOpts['items']) {
+  ui().openSheet(close => <MenuSheet items={items} close={close} />, { kind: 'popover', anchor, label })
+}
 
 // Themed replacement for window.confirm — callback-based (no blocking).
 export function confirmSheet(opts: ConfirmOpts) {

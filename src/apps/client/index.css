@@ -1791,6 +1791,19 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .stp.plain{grid-template-columns:1fr}
 .stp.plain .val{width:100%}
 .stp.plain .num{width:100%;text-align:center}
+/* --- popover menu (sheets.tsx menuPopover): placed by lib/popover.ts; rows tall enough for a finger --- */
+.mback.clear{background:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+.popover{
+  position:absolute;width:max-content;min-width:210px;max-width:calc(100vw - 16px);overflow:hidden;
+  background:var(--surface-raised);border-radius:var(--r-lg);
+  box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 12px 34px -8px var(--shadow-55);
+  animation:pop-fade var(--fast) var(--ease);
+}
+.popover:focus-visible{outline:none}
+.popover .menu-list{gap:0;margin:0}
+.popover .menu-list .menu-item{min-height:56px;margin:0;padding:8px 16px 8px 12px;background:none;border-radius:0}
+.popover .menu-list .menu-item+.menu-item{border-top:var(--hair) solid var(--raised-line)}
+.popover .menu-list .menu-item .lrow-i{background:none}
 /* --- menu sheet (the workout's "more" menus) --- */
 .menu-list .menu-item{min-height:52px;padding:8px 12px}
 .menu-list .menu-item .lrow-i{width:32px;height:32px;font-size:var(--fs-callout);background:var(--surface-2);color:var(--label)}
