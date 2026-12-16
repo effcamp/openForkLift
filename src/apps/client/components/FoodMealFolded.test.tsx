@@ -29,8 +29,8 @@ describe('a folded meal', () => {
       }),
       open
     )
-    expect(host.querySelector('.lrow-t')?.textContent).toBe('Breakfast')
-    expect(host.querySelector('.lrow-s')?.textContent).toBe('2 foods · P ≥ 21 g · C 50 g · F – g')
+    expect(host.querySelector('.lrow-t')?.textContent).toBe('Breakfast 2 foods')
+    expect(host.querySelector('.lrow-s')?.textContent).toBe('Protein ≥ 21 gCarbs 50 gFat – g')
     expect(host.querySelector('.lrow-v')?.textContent).toBe('412 kcal')
     act(() => host.querySelector('button')?.click())
     expect(open).toHaveBeenCalledOnce()
