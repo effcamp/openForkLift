@@ -21,7 +21,6 @@ const clone = v => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
 const routine = id => ({ id, name: id, exercises: [] })
 const ids = st => (st?.workouts || []).map(x => x.id).sort()
-const httpError = (status, data) => Object.assign(new Error(data?.error || 'HTTP ' + status), { status, data })
 const saved = () => JSON.parse(localStorage.getItem('gym_state_v1') || 'null')
 
 let DEF

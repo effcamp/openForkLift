@@ -436,7 +436,7 @@ let wired = false
 export function wireCircuit() {
   if (wired) return
   wired = true
-  useStore.subscribe((s, prev) => {
+  useStore.subscribe(s => {
     const run = useCircuit.getState().run
     if (!run) return
     const A = s.S?.active

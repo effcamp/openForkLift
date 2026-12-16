@@ -17,7 +17,7 @@ const has = async (blob, needle) => {
 }
 function deps(over = {}) {
   return {
-    decodeImage: vi.fn(async (blob, mime) => ({ source: {}, width: 4032, height: 3024, close: vi.fn() })),
+    decodeImage: vi.fn(async () => ({ source: {}, width: 4032, height: 3024, close: vi.fn() })),
     encodeImage: vi.fn(async (pic, edge) => {
       const scale = Math.min(1, edge / Math.max(pic.width, pic.height))
       return { blob: webpBlob(edge), mime: 'image/webp', width: Math.round(pic.width * scale), height: Math.round(pic.height * scale) }

@@ -269,7 +269,6 @@ export function offAdapter(): FoodSourceAdapter {
     id: 'off',
     name: 'Open Food Facts',
     license: LICENSES.off,
-    persistable: true,
     async lookupBarcode(gtin, signal) {
       readThrottle.take()
       const url = `${c.OFF_BASE_URL}/api/v2/product/${encodeURIComponent(gtin)}.json?fields=${OFF_FIELDS}`

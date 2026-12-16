@@ -18,5 +18,3 @@ export const EXDB = catalogue.exercises as CatalogueExercise[]
 export const EXALIAS: Record<string, string> = catalogue.alias
 /** The muscle model per exercise id, laid over its row by exercises.ts. */
 export const MUSCLE_MAP = catalogue.muscles as Partial<Record<string, Partial<Exercise>>>
-/** The catalogue's version. */
-export const CATALOGUE_VERSION: string = catalogue.version

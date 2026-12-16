@@ -5,7 +5,7 @@ import { MUSCLE_NAME, MUSCLES } from '@forklift/core/muscles'
 import { modeOf, fmtSec, setLabel } from '@forklift/core/history'
 import { POLICY_NAME } from '@forklift/core/progression'
 import { isPyramid, pyramidLabel } from '@forklift/core/pyramid'
-import { fmtDate, fmtNum, fmtDur } from '@forklift/core/format'
+import { fmtNum, fmtDur } from '@forklift/core/format'
 import { t } from './i18n.ts'
 import type { RoutineSlot } from '@forklift/core/model'
 
@@ -58,11 +58,6 @@ export function muscleName(slug: string): string {
 
 export function policyName(policy: string): string {
   return t('policy_names')[policy] || (POLICY_NAME as Record<string, string | undefined>)[policy] || policy
-}
-
-export function friendlyDate(iso: string | null | undefined): string | null {
-  if (!iso) return null
-  return fmtDate(iso)
 }
 
 export function friendlyDuration(ms: number | null | undefined): string | null {

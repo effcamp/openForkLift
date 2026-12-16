@@ -14,7 +14,6 @@ import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import type { AppRouterOutputs } from '../lib/trpc.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { startLabel } from '../components/FoodTrack.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -25,17 +24,12 @@ import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-barcode.css'
 
-type BarcodeAnswer = AppRouterOutputs['food']['foods']['barcode']
 type State =
   | { kind: 'idle' }
   | { kind: 'looking' }
   | { kind: 'invalid' }
   | { kind: 'done'; r: Exclude<BarcodeLookup, { status: 'invalid' }> }
   | { kind: 'error'; message: string }
-
-/** A food that may not be stored comes without an id; it is logged from its own values. */
-const known = (r: BarcodeAnswer): BarcodeLookup =>
-  r.status === 'found_transient' ? { ...r, food: { packageQuantity: null, packageUnit: null, ...r.food, id: '' } } : r
 
 function stateOf(
   raw: string | undefined,
@@ -71,7 +65,7 @@ export default function FoodBarcode() {
     trpc.food.foods.barcode.queryOptions(
       { code: code ?? '', ...(format === 'unknown' ? {} : { format }) },
       // it may go online, which counts against a limit: only when a code is given or tried again
-      { ...ONCE, retry: false, enabled: !!code, trpc: ALONE, select: known }
+      { ...ONCE, retry: false, enabled: !!code, trpc: ALONE }
     )
   )
   const state = stateOf(raw, code, lookup)
@@ -98,7 +92,7 @@ export default function FoodBarcode() {
   }
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
   const log = () => {
-    if (state.kind !== 'done' || (state.r.status !== 'found' && state.r.status !== 'found_transient')) return
+    if (state.kind !== 'done' || state.r.status !== 'found') return
     logProduct(state.r.food, {
       date,
       meal: mealFor(meals, mealParam, new Date().getHours()),
@@ -144,7 +138,7 @@ export default function FoodBarcode() {
           </Button>
         </div>
       )}
-      {r && (r.status === 'found' || r.status === 'found_transient') && <ProductCard food={r.food} onLog={log} />}
+      {r?.status === 'found' && <ProductCard food={r.food} onLog={log} />}
       {r?.status === 'not_found' && (
         <EmptyState
           icon="barcode"

@@ -22,7 +22,7 @@ import { modeOf, isBw, repStep, bestWeightForEntry } from '@forklift/core/histor
 import { shownWeight, exUnitOf } from '@forklift/core/ex-unit'
 import { isWarmupRow, isSideSet, syncSideAggregate } from '@forklift/core/workout-model'
 import { upcomingSets } from './live-activity.ts'
-import { weightLadder, LADDER, withNumbers } from './live-adjust.ts'
+import { weightLadder, withNumbers } from './live-adjust.ts'
 import { glanceOf, detailsFor, kindOf } from './live-glance.ts'
 import { setValues, clip } from './live-tiles.ts'
 import type { UpcomingSet } from './live-activity.ts'
@@ -30,7 +30,7 @@ import type { Glance } from './live-glance.ts'
 import type { StoreApi } from 'zustand'
 import type { StoreState } from '../store/useStore.ts'
 import type { Entry, ExCfg, State, Workout } from '@forklift/core/model'
-export { weightLadder, LADDER }
+export { weightLadder }
 
 /** A list the widget's − and + walk through: the values, their labels, and where it starts. */
 export interface LoggerLadder {

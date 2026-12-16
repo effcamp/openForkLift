@@ -7,12 +7,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-let live, requests
+let live
 let useWakeLock
 beforeEach(async () => {
-  live = 0; requests = 0
+  live = 0
   Object.defineProperty(navigator, 'wakeLock', { configurable: true, value: { request: async () => {
-    requests++; live++
+    live++
     let done = false
     return { addEventListener() {}, release: async () => { if (!done) { done = true; live-- } } }
   } } })

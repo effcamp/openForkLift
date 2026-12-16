@@ -322,7 +322,7 @@ export default function Journal() {
   const all = useMemo(
     () => collectNotes(S),
     [S.workouts, S.measurements, S.dayNotes, S.exNotes, S.routines, S.gymNotes, S.equipProfiles]
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const folders = foldersOf(S)
   const [filter, setFilterRaw] = useState(lastFilter)
   const [folderId, setFolderIdRaw] = useState<string | null>(() =>

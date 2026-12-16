@@ -129,7 +129,7 @@ describe('drawBarsToCanvas', () => {
   // A canvas stand-in that records the dark rectangles drawn on it.
   const fakeCanvas = () => {
     const rects = []
-    const ctx = { fillStyle: '', fillRect: (x, y, w, h) => { if (ctx.fillStyle === '#000000') rects.push([x, w]) } }
+    const ctx = { fillStyle: '', fillRect: (x, y, w) => { if (ctx.fillStyle === '#000000') rects.push([x, w]) } }
     return { rects, width: 0, height: 0, getContext: () => ctx }
   }
 

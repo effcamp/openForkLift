@@ -59,13 +59,11 @@ vi.mock('../sheets.tsx', () => ({
 // The Settings view reads the build-time version constant at render time.
 globalThis.__APP_VERSION__ ??= 'test'
 
-// SelectRow opens its choices through the bound UI store; capture the sheet to render it here.
-let sheet = null
-bindUI({ getState: () => ({ openSheet: render => { sheet = render; return { close: () => {} } } }) })
+// SelectRow opens its choices through the bound UI store.
+bindUI({ getState: () => ({ openSheet: () => ({ close: () => {} }) }) })
 
 let host, root
 beforeEach(() => {
-  sheet = null
   mocks.S = {
     unit: 'kg', restSec: 90, restPauseSec: 15, sound: false, effort: 'none',
     workouts: [], routines: [], exWeights: {},

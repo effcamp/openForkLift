@@ -12,21 +12,14 @@
   "scripts/compose.mjs": {
    "typescript(no-dynamic-delete)": 1
   },
-  "scripts/compose.test.mjs": {
-   "eslint(no-unused-vars)": 1
-  },
   "scripts/release-version.mjs": {
    "typescript(restrict-template-expressions)": 3
-  },
-  "scripts/release-version.test.mjs": {
-   "eslint(no-unused-vars)": 1
   },
   "scripts/worktree.mjs": {
    "eslint(preserve-caught-error)": 1,
    "typescript(no-dynamic-delete)": 1
   },
   "src/apps/client/App.tsx": {
-   "eslint(no-unused-vars)": 1,
    "promise(always-return)": 2,
    "react(exhaustive-effect-dependencies)": 5,
    "react(refs)": 5,
@@ -114,7 +107,6 @@
    "typescript(no-floating-promises)": 2
   },
   "src/apps/client/components/DescribeSheet.tsx": {
-   "eslint(no-unused-vars)": 1,
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-misused-promises)": 2,
@@ -144,9 +136,6 @@
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 1
   },
-  "src/apps/client/components/FoodProductCard.tsx": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/components/FoodSupplements.tsx": {
    "typescript(no-misused-promises)": 4
   },
@@ -173,7 +162,6 @@
    "react(purity)": 1
   },
   "src/apps/client/components/LiveWidgetSaved.test.jsx": {
-   "eslint(no-unused-vars)": 4,
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/components/LiveWidgetSettings.test.jsx": {
@@ -196,7 +184,6 @@
    "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/apps/client/components/Media.test.jsx": {
-   "eslint(no-unused-vars)": 4,
    "typescript(no-floating-promises)": 3
   },
   "src/apps/client/components/Modals.back.test.jsx": {
@@ -225,9 +212,6 @@
   "src/apps/client/components/PageLayout.tsx": {
    "react-hooks(exhaustive-deps)": 1
   },
-  "src/apps/client/components/PasswordAuth.test.jsx": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/components/PasswordAuth.tsx": {
    "typescript(switch-exhaustiveness-check)": 1
   },
@@ -235,7 +219,6 @@
    "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/components/QuickEntrySheet.tsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/components/RestTimer.auto.test.jsx": {
@@ -367,7 +350,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/barcode.test.js": {
-   "eslint(no-unused-vars)": 1,
    "eslint(no-useless-concat)": 3
   },
   "src/apps/client/lib/body-geometry.test.js": {
@@ -410,9 +392,6 @@
    "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "src/apps/client/lib/day-notes.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/lib/day-sessions.ts": {
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-nullish-coalescing)": 1
@@ -423,9 +402,6 @@
    "unicorn(no-useless-spread)": 1,
    "vitest(expect-expect)": 1,
    "vitest(no-conditional-expect)": 2
-  },
-  "src/apps/client/lib/distance-mode.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/lib/drinks.test.ts": {
    "typescript(no-non-null-assertion)": 7
@@ -470,13 +446,6 @@
   "src/apps/client/lib/exercise-history.ts": {
    "typescript(no-non-null-assertion)": 2,
    "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/lib/exercise-muscle-batch-1.test.js": {
-   "typescript(no-dynamic-delete)": 2,
-   "typescript(require-array-sort-compare)": 1
-  },
-  "src/apps/client/lib/exercise-muscle-batch-2.test.js": {
-   "vitest(expect-expect)": 11
   },
   "src/apps/client/lib/exercise-time.ts": {
    "typescript(no-unnecessary-type-conversion)": 2,
@@ -589,7 +558,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/lib/health-connect.ts": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-base-to-string)": 2,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
@@ -672,17 +640,10 @@
    "unicorn(no-useless-fallback-in-spread)": 2
   },
   "src/apps/client/lib/machine-kinds.test.js": {
-   "eslint(no-unused-vars)": 2,
    "typescript(require-array-sort-compare)": 2
   },
   "src/apps/client/lib/machine-kinds.ts": {
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/lib/measurements.bp.test.js": {
-   "eslint(no-unused-vars)": 3
-  },
-  "src/apps/client/lib/media-ingest.test.js": {
-   "eslint(no-unused-vars)": 2
   },
   "src/apps/client/lib/media-ingest.ts": {
    "eslint(no-unused-expressions)": 1,
@@ -760,7 +721,6 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/muscles.split146.test.js": {
-   "eslint(no-unused-vars)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/notes-render.test.jsx": {
@@ -784,7 +744,6 @@
   },
   "src/apps/client/lib/programmes.test.js": {
    "eslint(no-unused-expressions)": 1,
-   "eslint(no-unused-vars)": 1,
    "unicorn(no-array-fill-with-reference-type)": 3
   },
   "src/apps/client/lib/progression-copy.ts": {
@@ -810,14 +769,10 @@
   "src/apps/client/lib/recovery-hint.ts": {
    "typescript(prefer-nullish-coalescing)": 3
   },
-  "src/apps/client/lib/recovery-view.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/lib/recovery-view.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/recovery.test.js": {
-   "eslint(no-unused-vars)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/recovery.ts": {
@@ -844,9 +799,6 @@
   "src/apps/client/lib/rest-alert-early.test.js": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/lib/rest-alert.native.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/lib/rest-alert.ts": {
    "promise(always-return)": 1,
    "typescript(no-base-to-string)": 1,
@@ -858,16 +810,10 @@
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "src/apps/client/lib/rest-off.data-safety.test.js": {
-   "eslint(no-unused-vars)": 4
-  },
   "src/apps/client/lib/routine-backups.ts": {
    "typescript(no-dynamic-delete)": 2,
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/lib/routine-folders.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/lib/routine-folders.ts": {
    "eslint(no-control-regex)": 1
@@ -895,9 +841,6 @@
    "typescript(no-dynamic-delete)": 4,
    "typescript(no-non-null-assertion)": 9,
    "typescript(prefer-nullish-coalescing)": 3
-  },
-  "src/apps/client/lib/session-merge.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/lib/session-repeat.ts": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -944,9 +887,6 @@
   "src/apps/client/lib/strength-level.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/lib/structuralBalance.test.js": {
-   "eslint(no-unused-vars)": 3
-  },
   "src/apps/client/lib/structuralBalance.ts": {
    "typescript(no-unnecessary-type-conversion)": 3,
    "typescript(prefer-nullish-coalescing)": 3,
@@ -978,11 +918,7 @@
   "src/apps/client/lib/system-bars.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
-  "src/apps/client/lib/tempo-io.test.js": {
-   "eslint(no-unused-vars)": 3
-  },
   "src/apps/client/lib/typed-workout.ts": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-base-to-string)": 2,
    "typescript(no-non-null-assertion)": 12,
    "typescript(prefer-nullish-coalescing)": 12,
@@ -991,8 +927,7 @@
   "src/apps/client/lib/use-list-reorder.ts": {
    "react(exhaustive-effect-dependencies)": 1,
    "react(refs)": 1,
-   "typescript(no-unnecessary-type-conversion)": 1,
-   "unknown": 1
+   "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/lib/use-sheet-keyboard.ts": {
    "react(exhaustive-effect-dependencies)": 1,
@@ -1016,7 +951,6 @@
    "typescript(unbound-method)": 2
   },
   "src/apps/client/lib/viewport-guard.test.js": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-implied-eval)": 1
   },
   "src/apps/client/lib/vitals.ts": {
@@ -1032,12 +966,6 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1,
    "typescript(consistent-return)": 1
-  },
-  "src/apps/client/lib/wakelock.hooks.test.jsx": {
-   "eslint(no-unused-vars)": 1
-  },
-  "src/apps/client/lib/week-start.test.js": {
-   "eslint(no-unused-vars)": 2
   },
   "src/apps/client/lib/weight-step.ts": {
    "typescript(no-unnecessary-type-assertion)": 1,
@@ -1071,9 +999,6 @@
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
-  "src/apps/client/lib/workout-media.test.js": {
-   "eslint(no-unused-vars)": 2
-  },
   "src/apps/client/lib/workout-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
@@ -1085,14 +1010,10 @@
   },
   "src/apps/client/scripts/app-icons.mjs": {
    "eslint(no-unused-expressions)": 1,
-   "eslint(no-unused-vars)": 2,
    "typescript(restrict-template-expressions)": 1
   },
   "src/apps/client/scripts/app-icons.test.mjs": {
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/scripts/bundle-size.mjs": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/scripts/check-bundle-syntax.mjs": {
    "typescript(no-deprecated)": 1
@@ -1110,7 +1031,6 @@
   },
   "src/apps/client/sheets.tsx": {
    "eslint(no-unused-expressions)": 7,
-   "eslint(no-unused-vars)": 26,
    "jsx-a11y(no-autofocus)": 3,
    "jsx-a11y(prefer-tag-over-role)": 5,
    "react(exhaustive-effect-dependencies)": 8,
@@ -1131,22 +1051,16 @@
    "typescript(require-array-sort-compare)": 1,
    "typescript(restrict-plus-operands)": 1,
    "unicorn(no-useless-fallback-in-spread)": 3,
-   "unicorn(no-useless-spread)": 1,
-   "unknown": 1
+   "unicorn(no-useless-spread)": 1
   },
   "src/apps/client/start.tsx": {
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/store/record-server.test-helper.js": {
-   "eslint(no-unused-vars)": 3,
    "typescript(only-throw-error)": 1,
    "typescript(prefer-optional-chain)": 1
   },
-  "src/apps/client/store/useCircuit.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/store/useCircuit.ts": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-non-null-assertion)": 13,
    "typescript(no-unsafe-assignment)": 1,
@@ -1181,14 +1095,9 @@
    "typescript(no-floating-promises)": 10
   },
   "src/apps/client/store/useStore.sync-status.test.jsx": {
-   "eslint(no-unused-vars)": 2,
    "typescript(no-unnecessary-type-conversion)": 1
   },
-  "src/apps/client/store/useStore.tabs-join.test.jsx": {
-   "eslint(no-unused-vars)": 2
-  },
   "src/apps/client/store/useStore.tabs-owner.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(unbound-method)": 2
   },
@@ -1211,7 +1120,6 @@
   },
   "src/apps/client/store/useUI.ts": {
    "eslint(no-new)": 1,
-   "eslint(no-unused-vars)": 3,
    "promise(always-return)": 2,
    "typescript(no-floating-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 7,
@@ -1247,18 +1155,13 @@
    "typescript(no-floating-promises)": 3
   },
   "src/apps/client/test/sheets.config-keep.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 3
   },
   "src/apps/client/test/sheets.config-rest.test.jsx": {
-   "eslint(no-unused-vars)": 2,
    "typescript(no-floating-promises)": 8
   },
   "src/apps/client/test/sheets.config-triple.test.jsx": {
    "typescript(no-floating-promises)": 3
-  },
-  "src/apps/client/test/sheets.custom-media.test.jsx": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/test/sheets.daily-checkin.test.jsx": {
    "typescript(no-misused-promises)": 1
@@ -1281,9 +1184,6 @@
   "src/apps/client/test/sheets.finish-keep-routine.test.jsx": {
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/test/sheets.muscle-names.test.jsx": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/test/sheets.plates.test.jsx": {
    "typescript(unbound-method)": 1
   },
@@ -1301,7 +1201,6 @@
    "typescript(unbound-method)": 1
   },
   "src/apps/client/test/sheets.workout-detail.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-deprecated)": 2,
    "typescript(no-misused-spread)": 3
   },
@@ -1329,9 +1228,6 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 4
-  },
-  "src/apps/client/views/CheckIn.test.jsx": {
-   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/views/CheckIn.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -1373,7 +1269,6 @@
    "typescript(no-misused-promises)": 2
   },
   "src/apps/client/views/FoodMealPlan.tsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/FoodNutrients.tsx": {
@@ -1428,7 +1323,6 @@
    "typescript(no-meaningless-void-operator)": 1
   },
   "src/apps/client/views/Integrations.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Integrations.tsx": {
@@ -1446,8 +1340,7 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 3,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 3,
-   "unknown": 1
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/views/Library.test.jsx": {
    "typescript(require-array-sort-compare)": 1,
@@ -1488,7 +1381,6 @@
    "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/views/OwnFood.tsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
    "typescript(no-non-null-assertion)": 2,
@@ -1529,7 +1421,6 @@
    "typescript(no-floating-promises)": 18
   },
   "src/apps/client/views/Programmes.tsx": {
-   "eslint(no-unused-vars)": 2,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 5,
@@ -1537,14 +1428,10 @@
    "unicorn(no-useless-fallback-in-spread)": 2
   },
   "src/apps/client/views/RecipeEdit.tsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-assertion)": 1
-  },
-  "src/apps/client/views/RoutineEdit.drag.test.jsx": {
-   "eslint(no-unused-vars)": 2
   },
   "src/apps/client/views/RoutineEdit.swipe.test.jsx": {
    "typescript(unbound-method)": 1
@@ -1563,11 +1450,7 @@
   "src/apps/client/views/Settings.account-id.test.jsx": {
    "typescript(no-deprecated)": 1
   },
-  "src/apps/client/views/Settings.backupfolder.test.jsx": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/views/Settings.connstatus.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/Settings.logref.test.jsx": {
@@ -1592,7 +1475,6 @@
    "typescript(no-floating-promises)": 7
   },
   "src/apps/client/views/Settings.tsx": {
-   "eslint(no-unused-vars)": 13,
    "promise(always-return)": 5,
    "react(exhaustive-effect-dependencies)": 2,
    "react(no-unstable-nested-components)": 18,
@@ -1611,7 +1493,6 @@
    "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Settings.warmup-bars.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 11
   },
   "src/apps/client/views/Settings.weight-step.test.jsx": {
@@ -1624,7 +1505,6 @@
    "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Stats.recovery.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/Stats.redesign.test.jsx": {
@@ -1652,8 +1532,7 @@
    "typescript(no-unsafe-assignment)": 1,
    "typescript(no-unsafe-return)": 3,
    "typescript(prefer-nullish-coalescing)": 10,
-   "typescript(prefer-optional-chain)": 1,
-   "unknown": 1
+   "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/views/Stats.weight-window.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -1706,16 +1585,11 @@
   "src/apps/client/views/Workout.swipe.test.jsx": {
    "typescript(unbound-method)": 1
   },
-  "src/apps/client/views/Workout.tempo.test.jsx": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/apps/client/views/Workout.test.jsx": {
    "eslint(no-dupe-keys)": 1,
-   "eslint(no-unused-vars)": 3,
    "unicorn(prefer-string-starts-ends-with)": 1
   },
   "src/apps/client/views/Workout.tsx": {
-   "eslint(no-unused-vars)": 3,
    "jsx-a11y(click-events-have-key-events)": 2,
    "jsx-a11y(no-static-element-interactions)": 2,
    "jsx-a11y(prefer-tag-over-role)": 4,
@@ -1744,7 +1618,6 @@
    "typescript(no-floating-promises)": 19
   },
   "src/apps/client/views/week-start.test.jsx": {
-   "eslint(no-unused-vars)": 1,
    "typescript(no-floating-promises)": 11
   },
   "src/apps/client/vite.config.js": {
@@ -1901,14 +1774,8 @@
   "src/packages/core/test/backoff.test.js": {
    "typescript(restrict-template-expressions)": 1
   },
-  "src/packages/core/test/bands.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/packages/core/test/bar.test.js": {
    "typescript(no-dynamic-delete)": 1
-  },
-  "src/packages/core/test/exercise-alias-ids.test.js": {
-   "eslint(no-unused-vars)": 2
   },
   "src/packages/core/test/exercise-merge.test.js": {
    "vitest(require-to-throw-message)": 1
@@ -1917,7 +1784,6 @@
    "typescript(require-array-sort-compare)": 1
   },
   "src/packages/core/test/history.test.js": {
-   "eslint(no-unused-vars)": 2,
    "typescript(restrict-plus-operands)": 3
   },
   "src/packages/core/test/media-refs.test.js": {
@@ -1925,12 +1791,6 @@
   },
   "src/packages/core/test/plates.property.test.js": {
    "vitest(no-conditional-expect)": 2
-  },
-  "src/packages/core/test/pyramid.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
-  "src/packages/core/test/rotation.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/packages/core/test/session-start.test.js": {
    "typescript(restrict-template-expressions)": 2
@@ -1941,9 +1801,6 @@
   },
   "src/packages/core/test/sync-merge.test.js": {
    "typescript(require-array-sort-compare)": 2
-  },
-  "src/packages/core/test/workout-model.test.js": {
-   "eslint(no-unused-vars)": 1
   },
   "src/packages/core/units.ts": {
    "typescript(prefer-nullish-coalescing)": 3,
@@ -2241,9 +2098,6 @@
   "src/packages/food/test/unit/supplements.test.ts": {
    "typescript(no-non-null-assertion)": 1
   },
-  "src/services/api/test/media-gc.test.js": {
-   "eslint(no-unused-vars)": 1
-  },
   "src/services/api/test/media-receive.test.js": {
    "typescript(require-array-sort-compare)": 1
   },
@@ -2290,9 +2144,6 @@
   "src/services/api/test/server-origin-hint.test.js": {
    "typescript(consistent-return)": 1
   },
-  "src/services/api/test/server-push-size.test.js": {
-   "eslint(no-unused-vars)": 2
-  },
   "src/services/api/test/server-push-status.test.js": {
    "typescript(prefer-nullish-coalescing)": 3,
    "typescript(restrict-plus-operands)": 1
@@ -2321,7 +2172,6 @@
    "vitest(require-to-throw-message)": 4
   },
   "src/services/mcp/test/write-tools.test.js": {
-   "eslint(no-unused-vars)": 1,
    "typescript(consistent-return)": 2
   },
   "src/services/mcp/tools.ts": {

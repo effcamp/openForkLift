@@ -822,7 +822,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
         ? (readingsOf((st.bodyweight ?? []).find(b => b.d === edit.d)).find(r => r.id === String(edit.id)) ?? null)
         : null,
     []
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const [v, setV] = useState<number>(
     editing ? editing.w : Number(initial) > 0 ? Math.round(Number(initial) * 10) / 10 : bw ? bw.w! : 70
   )
@@ -2145,15 +2145,6 @@ function OneRM({ ex }: { ex: Exercise }) {
   )
 }
 
-// A muscle the catalogue credits with nothing (a bench press's biceps, #359) is not one it trains,
-// so it is not shown as a tag either; "By muscle" already leaves the exercise out.
-const trainedBy = (ex: Exercise) => {
-  const weights = muscleWeightsOf(ex)
-  return (name: string) => {
-    const slug = canonicalMuscle(name)
-    return slug != null && (weights[slug] || 0) !== 0
-  }
-}
 // The detail page's tags, in order: equipment, body part, then every involved muscle,
 // primaries first. A word says once what it says: the body part "Chest" and the main muscle
 // "Chest" of a bench press were two tags (QA 10-06), and a helper never repeats a main muscle.
@@ -3234,14 +3225,7 @@ export interface PickerOpts {
   actionIcon?: string
   backups?: string[] | null
 }
-function ExercisePicker({
-  onPick,
-  title,
-  close,
-  like,
-  actionIcon,
-  backups
-}: PickerOpts & { onPick: OnPick; close: () => void }) {
+function ExercisePicker({ onPick, title, like, actionIcon, backups }: PickerOpts & { onPick: OnPick }) {
   const st = useStore(s => s.S)
   const isSwap =
     !!like ||
@@ -3713,8 +3697,8 @@ function ExercisePicker({
 // choice that filters only this list (#674).
 // `backups`: the slot's planned substitutes (lib/routine-backups.ts), listed first in a swap.
 export const exercisePicker = (onPick: OnPick, { title, like, actionIcon, backups }: PickerOpts = {}) =>
-  ui().openSheet(close => (
-    <ExercisePicker onPick={onPick} title={title} like={like} actionIcon={actionIcon} backups={backups} close={close} />
+  ui().openSheet(() => (
+    <ExercisePicker onPick={onPick} title={title} like={like} actionIcon={actionIcon} backups={backups} />
   ))
 
 /** Start a safe swap for one exact active-workout occurrence. */

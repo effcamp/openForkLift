@@ -144,7 +144,6 @@ export const ops = {
     limit('barcode', user.id, LIMITS.externalLookup)
     const r = await lookupBarcode(db, user.id, code, format)
     if (r.status === 'found') return { status: r.status, origin: r.origin, provider: r.provider ?? null, food: foodDto(r.food) }
-    if (r.status === 'found_transient') return { status: r.status, provider: r.provider, food: { id: null, ...r.food } }
     if (r.status === 'not_found') return { status: r.status, barcode: r.barcode, providerErrors: r.providerErrors }
     return { status: r.status }
   },

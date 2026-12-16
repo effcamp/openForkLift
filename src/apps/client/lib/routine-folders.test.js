@@ -5,7 +5,7 @@ import { cleanFolder, foldersOf, groupRoutines, isArchive, folderOpen, setFolder
 const r = (id, folder) => ({ id, name: id, ex: [], ...(folder !== undefined ? { folder } : {}) })
 
 describe('routine folders', () => {
-  beforeEach(() => { try { localStorage.clear() } catch (e) { /* none */ } })
+  beforeEach(() => { try { localStorage.clear() } catch { /* none */ } })
   it('cleans a typed name', () => {
     expect(cleanFolder('  March   to April ')).toBe('March to April')
     expect(cleanFolder('a'.repeat(80))).toHaveLength(40)

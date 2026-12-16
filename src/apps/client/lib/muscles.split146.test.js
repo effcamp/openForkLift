@@ -4,7 +4,6 @@ import { EXDB, EXIDX } from '@forklift/core/exercises'
 import { targetOf } from './muscle-targets.ts'
 
 // The shoulder in three heads and the lats on their own (#638, v1.4.5).
-const byName = n => EXDB.find(e => e.n === n)
 
 describe('the muscles the map draws', () => {
   it('has the three heads and the lats, and no whole shoulder of its own', () => {

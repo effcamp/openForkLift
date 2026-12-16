@@ -2,7 +2,7 @@ import { recordHintsOn } from '../lib/set-records.ts'
 import { setRecoveryHint } from '../lib/recovery-hint.ts'
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useNavigate, useParams, Navigate } from 'react-router-dom'
-import { useStore, DEF, hasData } from '../store/useStore.ts'
+import { useStore, DEF } from '../store/useStore.ts'
 import {
   healthStatus,
   loadHealth,
@@ -47,7 +47,7 @@ import { api, IS_ANDROID } from '../lib/api.ts'
 import { pushSupported, enablePush, disablePush, sendTestPush, syncPushSubscription } from '../lib/push.ts'
 import { wakeLockSupported } from '../lib/wakelock.ts'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
-import { nameIn, said } from '../lib/a11y-name.ts'
+import { said } from '../lib/a11y-name.ts'
 import { DEMO, REPO } from '../lib/demo.ts'
 import { MOBILE, isAndroid, shareExport, shareExportBlob, syncReminder } from '../lib/mobile.ts'
 import { NUDGE_COPY, NUDGE_TONES, toneOf } from '@forklift/core/nudge'
@@ -55,7 +55,7 @@ import { referencedFiles } from '@forklift/core/media-refs'
 import { mediaStore } from '../lib/media-store.ts'
 import { syncMedia, fetchToStore } from '../lib/media-sync.ts'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.ts'
-import { limitsFrom, fmtMB, MB } from '../lib/media-limits.ts'
+import { fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
 import { getChannel } from '../lib/channel.ts'
 import { useAppUpdate } from '../lib/app-update.ts'
@@ -97,7 +97,7 @@ import { useFood } from '../store/useFood.ts'
 import { foodExport, withFood } from '../lib/backup-food.ts'
 import { warmupAutoOf } from '@forklift/core/warmup-ramp'
 import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
-import { Section, Row, SelectRow, Switch, Segmented, Button, TextField } from '../components/ui.tsx'
+import { Section, Row, SelectRow, Switch, Segmented, Button } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
 import { liveOff } from '../lib/live-activity.ts'
 import ForgottenRows from '../components/ForgottenRows.tsx'
@@ -191,17 +191,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const config = useStore(s => s.config)
   // One profile per server: creating it is offered only while the server has none.
   const signupOpen = config?.signup_open === true
-  const {
-    update,
-    importConflict,
-    importBackup,
-    setUnit,
-    resetEverything: resetAll,
-    setUser,
-    pullState,
-    pushState,
-    resetDemo
-  } = useStore()
+  const { update, setUnit, resetEverything: resetAll, resetDemo } = useStore()
   const toast = useUI(s => s.toast)
   const fileRef = useRef<HTMLInputElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -273,7 +263,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
-  const [play, setPlay] = useState(false) // the Google Play build: no donation links (Play payments policy)
+  const [, setPlay] = useState(false) // the Google Play build: no donation links (Play payments policy)
   const selfUpdate = useAppUpdate(s => s.on)
   const [fdroid, setFdroid] = useState(false) // the F-Droid build: F-Droid updates it
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
@@ -308,7 +298,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       try {
         await shareExport(json, name)
         toast(t('Backup exported'))
-      } catch (e) {
+      } catch {
         /* share sheet dismissed */
       }
       return
@@ -341,7 +331,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       try {
         await shareExportBlob(out.blob, name)
         if (!out.missing) toast(t('Backup exported'))
-      } catch (e) {
+      } catch {
         /* share sheet dismissed */
       }
       return
@@ -2430,7 +2420,7 @@ const restKindSheet = (kind: string) =>
   useUI.getState().openSheet((close: () => void) => <RestKindSheet kind={kind} close={close} />)
 
 function effortHelpSheet() {
-  useUI.getState().openSheet((close: () => void) => (
+  useUI.getState().openSheet(() => (
     <>
       <h3>{t('Effort per set')}</h3>
       <div className="muted small" style={{ lineHeight: 1.5 }}>
