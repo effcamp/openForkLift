@@ -4621,6 +4621,8 @@ function ExConfig({
   // in its `mode` (modeOf reads it before the body part).
   const mode = modeOf({ ...c, id: ex.id })
   const cardio = cardioEx && mode === 'cardio'
+  const withIncline = inclineFits(ex) || (c.incline ?? 0) > 0
+  const withLevel = levelFits(ex) || (c.level ?? 0) > 0
   // Any change made on the sheet marks it changed (#1079). In a live workout (`keepOnClose`) a
   // changed sheet is saved however it closes: swiped away, Back, the backdrop, not only with the
   // button, so a rest time or a per-side switch set mid-set is not lost. Nothing changed, nothing
@@ -4933,7 +4935,12 @@ function ExConfig({
           ]}
         />
       </div>
-      <div className="row cfgrow" style={{ marginBottom: mode === 'time' ? 8 : 18 }}>
+      {/* Cardio with an incline or a level has four steppers: two rows of two on a phone, or the
+        minutes show one digit (#338). */}
+      <div
+        className={'row cfgrow' + (cardio && (withIncline || withLevel) ? ' cfgrow-4' : '')}
+        style={{ marginBottom: mode === 'time' ? 8 : 18 }}
+      >
         {cardio ? (
           <>
             <Stepper
@@ -4959,7 +4966,7 @@ function ExConfig({
             />
             {/* The grade it starts at, where the exercise has one (core/incline.ts); the workout rows
             take it from here when last time had none. */}
-            {(inclineFits(ex) || (c.incline ?? 0) > 0) && (
+            {withIncline && (
               <Stepper
                 label={t('Incline (%)')}
                 value={c.incline || 0}
@@ -4969,7 +4976,7 @@ function ExConfig({
               />
             )}
             {/* The resistance level it starts at on a bike, a rower or a cross trainer. */}
-            {(levelFits(ex) || (c.level ?? 0) > 0) && (
+            {withLevel && (
               <Stepper
                 label={t('Level')}
                 value={c.level || 0}

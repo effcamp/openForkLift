@@ -3,6 +3,7 @@ import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
 import { EXDB } from '@forklift/core/exercises'
+import { inclineFits, levelFits } from '@forklift/core/incline'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { exConfigSheet } from '../sheets.tsx'
@@ -54,5 +55,21 @@ describe('exercise configuration progression row', () => {
     const range = [...bw.host.querySelectorAll('.cfgrow')].find(r => r.querySelector('.stp-l')?.textContent === 'Reps from')
     expect(range.querySelectorAll('.stp-w')).toHaveLength(2)
     expect(range.classList.contains('cfgrow-4')).toBe(false)
+  })
+
+  // Intervals / Minutes / Speed / Incline abreast showed "20" minutes as "2(" at 360 px (#338)
+  it('wraps the cardio fields into pairs when there is an incline or a level', () => {
+    const cardioRow = (id, cfg) => {
+      exConfigSheet(EXDB.find(e => e.id === id), { sets: 1, min: 20, speed: 5, mode: 'cardio', ...cfg }, vi.fn())
+      const host = document.body.appendChild(document.createElement('div'))
+      const root = createRoot(host)
+      mounted.push(root)
+      act(() => root.render(useUI.getState().sheets.at(-1).render(() => {})))
+      return [...host.querySelectorAll('.cfgrow')].find(r => r.textContent.includes('Minutes'))
+    }
+    const treadmill = EXDB.find(e => inclineFits(e)).id
+    expect(cardioRow(treadmill).classList.contains('cfgrow-4')).toBe(true)
+    const plain = EXDB.find(e => e.bp === 'cardio' && !inclineFits(e) && !levelFits(e)).id
+    expect(cardioRow(plain).classList.contains('cfgrow-4')).toBe(false)
   })
 })
