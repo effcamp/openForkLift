@@ -9,7 +9,7 @@ test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 const PASSWORD = 'correct horse battery staple'
 
 test('swipe between days, and see in the calendar what was logged', async ({ page, baseURL }) => {
-  const headers = { Origin: baseURL!, 'Sec-Fetch-Site': 'same-origin' }
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   // whichever spec comes first makes the owner
   await expect(async () => {
     const made = await page.request.post('/api/register/password', {
@@ -41,7 +41,7 @@ test('swipe between days, and see in the calendar what was logged', async ({ pag
 
   const day = page.locator('.food-daybar-d')
   await openApp(page, '/#/food?date=2026-01-14', page.locator('.day-swipe'))
-  const box = (await page.locator('.day-swipe').boundingBox())!
+  const box = (await page.locator('.day-swipe').boundingBox()) ?? { x: 0, y: 0, width: 0 }
   const touch = await page.context().newCDPSession(page)
   const drag = async (dx: number, dy: number) => {
     const at = { x: box.x + box.width / 2 - dx / 2, y: box.y + 40 }
