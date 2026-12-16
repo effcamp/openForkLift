@@ -384,7 +384,7 @@ jobs:
     needs: [plan, publish]
     if: needs.plan.outputs.test == 'false'
     permissions:
-      contents: read
+      contents: write
       packages: write
     uses: ./.github/workflows/clean-images.yml
     with:

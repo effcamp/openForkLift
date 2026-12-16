@@ -59,12 +59,21 @@ themselves with a later release ([below](#old-images)).
 GHCR never deletes an image by itself. So after each release the *Clean images* workflow
 (`scripts/clean-images.mjs`) leaves two versions of every image, **the latest release and the one before
 it**, and deletes the rest: older releases, old `-rc` images and untagged leftovers. A server can go back one
-version with `FORKLIFT_VERSION=X.Y.Z`; anything older has to be built from its tag. Git tags, GitHub Releases
-and their APKs all stay.
+version with `FORKLIFT_VERSION=X.Y.Z`; anything older has to be built from its tag. Git tags and
+GitHub Releases all stay.
 
 It leaves images newer than the latest release alone, and deletes nothing when `:stable` isn't the latest
 release. Run it by hand to list what would go, or with **delete** ticked to delete it. GitHub can restore a
 deleted version for 30 days (the package's settings, or the API).
+
+## Old APKs
+
+The same workflow (`scripts/clean-apks.mjs`) keeps the APKs of **the five newest releases that have one** and
+deletes the older ones, and those of old `-rc` releases. The releases keep their notes and `android.json`.
+A deleted APK can't be restored, only built again from its tag.
+
+A phone takes the APK that its server's release names. So a server more than five app versions behind
+can't update a phone that is even older, until the server itself is updated.
 
 ## Versions
 

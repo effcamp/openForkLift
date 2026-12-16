@@ -22,21 +22,14 @@ import {
   weekSoFar,
   whatFits
 } from '../lib/food-fits.ts'
-import { MAX_PLAN, newPlanId, skipOn, toggleDay, weekdayOf } from '../lib/food-plan.ts'
+import { skipOn, toggleDay } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
-import { energyNum, energyText, mealLabel } from '../lib/food-labels.ts'
+import { energyNum, energyText } from '../lib/food-labels.ts'
 import { foodUser } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import type {
-  DayTargets,
-  DiaryMeal,
-  Food,
-  MealPlanItem,
-  NutrientTotals,
-  SavedMeal
-} from '@forklift/contract/food/types'
+import type { DayTargets, Food, MealPlanItem, NutrientTotals, SavedMeal } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import '../views/food-numbers.css'
 
@@ -293,43 +286,5 @@ export function DayChips({
         </button>
       ))}
     </div>
-  )
-}
-
-/** In a meal's ⋯: save the meal and put it on some weekdays, so it waits in this meal on those days. */
-export function PlanMeal({ meal, date, close }: { meal: DiaryMeal; date: string; close: () => void }) {
-  const nav = useNavigate()
-  const [days, setDays] = useState<number[]>(() => [weekdayOf(date)])
-  const [busy, setBusy] = useState(false)
-  const plan = async () => {
-    setBusy(true)
-    try {
-      const current = (await foodUser()).settings.mealPlan ?? []
-      if (current.length >= MAX_PLAN) {
-        toast(t('The meal plan is full.'))
-        return
-      }
-      const saved = await diary.saveMeal(mealLabel(meal), meal.entries)
-      await patchSettings({ mealPlan: [...current, { id: newPlanId(), mealId: saved.id, slot: meal.id, days }] })
-      toast(t('Planned. It waits in {0} on its days.', mealLabel(meal)), {
-        action: t('See plan'),
-        onAction: () => nav('/food/plan')
-      })
-      close()
-    } catch (e) {
-      toast(errText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <>
-      <div className="muted small food-amount-h">{t('Plan this meal on')}</div>
-      <DayChips days={days} onChange={setDays} label={t('Plan this meal on')} />
-      <Button variant="tinted" icon="calendar" disabled={busy} onClick={() => void plan()}>
-        {t('Plan it')}
-      </Button>
-      <div className="muted small">{t('It is saved as a meal and waits here on those days, one tap to log.')}</div>
-    </>
   )
 }
