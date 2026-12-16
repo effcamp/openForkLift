@@ -5,10 +5,12 @@ import { createRoot } from 'react-dom/client'
 import { EXDB } from '@forklift/core/exercises'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { bindUI } from '../components/ui.tsx'
 import { exConfigSheet } from '../sheets.tsx'
 import { exLine } from '@forklift/core/history'
 
-// Back-off sets (core/backoff.ts): a switch under the progression Step, saved as `backoff: true`.
+// Back-off sets: off, each set a step lighter (core/backoff.ts, saved as `backoff: true`), or sets of
+// their own after the top one, and the target effort beside them (core/effort-target.ts).
 const ex = EXDB.find(e => e.id === '0025')          // barbell bench press
 const assisted = EXDB.find(e => e.id === '0009')    // assisted chest dip: less load is harder
 const mounted = []
@@ -22,7 +24,12 @@ function render(sheet) {
   return host
 }
 const backoffRow = host => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === 'Back-off sets')
-const toggle = host => backoffRow(host).querySelector('button, [role=switch], input[type=checkbox]').click()
+const row = (host, name) => [...host.querySelectorAll('.lrow')].find(r => r.querySelector('.lrow-t')?.textContent === name)
+const pick = (host, name, option) => {
+  act(() => { row(host, name).click() })
+  const sheet = render(useUI.getState().sheets.at(-1))
+  act(() => { row(sheet, option).click() })
+}
 const save = host => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === 'Save').click()
 const open = (cfg, onSave) => {
   exConfigSheet(ex, { sets: 3, reps: 6, weight: 26, mode: 'reps', inc: 2, ...cfg }, onSave)
@@ -32,6 +39,7 @@ const open = (cfg, onSave) => {
 describe('exercise settings: back-off sets', () => {
   beforeEach(() => {
     globalThis.IS_REACT_ACT_ENVIRONMENT = true
+    bindUI(useUI)
     useUI.setState({ sheets: [] })
     useStore.setState(s => ({ S: { ...s.S, unit: 'kg' } }))
     document.body.innerHTML = ''
@@ -43,16 +51,16 @@ describe('exercise settings: back-off sets', () => {
     const host = open({}, onSave)
     expect(backoffRow(host)).toBeTruthy()
     expect(host.textContent).toContain('All sets at the same weight.')
-    act(() => save(host))
+    act(() => { save(host) })
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
   })
 
   it('switched on, previews the sets and saves the flag', () => {
     const onSave = vi.fn()
     const host = open({}, onSave)
-    act(() => toggle(host))
+    pick(host, 'Back-off sets', 'One step each set')
     expect(host.textContent).toContain('Sets open at 26 → 24 → 22 kg.')
-    act(() => save(host))
+    act(() => { save(host) })
     const saved = onSave.mock.calls[0][0]
     expect(saved.backoff).toBe(true)
     expect(saved.inc).toBe(2)
@@ -62,9 +70,37 @@ describe('exercise settings: back-off sets', () => {
   it('switched off again, drops the flag', () => {
     const onSave = vi.fn()
     const host = open({ backoff: true }, onSave)
-    act(() => toggle(host))
-    act(() => save(host))
+    pick(host, 'Back-off sets', 'Off')
+    act(() => { save(host) })
     expect('backoff' in onSave.mock.calls[0][0]).toBe(false)
+  })
+
+  it('after the top set: three sets become one and two lighter ones, and back', () => {
+    const onSave = vi.fn()
+    let host = open({ weight: 100, inc: 2.5 }, onSave)
+    pick(host, 'Back-off sets', 'After the top set')
+    expect(host.textContent).toContain('That is 2 × 8 at 85 kg.')
+    act(() => { save(host) })
+    const saved = onSave.mock.calls[0][0]
+    expect(saved).toMatchObject({ sets: 1, reps: 6, backoffSets: { sets: 2, pct: 15, reps: 8 } })
+    expect('backoff' in saved).toBe(false)
+    host = open({ ...saved }, onSave)
+    pick(host, 'Back-off sets', 'Off')
+    act(() => { save(host) })
+    expect(onSave.mock.calls[1][0].sets).toBe(3)
+    expect('backoffSets' in onSave.mock.calls[1][0]).toBe(false)
+  })
+
+  it('saves a target effort, and says when sets cannot be rated', () => {
+    const onSave = vi.fn()
+    useStore.setState(s => ({ S: { ...s.S, effort: 'none' } }))
+    const host = open({}, onSave)
+    pick(host, 'Target effort', 'RPE 9')
+    expect(host.textContent).toContain('Effort per set is off.')
+    act(() => { useStore.setState(s => ({ S: { ...s.S, effort: 'rpe' } })) })
+    expect(host.textContent).toContain('If a set feels harder')
+    act(() => { save(host) })
+    expect(onSave.mock.calls[0][0].rpeTarget).toBe(9)
   })
 
   it('is not offered on an assistance machine', () => {

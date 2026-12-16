@@ -1823,6 +1823,10 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 }
 .progline.warn{color:var(--gold-ink)}
 .progline svg{flex:none;margin-top:2px}
+.progline.eased{color:var(--gold-ink)}
+.progline.eased span{flex:1;min-width:0}
+/* a finger-sized target without making the line taller */
+.progline.eased .undo{flex:none;margin:-12px -8px;padding:12px 8px;color:var(--acc-ink);font-weight:600}
 /* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
    Every row keeps to one line on a 320px phone: the name gives way, the chip never does. */
 .prog-chip{max-width:100%;margin:0 0 8px;color:var(--acc-ink)}

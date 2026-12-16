@@ -117,8 +117,11 @@ import {
   workSetsDone,
   MAX_PLANNED_WARMUPS,
   NOTE_MAX,
+  barFloor,
+  effortOf,
   exLine
 } from '@forklift/core/history'
+import { rpeAs } from '@forklift/core/programmes'
 import {
   usesBar,
   hasBarOverride,
@@ -143,7 +146,8 @@ import {
   withStandardPlates,
   withLoadKind,
   loadKindFor,
-  baseWeightFor
+  baseWeightFor,
+  dropGrid
 } from '@forklift/core/plates'
 import { toScale, rirOf, EFFORT_PRESETS, effortColor } from './lib/effort.ts'
 import { beep } from './lib/sound.ts'
@@ -297,6 +301,13 @@ import {
 import { normalizeRepRange } from '@forklift/core/rep-range'
 import { isBackoff, backoffWeights } from '@forklift/core/backoff'
 import {
+  BACKOFF_DEFAULT,
+  MAX_BACKOFF_SETS,
+  backoffSetsOf,
+  backoffSetWeight,
+  rpeTargetOf
+} from '@forklift/core/effort-target'
+import {
   isPyramid,
   normalizePyramid,
   normalizePyramidRest,
@@ -397,6 +408,7 @@ import type { MenuSection as MenuSectionOf, MenuRow } from './lib/menu-items.ts'
 import type { LocalExtras } from '@forklift/core/sync-merge'
 import type { Reading } from '@forklift/core/weigh-ins'
 import type {
+  BackoffSets,
   DbLoad,
   Entry,
   EquipProfile,
@@ -3978,6 +3990,11 @@ const backoffOffered = (c: ExCfg, mode: string, ex: Exercise, bw: boolean) =>
   !(Array.isArray(c.pyramid) && c.pyramid.length) &&
   c.intensifier?.type !== 'restpause'
 
+// A target effort (core/effort-target.ts): the same work, and a load the target can move.
+const RPE_TARGETS = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
+const aimOffered = (c: ExCfg, mode: string, ex: Exercise, weightless: boolean) =>
+  !weightless && backoffOffered(c, mode, ex, false)
+
 // Double and triple progression both climb a rep range (`repsMin`.`reps`), so the sheet keeps it
 // normalised for either.
 const climbsRange = (policy: string) => policy === 'double' || policy === 'steady' || policy === 'triple'
@@ -4008,6 +4025,8 @@ function ProgressionFields({
   fallback?: string
   freestyle: 'add' | 'edit' | false
 }) {
+  const profile = useStore(s => s.S)
+  const view = exView(profile, ex.id)
   // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
   // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
   // with, so it is not offered there.
@@ -4029,6 +4048,31 @@ function ProgressionFields({
   const canBackoff = backoffOffered(c, mode, ex, bw)
   const backoff = canBackoff && c.backoff === true
   const weightless = weightlessOf(c, mode, bw)
+  const effort = effortOf(profile)
+  const after = canBackoff ? backoffSetsOf({ ...c, id: ex.id, bodyweight: false }) : null
+  const backoffKind = after ? 'sets' : backoff ? 'step' : 'off'
+  const typed = c.backoffSets ?? BACKOFF_DEFAULT
+  const afterWeight = after
+    ? backoffSetWeight(c.weight, after.pct, dropGrid(view, { ...c, id: ex.id }), barFloor(view, ex.id))
+    : 0
+  // Three sets become one top set and two lighter ones, and back: the work stays what it was.
+  const setBackoffKind = (v: string) =>
+    setC(x => {
+      const { backoffSets: had, backoff: _step, ...rest } = x
+      const sets = Math.max(1, Math.round(x.sets ?? 1) || 1)
+      if (v === 'sets') {
+        if (had) return x
+        const lighter = Math.min(MAX_BACKOFF_SETS, sets > 1 ? sets - 1 : BACKOFF_DEFAULT.sets)
+        const reps = Math.max(BACKOFF_DEFAULT.reps, Math.round(x.reps ?? 0))
+        return { ...rest, sets: 1, backoffSets: { ...BACKOFF_DEFAULT, sets: lighter, reps } }
+      }
+      const all = had ? Math.min(PLAN_MAX_SETS, sets + (had.sets || 0)) : sets
+      return { ...rest, sets: all, ...(v === 'step' ? { backoff: true } : {}) }
+    })
+  const setAfter = (patch: Partial<BackoffSets>) =>
+    setC(x => ({ ...x, backoffSets: { ...BACKOFF_DEFAULT, ...x.backoffSets, ...patch } }))
+  const canAim = aimOffered(c, mode, ex, weightless) && freestyle !== 'add'
+  const aim = canAim ? rpeTargetOf({ ...c, id: ex.id }) : null
   const invalid = !progressionStepIsValid(inc, active, backoff, weightless)
   // "26 → 24 → 22 kg": what the sets will open at, from the weight and step typed above.
   const preview =
@@ -4189,28 +4233,110 @@ function ProgressionFields({
         </div>
       )}
       {/* Off by default and only written when on, so every plan saved before it stays the shape
-        it was. The step is the one above: the gear's own increment, set once per exercise. */}
+        it was. Either each set a step (the one above) lighter than the last (core/backoff.ts), or
+        sets of their own after the top ones (core/effort-target.ts). */}
       {canBackoff && (
         <>
           <div className="sect-b" style={{ marginBottom: 8 }}>
-            <Row
-              icon="steps"
-              iconTint="var(--acc)"
+            <SelectRow
               title={t('Back-off sets')}
-              subtitle={t('Each set one step lighter than the one before. The weight above is the first set.')}
-            >
-              <Switch checked={backoff} onChange={v => setC(x => ({ ...x, backoff: v || undefined }))} />
-            </Row>
+              value={backoffKind}
+              onChange={setBackoffKind}
+              options={[
+                { value: 'off', label: t('Off'), subtitle: t('All sets at the same weight.') },
+                {
+                  value: 'sets',
+                  label: t('After the top set'),
+                  subtitle: t('A few lighter sets once the heavy work is done, at their own reps.')
+                },
+                {
+                  value: 'step',
+                  label: t('One step each set'),
+                  subtitle: t('Each set one step lighter than the one before.')
+                }
+              ]}
+            />
+          </div>
+          {after && (
+            <div className="row cfgrow" style={{ marginBottom: 8 }}>
+              <Stepper
+                label={t('Back-off sets')}
+                value={typed.sets}
+                step={1}
+                min={1}
+                max={MAX_BACKOFF_SETS}
+                decimal={false}
+                onChange={v => setAfter({ sets: v })}
+              />
+              <Stepper
+                label={t('Lighter by (%)')}
+                value={typed.pct}
+                step={5}
+                min={5}
+                max={50}
+                decimal={false}
+                onChange={v => setAfter({ pct: v })}
+              />
+              <Stepper
+                label={t('Back-off reps')}
+                value={typed.reps}
+                step={stride}
+                min={stride}
+                decimal={false}
+                onChange={v => setAfter({ reps: v })}
+              />
+            </div>
+          )}
+          <div className="small dim" style={{ marginBottom: 18 }}>
+            {after
+              ? afterWeight
+                ? t(
+                    'That is {0} × {1} at {2} {3}. Only the top sets decide when the weight goes up.',
+                    after.sets,
+                    after.reps,
+                    fmtNum(afterWeight),
+                    unit
+                  )
+                : t('Only the top sets decide when the weight goes up.')
+              : backoff
+                ? preview
+                  ? t(
+                      'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.',
+                      preview
+                    )
+                  : t('The first set goes up when every set reaches its reps, and the rest follow it.')
+                : t('All sets at the same weight.')}
+          </div>
+        </>
+      )}
+      {canAim && (
+        <>
+          <div className="sect-b" style={{ marginBottom: 8 }}>
+            <SelectRow
+              title={t('Target effort')}
+              value={aim ?? 0}
+              onChange={v => setC(x => ({ ...x, rpeTarget: v || undefined }))}
+              options={[
+                { value: 0, label: t('No target') },
+                ...RPE_TARGETS.map(v => {
+                  const r = rpeAs(v, effort)
+                  return {
+                    value: v,
+                    label: `${r.k} ${fmtNum(r.v)}`,
+                    subtitle: v === 10 ? t('Nothing left') : t('About {0} reps left', fmtNum(10 - v))
+                  }
+                })
+              ]}
+            />
           </div>
           <div className="small dim" style={{ marginBottom: 18 }}>
-            {backoff
-              ? preview
-                ? t(
-                    'Sets open at {0}. The first set goes up when every set reaches its reps, and the rest follow it.',
-                    preview
-                  )
-                : t('The first set goes up when every set reaches its reps, and the rest follow it.')
-              : t('All sets at the same weight.')}
+            {aim == null
+              ? t('Pick how hard a set should feel, and the weights follow what you rate.')
+              : effort === 'none'
+                ? t('Effort per set is off. Turn it on in Settings → Workout so you can rate your sets.')
+                : t(
+                    'If a set feels harder, the sets left today get lighter and the weight stays the same next time. If it feels much easier, the weight can go up sooner.'
+                  )}
           </div>
         </>
       )}
@@ -4701,6 +4827,14 @@ function ExConfig({
       // Back-off sets: written only when on, and only where the sheet offered them.
       if (c.backoff === true && backoffOffered(out, 'reps', ex, bw) && isBackoff({ ...out, backoff: true }))
         out.backoff = true
+      const after = backoffOffered(out, 'reps', ex, bw)
+        ? backoffSetsOf({ ...out, id: ex.id, backoffSets: c.backoffSets })
+        : null
+      if (after) out.backoffSets = after
+      const aim = aimOffered(out, 'reps', ex, weightlessOf(out, 'reps', bw))
+        ? rpeTargetOf({ ...out, id: ex.id, rpeTarget: c.rpeTarget })
+        : null
+      if (aim != null) out.rpeTarget = aim
       // A pyramid has its own Max set for this, so the flag is not offered (or kept) there.
       if (!list.length) Object.assign(out, withFailure)
       saveAs(out)
@@ -4720,7 +4854,7 @@ function ExConfig({
       commitDraft()
     }
   }
-  useEffect(() => () => keep.current?.(), [])
+  useEffect(() => () => keep.current?.(), [keep])
   return (
     <>
       {ex.missing ? (
@@ -4898,7 +5032,9 @@ function ExConfig({
             rest-pause work set — so "Sets" has nothing left to mean and only invites a mismatch. */}
             {c.intensifier?.type !== 'restpause' && !pyramid && (
               <Stepper
-                label={triple ? t('Sets from') : t('Sets')}
+                label={
+                  triple ? t('Sets from') : c.backoffSets && backoffOffered(c, mode, ex, bw) ? t('Top sets') : t('Sets')
+                }
                 value={c.sets!}
                 step={1}
                 min={1}

@@ -37,6 +37,7 @@ import { fatigueOf, LB_TO_KG } from './recovery.ts'
 import { FATIGUE_RECOVERING_BELOW } from './recovery-view.ts'
 import { favIds } from './favourites.ts'
 import { defaultConfig, lastBW } from '@forklift/core/history'
+import { plannedSetsOf } from '@forklift/core/effort-target'
 import { isoOf } from '@forklift/core/format'
 import { addDays } from '@forklift/core/time'
 import { activityStimuli } from './activities.ts'
@@ -173,7 +174,7 @@ export function pickConfig(S: Profile, e: Exercise, compound: boolean): PickConf
 export function estimateMinutes(S: Profile, cfgs: readonly ExCfg[]): number {
   let sec = 0
   for (const c of cfgs) {
-    const sets = Math.max(1, c.sets || 1)
+    const sets = plannedSetsOf(c)
     const work = c.mode === 'time' ? c.sec || 30 : Math.max(35, (c.reps || 10) * 4)
     sec += sets * work + (sets - 1) * (c.restSec || defaultRest(S, c.id) || 90) + 90
   }

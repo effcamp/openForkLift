@@ -34,6 +34,7 @@ import { nextRung } from './ladders.ts'
 import { gymSplitView } from './gym-split.ts'
 import { isPyramid } from './pyramid.ts'
 import { backoffAt } from './backoff.ts'
+import { overTarget, rpeOf, rpeTargetOf } from './effort-target.ts'
 import { defaultRest } from './rest-defaults.ts'
 import { ownedWeightsFor, ownedKindFor, ownedUp, ownedDeload, ownedAround } from './dumbbells.ts'
 import type { Entry, ExCfg, SetMode, SetRow, State } from './model.ts'
@@ -72,6 +73,8 @@ export interface SessionRead {
   count?: number
   low?: number
   amrap?: number
+  /** The effort of the first rated set, as RPE. */
+  rpe?: number
 }
 /** A session of one exercise, with the day, the routine it came from and the plan it was built from (sessionsFor). */
 export interface PastSession extends SessionRead {
@@ -444,7 +447,8 @@ export function readSession(entry: Maybe<Pick<Entry, 'id' | 'sets' | 'target'>>,
   const mode = modeOf({ ...target, id: (entry && entry.id) || undefined })
   // Warm-up rows are prep, not the session: one filtered read beats guarding every consumer
   // below (an undone warm-up otherwise poisons `ok` forever and its reps drag `low`/`count`).
-  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s))
+  // Back-off sets after the top ones (effort-target.ts) are extra work: the top sets decide.
+  const logged = ((entry && entry.sets) || []).filter(s => !isWarmupRow(s) && !s.backoff)
   // A timed per-side hold doubles its row count (buildWorkSets: one set on the plan becomes an
   // L row and an R row) — `target.sets` is still the plan's pre-doubling number, so it has to
   // double here too, or `sets` below stops after the first side's rows and the other side's
@@ -519,7 +523,13 @@ export function readSession(entry: Maybe<Pick<Entry, 'id' | 'sets' | 'target'>>,
   // not the sequence done, so it reads like a set short of its reps. Only a session that was
   // built with back-off sets carries the step; every other session reads exactly as before.
   const step = entry && entry.target ? Number(entry.target.backoffStep) || 0 : 0
-  const top = step > 0 && sets[0] ? Number(sets[0].w) || 0 : 0
+  // The first rated set says how hard the weight was: it is the fresh one. A set meant to go to
+  // failure says nothing about that.
+  const rated = sets.find(s => s.done && !s.failure && rpeOf(s) != null)
+  const rpe = rpeOf(rated)
+  // Sets taken lighter because the first one felt too hard (effort-target.ts) did what they were asked.
+  const eased = overTarget(rpe, rpeTargetOf(entry?.target))
+  const top = step > 0 && sets[0] && !eased ? Number(sets[0].w) || 0 : 0
   const heavyEnough = (s: SetRow, k: number): boolean =>
     !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05
   const reps = sets.map((s, k) => (s.done && heavyEnough(s, k) ? s.r || 0 : 0))
@@ -532,7 +542,8 @@ export function readSession(entry: Maybe<Pick<Entry, 'id' | 'sets' | 'target'>>,
     count: reps.length, // the dimension bodyweight work grows (#33)
     low: reps.length ? Math.min(...reps) : 0,
     amrap: reps.length ? reps[reps.length - 1] : 0, // Greyskull's final set
-    ok: goal > 0 && enough && reps.length > 0 && reps.every((r, k) => r >= (rowGoals ? (rowGoals[k] ?? goal) : goal))
+    ok: goal > 0 && enough && reps.length > 0 && reps.every((r, k) => r >= (rowGoals ? (rowGoals[k] ?? goal) : goal)),
+    ...(rpe != null ? { rpe } : {})
   }
 }
 
@@ -723,6 +734,9 @@ export function densityRestOf(
   const floor = Math.min(start, Number(cfg?.restMin) > 0 ? Number(cfg?.restMin) : DENSITY_FLOOR)
   return { start, floor }
 }
+
+/** How far under the target effort a session has to be to earn its weight early. */
+const EASY_BY = 2
 
 /**
  * The next prescription for one exercise.
@@ -1022,6 +1036,40 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
     }
   }
 
+  // The effort the plan aims for (`cfg.rpeTarget`, effort-target.ts), against what the first rated
+  // set felt like. Reps made at more than that effort do not earn weight yet; well under it, with
+  // every set in the rep range, the weight goes up without waiting for the top of the range.
+  // Without a target or a rating neither is true and every rule below reads as it always did.
+  const aimRpe = assisted ? null : rpeTargetOf(cfg)
+  const felt = last.rpe ?? null
+  const tooHard = overTarget(felt, aimRpe)
+  const easy = aimRpe != null && felt != null && (last.count ?? 0) >= (cfg.sets || 1) && felt <= aimRpe - EASY_BY
+  const heldWhy: Why = ['That was RPE {0}, over your target of {1}. Same weight again.', felt ?? 0, aimRpe ?? 0]
+  const heldForEffort = (reps?: number): Prescription => ({
+    policy,
+    kind: 'hold',
+    weight: w,
+    ...(reps != null ? { reps } : {}),
+    why: heldWhy
+  })
+  const raisedEarly = (reps: number): Prescription => {
+    const up = harder(w, inc)
+    return {
+      policy,
+      kind: 'up',
+      weight: up,
+      reps,
+      why: [
+        'Only RPE {0}, with a target of {1}. {2} {3} more already, back to {4} reps.',
+        felt ?? 0,
+        aimRpe ?? 0,
+        Math.round((up - w) * 100) / 100,
+        unit,
+        reps
+      ]
+    }
+  }
+
   if (triple) {
     const top = range3.reps
     const bottom = range3.repsMin
@@ -1111,6 +1159,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
         [...got.map(() => top), bottom],
         ['{0} reps in every set! Add a set at {1} reps.', top, bottom]
       )
+    if (tooHard) return out('hold', w, rows, heldWhy)
     return out(
       'up',
       harder(w, inc),
@@ -1137,6 +1186,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
     const aim = Math.min(top, Math.max(bottom, last.goal || bottom))
     if (last.ok && aim >= top) {
       if (topped(w)) return toppedOut(w, { reps: top })
+      if (tooHard) return heldForEffort(top)
       const up = harder(w, inc)
       const by = owned ? Math.round((up - w) * 100) / 100 : inc
       return {
@@ -1150,6 +1200,8 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
       }
     }
     if (last.ok) {
+      if (tooHard) return heldForEffort(aim)
+      if (easy && !topped(w)) return raisedEarly(bottom)
       const next = Math.min(top, aim + step)
       return {
         policy,
@@ -1258,6 +1310,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
     // actually reaches the top of the range (issue #278).
     if (last.ok && lastLow >= top) {
       if (topped(w)) return toppedOut(w, { reps: top })
+      if (tooHard) return heldForEffort(top)
       const up = harder(w, inc)
       // Over owned bells the step is whatever the next one is: 9 → 11 is 2 kg, 18 → 19 is 1.
       const by = owned ? Math.round((up - w) * 100) / 100 : inc
@@ -1271,6 +1324,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
           : ['Top of the rep range in every set. {0} {1} more, back to {2} reps.', by, unit, bottom]
       }
     }
+    if (easy && lastLow >= bottom && !topped(w)) return raisedEarly(bottom)
     if (stalls >= deloadAt) {
       const selected = epleyDeload()
       if (selected) return selected
@@ -1285,6 +1339,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
           : ['Stuck for {0} sessions. Deload to {1} {2}.', stalls, dw, unit]
       }
     }
+    if (tooHard) return heldForEffort(Math.min(top, Math.max(bottom, lastLow)))
     const aim = Math.min(top, Math.max(bottom, lastLow + repStep(cfg)))
     return { policy, kind: 'hold', weight: w, reps: aim, why: ['Same weight, aim for {0} reps this time.', aim] }
   }
@@ -1295,6 +1350,7 @@ export function nextPrescription(S: ProgState, cfg: Cfg & { id: string }, routin
     // earned a double jump.
     const dbl = policy === 'greyskull' && last.goal > 0 && lastAmrap >= last.goal * 2
     if (topped(w)) return toppedOut(w)
+    if (tooHard) return heldForEffort()
     const up = harder(w, dbl ? inc * 2 : inc)
     // Over owned bells the jump is the distance to the bell it lands on.
     const step = owned ? Math.round((up - w) * 100) / 100 : dbl ? inc * 2 : inc

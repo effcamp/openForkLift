@@ -1368,9 +1368,6 @@
   "src/apps/client/test/sheets.aliases.test.jsx": {
    "typescript(no-floating-promises)": 21
   },
-  "src/apps/client/test/sheets.backoff.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
   "src/apps/client/test/sheets.backups.test.jsx": {
    "typescript(no-floating-promises)": 13
   },
@@ -2183,7 +2180,7 @@
    "typescript(no-unsafe-assignment)": 6,
    "typescript(no-unsafe-member-access)": 11,
    "typescript(no-unsafe-return)": 8,
-   "typescript(prefer-nullish-coalescing)": 25,
+   "typescript(prefer-nullish-coalescing)": 22,
    "typescript(prefer-optional-chain)": 16,
    "vitest(no-commented-out-tests)": 1
   },

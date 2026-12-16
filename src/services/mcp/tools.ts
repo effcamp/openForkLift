@@ -1,6 +1,7 @@
 /* The read-only tools. Each handler returns JSON; labels.ts pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
+import { backoffSetsOf, rpeTargetOf } from '@forklift/core/effort-target'
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { getState, getRevision } from './state.ts'
@@ -261,6 +262,9 @@ export const getRoutine = defineTool({
           sets: cfg.sets || 1,
           reps: mode === 'reps' ? cfg.reps || 0 : undefined,
           reps_min: mode === 'reps' && cfg.repsMin != null ? cfg.repsMin : undefined,
+          // Lighter sets after the top ones (`sets` counts those), and the effort to aim for.
+          backoff: (b => (b ? { sets: b.sets, percent: b.pct, reps: b.reps } : undefined))(backoffSetsOf(cfg)),
+          target_rpe: rpeTargetOf(cfg) ?? undefined,
           reps_max: mode === 'reps' && cfg.repsMax != null ? cfg.repsMax : undefined,
           // Pyramid sets: one rep target per set, in order; 'max' is as many reps as possible.
           pyramid: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : undefined,

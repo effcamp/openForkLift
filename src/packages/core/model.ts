@@ -58,6 +58,10 @@ export interface SetRow {
   sides?: { L: SetRow; R: SetRow }
   /** 'manual' when the load was changed by hand, so a cascade leaves it alone. */
   weightOrigin?: string
+  /** A back-off set after the top sets (effort-target.ts): extra work, never what progression reads. */
+  backoff?: boolean
+  /** During a session: the planned weight of an open set made lighter for its RPE target (effort-target.ts). */
+  rpeFrom?: number | null
   /** A warm-up whose load, reps or length was set by hand (#525). */
   edited?: boolean
   /** A rest-pause row's activation set taken to the bursts. */
@@ -175,6 +179,13 @@ export interface WarmupRow {
   r: number
 }
 
+/** Lighter sets after the top ones: how many, how much lighter in percent, at how many reps (effort-target.ts). */
+export interface BackoffSets {
+  sets: number
+  pct: number
+  reps: number
+}
+
 /** A planned exercise's settings, as a routine slot, a session's target, or a freestyle config. */
 export interface ExCfg {
   id?: string
@@ -235,6 +246,10 @@ export interface ExCfg {
   backoffStep?: number
   /** Back-off sets: each set one step lighter than the one before (backoff.ts). */
   backoff?: boolean
+  /** Back-off sets with a count, weight and reps of their own, after `sets` top sets; never with `backoff`. */
+  backoffSets?: BackoffSets
+  /** The effort to aim for, as RPE 6 to 10 (effort-target.ts). */
+  rpeTarget?: number
   /** Rests of their own: into the next exercise, after a warm-up, between the sides (supersetFlow.ts). */
   nextRestSec?: number
   nextRestOff?: boolean

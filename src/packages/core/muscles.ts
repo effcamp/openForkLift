@@ -20,6 +20,7 @@ import { queueOf } from './queue.ts'
 import { sequenceOf, REST } from './rotation.ts'
 import { weekTargetOf } from './week-left.ts'
 import { workoutAt } from './history.ts'
+import { plannedSetsOf } from './effort-target.ts'
 import type { Entry, Routine, SetRow, State, Workout } from './model.ts'
 
 /** A number per muscle slug: effective sets, weights or shade levels. */
@@ -484,7 +485,7 @@ export function muscleBalanceWindow<W extends Pick<Workout, 'd' | 'start'>>(
 export const loadOfRoutine = (
   routine: Pick<Routine, 'ex'> | null | undefined,
   exercises: Record<string, unknown> = {}
-): PerMuscle => loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: c.sets || 1 })))
+): PerMuscle => loadOf((routine?.ex || []).map(c => ({ id: c.id, ex: exercises[c.id] || c, sets: plannedSetsOf(c) })))
 
 /**
  * A running session's muscles (#670): `done` from the sets ticked so far, `planned` from every

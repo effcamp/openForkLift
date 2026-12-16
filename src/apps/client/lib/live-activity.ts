@@ -31,8 +31,9 @@ import { EXIDX } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
 import { exerciseNameText, fmtNum } from '@forklift/core/format'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from '@forklift/core/history'
-import { viewRow, exUnitTag, exUnitOf } from '@forklift/core/ex-unit'
-import { isWarmupRow } from '@forklift/core/workout-model'
+import { viewRow, exUnitTag, exUnitOf, inEntryUnit } from '@forklift/core/ex-unit'
+import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
+import { followSet } from './live-effort.ts'
 import { nextUnfinishedUnit, restSecFor, warmupRestSecFor } from '@forklift/core/supersetFlow'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import { speedUnitOf, fmtSpeed } from '@forklift/core/speed'
@@ -678,7 +679,7 @@ export function applyAdjust(s: Maybe<State>, idx: number, setIdx: number, field:
   const e = A?.entries?.[idx]
   const row = e?.sets?.[setIdx]
   const v = num(value)
-  if (!row || row.done || v == null || !(field === 'w' || field === 'r' || field === 'e')) return false
+  if (!s || !row || row.done || v == null || !(field === 'w' || field === 'r' || field === 'e')) return false
   let next: SetRow
   if (field === 'e') {
     const kind = effortOf(s)
@@ -694,7 +695,13 @@ export function applyAdjust(s: Maybe<State>, idx: number, setIdx: number, field:
       next = withNumbers({ ...row, sides: { ...row.sides, [side]: { ...row.sides[side], [field]: x } } }, {})
     } else next = { ...row, [field]: x }
   }
+  // A weight of your own from here on, not one made lighter for the RPE target.
+  if (field === 'w' && next.rpeFrom != null) {
+    delete next.rpeFrom
+    next.weightOrigin = WEIGHT_ORIGIN_MANUAL
+  }
   e.sets = e.sets.map((y, i) => (i === setIdx ? next : y))
+  inEntryUnit(s, idx, en => followSet(s, en, setIdx, field === 'e' ? 'rpe' : field))
   return true
 }
 

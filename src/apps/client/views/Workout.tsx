@@ -236,6 +236,8 @@ import { entryDbLoad, bellsIn, ownedWeightsFor, stepOwned } from '@forklift/core
 import { sessionGymView, gymsOf, activeGym, gymLabel, switchGym, reRoundOpenSets } from '../lib/gym-inventory.ts'
 import { gymNoteFor } from '../lib/journal.ts'
 import { exView, viewEntry, inEntryUnit, shownWeight } from '@forklift/core/ex-unit'
+import { easedSets, keepPlannedWeights, rpeTargetOf } from '@forklift/core/effort-target'
+import { followSet } from '../lib/live-effort.ts'
 import { setTrendOn, setTrendsFor, trendGlyph, trendLabel } from '../lib/set-trend.ts'
 import { formulaOf } from '@forklift/core/onerm'
 import {
@@ -681,6 +683,7 @@ function ExerciseBlock({
           e.sets[i] = markWarmupEdited(row, field)
           e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, { prev })
           rerampOpen(s, e, i)
+          followSet(s, e, i, field)
         }),
       true
     )
@@ -784,6 +787,10 @@ function ExerciseBlock({
   // climb, a deload, an added set), or they carry last session's reps ("Your last session").
   // An entry built before plans were stamped, and a freestyle one, has no plan to show.
   const planned = entry.planned && mode !== 'cardio' ? entry.planned : null
+  // The effort it aims for (core/effort-target.ts), in the scale sets are rated in.
+  const aimRpe = rpeTargetOf({ ...entry.target, id: entry.id })
+  const effortText = (rpe: number) => (r => `${r.k} ${fmtNum(r.v)}`)(rpeAs(rpe, effortOf(S)))
+  const eased = editing ? null : easedSets(viewEntry(S, entry).sets, { ...entry.target, id: entry.id })
   const planLine = (() => {
     if (!planned) return null
     const today = entry.target || {}
@@ -809,8 +816,14 @@ function ExerciseBlock({
         {/* A session stamped before `planned` kept a carry's metres: today's, not the 20 m default. */}
         {t(
           'Plan: {0}',
-          setsRepsOf({ ...(mode === 'distance' && (today.m ?? 0) > 0 ? { m: today.m } : {}), ...planned, mode })
+          setsRepsOf({
+            ...(mode === 'distance' && (today.m ?? 0) > 0 ? { m: today.m } : {}),
+            ...planned,
+            ...(today.backoffSets ? { id: entry.id, backoffSets: today.backoffSets } : {}),
+            mode
+          })
         )}
+        {aimRpe != null ? ' · ' + t('aim for {0}', effortText(aimRpe)) : ''}
         {note ? ' · ' + note : ''}
       </span>
     )
@@ -2049,6 +2062,35 @@ function ExerciseBlock({
           </span>
         </button>
       )}
+      {/* Sets made lighter because one felt harder than planned, said where it happens, with a way back. */}
+      {eased && (
+        <output className="progline eased">
+          <Icon name="arrowDown" />
+          <span>
+            {t(
+              'That was {0}, with a target of {1}. The sets left are lighter: {2} → {3} {4}.',
+              effortText(eased.rpe),
+              effortText(eased.target),
+              fmtNum(eased.from),
+              fmtNum(eased.to),
+              exView(S, entry.id).unit
+            )}
+          </span>
+          <button
+            type="button"
+            className="undo"
+            aria-label={inEx(t('Undo'))}
+            onClick={() =>
+              update((s: Live) => {
+                const e = s.active.entries[entryIdx]
+                if (e) e.sets = keepPlannedWeights(e.sets)
+              }, true)
+            }
+          >
+            {t('Undo')}
+          </button>
+        </output>
+      )}
       {/* The skill ladder (core/ladders.ts): the next rung, and one tap to put it in the routine. */}
       {plan?.kind === 'ladder' && plan.next && (EXIDX as Record<string, Exercise | undefined>)[plan.next] && (
         <LadderNext entry={entry} next={plan.next} />
@@ -2862,12 +2904,15 @@ function ActiveWorkout() {
       // carries through without retyping every row while explicit manual exceptions stay put. A
       // warm-up edit stays on its own row, and the later rungs keep their ramp loads.
       if (field === 'w') {
-        e.sets[i]!.weightOrigin = WEIGHT_ORIGIN_MANUAL
+        const { rpeFrom: _eased, ...own } = e.sets[i]!
+        e.sets[i] = { ...own, weightOrigin: WEIGHT_ORIGIN_MANUAL }
         // Only the later sets that still held this set's old weight follow (#1166): a pyramid's
         // or last time's per-set loads stay their own.
         e.sets = cascadeWeight(e.sets, i, v as number | null, undefined, e.target?.backoffStep, { prev })
         rerampOpen(useStore.getState().S, e, i)
       }
+      // Back-off sets follow the top set, and a set over the RPE target makes the rest lighter.
+      followSet(useStore.getState().S, e, i, field)
       // A warm-up you changed is yours from now on ("Your last session" carries it, #525).
       e.sets[i] = markWarmupEdited(e.sets[i]!, field)
     })
@@ -2896,15 +2941,18 @@ function ActiveWorkout() {
       } else {
         // An extra set past a pyramid copies the last one's target, Max included.
         const row = { w: l ? l.w : 0, r: l ? l.r : e.target!.reps, done: false, ...(l && l.max ? { max: true } : {}) }
+        // One more after the back-off sets is one more of those.
+        const backoff = l?.backoff ? { backoff: true } : {}
         // A unilateral exercise keeps adding per-side rows (issue #60): seed each side from the
         // previous set's own side when it had one, else split the row's total evenly.
-        e.sets.push(
-          isPerSide({ ...e.target, id: e.id })
+        e.sets.push({
+          ...(isPerSide({ ...e.target, id: e.id })
             ? l && isSideSet(l)
               ? makeSideSet({ w: l.sides.L.w, r: (l.sides.L.r || 0) * 2 })
               : makeSideSet(row)
-            : row
-        )
+            : row),
+          ...backoff
+        })
       }
     })
   const removeSet = (idx: number) =>
@@ -3500,7 +3548,8 @@ function ActiveWorkout() {
             full.weight = activeEntry.planned.weight
           const activeRoutine = s.routines.find((r: Routine) => r.id === activeEntry.rid)
           // A config without a set count keeps the rows the session already has.
-          if (!((full.sets ?? 0) > 0)) full.sets = activeEntry.sets.filter((x: SetRow) => !isWarmupRow(x)).length || 1
+          if (!((full.sets ?? 0) > 0))
+            full.sets = activeEntry.sets.filter((x: SetRow) => !isWarmupRow(x) && !x.backoff).length || 1
           // The sheet edits sets, reps, weight and warm-ups as well as the rule — so the rows are
           // rebuilt from the new config exactly the way the session start builds them (same reps
           // source, same prescription, same stamped target, and in a workout logged into the past the
@@ -3531,6 +3580,7 @@ function ActiveWorkout() {
             ...doneWork,
             ...freshWork.slice(doneWork.length)
           ]
+          inEntryUnit(s, idx, (e: LiveEntry) => followSet(s, e))
         })
       },
       null,
@@ -4034,6 +4084,7 @@ function ActiveWorkout() {
           delete x.rir
           delete x.rpe
           if (v >= 0) x[sc.f] = v
+          followSet(st, en, i, sc.f)
         })
       } else return false
       return true

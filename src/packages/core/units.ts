@@ -90,6 +90,7 @@ export const mapSetWeights = <T extends SetRow | null | undefined>(set: T, c: Co
       }
     }) as T
   if (out.w != null) out.w = c(out.w, p?.w)
+  if (out.rpeFrom != null) out.rpeFrom = c(out.rpeFrom, p?.rpeFrom)
   if (Array.isArray(out.drops)) out.drops = (out.drops as Obj[]).map((d, i) => ({ ...d, w: c(d.w, p?.drops?.[i]?.w) }))
   return out as T
 }
