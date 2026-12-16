@@ -1,5 +1,6 @@
 # PR: the full checks (checks.yml) on every pull request into `main`. The ruleset on `main` requires the
 # last job, `checks passed`, so the list of checks can change without touching the ruleset.
+# The title has its own required check, pr-title.yml.
 # A new push to the PR stops the run of the push before it.
 name: PR
 
