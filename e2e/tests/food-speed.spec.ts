@@ -1,7 +1,7 @@
 // Food Logging Speed Index, ported from nutrition's e2e (FEATURES.md §22, decided 2026-12-13): how
 // many taps the everyday logs take, starting from the Food tab. Typing a food's name or a number
 // is free (you have to give it anyway); every tap counts, focusing a field included.
-// Budgets: search and log one food ≤ 6, a quick entry ≤ 4, repeat yesterday ≤ 2. Scanning is
+// Budgets: search and log one food ≤ 4, a quick entry ≤ 3, repeat yesterday ≤ 2. Scanning is
 // left out here: in a browser there is no camera, so the code is typed (views/FoodBarcode.tsx).
 //
 // Runs against the whole stack (the `food` project in playwright.config.ts starts `pnpm dev:gym`
@@ -22,7 +22,7 @@ const tap = async (l: Locator) => {
 }
 const start = async () => {
   await openApp(page, '/#/food', page.getByRole('heading', { name: 'Food', level: 1 }))
-  await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
+  await expect(page.getByRole('button', { name: 'Add to Lunch', exact: true })).toBeVisible()
   taps = 0
 }
 /** A food query, as the app asks it. */
@@ -94,36 +94,41 @@ test("a meal's name opens what it adds up to", async () => {
   await expect(sheet().getByText(kcal, { exact: true })).toBeVisible()
 })
 
-test('search and log one food: ≤ 6 taps', async () => {
+// Nor here: the meals are what the Diary is for, so the first one is on the screen as it opens.
+test('the first meal shows without scrolling, and the rest is behind ⋯', async () => {
   await start()
-  await tap(page.getByRole('button', { name: 'Track', exact: true }))
-  await tap(sheet().getByText('Food', { exact: true }))
+  await expect(page.getByRole('button', { name: 'Add to Breakfast', exact: true })).toBeInViewport({ ratio: 1 })
+  await page.getByRole('button', { name: 'Food options' }).click()
+  for (const item of ['Meal plan', 'Shopping list', 'Food settings'])
+    await expect(sheet().getByText(item, { exact: true })).toBeVisible()
+  await sheet().getByText('Shopping list', { exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'Shopping list', level: 1 })).toBeVisible()
+})
+
+test('search and log one food: ≤ 4 taps', async () => {
+  await start()
+  await tap(page.getByRole('button', { name: 'Add to Lunch', exact: true }))
   await page.getByRole('textbox', { name: 'Search foods' }).fill('banana') // focused already
   await tap(page.getByRole('button', { name: /^Bananas?,/ }).first())
   await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
   await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
-  expect(taps).toBeLessThanOrEqual(6)
+  expect(taps).toBeLessThanOrEqual(4)
 })
 
-test('a quick entry of a number off a menu: ≤ 4 taps', async () => {
+test('a quick entry of a number off a menu: ≤ 3 taps', async () => {
   await start()
-  await tap(page.getByRole('button', { name: 'Track', exact: true }))
-  await tap(sheet().getByText('Quick entry', { exact: true }))
-  await tap(
-    sheet()
-      .getByRole('spinbutton', { name: 'kcal' })
-      .or(sheet().getByRole('textbox', { name: 'kcal' }))
-      .first()
-  )
+  await tap(page.getByRole('button', { name: 'Add to Lunch', exact: true }))
+  await tap(page.getByRole('button', { name: 'Quick entry', exact: true }))
+  await expect(sheet().getByLabel('kcal', { exact: true })).toBeFocused()
   await page.keyboard.type('650')
   await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
   await expect(
     page
       .getByRole('status')
-      .filter({ hasText: /Logged/ })
+      .filter({ hasText: /Added to Lunch/ })
       .first()
   ).toBeVisible()
-  expect(taps).toBeLessThanOrEqual(4)
+  expect(taps).toBeLessThanOrEqual(3)
 })
 
 // From a meal's +: what you log again is one chip away, whatever it is (issue #308).

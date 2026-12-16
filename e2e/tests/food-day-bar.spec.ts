@@ -1,7 +1,6 @@
-// The Food page's top bar on a Galaxy S24 (360 px wide): stepping to another day with ‹ and ›
-// added a "Today" button to the bar, which left the title ~17 px, broke "Food" one letter a line
-// and dropped the arrows down the page. The date now takes you back to today itself, so the bar
-// keeps one width and the arrows stay put whichever day is shown.
+// The diary's day bar on a Galaxy S24 (360 px wide): stepping to another day with ‹ and › must not
+// move the arrows, whatever the date is called, or the next tap misses. The date opens a calendar,
+// which has Today in it.
 //
 // Only the bar is under test, so the API is answered here: signed in, and every other call fails
 // (the page still draws its bar without a day).
@@ -42,13 +41,13 @@ test('the day arrows stay put from one day to the next', async ({ page }) => {
 
   for (const day of ['Yesterday', /^\w{3} \d{1,2} \w{3}$/]) {
     await prev.click()
-    const date = page.getByRole('button', { name: /back to today$/ })
-    await expect(date).toHaveText(day)
+    await expect(page.getByRole('button', { name: /, pick another day$/ })).toHaveText(day)
     expect(await places()).toEqual(onToday)
   }
 
-  // the date brings today back
-  await page.getByRole('button', { name: /back to today$/ }).click()
-  await expect(page.getByText('Today', { exact: true })).toBeVisible()
+  // today again, from the calendar behind the date
+  await page.getByRole('button', { name: /, pick another day$/ }).click()
+  await page.getByRole('dialog').last().getByRole('button', { name: 'Today', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Today, pick another day' })).toBeVisible()
   expect(await places()).toEqual(onToday)
 })
