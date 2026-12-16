@@ -18,7 +18,6 @@ import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '
 import { namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import { confirmSheet } from '../sheets.tsx'
 import {
   foodToLog,
   logAgain,
@@ -72,6 +71,8 @@ const VIEW_NAME: Record<View, () => string> = {
 }
 
 type Kind = NewEntry['sourceKind']
+/** Opens the form of one's own food, recipe or saved meal, with the way back to a part of the list. */
+type Edit = (kind: 'foods' | 'recipes' | 'meals', back: View) => (id: string) => void
 /** The meal it all goes into, and what to do once something was logged from its sheet. */
 interface Into extends LogInto {
   done: () => void
@@ -184,7 +185,7 @@ function RecipeRow({ r, into, onEdit }: { r: Recipe; into: Into; onEdit: () => v
   )
 }
 
-/** A saved meal opened: what is in it, to log or delete. */
+/** A saved meal opened: what is in it. */
 function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: () => void }) {
   const [busy, setBusy] = useState(false)
   const log = async () => {
@@ -192,22 +193,6 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
     await logMeal(m, into)
     close()
   }
-  const remove = () =>
-    confirmSheet({
-      title: t('Delete the saved meal “{0}”?', m.name),
-      message: t('Days you logged it on keep their foods.'),
-      confirmText: t('Delete'),
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await diary.removeMeal(m.id)
-          close()
-          toast(t('Deleted'))
-        } catch (e) {
-          toast((e as Error).message)
-        }
-      }
-    })
   return (
     <div className="food-mealinfo">
       <h3>{m.name}</h3>
@@ -227,10 +212,6 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
       <Button variant="primary" disabled={busy} onClick={() => void log()}>
         {t('Log')}
       </Button>
-      <div style={{ height: 10 }} />
-      <Button variant="ghost" icon="trash" onClick={remove}>
-        {t('Delete')}
-      </Button>
     </div>
   )
 }
@@ -238,7 +219,7 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
 const logMeal = (m: SavedMeal, into: Into) => logNow(m.name, into, () => diary.logMeal(m.id, into.date, into.meal))
 
 /** Meals saved from the day (⋯ on a meal): + puts all their foods into the meal at once. */
-function MealRow({ m, into }: { m: SavedMeal; into: Into }) {
+function MealRow({ m, into, onEdit }: { m: SavedMeal; into: Into; onEdit: () => void }) {
   return (
     <LogRow
       name={m.name}
@@ -250,6 +231,7 @@ function MealRow({ m, into }: { m: SavedMeal; into: Into }) {
         useUI.getState().openSheet((close: () => void) => <SavedMealSheet m={m} into={into} close={close} />)
       }
       onLog={() => logMeal(m, into)}
+      onEdit={onEdit}
     />
   )
 }
@@ -394,7 +376,7 @@ function Recipes({ into, edit }: { into: Into; edit: (id: string) => void }) {
   )
 }
 
-function Meals({ into }: { into: Into }) {
+function Meals({ into, edit }: { into: Into; edit: (id: string) => void }) {
   const { data, error } = useSavedMeals()
   return (
     <Rows
@@ -404,7 +386,7 @@ function Meals({ into }: { into: Into }) {
         <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
       }
     >
-      {m => <MealRow key={m.id} m={m} into={into} />}
+      {m => <MealRow key={m.id} m={m} into={into} onEdit={() => edit(m.id)} />}
     </Rows>
   )
 }
@@ -471,7 +453,7 @@ function InCategory({ name, into }: { name: string; into: Into }) {
 const recipesQuery = () => trpc.food.recipes.list.queryOptions(undefined, { select: r => r.items })
 
 /** Search results, a page at a time, with the online sources after them. */
-function Results({ q, into, editRecipe }: { q: string; into: Into; editRecipe: (id: string) => void }) {
+function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
   const [byProtein, setByProtein] = useState(false)
   const words = q.trim()
   // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
@@ -525,10 +507,10 @@ function Results({ q, into, editRecipe }: { q: string; into: Into; editRecipe: (
       {own && (
         <div className="sect-b food-own-found">
           {recipes.map(r => (
-            <RecipeRow key={r.id} r={r} into={into} onEdit={() => editRecipe(r.id)} />
+            <RecipeRow key={r.id} r={r} into={into} onEdit={() => edit('recipes', 'recipes')(r.id)} />
           ))}
           {meals.map(m => (
-            <MealRow key={m.id} m={m} into={into} />
+            <MealRow key={m.id} m={m} into={into} onEdit={() => edit('meals', 'meals')(m.id)} />
           ))}
         </div>
       )}
@@ -628,7 +610,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
     setParams(next, { replace: true })
   }
   // a form comes back to the part it was opened from
-  const edit = (kind: 'foods' | 'recipes', v: View) => (id: string) => {
+  const edit: Edit = (kind, v) => id => {
     const here = new URLSearchParams(params)
     here.set('view', v)
     void nav(`/food/${kind}/${id}?${here.toString()}`)
@@ -649,7 +631,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
       />
       <div style={{ height: 12 }} />
       {q.trim() ? (
-        <Results q={q} into={into} editRecipe={edit('recipes', 'recipes')} />
+        <Results q={q} into={into} edit={edit} />
       ) : (
         <>
           {top}
@@ -657,7 +639,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
           {view === 'recent' && <Recent into={into} asked={params.get('meal')} onSearch={setQ} />}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
-          {view === 'meals' && <Meals into={into} />}
+          {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}
           {view === 'mine' && <Mine into={into} edit={edit('foods', 'mine')} />}
           {view === 'categories' && <Categories onOpen={c => go('categories', { category: c })} />}
         </>

@@ -146,6 +146,27 @@ describe('recipes', () => {
     const r = await run(alice, 'recipes.get', { id: recipeId })
     expect(e.json.entry.nutrients.energy).toBeCloseTo(r.json.recipe.nutrition.perServing.energy)
   })
+  it('changes what went into one logged recipe, and not the recipe (#308)', async () => {
+    // the catalogue's oats say 999 kcal since an earlier test
+    const day = '2026-10-05'
+    const entryOf = (r: { json: unknown }) => (r.json as { entry: { id: string; name: string; nutrients: { energy: number } } }).entry
+    const log = async () => entryOf(await run(alice, 'diary.add', { date: day, mealSlot: 'dinner', recipeId, amount: 1, unit: 'serving:portion', sourceKind: 'recipe' }))
+    const [changed, other] = [await log(), await log()]
+    const r = await run(alice, 'diary.update', { id: changed.id, recipe: { servings: 1, ingredients: [{ foodId: oats, amount: 100, unit: 'g' }] } })
+    expect(r.status).toBe(200)
+    expect(entryOf(r)).toMatchObject({ recipeId, name: changed.name, amount: 1, unit: 'serving:portion' })
+    expect(entryOf(r).nutrients.energy).toBeCloseTo(999)
+    expect(entryOf(r)).toMatchObject({ snapshot: { made: { servings: 1, cookedWeightG: null, ingredients: [{ foodId: oats, name: 'Oats', amount: 100, unit: 'g' }] } } })
+    // another portion of it goes by what went in this time
+    expect(entryOf(await run(alice, 'diary.update', { id: changed.id, amount: 2 })).nutrients.energy).toBeCloseTo(1998)
+    const next = await log()
+    expect(next.nutrients.energy).toBeCloseTo(other.nutrients.energy)
+    // a food has no ingredients, and nobody changes another's
+    const plain = entryOf(await run(alice, 'diary.add', { date: day, mealSlot: 'dinner', foodId: oats, amount: 50, unit: 'g' }))
+    const recipe = { servings: 1, ingredients: [{ foodId: oats, amount: 1, unit: 'g' }] }
+    expect((await run(alice, 'diary.update', { id: plain.id, recipe })).status).toBe(400)
+    expect((await run(bob, 'diary.update', { id: changed.id, recipe })).status).toBe(404)
+  })
   it('updates ingredients, lists and deletes', async () => {
     const u = await run(alice, 'recipes.update', { id: recipeId, name: 'Oats bowl', servings: 1, cookedWeightG: 500, ingredients: [{ foodId: milk, amount: 250, unit: 'ml' }] })
     expect(u.json.recipe.nutrition.total.energy).toBeCloseTo(160)
@@ -174,6 +195,24 @@ describe('saved meals', () => {
     expect((await run(bob, 'savedMeals.log', { id: s.json.meal.id, date: '2026-10-09', mealSlot: 'breakfast' })).status).toBe(404)
     expect((await run(bob, 'savedMeals.create', { name: 'Steal', entryIds: ids })).status).toBe(404)
     expect((await run(alice, 'savedMeals.remove', { id: s.json.meal.id })).status).toBe(200)
+  })
+  it('changes its name, amounts and foods, and no day it was logged on (#308)', async () => {
+    const day = '2026-10-11'
+    const ids: string[] = []
+    for (const amount of [60, 80]) ids.push(((await run(alice, 'diary.add', { date: day, mealSlot: 'breakfast', foodId: oats, amount, unit: 'g' })).json as { entry: { id: string } }).entry.id)
+    const { id } = ((await run(alice, 'savedMeals.create', { name: 'Oats twice', entryIds: ids })).json as { meal: { id: string } }).meal
+    const items = [{ at: 0, amount: 100, unit: 'g' }, { foodId: milk, amount: 200, unit: 'ml' }]
+    expect((await run(bob, 'savedMeals.update', { id, name: 'Mine', items })).status).toBe(404)
+    expect((await run(alice, 'savedMeals.update', { id, name: 'Porridge', items: [{ at: 5, amount: 1, unit: 'g' }] })).status).toBe(404)
+    expect((await run(alice, 'savedMeals.update', { id, name: 'Porridge', items: [{ at: 0, amount: 1, unit: 'cup' }] })).status).toBe(422)
+    expect((await run(alice, 'savedMeals.update', { id, name: 'Porridge', items })).status).toBe(200)
+    const { items: list } = (await run(alice, 'savedMeals.list')).json as { items: { id: string; totals: { totals: { energy: number } } }[] }
+    const meal = list.find((m) => m.id === id)
+    expect(meal).toMatchObject({ name: 'Porridge', items: [{ name: 'Oats', amount: 100 }, { name: 'Milk', foodId: milk, amount: 200, unit: 'ml' }] })
+    expect(meal?.totals.totals.energy).toBeCloseTo(999 + 128)
+    const d = (await run(alice, 'diary.day', { date: day })).json as { totals: { food: { totals: { energy: number } } } }
+    expect(d.totals.food.totals.energy).toBeCloseTo(999 * 1.4)
+    await run(alice, 'savedMeals.remove', { id })
   })
 })
 

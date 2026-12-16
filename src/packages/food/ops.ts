@@ -14,7 +14,7 @@ import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
   addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, entryDto, frequentFoods, getDay,
-  listFavourites, listSavedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry,
+  listFavourites, listSavedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
 } from '@/modules/diary/service'
 import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
@@ -103,6 +103,7 @@ export const ops = {
 
   'savedMeals.list': async ({ db, user }: OpCtx) => ({ items: await listSavedMeals(db, user.id) }),
   'savedMeals.create': async ({ db, user }: OpCtx, input: In<'savedMeals.create'>) => ({ meal: await createSavedMeal(db, user.id, input) }),
+  'savedMeals.update': async ({ db, user }: OpCtx, { id, ...input }: In<'savedMeals.update'>) => ({ meal: await updateSavedMeal(db, user.id, id, input) }),
   'savedMeals.remove': async ({ db, user }: OpCtx, { id }: In<'savedMeals.remove'>) => {
     await deleteSavedMeal(db, user.id, id)
     return { ok: true }

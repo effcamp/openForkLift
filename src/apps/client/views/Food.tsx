@@ -140,6 +140,7 @@ function Totals({
 }
 
 function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: string }[] }) {
+  const nav = useNavigate()
   const b = basisOf(e.snapshot)
   const kcal = kcalOf(e.nutrients)
   const waiting = isPending(e.id)
@@ -170,6 +171,8 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
           onSave: async c => {
             await diary.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
           },
+          onIngredients:
+            e.recipeId || e.snapshot.made ? () => void nav(`/food/entry/${e.id}?date=${e.date}`) : undefined,
           onEdit: quick ? () => quickEntrySheet({ date: e.date, meal: e.mealSlot, meals, entry: e }) : undefined,
           onDuplicate: () => {
             diary.duplicate(e).then(

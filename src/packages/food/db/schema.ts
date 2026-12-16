@@ -302,6 +302,12 @@ export interface FoodSnapshot {
   attribution: string | null
   /** catalogue updated_at when the snapshot was taken */
   capturedFrom: string | null
+  /** what went into a recipe this time, when the entry was changed from what the recipe says */
+  made?: {
+    servings: number
+    cookedWeightG: number | null
+    ingredients: { foodId: string | null; amount: number; unit: string; name: string; brand: string | null; snapshot: FoodSnapshot }[]
+  }
 }
 
 export const recipes = nutrition.table(

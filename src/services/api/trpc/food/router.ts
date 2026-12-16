@@ -42,6 +42,7 @@ import {
   takeIntakeInput,
   targetsSchema,
   updateEntryInput,
+  updateSavedMealInput,
   updateFoodInput,
   updateMeInput,
   updateRecipeInput,
@@ -109,7 +110,7 @@ export const foodRouter = router({
       .input(addEntryInput)
       .mutation(({ ctx, input }) => ctx.food('diary.add', input)),
     update: food
-      .meta({ description: 'Changes an entry’s amount, or moves it to another meal or day.' })
+      .meta({ description: 'Changes an entry’s amount or what went into it, or moves it to another meal or day.' })
       .input(updateEntryInput)
       .mutation(({ ctx, input }) => ctx.food('diary.update', input)),
     remove: food
@@ -134,6 +135,10 @@ export const foodRouter = router({
       .meta({ description: 'Saves diary entries as a meal to log again.' })
       .input(createSavedMealInput)
       .mutation(({ ctx, input }) => ctx.food('savedMeals.create', input)),
+    update: food
+      .meta({ description: 'Changes a saved meal’s name and foods. Days it was logged on stay as they are.' })
+      .input(updateSavedMealInput)
+      .mutation(({ ctx, input }) => ctx.food('savedMeals.update', input)),
     remove: food
       .meta({ description: 'Deletes a saved meal, and takes it out of the meal plan.' })
       .input(savedMealIdInput)

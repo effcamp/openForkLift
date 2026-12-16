@@ -118,6 +118,25 @@ export function snapshotFromRecipe(r: Recipe, ings: RecipeIngredient[]): FoodSna
   }
 }
 
+/** The same for a recipe made differently this time: `made` keeps what went in, to change it again. */
+export async function snapshotFromMade(db: Db, userId: string, of: Pick<FoodSnapshot, 'name' | 'recipeId'>, input: Pick<z.infer<typeof recipeSchema>, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<FoodSnapshot> {
+  const id = of.recipeId ?? ''
+  const cookedWeightG = input.cookedWeightG ?? null
+  const now = new Date()
+  const ings = (await buildIngredients(db, userId, id, input.ingredients)).map((i) => ({ ...i, id: '' }))
+  const recipe = { id, userId, name: of.name, servings: input.servings, cookedWeightG, notes: null, createdAt: now, updatedAt: now }
+  return {
+    ...snapshotFromRecipe(recipe, ings),
+    recipeId: of.recipeId ?? null,
+    sourceId: of.recipeId ?? null,
+    made: {
+      servings: input.servings,
+      cookedWeightG,
+      ingredients: ings.map((i) => ({ foodId: i.foodId, amount: i.amount, unit: i.unit, name: i.snapshot.name, brand: i.snapshot.brand, snapshot: i.snapshot })),
+    },
+  }
+}
+
 // ------------------------------------------------------------- import --
 
 /**
