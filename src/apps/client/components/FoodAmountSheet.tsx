@@ -15,6 +15,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 import { menuPopover } from '../sheets.tsx'
 import Icon from './Icon.tsx'
+import QuickMark from './QuickMark.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -37,6 +38,8 @@ interface Props {
   action: string
   onSave: (c: AmountChoice) => Promise<void>
   onDelete?: () => void
+  /** a quick entry, marked with a bolt */
+  quick?: boolean
   /** a quick entry: opens its name and numbers to change */
   onEdit?: () => void
   /** an entry: logs the same again next to it */
@@ -189,6 +192,7 @@ function AmountSheet({
   meals,
   action,
   onSave,
+  quick,
   onEdit,
   onDelete,
   onDuplicate,
@@ -237,7 +241,10 @@ function AmountSheet({
     <div className="food-amount">
       <div className="food-amount-top">
         <div>
-          <h3>{name}</h3>
+          <h3>
+            {name}
+            {quick && <QuickMark />}
+          </h3>
           {brand && <div className="muted small">{brand}</div>}
         </div>
         {favourite && <Star food={favourite} />}
