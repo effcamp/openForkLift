@@ -103,7 +103,7 @@ export default function FoodFab() {
     }
     const go = (to: string) => void nav(to)
     const ways: Way[] = [
-      { icon: 'apple', label: t('Food'), full: t('Add food'), run: () => go(`/food/add?${at}`) },
+      { icon: 'magnifier', label: t('Search'), full: t('Search foods'), run: () => go(`/food/add?${at}`) },
       {
         icon: 'barcode',
         label: t('Barcode'),

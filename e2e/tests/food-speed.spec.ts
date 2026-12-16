@@ -113,7 +113,7 @@ test('the first meal shows without scrolling, and the rest is behind ⋯', async
 // One more than before #336: the search waits for a tap, so the keyboard does not cover the list.
 test('search and log one food: ≤ 5 taps', async () => {
   await start()
-  await add('Add food')
+  await add('Search foods')
   const search = page.getByRole('textbox', { name: 'Search foods' })
   await expect(search).toBeVisible()
   await expect(search).not.toBeFocused()
@@ -144,7 +144,7 @@ test('a quick entry of a number off a menu: ≤ 3 taps', async () => {
 test("the diary's + opens its ways upwards, closes again, and any meal can be picked", async () => {
   await start()
   const plus = page.locator('#food-fab')
-  const ways = ['Add food', 'Scan a barcode', 'Scan a nutrition label', 'Quick entry', 'Describe your meal']
+  const ways = ['Search foods', 'Scan a barcode', 'Scan a nutrition label', 'Quick entry', 'Describe your meal']
   await plus.click()
   const tops: number[] = []
   for (const name of ways) {
@@ -152,7 +152,7 @@ test("the diary's + opens its ways upwards, closes again, and any meal can be pi
     await expect(way).toBeInViewport({ ratio: 1 })
     tops.push((await way.boundingBox())?.y ?? Number.NaN)
   }
-  expect(tops).toEqual([...tops].sort((a, b) => a - b)) // Food on top, all of them above the button
+  expect(tops).toEqual([...tops].sort((a, b) => a - b)) // Search on top, all of them above the button
   expect(Math.max(...tops)).toBeLessThan((await plus.boundingBox())?.y ?? 0)
   // the phone's back, a tap beside them, and the ×
   for (const close of [
@@ -166,7 +166,7 @@ test("the diary's + opens its ways upwards, closes again, and any meal can be pi
     await expect(page).toHaveURL(/#\/food$/)
     await plus.click()
   }
-  await sheet().getByRole('button', { name: 'Add food', exact: true }).click()
+  await sheet().getByRole('button', { name: 'Search foods', exact: true }).click()
   for (const meal of ['Dinner', 'Snacks']) {
     await page.getByRole('group', { name: 'Meal', exact: true }).getByRole('button', { name: meal }).click()
     await expect(page.getByRole('heading', { name: `Add to ${meal}`, level: 1 })).toBeVisible()
@@ -216,7 +216,7 @@ test('a favourite, a recipe or a saved meal: ≤ 4 taps', async ({ baseURL }) =>
     ['Saved meals', 'Banana snack']
   ] as const) {
     await start()
-    await add('Add food')
+    await add('Search foods')
     await tap(page.getByRole('button', { name: chip, exact: true }))
     await tap(page.getByRole('button', { name: `Log ${name}, ` }).first())
     await expect(
