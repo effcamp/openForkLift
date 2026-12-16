@@ -8,6 +8,13 @@ on:
 permissions:
   contents: read
 
+env:
+  # Our copy of Docker Hub's image (mirror-images.yml), for Testcontainers and `pnpm dev`.
+  TEST_POSTGRES_IMAGE: ghcr.io/effcamp/mirror-postgres:19-alpine
+  # Ryuk removes containers a killed test run left behind. The runner is thrown away, so CI needs neither
+  # it nor its image from Docker Hub.
+  TESTCONTAINERS_RYUK_DISABLED: "true"
+
 jobs:
   check:
     runs-on: ubuntu-latest
@@ -66,13 +73,15 @@ jobs:
         with:
           node-version-file: .nvmrc
           cache: pnpm
-      - run: pnpm install --frozen-lockfile
+      # The week-old rule (docs/DEPENDENCIES.md) asks the npm registry about every package in the lockfile,
+      # over 100 MB of answers. One job checks it; the others would only ask the same again.
+      - run: pnpm install --frozen-lockfile ${{ !startsWith(matrix.name, 'format') && '--config.minimum-release-age=0' || '' }}
       - name: Cache Playwright's Chromium
         if: matrix.name == 'e2e'
         uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/ms-playwright
-          key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
+          key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package.json') }} # it pins Playwright's version
       - run: ${{ matrix.run }}
       - name: Keep the e2e report, videos and traces
         if: failure() && matrix.name == 'e2e'
