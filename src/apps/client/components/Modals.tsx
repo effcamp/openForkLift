@@ -463,6 +463,8 @@ export default function Modals() {
       }
       window.addEventListener('workout-scroll-anchor', onAnchor, { once: true })
       window.setTimeout(() => {
+        // a test that ended with a sheet just closed has taken its page along
+        if (typeof window === 'undefined') return
         window.removeEventListener('workout-scroll-anchor', onAnchor)
         if (hadKeyboard && !anchored && document.body.style.position !== 'fixed') window.scrollTo(0, restoreY)
         drainScrollRestore(close)
