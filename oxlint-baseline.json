@@ -1364,9 +1364,9 @@
    "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/views/OwnFood.tsx": {
-   "typescript(no-floating-promises)": 2,
+   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 5,
-   "typescript(no-non-null-assertion)": 2,
+   "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/views/PermissionSteps.tsx": {

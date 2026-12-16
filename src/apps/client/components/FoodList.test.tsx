@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // The food list over the real client: every part is a tap away, a row's + logs the portion it shows
-// into the meal it was opened for, and the pencil opens the form with the way back in its address.
+// into the meal it was opened for, and the sheet a tap opens has Edit, Duplicate and Delete behind ⋯ for
+// what is one's own. Edit opens the form with the way back in its address.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -10,6 +11,7 @@ import { fakeServer } from '../test/utils/food-server.ts'
 import { queryClient } from '../lib/query.ts'
 import { useUI } from '../store/useUI.ts'
 import FoodList from './FoodList.tsx'
+import Modals from './Modals.tsx'
 
 const food = (id: string, name: string, more: object = {}) => ({
   id,
@@ -63,6 +65,10 @@ const serve = () =>
         { id: 'e2', date: '2026-12-15' }
       ]
     }),
+    'food.savedMeals.duplicate': () => ({ meal: { id: 'm2' } }),
+    'food.recipes.create': () => ({ recipe: { ...recipe, id: 'r2' } }),
+    'food.recipes.remove': () => ({ ok: true }),
+    'food.foods.create': () => ({ food: food('f8', 'My whey (copy)') }),
     'food.diary.add': () => ({ entry: { id: 'e1', date: '2026-12-15' } }),
     'food.diary.remove': () => ({ ok: true })
   })
@@ -89,13 +95,17 @@ async function open(path = '/food/add?meal=dinner') {
         <MemoryRouter initialEntries={[path]}>
           <FoodList into={into} />
           <Where />
+          <Modals />
         </MemoryRouter>
       </QueryClientProvider>
     )
   )
 }
+// the sheets are drawn outside the list, at the end of the page
 const button = (name: string) =>
-  [...host.querySelectorAll('button')].find(b => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === name)
+  [...document.querySelectorAll<HTMLElement>('button, [role="button"]')].find(
+    b => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === name
+  )
 const tap = (name: string) => act(async () => button(name)?.click())
 // checked outside act: one that throws drops the updates it had waiting
 const until = (check: () => void) =>
@@ -103,6 +113,16 @@ const until = (check: () => void) =>
     await act(async () => new Promise(r => setTimeout(r, 10)))
     check()
   })
+/** Opens a row's sheet, then one of the actions behind its ⋯. */
+const more = async (row: string, action: string) => {
+  const entry = () => [...host.querySelectorAll<HTMLElement>('.food-entry')].find(b => b.textContent?.includes(row))
+  await until(() => expect(entry()).toBeTruthy())
+  await act(async () => entry()?.click())
+  await shows(`More for ${row}`)
+  await tap(`More for ${row}`)
+  await shows(action)
+  await tap(action)
+}
 const shows = (name: string) => until(() => expect(button(name)).toBeTruthy())
 /** What a procedure was sent, once it was called `n` times. */
 const sent = async (path: string, n = 1) => {
@@ -119,7 +139,10 @@ beforeEach(() => {
   root = createRoot(host)
 })
 afterEach(() => {
-  act(() => root.unmount())
+  act(() => {
+    for (const x of useUI.getState().sheets) useUI.getState().closeSheet(x.id)
+    root.unmount()
+  })
   host.remove()
   vi.unstubAllGlobals()
 })
@@ -170,25 +193,60 @@ it('finds recipes by name along with the catalogue', async () => {
   expect(button('Recipes')).toBeUndefined()
 })
 
+it('has nothing but + beside a row', async () => {
+  for (const view of ['recipes', 'meals', 'mine']) {
+    await open('/food/add?meal=dinner&view=' + view)
+    await until(() => expect(host.querySelector('.food-row-quick')).toBeTruthy())
+    for (const row of host.querySelectorAll('.food-row-quick')) expect(row.querySelectorAll('button')).toHaveLength(2)
+    act(() => root.unmount())
+    root = createRoot(host)
+  }
+})
+
 it('opens a recipe’s form with the way back to the recipes', async () => {
   await open('/food/add?meal=dinner&view=recipes')
-  await shows('Edit Mashed potatoes')
-  await tap('Edit Mashed potatoes')
-  expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recipes')
+  await more('Mashed potatoes', 'Edit')
+  await until(() => expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recipes'))
+})
+
+it('opens a saved meal’s form with the way back to the saved meals', async () => {
+  await open('/food/add?meal=dinner&view=meals')
+  await more('Usual breakfast', 'Edit')
+  await until(() => expect(at()).toBe('/food/meals/m1?meal=dinner&view=meals'))
+})
+
+it('duplicates a recipe and offers to open the copy', async () => {
+  await open('/food/add?meal=dinner&view=recipes')
+  await more('Mashed potatoes', 'Duplicate')
+  expect(await sent('food.recipes.create')).toMatchObject([{ name: 'Mashed potatoes (copy)', servings: 4 }])
+  await until(() => expect(useUI.getState().toastMsg).toBe('Duplicated'))
+  await act(async () => useUI.getState().toastAction?.run())
+  expect(at()).toBe('/food/recipes/r2?meal=dinner&view=recipes')
+})
+
+it('duplicates a saved meal and a food of your own', async () => {
+  await open('/food/add?meal=dinner&view=meals')
+  await more('Usual breakfast', 'Duplicate')
+  expect(await sent('food.savedMeals.duplicate')).toMatchObject([{ id: 'm1', name: 'Usual breakfast (copy)' }])
+  await tap('Your foods')
+  await more('My whey', 'Duplicate')
+  expect(await sent('food.foods.create')).toMatchObject([{ name: 'My whey (copy)', barcode: null }])
+})
+
+it('asks before it deletes a recipe', async () => {
+  await open('/food/add?meal=dinner&view=recipes')
+  await more('Mashed potatoes', 'Delete')
+  await until(() => expect(document.body.textContent).toContain('Delete this recipe?'))
+  expect(s.calls.some(c => c.path === 'food.recipes.remove')).toBe(false)
+  await tap('Delete')
+  expect(await sent('food.recipes.remove')).toEqual([{ id: 'r1' }])
 })
 
 it('keeps the part that is open in the address', async () => {
   await open()
   await tap('Your foods')
-  await shows('Edit My whey')
+  await shows('Log My whey, 100 g')
   expect(at()).toBe('/food/add?meal=dinner&view=mine')
   await tap('Recent')
   expect(at()).toBe('/food/add?meal=dinner')
-})
-
-it('opens a saved meal’s form with the way back to the saved meals', async () => {
-  await open('/food/add?meal=dinner&view=meals')
-  await shows('Edit Usual breakfast')
-  await tap('Edit Usual breakfast')
-  expect(at()).toBe('/food/meals/m1?meal=dinner&view=meals')
 })

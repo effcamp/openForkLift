@@ -387,6 +387,12 @@ export const diary = {
     await trpcClient.food.savedMeals.update.mutate({ id, name, items })
     await queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())
   },
+  /** The same foods again, as a meal of its own to change. */
+  async duplicateMeal(id: string, name: string): Promise<string> {
+    const { meal } = await trpcClient.food.savedMeals.duplicate.mutate({ id, name, key: newKey() })
+    await queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())
+    return meal.id
+  },
   /** Deletes a saved meal; it leaves the meal plan with it. */
   async removeMeal(id: string): Promise<void> {
     await trpcClient.food.savedMeals.remove.mutate({ id })

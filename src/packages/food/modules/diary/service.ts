@@ -423,6 +423,15 @@ export async function updateSavedMeal(db: Db, userId: string, id: string, input:
   return row
 }
 
+/** The same foods under another name; days logged and the meal plan stay with the one it was made from. */
+export async function duplicateSavedMeal(db: Db, userId: string, id: string, name: string) {
+  if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
+  const [m] = await db.select().from(savedMeals).where(and(eq(savedMeals.id, id), eq(savedMeals.userId, userId))).limit(1)
+  if (!m) throw notFound('saved meal')
+  const [row] = await db.insert(savedMeals).values({ userId, name, items: m.items }).returning()
+  return row
+}
+
 export async function deleteSavedMeal(db: Db, userId: string, id: string) {
   if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
   const r = await db.delete(savedMeals).where(and(eq(savedMeals.id, id), eq(savedMeals.userId, userId))).returning({ id: savedMeals.id })

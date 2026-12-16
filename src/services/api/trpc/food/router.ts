@@ -31,6 +31,7 @@ import {
   recipeIdInput,
   savedMealIdInput,
   createSavedMealInput,
+  duplicateSavedMealInput,
   searchDsldInput,
   searchFoodsInput,
   searchSupplementsInput,
@@ -139,6 +140,10 @@ export const foodRouter = router({
       .meta({ description: 'Changes a saved meal’s name and foods. Days it was logged on stay as they are.' })
       .input(updateSavedMealInput)
       .mutation(({ ctx, input }) => ctx.food('savedMeals.update', input)),
+    duplicate: food
+      .meta({ description: 'Saves the same foods again as another meal, to change from there.' })
+      .input(duplicateSavedMealInput)
+      .mutation(({ ctx, input }) => ctx.food('savedMeals.duplicate', input)),
     remove: food
       .meta({ description: 'Deletes a saved meal, and takes it out of the meal plan.' })
       .input(savedMealIdInput)
