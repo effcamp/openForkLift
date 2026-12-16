@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Builds the sideloaded release APK (PLAN.md, "Releases"; docs/RELEASES.md, "The APK").
+# Builds the release APK (PLAN.md, "Releases"; docs/RELEASES.md, "The APK").
 #
 #   scripts/release-apk.sh <version> <version_code> <out-dir>
 #
 # Builds the web app for the phone, syncs it into the Android project and runs
-# assembleSideloadRelease with <version> as versionName and <version_code> as versionCode. When the
+# assembleRelease with <version> as versionName and <version_code> as versionCode. When the
 # ANDROID_KEYSTORE_* variables are set (docs/RELEASES.md, "Android signing key") the APK is signed
 # and verified with apksigner; without them it stays unsigned and is named so. Then it checks what
 # the APK says about itself and copies it to <out-dir>/openforklift-<version>.apk (or
@@ -33,17 +33,17 @@ echo "::group::Web app for the phone"
 (cd "$front" && APP_BUILD="$version" pnpm run build:mobile)
 echo "::endgroup::"
 
-echo "::group::assembleSideloadRelease ($version, versionCode $code, signed: $signed)"
-(cd "$android" && ./gradlew --no-daemon --stacktrace assembleSideloadRelease \
+echo "::group::assembleRelease ($version, versionCode $code, signed: $signed)"
+(cd "$android" && ./gradlew --no-daemon --stacktrace assembleRelease \
   -PforkliftVersionName="$version" -PforkliftVersionCode="$code")
 echo "::endgroup::"
 
-dir="$android/app/build/outputs/apk/sideload/release"
+dir="$android/app/build/outputs/apk/release"
 if $signed; then
-  apk="$dir/app-sideload-release.apk"
+  apk="$dir/app-release.apk"
   name="openforklift-$version.apk"
 else
-  apk="$dir/app-sideload-release-unsigned.apk"
+  apk="$dir/app-release-unsigned.apk"
   name="openforklift-$version-unsigned.apk"
 fi
 [ -f "$apk" ] || { echo "No APK at $apk" >&2; ls -l "$dir" >&2 || true; exit 1; }

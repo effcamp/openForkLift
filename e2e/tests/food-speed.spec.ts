@@ -173,6 +173,48 @@ test('a favourite, a recipe or a saved meal: ≤ 3 taps', async ({ baseURL }) =>
   }
 })
 
+// No budget either. Three potatoes in the mash this time, not four: the day changes, the recipe does not.
+test('a logged recipe can be made differently for one meal', async ({ baseURL }) => {
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
+  const post = async (proc: string, data: object) => {
+    const r = await page.request.post(`/api/trpc/food.${proc}`, { headers, data })
+    expect(r.ok()).toBe(true)
+    return ((await r.json()) as { result: { data: unknown } }).result.data
+  }
+  const { food } = (await post('foods.create', {
+    name: 'Test potato',
+    basisUnit: 'g',
+    nutrients: { energy: 100 }
+  })) as { food: { id: string } }
+  const { recipe } = (await post('recipes.create', {
+    name: 'Test mash',
+    servings: 1,
+    ingredients: [{ foodId: food.id, amount: 400, unit: 'g' }]
+  })) as { recipe: { id: string } }
+  await post('diary.add', {
+    date: iso(new Date()),
+    mealSlot: 'dinner',
+    recipeId: recipe.id,
+    amount: 1,
+    unit: 'serving:portion',
+    sourceKind: 'recipe'
+  })
+  await start()
+  const entry = page.getByRole('region', { name: 'Dinner' }).getByRole('button', { name: /^Test mash/ })
+  await expect(entry.first()).toContainText('400')
+  await entry.first().click()
+  await sheet().getByRole('button', { name: 'Change ingredients' }).click()
+  await page.getByLabel('Amount of Test potato').fill('300')
+  await page.getByRole('button', { name: 'Save for this meal only' }).click()
+  await expect(entry.first()).toContainText('300')
+  const kept = (await (await ask('recipes.get', { id: recipe.id })).json()) as {
+    result: { data: { recipe: { ingredients: { amount: number }[] } } }
+  }
+  expect(kept.result.data.recipe.ingredients[0]?.amount).toBe(400)
+  await post('recipes.remove', { id: recipe.id })
+  await post('foods.remove', { id: food.id })
+})
+
 // No budget: typing the digits is what a browser has instead of the camera.
 test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   const code = '4006381333931'

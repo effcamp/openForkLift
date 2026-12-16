@@ -185,3 +185,10 @@ it('keeps the part that is open in the address', async () => {
   await tap('Recent')
   expect(at()).toBe('/food/add?meal=dinner')
 })
+
+it('opens a saved meal’s form with the way back to the saved meals', async () => {
+  await open('/food/add?meal=dinner&view=meals')
+  await shows('Edit Usual breakfast')
+  await tap('Edit Usual breakfast')
+  expect(at()).toBe('/food/meals/m1?meal=dinner&view=meals')
+})

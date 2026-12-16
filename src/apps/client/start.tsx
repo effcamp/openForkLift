@@ -57,7 +57,7 @@ startQuerySync(useStore)
 // A newer exercise catalogue from the server, kept for the next start (lib/catalogue-update.ts).
 startCatalogueUpdates(useStore)
 
-// The sideloaded Android app's own updates (lib/app-update.ts).
+// The Android app's own updates (lib/app-update.ts).
 if (MOBILE) void startAppUpdates().catch(() => {})
 
 // TanStack Query's panel, in the dev server only and only when asked (VITE_QUERY_DEVTOOLS=1 in

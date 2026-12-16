@@ -1,7 +1,7 @@
 # App updates on Android
 
-The APK from this repository (the `sideload` flavour) keeps itself up to date (#272). Google Play and
-F-Droid update their own builds, which contain none of this, and the web app comes with the server.
+The Android app keeps itself up to date (#272). It is only installed from this repository's releases, so
+no store does it. The web app comes with the server.
 
 ## Which version
 
@@ -49,7 +49,7 @@ does both at once.
 | Part | File |
 |---|---|
 | When to look, what to say | `src/apps/client/lib/app-update.ts`, `components/UpdateCard.tsx` |
-| Download, checks, install, the job | `src/apps/android/app/src/sideload/` (`AppUpdate.java` and beside it) |
+| Download, checks, install, the job | `src/apps/android/app/src/main/` (`AppUpdate.java` and beside it) |
 | `android.json` | `scripts/app-release.mjs`, the `apk` job of the Release workflow |
 
 **Trying it** without a release: serve a folder with `v<version>/android.json` and an APK, build a debug

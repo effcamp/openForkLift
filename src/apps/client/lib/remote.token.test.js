@@ -23,7 +23,7 @@ vi.mock('./api.ts', () => ({
   setRemoteAuth: (...a) => auth(...a)
 }))
 vi.mock('./cf-access.ts', () => ({ clearCfAccess: async () => {} }))
-vi.mock('./channel.ts', () => ({ httpsOnlyBuild: async () => false }))
+vi.mock('./build-info.ts', () => ({ httpsOnlyBuild: async () => false }))
 
 const R = await import('./remote.ts')
 const KEY = 'forklift.deviceToken'

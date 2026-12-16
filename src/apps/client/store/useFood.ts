@@ -44,6 +44,7 @@ import type {
   Food,
   FoodUser,
   NewEntry,
+  RecipeBody,
   SavedMeal,
   TargetsInfo
 } from '@forklift/contract/food/types'
@@ -303,6 +304,12 @@ export const diary = {
       later()
     }
   },
+  /** What went into a logged recipe this time. Needs a connection: the server works its numbers out. */
+  async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<void> {
+    const { servings, cookedWeightG, ingredients } = r
+    await trpcClient.food.diary.update.mutate({ id: e.id, recipe: { servings, cookedWeightG, ingredients } })
+    await diaryChanged(e.date)
+  },
   async remove(e: DiaryEntry): Promise<void> {
     const later = () => wait(list => enqueueDelete(list, e, newKey()))
     if (isPending(e.id)) return later()
@@ -323,7 +330,16 @@ export const diary = {
     }
   },
   /** Logs a deleted entry again, as it was. */
-  restore: (e: DiaryEntry): Promise<DiaryEntry> => diary.add(againOf(e), e.name),
+  async restore(e: DiaryEntry): Promise<DiaryEntry> {
+    const entry = await diary.add(againOf(e), e.name)
+    // a recipe made differently that day is logged from the recipe, then made that way again
+    const { made } = e.snapshot
+    const ingredients = (made?.ingredients ?? []).flatMap(({ foodId, amount, unit }) =>
+      foodId ? [{ foodId, amount, unit }] : []
+    )
+    if (made && ingredients.length && !isPending(entry.id)) await diary.remake(entry, { ...made, ingredients })
+    return entry
+  },
   /** The same entry again, next to it. */
   async duplicate(e: DiaryEntry): Promise<DiaryEntry> {
     const { entry } = await trpcClient.food.diary.duplicate.mutate({ id: e.id, key: newKey() })
@@ -361,6 +377,15 @@ export const diary = {
     // the entries it was made from now count as that meal
     await diaryChanged(...entries.map(e => e.date))
     return meal
+  },
+  /** Changes a saved meal: foods it has by their place in it, new ones by their id. */
+  async changeMeal(
+    id: string,
+    name: string,
+    items: AppRouterInputs['food']['savedMeals']['update']['items']
+  ): Promise<void> {
+    await trpcClient.food.savedMeals.update.mutate({ id, name, items })
+    await queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())
   },
   /** Deletes a saved meal; it leaves the meal plan with it. */
   async removeMeal(id: string): Promise<void> {

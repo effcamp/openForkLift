@@ -164,11 +164,13 @@ export function ingredientOf(f: Food, key: string, line?: string): Ingredient {
 }
 
 /** The ingredients of a saved recipe, back in the editor (one whose food was deleted keeps its snapshot but cannot be saved again). */
-export function ingredientsOf(r: Recipe): Ingredient[] {
+export function ingredientsOf(r: {
+  ingredients: (Omit<Recipe['ingredients'][number], 'id'> & { id?: string })[]
+}): Ingredient[] {
   return r.ingredients
     .filter(i => i.foodId)
-    .map(i => ({
-      key: i.id,
+    .map((i, at) => ({
+      key: i.id ?? `${at}`,
       foodId: i.foodId!,
       name: i.name,
       brand: i.brand,

@@ -200,8 +200,9 @@ const read = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.t
 /** The same at `apply`. Changes go through `ops.tokenFoodWrite`, which counts and logs them. */
 const write = tokenProcedure.use(({ ctx, next }) => next({ ctx: { food: ctx.ops.tokenFood(ctx.req, ctx.t, 'apply') } }))
 
-// An entry's own note is not among what a token reads, so it does not write one either.
-const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true })
+// An entry's own note and what went into a recipe are not among what a token reads, so it does not
+// write them either.
+const tokenUpdateInput = updateEntryInput.omit({ note: true, estimated: true, recipe: true })
 
 // Never files the words among the person's own recent searches, which the app shows them.
 const tokenSearchInput = searchFoodsInput.pick({ q: true, page: true, pageSize: true, sort: true, mine: true })

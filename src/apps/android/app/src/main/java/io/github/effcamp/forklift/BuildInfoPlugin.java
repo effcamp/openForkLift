@@ -6,17 +6,13 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
-/**
- * Which build this is: "sideload" (the APK built from this repository) or "play" (Google Play).
- * The page asks once (lib/channel.ts). Only the first updates itself.
- */
-@CapacitorPlugin(name = "Channel")
-public class ChannelPlugin extends Plugin {
+/** Whether this is a debug or a release APK. The page asks once (lib/build-info.ts). */
+@CapacitorPlugin(name = "BuildInfo")
+public class BuildInfoPlugin extends Plugin {
 
     @PluginMethod
     public void get(PluginCall call) {
         JSObject ret = new JSObject();
-        ret.put("channel", BuildConfig.CHANNEL);
         // A release build pairs with https:// servers only (lib/remote.ts); a debug one may use http.
         ret.put("debug", BuildConfig.DEBUG);
         call.resolve(ret);

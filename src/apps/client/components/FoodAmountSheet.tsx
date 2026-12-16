@@ -42,6 +42,8 @@ interface Props {
   quick?: boolean
   /** a quick entry: opens its name and numbers to change */
   onEdit?: () => void
+  /** a logged recipe: opens what went into it */
+  onIngredients?: (() => void) | undefined
   /** an entry: logs the same again next to it */
   onDuplicate?: () => void
   /** the catalogue food it is, for own portions */
@@ -194,6 +196,7 @@ function AmountSheet({
   onSave,
   quick,
   onEdit,
+  onIngredients,
   onDelete,
   onDuplicate,
   foodId,
@@ -297,6 +300,11 @@ function AmountSheet({
           }}
           onForgot={() => pickUnit(unitOptions(b0)[0]?.value ?? 'g')}
         />
+      )}
+      {onIngredients && (
+        <Button size="sm" variant="tinted" icon="list" className="food-portion-btn" onClick={then(onIngredients)}>
+          {t('Change ingredients')}
+        </Button>
       )}
       <div className="food-amount-macros" aria-live="polite">
         {MACROS.map(code => {

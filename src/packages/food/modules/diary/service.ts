@@ -17,9 +17,9 @@ import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound, refusal } from '@/server/http'
 import type { User } from '@/server/user'
 import { foodDto, getFood } from '../foods/service'
-import { getOwnRecipe, snapshotFromRecipe } from '../recipes/service'
+import { getOwnRecipe, snapshotFromMade, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
-import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema } from '@forklift/contract/food/schemas'
+import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema, updateSavedMealSchema } from '@forklift/contract/food/schemas'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
@@ -177,12 +177,18 @@ export async function updateEntry(db: Db, user: User, id: string, input: z.infer
   if (input.mealSlot) assertSlot(user, input.mealSlot)
   const quick = input.custom
   if (quick && (e.foodId || e.recipeId || e.snapshot.source !== 'custom')) throw new HttpError(400, 'not_a_quick_entry', 'Only a quick entry has a name and numbers to change')
-  const snapshot = quick ? quickSnapshot(quick) : e.snapshot
+  const made = input.recipe
+  if (made && e.snapshot.source !== 'recipe') throw new HttpError(400, 'not_a_recipe', 'Only a recipe has ingredients to change')
+  const snapshot = quick
+    ? quickSnapshot(quick)
+    : made
+      ? await snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId }, made)
+      : e.snapshot
   // new numbers are for the whole portion, so the amount starts over as one of it
   const { amount, unit: u } = quick
     ? quickPortion(input.amount ?? 1, input.unit ?? 'serving', quick)
     : { amount: input.amount ?? e.amount, unit: input.unit ?? e.unit }
-  const computed = quick || input.amount !== undefined || input.unit !== undefined ? computeEntry(snapshot, amount, u) : {}
+  const computed = quick || made || input.amount !== undefined || input.unit !== undefined ? computeEntry(snapshot, amount, u) : {}
   const [row] = await db
     .update(diaryEntries)
     .set({
@@ -396,6 +402,25 @@ export async function listSavedMeals(db: Db, userId: string) {
     ...m,
     totals: sumNutrients(m.items.map((i) => ({ nutrients: nutrientsFor(basisFromSnapshot(i.snapshot), { amount: i.amount, unit: i.unit }).nutrients }))),
   }))
+}
+
+/** Its foods keep the data they were saved with; one added takes the catalogue's. Days it was logged on stay. */
+export async function updateSavedMeal(db: Db, userId: string, id: string, input: z.infer<typeof updateSavedMealSchema>) {
+  if (!z.uuid().safeParse(id).success) throw notFound('saved meal')
+  const mine = and(eq(savedMeals.id, id), eq(savedMeals.userId, userId))
+  const [m] = await db.select().from(savedMeals).where(mine).limit(1)
+  if (!m) throw notFound('saved meal')
+  const items: SavedMealItem[] = []
+  for (const { at, foodId, amount, unit } of input.items) {
+    const kept = at === undefined ? undefined : m.items[at]
+    if (!kept && !foodId) throw notFound('food of the saved meal')
+    const snapshot = kept?.snapshot ?? snapshotFromFood(await getFood(db, userId, foodId ?? ''))
+    // refuses a unit this food does not have (422)
+    computeEntry(snapshot, amount, unit)
+    items.push({ foodId: kept ? kept.foodId : snapshot.foodId, recipeId: kept?.recipeId ?? null, name: kept?.name ?? snapshot.name, snapshot, amount, unit })
+  }
+  const [row] = await db.update(savedMeals).set({ name: input.name, items }).where(mine).returning()
+  return row
 }
 
 export async function deleteSavedMeal(db: Db, userId: string, id: string) {
