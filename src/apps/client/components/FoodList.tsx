@@ -595,7 +595,16 @@ function ViewChips({ view, onPick }: { view: View; onPick: (v: View) => void }) 
 }
 
 /** The list itself. `top` sits between the search and the chips, and steps aside for what is found. */
-export default function FoodList({ into, top }: { into: Into; top?: ReactNode }) {
+export default function FoodList({
+  into,
+  top,
+  tab = false
+}: {
+  into: Into
+  top?: ReactNode
+  /** on the Foods tab, not opened to add to a meal */
+  tab?: boolean
+}) {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
@@ -613,7 +622,13 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
   const edit: Edit = (kind, v) => id => {
     const here = new URLSearchParams(params)
     here.set('view', v)
+    if (tab) here.set('tab', 'foods')
     void nav(`/food/${kind}/${id}?${here.toString()}`)
+  }
+  // the tab stays a tab: a category is a page on top of it
+  const openCategory = (c: string) => {
+    if (tab) void nav('/food/add?' + new URLSearchParams({ view: 'categories', category: c, tab: 'foods' }).toString())
+    else go('categories', { category: c })
   }
   if (category) return <InCategory name={category} into={into} />
   return (
@@ -626,7 +641,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
         aria-label={t('Search foods')}
         // back from a form, the list is what you came for, not the keyboard over it
         // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to find a food: typing is the next step
-        autoFocus={view === 'recent'}
+        autoFocus={!tab && view === 'recent'}
         enterKeyHint="search"
       />
       <div style={{ height: 12 }} />
@@ -641,7 +656,7 @@ export default function FoodList({ into, top }: { into: Into; top?: ReactNode })
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
           {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}
           {view === 'mine' && <Mine into={into} edit={edit('foods', 'mine')} />}
-          {view === 'categories' && <Categories onOpen={c => go('categories', { category: c })} />}
+          {view === 'categories' && <Categories onOpen={openCategory} />}
         </>
       )}
     </>

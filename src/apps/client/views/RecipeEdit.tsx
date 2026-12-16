@@ -4,6 +4,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { ONCE, createRecipe, deleteRecipe, updateRecipe } from '../lib/food-queries.ts'
+import { foodListPath } from '../lib/food-tabs.ts'
 import { trpc } from '../lib/query.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
@@ -17,7 +18,7 @@ export default function RecipeEdit() {
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
-  const back = '/food/add?' + (params.toString() || 'view=recipes')
+  const back = foodListPath(params, 'recipes')
   const { data: recipe = null, error } = useQuery(
     trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
   )

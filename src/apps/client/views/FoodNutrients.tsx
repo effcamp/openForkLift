@@ -172,7 +172,7 @@ export default function FoodNutrients() {
 
   return (
     <div className="narrow food">
-      <PageHeader back="/food" from={t('Food')} title={t('Vitamins and minerals')} />
+      <PageHeader back="/food/targets" from={t('Targets')} title={t('Vitamins and minerals')} />
       <Segmented
         className="fnum-seg"
         value={range}

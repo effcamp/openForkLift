@@ -1242,13 +1242,12 @@
   "src/apps/client/views/Food.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 15,
+   "typescript(no-misused-promises)": 12,
    "typescript(no-non-null-assertion)": 3
   },
   "src/apps/client/views/FoodAdd.tsx": {
    "react(purity)": 1,
-   "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 4
+   "typescript(no-misused-promises)": 3
   },
   "src/apps/client/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,

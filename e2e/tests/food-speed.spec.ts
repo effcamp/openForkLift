@@ -173,6 +173,32 @@ test('a favourite, a recipe or a saved meal: ≤ 3 taps', async ({ baseURL }) =>
   }
 })
 
+// Food's own tabs (issue #308): each has an address, and the Foods tab logs today in two taps.
+test('from the Foods tab, a favourite: ≤ 3 taps', async () => {
+  await start()
+  await tap(page.getByRole('button', { name: 'Foods', exact: true }))
+  await expect(page).toHaveURL(/#\/food\/foods$/)
+  await tap(page.getByRole('button', { name: 'Favourites', exact: true }))
+  await tap(page.getByRole('button', { name: /^Log .*, / }).first())
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /^Logged .* · / })
+      .first()
+  ).toBeVisible()
+  expect(taps).toBeLessThanOrEqual(3)
+  // a category opens over the tab, and goes back to it
+  await page.getByRole('button', { name: 'Categories', exact: true }).click()
+  await page.locator('.food .sect-b button').first().click()
+  await page.getByRole('button', { name: 'Categories', exact: true }).click()
+  await expect(page).toHaveURL(/#\/food\/foods\?view=categories$/)
+  await page.getByRole('button', { name: 'Targets', exact: true }).click()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Targets', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Diary', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Add to Lunch', exact: true })).toBeVisible()
+})
+
 // No budget either. Three potatoes in the mash this time, not four: the day changes, the recipe does not.
 test('a logged recipe can be made differently for one meal', async ({ baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }

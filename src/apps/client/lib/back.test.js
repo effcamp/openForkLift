@@ -133,7 +133,7 @@ describe('makeBackHandler', () => {
 // Tab history is not a parent page: back goes from any other tab to Home, and leaves the app from
 // Home, even after earlier navigation has left entries below it in the WebView.
 describe('back from a root tab', () => {
-  it.each(['/plan', '/food', '/stats', '/library', '/stats/', '/PLAN'])('goes Home from %s', pathname => {
+  it.each(['/plan', '/food', '/food/foods', '/food/targets', '/stats', '/library', '/stats/', '/PLAN'])('goes Home from %s', pathname => {
     for (const canGoBack of [true, false])
       for (const exitArmed of [true, false])
         expect(decideBack({ pathname, canGoBack, exitArmed })).toBe('home')
@@ -155,7 +155,7 @@ describe('back from a root tab', () => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: true })).toBe('exit')
     })
 
-  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout', '/food/add'])(
+  it.each(['/plan/r/one', '/settings', '/settings/workout', '/history', '/workout', '/food/add', '/food/foods/new', '/food/targets/setup'])(
     'still goes back from the child or workout page %s', pathname => {
       expect(decideBack({ pathname, canGoBack: true, exitArmed: false })).toBe('history')
     })

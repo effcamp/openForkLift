@@ -26,6 +26,7 @@ import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
+import { foodListPath } from '../lib/food-tabs.ts'
 import { askPhoto, forgetScan, keptScan, readLabelPhoto } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
 import { confirmSheet } from '../sheets.tsx'
@@ -197,11 +198,7 @@ export default function OwnFood() {
   const date = dayFrom(params.get('date'), today)
   const dayPath = date === today ? '/food' : `/food?date=${date}`
   const day = useDiaryDay(date)
-  const back = scanned
-    ? barcodePath(scanned, scanCtx)
-    : toLog
-      ? dayPath
-      : '/food/add?' + (params.toString() || 'view=mine')
+  const back = scanned ? barcodePath(scanned, scanCtx) : toLog ? dayPath : foodListPath(params, 'mine')
   const { data: food, error } = useQuery(
     trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
   )
