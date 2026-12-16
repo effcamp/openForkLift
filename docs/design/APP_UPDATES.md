@@ -24,8 +24,10 @@ Android closes an app to replace it, so this happens when nobody is using it:
 - the last install was at least 20 hours ago, so at most about one a day. This does not count while
   syncing is paused.
 
-`JobScheduler` starts it, so it also works when Android has already closed the app. *Update now* in
-Settings → About, or *Update* on the paused-sync line, installs right away.
+`JobScheduler` starts it, so it also works when Android has already closed the app. Settings →
+About downloads an update on one tap (*Download update*) and puts it in on another (*Install update*), so
+the app does not close on someone who only wanted to look. *Update* on Home and on the paused-sync line
+does both at once.
 
 ## What Android asks
 
