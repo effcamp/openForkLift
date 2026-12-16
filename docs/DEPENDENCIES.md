@@ -40,6 +40,9 @@ Not covered, so check these by hand when you bump the matching thing:
 - `POSTGRES_IMAGE` in `src/packages/test-postgres/index.ts` should follow the compose file's Postgres.
 - `@aparajita/capacitor-secure-storage` has no Capacitor 9 release; the `overrides` in
   `pnpm-workspace.yaml` point its Capacitor dependencies at 9. Drop them when it ships one.
+- `archiver-utils` (under Testcontainers) and `@esbuild-kit/core-utils` (under drizzle-kit) ask for old
+  `glob` and `esbuild` versions with open advisories, and have no newer release. Two more `overrides`
+  give them patched ones; the comments there say when to drop each.
 
 The folders under `apps/` move as the rewrite deletes upstream code: keep the directories in
 `dependabot.yml` in step.
