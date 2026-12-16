@@ -1,4 +1,4 @@
-// Signing in with the owner's password (docs/WAVE2_DESIGN.md, one login): the browser's sign-in
+// Signing in with the owner's password (docs/ARCHITECTURE.md): the browser's sign-in
 // sheet, the form that creates the server's one profile, and the Settings rows for the password
 // and for the browsers and phones signed in. The rules are the server's (the password block in
 // src/services/api/server.ts, src/services/api/sessions.ts); this only words them.

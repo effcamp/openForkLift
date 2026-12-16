@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Nutrition for the one API (docs/WAVE3.md, step 2.4): its operations (ops.ts) and the food
+// Nutrition for the one API (docs/ARCHITECTURE.md): its operations (ops.ts) and the food
 // export (export.ts), bundled with their dependencies into dist/api.mjs, with a copy of the
 // migrations beside it. The gym API loads it (src/services/api/nutrition.ts) and runs the operations
 // for its signed-in owner.

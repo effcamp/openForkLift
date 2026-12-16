@@ -1,4 +1,4 @@
-// The Food tab: one day of the diary (nutrition's Today, root docs/WAVE3.md step 3). The day's
+// The Food tab: one day of the diary (nutrition's Today). The day's
 // numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
 // with what waits to be sent on top, from store/useFood.ts. Tap a meal's name for its macros and

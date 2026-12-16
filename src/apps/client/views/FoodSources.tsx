@@ -1,6 +1,6 @@
-// Good sources of one vitamin or mineral (nutrition's nutrients/[code] page; root docs/WAVE3.md
-// step 3, area 7): what your usual portions already bring, then plain foods rich in it, per 100 g
-// or per 100 kcal, one of each kind. Tap one to log it today, in the meal of the hour.
+// Good sources of one vitamin or mineral (nutrition's nutrients/[code] page): what your usual
+// portions already bring, then plain foods rich in it, per 100 g or per 100 kcal, one of each kind.
+// Tap one to log it today, in the meal of the hour.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'

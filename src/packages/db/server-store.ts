@@ -1,4 +1,4 @@
-/* The gym API's own state in `core` (root docs/WAVE3.md, step 2.3): the owner and the other
+/* The gym API's own state in `core` (root docs/ARCHITECTURE.md): the owner and the other
    profiles (core.users), every session (core.sessions), and the rest of what it used to keep in
    db.json, one row per collection (core.server_state).
 

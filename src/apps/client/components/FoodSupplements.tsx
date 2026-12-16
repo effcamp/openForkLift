@@ -1,6 +1,6 @@
-// The day's supplements on the diary day (nutrition's Today card; root docs/WAVE3.md step 3,
-// area 5): the doses the stack's schedule has due, by time of day, each taken with one tap, a
-// time's open doses all at once. The stack itself is on its own screen (views/Supplements.tsx).
+// The day's supplements on the diary day (nutrition's Today card): the doses the stack's schedule
+// has due, by time of day, each taken with one tap, a time's open doses all at once. The stack
+// itself is on its own screen (views/Supplements.tsx).
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useStack } from '../lib/supplement-data.ts'

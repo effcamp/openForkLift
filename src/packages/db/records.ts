@@ -1,4 +1,4 @@
-/* The gym profile as records (docs/WAVE3.md, per-record sync). The app keeps one profile document
+/* The gym profile as records (docs/design/SYNC.md). The app keeps one profile document
    (`S`, src/apps/client/store/useStore.ts DEF); the server keeps it as records of a few
    kinds, each with a stable id, one table per kind (src/schema.ts). `splitProfile` turns a
    document into records and `joinProfile` turns records back into the document, losslessly but

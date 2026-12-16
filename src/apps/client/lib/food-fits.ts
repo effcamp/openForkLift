@@ -1,4 +1,4 @@
-// What fits now and this week so far (root docs/WAVE3.md step 3, area 7), ported from nutrition's
+// What fits now and this week so far, ported from nutrition's
 // lib/client/suggest.ts and lib/weekBalance.ts. Pure, with tests beside them; the screen is
 // views/Food.tsx.
 import { basisOf, nutrientsFor } from './food-amount.ts'

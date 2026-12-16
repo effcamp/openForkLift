@@ -1,4 +1,4 @@
-/* Nutrition inside this API (nutrition.ts, docs/WAVE3.md step 2.4): the owner signs in here once and
+/* Nutrition inside this API (nutrition.ts, docs/ARCHITECTURE.md): the owner signs in here once and
    reaches food on the same database; nobody else does. Real server.ts in a child, the run's shared Postgres. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -96,7 +96,7 @@ test('the owner logs food, reads the day back and downloads the export', async t
     assert.equal((await h.req(m, '/api/nutrition/v1/' + p, { cookie: h.cookie, body: m === 'GET' ? undefined : {} })).status, 404, `${m} ${p}`);
 });
 
-// One set of body data (docs/WAVE3.md, step 2.2): nutrition reads the gym's weigh-ins and day
+// One set of body data (docs/design/SYNC.md): nutrition reads the gym's weigh-ins and day
 // note, and does not keep its own.
 test('nutrition reads the weigh-ins and the day note the app syncs as gym records', async t => {
   const h = await startServer(t);
@@ -118,7 +118,7 @@ test('nutrition reads the weigh-ins and the day note the app syncs as gym record
   assert.deepEqual(hist.body.bodyWeights, [{ date: '2026-12-10', weightKg: 81.4 }]);
 });
 
-// Targets and the weekly check-in (docs/WAVE3.md, step 3, area 6): training-day targets, the
+// Targets and the weekly check-in: training-day targets, the
 // lifts next to the diet and the goal weight come straight from the gym's records.
 test('training-day targets, the check-in\'s lifts and the goal weight read the gym\'s records', async t => {
   const h = await startServer(t);

@@ -1,5 +1,5 @@
 // The sign-in screen of a browser on the server: the owner's password, or, while the server has
-// no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
+// no profile yet, creating it (docs/ARCHITECTURE.md).
 import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import { DEMO, REPO } from '../lib/demo.ts'

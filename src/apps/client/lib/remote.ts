@@ -2,7 +2,7 @@
 // any more (the food screens need the server): an unpaired phone shows the connect screen.
 //
 // The app signs in with the owner's password and gets a device token, which it sends as a
-// Bearer from then on (src/services/api/server.ts POST /api/login/device, docs/WAVE2_DESIGN.md). The server
+// Bearer from then on (src/services/api/server.ts POST /api/login/device, docs/ARCHITECTURE.md). The server
 // signs a device out after 180 days unused; Settings lists it and can sign it out.
 //
 // The token lives in the platform's secure storage (lib/secure-store.ts: the Keystore on Android),

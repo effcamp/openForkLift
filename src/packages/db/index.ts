@@ -1,4 +1,4 @@
-/* The one Postgres, from Node (docs/WAVE3.md): open it, bring its schemas up to date, and read and
+/* The one Postgres, from Node (docs/ARCHITECTURE.md): open it, bring its schemas up to date, and read and
    write the gym profile as records. */
 import { fileURLToPath } from 'node:url'
 import { sql } from 'drizzle-orm'
@@ -63,7 +63,7 @@ export async function hasProfile(db: Db): Promise<boolean> {
 }
 
 /**
- * The one-time import (docs/WAVE3.md): the profile document `S` (a `state-<uid>.json` of the gym
+ * The one-time import (docs/design/SYNC.md): the profile document `S` (a `state-<uid>.json` of the gym
  * API, or the app's own copy) written as records. Only into an empty profile, in one transaction:
  * false, and nothing written, when there are records already.
  */

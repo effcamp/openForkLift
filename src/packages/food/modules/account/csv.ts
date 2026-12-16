@@ -6,7 +6,7 @@ import { diaryEntries, supplementIntakes } from '@/db/schema'
 import { NUTRIENT_BY_CODE, NUTRIENT_CODES, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import type { User } from '@/server/user'
 
-// Weigh-ins, measurements and day notes are the gym's records now (docs/WAVE3.md, step 2.2): the
+// Weigh-ins, measurements and day notes are the gym's records now (docs/design/SYNC.md): the
 // gym app's own CSV export has them.
 export const CSV_KINDS = ['diary', 'intakes'] as const
 export type CsvKind = (typeof CSV_KINDS)[number]

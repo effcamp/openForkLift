@@ -1,4 +1,4 @@
-// Backend helpers: requests to the server, and the owner's sign-in (docs/WAVE2_DESIGN.md).
+// Backend helpers: requests to the server, and the owner's sign-in (docs/ARCHITECTURE.md).
 import { t } from '@forklift/core/i18n'
 import { MOBILE } from './mobile.ts'
 import { appBase } from './app-base.ts'

@@ -1,4 +1,4 @@
-/* The one Postgres (docs/WAVE3.md). Two schemas live here:
+/* The one Postgres (docs/ARCHITECTURE.md). Two schemas live here:
 
      core  what belongs to no one domain: the owner and the sessions (the one login), the rest of
            the server's own state, the day note, and the change sequence every synced record
@@ -383,7 +383,7 @@ export const serverState = core.table('server_state', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
-/** One note per date (docs/WAVE2_DESIGN.md, one day note). `id` is the date. */
+/** One note per date (docs/design/SYNC.md). `id` is the date. */
 export const dayNotes = core.table(
   'day_notes',
   {

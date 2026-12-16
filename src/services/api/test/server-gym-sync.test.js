@@ -1,4 +1,4 @@
-/* The gym's records in Postgres (records.js, docs/WAVE3.md): the owner's JSON document from before
+/* The gym's records in Postgres (records.js, docs/design/SYNC.md): the owner's JSON document from before
    records goes in once at start and is kept aside, and a device reads and writes records one at a
    time over tRPC (sync.pull, sync.push), the only sync there is. Real server.ts in a child, a throwaway Postgres (Testcontainers). */
 import { test, before, after } from 'node:test';

@@ -1,4 +1,4 @@
-// The check-in with the gym's profile plugged in (the one API, docs/WAVE3.md step 3 area 6): the
+// The check-in with the gym's profile plugged in (the one API): the
 // gym's goal weight is the one that counts, and its sex, birth year and height win over the copies.
 import { describe, expect, it } from 'vitest'
 import { withGymBody } from '@/modules/checkin/service'

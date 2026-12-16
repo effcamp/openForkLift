@@ -1,0 +1,108 @@
+# How the profile is synced
+
+The app keeps the profile as one document on the device and works without a connection. The server keeps
+the same profile as records in Postgres, and devices exchange only the records that changed, with the
+tRPC procedures `sync.push` and `sync.pull`. One owner per server, so no table has a user column.
+
+The tables are Drizzle's (`src/packages/db/schema.ts`): `gym` holds the training profile, `core` what
+belongs to no single domain (the day note, the owner, the sessions, the sequence every synced write takes
+its place from). Food has its own schema, `nutrition`, and is not synced this way: the app asks for it
+and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`).
+
+## The records
+
+What the document becomes (`src/packages/db/records.ts`, without dependencies, so the app uses the
+same file):
+
+| Kind | From the document | Id | Table |
+|---|---|---|---|
+| workout | `workouts[]` | its `id` | `gym.workouts` (+ `date`, `exercise_ids`) |
+| routine | `routines[]` | its `id` | `gym.routines` |
+| exercise | `customEx[]` | its `id` | `gym.exercises` |
+| weigh_in | `bodyweight[]` | `<day>` or `<day>\|<t>` | `gym.weigh_ins` (+ `date`, `weight`) |
+| measurement | `measurements[]` | `<day>` or `<day>\|<t>` | `gym.measurements` (+ `date`) |
+| gym_card | `gymCards[]` | its `id` | `gym.gym_cards` |
+| equipment_profile | `equipProfiles[]` | its `id` | `gym.equipment_profiles` |
+| programme | `programmes{}` | the key | `gym.programmes` |
+| day_form | `dayForm{}` | the date | `gym.day_forms` (+ `date`) |
+| day_note | `dayNotes{}` | the date | `core.day_notes` (+ `date`, `tag`) |
+| map_entry | each key of `exWeights`, `plates`, `loadKind` and the other keyed maps | `<map>:<key>` | `gym.map_entries` (+ `map`, `key`) |
+| setting | every other top-level key | the key | `gym.settings` |
+
+The running workout (`active`) stays on the device until it is finished. Sets stay inside the
+workout's `data`. Every table has the same bookkeeping: `version` (the record's own write
+count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
+device asks for everything past the `seq` it has), `ord` (the item's place in its list),
+`updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
+(the record as the app knows it), and `edited_at` (when the device made the last edit, ms; empty for
+a record from the import). The lifted columns are rewritten from `data` on every write.
+
+## On the server (`src/packages/db/sync.ts`)
+
+A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted? }`, each made
+on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
+transaction:
+
+- **On the current version** (or a record the server does not have): written. The record takes
+  the next `version` and a new `seq`.
+- **On an older version**: the later edit wins. A change made after the record's last edit
+  (`at >= edited_at`, the incoming one on a tie) is written; an older one comes back `kept` with the
+  record as the server has it, and the device takes that. A record from the import has no edit
+  time and loses to any edit. The whole record wins or loses; its fields are not merged.
+- **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
+  device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
+  and stamps its edits with the corrected time, and the server takes an `at` in its future as its
+  own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
+  keep the order they were made in (#92).
+- **A default is not a choice**: a setting an update added starts at its default on each device
+  (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
+  fills the record in when there is none and loses to whatever another device chose; a pulled value is
+  taken over it. Before this, updating a phone switched back on what had been switched off elsewhere.
+- **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
+  no-op.
+- **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,
+  so a device that lost the response can send its outbox again.
+- **Not a change** (unknown kind, no id, a `map_entry` id without `<map>:`) comes back `invalid`,
+  and the rest of the batch goes ahead.
+
+A device **pulls** with `changesSince(since)`: every record with `seq > since`, tombstones
+included, oldest first, in pages (`more`), and the `cursor` to ask from next time.
+
+## What the server reads
+
+The reminder tick, the nudge check, the language of a push and the media store's bookkeeping read the
+profile from memory (`src/services/api/records.ts` `cachedProfile`): put back together from the records at
+start, brought up to date after every write of records, before the write is answered, and read whole
+again every ten minutes. Only this server writes the records. An API token reads the profile from the
+records too (its `rev` is the cursor), and its write goes in as records: only what differs from the
+profile it read (`writeDiff`).
+
+Food reads the body weight, the day note and the training days from these records
+(`src/packages/db/body.ts` and `training.ts`), so there is one set of body data.
+
+## The one-time import
+
+`importProfile(db, S)` writes a profile document as records, in one transaction, and only into
+an empty profile, so running it twice is harmless. The API runs it on start-up from the
+owner's `state-<uid>.json`, without the server's bookkeeping (`_rev`, `_wid`, ...) and document
+sync's (`deleted`, `edited`, `undone`, `resetAt`, `resetIds`), and then keeps the file aside as
+`state-<uid>.json.imported` (whether or not the profile was empty). A file that cannot be read
+stays where it is and is tried again on the next start.
+
+## On the device (`src/apps/client/lib/record-sync.ts`)
+
+The store (`useStore.ts`) keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
+about each record (version, a hash of its data, its place), the cursor of the last pull, and a
+batch sent without an answer yet, which goes again as it is so the server answers it once.
+
+- **Push**: the records this copy holds differently from what the server confirmed, as changes
+  on the versions last seen, timed by the last edit; 500 at a time. A change that lost comes back
+  with the server's record, which the copy takes.
+- **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
+  since the cursor. A record changed here and not yet sent stays as it is here; its change goes
+  out and the server decides.
+- **The first pull** for an account on a device takes the server's records over this copy's, and
+  what only this device has goes up after.
+
+List order travels as each item's place (a number, `ord`), so an item can go between two others
+without moving them (`placeList`).

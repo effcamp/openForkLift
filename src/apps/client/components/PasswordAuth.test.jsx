@@ -9,7 +9,7 @@ import { passwordError, PasswordSignInSheet, PasswordRegisterForm, PasswordRow, 
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-/* The owner's password on screen (docs/WAVE2_DESIGN.md, one login): the sign-in sheet, creating
+/* The owner's password on screen (docs/ARCHITECTURE.md): the sign-in sheet, creating
    the server's one profile, changing the password, and the list of signed-in devices. The API is
    a stand-in; what each form sends, and what it says back, is the point. */
 const mocks = vi.hoisted(() => {

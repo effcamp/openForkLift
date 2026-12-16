@@ -1,4 +1,4 @@
-// One note per day (docs/WAVE2_DESIGN.md, one day note): a quick pick ("Sick", "Travelling") and
+// One note per day (docs/design/SYNC.md): a quick pick ("Sick", "Travelling") and
 // a line of your own, on any day, trained or not. The note is about the day, not about training,
 // so Wave 3's food screens show the same one. Only a quick pick excuses the day: the missed-day
 // nudge (nudge.ts) and the workout-day reminder leave it

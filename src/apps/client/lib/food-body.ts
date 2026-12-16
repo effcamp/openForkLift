@@ -1,5 +1,5 @@
-// The body numbers the food screens take from the gym's own profile (root docs/WAVE3.md, one set of
-// body data): the latest weigh-in, in kg for the maths and in the profile's unit for the screen.
+// The body numbers the food screens take from the gym's own profile (root docs/design/SYNC.md): the
+// latest weigh-in, in kg for the maths and in the profile's unit for the screen.
 import { bodyweightAt, type BwEntry } from '@forklift/core/bodyweight'
 
 export const LB_PER_KG = 2.2046226218

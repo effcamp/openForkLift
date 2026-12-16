@@ -91,7 +91,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   backup (`lib/set-aside.ts`), and never sent as a deletion (`unread` in `lib/record-sync.ts`). A new
   list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read
   with `lib/stored.ts`. Import `zod/mini`, never `zod` or an API schema, in the app: all of Zod is 98 KB gzipped.
-- **Sign-in.** One owner and one password (root docs/WAVE2_DESIGN.md): a browser gets a session
+- **Sign-in.** One owner and one password (docs/ARCHITECTURE.md): a browser gets a session
   cookie, the phone app a device token (`/api/login/device`). Better Auth keeps the password hash
   and the sessions (`services/api/auth.ts`, tables `core.auth_*`, issue #240), storing only each
   token's SHA-256; the routes, the throttle and the audit log stay in `server.ts`, and Better Auth's

@@ -1,4 +1,4 @@
-/* Per-record sync (docs/WAVE3.md): a device sends the records it changed and asks for every record
+/* Per-record sync (docs/design/SYNC.md): a device sends the records it changed and asks for every record
    changed since it last asked.
 
    - `applyChanges` takes a batch of changes. Each names the version of the record it was made on

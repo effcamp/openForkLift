@@ -1,7 +1,7 @@
-// Water on the diary day (nutrition's water card and DrinkSheet; root docs/WAVE3.md step 3,
-// area 5): progress toward the water target set on the targets screen, a glass or a bottle of
-// water in one tap, any other drink from the sheet. A drink is a diary entry in the Drinks slot
-// (lib/drinks.ts), so the day's Drinks list shows it and a tap there changes or deletes it.
+// Water on the diary day (nutrition's water card and DrinkSheet): progress toward the water target
+// set on the targets screen, a glass or a bottle of water in one tap, any other drink from the
+// sheet. A drink is a diary entry in the Drinks slot (lib/drinks.ts), so the day's Drinks list
+// shows it and a tap there changes or deletes it.
 import { useState, type CSSProperties } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'

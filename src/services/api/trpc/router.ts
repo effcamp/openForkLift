@@ -115,7 +115,7 @@ export const appRouter = router({
   // What a scoped token reads of the food diary: the MCP server's food tools.
   tokenFood: tokenFoodRouter,
 
-  // Per-record sync (docs/WAVE3.md), the owner's only.
+  // Per-record sync (docs/design/SYNC.md), the owner's only.
   sync: router({
     pull: sessionProcedure
       .meta({ description: 'Every record written after the cursor, oldest first, a page at a time.' })
