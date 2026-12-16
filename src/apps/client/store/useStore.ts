@@ -44,6 +44,7 @@ import {
   clockOffset,
   countPending,
   fromRecords,
+  knownAfterConversion,
   knownAfterMending,
   knownBesideUnread,
   knownForReplace,
@@ -1479,9 +1480,11 @@ export const useStore = create<StoreState>()((set, get) => {
     lastCheck = Date.now()
     reached()
     if (got.length) {
-      const base = inPulledUnit(get().S, got)
-      const out = applyPulled(base, r.known, readableRecords(got), { adopt, defaults: DEF })
-      takeRecords(base === get().S ? out : { ...out, changed: true })
+      const S = get().S
+      const base = inPulledUnit(S, got)
+      const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got)
+      const out = applyPulled(base, known, readableRecords(got), { adopt, defaults: DEF })
+      takeRecords(base === S ? out : { ...out, changed: true })
     }
     r.cursor = since
     saveRecs()
@@ -1545,6 +1548,9 @@ export const useStore = create<StoreState>()((set, get) => {
         if (!Array.isArray(res?.results) || res.results.length !== batch.length)
           throw new Error('The server did not answer every change.')
         const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords([x.record])[0]! } : x))
+        // A record that won over this copy's may be in a unit another device switched to. Pulled
+        // first, so this copy is converted before the record is in it and not along with it (#322).
+        if (kept.some(x => x.status === 'kept') && !(await pullRecords(tok))) return
         takeRecords(applyResults(get().S, r.known, batch, kept))
         r.inflight = null
         saveRecs()

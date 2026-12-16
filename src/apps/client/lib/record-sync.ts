@@ -176,7 +176,10 @@ export function pendingChanges(
       deleted: true
     })
   }
-  return out
+  // The unit first: another device that pulls between two batches of a switch then converts its own
+  // copy before it meets a record already in the new unit.
+  const unit = (c: Change) => (c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet') ? 0 : 1)
+  return out.sort((a, b) => unit(a) - unit(b))
 }
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
@@ -271,6 +274,25 @@ export function applyPulled(
   }
   if (!patches.length) return { S, known: next, changed: false }
   return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+}
+
+/** `known` after this copy went from `before` to `after`, the same profile in the other unit, for a
+    switch found among `records`. Converting is not an edit: a record not edited here that the server
+    has had written since is the server's to say, in the new unit already, corrected or deleted there
+    too. Without this its converted copy would go up as the latest edit and undo that (#322). One the
+    server has nothing newer of still goes up converted: it is there in the old unit. */
+export function knownAfterConversion(before: Doc, after: Doc, known: Known, records: SyncedRecord[]): Known {
+  const was = localRecords(before, known)
+  const now = localRecords(after, known)
+  const next: Known = { ...known }
+  for (const r of records) {
+    const key = keyOf(r.kind, r.id)
+    const k = known[key]
+    const l = was.get(key)
+    const converted = now.get(key)
+    if (k && l && converted && r.version > k.v && !differs(l, k)) next[key] = { ...k, h: converted.h }
+  }
+  return next
 }
 
 /** How many records this copy holds differently from the server. */
