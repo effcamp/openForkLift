@@ -36,6 +36,8 @@ interface Props {
   action: string
   onSave: (c: AmountChoice) => Promise<void>
   onDelete?: () => void
+  /** a quick entry: opens its name and numbers to change */
+  onEdit?: () => void
   /** an entry: logs the same again next to it */
   onDuplicate?: () => void
   /** the catalogue food it is, for own portions */
@@ -186,6 +188,7 @@ function AmountSheet({
   meals,
   action,
   onSave,
+  onEdit,
   onDelete,
   onDuplicate,
   foodId,
@@ -281,6 +284,20 @@ function AmountSheet({
       <Button variant="primary" onClick={save} disabled={busy || !amount || amount <= 0 || !n}>
         {action}
       </Button>
+      {onEdit && (
+        <>
+          <div style={{ height: 10 }} />
+          <Button
+            icon="pencil"
+            onClick={() => {
+              close()
+              onEdit()
+            }}
+          >
+            {t('Edit name and numbers')}
+          </Button>
+        </>
+      )}
       {onDuplicate && (
         <>
           <div style={{ height: 10 }} />

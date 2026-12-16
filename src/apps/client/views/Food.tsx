@@ -35,8 +35,10 @@ import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
+import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
+import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
@@ -141,6 +143,7 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   const b = basisOf(e.snapshot)
   const kcal = kcalOf(e.nutrients)
   const waiting = isPending(e.id)
+  const quick = isQuickEntry(e)
   // a food still waiting has no amounts from the server to change: it can only be taken back
   const takeBack = () =>
     confirmSheet({
@@ -160,13 +163,14 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
           brand: e.brand,
           basis: b,
           amount: e.amount,
-          unit: e.unit,
+          unit: quick && e.unit === 'serving' ? 'serving:entry' : e.unit,
           meal: e.mealSlot,
           meals,
           action: t('Save'),
           onSave: async c => {
             await diary.update(e, { amount: c.amount, unit: c.unit, mealSlot: c.meal })
           },
+          onEdit: quick ? () => quickEntrySheet({ date: e.date, meal: e.mealSlot, meals, entry: e }) : undefined,
           onDuplicate: () => {
             diary.duplicate(e).then(
               d =>

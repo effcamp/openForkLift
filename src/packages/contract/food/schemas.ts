@@ -75,6 +75,12 @@ const clientSnapshot = z.object({
   attribution: z.string().max(300).nullish().describe('Who to credit for the data.')
 })
 
+const quickEntry = z.object({
+  name: z.string().trim().min(1).max(200).describe('What it was.'),
+  nutrients: nutrients(100000).describe('Amounts by nutrient code, for the whole portion.'),
+  weightG: z.number().positive().max(100000).nullish().describe('What the whole portion weighs in grams, if known.')
+})
+
 export const addEntrySchema = z.object({
   date: day.describe('The day it was eaten, on the device, YYYY-MM-DD.'),
   mealSlot: mealSlot.describe(MEAL),
@@ -86,12 +92,7 @@ export const addEntrySchema = z.object({
     .describe('How it was picked.'),
   foodId: z.uuid().nullish().describe('The catalogue food eaten. Give this, recipeId, custom or snapshot.'),
   recipeId: z.uuid().nullish().describe('The recipe eaten.'),
-  custom: z
-    .object({
-      name: z.string().trim().min(1).max(200).describe('What it was.'),
-      nutrients: nutrients(100000).describe('Amounts by nutrient code, for the whole portion.'),
-      weightG: z.number().positive().max(100000).nullish().describe('What the whole portion weighs in grams, if known.')
-    })
+  custom: quickEntry
     .nullish()
     .describe('A quick entry: a name and the numbers of the whole portion, logged as 1 serving.'),
   snapshot: clientSnapshot.nullish().describe('A food that is not in the catalogue, with its numbers.'),
@@ -107,7 +108,10 @@ export const updateEntrySchema = z.object({
   mealSlot: mealSlot.optional().describe('The meal to move it to, by id.'),
   date: day.optional().describe('The day to move it to, YYYY-MM-DD.'),
   note: z.string().max(500).nullish().describe('A note on the entry; null removes it.'),
-  estimated: z.boolean().optional().describe('True when the numbers are a guess, not weighed.')
+  estimated: z.boolean().optional().describe('True when the numbers are a guess, not weighed.'),
+  custom: quickEntry
+    .optional()
+    .describe('A quick entry’s new name and numbers, for the whole portion. Its amount starts over as that portion.')
 })
 export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape)
 

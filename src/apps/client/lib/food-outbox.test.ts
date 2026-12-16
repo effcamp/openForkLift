@@ -77,6 +77,16 @@ describe('the food outbox', () => {
     expect(shown.meals.flatMap(m => m.entries.map(e => e.id))).toEqual(['b'])
   })
 
+  it('shows a waiting change of a quick entry with its new name and numbers', () => {
+    const custom = { name: 'Rolls', nutrients: { energy: 500 }, weightG: 250 }
+    const list = enqueueUpdate([], entry('a'), { amount: 1, unit: 'serving', custom }, 'k1')
+    const a = withPending(day(), list, D)
+      ?.meals.flatMap(m => m.entries)
+      .find(e => e.id === 'a')
+    expect(a).toMatchObject({ name: 'Rolls', nutrients: { energy: 500 }, equivalentQuantity: 250, equivalentUnit: 'g' })
+    expect(a).not.toHaveProperty('custom')
+  })
+
   it('sends in order, and stops where the server cannot be reached, keeping the rest in order', async () => {
     const list = [
       ...enqueueAdd([], egg, 'Egg', 'k1'),

@@ -3,7 +3,14 @@
 // the food's, a quick entry typed off a menu, and the foods "describe your meal" found. Pure, so
 // they have tests beside them; the screens are views/FoodAdd.tsx and the sheets it opens.
 import { defaultAmount, nutrientsFor, basisOf } from './food-amount.ts'
-import type { DescribedLine, Food, MyServing, NutrientMap, NutritionBasis } from '@forklift/contract/food/types'
+import type {
+  DescribedLine,
+  DiaryEntry,
+  Food,
+  MyServing,
+  NutrientMap,
+  NutritionBasis
+} from '@forklift/contract/food/types'
 
 /**
  * The searches to offer again, newest first: one of each (case aside), and without the ones that
@@ -68,6 +75,33 @@ export function quickNutrients(v: QuickValues): NutrientMap | null {
   const kcal = energyFromMacros(v)
   if (kcal != null) out.energy = kcal
   return Object.keys(out).length ? out : null
+}
+
+/** Whether an entry is a quick entry: its name and numbers were typed, so they can be typed again. */
+export const isQuickEntry = (e: Pick<DiaryEntry, 'foodId' | 'recipeId' | 'snapshot'>): boolean =>
+  !e.foodId && !e.recipeId && e.snapshot.source === 'custom'
+
+/** A quick entry as it is changed: what was eaten of it, with the numbers rounded as they are typed. */
+export function quickOf(e: Pick<DiaryEntry, 'name' | 'nutrients' | 'equivalentQuantity' | 'equivalentUnit'>): {
+  name: string
+  values: QuickValues
+  weightG: number | null
+  /** what else it holds, which the form does not show and keeps */
+  rest: NutrientMap
+} {
+  const { energy, protein, carbohydrate, fat, ...rest } = e.nutrients
+  const tenth = (v: number | null | undefined) => (typeof v === 'number' ? Math.round(v * 10) / 10 : null)
+  return {
+    name: e.name,
+    values: {
+      energy: tenth(energy),
+      protein: tenth(protein),
+      carbohydrate: tenth(carbohydrate),
+      fat: tenth(fat)
+    },
+    weightG: e.equivalentUnit === 'g' ? tenth(e.equivalentQuantity) : null,
+    rest
+  }
 }
 
 /** One food found by "describe your meal", as the list shows it: ticked, with an amount to change. */
