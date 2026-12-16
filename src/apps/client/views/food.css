@@ -157,6 +157,7 @@
 .food-offer-i svg{width:14px;height:14px}
 .food-mealmenu{display:flex;flex-direction:column;gap:8px}
 .food-mealmenu .chips{flex-wrap:wrap;margin:0}
+.food-mealmenu>.btn{margin-top:10px}
 
 /* Settings → Food: a meal's name with its move and remove buttons */
 .food-slot { gap: 4px; }

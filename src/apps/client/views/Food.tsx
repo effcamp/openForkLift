@@ -4,23 +4,20 @@
 // with what waits to be sent on top, from store/useFood.ts. Tap a meal's name for its macros and
 // nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
-// meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
-// it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
+// meal of the day before; ⋯ on a meal copies, saves or plans it (components/FoodMealMenu.tsx); under a meal, the foods that usually come with what is in it, one tap each.
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
-import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtDate, fmtNum } from '@forklift/core/format'
+import { fmtNum } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {
-  daysCount,
   drinkText,
   energyNum,
   energyText,
@@ -36,6 +33,7 @@ import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import FoodDayBar from '../components/FoodDayBar.tsx'
 import { useDaySwipe } from '../lib/use-day-swipe.ts'
+import { mealMenu } from '../components/FoodMealMenu.tsx'
 import FoodMacros from '../components/FoodMacros.tsx'
 import FoodTop from '../components/FoodTop.tsx'
 import QuickMark from '../components/QuickMark.tsx'
@@ -44,22 +42,15 @@ import { isPending } from '../lib/food-outbox.ts'
 import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
+import { mealBefore, repeatCount, shortNames } from '../lib/food-copy.ts'
 import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { Bar, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
-import { PlanMeal, PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
+import { PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
-import { Button, TextField } from '../components/ui.tsx'
-import type {
-  Companion,
-  DayTargets,
-  DiaryDay,
-  DiaryEntry,
-  DiaryMeal,
-  NutrientTotals
-} from '@forklift/contract/food/types'
+import { Button } from '../components/ui.tsx'
+import type { Companion, DayTargets, DiaryDay, DiaryEntry, NutrientTotals } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
@@ -251,91 +242,6 @@ async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string
   }
 }
 
-/** ⋯ on a meal: copy it from the day before or to the next days, or save it as a meal. */
-function MealMenu({ meal, date, close }: { meal: DiaryMeal; date: string; close: () => void }) {
-  const [days, setDays] = useState<string[]>([])
-  const [name, setName] = useState('')
-  const [busy, setBusy] = useState(false)
-  const name0 = mealLabel(meal)
-  const copyTo = async () => {
-    setBusy(true)
-    try {
-      for (const d of days) await diary.copy({ fromDate: date, toDate: d, fromMeal: meal.id, toMeal: meal.id })
-      toast(t('Copied to {0}', daysCount(days.length)))
-      close()
-    } catch (e) {
-      toast(errText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  const save = async () => {
-    setBusy(true)
-    try {
-      // no name typed: it takes the meal's name, as the placeholder says
-      await diary.saveMeal(name.trim() || name0, meal.entries)
-      toast(t('Saved {0}', name.trim() || name0))
-      close()
-    } catch (e) {
-      toast(errText(e))
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <div className="food-mealmenu">
-      <h3>{name0}</h3>
-      <Button
-        icon="copy"
-        onClick={() => {
-          close()
-          copyInto({ fromDate: shiftDay(date, -1), toDate: date, fromMeal: meal.id, toMeal: meal.id })
-        }}
-      >
-        {t('Copy from the day before')}
-      </Button>
-      {meal.entries.length > 0 && (
-        <>
-          <div className="muted small food-amount-h">{t('Copy to')}</div>
-          <div className="chips" role="group" aria-label={t('Copy to')}>
-            {nextDays(date).map(d => (
-              <button
-                key={d}
-                type="button"
-                className={'chip nocap' + (days.includes(d) ? ' on' : '')}
-                aria-pressed={days.includes(d)}
-                onClick={() => setDays(s => (s.includes(d) ? s.filter(x => x !== d) : [...s, d]))}
-              >
-                {fmtDate(d)}
-              </button>
-            ))}
-          </div>
-          <Button variant="tinted" icon="calendar" disabled={busy || !days.length} onClick={copyTo}>
-            {days.length ? t('Copy to {0}', daysCount(days.length)) : t('Pick the days')}
-          </Button>
-          <div className="muted small food-amount-h">{t('Save as a meal')}</div>
-          <div className="food-portion">
-            <TextField
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder={name0}
-              maxLength={80}
-              aria-label={t('Name of the saved meal')}
-            />
-            <Button size="sm" variant="tinted" disabled={busy} onClick={save}>
-              {t('Save')}
-            </Button>
-          </div>
-          <div className="muted small">
-            {t('Log these {0} again in one tap, from Saved meals when you add food.', foodsCount(meal.entries.length))}
-          </div>
-          <PlanMeal meal={meal} date={date} close={close} />
-        </>
-      )}
-    </div>
-  )
-}
-
 /** A food that usually comes with one in the meal: + logs it at its usual portion. */
 function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: string }) {
   const amount = c.unit === 'g' || c.unit === 'ml' ? measureText(c.amount, c.unit) : `${fmtNum(c.amount)} ×`
@@ -424,8 +330,14 @@ function Meals({
                 type="button"
                 className="iconbtn"
                 aria-label={t('More for {0}', mealLabel(m))}
-                onClick={() =>
-                  useUI.getState().openSheet((close: () => void) => <MealMenu meal={m} date={date} close={close} />)
+                aria-haspopup="dialog"
+                onClick={e =>
+                  mealMenu(
+                    e.currentTarget,
+                    m,
+                    date,
+                    () => void copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })
+                  )
                 }
               >
                 <Icon name="more" />

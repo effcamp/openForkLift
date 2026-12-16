@@ -133,7 +133,7 @@
   "src/apps/client/components/FoodPlan.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/components/FoodSupplements.tsx": {
@@ -1234,9 +1234,7 @@
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/Food.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 7,
+   "typescript(no-misused-promises)": 5,
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/views/FoodAdd.tsx": {
