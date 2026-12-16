@@ -34,8 +34,9 @@ export interface RowLoad {
   plates: number[]
   missing: number
 }
-/** Where a drop set's next weight may land: a snapping function, or a weight step (dropGrid). */
-export type DropGrid = number | ((w: number) => number)
+/** Where a drop set's next weight may land: a weight step, or a snapping function, which may be
+ *  told the weight the bar holds now (dropGrid). */
+export type DropGrid = number | ((w: number, from?: number) => number)
 
 /** The plate sizes the inventory editor lists, heaviest first, per unit. The kg list has the
  *  2, 1.5 and 1 kg change plates of gyms that stock whole and half kilos (#510, Discord "1 kg /
@@ -169,6 +170,50 @@ export const withLoadKind = (
   ...((map || {}) as Record<string, unknown>),
   [exId]: { kind: loadKindOf(kind), _ts: now }
 })
+
+// The sizes a lift is loaded with, when that is fewer than you own (a squat without the 2.5s, a
+// bench with them): S.plateUse[exId] = { unit, sizes, _ts }, stamped like S.loadKind. The entry
+// under BAR_LIFTS is for every bar exercise without one of its own. An entry counts in its own unit
+// only, and one without sizes is none, which is how the way back is stored.
+
+/** The key of the sizes every bar exercise starts from. */
+export const BAR_LIFTS = 'bar'
+
+const useEntry = (S: Profile, key: string): number[] | null => {
+  const e = S?.plateUse?.[key]
+  if (!e || e.unit !== unitOf(S) || !Array.isArray(e.sizes)) return null
+  const sizes = e.sizes.map(num).filter(w => w > 0)
+  return sizes.length ? sizes : null
+}
+
+/** Whether the exercise has plate sizes of its own, rather than its bar's or all of them. */
+export const hasOwnPlateUse = (S: Profile, exId: string): boolean => useEntry(S, exId) !== null
+
+/** The plate sizes this exercise is held to, or null when it uses all you own. */
+export function plateUseFor(S: Profile, exId: string | null | undefined): number[] | null {
+  if (exId == null) return null
+  return useEntry(S, exId) ?? (usesBar(exOf(exId)) ? useEntry(S, BAR_LIFTS) : null)
+}
+
+/** S.plateUse with the sizes of `key` (an exercise, or BAR_LIFTS) set, or taken away for null. */
+export const withPlateUse = (
+  S: Profile,
+  key: string,
+  sizes: readonly number[] | null,
+  now: number = Date.now()
+): NonNullable<State['plateUse']> => ({
+  ...S?.plateUse,
+  [key]: sizes?.length ? { unit: unitOf(S), sizes: [...sizes].sort((a, b) => b - a), _ts: now } : { _ts: now }
+})
+
+/** The plates this exercise loads from: the inventory, held to the sizes it uses. */
+export function platesFor(S: Profile, exId: string | null | undefined): PlatePair[] {
+  const inv = inventoryFor(S)
+  const use = plateUseFor(S, exId)
+  const held = use ? inv.filter(p => use.includes(p.w)) : inv
+  // None of them owned any more (another gym's list): what is there is all there is to load.
+  return held.length ? held : inv
+}
 
 /** The count of one size in this profile's inventory (0 when it has none). */
 export const pairsOf = (S: Profile, w: number): number => inventoryFor(S).find(p => p.w === w)?.n || 0
@@ -345,12 +390,61 @@ export const sameLoad = (a: RowLoad | null | undefined, b: RowLoad | null | unde
   a.plates.length === b.plates.length &&
   a.plates.every((w, i) => w === b.plates[i])
 
+/** How far from the asked weight, as a share of the bar's, one plate a side may leave it. */
+const ONE_PLATE_REACH = 0.1
+
+/**
+ * The load nearest to `target` you get to from `from` without rebuilding the bar: slide the outer
+ * plates off, then put at most one on each side. From 275 lb that offers 225, 235 and 245, not the
+ * 230 that needs 2.5s. 315 at 15% less is 275 (a 45 off, a 25 on), not 265 (two 10s in its place).
+ * Only where one plate would miss by more than a tenth of the bar, as on a light one, does it take
+ * a second or a third. Always lighter than `from`; a tie goes to the lighter load.
+ */
+export function lighterLoad(
+  from: number,
+  target: number,
+  base: number,
+  kind: 'pairs' | 'single',
+  inv: readonly PlatePair[]
+): number {
+  const per = kind === 'pairs' ? 2 : 1
+  const stock = inv.map(p => ({ w: p.w, n: kind === 'single' ? p.n * 2 : p.n }))
+  if (!(from > base)) return from
+  const { plates } = plateStack((from - base) / per, stock)
+  let best = base
+  const tryLoad = (side: number): void => {
+    const w = base + per * side
+    const gap = Math.abs(w - target) - Math.abs(best - target)
+    if (w < from && (gap < 0 || (gap === 0 && w < best))) best = w
+  }
+  const add = (on: readonly number[], side: number, more: number): void => {
+    tryLoad(side)
+    if (!more) return
+    for (const p of stock) {
+      if (on.filter(w => w === p.w).length < p.n) add([...on, p.w], side + p.w, more - 1)
+    }
+  }
+  for (let more = 1; more <= 3; more++) {
+    for (let keep = 0; keep <= plates.length; keep++) {
+      const on = plates.slice(0, keep)
+      add(
+        on,
+        on.reduce((sum, w) => sum + w, 0),
+        more
+      )
+    }
+    if (Math.abs(best - target) <= from * ONE_PLATE_REACH) break
+  }
+  return best
+}
+
 /**
  * Where a drop-set's next weight may land (workout-model.ts nextDropWeight): on the dumbbells
  * this profile owns for a dumbbell lift, on the plates
  * this profile owns when it has counted them and the exercise is plate-loaded — the heaviest load
  * at or below the drop that those plates make — else on the exercise's own weight step. A drop
- * rounded to .5 read 48.5 kg on a bar that loads in 2.5s (QA 1.3.9).
+ * rounded to .5 read 48.5 kg on a bar that loads in 2.5s (QA 1.3.9). An exercise held to some plate
+ * sizes (plateUseFor) goes by those, and from a known weight to the nearest easy load (lighterLoad).
  */
 export function dropGrid(S: Profile, cfg: ExCfg | null | undefined): DropGrid {
   // A dumbbell lift with the bells you own listed (issue #376) drops to the heaviest one at or
@@ -358,11 +452,13 @@ export function dropGrid(S: Profile, cfg: ExCfg | null | undefined): DropGrid {
   const owned = ownedWeightsFor(S, cfg)
   if (owned) return (w: number) => ownedFloor(owned, w)
   const kind = loadKindFor(S, cfg)
-  if (ownsPlates(S) && (kind === 'pairs' || kind === 'single')) {
+  const limited = plateUseFor(S, cfg?.id) !== null
+  if ((ownsPlates(S) || limited) && (kind === 'pairs' || kind === 'single')) {
     const base = baseWeightFor(S, cfg?.id)
-    const inv = inventoryFor(S)
+    const inv = platesFor(S, cfg?.id)
     const per = kind === 'pairs' ? 2 : 1
-    return (w: number) => {
+    return (w: number, from?: number) => {
+      if (limited && from != null && from > base) return lighterLoad(from, w, base, kind, inv)
       if (w <= base) return base > 0 ? base : w
       // Past the base, with kind pairs or single, rowLoad always returns a load.
       const { perSide, missing } = rowLoad(kind, w, base, inv) ?? { perSide: 0, missing: 0 }

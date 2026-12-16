@@ -93,7 +93,7 @@ const mergedMap = (S: Draft | null | undefined): Record<string, { into?: string 
   isMap(S?.exMerged) ? (S.exMerged as Record<string, { into?: string | null } | undefined>) : null
 
 // Per-exercise settings maps: the target keeps its own, the source's moves only where it has none.
-const MOVE_MAPS = ['barWeights', 'loadKind', 'dbLoad', 'stackWeights', 'exUnit', 'liftKind']
+const MOVE_MAPS = ['barWeights', 'loadKind', 'plateUse', 'dbLoad', 'stackWeights', 'exUnit', 'liftKind']
 // What an Undo puts back whole.
 const RESTORE = [
   'routines',

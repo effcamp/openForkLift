@@ -36,8 +36,8 @@
  *     is the exception: the edit may have taken away the set the kept weight came from, so it
  *     is the best of the merged history and of the editing copy's own, and the other copy's
  *     can no longer bring a corrected typo back. exNotes, barWeights: key union
- *   - balanceOverrides, loadKind, plates, dbLoad, dumbbells, stackWeights, exUnit, liftKind, dayNotes, dayPhotos: key union; of a key both
- *     have, the entry set last by its own `_ts`, a clear included (mergeStampedMap), the newer
+ *   - balanceOverrides, loadKind, plateUse, plates, dbLoad, dumbbells, stackWeights, exUnit, liftKind, dayNotes,
+ *     dayPhotos: key union; of a key both have, the entry set last by its own `_ts`, a clear included (mergeStampedMap), the newer
  *     copy's on a tie. For plates and dumbbells the key is the unit, so the inventory of one unit
  *     is kept whole, as last edited; for dayNotes the key is the date, so each day's note is its own
  *   - `_ts`: the later of the two; `_rev` dropped (the server sets it); `active` left to the caller
@@ -121,6 +121,7 @@ const list = <T = Rec>(v: unknown): T[] => (Array.isArray(v) ? (v as T[]) : [])
 export const STAMPED_MAPS: string[] = [
   'balanceOverrides',
   'loadKind',
+  'plateUse',
   'plates',
   'dbLoad',
   'dumbbells',
@@ -918,6 +919,7 @@ const OWN_MERGE = new Set([
   'exWeights',
   'balanceOverrides',
   'loadKind',
+  'plateUse',
   'plates',
   'dbLoad',
   'dumbbells',

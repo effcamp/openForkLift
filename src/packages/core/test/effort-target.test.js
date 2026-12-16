@@ -4,6 +4,7 @@ import { describe, it, expect } from 'vitest'
 import {
   backoffSetsOf, backoffSetWeight, easedSets, easeToRpe, followTopSet, keepPlannedWeights, rpeTargetOf,
 } from '../effort-target.ts'
+import { dropGrid } from '../plates.ts'
 import { buildSessionEntries } from '../session-start.ts'
 import { nextPrescription, readSession } from '../progression.ts'
 import { cascadeWeight, exLine, freestyleConfig, setsRepsOf } from '../history.ts'
@@ -33,6 +34,14 @@ describe('back-off sets', () => {
   it('follow the top sets at their own weight and reps', () => {
     const rows = work(build(heavy))
     expect(rows.map(r => [r.w, r.r, !!r.backoff])).toEqual([[275, 6, false], [235, 8, true], [235, 8, true]])
+  })
+
+  it('land on the plates the exercise uses, also after the top set changed', () => {
+    const more = { plateUse: { bar: { unit: 'lb', sizes: [45, 25, 10, 5], _ts: 1 } } }
+    const rows = build({ ...heavy, weight: 315 }, [], more).sets
+    expect(ws(rows)).toEqual([315, 275, 275])
+    const grid = dropGrid({ ...state(heavy), ...more }, { id: BENCH })
+    expect(ws(followTopSet(rows.map(r => (r.w === 315 ? { ...r, w: 275 } : r)), heavy, grid, 45))).toEqual([275, 235, 235])
   })
 
   it('move up with the top set, which alone decides', () => {

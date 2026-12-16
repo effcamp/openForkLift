@@ -12,15 +12,7 @@ import { autoHoldsFor, forecastHolds, nextAutoHold } from '../lib/auto-holds.ts'
 import { EXIDX, exOr, betterWeight, isAssisted } from '@forklift/core/exercises'
 import { bestsFor, lastRowFor, oddValues } from '../lib/typo-check.ts'
 import { usesBar } from '@forklift/core/bar'
-import {
-  loadKindFor,
-  baseWeightFor,
-  inventoryFor,
-  rowLoad,
-  sameLoad,
-  plateDelta,
-  dropGrid
-} from '@forklift/core/plates'
+import { loadKindFor, baseWeightFor, platesFor, rowLoad, sameLoad, plateDelta, dropGrid } from '@forklift/core/plates'
 import type { RowLoad } from '@forklift/core/plates'
 import { plateText } from '../lib/plate-text.ts'
 import {
@@ -1062,7 +1054,7 @@ function ExerciseBlock({
     loadKind === 'none'
       ? []
       : (() => {
-          const inv = inventoryFor(S)
+          const inv = platesFor(S, entry.id)
           const out: { key: string; load: RowLoad | null }[] = []
           entry.sets.forEach((s: SetRow, i: number) => {
             let w = s.w

@@ -172,7 +172,7 @@ export function setClusterAt<T>(set: T, i: number, patch: Cluster): T | SetRow {
  * the way it always did. A drop never comes out at or above the weight it drops from.
  */
 /** The exercise's weight step, or a function that snaps a weight onto the plates you own. */
-export type DropGrid = number | ((weight: number) => number) | null | undefined
+export type DropGrid = number | ((weight: number, from?: number) => number) | null | undefined
 
 export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: DropGrid): number {
   const p = Math.min(90, Math.max(1, Number(pct) || 20))
@@ -180,7 +180,7 @@ export function nextDropWeight(prevWeight: unknown, pct: unknown = 20, grid?: Dr
   const raw = prev * (1 - p / 100)
   const tidy = (w: number) => Math.round(w * 1000) / 1000
   if (typeof grid === 'function') {
-    const w = grid(raw)
+    const w = grid(raw, prev)
     if (Number.isFinite(w) && w >= 0) return tidy(w)
   } else if (Number(grid) > 0) {
     const step = Number(grid)
