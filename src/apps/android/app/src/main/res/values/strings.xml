@@ -10,4 +10,6 @@
     <string name="rest_channel_desc">Rest between sets, in the notification shade. The lock screen shows it only when notifications are allowed there.</string>
     <string name="workout_channel_name">Workout in progress</string>
     <string name="workout_channel_desc">The workout you are doing right now: the next set, the rest and Log set, without opening the app.</string>
+    <string name="scan_from_gallery">Choose from gallery</string>
+    <string name="scan_none_in_picture">No code found in that picture. Try one where it is sharp.</string>
 </resources>

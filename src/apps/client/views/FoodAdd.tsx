@@ -104,7 +104,7 @@ export default function FoodAdd() {
               variant="tinted"
               icon="camera"
               aria-label={t('Scan a nutrition label')}
-              onClick={() => void startLabel(nav, `/food/foods/new?${label}`)}
+              onClick={e => startLabel(e.currentTarget, nav, `/food/foods/new?${label}`)}
             >
               {t('Label')}
             </Button>

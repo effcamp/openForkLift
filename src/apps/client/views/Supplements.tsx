@@ -27,6 +27,7 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
+import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
@@ -296,7 +297,15 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   )
 }
 
-function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: () => void }) {
+function FindSheet({
+  onOpen,
+  onOwn,
+  onScan
+}: {
+  onOpen: (s: Supplement) => void
+  onOwn: () => void
+  onScan: (button: HTMLElement) => void
+}) {
   const [q, setQ] = useState('')
   const dq = useSettled(q.trim(), 250)
   const { data: found } = useQuery(
@@ -380,6 +389,9 @@ function FindSheet({ onOpen, onOwn }: { onOpen: (s: Supplement) => void; onOwn: 
         </div>
       )}
       <div style={{ height: 12 }} />
+      <Button variant="tinted" icon="camera" onClick={e => onScan(e.currentTarget)}>
+        {t('Scan its label')}
+      </Button>
       <Button variant="ghost" icon="pencil" onClick={onOwn}>
         {t('Enter one from its label')}
       </Button>
@@ -458,6 +470,7 @@ export default function Supplements() {
   const productParam = params.get('product')
   const back = date === today ? '/food' : `/food?date=${date}`
   const here = `/food/supplements${date === today ? '' : `?date=${date}`}`
+  const ownPath = `/food/supplements/new?back=${encodeURIComponent(here)}`
   const editOwn = (id: string) => nav(`/food/supplements/${id}?back=${encodeURIComponent(here)}`)
 
   const openProduct = (supplement: Supplement, item: StackItem | null, manage = true) =>
@@ -487,8 +500,18 @@ export default function Supplements() {
         }}
         onOwn={() => {
           close()
-          nav(`/food/supplements/new?back=${encodeURIComponent(here)}`)
+          void nav(ownPath)
         }}
+        onScan={button =>
+          startLabel(
+            button,
+            to => {
+              close()
+              void nav(to)
+            },
+            ownPath
+          )
+        }
       />
     ))
 

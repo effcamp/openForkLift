@@ -1,20 +1,24 @@
-// A photo of a food label read into the form's values: the text (lib/ocr.ts), then what it says
-// (lib/label-parse.ts). When the table is a small part of the photo it is read again by itself,
+// A photo of a food or supplement label read into the form's values: the text (lib/ocr.ts), then what
+// it says (lib/label-parse.ts, lib/supplement-parse.ts). When the table is a small part of the photo it is read again by itself,
 // because the finder looks at a smaller copy of the picture, where small print is lost.
 import { parseLabel, type LabelReading } from './label-parse.ts'
+import { parseSupplement, type SupplementReading } from './supplement-parse.ts'
 import { readText, type OcrModels, type Picture, type TextBox } from './ocr.ts'
 
 /** A table shorter than this part of the photo gets a second, closer look. */
 const SMALL = 0.6
 const TABLE_WORDS =
   /nutri|calor|lipid|\bfat\b|satur|carbo|glucid|fib(re|er)|sug|sucr|prot|chol|sodium|potas|calcium|iron/i
+/** A supplement's lines: any with an amount, and its headings. */
+const SUPPLEMENT_WORDS = /supplement|medicinal|serving|vitamin|\d\s*(mg|mcg|µg|ug|iu|ui|g)\b/i
 
 /** The part of the picture the table's lines are in, with some room around it. */
 export function tableArea(
   boxes: readonly TextBox[],
-  p: { width: number; height: number }
+  p: { width: number; height: number },
+  words = TABLE_WORDS
 ): { x: number; y: number; width: number; height: number } | null {
-  const points = boxes.filter(b => TABLE_WORDS.test(b.text)).flatMap(b => b.quad)
+  const points = boxes.filter(b => words.test(b.text)).flatMap(b => b.quad)
   if (points.length < 3 * 4) return null
   const xs = points.map(q => q[0])
   const ys = points.map(q => q[1])
@@ -44,12 +48,26 @@ function cut(p: Picture, a: { x: number; y: number; width: number; height: numbe
 const worth = (r: LabelReading | null) =>
   r ? Object.keys(r.values).length - r.check.length / 2 + (r.serving ? 1 : 0) : -1
 
-/** Reads a label. Null when no nutrition table was found in the photo. */
-export async function readLabel(p: Picture, models: OcrModels): Promise<LabelReading | null> {
+/** Reads a photo's text with `parse`, and once more from closer up when that says more. */
+async function readWith<R>(
+  p: Picture,
+  models: OcrModels,
+  parse: (boxes: readonly TextBox[]) => R | null,
+  worth: (r: R | null) => number,
+  words: RegExp
+): Promise<R | null> {
   const boxes = await readText(p, models)
-  const whole = parseLabel(boxes)
-  const area = tableArea(boxes, p)
+  const whole = parse(boxes)
+  const area = tableArea(boxes, p, words)
   if (!area || Math.max(area.width, area.height) > Math.max(p.width, p.height) * SMALL) return whole
-  const closer = parseLabel(await readText(cut(p, area), models))
+  const closer = parse(await readText(cut(p, area), models))
   return worth(closer) >= worth(whole) ? closer : whole
 }
+
+/** Reads a label. Null when no nutrition table was found in the photo. */
+export const readLabel = (p: Picture, models: OcrModels): Promise<LabelReading | null> =>
+  readWith(p, models, parseLabel, worth, TABLE_WORDS)
+
+/** Reads a supplement's label. Null when no ingredient with an amount was found in the photo. */
+export const readSupplement = (p: Picture, models: OcrModels): Promise<SupplementReading | null> =>
+  readWith(p, models, parseSupplement, r => (r ? r.lines.length + (r.serving ? 1 : 0) : -1), SUPPLEMENT_WORDS)

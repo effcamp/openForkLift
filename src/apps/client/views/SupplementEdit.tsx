@@ -2,7 +2,8 @@
 // its amount is: the nutrient itself ("Magnesium 200 mg"), the weight of a chemical form
 // ("Magnesium citrate 1000 mg"), or another ingredient (creatine, a herb). A compound weight
 // becomes an elemental amount only for an exactly defined form, worked out by the server and marked
-// "calculated"; the app never fills in a value the label does not give.
+// "calculated"; the app never fills in a value the label does not give. The label can be photographed
+// instead (lib/supplement-parse.ts): the lines are then filled with what was read, to compare with it.
 import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -19,6 +20,7 @@ import {
   elementalPreview,
   emptySupplementForm,
   formFromSupplement,
+  formFromSupplementLabel,
   formProblem,
   supplementBody,
   type IngredientRow,
@@ -29,6 +31,8 @@ import { ONCE } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { confirmSheet } from '../sheets.tsx'
+import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
+import { keptSupplement } from '../lib/label-scan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
@@ -175,8 +179,23 @@ export default function SupplementEdit() {
     () => (isNew ? empty : product && compoundsQ.data ? formFromSupplement(product, compoundsQ.data) : null),
     [isNew, empty, product, compoundsQ.data]
   )
-  const [edited, setEdited] = useState<SupplementFormValues | null>(null)
+  const [edited, setEdited] = useState<SupplementFormValues | null>(() => {
+    // what was typed before Android closed the app behind its camera, its rows with keys of this run
+    const kept = isNew ? keptSupplement() : null
+    return kept && { ...kept, ingredients: kept.ingredients.map(r => ({ ...r, key: blankRow().key })) }
+  })
   const form = edited ?? opened
+  const label = useLabelPhoto({
+    of: 'supplement',
+    isNew,
+    // the chemical forms tell the weight of a salt from the mineral in it
+    ready: !compoundsQ.isPending,
+    typed: edited,
+    onRead: r => {
+      setEdited(f => formFromSupplementLabel(f ?? empty, r, compounds))
+      return t('Read {0} lines. Compare them with the label before you save.', r.lines.length)
+    }
+  })
 
   const set = (p: Partial<SupplementFormValues>) =>
     setEdited(f => {
@@ -235,6 +254,15 @@ export default function SupplementEdit() {
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (
         <>
+          {isNew && (
+            <LabelPhoto
+              label={label}
+              hint={t('Photograph the list of ingredients with their amounts, or type it in below.')}
+              none={t(
+                'No ingredients with amounts found in this photo. Fill the picture with that part of the label, in good light, and try again.'
+              )}
+            />
+          )}
           <p className="muted small food-note">
             {t('Copy the values from the label. The app never fills in a missing value and never suggests a dose.')}
           </p>
@@ -245,7 +273,7 @@ export default function SupplementEdit() {
                 className="food-form-in"
                 value={form.name}
                 maxLength={200}
-                autoFocus={isNew}
+                autoFocus={isNew && !label.scan}
                 onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
               />
             </FormRow>
@@ -344,7 +372,7 @@ export default function SupplementEdit() {
             <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
           )}
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || !!problem}>
+          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
             {t('Save')}
           </Button>
           {!isNew && (

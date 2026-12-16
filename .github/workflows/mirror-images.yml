@@ -1,0 +1,63 @@
+# Mirror images: copies the Docker Hub images that CI needs to GHCR, so the checks and the image builds
+# pull nothing from Docker Hub: its outage on 2026-12-16 failed every PR and release, and it limits how
+# much an address may pull without an account.
+# checks.yml and release.yml use the copies; everything outside CI (a server, a dev machine) still uses
+# the originals. scripts/mirror-images.test.mjs holds the list below to what those use.
+#
+# A failed copy leaves yesterday's in place. A new image or tag: add it below and push the branch, and
+# this runs there, before the PR's checks need the copy (docs/DEPENDENCIES.md, "Base images in CI").
+name: Mirror images
+
+on:
+  schedule:
+    - cron: "41 5 * * *" # daily, so a release gets a base image's fixes within a day
+  push:
+    paths: [.github/workflows/mirror-images.yml]
+  workflow_dispatch:
+
+concurrency: mirror-images
+
+permissions:
+  contents: read
+
+jobs:
+  mirror:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      packages: write # push the copy, delete the one it replaces
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        # <image on Docker Hub> becomes ghcr.io/<owner>/mirror-<its name, without the part before the />
+        image:
+          - postgres:19-alpine
+          - node:26-alpine
+          - nginx/nginx-unprivileged:1-alpine
+    name: ${{ matrix.image }}
+    env:
+      IMAGE: ${{ matrix.image }}
+      OWNER: ${{ github.repository_owner }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      # amd64 only, the one platform we build for. Skopeo waits longer after each refusal, and skips layers
+      # that are already there. Docker and nginx publish the same images on Amazon's public registry, which
+      # is the second try when Docker Hub is down.
+      - name: Copy
+        run: |
+          skopeo login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GH_TOKEN"
+          case $IMAGE in */*) second="public.ecr.aws/$IMAGE" ;; *) second="public.ecr.aws/docker/library/$IMAGE" ;; esac
+          for from in "docker.io/$IMAGE" "$second"; do
+            skopeo copy --retry-times 4 --override-os linux --override-arch amd64 \
+              "docker://$from" "docker://ghcr.io/$OWNER/mirror-${IMAGE##*/}" && exit 0
+            echo "::warning::Could not copy $from"
+          done
+          exit 1
+
+      - name: Delete the copies it replaced
+        run: |
+          package="mirror-${IMAGE##*/}"
+          versions="/users/$OWNER/packages/container/${package%%:*}/versions"
+          gh api --paginate "$versions" --jq '.[] | select(.metadata.container.tags == []) | .id' |
+            while read -r id; do gh api --method DELETE "$versions/$id"; done

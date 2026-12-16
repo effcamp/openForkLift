@@ -626,7 +626,9 @@ export default function Food() {
           <div style={{ height: 18 }} />
           {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
           <SupplementsToday date={date} />
-          {date === today && <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />}
+          {date === today && S.showFits !== false && (
+            <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />
+          )}
         </>
       )}
 
