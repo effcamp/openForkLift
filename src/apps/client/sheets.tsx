@@ -404,7 +404,7 @@ import {
 } from './lib/daily-form.ts'
 import { sleepHoursOn } from './lib/vitals.ts'
 import DailyCheckin from './components/DailyCheckin.tsx'
-import type { CSSProperties, ReactNode } from 'react'
+import type { CSSProperties, MouseEvent, ReactNode } from 'react'
 import type { MenuSection as MenuSectionOf, MenuRow } from './lib/menu-items.ts'
 import { EquipmentNote } from './components/EquipmentNote.tsx'
 import type { LocalExtras } from '@forklift/core/sync-merge'
@@ -6704,38 +6704,53 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
         toast(t('Workout deleted'))
       }
     })
-  // The once-in-a-while things, in one menu over this sheet: when it happened, keeping it as a
-  // routine, getting it out of the app (on paper: the browser's print dialog or the phone's
-  // print sheet), and Delete on its own at the end.
-  const openOptions = () => {
+  // The editor starts from the record as it is, so a note typed here has to be in it first:
+  // openOptions flushes it, and the unmount hook then has nothing left to write over it.
+  const editWorkout = () => {
+    try {
+      update(state => {
+        editCompletedSession(state, w)
+      })
+      closeThenNav(close, '/workout')
+    } catch (error) {
+      toast(t(error instanceof Error ? error.message : String(error)))
+    }
+  }
+  // Everything a past workout can do, behind ⋯ at the top, where every sheet has it (#323): Edit
+  // and Repeat used to be buttons at the foot, under the edge of the screen for most workouts.
+  // Repeat is the same exercises again, today, as a new session (#58); the record stays as it is.
+  const openOptions = (e: MouseEvent<HTMLButtonElement>) => {
     flushNote()
-    menuSheet({
-      title: w.name,
-      sections: [
-        {
-          items: [
-            { icon: 'calendar', label: t('Change date & time'), onClick: () => workoutDateSheet(w, close) },
-            { icon: 'stopwatch', label: t('Change duration'), onClick: () => workoutDurationSheet(w, close) },
-            { icon: 'plus', label: t('Save as routine'), onClick: saveAsRoutine }
-          ]
-        },
-        {
-          title: t('Share'),
-          items: [
-            { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
-            { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf }
-          ]
-        },
-        { items: [{ icon: 'trash', label: t('Delete workout'), danger: true, onClick: deleteWorkout }] }
-      ]
-    })
+    const running = st.active ? { disabled: true, sub: t('Finish the current workout first.') } : {}
+    menuPopover(e.currentTarget, t('Workout options'), [
+      { icon: 'pencil', label: t('Edit workout'), onClick: editWorkout, ...running },
+      { icon: 'reset', label: t('Repeat today'), onClick: () => repeatWorkout(w, close), ...running },
+      { icon: 'calendar', label: t('Change date & time'), onClick: () => workoutDateSheet(w, close) },
+      { icon: 'stopwatch', label: t('Change duration'), onClick: () => workoutDurationSheet(w, close) },
+      { icon: 'plus', label: t('Save as routine'), onClick: saveAsRoutine },
+      { icon: 'copy', label: t('Copy as text'), onClick: copyAsText },
+      { icon: 'note', label: t('Save as PDF'), onClick: saveAsPdf },
+      { icon: 'trash', label: t('Delete workout'), danger: true, onClick: deleteWorkout }
+    ])
   }
   const groups = sessionSections(w.entries)
   const grouped = groups.length > 1 || (groups[0] && groups[0].rid && (w.routineIds || []).length > 1)
   const kcal = workoutKcal(st, w)
   return (
     <>
-      <h3>{w.name}</h3>
+      <div className="wd-top">
+        <h3>{w.name}</h3>
+        <button
+          type="button"
+          className="iconbtn"
+          data-tour="wd-options"
+          aria-label={t('Workout options')}
+          aria-haspopup="dialog"
+          onClick={openOptions}
+        >
+          <Icon name="more" />
+        </button>
+      </div>
       {/* The estimated active energy (lib/active-energy.ts, #1368): the number Health
         Connect gets, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
@@ -6801,12 +6816,11 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
         onChange={e => setNote(e.target.value)}
         onBlur={saveNote}
       />
-      <div style={{ height: 14 }} />
-      {st.active && <p className="small muted">{t('Finish the current workout first.')}</p>}
       {/* Opened from Home's today row once today is done (Discord): the routine again, as a second
         session, the way a tap on that row used to start it straight away. */}
       {again && !st.active && (
         <>
+          <div style={{ height: 14 }} />
           <Button
             icon="play"
             onClick={() => {
@@ -6817,62 +6831,8 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
           >
             {t('Start another session')}
           </Button>
-          <div style={{ height: 8 }} />
         </>
       )}
-      {/* The editor starts from the record as it is, so a note typed here goes in first — the same
-        flush the date row does, and the unmount hook then has nothing left to write over it. */}
-      <Button
-        icon="pencil"
-        data-tour="wd-edit"
-        disabled={!!st.active}
-        onClick={() => {
-          flushNote()
-          try {
-            update(state => {
-              editCompletedSession(state, w)
-            })
-            closeThenNav(close, '/workout')
-          } catch (error) {
-            toast(t(error instanceof Error ? error.message : String(error)))
-          }
-        }}
-      >
-        {t('Edit workout')}
-      </Button>
-      <div style={{ height: 8 }} />
-      {/* The same exercises again, today, as a new session (#58): the rows read what was logged
-        in this workout. The record itself stays as it is. */}
-      <Button
-        icon="reset"
-        disabled={!!st.active}
-        onClick={() => {
-          flushNote()
-          repeatWorkout(w, close)
-        }}
-      >
-        {t('Repeat today')}
-      </Button>
-      <div style={{ height: 10 }} />
-      {/* Everything else a past workout can do, once in a while each, behind one row (v1.4.4): it
-        used to be eight more buttons down the sheet. */}
-      <div className="list menu-list">
-        <div
-          className="item menu-item menu-more"
-          data-tour="wd-options"
-          aria-haspopup="dialog"
-          {...tappable(openOptions)}
-        >
-          <span className="lrow-i">
-            <Icon name="more" />
-          </span>
-          <div className="grow">
-            <div className="tt">{t('Workout options')}</div>
-            <div className="ss">{t('Date, duration, share, export, delete')}</div>
-          </div>
-          <Icon name="chevronRight" className="menu-chev" />
-        </div>
-      </div>
     </>
   )
 }

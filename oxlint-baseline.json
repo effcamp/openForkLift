@@ -1028,7 +1028,7 @@
    "react(hooks)": 2,
    "react(memo-dependencies)": 5,
    "react(purity)": 2,
-   "react(refs)": 4,
+   "react(refs)": 3,
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 14,
    "typescript(no-base-to-string)": 2,

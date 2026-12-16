@@ -187,40 +187,40 @@ describe('workout detail: time per exercise', () => {
   })
 })
 
-// v1.4.4 (Discord, seals: "a lot of buttons and options, a huge list"): the sheet shows the
-// workout, the note, Edit and Repeat; the rest is one "Workout options" row away, each once.
-describe('workout detail: one options row instead of a column of buttons', () => {
-  it('shows Edit workout, Repeat today and Workout options, and the tour anchors it points at', () => {
+// #323: what can be done to the workout is behind one ⋯ at the top of the sheet, always in sight,
+// and nothing of it stands at the foot of a sheet that is taller than the screen.
+describe('workout detail: the actions behind ⋯ at the top', () => {
+  const ACTIONS = ['Edit workout', 'Repeat today', 'Change date & time', 'Change duration', 'Save as routine', 'Copy as text', 'Save as PDF', 'Delete workout']
+  const open = (active = null) => {
     const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
+    useStore.setState(s => ({ S: { ...s.S, workouts: [w], active } }))
     workoutDetailSheet(w)
     const host = mountTopSheet()
-    const buttons = [...host.querySelectorAll('button')].map(b => b.textContent.trim())
-    expect(buttons).toContain('Edit workout')
-    expect(buttons).toContain('Repeat today')
-    for (const label of ['Change date & time', 'Change duration', 'Save as routine', 'Copy as text', 'Share with a friend', 'Save as PDF', 'Delete workout'])
-      expect(host.textContent, label).not.toContain(label)
-    for (const anchor of ['wd-edit', 'wd-note', 'wd-options']) expect(host.querySelector(`[data-tour="${anchor}"]`), anchor).toBeTruthy()
-    const row = host.querySelector('[data-tour="wd-options"]')
-    expect(row.getAttribute('role')).toBe('button')
-    expect(row.getAttribute('tabindex')).toBe('0')
-    expect(row.textContent).toContain('Workout options')
+    return { host, more: host.querySelector('button[aria-label="Workout options"]') }
+  }
+
+  it('shows the workout and its note, and none of the actions until ⋯ is tapped', () => {
+    const { host, more } = open()
+    expect(more.closest('.wd-top').querySelector('h3')).toBeTruthy()
+    expect(host.querySelector('[data-tour="wd-note"]')).toBeTruthy()
+    for (const label of ACTIONS) expect(host.textContent, label).not.toContain(label)
   })
 
-  it('opens the options as one menu over the sheet: when, keep, copy, and Delete last on its own', () => {
-    const w = workout([{ id: lifts[0], target: { mode: 'reps' }, sets: [done(80, 5)] }])
-    useStore.setState(s => ({ S: { ...s.S, workouts: [w] } }))
-    workoutDetailSheet(w)
-    const host = mountTopSheet()
-    act(() => host.querySelector('[data-tour="wd-options"]').click())
-    expect(useUI.getState().sheets.length).toBe(2)
+  it('opens them as a popover at ⋯, Edit first and Delete last', () => {
+    const { more } = open()
+    act(() => more.click())
+    const top = useUI.getState().sheets.at(-1)
+    expect(top.kind).toBe('popover')
+    expect(top.anchor === more).toBe(true)
     const menu = mountTopSheet()
-    const groups = [...menu.querySelectorAll('.menu-group')].map(g => [...g.querySelectorAll('.menu-item .tt')].map(e => e.textContent))
-    expect(groups).toEqual([
-      ['Change date & time', 'Change duration', 'Save as routine'],
-      ['Copy as text', 'Save as PDF'],
-      ['Delete workout'],
-    ])
+    expect([...menu.querySelectorAll('.menu-item .tt')].map(e => e.textContent)).toEqual(ACTIONS)
     expect(menu.querySelector('.menu-item.danger .tt').textContent).toBe('Delete workout')
+  })
+
+  it('says why Edit and Repeat are off while another workout runs', () => {
+    const { more } = open({ id: 'x', d: '2026-12-16', start: 1, entries: [] })
+    act(() => more.click())
+    const off = [...mountTopSheet().querySelectorAll('.menu-item.disabled')].map(e => e.textContent)
+    expect(off).toEqual(['Edit workoutFinish the current workout first.', 'Repeat todayFinish the current workout first.'])
   })
 })

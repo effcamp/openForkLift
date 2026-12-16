@@ -1,5 +1,5 @@
 // Tests: a saved workout's once-in-a-while actions (date & time, duration, save as routine,
-// sharing, export, Delete) sit behind the detail sheet's "Workout options" row since v1.4.4.
+// editing, repeating, sharing, export, Delete) sit behind the ⋯ at the top of the detail sheet (#323).
 // Opens that menu the way a tap does and returns its row with this label, ready to click.
 import { act } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.ts'
 
 export function workoutOption(host, label) {
   const row = host.querySelector('[data-tour="wd-options"]')
-  if (!row) throw new Error('no Workout options row')
+  if (!row) throw new Error('no Workout options button')
   act(() => row.click())
   const sheet = useUI.getState().sheets.at(-1)
   const menu = document.createElement('div')
