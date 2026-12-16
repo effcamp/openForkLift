@@ -32,6 +32,13 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
   return out.slice(0, max)
 }
 
+/** What is named with every word of a search, in any order: "oats pro" finds "Protein overnight oats". */
+export function namedLike<T extends { name: string }>(list: readonly T[], q: string): T[] {
+  const words = q.toLowerCase().split(/\s+/).filter(Boolean)
+  if (!words.length) return []
+  return list.filter(x => words.every(w => x.name.toLowerCase().includes(w)))
+}
+
 /** Grams of protein per 100 kcal, or null when the food does not say, or has next to no energy. */
 export function proteinPer100kcal(n: NutrientMap): number | null {
   const p = n.protein,

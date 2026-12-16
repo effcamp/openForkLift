@@ -202,7 +202,7 @@ export default function OwnFood() {
     ? barcodePath(scanned, scanCtx)
     : toLog
       ? dayPath
-      : '/food/library' + (params.toString() ? '?' + params.toString() : '')
+      : '/food/add?' + (params.toString() || 'view=mine')
   const { data: food, error } = useQuery(
     trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
   )

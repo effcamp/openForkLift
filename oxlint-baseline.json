@@ -1353,11 +1353,9 @@
    "typescript(no-non-null-assertion)": 3
   },
   "src/apps/client/views/FoodAdd.tsx": {
-   "jsx-a11y(no-autofocus)": 1,
-   "jsx-a11y(prefer-tag-over-role)": 2,
    "react(purity)": 1,
-   "typescript(no-floating-promises)": 4,
-   "typescript(no-misused-promises)": 6
+   "typescript(no-floating-promises)": 2,
+   "typescript(no-misused-promises)": 4
   },
   "src/apps/client/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -1373,10 +1371,6 @@
   },
   "src/apps/client/views/FoodHow.tsx": {
    "typescript(no-misused-promises)": 2
-  },
-  "src/apps/client/views/FoodLibrary.tsx": {
-   "typescript(no-misused-promises)": 7,
-   "typescript(no-unnecessary-type-assertion)": 3
   },
   "src/apps/client/views/FoodMealPlan.tsx": {
    "eslint(no-unused-vars)": 1,
