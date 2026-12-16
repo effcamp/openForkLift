@@ -7,7 +7,8 @@
 // meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
-// week ahead are planned, with the shopping list; the meal plan's saved meals wait in their meal on their weekdays until eaten.
+// week ahead are planned, with the shopping list; the meal plan's saved meals wait in
+// their meal on their weekdays until eaten or skipped, and are gone once the day is over.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -526,9 +527,9 @@ export default function Food() {
   )
   const comp = (withFood && companions) || {}
   const repeat = repeatCount(day, before)
-  // the meal plan: saved meals set to this weekday, each in its meal until eaten
+  // the meal plan: saved meals set to this weekday, each in its meal until eaten, skipped or the day is over
   useFoodPrefs()
-  const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date)
+  const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date, today)
   const savedMeals = useSavedMeals(onPlan.length > 0).data
   const entries = day?.meals.flatMap(m => m.entries) ?? []
   const planned: Record<string, PlannedFor> = {}

@@ -64,7 +64,7 @@ export interface UserSettings {
   /** Open Food Facts country (ISO code) a search can stay in */
   offCountry?: string | null
   /** saved meals on certain weekdays (lib/mealPlan.ts) */
-  mealPlan?: { id: string; mealId: string; slot: string; days: number[] }[]
+  mealPlan?: { id: string; mealId: string; slot: string; days: number[]; /** dates left out */ skip?: string[] }[]
   /** own references for vitamins and minerals, by nutrient code */
   nutrientRefs?: Partial<Record<string, number>>
   /** goal line on the body-weight chart */
