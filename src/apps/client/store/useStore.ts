@@ -497,6 +497,9 @@ export const DEF = {
   // Off only hides them: drinks already logged and the water goal stay. Defaults on; an older
   // profile without the key reads as on (`!== false`).
   showWater: true,
+  // "What fits now" at the end of today's diary. Its × and Settings → Food switch it off. Defaults
+  // on; an older profile without the key reads as on (`!== false`).
+  showFits: true,
   // The connection banner at the top (components/SyncBanner.tsx, #369/#330). Off hides it; a
   // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
   // key reads as on (`!== false`).

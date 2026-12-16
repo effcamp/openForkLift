@@ -14,6 +14,13 @@ describe('what fits now', () => {
     expect(picks[0]!.proteinShare).toBe(0.75)
     expect(picks[0]!.energyShare).toBeCloseTo(250 / 900)
   })
+  it('leaves out what hardly helps, and says nothing when nothing does', () => {
+    const coffee = c('Coffee', 5, 1)
+    const milk = c('Milk', 50, 4)
+    const left = { energy: 1500, protein: 128 }
+    expect(whatFits([coffee, c('Eggs', 220, 19), milk], left).map(p => p.food.name)).toEqual(['Eggs'])
+    expect(whatFits([coffee, milk], left)).toEqual([])
+  })
   it('otherwise lands near the energy left, and never past it', () => {
     const picks = whatFits([c('Apple', 80, 0), c('Pasta', 600, 20), c('Sandwich', 300, 15), c('Big pizza', 1100, 40)], {
       energy: 500,

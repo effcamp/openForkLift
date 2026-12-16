@@ -306,6 +306,8 @@ export interface State {
   active?: Workout | null
   /** Water tracking on Food and Home (Settings → Food); false hides it, the drinks stay. */
   showWater?: boolean
+  /** "What fits now" at the end of today's diary (Settings → Food, or its ×); false hides it. */
+  showFits?: boolean
   /** The week and month recap card (Settings → Look & Home); false switches it off. */
   recap?: boolean
   /** The recap its × put away, by its key ('w:YYYY-MM-DD' or 'm:YYYY-MM'). */

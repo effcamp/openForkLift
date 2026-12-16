@@ -199,6 +199,7 @@ export default function FoodSettings() {
   const { data: user, error, refetch } = useQuery({ ...userQuery(), staleTime: 0 })
   const prefs = useFoodPrefs()
   const showWater = useStore(s => s.S.showWater !== false)
+  const showFits = useStore(s => s.S.showFits !== false)
   const [exporting, setExporting] = useState<string | null>(null)
   const patch = async (body: Parameters<typeof patchMe>[0]) => {
     try {
@@ -297,6 +298,24 @@ export default function FoodSettings() {
             onChange={v =>
               useStore.getState().update((s: State) => {
                 s.showWater = v
+              })
+            }
+          />
+        </Row>
+      </Section>
+
+      <Section
+        footer={t(
+          "Foods you often eat that fit what is left of today's calories and protein, at the end of the diary. One tap logs one."
+        )}
+      >
+        <Row icon="sparkles" iconTint="var(--acc)" title={t('What fits now')}>
+          <Switch
+            aria-label={t('What fits now')}
+            checked={showFits}
+            onChange={v =>
+              useStore.getState().update((s: State) => {
+                s.showFits = v
               })
             }
           />
