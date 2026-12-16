@@ -1,5 +1,7 @@
 // A planned meal waits in its meal today and ahead, can be skipped on one day, and is gone once its
-// day is over (issue #332).
+// day is over (issue #332). Then the diary's ⋯ on a meal: a small menu, with a short sheet behind what needs
+// an answer. Both tests write the account's one meal plan, so they share a file: a file's tests run
+// one after the other, and two files at once overwrote each other's plan.
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
 
@@ -64,4 +66,94 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
 
   await call('food.savedMeals.remove', { id: mealId })
   await call('food.diary.remove', { id: entryId })
+})
+
+test("a meal's menu copies, saves and plans it", async ({ page, baseURL }) => {
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
+  await expect(async () => {
+    const made = await page.request.post('/api/register/password', {
+      data: { name: 'Speedy', password: PASSWORD },
+      headers
+    })
+    const ok =
+      made.ok() || (await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()
+    expect(ok).toBe(true)
+  }).toPass()
+  const post = async (path: string, data: unknown) => {
+    const r = await page.request.post('/api/trpc/food.' + path, { headers, data })
+    expect(r.ok(), path).toBe(true)
+  }
+  const ask = async (path: string, input?: unknown) => {
+    const params = new URLSearchParams(input === undefined ? {} : { input: JSON.stringify(input) })
+    return (
+      (await (await page.request.get('/api/trpc/food.' + path, { params })).json()) as { result: { data: never } }
+    ).result.data
+  }
+  // days of their own, far from what the other specs look at
+  type Day = { meals: { id: string; entries: { id: string; name: string }[] }[] }
+  const lunch = async (date: string) =>
+    ((await ask('diary.day', { date })) as Day).meals.find(m => m.id === 'lunch')?.entries ?? []
+  const days = ['2026-03-02', '2026-03-03', '2026-03-04', '2026-03-05']
+  for (const d of days) for (const { id } of await lunch(d)) await post('diary.remove', { id })
+  await post('diary.add', {
+    date: '2026-03-02',
+    mealSlot: 'lunch',
+    custom: { name: 'Menu stew', nutrients: { energy: 500 } },
+    amount: 1,
+    unit: 'serving',
+    sourceKind: 'custom'
+  })
+
+  const more = page.getByRole('button', { name: 'More for Lunch', exact: true })
+  const menu = page.getByRole('dialog', { name: 'More for Lunch' })
+  const stew = page.getByRole('region', { name: 'Lunch' }).getByRole('button', { name: /^Menu stew/ })
+  await openApp(page, '/#/food?date=2026-03-03', more)
+
+  // an empty meal can only be copied into, in one tap
+  await more.click()
+  await expect(menu.getByText('Save as meal')).toHaveCount(0)
+  await menu.getByText('Copy from the day before').click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(stew).toHaveCount(1)
+
+  // to other days, and back again with Undo
+  await more.click()
+  await menu.getByText('Copy to…').click()
+  const sheet = page.getByRole('dialog').last()
+  const picks = sheet.getByRole('group', { name: 'Copy to' }).getByRole('button')
+  await picks.nth(0).click()
+  await picks.nth(1).click()
+  await sheet.getByRole('button', { name: 'Copy to 2 days' }).click()
+  await expect.poll(async () => (await lunch('2026-03-04')).length + (await lunch('2026-03-05')).length).toBe(2)
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await expect.poll(async () => (await lunch('2026-03-04')).length + (await lunch('2026-03-05')).length).toBe(0)
+
+  // saved: planning is there for who wants it, and off
+  const saved = async () => (await ask('savedMeals.list')) as { items: { id: string; name: string }[] }
+  const planOf = async () =>
+    ((await ask('me.get')) as { user: { settings: { mealPlan?: { mealId: string; slot: string }[] } } }).user.settings
+      .mealPlan ?? []
+  const before = (await planOf()).length
+  await more.click()
+  await menu.getByText('Save as meal').click()
+  await expect(sheet.getByRole('switch', { name: 'Plan it on days' })).not.toBeChecked()
+  await expect(sheet.getByRole('group', { name: 'Plan it on days' })).toHaveCount(0)
+  await sheet.getByLabel('Name of the saved meal').fill('Stew only')
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect.poll(async () => (await saved()).items.some(m => m.name === 'Stew only')).toBe(true)
+  expect(await planOf()).toHaveLength(before)
+
+  await more.click()
+  await menu.getByText('Save as meal').click()
+  await sheet.getByLabel('Name of the saved meal').fill('Stew planned')
+  await sheet.getByRole('switch', { name: 'Plan it on days' }).click()
+  await sheet.getByRole('button', { name: 'Save and plan' }).click()
+  await expect.poll(async () => (await planOf()).length).toBe(before + 1)
+  const { items } = await saved()
+  const planned = items.find(m => m.name === 'Stew planned')
+  expect((await planOf()).at(-1)).toMatchObject({ mealId: planned?.id, slot: 'lunch' })
+
+  await post('me.update', { settings: { mealPlan: (await planOf()).filter(p => p.mealId !== planned?.id) } })
+  for (const m of items.filter(x => /^Stew (only|planned)$/.test(x.name))) await post('savedMeals.remove', { id: m.id })
+  for (const d of days) for (const { id } of await lunch(d)) await post('diary.remove', { id })
 })
