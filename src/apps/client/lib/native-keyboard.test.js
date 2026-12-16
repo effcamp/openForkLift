@@ -122,6 +122,11 @@ describe('the two halves agree', () => {
     expect(activity).toMatch(/Build\.VERSION\.SDK_INT < 35/)
   })
 
+  it('the WebView is not told of the keyboard, or it pans the page under the lifted sheet (#291)', () => {
+    expect(activity).toMatch(/onApplyWindowInsets\(v, withoutKeyboard\(insets\)\)/)
+    expect(activity).toMatch(/setInsets\(WindowInsetsCompat\.Type\.ime\(\), Insets\.NONE\)/)
+  })
+
   it('every sheet stands on the keyboard and the picker takes the larger lift', () => {
     expect(css).toMatch(/:root\[data-native-kb\] \.sheet\{\s*bottom:max\(var\(--picker-keyboard-bottom,0px\),var\(--native-kb,0px\)\);/)
     // The connect sheet (.kb-lift) stands on the keyboard the way the picker does.

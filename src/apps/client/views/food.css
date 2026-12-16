@@ -111,7 +111,6 @@
 .food-miss{color:var(--orange-ink)}
 .food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
 .food-recipe-sum{margin-top:14px}
-.food-picker-list{max-height:55vh;overflow:auto}
 /* the unit stays beside the amount: a long portion name is cut short, it never drops under it (#290) */
 .food-ing-amt .food-form-n{flex:none;width:7ch;text-align:center}
 .food-ing-amt .menu-btn{flex:0 1 auto;min-width:0}
