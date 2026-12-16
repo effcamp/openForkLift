@@ -12,10 +12,10 @@ void test('the fingerprint follows what ships, not the order it is listed in', (
   assert.notEqual(fingerprint(a), fingerprint([a[0]]));
 });
 
-void test('tests, other channels, notes and the file cap sync rewrites are not in the sideloaded APK', () => {
+void test('tests, the debug build, notes and the file cap sync rewrites are not in the APK', () => {
   const line = (path) => `100644 blob abc\tsrc/apps/android/${path}`;
-  const kept = [line('app/build.gradle'), line('app/src/main/java/A.java'), line('app/src/sideload/java/B.java'), line('variables.gradle')];
-  const left = ['app/src/test/java/T.java', 'app/src/debug/res/a.xml', 'app/src/play/java/B.java', 'app/src/fdroid/java/B.java', 'README.md', 'capacitor.settings.gradle'].map(line);
+  const kept = [line('app/build.gradle'), line('app/src/main/java/A.java'), line('variables.gradle')];
+  const left = ['app/src/test/java/T.java', 'app/src/debug/res/a.xml', 'README.md', 'capacitor.settings.gradle'].map(line);
   assert.deepEqual(shipped([...kept, ...left, '']), kept);
 });
 

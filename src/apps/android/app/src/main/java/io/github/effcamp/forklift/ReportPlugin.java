@@ -93,7 +93,7 @@ public class ReportPlugin extends Plugin {
         info.put("Android", Build.VERSION.RELEASE + " (API " + Build.VERSION.SDK_INT + ")");
         PackageInfo webView = WebView.getCurrentWebViewPackage();
         if (webView != null) info.put("WebView", webView.versionName);
-        info.put("Build", BuildConfig.CHANNEL + (BuildConfig.DEBUG ? ", debug" : ""));
+        info.put("Build", BuildConfig.DEBUG ? "debug" : "release");
         info.put("Restored by Android", restored ? "yes: it had closed the app's screen" : "no");
         ActivityManager manager = (ActivityManager) getContext().getSystemService(Context.ACTIVITY_SERVICE);
         if (manager != null) {

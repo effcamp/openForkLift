@@ -1,6 +1,6 @@
 // What the Android app may ask for (security cleanup, PR #5 item 10): no location of any kind, no
 // microphone and no NFC. The camera stays (barcodes, the check-in card), and so do notifications
-// and the Health Connect permissions. Checked in every flavour's manifest.
+// and the Health Connect permissions. Checked in the release's manifest and the debug build's.
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync, readdirSync } from 'node:fs'
 

@@ -8,7 +8,7 @@
 #   2. checks  checks.yml: format check, lint, typecheck, unit tests and e2e, as on every PR.
 #   3. images  builds every service image, checks it holds no env files or keys, pushes it to
 #              GHCR as :X.Y.Z.
-#      apk     builds the sideloaded Android APK (scripts/release-apk.sh), signed with the ANDROID_*
+#      apk     builds the Android APK (scripts/release-apk.sh), signed with the ANDROID_*
 #              secrets, versionName X.Y.Z and versionCode from plan; runs beside images. When nothing in
 #              the app changed since the last release there is no new APK: android.json, which tells
 #              phones which app goes with this server, then points at the last one.
@@ -211,7 +211,7 @@ jobs:
   apk:
     needs: [plan, checks]
     runs-on: ubuntu-latest
-    name: apk (sideload)
+    name: apk
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1

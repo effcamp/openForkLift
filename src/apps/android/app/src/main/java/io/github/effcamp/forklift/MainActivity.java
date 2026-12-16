@@ -28,9 +28,9 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(HealthConnectPlugin.class);
-        registerPlugin(ChannelPlugin.class);
+        registerPlugin(BuildInfoPlugin.class);
         registerPlugin(CodeScannerPlugin.class);
-        FlavorPlugins.register(this);
+        registerPlugin(AppUpdatePlugin.class);
         registerPlugin(PrintPlugin.class);
         registerPlugin(RestAlertPlugin.class);
         registerPlugin(LiveActivityPlugin.class);
@@ -125,11 +125,6 @@ public class MainActivity extends BridgeActivity {
         } catch (Exception e) {
             // No browser: the app itself opens, as before.
         }
-    }
-
-    /** For FlavorPlugins: registerPlugin is protected in BridgeActivity. */
-    void registerFlavorPlugin(Class<? extends com.getcapacitor.Plugin> plugin) {
-        registerPlugin(plugin);
     }
 
     /**

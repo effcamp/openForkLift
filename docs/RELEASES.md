@@ -126,14 +126,14 @@ keytool asks for the password. The certificate ends up readable inside every APK
 
 **How the build uses it.** `src/apps/android/app/build.gradle` reads `ANDROID_KEYSTORE_FILE`
 (a path), `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS` and, optionally, `ANDROID_KEY_PASSWORD`
-(defaults to the store password). With them set, every release build (`assembleSideloadRelease`, …)
+(defaults to the store password). With them set, the release build (`assembleRelease`)
 is signed with the key; without them it stays unsigned (`app-*-release-unsigned.apk`), as for local
-and F-Droid builds. Setting only some of them fails the build. The `apk` job decodes the secret to a
+builds. Setting only some of them fails the build. The `apk` job decodes the secret to a
 temporary file outside the checkout and passes its path:
 
 ```sh
 printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
-ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleSideloadRelease
+ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/release.jks" ./gradlew assembleRelease
 ```
 
 Check a signed APK with `apksigner verify --print-certs <apk>` (in the SDK's `build-tools/<version>/`):
@@ -146,7 +146,7 @@ The `apk` job runs beside `images`, after the checks. It sets up JDK 21 and the 
 
 1. builds the app for the phone (`build:mobile`, with `APP_BUILD=<version>`) and syncs it into
    `src/apps/android`;
-2. runs `assembleSideloadRelease` with `-PforkliftVersionName=<version>` and
+2. runs `assembleRelease` with `-PforkliftVersionName=<version>` and
    `-PforkliftVersionCode=<version_code>` (a local build without them keeps the numbers in `build.gradle`);
 3. checks with `aapt2` that the APK says `io.github.effcamp.forklift`, that versionName and that
    versionCode, and with `apksigner` that it is signed;
