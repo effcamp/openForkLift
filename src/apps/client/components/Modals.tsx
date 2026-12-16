@@ -8,6 +8,8 @@ import {
 import { useUI, type Sheet } from '../store/useUI.ts'
 import { keyboardOpen } from '../lib/viewport-guard.ts'
 import { dismissesOnRelease, scrolledAboveTop } from '../lib/sheet-dismiss.ts'
+import { NATIVE_KEYBOARD_EVENT, visibleBottom } from '../lib/native-keyboard.ts'
+import { popoverAt } from '../lib/popover.ts'
 import { trapTab, canTakeFocusBack } from '../lib/focus-trap.ts'
 
 /** One open sheet (store/useUI.ts openSheet). */
@@ -214,6 +216,38 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
       }
     }
   }, [])
+  // A popover sits at its button, and goes with it: the keyboard closing lets the sheet under it down.
+  useLayoutEffect(() => {
+    const { kind, anchor } = sheet
+    const el = box.current
+    if (kind !== 'popover' || !anchor || !el) return undefined
+    let frame = 0
+    const place = () => {
+      const { top, left } = popoverAt(
+        anchor.getBoundingClientRect(),
+        { width: el.offsetWidth, height: el.offsetHeight },
+        { width: window.innerWidth, height: visibleBottom() },
+        document.documentElement.dir === 'rtl'
+      )
+      el.style.top = `${top}px`
+      el.style.left = `${left}px`
+    }
+    const follow = () => {
+      place()
+      cancelAnimationFrame(frame)
+      frame = requestAnimationFrame(place)
+    }
+    place()
+    window.addEventListener('resize', follow)
+    window.addEventListener(NATIVE_KEYBOARD_EVENT, follow)
+    window.visualViewport?.addEventListener('resize', follow)
+    return () => {
+      cancelAnimationFrame(frame)
+      window.removeEventListener('resize', follow)
+      window.removeEventListener(NATIVE_KEYBOARD_EVENT, follow)
+      window.visualViewport?.removeEventListener('resize', follow)
+    }
+  }, [sheet])
   const dialog = { role: 'dialog', 'aria-modal': true, tabIndex: -1 } as const
 
   const close = () => closeSheet(sheet.id)
@@ -221,16 +255,22 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
   // backdrop to tap, no drag to dismiss — the viewer has its own close button, and back closes
   // it like any sheet.
   if (sheet.kind === 'viewer') return <div>{sheet.render(close)}</div>
-  if (sheet.kind === 'center') {
+  if (sheet.kind === 'center' || sheet.kind === 'popover') {
+    const pop = sheet.kind === 'popover'
     return (
       <div>
         <div
-          className="mback"
+          className={'mback' + (pop ? ' clear' : '')}
           onClick={() => {
             if (!sheet.locked) close()
           }}
         />
-        <div className={'center' + (sheet.wide ? ' wide' : '')} ref={box} {...dialog}>
+        <div
+          className={pop ? 'popover' : 'center' + (sheet.wide ? ' wide' : '')}
+          ref={box}
+          {...dialog}
+          aria-label={sheet.label}
+        >
           {sheet.render(close)}
         </div>
       </div>
