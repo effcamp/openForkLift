@@ -28,9 +28,9 @@ permissions:
 # One version of each dependency several packages share, so they can't drift apart (#90). A package
 # asks for it as "catalog:"; bump it here.
 catalog:
-  '@trpc/client': ^11.36.7
-  '@trpc/server': ^11.36.7
-  '@trpc/tanstack-react-query': ^11.36.7
+  '@trpc/client': ^11.36.8
+  '@trpc/server': ^11.36.8
+  '@trpc/tanstack-react-query': ^11.36.8
   '@types/node': ^26.6.12
   '@vitest/coverage-v8': ^5.1.2
   drizzle-kit: ^0.31.11

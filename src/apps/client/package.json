@@ -32,7 +32,7 @@
     "@forklift/db": "workspace:*",
     "@forklift/exercise-catalogue": "workspace:*",
     "@forklift/theme": "workspace:*",
-    "@tanstack/react-query": "^5.108.0",
+    "@tanstack/react-query": "^5.108.7",
     "@trpc/client": "catalog:",
     "@trpc/server": "catalog:",
     "@trpc/tanstack-react-query": "catalog:",
@@ -49,7 +49,7 @@
   "devDependencies": {
     "@capacitor/android": "^9.2.0",
     "@capacitor/cli": "^9.2.0",
-    "@tanstack/react-query-devtools": "^5.108.0",
+    "@tanstack/react-query-devtools": "^5.108.7",
     "@types/node": "catalog:",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
