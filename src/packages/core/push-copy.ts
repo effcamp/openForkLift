@@ -1,5 +1,5 @@
 // The words of the notifications that go out twice: the server sends them as a web push, the phone
-// schedules them itself (nudge.ts, checkin-reminder.ts). No imports, so the server loads only this.
+// schedules them itself (nudge.ts, checkin-reminder.ts).
 export type NudgeTone = 'friendly' | 'guilt' | 'drill'
 
 export const NUDGE_COPY: Record<NudgeTone, { title: string; lines: string[] }> = {

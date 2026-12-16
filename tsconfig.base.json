@@ -4,7 +4,7 @@
   // esbuild compile the app and the food package.
   "compilerOptions": {
     "target": "es2023",
-    "lib": ["es2024"],
+    "lib": ["es2024", "esnext.temporal"],
     "module": "nodenext",
     "moduleResolution": "nodenext",
     "noEmit": true,

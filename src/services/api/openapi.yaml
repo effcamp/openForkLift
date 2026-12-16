@@ -504,8 +504,8 @@ paths:
         Asked by the phone app in the background before a missed-day nudge or a workout-day
         reminder it scheduled on itself fires, so a day trained on another device is not
         nudged. A few bytes instead of the whole document: `done` is true when a workout is
-        dated that day or the day carries a note; `nudge` is whether the server's copy of the
-        nudge rule would still nudge that day (false once it is done, or when the plan has no
+        dated that day or the day carries a note; `nudge` is whether the server
+        would still nudge that day (false once it is done, or when the plan has no
         session for it); `rev` is the records' cursor the profile was read at. Nothing of the workouts themselves.
       parameters:
         - name: date

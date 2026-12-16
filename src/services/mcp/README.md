@@ -70,6 +70,7 @@ Twenty-one read-only tools, and eight that write:
 | `list_problem_reports` | What did I report from inside the app that is still open? |
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
 | `close_problem_report` | *Writes.* Closes a report with a line on what became of it. |
+| `get_app_usage` | Which screens and buttons of the app are used most, and which hardly ever ([USAGE_STATS.md](../../../docs/USAGE_STATS.md))? |
 
 The food tools need a token with **Nutrition** (off unless you tick it) and a server that has them. A
 value a food does not state is left out, never 0, and a total that misses some is listed under

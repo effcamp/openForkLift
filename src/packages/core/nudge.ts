@@ -1,9 +1,8 @@
 // Missed-workout nudge — one playful notification on the evening of a planned day that went by
 // without a workout. Opt-in, under the workout-day reminder (S.reminder.nudge, S.reminder.tone).
 //
-// The self-hosted app sends it as a web push from the server (src/services/api/nudge.ts, a hand copy of the
-// rules below, as src/services/api/queue.ts is of queue.ts); the mobile build schedules it as a native
-// local notification (lib/mobile.ts). Both answer the same three questions the same way:
+// The server sends it to browsers as a web push (src/services/api/reminders.ts); the mobile build
+// schedules it as a native local notification (lib/mobile.ts). Both ask the three questions here:
 //
 //   WHEN  — at 20:00 on the user's clock, or 2 hours after the reminder when that is later, and
 //           never after 21:30: a nudge is owed from that time until 21:30, once per day.
@@ -51,6 +50,13 @@ export function nudgeMinute(reminderTime: string | null | undefined): number | n
   const r = hhmmToMin(reminderTime)
   const at = Math.max(EVENING, Number.isNaN(r) ? 0 : r + AFTER_REMINDER)
   return at > LATEST ? null : at
+}
+
+/** Is `hhmm` inside today's nudge window for a reminder set at `reminderTime`? */
+export function nudgeWindowOpen(reminderTime: string | null | undefined, hhmm: string): boolean {
+  const at = nudgeMinute(reminderTime)
+  const now = hhmmToMin(hhmm)
+  return at != null && now >= at && now <= LATEST
 }
 
 const dayBefore = (iso: string): string => {

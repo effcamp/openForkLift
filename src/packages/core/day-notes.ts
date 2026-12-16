@@ -1,7 +1,7 @@
 // One note per day (docs/WAVE2_DESIGN.md, one day note): a quick pick ("Sick", "Travelling") and
 // a line of your own, on any day, trained or not. The note is about the day, not about training,
 // so Wave 3's food screens show the same one. Only a quick pick excuses the day: the missed-day
-// nudge (nudge.ts, and its server copy src/services/api/nudge.ts) and the workout-day reminder leave it
+// nudge (nudge.ts) and the workout-day reminder leave it
 // alone. A line of text alone ("dinner out") does not. The calendar, the heatmap and the week
 // strip show a note instead of an empty planned day.
 //
@@ -18,7 +18,6 @@
 // days before: a "Sick" on a future day reads as permission to skip it.
 import { NOTE_MAX } from './history.ts'
 import { todayISO } from './format.ts'
-import type { State } from './model.ts'
 
 /** The quick picks, in the order the sheet shows them. Labels are English source strings. */
 export const DAY_NOTE_TAGS = ['sick', 'travel', 'rest', 'injured'] as const
@@ -56,13 +55,17 @@ export function readDayNote(entry: unknown): DayNote | null {
 }
 
 /** The note on `iso`, or null. */
-export const dayNoteOf = (S: Partial<State> | null | undefined, iso: string): DayNote | null => {
+export const dayNoteOf = (
+  S: { dayNotes?: unknown; [key: string]: unknown } | null | undefined,
+  iso: string
+): DayNote | null => {
   const notes = S?.dayNotes
   return readDayNote(isMap(notes) ? notes[iso] : null)
 }
 
 /** Whether `iso` is excused: its note has a quick pick. The nudge and the reminder skip such a day. */
-export const excusedOn = (S: Partial<State> | null | undefined, iso: string): boolean => !!dayNoteOf(S, iso)?.tag
+export const excusedOn = (S: { dayNotes?: unknown; [key: string]: unknown } | null | undefined, iso: string): boolean =>
+  !!dayNoteOf(S, iso)?.tag
 
 /** Whether `iso` can take a note at all: any real date. */
 export const canNoteDay = (iso: unknown): boolean => ISO.test(String(iso || ''))

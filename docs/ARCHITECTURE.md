@@ -88,11 +88,11 @@ the health check, Android's nudge check) are the `routes` object of `server.ts`,
 token, a program a [scoped token](API_TOKENS.md). All are rows in Postgres stored as hashes, and
 changing the password ends every other session.
 
-## Rules that exist twice
+## Rules both sides use
 
-`nudge`, `queue` and `checkin-reminder` are in both `src/packages/core` and `src/services/api`: the
-server works out reminders from its own reading of the records. No test compares the code, so change both
-sides together; their tests hold mirrored cases.
+A rule the app and the server both follow (the week's queue, the missed-day nudge, the check-in
+reminder, days and zones) is in `src/packages/core`, and both import it. `src/services/api/reminders.ts`
+hands it the profile as the records hold it, in the user's zone.
 
 Each equipment profile carries its gym's plates, dumbbells, bars and stacks as ordinary fields, and the
 top-level fields of the same names stay the active gym's copy. `src/apps/client/lib/gym-inventory.ts`

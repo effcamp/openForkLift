@@ -13,25 +13,17 @@
    "typescript(no-dynamic-delete)": 1
   },
   "scripts/compose.test.mjs": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 5
-  },
-  "scripts/env.test.mjs": {
-   "typescript(no-floating-promises)": 9
+   "eslint(no-unused-vars)": 1
   },
   "scripts/release-version.mjs": {
    "typescript(restrict-template-expressions)": 3
   },
   "scripts/release-version.test.mjs": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 6
+   "eslint(no-unused-vars)": 1
   },
   "scripts/worktree.mjs": {
    "eslint(preserve-caught-error)": 1,
    "typescript(no-dynamic-delete)": 1
-  },
-  "scripts/worktree.test.mjs": {
-   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/App.tsx": {
    "eslint(no-unused-vars)": 1,
@@ -49,9 +41,6 @@
   "src/apps/client/components/ActivitySheet.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1
   },
-  "src/apps/client/components/Avatar.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "src/apps/client/components/Avatar.tsx": {
    "jsx-a11y(no-interactive-element-to-noninteractive-role)": 1,
    "jsx-a11y(no-noninteractive-element-interactions)": 1,
@@ -61,31 +50,18 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1
   },
-  "src/apps/client/components/BackupFolderRow.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/components/Bands.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
   "src/apps/client/components/Bands.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2
   },
   "src/apps/client/components/BodyMap.test.jsx": {
-   "typescript(no-floating-promises)": 4,
    "unicorn(prefer-string-starts-ends-with)": 2
   },
-  "src/apps/client/components/CameraScan.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/components/CardioWeek.test.jsx": {
-   "typescript(no-floating-promises)": 16,
+   "typescript(no-floating-promises)": 13,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/components/CardioWeek.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 4
-  },
-  "src/apps/client/components/CheckinReminder.shortcut.test.jsx": {
-   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/components/CircuitCard.tsx": {
    "typescript(prefer-optional-chain)": 1
@@ -96,9 +72,6 @@
    "react(hooks)": 1,
    "react(purity)": 1,
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/components/CsvExportSheet.test.jsx": {
-   "typescript(no-floating-promises)": 8
   },
   "src/apps/client/components/CustomMedia.tsx": {
    "jsx-a11y(click-events-have-key-events)": 3,
@@ -113,12 +86,10 @@
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/components/CustomMediaField.offline.test.jsx": {
-   "react(globals)": 1,
-   "typescript(no-floating-promises)": 2
+   "react(globals)": 1
   },
   "src/apps/client/components/CustomMediaField.shrink.test.jsx": {
-   "react(globals)": 1,
-   "typescript(no-floating-promises)": 2
+   "react(globals)": 1
   },
   "src/apps/client/components/CustomMediaField.tsx": {
    "typescript(switch-exhaustiveness-check)": 1
@@ -128,7 +99,6 @@
    "react(set-state-in-effect)": 1
   },
   "src/apps/client/components/DailyFormCard.perf.test.jsx": {
-   "typescript(no-floating-promises)": 6,
    "typescript(no-meaningless-void-operator)": 1
   },
   "src/apps/client/components/DateField.tsx": {
@@ -141,7 +111,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/apps/client/components/DeloadCard.test.jsx": {
-   "typescript(no-floating-promises)": 4
+   "typescript(no-floating-promises)": 2
   },
   "src/apps/client/components/DescribeSheet.tsx": {
    "eslint(no-unused-vars)": 1,
@@ -149,9 +119,6 @@
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 3
-  },
-  "src/apps/client/components/DevicesSheet.test.jsx": {
-   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/components/ExerciseAliases.tsx": {
    "jsx-a11y(no-autofocus)": 2,
@@ -191,23 +158,16 @@
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 5
   },
-  "src/apps/client/components/Heatmap.test.jsx": {
-   "typescript(no-floating-promises)": 12
-  },
   "src/apps/client/components/Ladders.tsx": {
    "react(hooks)": 2
   },
   "src/apps/client/components/LineChart.test.jsx": {
-   "typescript(no-floating-promises)": 16,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/components/LineChart.tsx": {
    "jsx-a11y(no-static-element-interactions)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1
-  },
-  "src/apps/client/components/LinkSign.test.jsx": {
-   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/components/LiveGlance.tsx": {
    "react(purity)": 1
@@ -237,10 +197,7 @@
   },
   "src/apps/client/components/Media.test.jsx": {
    "eslint(no-unused-vars)": 4,
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/components/MiniBodyMap.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/components/Modals.back.test.jsx": {
    "react(globals)": 1
@@ -260,26 +217,16 @@
    "react(exhaustive-effect-dependencies)": 2,
    "react-hooks(exhaustive-deps)": 3
   },
-  "src/apps/client/components/MuscleExplorer.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/components/MuscleExplorer.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
    "react(memo-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1
   },
-  "src/apps/client/components/NewExDefaultsSheet.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/apps/client/components/PageLayout.test.jsx": {
-   "typescript(no-floating-promises)": 13
-  },
   "src/apps/client/components/PageLayout.tsx": {
    "react-hooks(exhaustive-deps)": 1
   },
   "src/apps/client/components/PasswordAuth.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 4
+   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/components/PasswordAuth.tsx": {
    "typescript(switch-exhaustiveness-check)": 1
@@ -291,20 +238,17 @@
    "eslint(no-unused-vars)": 1,
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/components/RecoveryHint.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/apps/client/components/RestTimer.auto.test.jsx": {
-   "typescript(no-floating-promises)": 10
+   "typescript(no-floating-promises)": 7
   },
   "src/apps/client/components/RestTimer.dock.test.jsx": {
-   "typescript(no-floating-promises)": 21,
+   "typescript(no-floating-promises)": 7,
    "typescript(no-misused-spread)": 1,
    "typescript(require-array-sort-compare)": 1,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/components/RestTimer.ready.test.jsx": {
-   "typescript(no-floating-promises)": 18
+   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/components/RestTimer.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 2,
@@ -312,51 +256,30 @@
    "react(hooks)": 1,
    "react-hooks(exhaustive-deps)": 3
   },
-  "src/apps/client/components/RoutineFromWorkout.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/components/ScrollTopButton.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/components/ServerSync.media.test.jsx": {
-   "typescript(no-floating-promises)": 9
-  },
   "src/apps/client/components/ServerSync.tsx": {
    "promise(always-return)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/apps/client/components/StartSheets.test.jsx": {
-   "typescript(no-floating-promises)": 13
+   "typescript(no-floating-promises)": 4
   },
   "src/apps/client/components/StatBars.test.jsx": {
-   "typescript(no-floating-promises)": 8
-  },
-  "src/apps/client/components/StrengthLevel.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/components/StrengthLevel.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(purity)": 1
   },
   "src/apps/client/components/SyncBanner.test.jsx": {
-   "typescript(no-floating-promises)": 42
+   "typescript(no-floating-promises)": 37
   },
   "src/apps/client/components/SyncBanner.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(set-state-in-effect)": 1
   },
-  "src/apps/client/components/TabBar.navigation.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/components/TabBar.retap.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/components/TabBar.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/components/Tempo.test.jsx": {
-   "typescript(no-floating-promises)": 13
+   "typescript(no-floating-promises)": 4
   },
   "src/apps/client/components/Tempo.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
@@ -365,15 +288,6 @@
   "src/apps/client/components/TypedWorkoutSheet.tsx": {
    "react(purity)": 1
   },
-  "src/apps/client/components/WarmupRampSheet.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/components/WeeklySets.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/components/WeightRate.test.jsx": {
-   "typescript(no-floating-promises)": 7
-  },
   "src/apps/client/components/WorkoutMedia.tsx": {
    "jsx-a11y(no-noninteractive-element-interactions)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
@@ -381,21 +295,11 @@
    "react-hooks(exhaustive-deps)": 2,
    "typescript(no-floating-promises)": 1
   },
-  "src/apps/client/components/WorkoutSettingsSheet.test.jsx": {
-   "typescript(no-floating-promises)": 11
-  },
   "src/apps/client/components/backup-restore.ts": {
    "typescript(no-floating-promises)": 1
   },
-  "src/apps/client/components/ui.row-vlong.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/components/ui.test.jsx": {
-   "typescript(no-floating-promises)": 37
-  },
   "src/apps/client/components/useDeviceLink.test.jsx": {
-   "react(globals)": 1,
-   "typescript(no-floating-promises)": 1
+   "react(globals)": 1
   },
   "src/apps/client/components/useDeviceLink.ts": {
    "typescript(no-unnecessary-type-conversion)": 1
@@ -534,7 +438,6 @@
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/lib/edge-swipe-back.coexist.test.jsx": {
-   "typescript(no-floating-promises)": 2,
    "unicorn(prefer-add-event-listener)": 1
   },
   "src/apps/client/lib/edge-swipe-back.test.js": {
@@ -1085,9 +988,6 @@
    "typescript(prefer-nullish-coalescing)": 12,
    "unicorn(no-useless-fallback-in-spread)": 4
   },
-  "src/apps/client/lib/use-list-reorder.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
   "src/apps/client/lib/use-list-reorder.ts": {
    "react(exhaustive-effect-dependencies)": 1,
    "react(refs)": 1,
@@ -1177,9 +1077,6 @@
   "src/apps/client/lib/workout-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/lib/workout-options.test-util.js": {
-   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/public/sw.js": {
    "promise(always-return)": 2,
@@ -1321,30 +1218,10 @@
    "typescript(prefer-optional-chain)": 3,
    "vitest(no-commented-out-tests)": 1
   },
-  "src/apps/client/test/App.back-button.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/App.scroll-top.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/App.scroll.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/test/App.swipe-preview.test.jsx": {
-   "typescript(no-floating-promises)": 1,
    "vitest(no-standalone-expect)": 1
   },
-  "src/apps/client/test/App.workout-tabbar.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/a11y-list-names.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/test/auto-more.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "src/apps/client/test/card-dismiss.test.jsx": {
-   "typescript(no-floating-promises)": 10,
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/test/design-review.test.js": {
@@ -1352,89 +1229,48 @@
    "vitest(no-conditional-expect)": 3
   },
   "src/apps/client/test/exercise-view.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/test/legacy-state.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 2
   },
   "src/apps/client/test/search-clear.test.jsx": {
-   "typescript(no-floating-promises)": 3,
    "typescript(restrict-template-expressions)": 2
   },
   "src/apps/client/test/search-count.test.jsx": {
-   "typescript(no-floating-promises)": 4,
    "typescript(restrict-template-expressions)": 3
   },
   "src/apps/client/test/sheets.aliases.test.jsx": {
-   "typescript(no-floating-promises)": 21
-  },
-  "src/apps/client/test/sheets.backups.test.jsx": {
-   "typescript(no-floating-promises)": 13
-  },
-  "src/apps/client/test/sheets.calendar.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/test/sheets.config-bw-step.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 20
   },
   "src/apps/client/test/sheets.config-cardio-mode.test.jsx": {
    "typescript(no-floating-promises)": 2
   },
   "src/apps/client/test/sheets.config-failure.test.jsx": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/test/sheets.config-keep.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 7
-  },
-  "src/apps/client/test/sheets.config-pyramid-weight.test.jsx": {
-   "typescript(no-floating-promises)": 4
+   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/test/sheets.config-rest.test.jsx": {
    "eslint(no-unused-vars)": 2,
-   "typescript(no-floating-promises)": 33
-  },
-  "src/apps/client/test/sheets.config-triple.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
-  "src/apps/client/test/sheets.config-typing.test.jsx": {
-   "typescript(no-floating-promises)": 10
-  },
-  "src/apps/client/test/sheets.custom-edit.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/sheets.custom-media.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/sheets.custom-target.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/test/sheets.daily-checkin.test.jsx": {
-   "typescript(no-floating-promises)": 8,
-   "typescript(no-misused-promises)": 1
-  },
-  "src/apps/client/test/sheets.day-assign.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/test/sheets.dayoverride.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/sheets.dbload.test.jsx": {
    "typescript(no-floating-promises)": 8
   },
+  "src/apps/client/test/sheets.config-triple.test.jsx": {
+   "typescript(no-floating-promises)": 3
+  },
+  "src/apps/client/test/sheets.custom-media.test.jsx": {
+   "eslint(no-unused-vars)": 1
+  },
+  "src/apps/client/test/sheets.daily-checkin.test.jsx": {
+   "typescript(no-misused-promises)": 1
+  },
   "src/apps/client/test/sheets.dumbbells.test.jsx": {
-   "typescript(no-floating-promises)": 11,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/test/sheets.effort-picker.test.jsx": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/test/sheets.ex-unit.test.jsx": {
-   "typescript(no-floating-promises)": 22
-  },
-  "src/apps/client/test/sheets.favourites.test.jsx": {
-   "typescript(no-floating-promises)": 5
+   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/test/sheets.finish-actions.test.jsx": {
    "typescript(no-misused-promises)": 1
@@ -1443,52 +1279,23 @@
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/test/sheets.finish-keep-routine.test.jsx": {
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/test/sheets.library-qa.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/sheets.menu-sections.test.jsx": {
-   "typescript(no-floating-promises)": 7
-  },
-  "src/apps/client/test/sheets.merge.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "src/apps/client/test/sheets.muscle-names.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/test/sheets.picker-equipment.test.jsx": {
-   "typescript(no-floating-promises)": 10
-  },
-  "src/apps/client/test/sheets.picker-type.test.jsx": {
-   "typescript(no-floating-promises)": 4
+   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/test/sheets.plates.test.jsx": {
-   "typescript(no-floating-promises)": 40,
    "typescript(unbound-method)": 1
-  },
-  "src/apps/client/test/sheets.replace.test.jsx": {
-   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/test/sheets.runwalk-level.test.jsx": {
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/test/sheets.speed.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/apps/client/test/sheets.stack.test.jsx": {
-   "typescript(no-floating-promises)": 11,
    "typescript(unbound-method)": 2
   },
   "src/apps/client/test/sheets.swap-same-muscle.test.jsx": {
-   "typescript(no-floating-promises)": 3,
    "typescript(unbound-method)": 1,
    "vitest(no-conditional-expect)": 1
-  },
-  "src/apps/client/test/sheets.swap.test.jsx": {
-   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/test/sheets.weighin-times.test.jsx": {
    "typescript(unbound-method)": 1
@@ -1496,11 +1303,9 @@
   "src/apps/client/test/sheets.workout-detail.test.jsx": {
    "eslint(no-unused-vars)": 1,
    "typescript(no-deprecated)": 2,
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-spread)": 3
   },
   "src/apps/client/test/sheets.workout-media.test.jsx": {
-   "typescript(no-floating-promises)": 7,
    "typescript(require-array-sort-compare)": 2
   },
   "src/apps/client/test/tap-targets.test.js": {
@@ -1510,17 +1315,11 @@
    "vitest(expect-expect)": 2,
    "vitest(no-conditional-expect)": 1
   },
-  "src/apps/client/views/ApiTokens.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/views/ApiTokens.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "promise(always-return)": 1,
    "typescript(no-misused-promises)": 4,
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/views/Assistants.test.jsx": {
-   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/views/Assistants.tsx": {
    "jsx-a11y(no-interactive-element-to-noninteractive-role)": 1,
@@ -1532,8 +1331,7 @@
    "typescript(no-misused-promises)": 4
   },
   "src/apps/client/views/CheckIn.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 3
+   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/views/CheckIn.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -1543,7 +1341,6 @@
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/apps/client/views/Connect.test.jsx": {
-   "typescript(no-floating-promises)": 1,
    "typescript(no-misused-spread)": 1
   },
   "src/apps/client/views/Connect.tsx": {
@@ -1613,7 +1410,6 @@
    "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/views/History.grow.test.jsx": {
-   "typescript(no-floating-promises)": 2,
    "unicorn(no-useless-spread)": 1
   },
   "src/apps/client/views/History.tsx": {
@@ -1622,14 +1418,11 @@
    "typescript(consistent-return)": 1,
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/views/Home.done-today.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
   "src/apps/client/views/Home.queue.test.jsx": {
-   "typescript(no-floating-promises)": 34
+   "typescript(no-floating-promises)": 33
   },
   "src/apps/client/views/Home.startdoor.test.jsx": {
-   "typescript(no-floating-promises)": 7
+   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Home.tsx": {
    "react(purity)": 1,
@@ -1638,18 +1431,10 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Home.week-left.test.jsx": {
-   "typescript(no-floating-promises)": 2,
    "typescript(no-meaningless-void-operator)": 1
-  },
-  "src/apps/client/views/Home.weight-card.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Home.weight-chart.test.jsx": {
-   "typescript(no-floating-promises)": 2
   },
   "src/apps/client/views/Integrations.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Integrations.tsx": {
@@ -1659,9 +1444,6 @@
    "typescript(no-misused-promises)": 4,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/views/Journal.test.jsx": {
-   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Journal.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -1674,7 +1456,6 @@
    "unknown": 1
   },
   "src/apps/client/views/Library.test.jsx": {
-   "typescript(no-floating-promises)": 2,
    "typescript(require-array-sort-compare)": 1,
    "typescript(unbound-method)": 2
   },
@@ -1684,33 +1465,12 @@
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 1
   },
-  "src/apps/client/views/Login.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Measurements.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
   "src/apps/client/views/Measurements.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/views/Measurements.unitless.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Measurements.units.test.jsx": {
-   "typescript(no-floating-promises)": 17
-  },
-  "src/apps/client/views/MobileOnboarding.cf-access.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/views/MobileOnboarding.connect-error.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
-  "src/apps/client/views/MobileOnboarding.ios-keyboard.test.jsx": {
-   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/MobileOnboarding.tsx": {
    "promise(always-return)": 1,
@@ -1726,7 +1486,7 @@
    "typescript(no-unsafe-member-access)": 1
   },
   "src/apps/client/views/NetworkLog.test.jsx": {
-   "typescript(no-floating-promises)": 4
+   "typescript(no-floating-promises)": 3
   },
   "src/apps/client/views/NetworkLog.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
@@ -1740,37 +1500,27 @@
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-assertion)": 1
   },
-  "src/apps/client/views/PermissionSteps.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "src/apps/client/views/PermissionSteps.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/Plan.day-rows.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/views/Plan.empty-new.test.jsx": {
    "typescript(no-floating-promises)": 3
   },
-  "src/apps/client/views/Plan.favs.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/apps/client/views/Plan.folders.test.jsx": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-floating-promises)": 4
   },
   "src/apps/client/views/Plan.rotation.test.jsx": {
-   "typescript(no-floating-promises)": 45
+   "typescript(no-floating-promises)": 35
   },
   "src/apps/client/views/Plan.routine-count.test.jsx": {
-   "typescript(no-floating-promises)": 2
+   "typescript(no-floating-promises)": 1
   },
   "src/apps/client/views/Plan.routine-order.test.jsx": {
-   "typescript(no-floating-promises)": 14
+   "typescript(no-floating-promises)": 11
   },
   "src/apps/client/views/Plan.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 4,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/Plan.tsx": {
@@ -1782,7 +1532,7 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/views/Programmes.test.jsx": {
-   "typescript(no-floating-promises)": 22
+   "typescript(no-floating-promises)": 18
   },
   "src/apps/client/views/Programmes.tsx": {
    "eslint(no-unused-vars)": 2,
@@ -1799,27 +1549,10 @@
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-assertion)": 1
   },
-  "src/apps/client/views/RoutineEdit.add-top.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
   "src/apps/client/views/RoutineEdit.drag.test.jsx": {
-   "eslint(no-unused-vars)": 2,
-   "typescript(no-floating-promises)": 40
-  },
-  "src/apps/client/views/RoutineEdit.grip.test.jsx": {
-   "typescript(no-floating-promises)": 8
-  },
-  "src/apps/client/views/RoutineEdit.move.test.jsx": {
-   "typescript(no-floating-promises)": 11
-  },
-  "src/apps/client/views/RoutineEdit.progression.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
-  "src/apps/client/views/RoutineEdit.replace.test.jsx": {
-   "typescript(no-floating-promises)": 11
+   "eslint(no-unused-vars)": 2
   },
   "src/apps/client/views/RoutineEdit.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 6,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/RoutineEdit.tsx": {
@@ -1834,53 +1567,35 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/views/Settings.account-id.test.jsx": {
-   "typescript(no-deprecated)": 1,
-   "typescript(no-floating-promises)": 3
-  },
-  "src/apps/client/views/Settings.account.test.jsx": {
-   "typescript(no-floating-promises)": 3
+   "typescript(no-deprecated)": 1
   },
   "src/apps/client/views/Settings.backupfolder.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 1
+   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/views/Settings.connstatus.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 10
-  },
-  "src/apps/client/views/Settings.health.test.jsx": {
-   "typescript(no-floating-promises)": 1
+   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/Settings.logref.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Settings.media.test.jsx": {
    "typescript(no-floating-promises)": 3
   },
   "src/apps/client/views/Settings.nudge.test.jsx": {
-   "typescript(no-floating-promises)": 1,
    "vitest(no-conditional-expect)": 1
   },
-  "src/apps/client/views/Settings.push.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
   "src/apps/client/views/Settings.reset.test.jsx": {
-   "typescript(no-floating-promises)": 4
+   "typescript(no-floating-promises)": 2
   },
   "src/apps/client/views/Settings.schedule.test.jsx": {
-   "typescript(no-floating-promises)": 11
-  },
-  "src/apps/client/views/Settings.server-sync.test.jsx": {
-   "typescript(no-floating-promises)": 11
+   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/Settings.sound.test.jsx": {
-   "typescript(no-floating-promises)": 24
+   "typescript(no-floating-promises)": 23
   },
   "src/apps/client/views/Settings.speed.test.jsx": {
-   "typescript(no-floating-promises)": 6
+   "typescript(no-floating-promises)": 4
   },
   "src/apps/client/views/Settings.startfrom.test.jsx": {
-   "typescript(no-floating-promises)": 8
+   "typescript(no-floating-promises)": 7
   },
   "src/apps/client/views/Settings.tsx": {
    "eslint(no-unused-vars)": 13,
@@ -1898,54 +1613,30 @@
    "typescript(prefer-nullish-coalescing)": 15,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
-  "src/apps/client/views/Settings.vibrate-silent.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/apps/client/views/Settings.volume-warmups.test.jsx": {
-   "typescript(no-floating-promises)": 7
+   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Settings.warmup-bars.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 12
+   "typescript(no-floating-promises)": 11
   },
   "src/apps/client/views/Settings.weight-step.test.jsx": {
-   "typescript(no-floating-promises)": 7
-  },
-  "src/apps/client/views/Stats.bodyweight.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Stats.effort-ratings.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Stats.ex-range.test.jsx": {
-   "typescript(no-floating-promises)": 8
-  },
-  "src/apps/client/views/Stats.exercise-time.test.jsx": {
    "typescript(no-floating-promises)": 5
   },
-  "src/apps/client/views/Stats.kept-out.test.jsx": {
-   "typescript(no-floating-promises)": 2
+  "src/apps/client/views/Stats.bodyweight.test.jsx": {
+   "typescript(no-floating-promises)": 1
   },
-  "src/apps/client/views/Stats.lifetime-volume.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/apps/client/views/Stats.more-links.test.jsx": {
-   "typescript(no-floating-promises)": 4
+  "src/apps/client/views/Stats.ex-range.test.jsx": {
+   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Stats.recovery.test.jsx": {
    "eslint(no-unused-vars)": 1,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/Stats.redesign.test.jsx": {
-   "typescript(no-floating-promises)": 18,
+   "typescript(no-floating-promises)": 14,
    "typescript(unbound-method)": 1,
    "vitest(no-conditional-expect)": 1
-  },
-  "src/apps/client/views/Stats.sections.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Stats.speed.test.jsx": {
-   "typescript(no-floating-promises)": 2
   },
   "src/apps/client/views/Stats.test.js": {
    "typescript(prefer-nullish-coalescing)": 1
@@ -1971,10 +1662,7 @@
    "unknown": 1
   },
   "src/apps/client/views/Stats.weight-window.test.jsx": {
-   "typescript(no-floating-promises)": 8
-  },
-  "src/apps/client/views/StructuralBalance.test.jsx": {
-   "typescript(no-floating-promises)": 7
+   "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/StructuralBalance.tsx": {
    "typescript(no-misused-promises)": 1
@@ -1996,9 +1684,6 @@
    "typescript(no-misused-promises)": 8,
    "typescript(no-non-null-assertion)": 2
   },
-  "src/apps/client/views/Tools.test.jsx": {
-   "typescript(no-floating-promises)": 3
-  },
   "src/apps/client/views/Tools.tsx": {
    "react(memo-dependencies)": 3,
    "typescript(no-misused-promises)": 1,
@@ -2006,77 +1691,29 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/views/Workout.auto-holds.test.jsx": {
-   "typescript(no-floating-promises)": 10
-  },
-  "src/apps/client/views/Workout.distance.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Workout.dropdone.test.jsx": {
-   "typescript(no-floating-promises)": 2
+   "typescript(no-floating-promises)": 8
   },
   "src/apps/client/views/Workout.dumbbells.test.jsx": {
-   "typescript(no-floating-promises)": 11
-  },
-  "src/apps/client/views/Workout.edit-empty.test.jsx": {
-   "typescript(no-floating-promises)": 14
-  },
-  "src/apps/client/views/Workout.ex-unit.test.jsx": {
-   "typescript(no-floating-promises)": 10,
-   "typescript(unbound-method)": 3
-  },
-  "src/apps/client/views/Workout.hold.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Workout.incline.test.jsx": {
-   "typescript(no-floating-promises)": 7
-  },
-  "src/apps/client/views/Workout.keys.test.jsx": {
-   "typescript(no-floating-promises)": 5,
-   "typescript(unbound-method)": 1
-  },
-  "src/apps/client/views/Workout.muscle-map.test.jsx": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/apps/client/views/Workout.noprog-session.test.jsx": {
-   "typescript(no-floating-promises)": 22
-  },
-  "src/apps/client/views/Workout.noprog.test.jsx": {
-   "typescript(no-floating-promises)": 18
-  },
-  "src/apps/client/views/Workout.pause.test.jsx": {
-   "typescript(no-floating-promises)": 11
-  },
-  "src/apps/client/views/Workout.plates.test.jsx": {
-   "typescript(no-floating-promises)": 6
-  },
-  "src/apps/client/views/Workout.remove.test.jsx": {
    "typescript(no-floating-promises)": 9
   },
-  "src/apps/client/views/Workout.session-volume.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Workout.set-note.test.jsx": {
-   "typescript(no-floating-promises)": 5
-  },
-  "src/apps/client/views/Workout.set-records.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Workout.set-trend.test.jsx": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/apps/client/views/Workout.sheet-scroll.test.jsx": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/apps/client/views/Workout.speed.test.jsx": {
+  "src/apps/client/views/Workout.edit-empty.test.jsx": {
    "typescript(no-floating-promises)": 4
   },
+  "src/apps/client/views/Workout.ex-unit.test.jsx": {
+   "typescript(no-floating-promises)": 8,
+   "typescript(unbound-method)": 3
+  },
+  "src/apps/client/views/Workout.keys.test.jsx": {
+   "typescript(unbound-method)": 1
+  },
+  "src/apps/client/views/Workout.speed.test.jsx": {
+   "typescript(no-floating-promises)": 2
+  },
   "src/apps/client/views/Workout.swipe.test.jsx": {
-   "typescript(no-floating-promises)": 28,
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/Workout.tempo.test.jsx": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 7
+   "eslint(no-unused-vars)": 1
   },
   "src/apps/client/views/Workout.test.jsx": {
    "eslint(no-dupe-keys)": 1,
@@ -2107,17 +1744,14 @@
    "typescript(prefer-optional-chain)": 12
   },
   "src/apps/client/views/Workout.typo.test.jsx": {
-   "typescript(no-floating-promises)": 8
+   "typescript(no-floating-promises)": 5
   },
   "src/apps/client/views/settings-pages.test.jsx": {
-   "typescript(no-floating-promises)": 33
-  },
-  "src/apps/client/views/stats-pick.test-util.js": {
-   "typescript(no-floating-promises)": 2
+   "typescript(no-floating-promises)": 19
   },
   "src/apps/client/views/week-start.test.jsx": {
    "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 12
+   "typescript(no-floating-promises)": 11
   },
   "src/apps/client/vite.config.js": {
    "typescript(consistent-return)": 1
@@ -2361,28 +1995,20 @@
    "typescript(prefer-nullish-coalescing)": 2
   },
   "src/packages/db/test/body.test.ts": {
-   "typescript(no-floating-promises)": 3,
    "typescript(no-non-null-assertion)": 2
   },
   "src/packages/db/test/db.test.ts": {
-   "typescript(no-floating-promises)": 4,
    "typescript(no-non-null-assertion)": 4,
    "typescript(no-unsafe-return)": 2
   },
-  "src/packages/db/test/records.test.ts": {
-   "typescript(no-floating-promises)": 8
-  },
   "src/packages/db/test/server-store.test.ts": {
-   "typescript(no-floating-promises)": 2,
    "typescript(no-non-null-assertion)": 4
   },
   "src/packages/db/test/sync.test.ts": {
-   "typescript(no-floating-promises)": 10,
    "typescript(no-non-null-assertion)": 34,
    "typescript(require-array-sort-compare)": 2
   },
   "src/packages/db/test/training.test.ts": {
-   "typescript(no-floating-promises)": 2,
    "typescript(no-non-null-assertion)": 1
   },
   "src/packages/food/db/schema.ts": {
@@ -2621,160 +2247,68 @@
   "src/packages/food/test/unit/supplements.test.ts": {
    "typescript(no-non-null-assertion)": 1
   },
-  "src/services/api/test/checkin-reminder.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/services/api/test/durable.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/services/api/test/media-damaged.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/services/api/test/media-gc.test.js": {
-   "eslint(no-unused-vars)": 1,
-   "typescript(no-floating-promises)": 17
+   "eslint(no-unused-vars)": 1
   },
   "src/services/api/test/media-receive.test.js": {
-   "typescript(no-floating-promises)": 14,
    "typescript(require-array-sort-compare)": 1
   },
   "src/services/api/test/media-refs.test.js": {
-   "typescript(no-floating-promises)": 3,
    "typescript(require-array-sort-compare)": 1
   },
   "src/services/api/test/media-samples.mjs": {
    "typescript(no-unnecessary-boolean-literal-compare)": 1
   },
-  "src/services/api/test/media-sniff.test.js": {
-   "typescript(no-floating-promises)": 10
-  },
-  "src/services/api/test/net-guard-outbound.test.js": {
-   "typescript(no-floating-promises)": 1
-  },
-  "src/services/api/test/nudge.test.js": {
-   "typescript(no-floating-promises)": 9
-  },
   "src/services/api/test/openapi-routes.test.js": {
-   "typescript(no-floating-promises)": 3,
    "unicorn(no-useless-spread)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
   },
-  "src/services/api/test/password.test.js": {
-   "typescript(no-floating-promises)": 7
-  },
-  "src/services/api/test/push-messages.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/services/api/test/queue.test.js": {
-   "typescript(no-floating-promises)": 31
-  },
   "src/services/api/test/rate-limit.test.js": {
-   "typescript(no-floating-promises)": 13,
    "typescript(restrict-template-expressions)": 1
-  },
-  "src/services/api/test/server-avatar.test.js": {
-   "typescript(no-floating-promises)": 3
   },
   "src/services/api/test/server-bad-input.test.js": {
    "typescript(no-base-to-string)": 4,
-   "typescript(no-floating-promises)": 3,
    "typescript(restrict-template-expressions)": 4
   },
   "src/services/api/test/server-body-errors.test.js": {
-   "typescript(no-floating-promises)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(restrict-plus-operands)": 1
   },
   "src/services/api/test/server-config-session.test.js": {
    "typescript(no-base-to-string)": 2,
-   "typescript(no-floating-promises)": 2,
    "typescript(restrict-template-expressions)": 2
   },
   "src/services/api/test/server-cors.test.js": {
-   "typescript(no-floating-promises)": 3,
    "typescript(return-await)": 1
   },
-  "src/services/api/test/server-csrf-bearer.test.js": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/services/api/test/server-db-unreadable.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/services/api/test/server-gym-sync.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
-  "src/services/api/test/server-health-writable.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
   "src/services/api/test/server-login.test.js": {
-   "typescript(no-floating-promises)": 16,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/services/api/test/server-media.test.js": {
    "eslint(no-unmodified-loop-condition)": 1,
    "eslint(no-useless-concat)": 1,
-   "promise(always-return)": 1,
-   "typescript(no-floating-promises)": 26
-  },
-  "src/services/api/test/server-nudge-check.test.js": {
-   "typescript(no-floating-promises)": 4
+   "promise(always-return)": 1
   },
   "src/services/api/test/server-nudge.test.js": {
    "typescript(no-base-to-string)": 1,
-   "typescript(no-floating-promises)": 3,
    "typescript(restrict-template-expressions)": 1
   },
-  "src/services/api/test/server-nutrition.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
   "src/services/api/test/server-origin-hint.test.js": {
-   "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 2
-  },
-  "src/services/api/test/server-push-allowed-private.test.js": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/services/api/test/server-push-device.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/services/api/test/server-push-filter.test.js": {
-   "typescript(no-floating-promises)": 2
-  },
-  "src/services/api/test/server-push-prune-save.test.js": {
-   "typescript(no-floating-promises)": 2
+   "typescript(consistent-return)": 1
   },
   "src/services/api/test/server-push-size.test.js": {
-   "eslint(no-unused-vars)": 2,
-   "typescript(no-floating-promises)": 3
+   "eslint(no-unused-vars)": 2
   },
   "src/services/api/test/server-push-status.test.js": {
-   "typescript(no-floating-promises)": 10,
    "typescript(prefer-nullish-coalescing)": 3,
    "typescript(restrict-plus-operands)": 1
   },
-  "src/services/api/test/server-reminder-zone.test.js": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/services/api/test/server-reminder.test.js": {
-   "typescript(no-floating-promises)": 4
-  },
   "src/services/api/test/server-tokens.test.js": {
    "typescript(no-base-to-string)": 2,
-   "typescript(no-floating-promises)": 5,
    "typescript(restrict-template-expressions)": 2
   },
   "src/services/api/test/server-url.test.js": {
-   "typescript(no-floating-promises)": 1,
    "typescript(restrict-plus-operands)": 1
-  },
-  "src/services/api/test/tokens.test.js": {
-   "typescript(no-floating-promises)": 8
-  },
-  "src/services/api/test/verify-error.test.js": {
-   "typescript(no-floating-promises)": 3
-  },
-  "src/services/api/test/zone.test.js": {
-   "typescript(no-floating-promises)": 8
   },
   "src/services/mcp/test/http.e2e.test.js": {
    "typescript(no-misused-promises)": 2

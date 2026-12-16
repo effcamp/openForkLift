@@ -46,9 +46,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   next or reads a logged session back (progression, 1RM, finishing a workout) lives in
   `packages/core`, with its test in `packages/core/test/`. Core imports nothing but itself: no
   browser, no Node, no React.
-- **Code that exists twice.** Change both sides together: `nudge`, `queue` and `checkin-reminder` in
-  `packages/core` and `services/api` (mirrored test cases only), and the workout card's buttons in
-  `apps/android/.../WorkoutCard.java` and `lib/live-glance.ts`.
+- **Code that exists twice.** Change both sides together: the workout card's buttons in
+  `apps/android/.../WorkoutCard.java` and `lib/live-glance.ts`. A rule the app and the server share
+  lives in `packages/core`, which both import (`services/api/reminders.ts` runs the reminders' on the
+  server); never copy one into a service.
 - **Generated files.** `packages/exercise-catalogue`'s `data.js`, `texts/` and `version.json` come from
   `catalogue/` via `scripts/catalogue/build.mjs`; edit the catalogue, never the output. The app has that
   copy built in and downloads a newer one from the API (#252, the package's README); core reads the

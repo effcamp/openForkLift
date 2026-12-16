@@ -26,7 +26,7 @@ export interface Routine {
   [field: string]: unknown
 }
 
-/** The floating coach week (queue.ts). */
+/** The floating coach week (core queue.ts). */
 export interface Queue {
   ids?: unknown
   startsOn?: unknown
@@ -39,7 +39,7 @@ export interface Queue {
 export interface Reminder {
   on?: boolean
   time?: string
-  tz?: string
+  tz?: string | null
   nudge?: boolean
   tone?: string
   [field: string]: unknown

@@ -1,6 +1,7 @@
 {
   "extends": "../../../tsconfig.base.json",
-  // The tests stay JavaScript for now and aren't checked.
-  "compilerOptions": { "exactOptionalPropertyTypes": true, "noImplicitOverride": true },
+  // It checks the .ts files of core that it reaches with these options (so no
+  // exactOptionalPropertyTypes). The tests stay JavaScript for now and aren't checked.
+  "compilerOptions": { "noImplicitOverride": true },
   "include": ["*.ts", "trpc/**/*.ts", "types/**/*.d.ts"]
 }
