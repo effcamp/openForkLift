@@ -2464,6 +2464,56 @@ body.resting #totop{bottom:calc(172px + var(--sab))}
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
 body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 
+/* --- add button (components/FoodFab.tsx) and the ways to add that open above it --- */
+/* Where the + is, and so the × that takes its place: where back to top sits, which moves up for it. */
+body{--fab-b:calc(80px + var(--sab));--fab-e:max(16px,calc(50vw - 264px))}
+body.resting{--fab-b:calc(172px + var(--sab))}
+.fab{
+  width:56px;height:56px;border-radius:18px;display:grid;place-items:center;flex:none;
+  background:var(--acc);color:var(--on-acc);
+  box-shadow:0 10px 24px -8px var(--shadow-55),0 2px 6px -2px var(--shadow-40);
+}
+.fab .icn{font-size:1.625rem;--icon-stroke:2.2;transition:transform var(--med) var(--ease)}
+.fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:3px;border-radius:18px}
+#food-fab{
+  position:fixed;inset-inline-end:var(--fab-e);bottom:var(--fab-b);z-index:45;
+  transition:opacity var(--fast),transform var(--med) var(--ease),visibility 0s;
+}
+#food-fab.away{
+  opacity:0;transform:translateY(16px) scale(.8);visibility:hidden;pointer-events:none;
+  transition:opacity var(--fast),transform var(--med) var(--ease),visibility 0s linear var(--med);
+}
+#food-fab:active{transform:scale(var(--press-scale-sm))}
+#food-fab[aria-expanded="true"] .icn{transform:rotate(45deg)}
+body.fab-on #app{padding-bottom:calc(var(--fab-b) + 76px)}
+body.fab-on #totop,body.fab-on.resting #totop{bottom:calc(var(--fab-b) + 68px);margin-inline-end:6px}
+body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
+/* From the bottom up, so the first way is nearest the thumb. */
+.dial{
+  position:absolute;inset-inline-end:var(--fab-e);bottom:var(--fab-b);
+  display:flex;flex-direction:column-reverse;align-items:flex-end;gap:10px;
+}
+.dial:focus-visible{outline:none}
+.dial .fab{margin-top:6px}
+.dial .fab .icn{transform:rotate(45deg);animation:fab-turn var(--med) var(--ease)}
+@keyframes fab-turn{from{transform:none}}
+.dial-way{
+  display:flex;align-items:center;gap:12px;min-height:52px;padding:0 22px 0 18px;border-radius:26px;
+  background:var(--surface-raised);color:var(--label);font-size:var(--fs-body);font-weight:600;
+  box-shadow:inset 0 0 0 var(--hair) var(--raised-line),0 10px 24px -10px var(--shadow-55);
+  transform-origin:100% 100%;animation:dial-in 260ms cubic-bezier(.3,1.35,.5,1) calc(var(--i)*28ms) both;
+}
+[dir="rtl"] .dial-way{transform-origin:0 100%}
+.dial-way .icn{font-size:1.375rem;--icon-stroke:2;color:var(--acc-ink)}
+.dial-way:active{background:var(--surface-3)}
+.dial-way:focus-visible{border-radius:26px}
+@keyframes dial-in{from{opacity:0;transform:translateY(18px) scale(.85)}}
+/* a phone on its side */
+@media (max-height:500px){
+  .dial{bottom:12px;gap:6px}
+  .dial-way{min-height:42px}
+}
+
 /* ---------------------------------------------------------------- misc --- */
 .empty{text-align:center;color:var(--label-2);padding:44px 20px;font-size:var(--fs-subhead);line-height:1.45}
 .empty .ico{font-size:2.125rem;color:var(--label-2);margin-bottom:12px;display:flex;justify-content:center}
@@ -2736,6 +2786,10 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   #totop,body.resting #totop{inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}
   body.totop-on #app{padding-bottom:calc(128px + var(--sab))}
   body.totop-on.resting #app{padding-bottom:calc(220px + var(--sab))}
+  /* the + is level with the tab bar too, at the end of the narrow column */
+  body,body.resting{--fab-b:calc(24px + var(--sab));--fab-e:max(16px,calc(50vw - 400px))}
+  body.fab-on #app{padding-bottom:calc(128px + var(--sab))}
+  body.fab-on.resting #app{padding-bottom:calc(220px + var(--sab))}
   body.no-tabbar #timer{left:50%;right:auto;bottom:16px;border-radius:var(--r-xl);padding-bottom:10px;box-shadow:0 12px 40px -10px var(--shadow-50)}
   .exmedia img,.exmedia video{height:380px}
   .hm-wrap{display:flex;flex-direction:column;align-items:center}

@@ -1,6 +1,6 @@
 // The Food tab's Diary (its other tabs: views/Foods.tsx, views/FoodTargets.tsx): one day, as in
 // nutrition's Today. The day's numbers against its targets, then each meal with what was logged in it. Tap an entry to change
-// its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
+// its amount or meal or delete it; the + at the end of the screen adds (components/FoodFab.tsx). The day comes
 // with what waits to be sent on top, from store/useFood.ts. Tap a meal's name for its macros and
 // nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
@@ -399,7 +399,6 @@ function Meals({
   comp: Record<string, Companion[]>
   planned: Record<string, PlannedFor>
 }) {
-  const nav = useNavigate()
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
   const prev = shiftDay(date, -1)
   const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
@@ -430,14 +429,6 @@ function Meals({
                 }
               >
                 <Icon name="more" />
-              </button>
-              <button
-                type="button"
-                className="iconbtn"
-                aria-label={t('Add to {0}', mealLabel(m))}
-                onClick={() => nav(`/food/add?date=${date}&meal=${encodeURIComponent(m.id)}`)}
-              >
-                <Icon name="plus" />
               </button>
             </div>
             {(m.entries.length > 0 || was || usual.length > 0 || plan.length > 0) && (

@@ -21,7 +21,7 @@ One number per day, for the Android app and the browser apart:
 | Counted | Example |
 |---|---|
 | A screen being opened | `/food`, `/plan/r/:id` (never which routine) |
-| A button being tapped | `Scan a barcode` on `/food/add` |
+| A button being tapped | `Scan a barcode` on `/food` |
 | A button that shows something of yours | `(button.item)`: only what kind of thing it is |
 
 Left out: foods, routines, exercises, numbers, anything typed, what was picked from a choice (a filter,

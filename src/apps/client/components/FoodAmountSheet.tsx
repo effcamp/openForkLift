@@ -152,17 +152,20 @@ function Star({ food }: { food: Food }) {
 export function MealChips({
   meals,
   value,
-  onChange
+  onChange,
+  bare = false
 }: {
   meals: { id: string; name: string }[]
   value: string
   onChange: (id: string) => void
+  /** at the top, right under the title: needs no heading of its own */
+  bare?: boolean
 }) {
   if (meals.length < 2) return null
   return (
     <>
-      <div className="muted small food-amount-h">{t('Meal')}</div>
-      <div className="chips" role="group" aria-label={t('Meal')}>
+      {!bare && <div className="muted small food-amount-h">{t('Meal')}</div>}
+      <div className={'chips' + (bare ? ' food-strip' : '')} role="group" aria-label={t('Meal')}>
         {meals.map(m => (
           <button
             key={m.id}

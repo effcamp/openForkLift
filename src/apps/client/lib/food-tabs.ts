@@ -8,7 +8,7 @@ export type FoodTab = keyof typeof FOOD_TABS
 export const isFoodTab = (pathname: string): boolean => /^\/food(\/(foods|targets))?\/?$/i.test(pathname)
 
 /** The food list a form or a category was opened from, at the part it was on: the Foods tab
- *  (`tab=foods` in the address), or the one a meal's + opens. */
+ *  (`tab=foods` in the address), or the one the diary's + opens. */
 export function foodListPath(params: URLSearchParams, view: string): string {
   const p = new URLSearchParams(params)
   const tab = p.get('tab') === 'foods'

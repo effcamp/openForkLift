@@ -46,7 +46,7 @@ test('an app of an older contract keeps its changes until it is updated', async 
   // Reading still works, and a quick entry is taken and kept here.
   const before = await logged()
   const sheet = page.getByRole('dialog').last()
-  await page.getByRole('button', { name: 'Add to Lunch', exact: true }).click()
+  await page.getByRole('button', { name: 'Add to the diary', exact: true }).click()
   await page.getByRole('button', { name: 'Quick entry', exact: true }).click()
   await sheet
     .getByRole('spinbutton', { name: 'kcal' })

@@ -117,7 +117,7 @@ export default function FoodBarcode() {
 
   return (
     <div className="narrow food">
-      <PageHeader back={addPath} from={t('Add food')} title={t('Barcode')} sub={code} />
+      <PageHeader back={dayPath} from={t('Food')} title={t('Barcode')} sub={code} />
 
       {state.kind === 'looking' && (
         <div className="muted food-looking" role="status">

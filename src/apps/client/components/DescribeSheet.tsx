@@ -67,6 +67,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
   return (
     <div className="food-describe">
       <h3>{t('Describe your meal')}</h3>
+      <MealChips meals={meals} value={meal} onChange={setMeal} bare />
       <TextArea
         autoFocus
         value={text}
@@ -124,7 +125,6 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
               )
             )}
           </div>
-          <MealChips meals={meals} value={meal} onChange={setMeal} />
           <div style={{ height: 16 }} />
           <Button variant="primary" onClick={logAll} disabled={busy || !chosen.length}>
             {t('Log {0} · {1}', foodsCount(chosen.length), (atLeast ? '≥ ' : '') + energyText(kcal))}

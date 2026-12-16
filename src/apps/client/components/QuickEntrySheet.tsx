@@ -92,6 +92,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, entry, close }: Props) {
   return (
     <div className="food-quick">
       <h3>{entry ? t('Edit quick entry') : t('Quick entry')}</h3>
+      <MealChips meals={meals} value={meal} onChange={setMeal} bare />
       <p className="muted small">
         {t(
           'The numbers for the whole portion, off a menu or a packet. Leave the energy empty to work it out from protein, carbs and fat.'
@@ -126,7 +127,6 @@ function QuickEntry({ date, meal: m0, meals, onLogged, entry, close }: Props) {
           {t('{0} from the macros', energyText(worked))}
         </p>
       )}
-      <MealChips meals={meals} value={meal} onChange={setMeal} />
       <div style={{ height: 16 }} />
       <Button variant="primary" onClick={save} disabled={busy || !nutrients}>
         {entry ? t('Save') : t('Log')}
