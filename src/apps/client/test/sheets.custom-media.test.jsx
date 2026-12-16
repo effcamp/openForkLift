@@ -44,18 +44,6 @@ const click = (host, sel, text) => {
   if (!el) throw new Error(`nothing with text "${text}"`)
   act(() => el.click())
 }
-const settle = async () => { for (let i = 0; i < 6; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
-// The picked file goes through a dynamic import of the ingest; a busy run needs more than a
-// fixed number of ticks, so this waits for the form to stop being busy.
-async function pick(form, file = new File(['x'], 'IMG_0042.HEIC', { type: 'image/heic' })) {
-  const input = form.querySelector('input[type="file"]')
-  Object.defineProperty(input, 'files', { value: [file], configurable: true })
-  act(() => { input.dispatchEvent(new Event('change', { bubbles: true })) })
-  const end = Date.now() + 4000
-  const busy = () => form.textContent.includes('Loading…') || !h.ingest.mock.calls.length
-  while (busy() && Date.now() < end) await act(async () => { await new Promise(r => setTimeout(r, 10)) })
-  await settle()
-}
 const custom = (over = {}) => ({ id: 'cm1', n: 'Sandbag carry', bp: 'back', eq: 'barbell', custom: true, desc: '', tg: '', sm: [], primaries: [], secondaries: [], muscleGroups: [], ...over })
 function seed(ex) {
   useStore.setState(s => ({ S: { ...s.S, customEx: [ex] } }))

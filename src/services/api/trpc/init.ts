@@ -78,7 +78,6 @@ const t = initTRPC
   })
 
 export const router = t.router
-export const createCallerFactory = t.createCallerFactory
 
 // An HttpError from an operation becomes the tRPC error of its status, and its headers
 // (Retry-After, WWW-Authenticate) go on the answer. Every answer also waits for the save in flight,

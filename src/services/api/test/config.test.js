@@ -76,8 +76,8 @@ void test('without a database address the server stops before it touches anythin
 
 /* Settings a person running the server never sets: compose or the image sets them, or only tests do. */
 const INTERNAL = ['DATABASE_URL', 'NODE_ENV', 'APP_BUILD', 'FORKLIFT_NUTRITION_API', 'REMINDER_TICK_MS', 'BODY_TIMEOUT_MS', 'ADMIN_SOCKET_DIR', 'FORKLIFT_API_URL', 'MCP_PATH', 'MCP_ALLOWED_ORIGINS',
-  // The food sources' addresses, and the slot for a commercial one, which none fills.
-  'OFF_BASE_URL', 'USDA_BASE_URL', 'DSLD_BASE_URL', 'COMMERCIAL_BARCODE_PROVIDER', 'COMMERCIAL_BARCODE_API_KEY'];
+  // The food sources' addresses.
+  'OFF_BASE_URL', 'USDA_BASE_URL', 'DSLD_BASE_URL'];
 /* Settings the example has for compose and the web container's nginx, which are not read here. */
 const COMPOSE = ['WEB_PORT', 'PUBLISH_HOST', 'POSTGRES_PASSWORD', 'POSTGRES_DB', 'POSTGRES_USER', 'COMPOSE_PROFILES', 'FORKLIFT_VERSION', 'NGINX_PORT', 'BACKEND', 'RESOLVER', 'CF_CONNECTING_IP', 'MEDIA_UPLOAD_MAX', 'MCP_BACKEND', 'MCP_PUBLIC_PORT', 'TUNNEL_TOKEN'];
 

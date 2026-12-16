@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { EXDB } from '@forklift/core/exercises-data'
-import { EXIDX } from '@forklift/core/exercises'
-import { ALL_EQUIPMENT, eqAvailable, exAvailable, profileEquipment } from './equipment.ts'
+import { ALL_EQUIPMENT, eqAvailable, exAvailable } from './equipment.ts'
 import {
   MACHINE_EQ, MACHINE_KINDS, MACHINE_GROUPS, KIND_IDS, KIND_COUNT, NO_MACHINE, machineKindOf, profileMachines, kindsForEquipment,
   machinesOf, machineFields, machinesSummary, searchKinds, withoutKind, removableKind,

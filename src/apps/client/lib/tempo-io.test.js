@@ -1,16 +1,10 @@
 import { describe, it, expect } from 'vitest'
-import { workoutsCSV, WORKOUT_COLUMNS } from './export-csv.ts'
 import { mergeStates } from '@forklift/core/sync-merge'
 
 // Tempo (#572) has to survive every way a profile leaves the app and comes back: the CSV, a
 // shared plan, and a sync between two devices.
 
-const workout = {
-  id: 'w1', d: '2026-11-02', start: 1, entries: [{
-    id: '0025', target: { sets: 2, reps: 8, tempo: '3-1-1-0' },
-    sets: [{ w: 60, r: 8, done: true }, { w: 60, r: 6, done: true, tempo: '5-0-1-0' }],
-  }],
-}
+
 
 
 

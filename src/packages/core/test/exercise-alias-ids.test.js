@@ -7,11 +7,6 @@ import { EXALIAS } from '../exercises-data.ts'
 import { EXIDX, canonicalExId } from '../exercises.ts'
 
 const [ALIAS, TO] = Object.entries(EXALIAS).find(([id, to]) => EXIDX[to] && !Object.keys(EXIDX).includes(id))
-const state = () => ({
-  unit: 'kg', lang: 'en', customEx: [], workouts: [], bodyweight: [], exWeights: {}, dayPlan: {}, week: {},
-  routines: [{ id: 'r1', name: 'Old', ex: [{ id: ALIAS, sets: 3, reps: 10, mode: 'reps' }, { id: '0001', sets: 3, reps: 10, mode: 'reps' }] }],
-})
-const plan = ex => JSON.stringify({ opengym_plan: 1, unit: 'kg', routines: [{ id: 'p1', name: 'Shared', ex }], customEx: [] })
 
 describe('canonicalExId', () => {
   it('turns a drawing id into its exercise and leaves everything else alone', () => {

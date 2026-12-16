@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { scheduleModeOf, queueRecovery, rotationIds, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
+import { scheduleModeOf, queueRecovery, startPass, saveRotation, startNewPass, stopPass, refillAfter, refillIfComplete, restartOnRedo, chooseRotation, chooseFixedWeek, segmentAt, sequenceOf, isSimpleSequence, REST } from '../rotation.ts'
 import { queueNext, queueRemaining, queueView } from '../queue.ts'
 import { effectiveRoutineIds } from '../history.ts'
 

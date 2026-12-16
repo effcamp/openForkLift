@@ -147,12 +147,6 @@ const writable = (k: string, scopes: ScopesIn) => {
   return Array.isArray(c) && c.some(id => allows(scopes, id, 'apply'))
 }
 
-/** The categories a key belongs to (for the sharing log), or []. */
-export const categoriesOf = (k: string): TokenCategory[] => {
-  const c = keyClass(k)
-  return Array.isArray(c) ? c : []
-}
-
 /** The part of document `S` a token with `scopes` may read. A read-only setting rides along. */
 export function scopedState(S: unknown, scopes: ScopesIn): Record<string, unknown> {
   const out: Record<string, unknown> = {}

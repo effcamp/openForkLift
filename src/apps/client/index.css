@@ -2685,7 +2685,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 
 /* --------------------------------------------------- desktop (≥1000px) --- */
-.cols{display:block}
 @media (min-width:1000px){
   #app{max-width:1080px;padding-top:calc(var(--conn) + 32px);padding-bottom:calc(128px + var(--sab))}
   .conn-row{max-width:640px}   /* the width of the .narrow pages below it */
@@ -2693,8 +2692,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   body.no-tabbar #app{padding-bottom:calc(40px + var(--sab))}
   body.no-tabbar.resting #app{padding-bottom:calc(130px + var(--sab))}
   .workout-end-spacer{height:40px}
-  .cols{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
-  .cols>*{min-width:0}
   /* Two columns on the full-width pages (Library, History, Stats, Plan, Muscles). A .narrow page
      is a single 640px column and keeps its lists in one too. The #app in that selector is what
      lets it win: `.narrow .list` alone lost to `#app .list` on specificity, so Home, Workout,
@@ -2704,7 +2701,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   #modal-root .list,#app .narrow .list{display:flex;flex-direction:column}
   .narrow{max-width:640px;margin:0 auto}
   .tiles{grid-template-columns:repeat(4,1fr)}
-  .cols .tiles,.center .tiles{grid-template-columns:1fr 1fr}   /* a 300px dialog has no room for four */
+  .center .tiles{grid-template-columns:1fr 1fr}   /* a 300px dialog has no room for four */
   #tabbar{
     left:50%;right:auto;bottom:16px;transform:translateX(-50%);width:520px;
     border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);

@@ -195,7 +195,6 @@ async function toggleSet(index) {
   await act(async () => { checkbox.dispatchEvent(new dom.Event('click', { bubbles: true })) })
 }
 
-const buttonNamed = name => container.querySelector(`button[aria-label="${name}"]`)
 const click = async element => {
   expect(element).toBeTruthy()
   await act(async () => { element.dispatchEvent(new dom.Event('click', { bubbles: true })) })
@@ -1793,32 +1792,6 @@ describe('workout list view', () => {
 // The card slid in during a swipe is the card that lands (renderPreview). Rendered without the
 // progression line, it grew by that line the moment it snapped into place.
 
-// A swipe to the next card, held half way and then let go past the commit distance: the card it
-// slid in, and the card that landed. Compared as markup, but for the ids React makes up per
-// element (useId): the landed card is mounted anew, so each exercise's set-menu hint id is
-// numbered afresh. Renumbered in order of first appearance, so which button points at which hint
-// is still compared.
-async function swipeToNext() {
-  const surface = container.querySelector('[data-testid="workout-swipe-surface"]')
-  const pointer = (type, x) => {
-    const event = new dom.Event(type, { bubbles: true })
-    Object.assign(event, { pointerId: 1, pointerType: 'touch', clientX: x, clientY: 20 })
-    return act(async () => { surface.dispatchEvent(event) })
-  }
-  const markup = el => {
-    const ids = new Map()
-    return el.innerHTML.replace(/_r_[0-9a-z]+_/g, m => { if (!ids.has(m)) ids.set(m, 'id' + ids.size); return ids.get(m) })
-  }
-  await pointer('pointerdown', 250)
-  await pointer('pointermove', 150)
-  const preview = container.querySelector('.workout-swipe-preview')
-  const slidIn = markup(preview)
-  await pointer('pointerup', 150)
-  await act(async () => { await new Promise(r => setTimeout(r, 260)) })   // SwipeCards' 200 ms slide
-  await act(async () => { root.render(React.createElement(Workout)) })
-  return { preview, slidIn, landed: markup(container.querySelector('.workout-swipe-card')) }
-}
-
 // The same for a superset: its card slid in without the header's Unpair button, and the header's
 // words moved over as the card landed and the button appeared.
 
@@ -3212,7 +3185,7 @@ describe('Start workout: other routines by folder', () => {
   const r = (id, name, folder) => ({ id, name, ex: [], ...(folder ? { folder } : {}) })
 
   it('lists loose routines first, then each folder with its own header', async () => {
-    try { localStorage.clear() } catch (e) { /* none in this env */ }
+    try { localStorage.clear() } catch { /* none in this env */ }
     await start([r('a', 'Leg Day', 'Block 1'), r('b', 'Cardio'), r('c', 'Leg Day', 'Block 2'), r('d', 'Old', 'Archive')])
     const heads = [...container.querySelectorAll('.plan-folder')].map(b => b.querySelector('.grow').textContent)
     expect(heads).toEqual(['Block 1', 'Block 2', 'Archive'])

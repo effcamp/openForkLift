@@ -75,8 +75,6 @@ export function parseRuleKey(key: string): HideRule | null {
   return rule.bp || rule.cat || rule.eq ? rule : null
 }
 
-export const isRuleEmpty = (rule: HideRule): boolean => !ruleKey(rule)
-
 export const ruleMatches = (rule: HideRule, e: Exercise): boolean =>
   (!rule.bp || e.bp === rule.bp) &&
   (!rule.cat?.length || rule.cat.includes(e.cat ?? '')) &&

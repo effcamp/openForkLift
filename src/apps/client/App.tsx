@@ -1,6 +1,5 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
 import type { Location } from 'react-router-dom'
-import { DEMO } from './lib/demo.ts'
 import { hideBoot } from './lib/boot.ts'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
 import { useStore } from './store/useStore.ts'

@@ -64,8 +64,6 @@ export interface FoodSourceAdapter {
   id: string
   name: string
   license: LicenseInfo
-  /** Results may be written into the shared catalogue (false for commercial APIs without a licence to store). */
-  persistable: boolean
   lookupBarcode?(gtin: string, signal?: AbortSignal): Promise<NormalizedFood | null>
   search?(query: string, opts?: FoodSearchOptions): Promise<NormalizedFood[]>
 }

@@ -68,28 +68,19 @@ describe('Media: a built-in exercise', () => {
 
 /* ---------------------------------------------------------------- custom exercises -------- */
 
-const H = c => c.repeat(64)
-const MAIN = H('a'), POSTER = H('b')
-const still = { hash: POSTER, mime: 'image/webp', size: 3, width: 48, height: 36 }
-const image = { kind: 'image', hash: MAIN, mime: 'image/webp', size: 3, width: 80, height: 60, poster: still, at: 1 }
-const anim = { ...image, kind: 'gif', mime: 'image/gif', dur: 1.2 }
-const clip = (dur, over = {}) => ({ kind: 'video', hash: MAIN, mime: 'video/mp4', size: 3, width: 64, height: 36, dur, codec: 'avc1', poster: still, at: 1, ...over })
 const custom = over => ({ id: 'c1', n: 'sandbag carry', bp: 'back', custom: true, ...over })
 
 // Object URLs the store hands out, by file, so a test can tell which file an element shows.
 let media, made
 const settle = async () => { for (let i = 0; i < 6; i++) await act(async () => { await new Promise(r => setTimeout(r, 0)) }) }
 const mountCustom = async (ex, props = {}) => { act(() => root.render(<Media ex={ex} {...props} />)); await settle() }
-async function holding(...hashes) {
-  for (const h of hashes) await media.put(h, new Blob(['x']), { mime: h === MAIN ? 'image/webp' : 'image/webp', pending: false })
-}
 
 describe('Media — a custom exercise', () => {
   beforeEach(() => {
   window.happyDOM.settings.disableIframePageLoading = true
     made = []
     media = createMediaStore(memoryBackend(), {
-      objectURL: { createObjectURL: b => { const u = 'blob:t/' + made.length; made.push(u); return u }, revokeObjectURL: () => {} },
+      objectURL: { createObjectURL: () => { const u = 'blob:t/' + made.length; made.push(u); return u }, revokeObjectURL: () => {} },
       canPlayType: () => ''
     })
     _setMediaStore(media)
