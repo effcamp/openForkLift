@@ -13,27 +13,12 @@
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */
 
-export const TOKEN_LEVELS = ['off', 'view', 'apply'] as const
-export type TokenLevel = (typeof TOKEN_LEVELS)[number]
-export type TokenCategory = 'workouts' | 'plans' | 'bodyweight' | 'measurements' | 'notes' | 'nutrition' | 'reports'
+import { TOKEN_CATEGORIES, TOKEN_LEVELS, type TokenCategory, type TokenLevel } from '@forklift/contract/tokens'
+
 export type Scopes = Record<TokenCategory, TokenLevel>
 const isLevel = (v: unknown): v is TokenLevel => (TOKEN_LEVELS as readonly unknown[]).includes(v)
-// The categories a token can hold, each with the most it can reach. Photos and the derived trainer
-// numbers are not offered: a program has no use for them here. Nutrition is not in the document:
-// it is read and logged through the `tokenFood` procedures (trpc/token-food.ts). Nor are problem
-// reports (trpc/token-reports.ts), where `apply` closes one.
-export const TOKEN_CATEGORIES: readonly { id: TokenCategory; max: TokenLevel }[] = [
-  { id: 'workouts', max: 'apply' },
-  { id: 'plans', max: 'apply' },
-  { id: 'bodyweight', max: 'apply' },
-  { id: 'measurements', max: 'apply' },
-  { id: 'notes', max: 'view' },
-  { id: 'nutrition', max: 'apply' },
-  { id: 'reports', max: 'apply' }
-]
 export const TOKEN_CATEGORY_IDS = TOKEN_CATEGORIES.map(c => c.id)
 export const TOKENS_MAX = 10
-export const TOKEN_DAYS = [7, 30, 90, 365, 0] // 0: until revoked
 export const DEFAULT_DAYS = 90
 const rank = (lv: unknown) => Math.max(0, isLevel(lv) ? TOKEN_LEVELS.indexOf(lv) : -1)
 

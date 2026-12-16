@@ -8,13 +8,12 @@
    and put to the user, never a retry against data the user did not see. A new routine, or an edit
    without expected_revision, is built again on the current document after a conflict, like a
    logged workout. */
-import crypto from 'node:crypto'
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { getRoutine, type ProfileState } from './tools.ts'
 import { localUid, invalidate, withProfile, currentProfile } from './state.ts'
-import { apiConfig, apiCall, callName, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
-import { savesOf, WRITE_LIMIT } from './write-tools.ts'
+import { apiConfig, apiCall, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
+import { startWrite, WRITE_LIMIT } from './write-tools.ts'
 import { stdioConfig, type StdioConfig } from './config.ts'
 import {
   createRoutine,
@@ -58,27 +57,11 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
   const cfg = apiConfig(env)
   const opts = fetchImpl ? { fetchImpl } : {}
   const now = Date.now()
-  const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
-  if (!dryRun && saves.length >= WRITE_LIMIT)
-    throw fail(
-      'ERATE',
-      `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`
-    )
-  const me = await apiCall(cfg, 'me', opts)
-  const uid = me.status === 200 ? me.body?.user?.id : undefined
-  if (typeof uid !== 'string' || !uid)
-    throw fail(
-      'EAPI',
-      `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
-    )
-  const local = localUid()
-  if (local && local !== uid) {
-    console.error(`[forklift-mcp] the token is for profile ${uid}, this request reads ${local}`)
-    throw fail(
-      'EPROFILE',
-      "the token belongs to another profile than the one this request reads: nothing was saved (the ids are on the server's stderr)"
-    )
-  }
+  const saves = await startWrite(cfg, opts, {
+    now,
+    dryRun,
+    full: `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`
+  })
   let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const doc = got.body?.state

@@ -13,59 +13,12 @@ import {
   shareOf,
   slowerPace,
   splitGrams,
-  suggestTargets,
   switchPaceUnit,
   trainingDaysFromLog,
   weekBalance
 } from './food-targets.ts'
 
-const base = {
-  goal: 'maintain' as const,
-  sex: 'male' as const,
-  birthYear: 1996,
-  heightCm: 180,
-  weightKg: 80,
-  everyday: 'mixed' as const,
-  trainingDays: 3
-}
-
-describe('first targets', () => {
-  it('works out resting energy, the day and the macros (Mifflin-St Jeor)', () => {
-    const s = suggestTargets(base, 2026)
-    // 10*80 + 6.25*180 - 5*30 + 5 = 1780; x (1.4 + 0.15)
-    expect(s.bmr).toBe(1780)
-    expect(s.tdee).toBe(2759)
-    expect(s.energy).toBe(2760)
-    expect(s.protein).toBe(130) // 1.6 g/kg
-    expect(s.fat).toBe(75) // a quarter of the energy
-    expect(s.carbohydrate).toBe(390)
-    expect(s.water).toBe(2800)
-  })
-  it('a pace shifts the energy by 7700 kcal per kg, and never below the floor', () => {
-    const lose = suggestTargets({ ...base, goal: 'lose', pace: 'normal' }, 2026)
-    expect(lose.adjustment).toBe(-550)
-    expect(lose.protein).toBe(160)
-    const tiny = suggestTargets(
-      {
-        ...base,
-        sex: 'female',
-        weightKg: 45,
-        heightCm: 150,
-        everyday: 'sitting',
-        trainingDays: 0,
-        goal: 'lose',
-        pace: 'fast'
-      },
-      2026
-    )
-    expect(tiny.floored).toBe(true)
-    expect(tiny.energy).toBe(1200)
-  })
-  it('a measured resting energy replaces the formula; "other" is the average unless told', () => {
-    expect(suggestTargets({ ...base, restingKcal: 2000 }, 2026).bmr).toBe(2000)
-    expect(suggestTargets({ ...base, sex: 'other' }, 2026).bmr).toBe(1780 - 83)
-    expect(suggestTargets({ ...base, sex: 'other', calcAs: 'female' }, 2026).bmr).toBe(1780 - 166)
-  })
+describe('the first answers', () => {
   it('checks the body answers', () => {
     expect(bodyOk({ birthYear: 1996, heightCm: 180, weightKg: 80 }, 2026)).toBe(true)
     expect(bodyOk({ birthYear: 2020, heightCm: 180, weightKg: 80 }, 2026)).toBe(false)

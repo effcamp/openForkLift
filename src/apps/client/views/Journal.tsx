@@ -34,6 +34,7 @@ import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import DateField from '../components/DateField.tsx'
 import { Button, SearchField, TextField } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.tsx'
 import type { EquipProfile, State, Workout } from '@forklift/core/model'
 
@@ -316,7 +317,6 @@ let lastFilter: NoteFilter = {}
 let lastFolder: string | null = null
 
 export default function Journal() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
   const all = useMemo(
@@ -456,15 +456,7 @@ export default function Journal() {
 
   return (
     <div className="narrow journal">
-      <div className="hdr">
-        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Journal')}</h1>
-          <div className="sub">{tn('{0} note', '{0} notes', all.length)}</div>
-        </div>
-      </div>
+      <PageHeader back="/stats" from={t('Stats')} title={t('Journal')} sub={tn('{0} note', '{0} notes', all.length)} />
 
       <SearchField
         value={f.q || ''}

@@ -32,6 +32,7 @@ import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favo
 import type { Exercise } from '@forklift/core/model'
 import { hideRules, hiddenExercises, hiddenIds, visibleExercises, type HideRule } from '@forklift/core/exercise-hiding'
 import { confirmSheet } from '../sheets.tsx'
+import { EquipmentNote } from '../components/EquipmentNote.tsx'
 import {
   bulkHidePlan,
   commitBulkHide,
@@ -315,19 +316,7 @@ export default function Library({ embedded = false }: { embedded?: boolean } = {
         </div>
         <ExerciseViewToggle />
       </div>
-      {profile && (
-        <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
-          <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
-          {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
-          <button
-            className="chip nocap"
-            style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
-            onClick={() => setShowAll(v => !v)}
-          >
-            {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
-          </button>
-        </div>
-      )}
+      {profile && <EquipmentNote name={profile.name} showAll={showAll} onToggle={() => setShowAll(v => !v)} />}
       {/* One row of filters (redesign 1.4.5, P7), where there were three: Filters opens the sheet with
         the kind of exercise and the equipment, any choice made there sits beside it as a chip you
         can clear, then the body parts. Nothing is filled while nothing is chosen, and a chosen chip

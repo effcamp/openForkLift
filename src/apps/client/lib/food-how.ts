@@ -1,6 +1,6 @@
 // "How your numbers are calculated" (root docs/WAVE3.md step 3, area 7), ported from nutrition's
 // how page: every formula behind the targets, filled in with this person's own values. The same
-// rules as the first targets (lib/food-targets.ts suggestTargets) and the check-in on the server,
+// rules as the first targets (packages/contract/food/targets.ts) and the check-in on the server,
 // spelled out term by term so the screen can show the sum. Pure, with tests beside them.
 import type { Everyday, FoodProfile, Goal, Sex } from '@forklift/contract/food/types'
 

@@ -18,8 +18,8 @@ import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
-import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '@forklift/contract/food/types'
 import { energyIn, foodPrefs, foodToday, kcalFrom } from '@forklift/core/food-prefs'
 import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
@@ -298,23 +298,8 @@ export default function FoodCheckIn() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back="/food" onClick={() => nav('/food')} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Weekly check-in')}</h1>
-        </div>
-      </div>
-      {error && !s && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      <PageHeader back="/food" from={t('Food')} title={t('Weekly check-in')} />
+      {error && !s && <LoadError error={error} retry={() => void refetch()} />}
       {!s && !error && <div className="muted food-loading">{t('Loading…')}</div>}
 
       {s && !s.ready && (

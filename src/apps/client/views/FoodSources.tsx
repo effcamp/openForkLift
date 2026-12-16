@@ -3,7 +3,7 @@
 // or per 100 kcal, one of each kind. Tap one to log it today, in the meal of the hour.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
@@ -13,8 +13,8 @@ import { trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { foodToLog, logSheet } from '../components/FoodLog.ts'
-import Icon from '../components/Icon.tsx'
-import { Button, Section, Segmented } from '../components/ui.tsx'
+import { Section, Segmented } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-numbers.css'
@@ -22,7 +22,6 @@ import './food-numbers.css'
 type Per = '100g' | '100kcal'
 
 export default function FoodSources() {
-  const nav = useNavigate()
   const { code = '' } = useParams()
   const today = foodToday()
   const [per, setPer] = useState<Per>('100g')
@@ -48,29 +47,8 @@ export default function FoodSources() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back="/food/nutrients"
-          onClick={() => nav('/food/nutrients')}
-          aria-label={t('Vitamins and minerals')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('{0}: good sources', name)}</h1>
-        </div>
-      </div>
-      {error && !r && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      <PageHeader back="/food/nutrients" from={t('Vitamins and minerals')} title={t('{0}: good sources', name)} />
+      {error && !r && <LoadError error={error} retry={() => void refetch()} />}
       {!r && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {r && (
         <>

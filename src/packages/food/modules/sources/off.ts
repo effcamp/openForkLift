@@ -3,7 +3,7 @@
 // API etiquette (https://openfoodfacts.github.io/openfoodfacts-server/api/): send a descriptive
 // User-Agent, at most 100 product reads/min and 10 searches/min. ProviderThrottle enforces that.
 
-import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'

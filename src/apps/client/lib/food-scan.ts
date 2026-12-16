@@ -3,7 +3,8 @@
 import { scanCode } from './scan.ts'
 import { MOBILE } from './mobile.ts'
 import { t } from '@forklift/core/i18n'
-import { FOOD_SCAN_FORMATS, formatOf, type BarcodeFormat } from './food-barcode.ts'
+import type { BarcodeFormat } from '@forklift/contract/food/barcode'
+import { FOOD_SCAN_FORMATS, formatOf } from './food-barcode.ts'
 
 /** Whether this build has a camera scanner (the app); the web types the code. */
 export const canScan = (): boolean => MOBILE

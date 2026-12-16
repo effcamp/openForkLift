@@ -3,6 +3,7 @@
 // person usually lifts, for a snack before it. Read from the gym's own profile on this device (its
 // workouts and plan are the records the server keeps), so nothing goes over a link between apps.
 // Pure, with a test beside it. Nothing here changes a target.
+import { sessionKcal } from '@forklift/contract/food/targets'
 import { isProteinMeal } from '@forklift/core/food-prefs'
 
 /** A logged workout, as much of it as these rules read (types/model.ts Workout). */
@@ -32,17 +33,6 @@ export function proteinFeedings(
       ? Math.max(20, Math.round(proteinTarget / 4))
       : 25
   return { per, count: mealProtein.filter(g => g >= per).length, goal: Math.max(1, Math.min(4, slots)) }
-}
-
-/**
- * Rough energy of a lifting session: MET 5 (between the Compendium's moderate 3.5 and vigorous 6.0
- * resistance training) × body weight × hours, to the nearest 10 kcal, at most three hours counted.
- * Shown as context, never added to the day's target: the weekly check-in already measures what
- * you burn, training included.
- */
-export function sessionKcal(minutes: number | null, weightKg: number | null): number | null {
-  if (!minutes || minutes < 10 || !weightKg) return null
-  return Math.round((5 * weightKg * Math.min(minutes, 180)) / 60 / 10) * 10
 }
 
 /** A finished session's length in whole minutes; null without both clock times or past ten hours. */

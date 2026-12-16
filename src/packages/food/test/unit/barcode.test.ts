@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { allBarcodeKeys, expandUpcE, gtinCheckDigit, isValidGtin, normalizeBarcode } from '@/lib/barcode'
+import { allBarcodeKeys, expandUpcE, gtinCheckDigit, isValidGtin, normalizeBarcode } from '@forklift/contract/food/barcode'
 
 describe('GTIN check digits', () => {
   it('computes and validates check digits', () => {
@@ -29,6 +29,7 @@ describe('normalizeBarcode', () => {
   })
   it('expands UPC-E', () => {
     expect(expandUpcE('04252614')).toBe('042100005264')
+    expect(expandUpcE('24252614')).toBeNull()
     const n = normalizeBarcode('04252614', 'upc_e')!
     expect(n.canonical).toBe('0042100005264')
     expect(n.format).toBe('upc_e')

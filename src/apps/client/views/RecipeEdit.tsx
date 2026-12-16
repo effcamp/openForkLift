@@ -29,6 +29,7 @@ import { confirmSheet } from '../sheets.tsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextArea, TextField } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { Food, Recipe } from '@forklift/contract/food/types'
 import './food.css'
 
@@ -307,7 +308,6 @@ function Editor({ recipe, back }: { recipe: Recipe | null; back: string }) {
 }
 
 export default function RecipeEdit() {
-  const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
@@ -318,14 +318,7 @@ export default function RecipeEdit() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Recipes')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))}</h1>
-        </div>
-      </div>
+      <PageHeader back={back} from={t('Recipes')} title={isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))} />
       {error && <div className="card food-error">{error.message}</div>}
       {!isNew && !recipe && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {(isNew || recipe) && <Editor key={recipe?.id ?? 'new'} recipe={recipe} back={back} />}

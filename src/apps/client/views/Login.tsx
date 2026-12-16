@@ -1,27 +1,13 @@
 // The sign-in screen of a browser on the server: the owner's password, or, while the server has
 // no profile yet, creating it (docs/WAVE2_DESIGN.md, one login).
 import { useStore } from '../store/useStore.ts'
-import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { DEMO, REPO } from '../lib/demo.ts'
-import { useState, useEffect, type CSSProperties } from 'react'
+import { useEffect, type CSSProperties } from 'react'
 import BrandLogo from '../components/BrandLogo.tsx'
 import { Button } from '../components/ui.tsx'
-import { PasswordRegisterForm, openPasswordSignIn } from '../components/PasswordAuth.tsx'
+import { openPasswordRegister, openPasswordSignIn } from '../components/PasswordAuth.tsx'
 import { openLostAccess } from '../components/LostAccess.tsx'
-
-function RegisterSheet({ close }: { close: () => void }) {
-  const [name, setName] = useState('')
-  return (
-    <>
-      <h3>{t('Create your profile')}</h3>
-      <div className="muted small" style={{ marginBottom: 14 }}>
-        {t('Pick a name and a password. You sign in with both.')}
-      </div>
-      <PasswordRegisterForm close={close} name={name} setName={setName} />
-    </>
-  )
-}
 
 export default function Login() {
   const { setGuest, loadConfig } = useStore()
@@ -33,7 +19,6 @@ export default function Login() {
   useEffect(() => {
     void loadConfig()
   }, [loadConfig])
-  const register = () => useUI.getState().openSheet((close: () => void) => <RegisterSheet close={close} />)
   const head = (
     <>
       <h1 style={{ margin: '0 0 10px', display: 'flex', justifyContent: 'center' }}>
@@ -80,7 +65,7 @@ export default function Login() {
         {t('Your workouts. Your weights. Your profile.')}
       </div>
       {canSignUp ? (
-        <Button variant="primary" icon="plusCircle" onClick={register}>
+        <Button variant="primary" icon="plusCircle" onClick={openPasswordRegister}>
           {t('Create your profile')}
         </Button>
       ) : (

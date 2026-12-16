@@ -17,17 +17,9 @@ import crypto from 'node:crypto'
 import type { Where } from 'better-auth'
 import { ACCESS_PREFIX, KEY_PREFIX, REFRESH_PREFIX, grantHash } from './auth.ts'
 import type { Auth } from './auth.ts'
-import {
-  ScopeError,
-  TOKEN_CATEGORIES,
-  TOKEN_DAYS,
-  TOKEN_LEVELS,
-  TOKENS_MAX,
-  DEFAULT_DAYS,
-  cleanTokenScopes,
-  grantsNothing
-} from './tokens.ts'
-import type { Scopes, TokenLevel } from './tokens.ts'
+import { ScopeError, TOKENS_MAX, DEFAULT_DAYS, cleanTokenScopes, grantsNothing } from './tokens.ts'
+import type { Scopes } from './tokens.ts'
+import { TOKEN_CATEGORIES, TOKEN_DAYS, TOKEN_LEVELS, type TokenLevel } from '@forklift/contract/tokens'
 
 /** A key or a connection, as server.ts uses it: never the token, never its hash. */
 export interface Grant {

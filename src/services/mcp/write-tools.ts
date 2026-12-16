@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
-import { apiConfig, apiCall, callName, McpError, type CallAnswer } from './api-client.ts'
+import { apiConfig, apiCall, callName, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
 import { stdioConfig } from './config.ts'
 import * as logLib from '@forklift/core/log-workout'
 import { friendlyDuration } from './labels.ts'
@@ -45,7 +45,7 @@ export const _resetWriteWindow = () => {
   savesBy.clear()
 }
 /** This hour's saves for the profile `key` (a token's or the configured one). */
-export function savesOf(key: string, now: number): number[] {
+function savesOf(key: string, now: number): number[] {
   const list = (savesBy.get(key) ?? []).filter(t => now - t < WINDOW_MS)
   if (savesBy.size > 1000 && !savesBy.has(key)) savesBy.clear()
   savesBy.set(key, list)
@@ -54,6 +54,37 @@ export function savesOf(key: string, now: number): number[] {
 
 function fail(code: string, message: string) {
   return new McpError(code, message)
+}
+
+/**
+ * Before anything is saved: refuses past the hourly limit (with `full` as the words), and when the
+ * token is for another profile than the one this request reads. → this hour's saves, to add to.
+ */
+export async function startWrite(
+  cfg: ReturnType<typeof apiConfig>,
+  opts: { fetchImpl?: FetchImpl },
+  { now, dryRun, full }: { now: number; dryRun: boolean; full: string }
+): Promise<number[]> {
+  const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
+  if (!dryRun && saves.length >= WRITE_LIMIT) throw fail('ERATE', full)
+  const me = await apiCall(cfg, 'me', opts)
+  const uid = me.status === 200 ? me.body?.user?.id : undefined
+  // A guard that cannot read whose token this is refuses rather than steps aside.
+  if (typeof uid !== 'string' || !uid)
+    throw fail(
+      'EAPI',
+      `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
+    )
+  const local = localUid()
+  if (local && local !== uid) {
+    // The ids go to the operator on stderr, not into the model's context (state.ts ambiguousUid).
+    console.error(`[forklift-mcp] the token is for profile ${uid}, this request reads ${local}`)
+    throw fail(
+      'EPROFILE',
+      "the token belongs to another profile than the one this request reads; nothing was saved (the ids are on the server's stderr)"
+    )
+  }
+  return saves
 }
 
 // The tool's snake_case parameters as the lib's description.
@@ -284,30 +315,11 @@ export const logWorkout = defineTool({
     const opts = fetchImpl ? { fetchImpl } : {}
     // One clock for every attempt: a retry after a conflict files the same workout, not a later one.
     const now = Date.now()
-    const saves = savesOf(crypto.createHash('sha256').update(cfg.token).digest('hex'), now)
-    if (!params.dry_run && saves.length >= WRITE_LIMIT) {
-      throw fail(
-        'ERATE',
-        `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`
-      )
-    }
-    const me = await apiCall(cfg, 'me', opts)
-    const uid = me.status === 200 ? me.body?.user?.id : undefined
-    // A guard that cannot read whose token this is refuses rather than steps aside.
-    if (typeof uid !== 'string' || !uid)
-      throw fail(
-        'EAPI',
-        `the ForkLift server did not say which profile the token belongs to (${callName('me')}); nothing was saved`
-      )
-    const local = localUid()
-    if (local && local !== uid) {
-      // The ids go to the operator on stderr, not into the model's context (state.ts ambiguousUid).
-      console.error(`[forklift-mcp] FORKLIFT_TOKEN is for profile ${uid}, this request reads ${local}`)
-      throw fail(
-        'EPROFILE',
-        "the token belongs to another profile than the one this request reads; nothing was saved (the ids are on the server's stderr)"
-      )
-    }
+    const saves = await startWrite(cfg, opts, {
+      now,
+      dryRun: params.dry_run === true,
+      full: `log_workout already saved ${WRITE_LIMIT} workouts in the last hour, the most it takes in one go; nothing was saved. Wait a bit, or log the rest in the app.`
+    })
 
     let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
     // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on

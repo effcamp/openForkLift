@@ -1,3 +1,6 @@
+// What the first targets screen works out while someone types and the weekly check-in on the server:
+// one copy for both.
+//
 // Suggested daily targets from a few answers. Resting energy uses the Mifflin-St Jeor equation
 // (or the value someone had measured, when they enter one),
 // daily energy multiplies it by an activity factor (everyday movement plus training days), and
@@ -5,10 +8,7 @@
 // of body weight, fat at a quarter of the energy, carbohydrate takes the rest. These are a
 // starting point the user edits, not a prescription; the result says how it was derived.
 
-export type Goal = 'lose' | 'maintain' | 'gain' | 'recomp'
-export type Pace = 'easy' | 'normal' | 'fast'
-export type Sex = 'male' | 'female' | 'other'
-export type Everyday = 'sitting' | 'mixed' | 'active'
+import type { Everyday, Goal, Pace, Sex } from './types.ts'
 
 export interface Profile {
   goal: Goal
@@ -27,7 +27,7 @@ export interface Profile {
 
 export const PACE_KG_PER_WEEK: Record<'lose' | 'gain', Record<Pace, number>> = {
   lose: { easy: 0.25, normal: 0.5, fast: 0.75 },
-  gain: { easy: 0.1, normal: 0.25, fast: 0.4 },
+  gain: { easy: 0.1, normal: 0.25, fast: 0.4 }
 }
 const EVERYDAY_FACTOR: Record<Everyday, number> = { sitting: 1.25, mixed: 1.4, active: 1.6 }
 const PROTEIN_PER_KG: Record<Goal, number> = { lose: 2.0, maintain: 1.6, gain: 1.8, recomp: 2.0 }
@@ -54,7 +54,8 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
   const age = Math.min(100, Math.max(14, year - p.birthYear))
   const sex = p.sex === 'other' && p.calcAs ? p.calcAs : p.sex
   const sexTerm = sex === 'male' ? 5 : sex === 'female' ? -161 : -78
-  const bmr = p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
+  const bmr =
+    p.restingKcal && p.restingKcal > 0 ? p.restingKcal : 10 * p.weightKg + 6.25 * p.heightCm - 5 * age + sexTerm
   const factor = Math.min(2.1, EVERYDAY_FACTOR[p.everyday] + 0.05 * Math.min(7, Math.max(0, p.trainingDays)))
   const tdee = bmr * factor
   let adjustment = 0
@@ -70,5 +71,27 @@ export function suggestTargets(p: Profile, year = new Date().getFullYear()): Sug
   const carbohydrate = round(Math.max(0, (energy - protein * 4 - fat * 9) / 4), 5)
   const fibre = round(Math.max(25, (energy / 1000) * 14), 1)
   const water = Math.min(4000, Math.max(1500, round(35 * p.weightKg + Math.max(0, p.trainingDays - 3) * 100, 100)))
-  return { bmr: Math.round(bmr), tdee: Math.round(tdee), adjustment: Math.round(adjustment), floored: raw < floor, energy, protein, carbohydrate, fat, fibre, water }
+  return {
+    bmr: Math.round(bmr),
+    tdee: Math.round(tdee),
+    adjustment: Math.round(adjustment),
+    floored: raw < floor,
+    energy,
+    protein,
+    carbohydrate,
+    fat,
+    fibre,
+    water
+  }
+}
+
+/**
+ * Rough energy of a lifting session: MET 5 (between the Compendium's moderate 3.5 and vigorous 6.0
+ * resistance training) × body weight × hours, to the nearest 10 kcal, at most three hours counted.
+ * Shown as context, never added to the day's target: the weekly check-in already measures what
+ * you burn, training included.
+ */
+export function sessionKcal(minutes: number | null, weightKg: number | null): number | null {
+  if (!minutes || minutes < 10 || !weightKg) return null
+  return Math.round((5 * weightKg * Math.min(minutes, 180)) / 60 / 10) * 10
 }

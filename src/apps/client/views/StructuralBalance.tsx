@@ -1,12 +1,11 @@
 import { useMemo } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '@forklift/core/exercises'
 import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { nameIn } from '../lib/a11y-name.ts'
-import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { exercisePicker, bwSheet } from '../sheets.tsx'
 import { computeBalance, overrideKey, withOverride } from '../lib/structuralBalance.ts'
 import { balanceStatusView } from '../lib/structuralBalance-view.ts'
@@ -29,7 +28,6 @@ const STATUS_COLOR: Record<string, string | undefined> = {
 const exerciseName = (id: string | null | undefined) => (id ? exerciseNameFor(exOr(id)) : null)
 
 export default function StructuralBalance() {
-  const nav = useNavigate()
   // Exercises kept out of progression are kept out of the statistics too (lib/counted-log.ts).
   const S = countedS(useStore(s => s.S))
   const update = useStore(s => s.update)
@@ -60,15 +58,12 @@ export default function StructuralBalance() {
 
   return (
     <>
-      <div className="hdr">
-        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Structural balance')}</h1>
-          <div className="sub">{t('Compare your lifts against a published ratio table to find the weak link.')}</div>
-        </div>
-      </div>
+      <PageHeader
+        back="/stats"
+        from={t('Stats')}
+        title={t('Structural balance')}
+        sub={t('Compare your lifts against a published ratio table to find the weak link.')}
+      />
 
       <Segmented
         className="seg-range"

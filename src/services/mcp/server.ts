@@ -23,7 +23,7 @@ export const ALL_TOOLS: Tool[] = [
   ...REPORT_TOOLS
 ]
 
-// What each tool needs of a scoped token: [category, level] (src/services/api/tokens.ts TOKEN_CATEGORIES).
+// What each tool needs of a scoped token: [category, level] (src/packages/contract/tokens.ts).
 type Need = [category: string, level: Level]
 export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   list_routines: ['plans', 'view'],
