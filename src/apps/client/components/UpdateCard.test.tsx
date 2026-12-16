@@ -8,8 +8,18 @@ import type { AppUpdateState } from '../lib/app-update.ts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
-const m = vi.hoisted(() => ({ state: {} as AppUpdateState, updateNow: vi.fn<() => Promise<void>>() }))
-vi.mock('../lib/app-update.ts', () => ({ useAppUpdate: () => m.state, updateNow: m.updateNow }))
+const m = vi.hoisted(() => ({
+  state: {} as AppUpdateState,
+  updateNow: vi.fn<() => Promise<void>>(),
+  downloadUpdate: vi.fn<() => Promise<boolean>>(),
+  installUpdate: vi.fn<() => Promise<void>>()
+}))
+vi.mock('../lib/app-update.ts', () => ({
+  useAppUpdate: () => m.state,
+  updateNow: m.updateNow,
+  downloadUpdate: m.downloadUpdate,
+  installUpdate: m.installUpdate
+}))
 const { default: UpdateCard, UpdateRow } = await import('./UpdateCard.tsx')
 
 const ready = (version: string): AppUpdateState => ({
@@ -24,7 +34,7 @@ const ready = (version: string): AppUpdateState => ({
 let host: HTMLElement
 let root: Root
 beforeEach(() => {
-  m.updateNow.mockReset()
+  for (const fn of [m.updateNow, m.downloadUpdate, m.installUpdate]) fn.mockReset()
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
 })
@@ -76,6 +86,22 @@ describe('UpdateRow', () => {
     draw(<UpdateRow />)
     expect(text()).toContain('Check for updatesUp to date')
     act(() => host.querySelector('button')?.click())
-    expect(m.updateNow).toHaveBeenCalledTimes(1)
+    expect(m.downloadUpdate).toHaveBeenCalledTimes(1)
+  })
+
+  it('downloads on one tap and installs on another', () => {
+    m.state = { ...ready('0.9.0'), ready: false }
+    draw(<UpdateRow />)
+    expect(text()).toContain('Download updateVersion 0.9.0 is out')
+    act(() => host.querySelector('button')?.click())
+    expect(m.downloadUpdate).toHaveBeenCalledTimes(1)
+    expect(m.installUpdate).not.toHaveBeenCalled()
+    m.state = ready('0.9.0')
+    draw(<UpdateRow />)
+    expect(text()).toContain('Install updateVersion 0.9.0 is ready')
+    act(() => host.querySelector('button')?.click())
+    expect(m.installUpdate).toHaveBeenCalledTimes(1)
+    expect(m.downloadUpdate).toHaveBeenCalledTimes(1)
+    expect(m.updateNow).not.toHaveBeenCalled()
   })
 })

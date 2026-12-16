@@ -188,6 +188,16 @@ describe('when it may go in by itself', () => {
 })
 
 describe('Update', () => {
+  it('downloads and installs separately in Settings', async () => {
+    phone.metered = true
+    const m = await start()
+    expect(await m.downloadUpdate()).toBe(true)
+    expect(calls).toEqual(['download'])
+    expect(m.useAppUpdate.getState()).toMatchObject({ ready: true, step: 'idle' })
+    await m.installUpdate()
+    expect(calls).toEqual(['download', 'install'])
+  })
+
   it('sends to the switch first when Android does not allow installs, and carries on after it', async () => {
     phone.allowed = false
     const m = await start()
