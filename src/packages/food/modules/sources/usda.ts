@@ -2,7 +2,7 @@
 // Handles both the bulk JSON downloads (Foundation, SR Legacy, Branded) and the REST API
 // search results, which use a flattened nutrient shape.
 
-import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
 import type { Serving } from '@/lib/nutrients/calc'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import type { NutrientCode, NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'

@@ -30,6 +30,7 @@ import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
@@ -517,28 +518,13 @@ export default function Supplements() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Supplements')}</h1>
-          {date !== today && <div className="sub">{fmtDate(date, true)}</div>}
-        </div>
+      <PageHeader back={back} from={t('Food')} title={t('Supplements')} sub={date !== today && fmtDate(date, true)}>
         <button type="button" className="iconbtn" aria-label={t('Find a supplement')} onClick={find}>
           <Icon name="plus" />
         </button>
-      </div>
+      </PageHeader>
 
-      {error && !items && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      {error && !items && <LoadError error={error} retry={() => void refetch()} />}
       {!items && isFetching && <div className="muted food-loading">{t('Loading…')}</div>}
 
       {due.length > 0 && (

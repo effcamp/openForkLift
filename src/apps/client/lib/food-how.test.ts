@@ -9,7 +9,7 @@ import {
   restingKcal,
   sexTerm
 } from './food-how.ts'
-import { suggestTargets } from './food-targets.ts'
+import { suggestTargets } from '@forklift/contract/food/targets'
 import type { FoodProfile } from '@forklift/contract/food/types'
 
 const setup: FoodProfile = {

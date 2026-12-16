@@ -31,6 +31,7 @@ import { trpcClient } from '../lib/trpc.ts'
 import { confirmSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { Compound } from '@forklift/contract/food/types'
 import './food.css'
 
@@ -229,20 +230,7 @@ export default function SupplementEdit() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back={back}
-          onClick={() => nav(back)}
-          aria-label={t('Supplements')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{isNew ? t('New supplement') : t('Edit product')}</h1>
-        </div>
-      </div>
+      <PageHeader back={back} from={t('Supplements')} title={isNew ? t('New supplement') : t('Edit product')} />
       {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (

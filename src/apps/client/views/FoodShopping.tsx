@@ -14,6 +14,7 @@ import { shiftDay } from '../lib/food-day.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { foodToday } from '@forklift/core/food-prefs'
 import { useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
@@ -46,13 +47,7 @@ export default function FoodShopping() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back="/food" onClick={() => nav('/food')} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Shopping list')}</h1>
-        </div>
+      <PageHeader back="/food" from={t('Food')} title={t('Shopping list')}>
         {!!items?.length && (
           <div className="hdr-actions">
             <Button size="sm" variant="tinted" icon="copy" onClick={() => void copy()}>
@@ -60,7 +55,7 @@ export default function FoodShopping() {
             </Button>
           </div>
         )}
-      </div>
+      </PageHeader>
       <Segmented
         className="fnum-seg"
         value={range}
@@ -70,15 +65,7 @@ export default function FoodShopping() {
           { value: 7 as const, label: t('Next 7 days') }
         ]}
       />
-      {error && !items && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      {error && !items && <LoadError error={error} retry={() => void refetch()} />}
       {!items && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {items && !items.length && (
         <EmptyState

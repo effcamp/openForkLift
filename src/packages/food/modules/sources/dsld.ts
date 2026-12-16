@@ -5,7 +5,7 @@
 // "Magnesium 400 mg" with the form in parentheses), so mineral/vitamin rows are stored with
 // amountBasis 'nutrient' and their amount as a declared elemental amount.
 
-import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
+import { allBarcodeKeys, normalizeBarcode } from '@forklift/contract/food/barcode'
 import type { SupplementCategory } from '@/db/schema'
 import { config } from '@/server/config'
 import { guessCategory, guessNutrientCode, normalizeIngredient, type NormalizedIngredient } from '../supplements/normalize'

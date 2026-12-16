@@ -6,7 +6,7 @@ import { t } from '@forklift/core/i18n'
 import { ONCE, createRecipe, deleteRecipe, updateRecipe } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { confirmSheet } from '../sheets.tsx'
-import Icon from '../components/Icon.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import RecipeEditor from '../components/RecipeEditor.tsx'
 import './food.css'
 
@@ -41,14 +41,7 @@ export default function RecipeEdit() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back={back} onClick={() => nav(back)} aria-label={t('Recipes')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))}</h1>
-        </div>
-      </div>
+      <PageHeader back={back} from={t('Recipes')} title={isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))} />
       {error && <div className="card food-error">{error.message}</div>}
       {!isNew && !recipe && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {(isNew || recipe) && (

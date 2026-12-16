@@ -11,7 +11,7 @@ import { dayFrom } from '../lib/food-day.ts'
 import { ONCE, updateRecipe } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import EmptyState from '../components/EmptyState.tsx'
-import Icon from '../components/Icon.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import RecipeEditor from '../components/RecipeEditor.tsx'
 import './food.css'
 
@@ -25,7 +25,11 @@ export default function EntryRecipe() {
   const day = useDiaryDay(date)
   const entry = day?.meals.flatMap(m => m.entries).find(e => e.id === id)
   const recipeId = entry?.recipeId
-  const { data: recipe, error } = useQuery(
+  const {
+    data: recipe,
+    error,
+    refetch
+  } = useQuery(
     trpc.food.recipes.get.queryOptions({ id: recipeId ?? '' }, { ...ONCE, enabled: !!recipeId, select: r => r.recipe })
   )
   const made = entry?.snapshot.made
@@ -33,21 +37,8 @@ export default function EntryRecipe() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back={back}
-          onClick={() => void nav(back)}
-          aria-label={t('Food')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{entry?.name ?? t('Recipe')}</h1>
-        </div>
-      </div>
-      {error && !start && <div className="card food-error">{error.message}</div>}
+      <PageHeader back={back} from={t('Food')} title={entry?.name ?? t('Recipe')} />
+      {error && !start && <LoadError error={error} retry={() => void refetch()} />}
       {day && !entry && <EmptyState icon="note" title={t('This is not in your diary any more')} />}
       {!start && !error && (!day || entry) && <div className="muted food-loading">{t('Loading…')}</div>}
       {entry && start && (

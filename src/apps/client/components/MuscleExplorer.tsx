@@ -25,6 +25,7 @@ import ExerciseViewToggle from './ExerciseViewToggle.tsx'
 import { Button, Segmented } from './ui.tsx'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { favIds, isFav, sortFavouritesFirst } from '../lib/favourites.ts'
+import { EquipmentNote } from './EquipmentNote.tsx'
 import type { Exercise } from '@forklift/core/model'
 
 type MuscleGroup = (typeof MUSCLE_GROUPS)[number]
@@ -141,21 +142,15 @@ export default function MuscleExplorer({
   return (
     <>
       {profile && (
-        <div className="small dim row" style={{ margin: '-4px 2px 10px', gap: 6, alignItems: 'center' }}>
-          <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
-          {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
-          <button
-            className="chip nocap"
-            style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
-            onClick={() => {
-              setShowAll(v => !v)
-              setEq([])
-              setShown(40)
-            }}
-          >
-            {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
-          </button>
-        </div>
+        <EquipmentNote
+          name={profile.name}
+          showAll={showAll}
+          onToggle={() => {
+            setShowAll(v => !v)
+            setEq([])
+            setShown(40)
+          }}
+        />
       )}
       <div className="card">
         <BodyMap className="tappable" body={S.body} selected={lit} onMuscle={pick} />

@@ -4,7 +4,7 @@ import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-o
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, recipeIngredients, userServings, type FoodSource } from '@/db/schema'
-import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
+import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
 import { HttpError, notFound } from '@/server/http'

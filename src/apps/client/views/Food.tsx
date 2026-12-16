@@ -35,6 +35,7 @@ import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
+import QuickMark from '../components/QuickMark.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
@@ -173,6 +174,7 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
           },
           onIngredients:
             e.recipeId || e.snapshot.made ? () => void nav(`/food/entry/${e.id}?date=${e.date}`) : undefined,
+          quick,
           onEdit: quick ? () => quickEntrySheet({ date: e.date, meal: e.mealSlot, meals, entry: e }) : undefined,
           onDuplicate: () => {
             diary.duplicate(e).then(
@@ -203,7 +205,10 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   return (
     <button type="button" className="lrow tap food-entry" onClick={open}>
       <span className="lrow-m">
-        <span className="lrow-t">{e.name}</span>
+        <span className="lrow-t">
+          {e.name}
+          {quick && <QuickMark />}
+        </span>
         <span className="lrow-s">
           {waiting
             ? t('Waiting to send')

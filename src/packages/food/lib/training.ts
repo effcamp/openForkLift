@@ -36,16 +36,6 @@ export function e1rm(kg: number, reps: number): number | null {
   return reps === 1 ? kg : kg * (1 + reps / 30)
 }
 
-/**
- * Rough energy of a lifting session: MET 5 (between the Compendium's moderate 3.5 and vigorous 6.0
- * resistance training) × body weight × hours, to the nearest 10 kcal. Shown as context, never
- * added to the day's target: the weekly check-in already measures what you burn, training included.
- */
-export function sessionKcal(minutes: number | null, weightKg: number | null): number | null {
-  if (!minutes || minutes < 10 || !weightKg) return null
-  return Math.round((5 * weightKg * Math.min(minutes, 180)) / 60 / 10) * 10
-}
-
 export interface WorkoutLike {
   d: string
   lifts?: LiftBest[]

@@ -1043,7 +1043,7 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-dynamic-delete)": 7,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-non-null-assertion)": 143,
+   "typescript(no-non-null-assertion)": 138,
    "typescript(no-unnecessary-type-conversion)": 6,
    "typescript(no-unsafe-member-access)": 3,
    "typescript(prefer-nullish-coalescing)": 57,
@@ -1232,7 +1232,7 @@
   "src/apps/client/views/CheckIn.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "react(exhaustive-effect-dependencies)": 1,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 2,
    "typescript(prefer-nullish-coalescing)": 5,
    "typescript(switch-exhaustiveness-check)": 1
   },
@@ -1258,22 +1258,19 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "typescript(no-deprecated)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 5
+   "typescript(no-misused-promises)": 4
   },
   "src/apps/client/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 6
   },
   "src/apps/client/views/FoodHow.tsx": {
-   "typescript(no-misused-promises)": 2
-  },
-  "src/apps/client/views/FoodMealPlan.tsx": {
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/FoodNutrients.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "typescript(no-misused-promises)": 3
+   "typescript(no-misused-promises)": 2
   },
   "src/apps/client/views/FoodSettings.tsx": {
    "typescript(no-non-null-assertion)": 1
@@ -1282,19 +1279,18 @@
    "jsx-a11y(label-has-associated-control)": 2,
    "react(purity)": 1,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-assertion)": 3
   },
   "src/apps/client/views/FoodShopping.tsx": {
-   "typescript(no-misused-promises)": 2
+   "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/FoodSources.tsx": {
-   "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-assertion)": 2
   },
   "src/apps/client/views/FoodTargets.tsx": {
-   "typescript(no-misused-promises)": 6,
+   "typescript(no-misused-promises)": 5,
    "typescript(no-non-null-assertion)": 4,
    "typescript(no-unnecessary-type-assertion)": 1
   },
@@ -1304,8 +1300,7 @@
   "src/apps/client/views/History.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1,
-   "typescript(consistent-return)": 1,
-   "typescript(no-misused-promises)": 1
+   "typescript(consistent-return)": 1
   },
   "src/apps/client/views/Home.queue.test.jsx": {
    "typescript(no-floating-promises)": 33
@@ -1338,7 +1333,7 @@
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(memo-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-misused-promises)": 2,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 3
   },
@@ -1355,7 +1350,6 @@
   "src/apps/client/views/Measurements.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "typescript(no-misused-promises)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-optional-chain)": 1
   },
@@ -1369,7 +1363,6 @@
    "typescript(no-misused-spread)": 1
   },
   "src/apps/client/views/Muscles.tsx": {
-   "typescript(no-misused-promises)": 1,
    "typescript(no-unsafe-member-access)": 1
   },
   "src/apps/client/views/NetworkLog.test.jsx": {
@@ -1382,7 +1375,7 @@
   },
   "src/apps/client/views/OwnFood.tsx": {
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 6,
+   "typescript(no-misused-promises)": 5,
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-assertion)": 1
   },
@@ -1426,9 +1419,6 @@
    "typescript(prefer-nullish-coalescing)": 5,
    "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-fallback-in-spread)": 2
-  },
-  "src/apps/client/views/RecipeEdit.tsx": {
-   "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/RoutineEdit.swipe.test.jsx": {
    "typescript(unbound-method)": 1
@@ -1534,13 +1524,10 @@
   "src/apps/client/views/Stats.weight-window.test.jsx": {
    "typescript(no-floating-promises)": 6
   },
-  "src/apps/client/views/StructuralBalance.tsx": {
-   "typescript(no-misused-promises)": 1
-  },
   "src/apps/client/views/SupplementEdit.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-optional-chain)": 1
   },
@@ -1551,12 +1538,11 @@
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 3,
-   "typescript(no-misused-promises)": 8,
+   "typescript(no-misused-promises)": 7,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/views/Tools.tsx": {
    "react(memo-dependencies)": 3,
-   "typescript(no-misused-promises)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "unicorn(no-useless-fallback-in-spread)": 1
   },

@@ -17,8 +17,8 @@ import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { startLabel } from '../components/FoodTrack.tsx'
 import EmptyState from '../components/EmptyState.tsx'
-import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import type { BarcodeLookup } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
@@ -104,21 +104,7 @@ export default function FoodBarcode() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back={addPath}
-          onClick={() => nav(addPath)}
-          aria-label={t('Add food')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Barcode')}</h1>
-          {code && <div className="sub">{code}</div>}
-        </div>
-      </div>
+      <PageHeader back={addPath} from={t('Add food')} title={t('Barcode')} sub={code} />
 
       {state.kind === 'looking' && (
         <div className="muted food-looking" role="status">

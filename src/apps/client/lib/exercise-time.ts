@@ -7,18 +7,11 @@
 // began. A pause longer than the forgotten-session gap is a break, not the next exercise's; a tick
 // before the start or long past the end (the log caught up later, a workout logged into the past)
 // is left out. A workout with no tick times (imported, or logged before they were kept) has none.
-import { FORGOTTEN_GAP_MS } from '@forklift/core/finish-workout'
-import { hasCompletedWork, isSideSet } from '@forklift/core/workout-model'
+import { FORGOTTEN_GAP_MS, rowLengthMs } from '@forklift/core/finish-workout'
+import { hasCompletedWork } from '@forklift/core/workout-model'
 import type { SetRow, Workout } from '@forklift/core/model'
 
 type MaybeWorkout = Pick<Workout, 'start' | 'end'> & { entries?: Workout['entries'] | null }
-
-// A ticked row's own length, as sessionEnd reads it.
-function rowLengthMs(set: SetRow): number {
-  const n = (v: unknown): number => (Number(v) > 0 ? Number(v) : 0)
-  if (isSideSet(set)) return (n(set.sides.L?.sec) + n(set.sides.R?.sec)) * 1000
-  return n(set.min) * 60000 + n(set.sec) * 1000
-}
 
 /** Each entry's time in ms, by its index (`undefined` for an entry with none); [] when none has. */
 export function entryTimes(w: MaybeWorkout | null | undefined, gap: number = FORGOTTEN_GAP_MS): (number | undefined)[] {

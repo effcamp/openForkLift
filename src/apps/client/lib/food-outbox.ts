@@ -88,7 +88,8 @@ export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry 
     snapshot: {
       name: x.name,
       brand: null,
-      source: 'pending',
+      // a quick entry is one before the server has it too
+      source: b.custom ? 'custom' : 'pending',
       basisUnit: 'serving',
       nutrients: {},
       servings: [],

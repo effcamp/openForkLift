@@ -16,6 +16,7 @@ import EmptyState from '../components/EmptyState.tsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
 import Icon from '../components/Icon.tsx'
 import IngredientRow from '../components/IngredientRow.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { Button, Section, TextField } from '../components/ui.tsx'
 import type { Food, NutritionBasis, SavedMeal } from '@forklift/contract/food/types'
 import './food.css'
@@ -159,28 +160,15 @@ export default function SavedMealEdit() {
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const back = '/food/add?' + (params.toString() || 'view=meals')
-  const { data: list, error } = useSavedMeals()
+  const { data: list, error, refetch } = useSavedMeals()
   // as it was opened: the list read again meanwhile does not move what is being changed
   const [opened, setOpened] = useState<SavedMeal | null>(null)
   const found = list?.find(m => m.id === id)
   if (!opened && found) setOpened(found)
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button
-          type="button"
-          className="iconbtn"
-          data-back={back}
-          onClick={() => void nav(back)}
-          aria-label={t('Saved meals')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{opened?.name ?? t('Saved meal')}</h1>
-        </div>
-      </div>
-      {error && !opened && <div className="card food-error">{error.message}</div>}
+      <PageHeader back={back} from={t('Saved meals')} title={opened?.name ?? t('Saved meal')} />
+      {error && !opened && <LoadError error={error} retry={() => void refetch()} />}
       {!list && !opened && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {list && !opened && <EmptyState icon="list" title={t('This saved meal is gone')} />}
       {opened && <Editor m={opened} leave={() => void nav(back, { replace: true })} />}
