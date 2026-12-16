@@ -146,6 +146,11 @@ import {
   withStandardPlates,
   withLoadKind,
   loadKindFor,
+  BAR_LIFTS,
+  hasOwnPlateUse,
+  inventoryFor,
+  platesFor,
+  withPlateUse,
   baseWeightFor,
   dropGrid
 } from '@forklift/core/plates'
@@ -1459,7 +1464,61 @@ function BarWeightEditor({ ex, cfg, extra }: { ex: Exercise; cfg?: Partial<ExCfg
               />
             </div>
           )}
+          <PlateUseEditor ex={ex} bar={bar} />
         </>
+      )}
+    </>
+  )
+}
+
+// The plate sizes this exercise is loaded with (core/plates.ts plateUseFor): a squat without the
+// 2.5s, a bench with them. Its own pick, else the one for every bar lift, else all you own.
+function PlateUseEditor({ ex, bar }: { ex: Exercise; bar: boolean }) {
+  const st = exView(
+    useStore(s => s.S),
+    ex.id
+  )
+  const unit = st.unit === 'lb' ? 'lb' : 'kg'
+  const used = platesFor(st, ex.id).map(p => p.w)
+  const save = (key: string, sizes: number[] | null) =>
+    update(s => {
+      s.plateUse = withPlateUse({ unit, plateUse: s.plateUse }, key, sizes)
+      // The shared pick replaces this exercise's own, so a later change of it reaches this one too.
+      if (key === BAR_LIFTS) s.plateUse = withPlateUse({ unit, plateUse: s.plateUse }, ex.id, null)
+    })
+  const toggle = (w: number) => {
+    const next = used.includes(w) ? used.filter(x => x !== w) : [...used, w]
+    if (next.length) save(ex.id, next)
+    else toast(t('Keep at least one plate size.'))
+  }
+  return (
+    <>
+      <h4 className="sec">{t('Plates you use ({0})', unit)}</h4>
+      <div className="chips" style={{ flexWrap: 'wrap', overflow: 'visible', touchAction: 'auto', marginBottom: 6 }}>
+        {inventoryFor(st).map(({ w }) => (
+          <button
+            key={w}
+            className={'chip nocap' + (used.includes(w) ? ' on' : '')}
+            aria-pressed={used.includes(w)}
+            onClick={() => toggle(w)}
+          >
+            {fmtPlate(w)}
+          </button>
+        ))}
+      </div>
+      <div className="small dim" style={{ marginBottom: 10 }}>
+        {t('Back-off, drop and warm-up sets only land on weights these plates make.')}
+      </div>
+      {bar && hasOwnPlateUse(st, ex.id) && (
+        <Button
+          onClick={() => {
+            save(BAR_LIFTS, used)
+            toast(t('Set for every barbell lift without its own plates'))
+          }}
+          style={{ marginBottom: 18 }}
+        >
+          {t('Use these for every barbell lift')}
+        </Button>
       )}
     </>
   )

@@ -353,6 +353,8 @@ export interface State {
   }
   /** A machine's own weight stack, per exercise id (dumbbells.ts). */
   stackWeights?: Record<string, { unit?: WeightUnit; weights?: number[]; _ts?: number } | undefined>
+  /** The plate sizes an exercise (or every bar lift, under 'bar') is loaded with (plates.ts plateUseFor). */
+  plateUse?: Record<string, { unit?: WeightUnit; sizes?: number[]; _ts?: number } | undefined>
   /** Your bands (bands.ts) and ladders (ladders.ts), read through their own helpers. */
   bands?: unknown
   ladders?: unknown
