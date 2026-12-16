@@ -372,7 +372,7 @@ function MusclesCard({ S, planFocus = false }: { S: State; planFocus?: boolean }
   const fatigue = useMemo(
     (): PerMuscle => fatigueOf(workouts, now, { bodyweightKg, unit: S.unit, activities: activityStimuli(S, now) }),
     [workouts, now, bodyweightKg, S.unit, S.activities, S.activityRecovery]
-  ) // eslint-disable-line react-hooks/exhaustive-deps
+  )
   const strength = useMemo(
     (): PerMuscle => strengthOf(workouts, now, { bodyweightKg, unit: S.unit }),
     [workouts, now, bodyweightKg, S.unit]

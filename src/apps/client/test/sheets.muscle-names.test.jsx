@@ -13,7 +13,6 @@ import { exercisePicker, exConfigSheet } from '../sheets.tsx'
 import MuscleExplorer from '../components/MuscleExplorer.tsx'
 
 const mounted = []
-const S = () => useStore.getState().S
 
 // Renders whatever sheet is on top and returns its host element.
 function renderTop() {

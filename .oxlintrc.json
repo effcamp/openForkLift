@@ -28,6 +28,8 @@
     "import/no-named-as-default-member": "off",
     // Off: flags every `as`, including the ones that narrow parsed JSON on purpose.
     "typescript/no-unsafe-type-assertion": "off",
+    // `const { paused, ...rest } = x` is how a field is left out.
+    "eslint/no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
     // Vitest's expect takes a message as its second argument.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 

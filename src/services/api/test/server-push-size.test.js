@@ -14,7 +14,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, readServerDb, rpcQuery } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, readServerDb } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -24,7 +24,6 @@ function mintSession(uid) {
   return tokenFor(payload);
 }
 const cookie = { Cookie: `gymsid=${mintSession('u_test_1')}` };
-const other = { Cookie: `gymsid=${mintSession('u_test_2')}` };
 const keys = { p256dh: 'p', auth: 'a' };
 
 async function startServer(t, subs = []) {
@@ -50,7 +49,6 @@ async function startServer(t, subs = []) {
 }
 const readDb = h => readServerDb(h.dataDir);
 const post = (h, p, body, hdr = cookie) => fetch(`${h.api}${p}`, { method: 'POST', headers: { ...hdr, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
-const status = async (h, endpoint, hdr = cookie) => (await rpcQuery(h.api, 'push.status', { endpoint }, hdr)).body;
 
 
 test('an oversized endpoint or key is refused and nothing is stored', async t => {

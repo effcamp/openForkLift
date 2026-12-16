@@ -7,7 +7,6 @@ import { WORKOUT_MEDIA_MAX, workoutMediaOf, referencedHashes, referencedFiles, s
 import { mergeStates } from '@forklift/core/sync-merge'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 import { workoutText } from './workout-text.ts'
-import { saveSessionAsRoutine } from './session-routines.ts'
 
 const H = n => String(n).repeat(64).slice(0, 64)
 const photo = (h, poster) => ({ kind: 'image', hash: h, mime: 'image/webp', size: 1000, width: 800, height: 600, ...(poster ? { poster: { hash: poster, mime: 'image/webp', size: 100, width: 480, height: 360 } } : {}), at: 1 })
@@ -210,7 +209,6 @@ describe('the history editor (#203) leaves a workout\'s media on the record', ()
 
 describe('workout media never leave through the side doors', () => {
   const S = state(workout({ media: [clip(H(1), H(2))] }))
-  const leaks = v => { const s = JSON.stringify(v); return [H(1), H(2)].some(h => s.includes(h)) || /"media"/.test(s) }
 
   it('Copy as text', () => {
     const txt = workoutText(S.workouts[0], { unit: 'kg', nameOf: e => e.id })

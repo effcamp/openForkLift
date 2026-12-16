@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { computeBalance, classify, ratioFor, resolveCurrent, resolveCurrentReps, targetFor, overrideKey, overrideIdOf, withOverride, loadForReps, loadAtReps } from './structuralBalance.ts'
-import { TEMPLATES, EVALUATION_MODES, BALANCE_STATUSES, BORDERLINE_BAND_PCT } from './structuralBalanceTemplates.ts'
+import { TEMPLATES, EVALUATION_MODES, BALANCE_STATUSES } from './structuralBalanceTemplates.ts'
 
 const NOW = Date.parse('2026-01-15T00:00:00Z')
 
@@ -36,9 +36,8 @@ describe('computeBalance — load-ratio mode (Thibaudeau powerlifting)', () => {
         workoutAt('0025', NOW, [setDone(benchW, 1)]),
       ],
     })
-    const bench = template.roles.find(r => r.id === 'bench') // targetPct 75
 
-    let results = computeBalance(S(75), template)
+    let results = computeBalance(S(75), template) // the bench's targetPct
     expect(results.find(r => r.roleId === 'bench').status).toBe(BALANCE_STATUSES.BALANCED)
     expect(results.find(r => r.roleId === 'bench').actualPct).toBeCloseTo(75)
 

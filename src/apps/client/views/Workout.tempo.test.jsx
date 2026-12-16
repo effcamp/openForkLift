@@ -40,10 +40,6 @@ const renderTop = () => {
   act(() => r.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
   return host
 }
-const typeInto = (input, v) => act(() => {
-  Object.getOwnPropertyDescriptor(input.constructor.prototype, 'value').set.call(input, v)
-  input.dispatchEvent(new Event('input', { bubbles: true }))
-})
 
 describe('tempo in the workout', () => {
   it('shows the exercise’s tempo and opens the guide for the set up next', () => {

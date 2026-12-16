@@ -77,10 +77,8 @@ function type(el, value) {
   })
 }
 const byPlaceholder = (host, p) => host.querySelector(`input[placeholder="${p}"]`)
-const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent === text)
 const submit = async host => { act(() => { host.querySelector('form').dispatchEvent(new Event('submit', { bubbles: true, cancelable: true })) }); await settle() }
 const alertText = host => host.querySelector('[role="alert"]')?.textContent || null
-const click = async (host, text) => { act(() => button(host, text).click()); await settle() }
 
 beforeEach(() => {
   mocks.confirms.length = 0

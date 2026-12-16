@@ -186,7 +186,7 @@ export function useListReorder<L extends HTMLElement = HTMLDivElement>(
       gesture.current = null
       cancelHold()
     }
-  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [])
 
   // FLIP: a row whose place changed since it was last measured slides from there to here.
   useLayoutEffect(() => {

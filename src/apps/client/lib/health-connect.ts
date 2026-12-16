@@ -7,7 +7,7 @@
 // it instead of adding a second one, and anything openGym wrote can be found and removed again.
 import { workoutText } from './workout-text.ts'
 import { modeForEntry, hasCompletedWork } from '@forklift/core/workout-model'
-import { isoOf, weightDecimals } from '@forklift/core/format'
+import { weightDecimals } from '@forklift/core/format'
 import { EXIDX } from '@forklift/core/exercises'
 import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'

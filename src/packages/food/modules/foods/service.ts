@@ -338,7 +338,7 @@ export async function searchExternal(db: Db, userId: string, providerId: string,
   } catch (e) {
     throw providerHttpError(e)
   }
-  if (!p.persistable || found.length === 0) return []
+  if (found.length === 0) return []
   const ids = await upsertFoods(db, found)
   const rows = await db.select().from(foods).where(and(inArray(foods.id, ids.map((i) => i.id)), visibleTo(userId)))
   const order = new Map(ids.map((r, i) => [r.id, i]))
@@ -357,7 +357,6 @@ function providerHttpError(e: unknown): HttpError {
 
 export type BarcodeResult =
   | { status: 'found'; origin: 'local' | 'provider'; provider?: string; food: Food }
-  | { status: 'found_transient'; provider: string; food: NormalizedFood }
   | { status: 'not_found'; barcode: string; providerErrors: string[] }
   | { status: 'invalid' }
 
@@ -406,7 +405,6 @@ export async function lookupBarcode(db: Db, userId: string, raw: string, format?
       try {
         const found = await provider.lookupBarcode(n.canonical)
         if (!found) continue
-        if (!provider.persistable) return { status: 'found_transient', provider: provider.name, food: found }
         if (!found.barcode) found.barcode = n.canonical
         found.barcodeAliases = [...new Set([...found.barcodeAliases, ...keys])]
         await upsertFoods(db, [found])

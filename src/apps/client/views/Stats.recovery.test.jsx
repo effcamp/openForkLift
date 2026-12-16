@@ -13,7 +13,7 @@ import { bindUI } from '../components/ui.tsx'
 import { useUI } from '../store/useUI.ts'
 
 const DAY = 86400000
-const HOUR = 3600000
+
 const BASE_NOW = Date.UTC(2026, 0, 22, 12)
 const LEGACY_SNAPSHOT_ID = 'legacy-snapshot-only'
 

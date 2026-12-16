@@ -4,7 +4,6 @@ import { useStore } from './useStore.ts'
 import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.ts'
 import { useUI } from './useUI.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
-import { buildLiveActivity } from '../lib/live-activity.ts'
 import { PREP_SEC } from '../lib/circuit.ts'
 
 const original = useStore.getState()

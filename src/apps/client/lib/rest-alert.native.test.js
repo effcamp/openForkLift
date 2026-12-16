@@ -20,7 +20,7 @@ const h = vi.hoisted(() => {
 const pluginProxy = () => new Proxy({}, {
   get: (_, prop) => {
     if (prop === 'then') return () => new Promise(() => {})
-    return (...args) => {
+    return () => {
       h.calls.push(String(prop))
       if (h.platform !== 'android') return Promise.reject(new Error(`"RestAlert.${String(prop)}()" is not implemented on ${h.platform}`))
       return Promise.resolve(prop === 'addListener' ? { remove: async () => {} } : undefined)

@@ -8,7 +8,7 @@
 //   node scripts/bundle-size.mjs --compare baseline.json current.json # print the delta
 //
 // Report-only: growth is a review question, not a build failure.
-import { readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { join, relative } from 'node:path'
 import { gzipSync } from 'node:zlib'

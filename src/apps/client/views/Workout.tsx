@@ -44,7 +44,6 @@ import {
   effortOf,
   warmupEffortOn,
   stepEffort,
-  capEffort,
   cascadeWeight,
   liveReramp,
   insertWarmupRow,
@@ -61,7 +60,6 @@ import {
   pairAdjacent,
   unpairSuperset,
   cleanupSg,
-  applyIntensifierPlan,
   pinnedNoteFor,
   exNoteFor,
   setsRepsOf,
@@ -131,7 +129,6 @@ import { durationSheet } from '../components/DurationPicker.tsx'
 import { REST_MAX, fmtRest, restStartValue } from '../lib/duration.ts'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import { restSummary } from '../components/RestRows.tsx'
-import { openExternal } from '../components/CustomMedia.tsx'
 import {
   startFlow,
   exercisePicker,
