@@ -226,7 +226,8 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
       const { top, left } = popoverAt(
         anchor.getBoundingClientRect(),
         { width: el.offsetWidth, height: el.offsetHeight },
-        { width: window.innerWidth, height: visibleBottom() },
+        // its bottom margin is the phone's own bar (index.css)
+        { width: window.innerWidth, height: visibleBottom() - (parseFloat(getComputedStyle(el).marginBottom) || 0) },
         document.documentElement.dir === 'rtl'
       )
       el.style.top = `${top}px`
