@@ -138,7 +138,8 @@ One image per service, `ghcr.io/effcamp/forklift-<service>`, public, `linux/amd6
 `gym-api` (the one API, with nutrition's handlers, migrations, bundled food catalogue and one-off
 import jobs in it), `gym-web` (nginx: the app and the gateway to the API and MCP) and the optional
 `gym-mcp`. Tags: `X.Y.Z` (fixed) and `stable`
-(the latest release). The compose files use `${FORKLIFT_VERSION:-stable}`, so a server follows `stable`
+(the latest release). GHCR holds the latest release and the one before it; each release deletes older images
+(`clean-images.yml`). The compose files use `${FORKLIFT_VERSION:-stable}`, so a server follows `stable`
 or pins a version. The labels are ours (source, licence, version, revision), not upstream's. Postgres
 stays a stock image; the data lives in the server's volumes, never in our images.
 

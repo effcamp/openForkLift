@@ -96,10 +96,12 @@ async function resolveSnapshot(db: Db, user: User, input: AddEntryInput): Promis
     return snapshotFromRecipe(r.recipe, r.ingredients)
   }
   if (input.custom) {
+    // with a weight, the portion can be logged again by the gram
+    const w = input.custom.weightG
     return {
       foodId: null, recipeId: null, source: 'custom', sourceId: null, name: input.custom.name, brand: null,
       basisUnit: 'serving', nutrients: cleanNutrients(input.custom.nutrients), flags: {}, density: null,
-      servings: [{ id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry',
+      servings: [w ? { id: 'entry', label: 'portion', quantity: w, unit: 'g' } : { id: 'entry', label: 'entry', quantity: 1, unit: 'serving' }], defaultServingId: 'entry',
       packageQuantity: null, license: null, attribution: null, capturedFrom: null,
     }
   }
@@ -130,7 +132,10 @@ export async function nextPosition(db: Db, userId: string, date: string, slot: s
 export async function addEntry(db: Db, user: User, input: AddEntryInput): Promise<DiaryEntry> {
   assertSlot(user, input.mealSlot)
   const snapshot = await resolveSnapshot(db, user, input)
-  const computed = computeEntry(snapshot, input.amount, input.unit)
+  // a quick entry that says what it weighs is kept by weight ("256 g"), not as "1 serving"
+  const w = input.custom?.weightG
+  const { amount, unit } = w && input.unit === 'serving' ? { amount: input.amount * w, unit: 'g' } : input
+  const computed = computeEntry(snapshot, amount, unit)
   const [row] = await db
     .insert(diaryEntries)
     .values({
@@ -143,8 +148,8 @@ export async function addEntry(db: Db, user: User, input: AddEntryInput): Promis
       sourceKind: input.sourceKind as EntrySourceKind,
       name: snapshot.name,
       brand: snapshot.brand,
-      amount: input.amount,
-      unit: input.unit,
+      amount,
+      unit,
       ...computed,
       snapshot,
       estimated: input.estimated || input.sourceKind === 'ai_photo',

@@ -42,6 +42,17 @@ describe('logging and totals', () => {
     expect(r.json.entry.snapshot.license).toBe('CC0-1.0')
     entryId = r.json.entry.id
   })
+  it('keeps a quick entry with a weight by weight, so half of it can be logged', async () => {
+    const day = '2026-03-03'
+    const custom = { name: 'California rolls', nutrients: { energy: 530 }, weightG: 256 }
+    const r = await run(alice, 'diary.add', { date: day, mealSlot: 'dinner', custom, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true })
+    expect(r.status).toBe(200)
+    const { entry } = r.json as { entry: { id: string; nutrients: { energy: number } } }
+    expect(entry).toMatchObject({ amount: 256, unit: 'g', equivalentQuantity: 256, equivalentUnit: 'g' })
+    expect(entry.nutrients.energy).toBeCloseTo(530)
+    const half = await run(alice, 'diary.update', { id: entry.id, amount: 128, unit: 'g' })
+    expect((half.json as { entry: typeof entry }).entry.nutrients.energy).toBeCloseTo(265)
+  })
   it('logs ml, custom quick entries and shows meal subtotals and day totals', async () => {
     await run(alice, 'diary.add', { date: D, mealSlot: 'breakfast', foodId: milk, amount: 200, unit: 'ml' })
     await run(alice, 'diary.add', { date: D, mealSlot: 'lunch', custom: { name: 'Canteen pasta', nutrients: { energy: 650, protein: 25 } }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true })

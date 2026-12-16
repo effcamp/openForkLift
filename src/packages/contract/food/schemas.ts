@@ -89,7 +89,8 @@ export const addEntrySchema = z.object({
   custom: z
     .object({
       name: z.string().trim().min(1).max(200).describe('What it was.'),
-      nutrients: nutrients(100000).describe('Amounts by nutrient code, for the whole portion.')
+      nutrients: nutrients(100000).describe('Amounts by nutrient code, for the whole portion.'),
+      weightG: z.number().positive().max(100000).nullish().describe('What the whole portion weighs in grams, if known.')
     })
     .nullish()
     .describe('A quick entry: a name and the numbers of the whole portion, logged as 1 serving.'),
