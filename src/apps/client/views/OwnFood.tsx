@@ -493,7 +493,7 @@ export default function OwnFood() {
               <Button
                 variant="ghost"
                 icon="trash"
-                onClick={() => askDeleteFood(food.id, () => nav(back, { replace: true }))}
+                onClick={() => askDeleteFood(food.id, () => void nav(back, { replace: true }))}
                 disabled={busy}
               >
                 {t('Delete')}
