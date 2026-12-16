@@ -1,14 +1,13 @@
-// The Food tab: one day of the diary (nutrition's Today). The day's
-// numbers against its targets, then each meal with what was logged in it. Tap an entry to change
+// The Food tab's Diary (its other tabs: views/Foods.tsx, views/FoodTargets.tsx): one day, as in
+// nutrition's Today. The day's numbers against its targets, then each meal with what was logged in it. Tap an entry to change
 // its amount or meal or delete it; + on a meal searches for a food to add there. The day comes
 // with what waits to be sent on top, from store/useFood.ts. Tap a meal's name for its macros and
 // nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies it from the day before or to the next days, or saves
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
-// What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now and this week so
-// far; days up to a week ahead are planned, with the shopping list; the meal plan's saved meals
-// wait in their meal on their weekdays until eaten.
+// What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
+// week ahead are planned, with the shopping list; the meal plan's saved meals wait in their meal on their weekdays until eaten.
 import { useState, type CSSProperties } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
@@ -35,6 +34,7 @@ import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
+import FoodTop from '../components/FoodTop.tsx'
 import QuickMark from '../components/QuickMark.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
 import { trackSheet } from '../components/FoodTrack.tsx'
@@ -46,7 +46,7 @@ import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.
 import { WaterCard } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
-import { PlanMeal, PlannedDay, PlannedRow, WeekSoFar, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
+import { PlanMeal, PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Row, Section, TextField } from '../components/ui.tsx'
@@ -557,12 +557,12 @@ export default function Food() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <div className="food-title">
-          <h1>{t('Food')}</h1>
-          {/* on another day the date takes you back to today, so the bar keeps one width and the
-              arrows stay where they are from one day to the next */}
-          {date === today ? (
+      <FoodTop
+        tab="diary"
+        // on another day the date takes you back to today, so the bar keeps one width and the
+        // arrows stay where they are from one day to the next
+        sub={
+          date === today ? (
             <div className="sub">{dayTitle(date, today)}</div>
           ) : (
             <button
@@ -573,40 +573,31 @@ export default function Food() {
             >
               {dayTitle(date, today)}
             </button>
-          )}
-        </div>
-        <div className="hdr-actions">
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label={t('Previous day')}
-            onClick={() => go(shiftDay(date, -1))}
-          >
-            <Icon name="chevronLeft" />
-          </button>
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label={t('Next day')}
-            disabled={date >= lastPlanDay(today)}
-            onClick={() => go(shiftDay(date, 1))}
-          >
-            <Icon name="chevronRight" />
-          </button>
-          <button type="button" className="iconbtn" aria-label={t('Targets')} onClick={() => nav('/food/targets')}>
-            <Icon name="target" />
-          </button>
-          <Button
-            size="sm"
-            variant="primary"
-            icon="plus"
-            disabled={!day}
-            onClick={() => trackSheet({ date, meals, nav: to => nav(to) })}
-          >
-            {t('Track')}
-          </Button>
-        </div>
-      </div>
+          )
+        }
+      >
+        <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(shiftDay(date, -1))}>
+          <Icon name="chevronLeft" />
+        </button>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label={t('Next day')}
+          disabled={date >= lastPlanDay(today)}
+          onClick={() => go(shiftDay(date, 1))}
+        >
+          <Icon name="chevronRight" />
+        </button>
+        <Button
+          size="sm"
+          variant="primary"
+          icon="plus"
+          disabled={!day}
+          onClick={() => trackSheet({ date, meals, nav: to => void nav(to) })}
+        >
+          {t('Track')}
+        </Button>
+      </FoodTop>
 
       {error && !day && (
         <div className="card food-error">
@@ -629,7 +620,6 @@ export default function Food() {
             targetsKnown={targetsKnown}
             training={training}
           />
-          {date === today && <WeekSoFar today={today} />}
           {date > today && <PlannedDay />}
           {date === today && <CheckInDue />}
           {error && <div className="muted small food-note">{error}</div>}
@@ -660,13 +650,6 @@ export default function Food() {
       {day && (
         <div className="food-daynote">
           <Section>
-            <Row
-              icon="chart"
-              title={t('Vitamins and minerals')}
-              subtitle={t('What you get enough of, and what you do not')}
-              accessory="chevron"
-              onClick={() => nav('/food/nutrients')}
-            />
             <Row
               icon="calendar"
               title={t('Meal plan')}

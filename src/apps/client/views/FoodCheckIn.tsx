@@ -5,7 +5,7 @@
 // you say so. The weigh-ins, the workouts and the goal weight are the gym's own records.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
@@ -216,6 +216,7 @@ function GoalSheet({
 
 export default function FoodCheckIn() {
   const nav = useNavigate()
+  const fromTargets = useSearchParams()[0].get('from') === 'targets'
   const prefs = useFoodPrefs()
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
@@ -298,7 +299,11 @@ export default function FoodCheckIn() {
 
   return (
     <div className="narrow food">
-      <PageHeader back="/food" from={t('Food')} title={t('Weekly check-in')} />
+      <PageHeader
+        back={fromTargets ? '/food/targets' : '/food'}
+        from={fromTargets ? t('Targets') : t('Food')}
+        title={t('Weekly check-in')}
+      />
       {error && !s && <LoadError error={error} retry={() => void refetch()} />}
       {!s && !error && <div className="muted food-loading">{t('Loading…')}</div>}
 
