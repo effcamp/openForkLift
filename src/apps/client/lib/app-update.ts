@@ -165,9 +165,10 @@ async function plan(phone?: PhoneState): Promise<void> {
   await plugin.plan({ allowed: !busy, notBefore: notBefore(updatedAt, syncWaits()) })
 }
 
-/** "Update": downloads what is missing and installs it. Android closes the app for that. */
-export async function updateNow(): Promise<void> {
-  if (!plugin) return
+/** Looks for a newer app and downloads it, without installing it; true when one is ready. Says so when
+ *  there is none. */
+export async function downloadUpdate(): Promise<boolean> {
+  if (!plugin) return false
   // A check that is running may have left the download out (mobile data): it is asked for now.
   await running
   const looked = await checkForUpdate(true)
@@ -178,12 +179,16 @@ export async function updateNow(): Promise<void> {
         ? t('There is no newer app for your server yet. Try again in a few minutes.')
         : t('This is the newest app for your server.')
     )
-    return
+    return false
   }
-  if (!ready) {
-    toast(t('The update could not be downloaded. Try again later.'))
-    return
-  }
+  if (!ready) toast(t('The update could not be downloaded. Try again later.'))
+  return ready
+}
+
+/** "Install": puts in the one that is ready. Android closes the app for that, and may first want to
+ *  know whether ForkLift may install apps. */
+export async function installUpdate(): Promise<void> {
+  if (!plugin) return
   if (!(await plugin.state()).allowed) {
     afterAllow = true
     toast(t('Turn on “Allow from this source” for ForkLift, then come back.'))
@@ -193,6 +198,11 @@ export async function updateNow(): Promise<void> {
     return
   }
   await install()
+}
+
+/** "Update" on Home and on the paused-sync line: both in one tap. */
+export async function updateNow(): Promise<void> {
+  if (await downloadUpdate()) await installUpdate()
 }
 
 async function install(): Promise<void> {

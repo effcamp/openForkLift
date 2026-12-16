@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { t } from '@forklift/core/i18n'
-import { updateNow, useAppUpdate, type AppUpdateState } from '../lib/app-update.ts'
+import { downloadUpdate, installUpdate, updateNow, useAppUpdate, type AppUpdateState } from '../lib/app-update.ts'
 import Icon from './Icon.tsx'
 import { Button, Row } from './ui.tsx'
 
@@ -46,7 +46,8 @@ export default function UpdateCard() {
   )
 }
 
-/** Settings → About: what the update is doing, and "Update now". */
+/** Settings → About: what the update is doing. One tap downloads it, another installs it, so the app
+    does not close on someone who only wanted to look. */
 export function UpdateRow() {
   const s = useAppUpdate()
   if (!s.on) return null
@@ -56,9 +57,9 @@ export function UpdateRow() {
       <Row
         icon="download"
         iconTint="var(--green)"
-        title={s.release ? t('Update now') : t('Check for updates')}
+        title={!s.release ? t('Check for updates') : s.ready ? t('Install update') : t('Download update')}
         subtitle={updateLine(s)}
-        onClick={s.step === 'idle' ? () => void updateNow() : undefined}
+        onClick={s.step === 'idle' ? () => void (s.ready ? installUpdate() : downloadUpdate()) : undefined}
       />
     </>
   )
