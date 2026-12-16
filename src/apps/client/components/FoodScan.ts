@@ -1,4 +1,4 @@
-// Adding with the camera, or with a picture that is there already: a food's barcode (views/FoodAdd.tsx,
+// Adding with the camera, or with a picture that is there already: a food's barcode (components/FoodFab.tsx,
 // views/FoodBarcode.tsx), and the label of a food or supplement nobody has.
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'

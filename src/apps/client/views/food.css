@@ -38,7 +38,6 @@
 /* the food list's chips (components/FoodList.tsx) stay on one line and scroll */
 .food-strip{margin-bottom:10px}
 .food-strip .chip svg{width:14px;height:14px}
-.food-ways .btn{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;height:auto;min-height:52px;padding:8px 2px;font-size:var(--fs-footnote)}
 .food-new{margin-bottom:12px}
 .food-own-found{margin-bottom:12px}
 .food-saved-items{margin:12px 0 16px}

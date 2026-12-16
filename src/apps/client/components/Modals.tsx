@@ -256,7 +256,7 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
   // backdrop to tap, no drag to dismiss — the viewer has its own close button, and back closes
   // it like any sheet.
   if (sheet.kind === 'viewer') return <div>{sheet.render(close)}</div>
-  if (sheet.kind === 'center' || sheet.kind === 'popover') {
+  if (sheet.kind === 'center' || sheet.kind === 'popover' || sheet.kind === 'dial') {
     const pop = sheet.kind === 'popover'
     return (
       <div>
@@ -267,7 +267,7 @@ function Sheet({ sheet }: { sheet: OpenSheet }) {
           }}
         />
         <div
-          className={pop ? 'popover' : 'center' + (sheet.wide ? ' wide' : '')}
+          className={sheet.kind === 'center' ? 'center' + (sheet.wide ? ' wide' : '') : sheet.kind}
           ref={box}
           {...dialog}
           aria-label={sheet.label}
