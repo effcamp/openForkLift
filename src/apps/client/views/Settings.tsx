@@ -99,6 +99,7 @@ import { MACHINE_EQ, machinesSummary } from '../lib/machine-kinds.ts'
 import { Section, Row, SelectRow, Switch, Segmented, Button } from '../components/ui.tsx'
 import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidgetSettings.tsx'
 import { liveOff } from '../lib/live-activity.ts'
+import LookRows from '../components/LookRows.tsx'
 import ForgottenRows from '../components/ForgottenRows.tsx'
 import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '@forklift/core/progression'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
@@ -1645,6 +1646,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               }
             />
           </Row>
+          <LookRows S={S} update={update} />
           {/* The little pictures in the app (medals and friends):
             ForkLift's own icons by default, which follow the accent and the theme, or the phone's
             emoji for those who like them (components/Glyph.tsx). Synced like the theme. */}

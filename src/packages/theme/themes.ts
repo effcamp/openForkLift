@@ -1,11 +1,27 @@
-// What the app draws with: the roles (TOKENS), and the themes that give every role a colour from
-// the palette. A theme is the dark or the light set; a skin is a dark and a light theme that go
-// together, with optional Increase Contrast changes to each. The app ships one skin, `forklift`;
-// another is one more entry in SKINS (README.md). TypeScript makes every theme fill every role.
+// What the app draws with: the roles (TOKENS), and the dark and the light theme that give every role
+// a colour from the palette, with Increase Contrast changes to each. On top of them a person picks
+// two things in Settings (a Look): the dark theme's background (BACKGROUNDS) and the accent of both
+// themes (ACCENTS). Each is a small set of roles, and the two sets share none, so any background
+// goes with any accent. TypeScript makes both themes fill every role.
 //
 // A value is a palette colour, an alpha of one (`alpha()`), or another role of the same theme
 // (`ref('green')`), which then follows that role, Increase Contrast included.
-import { alpha, black, brand, charcoal, ink, lime, neutral, paper, soft, sun, system, tint, white } from './palette.ts'
+import {
+  accents,
+  alpha,
+  black,
+  brand,
+  darkLine,
+  greys,
+  ink,
+  lime,
+  neutral,
+  paper,
+  soft,
+  system,
+  tint,
+  white
+} from './palette.ts'
 
 /** Every role, as its CSS custom property is named (without the `--`). */
 export const TOKENS = [
@@ -21,6 +37,7 @@ export const TOKENS = [
   'fill', // a search field's or a segmented control's track
   'seg-sel', // the selected segment
   'knob', // a switch's and a slider's knob
+  'knob-on', // the knob of a switch that is on
   'paper', // a backdrop that has to be white whatever the theme: a QR code, a product photo
   // text
   'label',
@@ -78,14 +95,6 @@ export const TOKENS = [
 
 export type Token = (typeof TOKENS)[number]
 export type Theme = Record<Token, string>
-export interface Skin {
-  dark: Theme
-  light: Theme
-  /** Changes under Increase Contrast (prefers-contrast: more). */
-  darkMore?: Partial<Theme>
-  lightMore?: Partial<Theme>
-}
-
 /**
  * Roles also wanted at an alpha, as `--<role>-<percent>` (`--shadow-55` is the shadow colour at
  * 55 %). Plain colours, not color-mix(), so every browser the app runs in draws them.
@@ -99,18 +108,71 @@ export const ALPHAS: Partial<Record<Token, number[]>> = {
 /** Another role of the same theme. */
 export const ref = (t: Token): string => `var(--${t})`
 
-const dark: Theme = {
-  bg: charcoal.bg,
-  'bg-el': charcoal.el,
-  surface: charcoal.card,
-  'surface-2': charcoal.fill,
-  'surface-3': charcoal.track,
-  'surface-raised': charcoal.fill,
+const background = (g: (typeof greys)[keyof typeof greys]) =>
+  ({
+    bg: g.bg,
+    'bg-el': g.el,
+    surface: g.card,
+    'surface-2': g.fill,
+    'surface-3': g.track,
+    'surface-raised': g.fill,
+    'seg-sel': g.sel
+  }) satisfies Partial<Theme>
+
+/** The dark theme's backgrounds, in the order Settings lists them. The light theme has the one. */
+export const BACKGROUNDS = {
+  black: background(greys.black),
+  charcoal: background(greys.charcoal),
+  grey: background(greys.grey)
+}
+export type Background = keyof typeof BACKGROUNDS
+export const DEFAULT_BACKGROUND: Background = 'charcoal'
+
+export interface AccentRoles {
+  dark: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc'>
+  light: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc' | 'acc-ink'>
+  /** The light theme's change under Increase Contrast; the dark accents need none. */
+  lightMore: Partial<Theme>
+}
+const accent = (
+  { dark: d, light: l }: (typeof accents)[keyof typeof accents],
+  darkToo: Partial<Theme> = {}
+): AccentRoles => ({
+  dark: { acc: d.fill, 'acc-2': d.press, 'on-acc': d.on, ...darkToo },
+  light: { acc: l.fill, 'acc-2': l.press, 'on-acc': l.on, 'acc-ink': l.ink },
+  lightMore: { 'acc-ink': l.more }
+})
+
+/**
+ * The accents, in the order Settings lists them. The second argument moves a dark-theme colour that
+ * would be lost beside the accent: the fat and carbs bars under the energy bar, body fat beside weight.
+ */
+export const ACCENTS = {
+  yellow: accent(accents.yellow),
+  orange: accent(accents.orange, { orange: soft.yellow }),
+  pink: accent(accents.pink),
+  violet: accent(accents.violet, { 'fat-line': ref('pink') }),
+  blue: accent(accents.blue, { blue: soft.indigo }),
+  teal: accent(accents.teal),
+  // a white switch needs a dark knob
+  plain: accent(accents.plain, { 'knob-on': greys.charcoal.card })
+}
+export type Accent = keyof typeof ACCENTS
+export const DEFAULT_ACCENT: Accent = 'yellow'
+
+/** What a person picked in Settings; what is missing is the default. */
+export interface Look {
+  background?: Background
+  accent?: Accent
+}
+
+export const dark: Theme = {
+  ...BACKGROUNDS[DEFAULT_BACKGROUND],
   'raised-line': alpha(white, 0.1),
   bar: ref('bg-el'),
-  fill: alpha(charcoal.line, 0.2),
-  'seg-sel': charcoal.sel,
+  fill: alpha(darkLine, 0.2),
   knob: white,
+  'knob-on': white,
   paper: white,
   label: white,
   'label-2': alpha(white, 0.7),
@@ -118,12 +180,9 @@ const dark: Theme = {
   'label-4': alpha(white, 0.24),
   'label-dim': alpha(white, 0.7),
   placeholder: ref('label-3'),
-  sep: alpha(charcoal.line, 0.28),
-  'sep-op': alpha(charcoal.line, 0.2),
+  sep: alpha(darkLine, 0.28),
+  'sep-op': alpha(darkLine, 0.2),
   ...soft,
-  acc: sun[400],
-  'acc-2': sun[500],
-  'on-acc': sun.ink,
   'acc-ink': ref('acc'),
   'knob-ring': alpha(black, 0.28),
   'on-fill': white,
@@ -145,10 +204,11 @@ const dark: Theme = {
   scrim: black,
   'on-scrim': white,
   brand: lime[400],
-  'brand-word': brand.mist
+  'brand-word': brand.mist,
+  ...ACCENTS[DEFAULT_ACCENT].dark
 }
 
-const light: Theme = {
+export const light: Theme = {
   bg: neutral[75],
   'bg-el': neutral[50],
   surface: white,
@@ -160,6 +220,7 @@ const light: Theme = {
   fill: alpha(tint.fill, 0.12),
   'seg-sel': white,
   knob: white,
+  'knob-on': white,
   paper: white,
   label: black,
   // .75, not the system's .60: at .60 the secondary text was 3.5:1 on a white card and 3.2:1 on
@@ -172,11 +233,6 @@ const light: Theme = {
   sep: alpha(tint.labelLight, 0.29),
   'sep-op': alpha(tint.labelLight, 0.2),
   ...system.light,
-  // A deeper yellow, which still shows on white as a fill; as text it goes darker still.
-  acc: sun[600],
-  'acc-2': sun[700],
-  'on-acc': sun.ink,
-  'acc-ink': sun[800],
   'knob-ring': alpha(black, 0.28),
   'on-fill': white,
   'on-green': brand.night,
@@ -197,45 +253,37 @@ const light: Theme = {
   scrim: black,
   'on-scrim': white,
   brand: lime[400],
-  'brand-word': brand.ink
+  'brand-word': brand.ink,
+  ...ACCENTS[DEFAULT_ACCENT].light
 }
 
-export const SKINS = {
-  forklift: {
-    dark,
-    light,
-    // Apple's increased-contrast system colours, firmer secondary text and lines. The accent keeps
-    // its shades; its words go one step deeper in the light theme (7:1 on white).
-    darkMore: {
-      ...system.darkMore,
-      'label-2': alpha(white, 0.85),
-      'label-3': alpha(white, 0.62),
-      'label-4': alpha(white, 0.42),
-      'label-dim': alpha(white, 0.8),
-      sep: alpha(charcoal.line, 0.6),
-      'sep-op': alpha(charcoal.line, 0.5),
-      'on-acc': black
-    },
-    lightMore: {
-      ...system.lightMore,
-      'label-2': alpha(tint.labelLight, 0.82),
-      'label-3': alpha(tint.labelLight, 0.6),
-      'label-4': alpha(tint.labelLight, 0.4),
-      'label-dim': alpha(tint.labelLight, 0.82),
-      sep: alpha(tint.labelLight, 0.6),
-      'sep-op': alpha(tint.labelLight, 0.5),
-      'acc-ink': sun[900],
-      'green-ink': ink.greenDeep,
-      'win-ink': ink.greenDeep,
-      'on-green': white,
-      'signal-ok': ink.greenDeep,
-      'signal-warn': ref('orange')
-    }
-  }
-} satisfies Record<string, Skin>
-
-export type SkinName = keyof typeof SKINS
-export const DEFAULT_SKIN: SkinName = 'forklift'
+// Increase Contrast (prefers-contrast: more): Apple's increased-contrast system colours, firmer
+// secondary text and lines. The accent keeps its shades; its words go one step deeper in the light
+// theme (7:1 on white).
+export const darkMore: Partial<Theme> = {
+  ...system.darkMore,
+  'label-2': alpha(white, 0.85),
+  'label-3': alpha(white, 0.62),
+  'label-4': alpha(white, 0.42),
+  'label-dim': alpha(white, 0.8),
+  sep: alpha(darkLine, 0.6),
+  'sep-op': alpha(darkLine, 0.5)
+}
+export const lightMore: Partial<Theme> = {
+  ...system.lightMore,
+  'label-2': alpha(tint.labelLight, 0.82),
+  'label-3': alpha(tint.labelLight, 0.6),
+  'label-4': alpha(tint.labelLight, 0.4),
+  'label-dim': alpha(tint.labelLight, 0.82),
+  sep: alpha(tint.labelLight, 0.6),
+  'sep-op': alpha(tint.labelLight, 0.5),
+  'green-ink': ink.greenDeep,
+  'win-ink': ink.greenDeep,
+  'on-green': white,
+  'signal-ok': ink.greenDeep,
+  'signal-warn': ref('orange'),
+  ...ACCENTS[DEFAULT_ACCENT].lightMore
+}
 
 /** The printed report's colours: one light set, since paper has no dark mode (lib/print-doc.ts). */
 export const PRINT = {

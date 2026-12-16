@@ -24,26 +24,51 @@ export const neutral = {
   150: '#e3e3e8'
 } as const
 
-/** The greys of the dark theme's surfaces, dark to light: no tint of any colour (issue #327). */
-export const charcoal = {
-  bg: '#121212',
-  el: '#181818',
-  card: '#1f1f1f',
-  fill: '#2b2b2b',
-  track: '#3a3a3a',
-  sel: '#5e5e5e',
-  line: '#9a9a9a'
+/** The greys of the dark theme's surfaces, one set per background a person can pick: no tint of any colour (issue #327). */
+export const greys = {
+  black: { bg: '#000000', el: '#0d0d0d', card: '#1a1a1a', fill: '#262626', track: '#363636', sel: '#5c5c5c' },
+  charcoal: { bg: '#121212', el: '#181818', card: '#1f1f1f', fill: '#2b2b2b', track: '#3a3a3a', sel: '#5e5e5e' },
+  grey: { bg: '#1e1e1e', el: '#242424', card: '#2c2c2c', fill: '#383838', track: '#474747', sel: '#666666' }
 } as const
 
-/** The accent: a warm yellow, its pressed shade and the near-black words on it, then the shades for a light page. */
-export const sun = {
-  400: '#ffd24d',
-  500: '#ebb92b',
-  600: '#f2b90f',
-  700: '#d99f00',
-  800: '#765600',
-  900: '#573f00',
-  ink: '#241a00'
+/** What the dark theme's lines and fills are laid on at an alpha. */
+export const darkLine = '#9a9a9a'
+
+/**
+ * The accents a person can pick. `dark` and `light`: the fill, its pressed shade, the words on it,
+ * and the accent as words (the dark theme's fills read as words too). `more`: the light theme's
+ * words under Increase Contrast.
+ */
+export const accents = {
+  yellow: {
+    dark: { fill: '#ffd24d', press: '#ebb92b', on: '#241a00' },
+    light: { fill: '#f2b90f', press: '#d99f00', on: '#241a00', ink: '#765600', more: '#573f00' }
+  },
+  orange: {
+    dark: { fill: '#ff9248', press: '#ec7a2c', on: '#2a1200' },
+    light: { fill: '#f27d1f', press: '#d96a10', on: '#2a1200', ink: '#9c4300', more: '#733100' }
+  },
+  pink: {
+    dark: { fill: '#ff8db4', press: '#f06a99', on: '#33081a' },
+    light: { fill: '#e8528a', press: '#d03d75', on: '#2b0614', ink: '#b01e56', more: '#861040' }
+  },
+  violet: {
+    dark: { fill: '#b79dff', press: '#9c7ef5', on: '#180d36' },
+    light: { fill: '#7a5ce0', press: '#6646cf', on: '#ffffff', ink: '#5f41c4', more: '#462a9e' }
+  },
+  blue: {
+    dark: { fill: '#6cb4ff', press: '#4a9af0', on: '#06192c' },
+    light: { fill: '#1a70d2', press: '#155fb5', on: '#ffffff', ink: '#0058c4', more: '#00418f' }
+  },
+  teal: {
+    dark: { fill: '#5fd4c4', press: '#3fb8a8', on: '#05211e' },
+    light: { fill: '#14a596', press: '#0f8c7f', on: '#03201d', ink: '#0b6b61', more: '#084f48' }
+  },
+  // no colour at all: white on the dark theme, near-black on the light one
+  plain: {
+    dark: { fill: '#f2f2f2', press: '#d0d0d0', on: '#111111' },
+    light: { fill: '#1c1c1e', press: '#3a3a3c', on: '#ffffff', ink: '#1c1c1e', more: '#000000' }
+  }
 } as const
 
 /** The light theme's greys for text, lines and fills, laid on at an alpha (Apple's label and fill). */

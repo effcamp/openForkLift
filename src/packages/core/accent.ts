@@ -1,5 +1,5 @@
-// The accent colour's old profile fields. ForkLift has one look, set by the theme
-// (src/packages/theme): the accent picker and its presets are cut (FEATURES.md §19, #242), and
+// The accent colour's old profile fields, openGym's. The accent a person picks now is `themeAccent`
+// (src/packages/theme lookOf), a field of its own so an old choice does not come back by itself;
 // nothing reads `accent` or `accentCustom` any more. Older copies and upstream backups may still
 // carry them; they are cleaned here (sanitizeAccent) so a stored value is never junk, and otherwise
 // left alone.
