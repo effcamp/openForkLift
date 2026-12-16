@@ -97,11 +97,19 @@ export function nutrientsFor(b: NutritionBasis, amount: number, unit: string): N
   return out
 }
 
+/** "1 cup (240 ml)": a portion with its size, said once when its own name already says it, as a label's often does. */
+function portionLabel(label: string, quantity: number, unit: string): string {
+  const said = label.matchAll(/(\d+(?:[.,]\d+)?)\s*([a-z]+)/gi)
+  for (const [, n = '', u = ''] of said)
+    if (u.toLowerCase() === unit && round1(Number(n.replace(',', '.'))) === round1(quantity)) return label
+  return `${label} (${round1(quantity)} ${unit})`
+}
+
 /** The units to offer for a food: its own portions, the package, then weight and volume where they work. */
 export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()): UnitOption[] {
   const own: UnitOption[] = (b.servings ?? []).map(s => ({
     value: `serving:${s.id}`,
-    label: s.unit === 'serving' ? s.label : `${s.label} (${round1(s.quantity)} ${s.unit})`
+    label: s.unit === 'serving' ? s.label : portionLabel(s.label, s.quantity, s.unit)
   }))
   if (b.packageQuantity)
     own.push({

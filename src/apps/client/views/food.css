@@ -21,6 +21,9 @@
 .food-entry{width:100%;text-align:start}
 .food-entry .lrow-v{font-variant-numeric:tabular-nums}
 .food-daynote{margin-top:18px}
+/* the number boxes on the food screens: without this a bare input shows, grey and bevelled (#297) */
+.food-amount-n,.food-describe-n,.food-t-in,.food-ing-amt .food-form-n{padding:8px 10px;background:var(--surface-2);border:0;border-radius:10px;color:inherit;font:inherit;outline:none}
+.food-amount-n:focus,.food-describe-n:focus,.food-t-in:focus,.food-ing-amt .food-form-n:focus{box-shadow:inset 0 0 0 2px var(--acc)}
 .food-amount-row{display:flex;align-items:baseline;gap:10px;margin:14px 0 10px}
 .food-amount-n{max-width:9ch;font-size:var(--fs-title2)}
 .food-amount .chips{flex-wrap:wrap;margin:0 0 6px}
@@ -44,7 +47,9 @@
 .food-portion{display:flex;gap:8px;align-items:center;margin:4px 0 6px}
 .food-portion .field{flex:1;min-width:0}
 .food-portion-btn{margin:4px 0 6px}
-.food-quick-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+.food-quick>p:first-of-type{margin-bottom:12px}
+.food-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0}
+.food-quick-grid.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
 .food-quick-f{display:flex;flex-direction:column;gap:4px}
 .food-describe .field.area{margin:10px 0 6px;width:100%}
 .food-describe-list{margin:12px 0 4px}
@@ -107,8 +112,9 @@
 .food-import{display:flex;flex-direction:column;gap:8px;padding:10px 12px}
 .food-recipe-sum{margin-top:14px}
 .food-picker-list{max-height:55vh;overflow:auto}
-.food-ing-amt{flex-wrap:wrap;min-width:0}
-.food-ing-amt .menu-btn{max-width:100%;min-width:0}
+/* the unit stays beside the amount: a long portion name is cut short, it never drops under it (#290) */
+.food-ing-amt .food-form-n{flex:none;width:7ch;text-align:center}
+.food-ing-amt .menu-btn{flex:0 1 auto;min-width:0}
 .food-ing-amt .menu-btn span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* Drinks, water and supplements (components/FoodWater.tsx, FoodSupplements.tsx, views/Supplements.tsx, SupplementEdit.tsx). */
 .food-water{margin-top:14px}
