@@ -200,6 +200,7 @@ export default function FoodSettings() {
   const prefs = useFoodPrefs()
   const showWater = useStore(s => s.S.showWater !== false)
   const showFits = useStore(s => s.S.showFits !== false)
+  const foldMeals = useStore(s => s.S.foldMeals !== false)
   const [exporting, setExporting] = useState<string | null>(null)
   const patch = async (body: Parameters<typeof patchMe>[0]) => {
     try {
@@ -298,6 +299,24 @@ export default function FoodSettings() {
             onChange={v =>
               useStore.getState().update((s: State) => {
                 s.showWater = v
+              })
+            }
+          />
+        </Row>
+      </Section>
+
+      <Section
+        footer={t(
+          'Once you log a later meal, the ones before it collapse to one line on the diary, with the number of foods, the macros and the energy. Tap one to open it.'
+        )}
+      >
+        <Row icon="list" iconTint="var(--orange)" title={t('Collapse earlier meals')}>
+          <Switch
+            aria-label={t('Collapse earlier meals')}
+            checked={foldMeals}
+            onChange={v =>
+              useStore.getState().update((s: State) => {
+                s.foldMeals = v
               })
             }
           />

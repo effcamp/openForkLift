@@ -111,12 +111,14 @@ export interface MealSlot {
   proteinMeal?: boolean
 }
 
+/** Whether a meal is for snacks, told by its name: eaten through the day, not at one point in it. */
+export const isSnack = (m: { name: string }): boolean => /\bsnacks?\b/i.test(m.name)
+
 /**
  * Whether a meal belongs to the day's protein meals goal: as chosen in Settings, Food, else every
  * meal but a snack. Only a choice is ever stored, so this default can never overwrite one.
  */
-export const isProteinMeal = (m: { name: string; proteinMeal?: boolean }): boolean =>
-  m.proteinMeal ?? !/\bsnacks?\b/i.test(m.name)
+export const isProteinMeal = (m: { name: string; proteinMeal?: boolean }): boolean => m.proteinMeal ?? !isSnack(m)
 
 /** Nutrition keeps from one to ten meals, each named in up to 40 characters. */
 export const MAX_MEALS = 10
