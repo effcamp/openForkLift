@@ -61,10 +61,29 @@ export const MAX_PLAN = 40
 /** The weekday of an ISO date, 0 = Sunday, the same everywhere on earth. */
 export const weekdayOf = (date: string): number => new Date(date + 'T12:00:00Z').getUTCDay()
 
-/** What the plan puts on this date, in plan order. */
-export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string): MealPlanItem[] {
+/**
+ * What the plan still puts on this date, in plan order. Nothing once the day is over (#332): what
+ * was not eaten then is no longer waiting. `today` is the food day (foodToday).
+ */
+export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string, today: string): MealPlanItem[] {
+  if (date < today) return []
   const d = weekdayOf(date)
-  return (plan ?? []).filter(p => p.days.includes(d))
+  return (plan ?? []).filter(p => p.days.includes(d) && !p.skip?.includes(date))
+}
+
+/** The plan with one line skipped on a date, or back on it. Skips of days gone by are dropped. */
+export function skipOn(
+  plan: MealPlanItem[],
+  id: string,
+  date: string,
+  skipped: boolean,
+  today: string
+): MealPlanItem[] {
+  return plan.map(({ skip = [], ...p }) => {
+    const left = skip.filter(d => d >= today && !(p.id === id && d === date))
+    if (skipped && p.id === id) left.push(date)
+    return left.length ? { ...p, skip: left.sort() } : p
+  })
 }
 
 /** Logged already: an entry from that saved meal sits in that meal on that day. */

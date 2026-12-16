@@ -9,6 +9,7 @@ import {
   shoppingKey,
   shoppingRange,
   shoppingText,
+  skipOn,
   toggleDay,
   weekdayOf,
   withinPlan
@@ -58,9 +59,24 @@ describe('the meal plan', () => {
   ]
   it('puts saved meals on their weekdays', () => {
     expect(weekdayOf('2026-12-14')).toBe(1)
-    expect(plannedOn(plan, '2026-12-18').map(p => p.id)).toEqual(['a', 'b'])
-    expect(plannedOn(plan, '2026-12-20')).toEqual([])
-    expect(plannedOn(undefined, '2026-12-18')).toEqual([])
+    expect(plannedOn(plan, '2026-12-18', '2026-12-14').map(p => p.id)).toEqual(['a', 'b'])
+    expect(plannedOn(plan, '2026-12-20', '2026-12-14')).toEqual([])
+    expect(plannedOn(undefined, '2026-12-18', '2026-12-14')).toEqual([])
+  })
+  it('leaves nothing waiting on a day that is over', () => {
+    expect(plannedOn(plan, '2026-12-18', '2026-12-18')).toHaveLength(2)
+    expect(plannedOn(plan, '2026-12-18', '2026-12-19')).toEqual([])
+  })
+  it('skips one line on one date, and puts it back', () => {
+    const skipped = skipOn(plan, 'a', '2026-12-18', true, '2026-12-16')
+    expect(plannedOn(skipped, '2026-12-18', '2026-12-16').map(p => p.id)).toEqual(['b'])
+    expect(plannedOn(skipped, '2026-12-17', '2026-12-16').map(p => p.id)).toEqual(['a'])
+    expect(skipOn(skipped, 'a', '2026-12-18', true, '2026-12-16')).toEqual(skipped)
+    expect(skipOn(skipped, 'a', '2026-12-18', false, '2026-12-16')).toEqual(plan)
+  })
+  it('forgets the skips of days gone by when another is added', () => {
+    const old = skipOn(plan, 'a', '2026-12-15', true, '2026-12-15')
+    expect(skipOn(old, 'b', '2026-12-18', true, '2026-12-16').map(p => p.skip)).toEqual([undefined, ['2026-12-18']])
   })
   it('knows a planned meal is eaten once an entry from it sits in that meal', () => {
     expect(isLogged(plan[0]!, [{ savedMealId: 'oats', mealSlot: 'lunch' }])).toBe(false)

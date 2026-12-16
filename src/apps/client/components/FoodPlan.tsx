@@ -20,7 +20,7 @@ import {
   weekSoFar,
   whatFits
 } from '../lib/food-fits.ts'
-import { MAX_PLAN, newPlanId, toggleDay, weekdayOf } from '../lib/food-plan.ts'
+import { MAX_PLAN, newPlanId, skipOn, toggleDay, weekdayOf } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, energyText, mealLabel } from '../lib/food-labels.ts'
 import { foodUser } from '../lib/food-queries.ts'
@@ -35,6 +35,7 @@ import type {
   NutrientTotals,
   SavedMeal
 } from '@forklift/contract/food/types'
+import { foodToday } from '@forklift/core/food-prefs'
 import '../views/food-numbers.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -182,7 +183,7 @@ export function PlannedDay() {
 /** The meal plan's lines for one meal of a day that are not eaten yet, each with its saved meal. */
 export type PlannedFor = { p: MealPlanItem; meal: SavedMeal }[]
 
-/** A saved meal the plan puts here: tap the circle when it is eaten, and it is logged. */
+/** A saved meal the plan puts here: tap it when it is eaten, and it is logged; × skips it on this day only. */
 export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal; date: string }) {
   const [busy, setBusy] = useState(false)
   const kcal = meal.totals.totals.energy
@@ -202,25 +203,56 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
       setBusy(false)
     }
   }
+  const setSkipped = async (skipped: boolean) => {
+    const plan = (await foodUser()).settings.mealPlan ?? []
+    await patchSettings({ mealPlan: skipOn(plan, p.id, date, skipped, foodToday()) })
+  }
+  const skip = async () => {
+    setBusy(true)
+    try {
+      await setSkipped(true)
+      toast(t('Skipped {0} on this day', meal.name), {
+        action: t('Undo'),
+        onAction: () => {
+          setSkipped(false).catch(e => toast(errText(e)))
+        }
+      })
+    } catch (e) {
+      toast(errText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
   return (
-    <button
-      type="button"
-      className="lrow tap food-entry food-offer fnum-plan-row"
-      disabled={busy}
-      onClick={() => void log()}
-      aria-label={t('Eaten: log {0}', meal.name)}
-    >
-      <span className="fnum-tick" aria-hidden="true">
-        <Icon name="check" />
-      </span>
-      <span className="lrow-m">
-        <span className="lrow-t">{meal.name}</span>
-        <span className="lrow-s">
-          {t('Planned')} · {shortNames(meal.items)}
+    <div className="fnum-plan">
+      <button
+        type="button"
+        className="lrow tap food-entry food-offer fnum-plan-row"
+        disabled={busy}
+        onClick={() => void log()}
+        aria-label={t('Eaten: log {0}', meal.name)}
+      >
+        <span className="fnum-tick" aria-hidden="true">
+          <Icon name="check" />
         </span>
-      </span>
-      <span className="lrow-v muted">{typeof kcal === 'number' ? energyNum(kcal) : ''}</span>
-    </button>
+        <span className="lrow-m">
+          <span className="lrow-t">{meal.name}</span>
+          <span className="lrow-s">
+            {t('Planned')} · {shortNames(meal.items)}
+          </span>
+        </span>
+        <span className="lrow-v muted">{typeof kcal === 'number' ? energyNum(kcal) : ''}</span>
+      </button>
+      <button
+        type="button"
+        className="iconbtn"
+        disabled={busy}
+        aria-label={t('Skip {0} on this day', meal.name)}
+        onClick={() => void skip()}
+      >
+        <Icon name="xmark" />
+      </button>
+    </div>
   )
 }
 

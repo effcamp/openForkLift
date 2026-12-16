@@ -90,7 +90,7 @@ export default function FoodMealPlan() {
           {lines.length > 0 && (
             <Section
               footer={t(
-                'Each meal waits in its place on the Food tab on its days. Eaten it? Tap the circle and it is logged.'
+                'Each meal waits in its place on the Food tab on its days. Tap it once it is eaten and it is logged, or × to skip it that day.'
               )}
             >
               {lines.map(({ p, m }) => (
