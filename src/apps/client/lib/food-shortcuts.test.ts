@@ -3,6 +3,7 @@ import {
   describedItems,
   describedTotal,
   energyFromMacros,
+  namedLike,
   ownServingOf,
   proteinPer100kcal,
   quickNutrients,
@@ -34,6 +35,15 @@ const food = (id: string, p: Partial<Food> = {}): Food => ({
   packageQuantity: null,
   packageUnit: null,
   ...p
+})
+
+describe('namedLike', () => {
+  const list = [{ name: 'Protein overnight oats' }, { name: 'Chicken fried rice' }]
+  it('finds what has every word in its name, in any order and case', () => {
+    expect(namedLike(list, 'OATS pro').map(x => x.name)).toEqual(['Protein overnight oats'])
+    expect(namedLike(list, 'oats rice')).toEqual([])
+    expect(namedLike(list, '  ')).toEqual([])
+  })
 })
 
 describe('tidySearches', () => {

@@ -1,0 +1,667 @@
+// Everything there is to log, in one list (issue #308): search, then recents, favourites, recipes,
+// saved meals, your own foods and the catalogue's categories. Every row works the same way: + logs
+// the portion it shows and stays here for the next one, a tap opens it. What is your own has a
+// pencil too. Which part is open is in the address (?view=), so a form's way back lands on it.
+// views/FoodAdd.tsx shows it for one meal.
+import { useEffect, useRef, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+import { useUI } from '../store/useUI.ts'
+import { diary } from '../store/useFood.ts'
+import { t } from '@forklift/core/i18n'
+import { fmtNum } from '@forklift/core/format'
+import { foodToday } from '@forklift/core/food-prefs'
+import { categoryLabel } from '../lib/food-categories.ts'
+import { shortNames } from '../lib/food-copy.ts'
+import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
+import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
+import { namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
+import { trpc } from '../lib/query.ts'
+import { useSettled } from '../lib/use-settled.ts'
+import { confirmSheet } from '../sheets.tsx'
+import {
+  foodToLog,
+  logAgain,
+  logNow,
+  logSheet,
+  portionKcal,
+  portionText,
+  recipeToLog,
+  type LogInto
+} from './FoodLog.ts'
+import EmptyState from './EmptyState.tsx'
+import Icon from './Icon.tsx'
+import { Button, SearchField } from './ui.tsx'
+import type { ExternalProvider, Food, NewEntry, Recipe, SavedMeal } from '@forklift/contract/food/types'
+
+// Typing pauses this long before the search goes out.
+const SEARCH_DELAY_MS = 250
+// Recent foods by date or by how often they are logged; the choice stays on this device.
+const ORDER_KEY = 'forklift.food.recentOrder'
+const readOften = () => {
+  try {
+    return localStorage.getItem(ORDER_KEY) === 'often'
+  } catch {
+    return false
+  }
+}
+const keepOften = (v: boolean) => {
+  try {
+    localStorage.setItem(ORDER_KEY, v ? 'often' : 'latest')
+  } catch {
+    /* private mode */
+  }
+}
+
+const toast = (msg: string) => useUI.getState().toast(msg)
+const PROVIDER: Record<ExternalProvider, { search: () => string; name: string }> = {
+  off: { search: () => t('Search Open Food Facts'), name: 'Open Food Facts' },
+  usda: { search: () => t('Search USDA FoodData Central'), name: 'USDA FoodData Central' }
+}
+
+/** The list's parts, in the order of their chips. */
+const VIEWS = ['recent', 'favourites', 'recipes', 'meals', 'mine', 'categories'] as const
+type View = (typeof VIEWS)[number]
+const VIEW_NAME: Record<View, () => string> = {
+  recent: () => t('Recent'),
+  favourites: () => t('Favourites'),
+  recipes: () => t('Recipes'),
+  meals: () => t('Saved meals'),
+  mine: () => t('Your foods'),
+  categories: () => t('Categories')
+}
+
+type Kind = NewEntry['sourceKind']
+/** The meal it all goes into, and what to do once something was logged from its sheet. */
+interface Into extends LogInto {
+  done: () => void
+}
+
+/** One thing to log. + logs `portion`, a tap on the rest opens it, the pencil changes it. */
+function LogRow({
+  name,
+  sub,
+  kcal,
+  atLeast,
+  portion,
+  onOpen,
+  onLog,
+  onEdit
+}: {
+  name: string
+  sub: string
+  kcal: number | null | undefined
+  atLeast?: boolean
+  portion: string
+  onOpen: () => void
+  onLog: () => Promise<void>
+  onEdit?: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const log = async () => {
+    setBusy(true)
+    await onLog()
+    setBusy(false)
+  }
+  return (
+    <div className="food-row-quick">
+      <button type="button" className="lrow tap food-entry" onClick={onOpen}>
+        <span className="lrow-m">
+          <span className="lrow-t">{name}</span>
+          <span className="lrow-s">{sub}</span>
+        </span>
+        <span className="lrow-v">{typeof kcal === 'number' ? (atLeast ? '≥ ' : '') + energyNum(kcal) : '–'}</span>
+      </button>
+      {onEdit && (
+        <button type="button" className="iconbtn food-edit" aria-label={t('Edit {0}', name)} onClick={onEdit}>
+          <Icon name="pencil" />
+        </button>
+      )}
+      <button
+        type="button"
+        className="iconbtn food-again"
+        disabled={busy}
+        aria-label={t('Log {0}, {1}', name, portion)}
+        onClick={() => void log()}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+  )
+}
+
+function FoodRow({
+  f,
+  kind,
+  into,
+  density,
+  onEdit
+}: {
+  f: Food
+  kind: Kind
+  into: Into
+  density?: boolean
+  onEdit?: () => void
+}) {
+  // the portion logged last time may be one of this person's own ("1 × small banana")
+  const item = foodToLog(f, kind, useServings().data)
+  const per = density ? proteinPer100kcal(f.nutrients) : null
+  const portion = portionText(item)
+  return (
+    <LogRow
+      name={f.name}
+      sub={[
+        f.times ? t('{0} times', fmtNum(f.times)) : null,
+        f.brand,
+        portion,
+        per != null ? t('{0} g protein per 100 kcal', fmtNum(per)) : null
+      ]
+        .filter(Boolean)
+        .join(' · ')}
+      kcal={portionKcal(item)}
+      portion={portion}
+      onOpen={() => logSheet(item, into, { done: into.done })}
+      onLog={() => logAgain(item, into)}
+      onEdit={onEdit}
+    />
+  )
+}
+
+function RecipeRow({ r, into, onEdit }: { r: Recipe; into: Into; onEdit: () => void }) {
+  const item = recipeToLog(r)
+  const { weightG, perServing, flags } = r.nutrition
+  return (
+    <LogRow
+      name={r.name}
+      sub={t('1 portion') + (weightG ? ` · ${measureText(weightG / r.servings, 'g')}` : '')}
+      kcal={perServing.energy}
+      atLeast={flags.energy === 'partial'}
+      portion={t('1 portion')}
+      onOpen={() => logSheet(item, into, { done: into.done })}
+      onLog={() => logAgain(item, into)}
+      onEdit={onEdit}
+    />
+  )
+}
+
+/** A saved meal opened: what is in it, to log or delete. */
+function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: () => void }) {
+  const [busy, setBusy] = useState(false)
+  const log = async () => {
+    setBusy(true)
+    await logMeal(m, into)
+    close()
+  }
+  const remove = () =>
+    confirmSheet({
+      title: t('Delete the saved meal “{0}”?', m.name),
+      message: t('Days you logged it on keep their foods.'),
+      confirmText: t('Delete'),
+      danger: true,
+      onConfirm: async () => {
+        try {
+          await diary.removeMeal(m.id)
+          close()
+          toast(t('Deleted'))
+        } catch (e) {
+          toast((e as Error).message)
+        }
+      }
+    })
+  return (
+    <div className="food-mealinfo">
+      <h3>{m.name}</h3>
+      <div className="muted small">{foodsCount(m.items.length)}</div>
+      <div className="sect-b food-saved-items">
+        {m.items.map((i, n) => (
+          <div key={n} className="lrow">
+            <span className="lrow-m">
+              <span className="lrow-t">{i.name}</span>
+            </span>
+            <span className="lrow-v">
+              {i.unit === 'g' || i.unit === 'ml' ? measureText(i.amount, i.unit) : `${fmtNum(i.amount)} ×`}
+            </span>
+          </div>
+        ))}
+      </div>
+      <Button variant="primary" disabled={busy} onClick={() => void log()}>
+        {t('Log')}
+      </Button>
+      <div style={{ height: 10 }} />
+      <Button variant="ghost" icon="trash" onClick={remove}>
+        {t('Delete')}
+      </Button>
+    </div>
+  )
+}
+
+const logMeal = (m: SavedMeal, into: Into) => logNow(m.name, into, () => diary.logMeal(m.id, into.date, into.meal))
+
+/** Meals saved from the day (⋯ on a meal): + puts all their foods into the meal at once. */
+function MealRow({ m, into }: { m: SavedMeal; into: Into }) {
+  return (
+    <LogRow
+      name={m.name}
+      sub={shortNames(m.items, 3)}
+      kcal={m.totals.totals.energy}
+      atLeast={m.totals.flags.energy === 'partial'}
+      portion={foodsCount(m.items.length)}
+      onOpen={() =>
+        useUI.getState().openSheet((close: () => void) => <SavedMealSheet m={m} into={into} close={close} />)
+      }
+      onLog={() => logMeal(m, into)}
+    />
+  )
+}
+
+/** Rows of one part, or that it is still loading, failed, or has nothing yet. */
+function Rows<T>({
+  list,
+  error,
+  empty,
+  children
+}: {
+  list: T[] | undefined
+  error: { message: string } | null
+  empty: ReactNode
+  children: (x: T) => ReactNode
+}) {
+  if (list?.length) return <div className="sect-b">{list.map(children)}</div>
+  if (list) return <>{empty}</>
+  if (error) return <div className="muted small food-note">{error.message}</div>
+  return <div className="muted food-loading">{t('Loading…')}</div>
+}
+
+/** The catalogue, or a part of it, a page at a time. */
+function Pages({
+  list,
+  empty,
+  children
+}: {
+  list: ReturnType<typeof useFoodPages>
+  empty: ReactNode
+  children: (f: Food) => ReactNode
+}) {
+  return (
+    <>
+      <Rows list={list.items} error={list.error} empty={empty}>
+        {children}
+      </Rows>
+      {list.hasNextPage && (
+        <button
+          type="button"
+          className="lrow tap food-more"
+          disabled={list.isFetching}
+          onClick={() => void list.fetchNextPage()}
+        >
+          <span className="lrow-t">{list.isFetching ? t('Loading…') : t('Show more')}</span>
+        </button>
+      )}
+    </>
+  )
+}
+
+function Recent({ into, asked, onSearch }: { into: Into; asked: string | null; onSearch: (q: string) => void }) {
+  const today = foodToday()
+  const [often, setOften] = useState(readOften)
+  const { data: searches = [] } = useQuery(
+    trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
+  )
+  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often, select: r => r.items }))
+  const most = useQuery(
+    trpc.food.foods.frequent.queryOptions(
+      { today, ...(asked ? { meal: asked } : {}) },
+      { enabled: often, select: r => r.items }
+    )
+  )
+  const { data, error } = often ? most : latest
+  return (
+    <>
+      {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
+      <div className="chips food-strip" role="group" aria-label={t('Recent')}>
+        <button
+          type="button"
+          className={'chip nocap' + (often ? ' on' : '')}
+          aria-pressed={often}
+          onClick={() => {
+            setOften(!often)
+            keepOften(!often)
+          }}
+        >
+          {t('Most often')}
+        </button>
+        {searches.map(s => (
+          <button key={s} type="button" className="chip nocap ichip" onClick={() => onSearch(s)}>
+            <Icon name="history" /> {s}
+          </button>
+        ))}
+      </div>
+      <Rows
+        list={data}
+        error={error}
+        empty={
+          <div className="muted small food-note">
+            {often
+              ? t('Foods you log more than once show up here, most often first.')
+              : t('Search for a food to log it. What you log shows up here next time.')}
+          </div>
+        }
+      >
+        {f => <FoodRow key={f.id} f={f} kind="recent" into={into} />}
+      </Rows>
+    </>
+  )
+}
+
+function Favourites({ into }: { into: Into }) {
+  const { data, error } = useFavourites()
+  return (
+    <Rows
+      list={data}
+      error={error}
+      empty={
+        <div className="muted small food-note">{t('No favourites yet. Tap the star on a food to keep it here.')}</div>
+      }
+    >
+      {f => <FoodRow key={f.id} f={f} kind="favourite" into={into} />}
+    </Rows>
+  )
+}
+
+function Recipes({ into, edit }: { into: Into; edit: (id: string) => void }) {
+  const { data, error } = useQuery(recipesQuery())
+  return (
+    <>
+      <Button icon="plus" className="food-new" onClick={() => edit('new')}>
+        {t('New recipe')}
+      </Button>
+      <Rows
+        list={data}
+        error={error}
+        empty={
+          <EmptyState
+            icon="note"
+            title={t('No recipes yet')}
+            text={t(
+              'Add what goes in once, and log a portion of it any day. A link to a recipe page or a pasted list fills it in.'
+            )}
+          />
+        }
+      >
+        {r => <RecipeRow key={r.id} r={r} into={into} onEdit={() => edit(r.id)} />}
+      </Rows>
+    </>
+  )
+}
+
+function Meals({ into }: { into: Into }) {
+  const { data, error } = useSavedMeals()
+  return (
+    <Rows
+      list={data}
+      error={error}
+      empty={
+        <div className="muted small food-note">{t('No saved meals yet. Save one with ⋯ on a meal of the day.')}</div>
+      }
+    >
+      {m => <MealRow key={m.id} m={m} into={into} />}
+    </Rows>
+  )
+}
+
+function Mine({ into, edit }: { into: Into; edit: (id: string) => void }) {
+  const list = useFoodPages({ q: '', mine: true, pageSize: 50 })
+  return (
+    <>
+      <Button icon="plus" className="food-new" onClick={() => edit('new')}>
+        {t('New food')}
+      </Button>
+      <Pages
+        list={list}
+        empty={
+          <EmptyState
+            icon="list"
+            title={t('No foods of your own yet')}
+            text={t('Add a product the search does not find, from its label.')}
+          />
+        }
+      >
+        {f => <FoodRow key={f.id} f={f} kind="search" into={into} onEdit={() => edit(f.id)} />}
+      </Pages>
+    </>
+  )
+}
+
+function Categories({ onOpen }: { onOpen: (c: string) => void }) {
+  const { data, error } = useQuery(trpc.food.foods.categories.queryOptions(undefined, { select: r => r.items }))
+  return (
+    <Rows
+      list={data}
+      error={error}
+      empty={
+        <EmptyState
+          icon="grid"
+          title={t('No categories yet')}
+          text={t('The catalogue on this server has no groups.')}
+        />
+      }
+    >
+      {c => (
+        <button key={c.name} type="button" className="lrow tap food-entry" onClick={() => onOpen(c.name)}>
+          <span className="lrow-m">
+            <span className="lrow-t">{categoryLabel(c.name)}</span>
+          </span>
+          <span className="lrow-v">{fmtNum(c.count)}</span>
+          <Icon name="chevronRight" className="lrow-c" />
+        </button>
+      )}
+    </Rows>
+  )
+}
+
+function InCategory({ name, into }: { name: string; into: Into }) {
+  const list = useFoodPages({ q: '', category: name })
+  return (
+    <Pages list={list} empty={<EmptyState icon="magnifier" title={t('No foods found')} />}>
+      {f => <FoodRow key={f.id} f={f} kind="search" into={into} />}
+    </Pages>
+  )
+}
+
+const recipesQuery = () => trpc.food.recipes.list.queryOptions(undefined, { select: r => r.items })
+
+/** Search results, a page at a time, with the online sources after them. */
+function Results({ q, into, editRecipe }: { q: string; into: Into; editRecipe: (id: string) => void }) {
+  const [byProtein, setByProtein] = useState(false)
+  const words = q.trim()
+  // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
+  const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
+  const meals = namedLike(useSavedMeals().data ?? [], words)
+  const asked = useSettled(words, SEARCH_DELAY_MS)
+  const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
+    { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
+    { enabled: !!asked }
+  )
+  const busy = isFetching || asked !== words
+  // the online sources this server has turned on
+  const { data: providers = [] } = useQuery(
+    trpc.food.foods.sources.queryOptions(undefined, {
+      select: r =>
+        r.sources
+          .filter(s => s.live)
+          .flatMap((s): ExternalProvider[] => (s.id === 'off' || s.id === 'usda' ? [s.id] : []))
+    })
+  )
+  const online = useMutation(
+    trpc.food.foods.external.mutationOptions({
+      trpc: ALONE,
+      onError: (e, { provider }) => {
+        // the provider is busy or down (a 429 or 5xx passed on by the server): say who, not "something"
+        const st = (e as { status?: number }).status
+        toast(
+          st === 429 || (st && st >= 500)
+            ? t('{0} did not answer. Try again in a minute.', PROVIDER[provider].name)
+            : e.message
+        )
+      }
+    })
+  )
+  // what another search found online is not an answer to this one
+  const onlineItems = online.variables?.q === words ? online.data?.items : undefined
+
+  const own = recipes.length + meals.length > 0
+  return (
+    <>
+      <div className="chips food-strip">
+        <button
+          type="button"
+          className={'chip nocap' + (byProtein ? ' on' : '')}
+          aria-pressed={byProtein}
+          onClick={() => setByProtein(!byProtein)}
+        >
+          {t('Most protein per kcal')}
+        </button>
+      </div>
+      {own && (
+        <div className="sect-b food-own-found">
+          {recipes.map(r => (
+            <RecipeRow key={r.id} r={r} into={into} onEdit={() => editRecipe(r.id)} />
+          ))}
+          {meals.map(m => (
+            <MealRow key={m.id} m={m} into={into} />
+          ))}
+        </div>
+      )}
+      {error && <div className="muted small food-note">{error.message}</div>}
+      {items && items.length > 0 && (
+        <div className="sect-b">
+          {items.map(f => (
+            <FoodRow key={f.id} f={f} kind="search" into={into} density={byProtein} />
+          ))}
+          {hasNextPage && (
+            <button type="button" className="lrow tap food-more" disabled={busy} onClick={() => void fetchNextPage()}>
+              <span className="lrow-t">{busy ? t('Loading…') : t('Show more')}</span>
+            </button>
+          )}
+        </div>
+      )}
+      {items && items.length === 0 && !busy && !own && (
+        <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />
+      )}
+      {items && words.length >= 2 && providers.length > 0 && (
+        <div className="sect-b food-online">
+          {providers.map(p => (
+            <button
+              key={p}
+              type="button"
+              className="lrow tap"
+              disabled={online.isPending}
+              onClick={() => online.mutate({ provider: p, q: words })}
+            >
+              <span className="lrow-m">
+                <span className="lrow-t">{online.isPending ? t('Loading…') : PROVIDER[p].search()}</span>
+                <span className="lrow-s">
+                  {t('When the food is not in your catalogue. What you log from there joins it.')}
+                </span>
+              </span>
+              <Icon name="globe" />
+            </button>
+          ))}
+        </div>
+      )}
+      {onlineItems && (
+        <>
+          <h2 className="sect-t food-online-t">{t('Online results')}</h2>
+          {onlineItems.length === 0 ? (
+            <div className="muted small food-note">{t('No foods found')}</div>
+          ) : (
+            <div className="sect-b">
+              {onlineItems.map(f => (
+                <FoodRow key={f.id} f={f} kind="search" into={into} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+/** Which part of the list is open. */
+function ViewChips({ view, onPick }: { view: View; onPick: (v: View) => void }) {
+  // the last chips are off the edge: back from a form or a category, the one that is on shows
+  const strip = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    strip.current?.querySelector('.on')?.scrollIntoView?.({ block: 'nearest', inline: 'center' })
+  }, [])
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app
+    <div ref={strip} className="chips food-strip" role="group" aria-label={t('Show')}>
+      {VIEWS.map(v => (
+        <button
+          key={v}
+          type="button"
+          className={'chip nocap' + (v === view ? ' on' : '')}
+          aria-pressed={v === view}
+          onClick={() => onPick(v)}
+        >
+          {VIEW_NAME[v]()}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** The list itself. `top` sits between the search and the chips, and steps aside for what is found. */
+export default function FoodList({ into, top }: { into: Into; top?: ReactNode }) {
+  const nav = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const [q, setQ] = useState('')
+  const view = VIEWS.find(v => v === params.get('view')) ?? 'recent'
+  const category = view === 'categories' ? params.get('category') : null
+  const go = (v: View, more: Record<string, string> = {}) => {
+    const next = new URLSearchParams(params)
+    next.delete('category')
+    if (v === 'recent') next.delete('view')
+    else next.set('view', v)
+    for (const [k, x] of Object.entries(more)) next.set(k, x)
+    setParams(next, { replace: true })
+  }
+  // a form comes back to the part it was opened from
+  const edit = (kind: 'foods' | 'recipes', v: View) => (id: string) => {
+    const here = new URLSearchParams(params)
+    here.set('view', v)
+    void nav(`/food/${kind}/${id}?${here.toString()}`)
+  }
+  if (category) return <InCategory name={category} into={into} />
+  return (
+    <>
+      <SearchField
+        value={q}
+        onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+        onClear={() => setQ('')}
+        placeholder={t('Search foods')}
+        aria-label={t('Search foods')}
+        // back from a form, the list is what you came for, not the keyboard over it
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to find a food: typing is the next step
+        autoFocus={view === 'recent'}
+        enterKeyHint="search"
+      />
+      <div style={{ height: 12 }} />
+      {q.trim() ? (
+        <Results q={q} into={into} editRecipe={edit('recipes', 'recipes')} />
+      ) : (
+        <>
+          {top}
+          <ViewChips view={view} onPick={go} />
+          {view === 'recent' && <Recent into={into} asked={params.get('meal')} onSearch={setQ} />}
+          {view === 'favourites' && <Favourites into={into} />}
+          {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
+          {view === 'meals' && <Meals into={into} />}
+          {view === 'mine' && <Mine into={into} edit={edit('foods', 'mine')} />}
+          {view === 'categories' && <Categories onOpen={c => go('categories', { category: c })} />}
+        </>
+      )}
+    </>
+  )
+}
