@@ -34,6 +34,7 @@ import { DayNoteRow, confirmSheet, menuSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import FoodDayBar from '../components/FoodDayBar.tsx'
+import { useDaySwipe } from '../lib/use-day-swipe.ts'
 import FoodMacros from '../components/FoodMacros.tsx'
 import FoodTop from '../components/FoodTop.tsx'
 import QuickMark from '../components/QuickMark.tsx'
@@ -47,7 +48,7 @@ import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { Bar, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
 import { PlanMeal, PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
-import { isLogged, plannedOn, withinPlan } from '../lib/food-plan.ts'
+import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, TextField } from '../components/ui.tsx'
 import type {
@@ -68,19 +69,21 @@ function Totals({
   totals,
   targets,
   targetsKnown,
-  training
+  training,
+  swipe
 }: {
   day: DiaryDay
   totals: NutrientTotals
   targets: DayTargets | null
   targetsKnown: boolean
   training: { training: boolean | null; delta: number } | null
+  swipe: ReturnType<typeof useDaySwipe>
 }) {
   const nav = useNavigate()
   const [energy, ...macros] = macroLines(totals, targets)
   const partial = energy?.atLeast || macros.some(l => l.atLeast)
   return (
-    <div className="card food-totals">
+    <div className="card food-totals day-swipe" {...swipe}>
       {energy && (
         <div className={'food-macro food-energy' + (energy.over ? ' over' : '')}>
           <div className="pbar-t">
@@ -531,6 +534,10 @@ export default function Food() {
   }
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
   const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
+  const swipe = useDaySwipe(
+    step => go(shiftDay(date, step)),
+    step => step < 0 || date < lastPlanDay(today)
+  )
 
   // what is not one of the day's meals: planning, and the settings
   const openMenu = () =>
@@ -591,6 +598,7 @@ export default function Food() {
             targets={targets}
             targetsKnown={targetsKnown}
             training={training}
+            swipe={swipe}
           />
           <TrainingChips date={date} />
           {date > today && <PlannedDay />}

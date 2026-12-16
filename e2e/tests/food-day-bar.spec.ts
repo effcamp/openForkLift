@@ -1,6 +1,6 @@
 // The diary's day bar on a Galaxy S24 (360 px wide): stepping to another day with ‹ and › must not
-// move the arrows, whatever the date is called, or the next tap misses. The date opens a calendar,
-// which has Today in it.
+// move the arrows, whatever the date is called, or the next tap misses. The date goes back
+// to today, the calendar beside it to any day, and a swipe on the totals to the next one.
 //
 // Only the bar is under test, so the API is answered here: signed in, and every other call fails
 // (the page still draws its bar without a day).
@@ -41,13 +41,21 @@ test('the day arrows stay put from one day to the next', async ({ page }) => {
 
   for (const day of ['Yesterday', /^\w{3} \d{1,2} \w{3}$/]) {
     await prev.click()
-    await expect(page.getByRole('button', { name: /, pick another day$/ })).toHaveText(day)
+    await expect(page.getByRole('button', { name: /, back to today$/ })).toHaveText(day)
     expect(await places()).toEqual(onToday)
   }
 
-  // today again, from the calendar behind the date
-  await page.getByRole('button', { name: /, pick another day$/ }).click()
+  // today again, from the date itself
+  const today = page.getByRole('button', { name: 'Today', exact: true })
+  await page.getByRole('button', { name: /, back to today$/ }).click()
+  await expect(today).toBeVisible()
+  expect(await places()).toEqual(onToday)
+
+  // and from the calendar beside it
+  await prev.click()
+  await page.getByRole('button', { name: 'Calendar' }).click()
   await page.getByRole('dialog').last().getByRole('button', { name: 'Today', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Today, pick another day' })).toBeVisible()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
+  await expect(today).toBeVisible()
   expect(await places()).toEqual(onToday)
 })

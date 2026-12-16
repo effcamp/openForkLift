@@ -5,7 +5,7 @@
 // what a past day shows.
 
 import { createHash } from 'node:crypto'
-import { and, asc, desc, eq, inArray, max, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, gte, inArray, lte, max, min, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
@@ -251,6 +251,20 @@ export function entryDto(e: DiaryEntry) {
 }
 
 /** One day: entries per meal with subtotals, food totals, supplement contributions and the combined total. */
+/** Which meals have something in them, day by day: the diary's calendar shows what was missed. */
+export async function loggedMeals(db: Db, userId: string, from: string, to: string) {
+  const mine = and(eq(diaryEntries.userId, userId), ne(diaryEntries.mealSlot, DRINKS_SLOT))
+  const rows = await db
+    .selectDistinct({ date: diaryEntries.date, meal: diaryEntries.mealSlot })
+    .from(diaryEntries)
+    .where(and(mine, gte(diaryEntries.date, from), lte(diaryEntries.date, to)))
+    .orderBy(asc(diaryEntries.date), asc(diaryEntries.mealSlot))
+  const [f] = await db.select({ first: min(diaryEntries.date) }).from(diaryEntries).where(mine)
+  const days: Record<string, string[]> = {}
+  for (const { date, meal } of rows) (days[date] ??= []).push(meal)
+  return { first: f?.first ?? null, days }
+}
+
 export async function getDay(db: Db, user: User, date: string) {
   const entries = await db
     .select()
