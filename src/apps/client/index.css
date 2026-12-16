@@ -2631,6 +2631,8 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 
 /* --- home: today's session row --- */
+/* What else today can be: another workout, or a rest day. Side by side, wrapped on a narrow phone. */
+.today-acts{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 8px;margin-top:4px}
 .today-row{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   margin-top:12px;padding:12px 14px;border-radius:var(--r);background:var(--surface-2);
