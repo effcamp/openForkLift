@@ -58,7 +58,7 @@ export function plan(versions, kept, children) {
   };
 }
 
-async function github(path, method = 'GET') {
+export async function github(path, method = 'GET') {
   const res = await fetch(`https://api.github.com${path}`, {
     method,
     headers: { Authorization: `Bearer ${process.env.GH_TOKEN}`, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' },
@@ -67,7 +67,7 @@ async function github(path, method = 'GET') {
   return res.status === 204 ? null : res.json();
 }
 
-async function all(path) {
+export async function all(path) {
   const items = [];
   for (let page = 1; ; page++) {
     const batch = await github(`${path}?per_page=100&page=${page}`);
