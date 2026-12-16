@@ -53,9 +53,32 @@ export interface DatePickerOpts {
   max?: string
   label?: ReactNode
   onPick: (iso: string) => void
+  /** What a day shows under its number (the diary's meals), and how that is said. */
+  mark?: (iso: string) => DayMark | null
+  /** What the marks mean, under the days. */
+  legend?: ReactNode
+  /** The month on screen, 'YYYY-MM', as it changes. */
+  onMonth?: (month: string) => void
 }
 
-export function DatePicker({ value, min, max, label, onPick, close }: DatePickerOpts & { close: () => void }) {
+export interface DayMark {
+  dots: ReactNode
+  label: string
+  /** all done: the day is tinted */
+  full?: boolean
+}
+
+export function DatePicker({
+  value,
+  min,
+  max,
+  label,
+  onPick,
+  mark,
+  legend,
+  onMonth,
+  close
+}: DatePickerOpts & { close: () => void }) {
   const ws = weekStartOf(useStore(s => s.S))
   const today = todayISO()
   const start = clamp(value && ISO.test(value) ? value : today, min, max)
@@ -78,6 +101,9 @@ export function DatePicker({ value, min, max, label, onPick, close }: DatePicker
     moveFocus.current = false
     grid.current?.querySelector<HTMLElement>('[data-iso="' + focusIso + '"]')?.focus()
   }, [focusIso, view, y, m])
+
+  const shown = monthKey(y, m)
+  useEffect(() => onMonth?.(shown), [shown, onMonth])
 
   const pick = (iso: string) => {
     if (outD(iso)) return
@@ -195,21 +221,27 @@ export function DatePicker({ value, min, max, label, onPick, close }: DatePicker
     for (let d = 1; d <= daysIn; d++) {
       const iso = isoOf(y, m, d)
       const sel = iso === value
+      const marked = mark?.(iso)
       cells.push(
         <button
           type="button"
           key={iso}
           data-iso={iso}
-          className={'cal-d' + (sel ? ' sel' : '') + (iso === today ? ' today' : '')}
+          className={'cal-d' + (marked?.full ? ' has' : '') + (sel ? ' sel' : '') + (iso === today ? ' today' : '')}
           disabled={outD(iso)}
           tabIndex={iso === focusIso ? 0 : -1}
-          aria-label={fmtDate(iso, true, true)}
+          aria-label={fmtDate(iso, true, true) + (marked ? ', ' + marked.label : '')}
           aria-pressed={sel}
           aria-current={iso === today ? 'date' : undefined}
           onFocus={() => setFocusIso(iso)}
           onClick={() => pick(iso)}
         >
           <span>{d}</span>
+          {mark && (
+            <span className="cal-marks" aria-hidden="true">
+              {marked?.dots}
+            </span>
+          )}
         </button>
       )
     }
@@ -246,6 +278,7 @@ export function DatePicker({ value, min, max, label, onPick, close }: DatePicker
           ))}
           {cells}
         </div>
+        {legend}
       </>
     )
   }

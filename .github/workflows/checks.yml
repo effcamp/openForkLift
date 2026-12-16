@@ -80,4 +80,5 @@ jobs:
         with:
           name: e2e-artifacts
           path: e2e/.artifacts/
+          include-hidden-files: true # .artifacts is one, and nothing was kept without this
           retention-days: 14

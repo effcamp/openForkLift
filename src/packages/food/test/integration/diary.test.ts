@@ -182,6 +182,22 @@ describe('recipes', () => {
   })
 })
 
+describe('the diary calendar', () => {
+  it('says which meals were logged on which days, and nobody else’s (#324)', async () => {
+    const range = { from: '2025-03-01', to: '2025-03-31' }
+    const logged = async (user: typeof alice) => (await run(user, 'diary.logged', range)).json as { first: string | null; days: Record<string, string[]> }
+    expect((await logged(alice)).days).toEqual({})
+    const ids: string[] = []
+    const add = async (date: string, mealSlot: string) =>
+      ids.push(((await run(alice, 'diary.add', { date, mealSlot, foodId: oats, amount: 50, unit: 'g' })).json as { entry: { id: string } }).entry.id)
+    for (const meal of ['lunch', 'breakfast', 'lunch', 'drinks']) await add('2025-03-04', meal)
+    await add('2025-03-06', 'drinks')
+    expect(await logged(alice)).toEqual({ first: '2025-03-04', days: { '2025-03-04': ['breakfast', 'lunch'] } })
+    expect((await logged(bob)).days).toEqual({})
+    for (const id of ids) await run(alice, 'diary.remove', { id })
+  })
+})
+
 describe('saved meals', () => {
   it('saves a meal from entries and logs it again', async () => {
     const d = await run(alice, 'diary.day', { date: D })

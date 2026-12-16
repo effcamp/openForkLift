@@ -2523,6 +2523,9 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 .datep-grid{gap:4px}
 .datep-grid .cal-d,.datep-m{aspect-ratio:auto;min-height:44px;font-variant-numeric:tabular-nums}
 .datep .cal-d.sel{background:var(--acc);color:var(--on-acc);font-weight:600}
+.cal-marks{display:flex;gap:3px;height:5px}
+.datep .cal-d.sel i.done{background:var(--on-acc)}
+.datep .cal-d.sel i.miss{box-shadow:inset 0 0 0 1.3px var(--on-acc)}
 .datep .cal-d:disabled{opacity:.3;cursor:default}
 .datep-months{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
 .datep-m{min-height:52px;font-size:var(--fs-callout)}
