@@ -130,6 +130,7 @@ jobs:
         with:
           name: release-notes
           path: release-notes.md
+          retention-days: 3 # the GitHub Release keeps it
 
   # The same checks every PR runs (checks.yml), again on the commit that ships: two PRs can each pass
   # and still break together.
@@ -154,7 +155,7 @@ jobs:
     name: image (${{ matrix.image }})
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+      # No setup-buildx: its builder is one more image from Docker Hub, and the runner's own does all we need.
       - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
         with:
           registry: ${{ env.REGISTRY }}
@@ -170,6 +171,10 @@ jobs:
           file: ${{ matrix.file }}
           platforms: linux/amd64
           pull: true
+          # The Dockerfiles' base images, from our copies of them (mirror-images.yml).
+          build-contexts: |
+            node:26-alpine=docker-image://ghcr.io/effcamp/mirror-node:26-alpine
+            nginx/nginx-unprivileged:1-alpine=docker-image://ghcr.io/effcamp/mirror-nginx-unprivileged:1-alpine
           load: true # check it below, then push
           provenance: false
           tags: ${{ env.IMAGE_PREFIX }}${{ matrix.image }}:${{ needs.plan.outputs.version }}
@@ -229,7 +234,7 @@ jobs:
           sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
           yes | "$sdkmanager" --licenses > /dev/null || true
           "$sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
-      - run: pnpm install --frozen-lockfile
+      - run: pnpm install --frozen-lockfile --config.minimum-release-age=0 # checks.yml checked the ages
 
       # android.json of the last release says which code its app was built from (scripts/app-release.mjs).
       - name: Did the app change since the last release?
@@ -296,6 +301,7 @@ jobs:
           name: apk
           path: ${{ runner.temp }}/apk/
           if-no-files-found: error
+          retention-days: 3 # the GitHub Release keeps it
 
   publish:
     needs: [plan, checks, images, apk]
@@ -354,9 +360,6 @@ jobs:
           registry: ${{ env.REGISTRY }}
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
-
-      - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
-        if: needs.plan.outputs.test == 'false'
 
       - name: Move :stable to ${{ needs.plan.outputs.version }}
         if: needs.plan.outputs.test == 'false'
