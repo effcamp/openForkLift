@@ -8,12 +8,17 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.PorterDuff;
 import android.graphics.PorterDuffXfermode;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.drawable.GradientDrawable;
+import android.net.Uri;
 import android.os.Bundle;
 import android.util.Size;
 import android.util.TypedValue;
@@ -22,6 +27,8 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.widget.FrameLayout;
 import android.widget.TextView;
+import android.widget.Toast;
+import androidx.activity.result.PickVisualMediaRequest;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.appcompat.app.AppCompatActivity;
@@ -39,6 +46,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.google.common.util.concurrent.ListenableFuture;
 import zxingcpp.BarcodeReader;
+import java.io.InputStream;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
@@ -48,6 +56,7 @@ import java.util.concurrent.atomic.AtomicBoolean;
 
 /**
  * The check-in code scanner's screen (CodeScannerPlugin): the back camera edge to edge, a frame to aim with, a way out.
+ * A picture from the gallery can be read instead, picked with Android's own photo picker.
  * The first code it reads ends it (RESULT_OK with the code and its format name); closing it is
  * RESULT_CANCELED; no camera or no permission is RESULT_CANCELED with EXTRA_ERROR.
  * The reader is zxing-cpp (io.github.zxing-cpp:android), open source and part of the app, with no
@@ -65,6 +74,16 @@ public class ScanActivity extends AppCompatActivity {
     private BarcodeReader scanner;
     private PreviewView preview;
     private boolean warned;
+
+    /** Enough for the thin bars of a code in a corner of the picture; a phone's photo is larger. */
+    private static final int PICTURE_MAX = 3000;
+
+    private final ActivityResultLauncher<PickVisualMediaRequest> pickPicture = registerForActivityResult(
+        new ActivityResultContracts.PickVisualMedia(),
+        picture -> {
+            if (picture != null) analysisThread.execute(() -> readPicture(picture));
+        }
+    );
 
     private final ActivityResultLauncher<String> askForCamera = registerForActivityResult(
         new ActivityResultContracts.RequestPermission(),
@@ -97,11 +116,36 @@ public class ScanActivity extends AppCompatActivity {
         int side = dp(48);
         FrameLayout.LayoutParams closeAt = new FrameLayout.LayoutParams(side, side, Gravity.TOP | Gravity.START);
         root.addView(close, closeAt);
+        TextView gallery = new TextView(this);
+        gallery.setText(R.string.scan_from_gallery);
+        gallery.setTextColor(ThemeColors.ON_SCRIM);
+        gallery.setTextSize(TypedValue.COMPLEX_UNIT_SP, 16);
+        gallery.setGravity(Gravity.CENTER);
+        gallery.setPadding(dp(24), 0, dp(24), 0);
+        GradientDrawable pill = new GradientDrawable();
+        pill.setColor(ThemeColors.SCRIM);
+        pill.setCornerRadius(dp(26));
+        gallery.setBackground(pill);
+        gallery.setFocusable(true);
+        gallery.setClickable(true);
+        gallery.setOnClickListener(v ->
+            pickPicture.launch(
+                new PickVisualMediaRequest.Builder().setMediaType(ActivityResultContracts.PickVisualMedia.ImageOnly.INSTANCE).build()
+            )
+        );
+        FrameLayout.LayoutParams galleryAt = new FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT,
+            dp(52),
+            Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL
+        );
+        root.addView(gallery, galleryAt);
         // under the status bar and beside a cutout, wherever they are on this phone
         ViewCompat.setOnApplyWindowInsetsListener(root, (v, insets) -> {
             Insets bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout());
             closeAt.setMargins(bars.left + dp(8), bars.top + dp(8), bars.right + dp(8), 0);
             close.setLayoutParams(closeAt);
+            galleryAt.setMargins(0, 0, 0, bars.bottom + dp(32));
+            gallery.setLayoutParams(galleryAt);
             return insets;
         });
         setContentView(root);
@@ -159,21 +203,7 @@ public class ScanActivity extends AppCompatActivity {
     private void read(ImageProxy frame) {
         try {
             if (done.get()) return;
-            List<BarcodeReader.Result> codes = scanner.read(frame);
-            for (BarcodeReader.Result code : codes) {
-                String value = code.getText();
-                if (value == null || value.isEmpty() || code.getError() != null) continue;
-                if (done.compareAndSet(false, true)) {
-                    Intent answer = new Intent();
-                    answer.putExtra(EXTRA_VALUE, value);
-                    answer.putExtra(EXTRA_FORMAT, code.getFormat().name());
-                    runOnUiThread(() -> {
-                        setResult(RESULT_OK, answer);
-                        finish();
-                    });
-                }
-                return;
-            }
+            answerWith(scanner.read(frame));
         } catch (Exception e) {
             // one unreadable picture: the next one comes
             if (!warned) {
@@ -183,6 +213,52 @@ public class ScanActivity extends AppCompatActivity {
         } finally {
             // the next picture only once this one is read: closing the frame asks for it
             frame.close();
+        }
+    }
+
+    /** Ends the scan with the first usable code. False when there is none. */
+    private boolean answerWith(List<BarcodeReader.Result> codes) {
+        for (BarcodeReader.Result code : codes) {
+            String value = code.getText();
+            if (value == null || value.isEmpty() || code.getError() != null) continue;
+            if (done.compareAndSet(false, true)) {
+                Intent answer = new Intent();
+                answer.putExtra(EXTRA_VALUE, value);
+                answer.putExtra(EXTRA_FORMAT, code.getFormat().name());
+                runOnUiThread(() -> {
+                    setResult(RESULT_OK, answer);
+                    finish();
+                });
+            }
+            return true;
+        }
+        return false;
+    }
+
+    /** Looks for a code in a picture from the gallery; without one the camera goes on. */
+    private void readPicture(Uri uri) {
+        if (done.get()) return;
+        boolean found = false;
+        try {
+            Bitmap picture = open(uri);
+            if (picture != null) found = answerWith(scanner.read(picture, new Rect(0, 0, picture.getWidth(), picture.getHeight()), 0));
+        } catch (Exception | OutOfMemoryError e) {
+            android.util.Log.w("CodeScanner", "a picture could not be read", e);
+        }
+        if (!found) runOnUiThread(() -> Toast.makeText(this, R.string.scan_none_in_picture, Toast.LENGTH_LONG).show());
+    }
+
+    private Bitmap open(Uri uri) throws java.io.IOException {
+        BitmapFactory.Options how = new BitmapFactory.Options();
+        how.inJustDecodeBounds = true;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            BitmapFactory.decodeStream(in, null, how);
+        }
+        how.inSampleSize = 1;
+        while (Math.max(how.outWidth, how.outHeight) / how.inSampleSize > PICTURE_MAX) how.inSampleSize *= 2;
+        how.inJustDecodeBounds = false;
+        try (InputStream in = getContentResolver().openInputStream(uri)) {
+            return BitmapFactory.decodeStream(in, null, how);
         }
     }
 

@@ -2,18 +2,20 @@
 // looks the code up (nutrition's catalogue, then Open Food Facts, on the server) and shows the
 // product with its Nutri-Score and NOVA, ready to log. A code nobody knows can be added from its
 // label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner
-// (lib/food-scan.ts); on the web, and whenever a scan will not read, it is typed. /food/barcode
+// (lib/food-scan.ts); on the web, and whenever a scan will not read, it is typed or read from a
+// picture. /food/barcode
 // alone is the typed field.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
-import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
+import { barcodePath, canScan, foodBarcodeIn, scanFoodBarcode } from '../lib/food-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
+import { askPhoto } from '../lib/label-scan.ts'
 import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { startLabel } from '../components/FoodScan.ts'
@@ -46,6 +48,7 @@ function stateOf(
 
 export default function FoodBarcode() {
   const nav = useNavigate()
+  const here = useLocation()
   const { code: raw } = useParams()
   const [params] = useSearchParams()
   const today = foodToday()
@@ -71,7 +74,7 @@ export default function FoodBarcode() {
   )
   const state = stateOf(raw, code, lookup)
 
-  const open = (c: string, f?: string) => nav(barcodePath(c, { ...ctx, format: f }), { replace: !!raw })
+  const open = (c: string, f?: string) => void nav(barcodePath(c, { ...ctx, format: f }), { replace: !!raw })
   const submit = (e: FormEvent) => {
     e.preventDefault()
     const d = digitsOnly(typed)
@@ -91,6 +94,15 @@ export default function FoodBarcode() {
       setScanning(false)
     }
   }
+  const fromPicture = async () => {
+    const picture = await askPhoto('files', here.pathname + here.search)
+    if (!picture) return
+    setScanning(true)
+    const s = await foodBarcodeIn(picture).catch(() => null)
+    setScanning(false)
+    if (s) open(s.code, s.format)
+    else useUI.getState().toast(t('No barcode found in that picture. Try one where it is sharp and upright.'))
+  }
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
   const log = () => {
     if (state.kind !== 'done' || state.r.status !== 'found') return
@@ -98,7 +110,7 @@ export default function FoodBarcode() {
       date,
       meal: mealFor(meals, mealParam, new Date().getHours()),
       meals,
-      done: () => nav(dayPath, { replace: true })
+      done: () => void nav(dayPath, { replace: true })
     })
   }
   const r = state.kind === 'done' ? state.r : null
@@ -137,7 +149,11 @@ export default function FoodBarcode() {
           }
         >
           <div className="food-bc-acts">
-            <Button variant="primary" icon="camera" onClick={() => void startLabel(nav, newPath(r.barcode))}>
+            <Button
+              variant="primary"
+              icon="camera"
+              onClick={e => startLabel(e.currentTarget, to => void nav(to), newPath(r.barcode))}
+            >
               {t('Scan its label')}
             </Button>
             <Button variant="tinted" icon="plus" onClick={() => void nav(newPath(r.barcode))}>
@@ -148,7 +164,7 @@ export default function FoodBarcode() {
                 {t('Try again')}
               </Button>
             )}
-            <Button variant="tinted" icon="magnifier" onClick={() => nav(addPath)}>
+            <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
               {t('Search by name')}
             </Button>
           </div>
@@ -163,12 +179,21 @@ export default function FoodBarcode() {
               variant={raw ? 'tinted' : 'primary'}
               icon="barcode"
               disabled={scanning}
-              onClick={scan}
+              onClick={() => void scan()}
               style={{ marginBottom: 12 }}
             >
               {t('Scan a barcode')}
             </Button>
           )}
+          <Button
+            variant="tinted"
+            icon="image"
+            disabled={scanning}
+            onClick={() => void fromPicture()}
+            style={{ marginBottom: 12 }}
+          >
+            {t('Choose from gallery')}
+          </Button>
           <form className="food-bc-form" onSubmit={submit}>
             <input
               className="input"

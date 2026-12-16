@@ -1,13 +1,15 @@
-// The two ways to add a food with the camera, from a meal's + (views/FoodAdd.tsx): its barcode, or
-// the nutrition label of one nobody has.
+// Adding with the camera, or with a picture that is there already: a food's barcode (views/FoodAdd.tsx,
+// views/FoodBarcode.tsx), and the label of a food or supplement nobody has.
 import { useUI } from '../store/useUI.ts'
+import { t } from '@forklift/core/i18n'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
 import { askPhoto, keepPhoto } from '../lib/label-scan.ts'
+import { menuPopover } from '../sheets.tsx'
 
 type Nav = (to: string) => void
 const toast = (msg: string) => useUI.getState().toast(msg)
 
-/** The barcode: scanned in the app, typed on the web (views/FoodBarcode.tsx). */
+/** The barcode: scanned in the app, typed or read from a picture on the web (views/FoodBarcode.tsx). */
 export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: string | null }): Promise<void> {
   if (!canScan()) {
     nav(barcodePath(null, ctx))
@@ -23,10 +25,16 @@ export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: s
   }
 }
 
-/** The label of a food nobody has: photographed first, then the form opens and reads it. Without a
- *  photo the form opens too: there a photo can be chosen, or the label typed. */
-export async function startLabel(nav: Nav, to: string): Promise<void> {
-  const photo = await askPhoto('camera', to)
-  if (photo) keepPhoto(photo)
-  nav(to)
+/** The label of something nobody has: photographed or picked first, then its form opens and reads it.
+ *  Without a photo the form opens too: the label can be typed there. */
+export function startLabel(button: HTMLElement, nav: Nav, to: string): void {
+  const start = async (from: 'camera' | 'files') => {
+    const photo = await askPhoto(from, to)
+    if (photo) keepPhoto(photo)
+    nav(to)
+  }
+  menuPopover(button, t('Scan the label'), [
+    { icon: 'camera', label: t('Take a photo'), onClick: () => start('camera') },
+    { icon: 'image', label: t('Choose from gallery'), onClick: () => start('files') }
+  ])
 }

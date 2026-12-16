@@ -1246,9 +1246,7 @@
   "src/apps/client/views/FoodBarcode.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "typescript(no-deprecated)": 1,
-   "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 4
+   "typescript(no-deprecated)": 1
   },
   "src/apps/client/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
@@ -1527,7 +1525,7 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 3,
+   "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 7,
    "typescript(no-non-null-assertion)": 2
   },

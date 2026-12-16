@@ -1,4 +1,4 @@
-// Photographing a food label and reading it on this device (lib/ocr.worker.ts). The photo comes
+// Photographing a food or supplement label and reading it on this device (lib/ocr.worker.ts). The photo comes
 // from the phone's own camera app, or is chosen; it is never stored or sent. Android may close this
 // app while the camera is open, to give it the memory: resumeScan picks up from there.
 import * as z from 'zod/mini'
@@ -6,10 +6,10 @@ import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { MOBILE } from './mobile.ts'
 import { readStored } from './stored.ts'
-import type { LabelReading } from './label-parse.ts'
 import type { Picture } from './ocr.ts'
 import type { OwnFoodForm } from './own-food.ts'
-import type { WorkerAnswer } from './ocr.worker.ts'
+import { CATEGORIES, FORMS, type SupplementFormValues } from './supplements.ts'
+import type { Readings, WorkerAnswer, WorkerJob } from './ocr.worker.ts'
 
 /** The longest side worth keeping: enough for small print, and a phone's photo is far larger. */
 const PHOTO_MAX = 2400
@@ -31,11 +31,38 @@ const LeftForm = z.object({
   packageSize: size,
   barcode: z.nullable(z.string())
 })
+const LeftSupplement = z.object({
+  brand: z.string(),
+  name: z.string(),
+  category: z.enum(CATEGORIES),
+  form: z.enum(FORMS),
+  servingQuantity: size,
+  servingUnit: z.string(),
+  servingWeightG: size,
+  barcode: z.string(),
+  ingredients: z.array(
+    z.object({
+      key: z.string(),
+      name: z.string(),
+      amount: size,
+      unit: z.string(),
+      amountBasis: z.enum(['nutrient', 'compound', 'ingredient']),
+      nutrientCode: z.string(),
+      compoundId: z.string()
+    })
+  )
+})
+/** What is typed in the form a photo is for. */
+export type Typed = OwnFoodForm | SupplementFormValues
 /** Where a photo was asked for: the form's address, when, and what was typed in it so far. */
-const Left = z.object({ to: z.string().check(z.startsWith('/')), at: z.number(), form: z.nullable(LeftForm) })
+const Left = z.object({
+  to: z.string().check(z.startsWith('/')),
+  at: z.number(),
+  form: z.nullable(z.union([LeftForm, LeftSupplement]))
+})
 const LEFT = 'forklift_label_scan'
 
-function noteLeft(to: string, form: OwnFoodForm | null): void {
+function noteLeft(to: string, form: Typed | null): void {
   try {
     localStorage.setItem(LEFT, JSON.stringify({ to, at: Date.now(), form }))
   } catch {
@@ -111,7 +138,7 @@ export async function resumeScan(): Promise<void> {
  * Call it from a tap: the browser insists. `to` is the form the photo is for, and `form` what is
  * typed in it, should the app be closed meanwhile (resumeScan).
  */
-export function askPhoto(from: 'camera' | 'files', to: string, form: OwnFoodForm | null = null): Promise<File | null> {
+export function askPhoto(from: 'camera' | 'files', to: string, form: Typed | null = null): Promise<File | null> {
   return new Promise(resolve => {
     if (MOBILE) noteLeft(to, form)
     const input = document.createElement('input')
@@ -149,7 +176,7 @@ export function askPhoto(from: 'camera' | 'files', to: string, form: OwnFoodForm
 // was typed before the app was closed (resumeScan).
 interface Kept {
   photo: File | null
-  form: OwnFoodForm | null
+  form: Typed | null
 }
 const NOTHING: Kept = { photo: null, form: null }
 let kept = NOTHING
@@ -157,6 +184,9 @@ export const keepPhoto = (photo: File): void => {
   kept = { photo, form: null }
 }
 export const keptScan = (): Kept => kept
+export const keptFood = (): OwnFoodForm | null => (kept.form && 'basisUnit' in kept.form ? kept.form : null)
+export const keptSupplement = (): SupplementFormValues | null =>
+  kept.form && 'ingredients' in kept.form ? kept.form : null
 /** Once the form has it. Apart from reading it, because a render may be started over. */
 export const forgetScan = (): void => {
   kept = NOTHING
@@ -181,8 +211,12 @@ async function pixels(photo: Blob): Promise<Picture> {
   }
 }
 
-/** Reads a label's photo. Null when there is no nutrition table in it; throws when it could not run. */
-export async function readLabelPhoto(photo: Blob, signal: AbortSignal): Promise<LabelReading | null> {
+/** Reads a label's photo. Null when there is nothing of the kind in it; throws when it could not run. */
+export async function readLabelPhoto<K extends keyof Readings>(
+  photo: Blob,
+  of: K,
+  signal: AbortSignal
+): Promise<Readings[K] | null> {
   const picture = await pixels(photo)
   signal.throwIfAborted()
   // one worker per photo: the models take some 100 MB while loaded, for something done now and then
@@ -195,9 +229,9 @@ export async function readLabelPhoto(photo: Blob, signal: AbortSignal): Promise<
       worker.addEventListener('error', stop('worker'))
       worker.addEventListener('message', (e: MessageEvent<WorkerAnswer>) => {
         if ('error' in e.data) reject(new Error(e.data.error))
-        else resolve(e.data.reading)
+        else resolve(e.data.reading as Readings[K] | null)
       })
-      worker.postMessage(picture, [picture.data.buffer])
+      worker.postMessage({ picture, of } satisfies WorkerJob, [picture.data.buffer])
     })
   } finally {
     worker.terminate()

@@ -56,7 +56,7 @@ function nativeDetector(): Detector | false {
   try {
     _detector =
       typeof BarcodeDetector === 'function'
-        ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a'] })
+        ? new BarcodeDetector({ formats: ['qr_code', 'code_128', 'code_39', 'ean_13', 'ean_8', 'upc_a', 'upc_e'] })
         : false
   } catch {
     _detector = false

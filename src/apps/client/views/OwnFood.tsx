@@ -6,9 +6,9 @@
 // read, the photo beside it to compare, and the lines to look at twice marked.
 // A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
-import { useEffect, useState, type ChangeEvent, type ReactNode } from 'react'
+import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import {
@@ -27,8 +27,9 @@ import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/f
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
-import { askPhoto, forgetScan, keptScan, readLabelPhoto } from '../lib/label-scan.ts'
+import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
+import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
@@ -150,42 +151,8 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   )
 }
 
-type Scan =
-  | { photo: File; state: 'reading' | 'none' | 'failed' }
-  | { photo: File; state: 'read'; lines: number; columns: boolean; check: LabelReading['check'] }
-
-/** The photographed label and what came of it. */
-function ScannedLabel({ scan }: { scan: Scan }) {
-  const [url, setUrl] = useState('')
-  useEffect(() => {
-    const u = URL.createObjectURL(scan.photo)
-    // oxlint-disable-next-line react/set-state-in-effect -- the address lives as long as the photo is shown
-    setUrl(u)
-    return () => URL.revokeObjectURL(u)
-  }, [scan.photo])
-  const text = () => {
-    if (scan.state === 'reading') return t('Reading the label…')
-    if (scan.state === 'none')
-      return t('No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.')
-    if (scan.state !== 'read') return t('The label could not be read on this device. Type it in below.')
-    return [
-      t('Read {0} lines. Compare them with the label before you save.', scan.lines),
-      scan.columns ? t('This label has two columns: these are the numbers of the first.') : null
-    ]
-      .filter(Boolean)
-      .join(' ')
-  }
-  return (
-    <div className="food-scan">
-      {url && <img src={url} alt={t('The photographed label')} />}
-      <output className="muted small food-note">{text()}</output>
-    </div>
-  )
-}
-
 export default function OwnFood() {
   const nav = useNavigate()
-  const here = useLocation()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
@@ -204,49 +171,29 @@ export default function OwnFood() {
   )
   // the food as it was opened, until something is typed
   const opened = isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
-  const [edited, setEdited] = useState<OwnFoodForm | null>(() => (isNew ? keptScan().form : null))
+  const [edited, setEdited] = useState<OwnFoodForm | null>(() => (isNew ? keptFood() : null))
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
-  const [scan, setScan] = useState<Scan | null>(() => {
-    const photo = isNew ? keptScan().photo : null
-    return photo && { photo, state: 'reading' }
-  })
-  useEffect(forgetScan, [])
-  const reading = scan?.state === 'reading' ? scan.photo : null
-  useEffect(() => {
-    if (!reading) return undefined
-    const stop = new AbortController()
-    const read = async () => {
-      try {
-        const r = await readLabelPhoto(reading, stop.signal)
-        if (stop.signal.aborted) return
-        if (!r) {
-          setScan({ photo: reading, state: 'none' })
-          return
-        }
-        setEdited(f => formFromLabel(f ?? { ...emptyForm(), barcode: scanned || null }, r))
-        setScan({
-          photo: reading,
-          state: 'read',
-          lines: Object.keys(r.values).length,
-          columns: r.columns,
-          check: r.check
-        })
-      } catch {
-        if (!stop.signal.aborted) setScan({ photo: reading, state: 'failed' })
-      }
+  /** read off the photo, and worth a look */
+  const [check, setCheck] = useState<LabelReading['check']>([])
+  const label = useLabelPhoto({
+    of: 'food',
+    isNew,
+    typed: edited,
+    onRead: r => {
+      setEdited(f => formFromLabel(f ?? { ...emptyForm(), barcode: scanned || null }, r))
+      setCheck(r.check)
+      return [
+        t('Read {0} lines. Compare them with the label before you save.', Object.keys(r.values).length),
+        r.columns ? t('This label has two columns: these are the numbers of the first.') : null
+      ]
+        .filter(Boolean)
+        .join(' ')
     }
-    void read()
-    return () => stop.abort()
-  }, [reading, scanned])
-  const photograph = async (from: 'camera' | 'files') => {
-    const photo = await askPhoto(from, here.pathname + here.search, edited)
-    if (photo) setScan({ photo, state: 'reading' })
-  }
-  const doubtful = (k: LabelReading['check'][number]) => scan?.state === 'read' && scan.check.includes(k)
+  })
+  const doubtful = (k: LabelReading['check'][number]) => check.includes(k)
   /** A line the person has typed in is no longer in doubt. */
-  const settle = (k: LabelReading['check'][number]) =>
-    setScan(s => (s?.state === 'read' ? { ...s, check: s.check.filter(x => x !== k) } : s))
+  const settle = (k: LabelReading['check'][number]) => setCheck(c => c.filter(x => x !== k))
 
   const set = (p: Partial<OwnFoodForm>) =>
     setEdited(f => {
@@ -306,28 +253,13 @@ export default function OwnFood() {
       {form && (
         <>
           {isNew && (
-            <>
-              {scan ? (
-                <ScannedLabel scan={scan} />
-              ) : (
-                <p className="muted small food-note">
-                  {t('Photograph the nutrition table, or type it as the label prints it.')}
-                </p>
+            <LabelPhoto
+              label={label}
+              hint={t('Photograph the nutrition table, or type it as the label prints it.')}
+              none={t(
+                'No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.'
               )}
-              <div className="food-scan-acts">
-                <Button
-                  variant={scan ? 'tinted' : 'primary'}
-                  icon="camera"
-                  disabled={!!reading}
-                  onClick={() => void photograph('camera')}
-                >
-                  {scan ? t('Photograph again') : t('Scan the label')}
-                </Button>
-                <Button variant="tinted" icon="image" disabled={!!reading} onClick={() => void photograph('files')}>
-                  {t('Choose a photo')}
-                </Button>
-              </div>
-            </>
+            />
           )}
           <Section>
             <FormRow label={t('Name')} htmlFor="of-name">
@@ -392,7 +324,7 @@ export default function OwnFood() {
             />
           </div>
           {/* not while the photo is read: what it says replaces these */}
-          <fieldset className="food-form-set" disabled={!!reading}>
+          <fieldset className="food-form-set" disabled={label.reading}>
             <Section
               footer={
                 form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
@@ -484,7 +416,7 @@ export default function OwnFood() {
             <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
           )}
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || !!reading || !!problem}>
+          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
             {isNew ? t('Add to your foods') : t('Save')}
           </Button>
           {food && (
