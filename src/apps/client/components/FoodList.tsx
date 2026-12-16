@@ -187,6 +187,7 @@ function RecipeRow({ r, into, onEdit }: { r: Recipe; into: Into; onEdit: () => v
 
 /** A saved meal opened: what is in it. */
 function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: () => void }) {
+  const nav = useNavigate()
   const [busy, setBusy] = useState(false)
   const log = async () => {
     setBusy(true)
@@ -211,6 +212,17 @@ function SavedMealSheet({ m, into, close }: { m: SavedMeal; into: Into; close: (
       </div>
       <Button variant="primary" disabled={busy} onClick={() => void log()}>
         {t('Log')}
+      </Button>
+      <div style={{ height: 10 }} />
+      <Button
+        variant="ghost"
+        icon="calendar"
+        onClick={() => {
+          close()
+          void nav('/food/plan?meal=' + encodeURIComponent(m.id))
+        }}
+      >
+        {t('Plan on days')}
       </Button>
     </div>
   )

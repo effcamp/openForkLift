@@ -55,6 +55,8 @@ function QuickEntry({ date, meal: m0, meals, onLogged, entry, close }: Props) {
         onChange={(v: number | null) => setVals(s => ({ ...s, [code]: kept(code, v) }))}
         placeholder={code === 'energy' && worked != null ? energyNum(worked) : '–'}
         aria-label={macroLabel(code)}
+        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to type a number off a menu: the energy is the one every menu has
+        autoFocus={code === 'energy' && !entry}
       />
     </label>
   )

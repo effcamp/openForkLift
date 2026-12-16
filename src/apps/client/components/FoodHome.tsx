@@ -11,9 +11,10 @@ import { fmtNum } from '@forklift/core/format'
 import { foodToday, volumeIn } from '@forklift/core/food-prefs'
 import { DEMO } from '../lib/demo.ts'
 import { macroLines } from '../lib/food-day.ts'
-import { energyNum, energyText, macroLabel, volumeUnitLabel } from '../lib/food-labels.ts'
+import { energyNum, energyText, volumeUnitLabel } from '../lib/food-labels.ts'
 import { waterProgress } from '../lib/drinks.ts'
 import CardHead from './CardHead.tsx'
+import FoodMacros from './FoodMacros.tsx'
 import Icon from './Icon.tsx'
 import { Bar, ProteinMeals } from './FoodTraining.tsx'
 import '../views/food.css'
@@ -53,20 +54,7 @@ export default function FoodHome() {
       {energy!.share != null && (
         <Bar share={energy!.share} label={t('Energy')} max={energy!.target!} now={energy!.value ?? 0} />
       )}
-      {logged && (
-        <div className="food-home-macros">
-          {macros.map(l => (
-            <div key={l.code} className={'food-home-m food-' + l.code + (l.over ? ' over' : '')}>
-              <span className="muted small">{macroLabel(l.code)}</span>
-              <b>
-                {l.value == null ? '–' : (l.atLeast ? '≥ ' : '') + fmtNum(Math.round(l.value))}
-                {l.target != null ? <span className="muted"> / {fmtNum(Math.round(l.target))}</span> : null} g
-              </b>
-              {l.share != null && <Bar share={l.share} label={macroLabel(l.code)} max={l.target!} now={l.value ?? 0} />}
-            </div>
-          ))}
-        </div>
-      )}
+      {logged && <FoodMacros lines={macros} />}
       {showWater && (water.goal != null || water.ml > 0) && (
         <div className="food-home-water small">
           <Icon name="glass" />

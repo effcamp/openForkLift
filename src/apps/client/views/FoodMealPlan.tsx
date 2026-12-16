@@ -3,6 +3,7 @@
 // and one tap on its circle logs it. Every change is saved at once, in nutrition's mealPlan setting.
 import { useState, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, useDiaryDay } from '../store/useFood.ts'
 import { useSavedMeals, userQuery } from '../lib/food-queries.ts'
@@ -50,7 +51,9 @@ export default function FoodMealPlan() {
   const user = userQ.data
   const saved = savedQ.data
   const error = (!user && userQ.error) || (!saved && savedQ.error)
-  const [mealId, setMealId] = useState('')
+  // opened from a saved meal: that one is picked, and back is the saved meals
+  const from = useSearchParams()[0].get('meal')
+  const [mealId, setMealId] = useState(from ?? '')
   const [slot, setSlot] = useState('')
   const [days, setDays] = useState<number[]>([1, 2, 3, 4, 5])
   const plan = user?.settings.mealPlan ?? []
@@ -75,7 +78,11 @@ export default function FoodMealPlan() {
 
   return (
     <div className="narrow food">
-      <PageHeader back="/food" from={t('Food')} title={t('Meal plan')} />
+      <PageHeader
+        back={from ? '/food/foods?view=meals' : '/food'}
+        from={from ? t('Saved meals') : t('Food')}
+        title={t('Meal plan')}
+      />
       {error && <div className="card food-error">{error.message}</div>}
       {(!user || !saved) && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {user && saved && (

@@ -3,7 +3,7 @@
 // start and a carbs hint today; and the protein meals, a dot for each meal with enough protein.
 // The gym's workouts, plan and body weight come from the profile on this device
 // (lib/food-training.ts has the rules).
-import type { CSSProperties } from 'react'
+import { useState, type CSSProperties } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
@@ -92,7 +92,8 @@ const liftedOn = (S: State, date: string) => (S.workouts ?? []).some(w => w.d ==
 /**
  * Protein meals: how many meals brought at least 0.4 g per kg (at least 20 g), out of the meals
  * that count as one (Settings, Food), at most four. Spreading protein beats one big dinner for people who train (Schoenfeld &
- * Aragon 2018). A nudge, not a rule; `compact` is the line on Home.
+ * Aragon 2018). A nudge, not a rule: a tap on its
+ * name says why. `compact` is the line on Home.
  */
 export function ProteinMeals({
   day,
@@ -104,6 +105,7 @@ export function ProteinMeals({
   compact?: boolean
 }) {
   const S = useStore(s => s.S)
+  const [why, setWhy] = useState(false)
   const f = proteinMealsOf(day.meals, latestWeightKg(S), targets?.protein)
   if (!f) return null
   const count = t('{0} of {1}', fmtNum(f.count), fmtNum(f.goal))
@@ -114,7 +116,16 @@ export function ProteinMeals({
       aria-label={`${t('Protein meals')}: ${count}`}
     >
       <div className="food-pmeals-h">
-        <span>{t('Protein meals')}</span>
+        {compact ? (
+          <span>{t('Protein meals')}</span>
+        ) : (
+          <span>
+            <button type="button" className="food-meal-n" aria-expanded={why} onClick={() => setWhy(!why)}>
+              {t('Protein meals')}
+              <Icon name="info" />
+            </button>
+          </span>
+        )}
         <span className="food-pmeals-dots" aria-hidden="true">
           {Array.from({ length: f.goal }, (_, i) => (
             <i key={i} className={i < f.count ? 'on' : undefined} />
@@ -122,7 +133,7 @@ export function ProteinMeals({
         </span>
         <span className="muted">{count}</span>
       </div>
-      {!compact && (
+      {why && (
         <p className="muted small">
           {t('A meal counts from {0} g. Spread over the day, protein builds more than one big dinner.', fmtNum(f.per))}
           {liftedOn(S, day.date) && f.count < f.goal ? ' ' + t('Lift day: make one of them soon after training.') : ''}

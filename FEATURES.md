@@ -167,7 +167,7 @@ Health Connect (openScale) and manual entry.
 |---|---|---|---|---|
 | Diary by day and meal | Entries per meal, totals, day start offset (up to 06:00) | `nut/src/app/(app)/page.tsx`, `/api/v1/diary/*` | rewrite | Core; needs offline-first UI in the Android app (Phase 5). Day start setting in the gym app in #109 |
 | Entry snapshots, honest totals | Each entry keeps the food data it was logged with; unknown stays unknown, "≥ x" | `nut/src/lib/nutrients/calc.ts`, `docs/architecture.md` | keep | Correct data model |
-| Track button: one entry point | Food, scan, photo, supplements, drinks | `nut/src/components/AddSheet` | rewrite | UI rebuilt in the new app |
+| Track button: one entry point | Food, scan, photo, supplements, drinks | `nut/src/components/AddSheet` | cut | Rebuilt in #113, then cut in #308: a meal's + holds food, barcode, label, quick entry and describe; drinks and supplements have their cards on the Diary |
 | Food search | Ranking that finds everyday foods, dedupe, frequent first | `nut/api/v1/foods`, `docs/architecture.md` (Search) | keep | Hard-won ranking logic; server side |
 | Recent, frequent, favourites, recent searches | Shortcuts | `/api/v1/foods/recent`, `/frequent`, `/favourites`, `/recent-searches` | keep | Speed |
 | Eat again, repeat yesterday, copy, pick several | Fast logging | `/api/v1/diary/copy`, `/entries/[id]/duplicate` | keep | Speed |

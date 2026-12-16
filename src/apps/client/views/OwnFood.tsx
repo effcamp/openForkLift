@@ -192,7 +192,7 @@ export default function OwnFood() {
   // from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
   const scanned = isNew ? digitsOnly(params.get('barcode') ?? '') : ''
   const scanCtx = { date: params.get('date'), meal: params.get('meal') }
-  // from Track's "Scan a nutrition label": the food was photographed to be eaten, so saved, it is logged
+  // from a meal's +, Label: the food was photographed to be eaten, so saved, it is logged
   const toLog = isNew && params.get('log') === '1'
   const today = foodToday()
   const date = dayFrom(params.get('date'), today)

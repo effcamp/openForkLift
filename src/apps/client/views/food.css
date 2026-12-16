@@ -186,7 +186,7 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .food-home .pbar{height:6px}
 .food-home-macros{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
 .food-home-m{display:flex;flex-direction:column;gap:3px;min-width:0}
-.food-home-m b{font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--fs-subhead)}
+.food-home-m b{white-space:nowrap;font-weight:600;font-variant-numeric:tabular-nums;font-size:var(--fs-subhead)}
 .food-home-m.food-protein .pbar i{background:var(--teal)}
 .food-home-m.food-carbohydrate .pbar i{background:var(--orange)}
 .food-home-m.food-fat .pbar i{background:var(--blue)}
@@ -204,3 +204,9 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .food-title{flex:1}
 .food-title .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .food .hdr .food-day{display:block;max-width:100%;padding:12px 0;margin:-8px 0 -12px;background:none;border:0;font-family:inherit;color:var(--acc-ink);text-align:start}
+/* the diary's day (components/FoodDayBar.tsx) */
+.food-daybar{display:flex;align-items:center;gap:8px;margin:-6px 0 10px}
+.food-daybar-d{flex:1;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;white-space:nowrap}
+.food-daybar-d svg{flex:none;width:17px;height:17px;color:var(--acc-ink)}
+.food-totals .food-note{margin:0}
+.food-totals .food-pmeals{margin-top:0;padding-top:6px}
