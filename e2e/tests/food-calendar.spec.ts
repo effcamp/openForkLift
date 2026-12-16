@@ -41,6 +41,8 @@ test('swipe between days, and see in the calendar what was logged', async ({ pag
 
   const day = page.locator('.food-daybar-d')
   await openApp(page, '/#/food?date=2026-01-14', page.locator('.day-swipe'))
+  // raw touches do not wait, as a click does, for the opening logo to have faded off the page
+  await expect(page.locator('#boot')).toHaveCount(0)
   const box = (await page.locator('.day-swipe').boundingBox()) ?? { x: 0, y: 0, width: 0 }
   const touch = await page.context().newCDPSession(page)
   const drag = async (dx: number, dy: number) => {

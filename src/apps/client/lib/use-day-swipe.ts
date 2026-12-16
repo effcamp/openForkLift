@@ -1,6 +1,6 @@
 // Swiping a card to the day before or after (the diary's totals, issue #324). The card follows the
 // finger; let go past a quarter of its width, or with a flick, and the next day comes in from that
-// side. Up and down stays the page's scroll: the card needs `touch-action: pan-y` (.day-swipe).
+// side. Up and down stays the page's scroll: the box needs `touch-action: pan-y` (.day-swipe).
 import { useRef, type TouchEvent } from 'react'
 
 const SLOP = 10 // px before it is a swipe and not a tap or a scroll
@@ -15,10 +15,16 @@ export function swipeStep(dx: number, ms: number, width: number): -1 | 0 | 1 {
   return dx < 0 ? 1 : -1
 }
 
-/** Touch handlers for the card. `canGo` says whether there is a day that way. */
+/**
+ * Touch handlers for a box around the card. The box stays where it is and only the card in it moves,
+ * so a quick second swipe counts while the last one is still sliding in.
+ * `canGo` says whether there is a day that way.
+ */
 export function useDaySwipe(go: (step: -1 | 1) => void, canGo: (step: -1 | 1) => boolean) {
   const from = useRef<{ x: number; y: number; at: number; on: boolean } | null>(null)
-  const place = (el: HTMLElement, x: number, ms: number) => {
+  const place = (box: HTMLElement, x: number, ms: number) => {
+    const el = box.firstElementChild
+    if (!(el instanceof HTMLElement)) return
     el.style.transition = ms ? `transform ${ms}ms ease-out` : 'none'
     el.style.transform = x ? `translateX(${x}px)` : ''
   }

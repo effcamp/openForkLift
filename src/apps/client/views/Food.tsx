@@ -83,39 +83,43 @@ function Totals({
   const [energy, ...macros] = macroLines(totals, targets)
   const partial = energy?.atLeast || macros.some(l => l.atLeast)
   return (
-    <div className="card food-totals day-swipe" {...swipe}>
-      {energy && (
-        <div className={'food-macro food-energy' + (energy.over ? ' over' : '')}>
-          <div className="pbar-t">
-            <span>{macroLabel('energy')}</span>
-            <span className="pbar-n">
-              {energy.value == null ? '–' : (energy.atLeast ? '≥ ' : '') + energyNum(energy.value)}
-              {energy.target != null ? ' / ' + energyNum(energy.target) : ''}
-            </span>
+    <div className="day-swipe" {...swipe}>
+      <div className="card food-totals">
+        {energy && (
+          <div className={'food-macro food-energy' + (energy.over ? ' over' : '')}>
+            <div className="pbar-t">
+              <span>{macroLabel('energy')}</span>
+              <span className="pbar-n">
+                {energy.value == null ? '–' : (energy.atLeast ? '≥ ' : '') + energyNum(energy.value)}
+                {energy.target != null ? ' / ' + energyNum(energy.target) : ''}
+              </span>
+            </div>
+            {energy.share != null && energy.target != null && (
+              <Bar share={energy.share} label={macroLabel('energy')} max={energy.target} now={energy.value ?? 0} />
+            )}
           </div>
-          {energy.share != null && energy.target != null && (
-            <Bar share={energy.share} label={macroLabel('energy')} max={energy.target} now={energy.value ?? 0} />
-          )}
-        </div>
-      )}
-      <FoodMacros lines={macros} />
-      {!targets && targetsKnown && (
-        <div className="food-note food-notargets">
-          <span className="muted small">{t('No targets set yet.')}</span>
-          <Button size="sm" variant="tinted" onClick={() => nav('/food/targets/setup')}>
-            {t('Set your targets')}
-          </Button>
-        </div>
-      )}
-      {targets && training?.training != null && training.delta !== 0 && (
-        <div className="muted small food-note">
-          {training.training
-            ? t('Training day: {0} more', energyText(training.delta))
-            : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
-        </div>
-      )}
-      {partial && <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>}
-      <ProteinMeals day={day} targets={targets} />
+        )}
+        <FoodMacros lines={macros} />
+        {!targets && targetsKnown && (
+          <div className="food-note food-notargets">
+            <span className="muted small">{t('No targets set yet.')}</span>
+            <Button size="sm" variant="tinted" onClick={() => nav('/food/targets/setup')}>
+              {t('Set your targets')}
+            </Button>
+          </div>
+        )}
+        {targets && training?.training != null && training.delta !== 0 && (
+          <div className="muted small food-note">
+            {training.training
+              ? t('Training day: {0} more', energyText(training.delta))
+              : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
+          </div>
+        )}
+        {partial && (
+          <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>
+        )}
+        <ProteinMeals day={day} targets={targets} />
+      </div>
     </div>
   )
 }
