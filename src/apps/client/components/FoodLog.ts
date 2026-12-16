@@ -8,6 +8,7 @@ import { amountLabel, basisOf, defaultAmount, nutrientsFor } from '../lib/food-a
 import { mealLabel } from '../lib/food-labels.ts'
 import { withOwnServings } from '../lib/food-shortcuts.ts'
 import { recipeBasis } from '../lib/recipe.ts'
+import type { ItemActions } from './FoodLibraryMenu.tsx'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
 import type { DiaryEntry, Food, MyServing, NewEntry, NutritionBasis, Recipe } from '@forklift/contract/food/types'
 
@@ -72,9 +73,10 @@ const add = (item: Loggable, date: string, c: { amount: number; unit: string; me
     item.name
   )
 
-/** The amount sheet; `done` once it is logged. */
-export function logSheet(item: Loggable, into: LogInto, o: { done: () => void }): void {
+/** The amount sheet; `done` once it is logged. `actions` are for one's own: edit, duplicate, delete. */
+export function logSheet(item: Loggable, into: LogInto, o: { done: () => void; actions?: ItemActions }): void {
   foodAmountSheet({
+    ...o.actions,
     name: item.name,
     brand: item.brand,
     // the sheet adds the person's own portions itself, so one forgotten there is gone

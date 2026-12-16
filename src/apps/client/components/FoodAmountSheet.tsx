@@ -3,7 +3,7 @@
 // (lib/food-amount.ts) so they follow the typing; the server works the entry out again as it saves.
 // A catalogue food also offers this person's own portions ("my scoop"), saving the amount as one,
 // and the star that makes it a favourite.
-import { useState, type FormEvent, type MouseEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { addServing, removeServing, setFavourite, useFavourites, useServings } from '../lib/food-queries.ts'
 import { t } from '@forklift/core/i18n'
@@ -13,7 +13,7 @@ import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
-import { menuPopover } from '../sheets.tsx'
+import { MoreButton, type ItemActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
 import QuickMark from './QuickMark.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
@@ -26,7 +26,7 @@ export interface AmountChoice {
   meal: string
 }
 
-interface Props {
+interface Props extends ItemActions {
   name: string
   brand?: string | null
   basis: NutritionBasis
@@ -37,15 +37,10 @@ interface Props {
   /** the main button: "Log" for a new entry, "Save" for a change */
   action: string
   onSave: (c: AmountChoice) => Promise<void>
-  onDelete?: () => void
   /** a quick entry, marked with a bolt */
   quick?: boolean
-  /** a quick entry: opens its name and numbers to change */
-  onEdit?: () => void
   /** a logged recipe: opens what went into it */
   onIngredients?: (() => void) | undefined
-  /** an entry: logs the same again next to it */
-  onDuplicate?: () => void
   /** the catalogue food it is, for own portions */
   foodId?: string | null
   /** the catalogue food, to mark as a favourite from here */
@@ -234,12 +229,6 @@ function AmountSheet({
     close()
     fn()
   }
-  const more = (e: MouseEvent<HTMLButtonElement>) =>
-    menuPopover(e.currentTarget, t('More for {0}', name), [
-      onEdit && { icon: 'pencil', label: t('Edit'), onClick: then(onEdit) },
-      onDuplicate && { icon: 'copy', label: t('Duplicate'), onClick: then(onDuplicate) },
-      onDelete && { icon: 'trash', label: t('Delete'), danger: true, onClick: then(onDelete) }
-    ])
   return (
     <div className="food-amount">
       <div className="food-amount-top">
@@ -251,17 +240,7 @@ function AmountSheet({
           {brand && <div className="muted small">{brand}</div>}
         </div>
         {favourite && <Star food={favourite} />}
-        {(onEdit ?? onDuplicate ?? onDelete) && (
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label={t('More for {0}', name)}
-            aria-haspopup="dialog"
-            onClick={more}
-          >
-            <Icon name="more" />
-          </button>
-        )}
+        <MoreButton name={name} close={close} onEdit={onEdit} onDuplicate={onDuplicate} onDelete={onDelete} />
       </div>
       <div className="food-amount-row">
         <NumberField

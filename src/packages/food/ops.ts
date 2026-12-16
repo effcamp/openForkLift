@@ -13,7 +13,7 @@ import { history, nutrientReport, nutrientSources } from '@/modules/analytics/se
 import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
-  addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, entryDto, frequentFoods, getDay,
+  addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, duplicateSavedMeal, entryDto, frequentFoods, getDay,
   listFavourites, listSavedMeals, loggedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
 } from '@/modules/diary/service'
 import { shoppingList } from '@/modules/diary/shopping'
@@ -105,6 +105,7 @@ export const ops = {
   'savedMeals.list': async ({ db, user }: OpCtx) => ({ items: await listSavedMeals(db, user.id) }),
   'savedMeals.create': async ({ db, user }: OpCtx, input: In<'savedMeals.create'>) => ({ meal: await createSavedMeal(db, user.id, input) }),
   'savedMeals.update': async ({ db, user }: OpCtx, { id, ...input }: In<'savedMeals.update'>) => ({ meal: await updateSavedMeal(db, user.id, id, input) }),
+  'savedMeals.duplicate': async ({ db, user }: OpCtx, { id, name }: In<'savedMeals.duplicate'>) => ({ meal: await duplicateSavedMeal(db, user.id, id, name) }),
   'savedMeals.remove': async ({ db, user }: OpCtx, { id }: In<'savedMeals.remove'>) => {
     await deleteSavedMeal(db, user.id, id)
     return { ok: true }
@@ -263,6 +264,7 @@ const SCOPE: Partial<Record<keyof FoodOps, (input: { id?: string }) => string>> 
   'diary.copy': () => 'POST /api/v1/diary/copy',
   'intakes.take': () => 'POST /api/v1/intakes',
   'savedMeals.create': () => 'POST /api/v1/saved-meals',
+  'savedMeals.duplicate': (i) => `savedMeals.duplicate/${i.id}`,
   'savedMeals.log': (i) => `POST /api/v1/saved-meals/${i.id}/log`,
   'recipes.create': () => 'POST /api/v1/recipes',
 }

@@ -12,7 +12,7 @@ import { macroLabel, macroNum } from '../lib/food-labels.ts'
 import { useSavedMeals } from '../lib/food-queries.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { computeRecipe, startOf } from '../lib/recipe.ts'
-import { confirmSheet } from '../sheets.tsx'
+import { askDeleteMeal } from '../components/FoodLibraryMenu.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { foodPickerSheet } from '../components/FoodPickerSheet.tsx'
 import Icon from '../components/Icon.tsx'
@@ -72,22 +72,6 @@ function Editor({ m, leave }: { m: SavedMeal; leave: () => void }) {
       setBusy(false)
     }
   }
-  const remove = () =>
-    confirmSheet({
-      title: t('Delete the saved meal “{0}”?', m.name),
-      message: t('Days you logged it on keep their foods.'),
-      confirmText: t('Delete'),
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await diary.removeMeal(m.id)
-          toast(t('Deleted'))
-          leave()
-        } catch (e) {
-          toast((e as Error).message)
-        }
-      }
-    })
   return (
     <>
       <Section footer={t('Days you logged it on stay as they are.')}>
@@ -149,7 +133,7 @@ function Editor({ m, leave }: { m: SavedMeal; leave: () => void }) {
         {t('Save')}
       </Button>
       <div style={{ height: 10 }} />
-      <Button variant="ghost" icon="trash" onClick={remove} disabled={busy}>
+      <Button variant="ghost" icon="trash" onClick={() => askDeleteMeal(m, leave)} disabled={busy}>
         {t('Delete')}
       </Button>
     </>
