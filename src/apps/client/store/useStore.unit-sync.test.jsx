@@ -95,4 +95,54 @@ describe('converting the unit while another device logs in the old one', () => {
     expect(useStore.getState().S.unit).toBe('lb')
     expect(useStore.getState().S.active.entries[0].sets[0].w).toBe(100)
   })
+
+  // #322: the converted copy of a record nobody edited here counted as an edit, and beat the
+  // correction made on the device that switched.
+  it('what was corrected after the switch is not undone by a device that pulls both at once', async () => {
+    const server = recordServer(api, clone(KG))
+    await inStep(server)
+    const switched = convertStateUnit(server.doc(), 'lb')
+    const at = Date.now() - 60_000
+    server.write({ ...switched, unitSet: { at, convert: true } }, at)
+    const fixed = clone(server.doc())
+    fixed.workouts[0].entries[0].sets[0].w = 60 // typed in lb all along, under a kg label
+    fixed.exWeights['0025'].w = 60
+    server.write(fixed, at + 1000)
+    await useStore.getState().pullState()
+    for (const S of [useStore.getState().S, server.doc()]) {
+      expect(S.unit).toBe('lb')
+      expect(S.workouts[0].entries[0].sets[0].w).toBe(60)
+      expect(S.exWeights['0025'].w).toBe(60)
+      expect(S.bodyweight[0].w).toBe(convertBodyWeight(80, 'kg', 'lb'))
+    }
+    expect(useStore.getState().unsyncedChanges().count).toBe(0)
+  })
+
+  it('a workout deleted after the switch stays deleted', async () => {
+    const server = recordServer(api, clone(KG))
+    await inStep(server)
+    const at = Date.now() - 60_000
+    server.write({ ...convertStateUnit(server.doc(), 'lb'), unitSet: { at, convert: true } }, at)
+    server.write({ ...server.doc(), workouts: [] }, at + 1000)
+    await useStore.getState().pullState()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(server.doc().workouts || []).toEqual([])
+  })
+
+  it('an edit that loses to the switched record does not convert that record a second time', async () => {
+    const server = recordServer(api, clone(KG))
+    await inStep(server)
+    // Edited here in kg, then switched elsewhere a little later, before this device has pulled.
+    useStore.getState().update(s => { s.workouts[0].entries[0].sets[0].r = 4 })
+    const at = Date.now() + 5_000
+    vi.useFakeTimers({ now: at + 1000, toFake: ['Date'] })
+    server.write({ ...convertStateUnit(server.doc(), 'lb'), unitSet: { at, convert: true } }, at)
+    await useStore.getState().pushState()
+    await useStore.getState().pullState()
+    vi.useRealTimers()
+    for (const S of [useStore.getState().S, server.doc()]) {
+      expect(S.unit).toBe('lb')
+      expect(S.workouts[0].entries[0].sets[0].w).toBe(convertWeight(60, 'kg', 'lb'))
+    }
+  })
 })
