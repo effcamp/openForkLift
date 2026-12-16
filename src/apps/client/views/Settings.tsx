@@ -36,7 +36,7 @@ import { confirmBackupImport } from '../components/backup-restore.ts'
 import { DeloadRows } from '../components/DeloadCard.tsx'
 import { deleteWorkoutsSheet } from '../components/DeleteWorkouts.tsx'
 import { CheckinReminderRow } from '../components/CheckinReminder.tsx'
-import { scheduleModeOf, chooseFixedWeek, chooseRotation } from '@forklift/core/rotation'
+import { scheduleModeOf, chooseRotation } from '@forklift/core/rotation'
 import { queueOf } from '@forklift/core/queue'
 import { weekTargetOf } from '@forklift/core/week-left'
 import { bandsSheet } from '../components/Bands.tsx'
@@ -117,6 +117,7 @@ import { reportProblem } from '../lib/report-problem.ts'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
+import { backToFixedWeek } from '../lib/fixed-week.ts'
 import type { EquipProfile, State, WeightUnit } from '@forklift/core/model'
 
 /** What the store's update takes, and the toast. */
@@ -237,21 +238,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     if (v === 'week') {
       // A planner's own queue is never this app's to drop — this control is text-only while one
       // is live (below), but the guard stays here too rather than trust the render alone.
-      if (!liveQ) {
-        update((s: State) => {
-          chooseFixedWeek(s)
-        })
-        return
-      }
-      confirmSheet({
-        title: t('Back to a fixed week?'),
-        message: t('The loop stops. Your weekdays stay as they are, and the loop is saved for later.'),
-        confirmText: t('Use Fixed Week'),
-        onConfirm: () =>
-          update((s: State) => {
-            chooseFixedWeek(s)
-          })
-      })
+      backToFixedWeek(!!liveQ)
       return
     }
     // The same switch as Plan's "How you train" (core/rotation.ts). With nothing to start (no

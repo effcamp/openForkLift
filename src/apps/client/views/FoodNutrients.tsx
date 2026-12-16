@@ -25,6 +25,7 @@ import { foodUser, knownOnly } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { NutrientReportItem, NutrientStatus } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
@@ -171,14 +172,7 @@ export default function FoodNutrients() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back="/food" onClick={() => nav('/food')} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Vitamins and minerals')}</h1>
-        </div>
-      </div>
+      <PageHeader back="/food" from={t('Food')} title={t('Vitamins and minerals')} />
       <Segmented
         className="fnum-seg"
         value={range}
@@ -191,15 +185,7 @@ export default function FoodNutrients() {
           { value: 30 as const, label: t('Last 30 days') }
         ]}
       />
-      {error && !shown && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      {error && !shown && <LoadError error={error} retry={() => void refetch()} />}
       {!shown && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {shown && shown.days === 0 && <p className="muted small fnum-intro">{t('Nothing logged in this range yet.')}</p>}
       {shown && shown.days > 0 && (

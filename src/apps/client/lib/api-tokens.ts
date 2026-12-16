@@ -1,5 +1,6 @@
 // Settings → API tokens (docs/API_TOKENS.md): the pure helpers the page renders with (the calls:
-// lib/token-queries.ts). The categories mirror src/services/api/tokens.ts TOKEN_CATEGORIES.
+// lib/token-queries.ts). The categories: packages/contract/tokens.ts.
+import { TOKEN_CATEGORIES, type TokenLevel } from '@forklift/contract/tokens'
 import { appBase, remoteAuth } from './api.ts'
 import type { AppRouterInputs, AppRouterOutputs } from './trpc.ts'
 import { t } from '@forklift/core/i18n'
@@ -10,24 +11,12 @@ import { textOf } from '@forklift/core/text'
 
 /** What a token may do with each kind of data: 'off', 'view' or 'apply'. */
 export type TokenScopes = AppRouterInputs['tokens']['create']['scopes']
-export type TokenCategory = keyof TokenScopes
-export type TokenLevel = NonNullable<TokenScopes[TokenCategory]>
 /** One API token as the server lists it; `connector` when an assistant's sign-in made it. */
 export type ApiToken = AppRouterOutputs['tokens']['list']['tokens'][number]
 
-export const TOKEN_CATEGORIES: readonly { id: TokenCategory; max: TokenLevel }[] = [
-  { id: 'workouts', max: 'apply' },
-  { id: 'plans', max: 'apply' },
-  { id: 'bodyweight', max: 'apply' },
-  { id: 'measurements', max: 'apply' },
-  { id: 'notes', max: 'view' },
-  { id: 'nutrition', max: 'apply' },
-  { id: 'reports', max: 'apply' }
-]
 /** The levels a category can be given. */
 export const levelsOf = (c: { max: TokenLevel }): TokenLevel[] =>
   c.max === 'apply' ? ['off', 'view', 'apply'] : ['off', 'view']
-export const TOKEN_DAYS = [7, 30, 90, 365, 0]
 
 export const tokensOn = (config: { api_tokens?: unknown } | null | undefined, user: unknown, demo: unknown): boolean =>
   !!config?.api_tokens && !!user && !demo

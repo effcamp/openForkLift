@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { countedS } from '../lib/counted-log.ts'
 import { exOr } from '@forklift/core/exercises'
@@ -7,6 +6,7 @@ import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import Icon from '../components/Icon.tsx'
 import { Segmented, Stepper, TextField } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { exercisePicker } from '../sheets.tsx'
 import { best1RM, formulaOf } from '@forklift/core/onerm'
 import { lastBW, modeOf } from '@forklift/core/history'
@@ -66,7 +66,6 @@ const BMI_LABEL: Record<string, string> = {
 }
 
 export default function Tools() {
-  const nav = useNavigate()
   const S = countedS(useStore(s => s.S))
   const update = useStore(s => s.update)
   const unit: Unit = S.unit === 'lb' ? 'lb' : 'kg'
@@ -104,15 +103,12 @@ export default function Tools() {
 
   return (
     <>
-      <div className="hdr">
-        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Tools')}</h1>
-          <div className="sub">{t('Calculators, already filled in from your log.')}</div>
-        </div>
-      </div>
+      <PageHeader
+        back="/stats"
+        from={t('Stats')}
+        title={t('Tools')}
+        sub={t('Calculators, already filled in from your log.')}
+      />
       <PercentCard S={S} lifts={lifts} unit={unit} formula={formula} />
       <RpeCard S={S} lifts={lifts} unit={unit} />
       <ScoresCard S={S} unit={unit} toKg={toKg} bwNow={bwNow} formula={formula} />

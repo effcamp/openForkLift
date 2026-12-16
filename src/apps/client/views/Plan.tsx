@@ -41,7 +41,6 @@ import {
   startPass,
   stopPass,
   chooseRotation,
-  chooseFixedWeek,
   sequenceOf,
   isSimpleSequence,
   segmentAt,
@@ -52,6 +51,7 @@ import { isFavRoutine } from '../lib/routine-favs.ts'
 import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
 import { libraryCountText } from '../lib/hidden-exercises.ts'
+import { backToFixedWeek } from '../lib/fixed-week.ts'
 import type { Rotation, Routine, State } from '@forklift/core/model'
 
 // Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
@@ -362,21 +362,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
       })
       return
     }
-    if (!liveQ) {
-      update((s: State) => {
-        chooseFixedWeek(s)
-      })
-      return
-    }
-    confirmSheet({
-      title: t('Back to a fixed week?'),
-      message: t('The loop stops. Your weekdays stay as they are, and the loop is saved for later.'),
-      confirmText: t('Use Fixed Week'),
-      onConfirm: () =>
-        update((s: State) => {
-          chooseFixedWeek(s)
-        })
-    })
+    backToFixedWeek(!!liveQ)
   }
 
   const setSeq = (ids: string[]) =>

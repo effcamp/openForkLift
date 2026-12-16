@@ -1,5 +1,4 @@
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useMeasurements } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
@@ -42,6 +41,7 @@ import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
 import HealthBodyCard from '../components/HealthBodyCard.tsx'
 import { Button, NumberField, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
+import { PageHeader } from '../components/PageHeader.tsx'
 import { confirmSheet } from '../sheets.tsx'
 import type { BodyCompRecord, State } from '@forklift/core/model'
 
@@ -479,7 +479,6 @@ export function manageMeasurementsSheet() {
 const chartPoints = (points: { t: number; d: string; y: number | null }[] = []) => points as ChartPoint[]
 
 export default function Measurements() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const measurements = useMeasurements()
   const [range, setRange] = useState(90)
@@ -530,18 +529,11 @@ export default function Measurements() {
 
   return (
     <div className="narrow">
-      <div className="hdr">
-        <button className="iconbtn" data-back="/stats" onClick={() => nav('/stats')} aria-label={t('Stats')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Body measurements')}</h1>
-          <div className="sub">{t('Circumference & composition')}</div>
-        </div>
+      <PageHeader back="/stats" from={t('Stats')} title={t('Body measurements')} sub={t('Circumference & composition')}>
         <button className="iconbtn" onClick={manageMeasurementsSheet} aria-label={t('Choose measurements')}>
           <Icon name="gear" />
         </button>
-      </div>
+      </PageHeader>
 
       <div className="card">
         <div className="row between" style={{ marginBottom: 10 }}>

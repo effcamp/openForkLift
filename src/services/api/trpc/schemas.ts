@@ -6,7 +6,7 @@
    own, and clamp what needs it (a name's length, a rest's hour). Unknown fields are dropped, not
    refused, so an older server takes a newer app's calls. */
 import { z } from 'zod'
-import { TOKEN_LEVELS } from '../tokens.ts'
+import { TOKEN_LEVELS } from '@forklift/contract/tokens'
 
 /** A short id the app makes once per install (lib/device-id), so a rest timer's push reaches only
  * the phone or browser that started it. */

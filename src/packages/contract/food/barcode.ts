@@ -1,4 +1,5 @@
-// GTIN handling for EAN-13, EAN-8, UPC-A and UPC-E.
+// GTIN handling for EAN-13, EAN-8, UPC-A and UPC-E: the server runs it for every lookup, the app to
+// spare a request for a code that cannot be one.
 //
 // Canonical form: UPC-A and EAN-13 (and GTIN-14 with a leading 0) become 13 digits;
 // UPC-E is expanded to UPC-A first. EAN-8 stays 8 digits: it is its own number space,
@@ -26,7 +27,7 @@ export function expandUpcE(upce: string): string | null {
   const ns = upce[0]
   const d = upce.slice(1, 7)
   const check = upce[7]
-  const last = d[5]
+  const last = d.charAt(5)
   let body: string
   if (last <= '2') body = d.slice(0, 2) + last + '0000' + d.slice(2, 5)
   else if (last === '3') body = d.slice(0, 3) + '00000' + d.slice(3, 5)
@@ -65,7 +66,11 @@ export function normalizeBarcode(raw: string, hint?: BarcodeFormat): NormalizedB
   }
   if (digits.length === 13) {
     if (!isValidGtin(digits)) return null
-    return { canonical: digits, format: digits.startsWith('0') ? 'upc_a' : 'ean_13', aliases: digits.startsWith('0') ? [digits.slice(1)] : [] }
+    return {
+      canonical: digits,
+      format: digits.startsWith('0') ? 'upc_a' : 'ean_13',
+      aliases: digits.startsWith('0') ? [digits.slice(1)] : []
+    }
   }
   if (digits.length === 14) {
     if (!isValidGtin(digits) || !digits.startsWith('0')) return null

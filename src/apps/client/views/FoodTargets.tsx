@@ -26,8 +26,8 @@ import {
   weekBalance
 } from '../lib/food-targets.ts'
 import { targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
-import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
@@ -469,29 +469,15 @@ export default function FoodTargets() {
 
   return (
     <div className="narrow food">
-      <div className="hdr">
-        <button type="button" className="iconbtn" data-back="/food" onClick={() => nav('/food')} aria-label={t('Food')}>
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, marginInlineStart: 12 }}>
-          <h1>{t('Targets')}</h1>
-        </div>
-      </div>
+      <PageHeader back="/food" from={t('Food')} title={t('Targets')} />
       {error && (
-        <div className="card food-error">
-          <div>{error.message}</div>
-          <div style={{ height: 10 }} />
-          <Button
-            size="sm"
-            icon="reset"
-            onClick={() => {
-              void targetsQ.refetch()
-              void userQ.refetch()
-            }}
-          >
-            {t('Try again')}
-          </Button>
-        </div>
+        <LoadError
+          error={error}
+          retry={() => {
+            void targetsQ.refetch()
+            void userQ.refetch()
+          }}
+        />
       )}
       {!info && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {info && userQ.data && (

@@ -196,6 +196,7 @@ import {
 import { defaultRest, warmupRest, warmupRestChoice } from '@forklift/core/rest-defaults'
 import { isCompoundEx, liftKindOf, withLiftKind } from '@forklift/core/lift-kind'
 import Icon from './components/Icon.tsx'
+import { RestRow } from './components/RestRow.tsx'
 import { usesBands, withBandEx, setBandsOf, toggleSetBand, bandText } from '@forklift/core/bands'
 import { BandChips } from './components/Bands.tsx'
 import {
@@ -405,6 +406,7 @@ import { sleepHoursOn } from './lib/vitals.ts'
 import DailyCheckin from './components/DailyCheckin.tsx'
 import type { CSSProperties, ReactNode } from 'react'
 import type { MenuSection as MenuSectionOf, MenuRow } from './lib/menu-items.ts'
+import { EquipmentNote } from './components/EquipmentNote.tsx'
 import type { LocalExtras } from '@forklift/core/sync-merge'
 import type { Reading } from '@forklift/core/weigh-ins'
 import type {
@@ -2221,6 +2223,47 @@ export function detailTags(ex: Exercise): DetailTag[] {
   }
   return out
 }
+/** The exercise's tags; "Other" opens the muscles it stands for. */
+function DetailTags({ ex, margin = '10px 0' }: { ex: Exercise; margin?: string }) {
+  const [showOther, setShowOther] = useState(false)
+  return (
+    <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin }}>
+      {detailTags(ex).map(tg => {
+        if (tg.other) {
+          if (!showOther) {
+            return (
+              <button key={tg.key} type="button" className="tag" onClick={() => setShowOther(true)}>
+                {tg.label}
+              </button>
+            )
+          }
+          return [
+            ...tg.other.map((m, i) => (
+              <span key={tg.key + '-o-' + i} className="tag dim">
+                {m.label} {m.pct}
+              </span>
+            )),
+            <button
+              key={tg.key + '-close'}
+              type="button"
+              className="tag"
+              onClick={() => setShowOther(false)}
+              aria-label={t('Close')}
+            >
+              ×
+            </button>
+          ]
+        }
+        return (
+          <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>
+            {tg.icon && <Icon name={tg.icon} />}
+            {tg.label}
+          </span>
+        )
+      })}
+    </div>
+  )
+}
 
 // The star beside an exercise's name: the detail sheet and the sheet a picked exercise opens in
 // (adding one mid-workout, #1006), so a favourite can be made right where you meet the exercise.
@@ -2283,7 +2326,6 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
         const p = mergePreview(st, ex.id, null)
         return p.workouts + p.routines > 0
       })())
-  const [showOther, setShowOther] = useState(false)
   return (
     <>
       <div className="row between" style={{ gap: 8, alignItems: 'flex-start' }}>
@@ -2294,41 +2336,7 @@ function ExerciseDetail({ ex, close }: { ex: Exercise; close: () => void }) {
         </div>
       </div>
       <Media ex={ex} />
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0' }}>
-        {detailTags(ex).map(tg => {
-          if (tg.other) {
-            if (!showOther) {
-              return (
-                <button key={tg.key} type="button" className="tag" onClick={() => setShowOther(true)}>
-                  {tg.label}
-                </button>
-              )
-            }
-            return [
-              ...tg.other.map((m, i) => (
-                <span key={tg.key + '-o-' + i} className="tag dim">
-                  {m.label} {m.pct}
-                </span>
-              )),
-              <button
-                key={tg.key + '-close'}
-                type="button"
-                className="tag"
-                onClick={() => setShowOther(false)}
-                aria-label={t('Close')}
-              >
-                ×
-              </button>
-            ]
-          }
-          return (
-            <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>
-              {tg.icon && <Icon name={tg.icon} />}
-              {tg.label}
-            </span>
-          )
-        })}
-      </div>
+      <DetailTags ex={ex} />
       <ExerciseAliasesEditor key={ex.id} ex={ex} />
       {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
       {/* One line of text that wraps as a sentence: as a flex row, the last session became a
@@ -3459,17 +3467,7 @@ function ExercisePicker({ onPick, title, like, actionIcon, backups }: PickerOpts
         </div>
       </div>
       {profile && !(like && profiles.length) && (
-        <div className="small dim row" style={{ margin: '8px 0 2px', gap: 6, alignItems: 'center' }}>
-          <Icon name="kettlebell" style={{ fontSize: 'var(--fs-footnote)' }} />
-          {showAll ? t('Showing all equipment') : t('Showing what you have in "{0}"', profile.name)}
-          <button
-            className="chip nocap"
-            style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
-            onClick={() => setShowAll(v => !v)}
-          >
-            {showAll ? t('Filter by "{0}"', profile.name) : t('Show all equipment')}
-          </button>
-        </div>
+        <EquipmentNote name={profile.name} showAll={showAll} margin="8px 0 2px" onToggle={() => setShowAll(v => !v)} />
       )}
       {/* Changing muscle group keeps the equipment filter: if it still has exercises under the new
         group the filter stays applied, and if not the eqOn fallback above drops it for this view
@@ -4578,7 +4576,6 @@ function ExConfig({
   // What it opened with, so a change undone by hand (or a control that only re-set a value) is no change.
   const opened = useRef<string | null>(null)
   if (opened.current == null) opened.current = JSON.stringify(c)
-  const [showOther, setShowOther] = useState(false)
   // Both default from the dataset and are then whatever the config says — see isBw.
   const bw = !cardio && isBw({ ...c, id: ex.id })
   const perSide = isPerSide(c)
@@ -4862,40 +4859,7 @@ function ExConfig({
         only visible from the Exercises tab, after the fact. Custom exercises and the newer
         metadata name muscles by the map's ids ("forearm", "gluteal"), which only MUSCLE_NAME
         turns into a translatable label. */}
-      <div className="row" style={{ gap: 6, flexWrap: 'wrap', margin: '10px 0 14px' }}>
-        {detailTags(ex).map(tg => {
-          if (tg.other) {
-            if (!showOther)
-              return (
-                <button key={tg.key} type="button" className="tag" onClick={() => setShowOther(true)}>
-                  {tg.label}
-                </button>
-              )
-            return [
-              ...tg.other.map((m, i) => (
-                <span key={tg.key + '-o-' + i} className="tag dim">
-                  {m.label} {m.pct}
-                </span>
-              )),
-              <button
-                key={tg.key + '-close'}
-                type="button"
-                className="tag"
-                onClick={() => setShowOther(false)}
-                aria-label={t('Close')}
-              >
-                ×
-              </button>
-            ]
-          }
-          return (
-            <span key={tg.key} className={'tag' + (tg.acc ? ' acc' : '')}>
-              {tg.icon && <Icon name={tg.icon} />}
-              {tg.label}
-            </span>
-          )
-        })}
-      </div>
+      <DetailTags ex={ex} margin="10px 0 14px" />
       {descFor(ex) && <div className="exnote">{descFor(ex)}</div>}
       <div style={{ marginBottom: 14 }}>
         <Segmented
@@ -5210,286 +5174,56 @@ function ExConfig({
         and a cardio interval all rest — they just do not all want the same break. */}
       {/* The default rest, no timer, or a time of its own: the warm-ups' three choices. The picker
         opens on the rest that applies now (#735), and 0:00 on it is no timer. */}
-      <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-        <Row
-          icon="timer"
-          iconTint="var(--orange)"
-          title={t('Rest for this exercise')}
-          accessory="chevron"
-          value={(c.restSec ?? 0) > 0 ? fmtRest(c.restSec!) : c.restOff === true ? t('No timer') : restLikeAll}
-          onClick={() =>
-            menuSheet({
-              title: t('Rest for this exercise'),
-              items: [
-                {
-                  icon: 'timer',
-                  label: restLikeAll,
-                  on: !((c.restSec ?? 0) > 0) && c.restOff !== true,
-                  onClick: () =>
-                    setC(x => {
-                      const { restOff, restSec, ...rest } = x
-                      return rest
-                    })
-                },
-                {
-                  icon: 'pause',
-                  label: t('No timer'),
-                  on: !((c.restSec ?? 0) > 0) && c.restOff === true,
-                  onClick: () =>
-                    setC(x => {
-                      const { restSec, ...rest } = x
-                      return { ...rest, restOff: true }
-                    })
-                },
-                {
-                  icon: 'clock',
-                  label: t('Pick a time'),
-                  on: (c.restSec ?? 0) > 0,
-                  onClick: () =>
-                    durationSheet({
-                      title: t('Rest for this exercise'),
-                      value: restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id)),
-                      max: REST_MAX,
-                      off: t('No timer'),
-                      onDone: v =>
-                        setC(x => {
-                          const { restOff, restSec, ...rest } = x
-                          return v > 0 ? { ...rest, restSec: v } : { ...rest, restOff: true }
-                        })
-                    })
-                }
-              ]
-            })
-          }
-        />
-      </div>
-      <div className="small dim" style={{ marginBottom: 18 }}>
-        {t('Rest after each set of this exercise. No timer means no countdown, you go when you’re ready.')}
-      </div>
+      <RestRow
+        {...{ c, setC }}
+        kind="rest"
+        tint="var(--orange)"
+        title={t('Rest for this exercise')}
+        note={t('Rest after each set of this exercise. No timer means no countdown, you go when you’re ready.')}
+        byDefault={restLikeAll}
+        start={restStartValue(c.restSec, c.restOff === true ? 0 : defaultRest(st, ex.id))}
+      />
       {/* The rest after this exercise's last set, into the next one (D#487). */}
-      {
-        <>
-          <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-            <Row
-              icon="timer"
-              iconTint="var(--teal)"
-              title={t('Rest before the next exercise')}
-              accessory="chevron"
-              value={
-                c.nextRestOff === true
-                  ? t('No timer')
-                  : (c.nextRestSec ?? 0) > 0
-                    ? fmtRest(c.nextRestSec!)
-                    : nextLikeAll
-              }
-              onClick={() =>
-                menuSheet({
-                  title: t('Rest before the next exercise'),
-                  items: [
-                    {
-                      icon: 'timer',
-                      label: nextLikeAll,
-                      on: !(c.nextRestOff === true) && !((c.nextRestSec ?? 0) > 0),
-                      onClick: () =>
-                        setC(x => {
-                          const { nextRestOff, nextRestSec, ...rest } = x
-                          return rest
-                        })
-                    },
-                    {
-                      icon: 'pause',
-                      label: t('No timer'),
-                      on: c.nextRestOff === true,
-                      onClick: () =>
-                        setC(x => {
-                          const { nextRestSec, ...rest } = x
-                          return { ...rest, nextRestOff: true }
-                        })
-                    },
-                    {
-                      icon: 'clock',
-                      label: t('Pick a time'),
-                      on: c.nextRestOff !== true && (c.nextRestSec ?? 0) > 0,
-                      onClick: () =>
-                        durationSheet({
-                          title: t('Rest before the next exercise'),
-                          value:
-                            (c.nextRestSec ?? 0) > 0 ? c.nextRestSec! : nextAll !== null && nextAll > 0 ? nextAll : 120,
-                          max: REST_MAX,
-                          off: t('No timer'),
-                          onDone: v =>
-                            setC(x => {
-                              const { nextRestOff, nextRestSec, ...rest } = x
-                              return v > 0 ? { ...rest, nextRestSec: v } : { ...rest, nextRestOff: true }
-                            })
-                        })
-                    }
-                  ]
-                })
-              }
-            />
-          </div>
-          <div className="small dim" style={{ marginBottom: 18 }}>
-            {t('The break after this exercise’s last set, to change machines before the next one.')}
-          </div>
-        </>
-      }
+      <RestRow
+        {...{ c, setC }}
+        kind="nextRest"
+        tint="var(--teal)"
+        title={t('Rest before the next exercise')}
+        note={t('The break after this exercise’s last set, to change machines before the next one.')}
+        byDefault={nextLikeAll}
+        start={(c.nextRestSec ?? 0) > 0 ? c.nextRestSec! : nextAll !== null && nextAll > 0 ? nextAll : 120}
+      />
       {/* The warm-ups' own rest: the profile's (no field, as always), no timer,
         or a time of their own. The last warm-up still rests the full work rest before the first work set. */}
       {!cardio && (
-        <>
-          <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-            <Row
-              icon="timer"
-              iconTint="var(--yellow)"
-              title={t('Rest between warm-ups')}
-              accessory="chevron"
-              value={
-                c.warmupRestOff === true
-                  ? t('No timer')
-                  : (c.warmupRestSec ?? 0) > 0
-                    ? fmtRest(c.warmupRestSec!)
-                    : warmLikeAll
-              }
-              onClick={() =>
-                menuSheet({
-                  title: t('Rest between warm-ups'),
-                  items: [
-                    {
-                      icon: 'timer',
-                      label: warmLikeAll,
-                      on: !(c.warmupRestOff === true) && !((c.warmupRestSec ?? 0) > 0),
-                      onClick: () =>
-                        setC(x => {
-                          const { warmupRestOff, warmupRestSec, ...rest } = x
-                          return rest
-                        })
-                    },
-                    {
-                      icon: 'pause',
-                      label: t('No timer'),
-                      on: c.warmupRestOff === true,
-                      onClick: () =>
-                        setC(x => {
-                          const { warmupRestSec, ...rest } = x
-                          return { ...rest, warmupRestOff: true }
-                        })
-                    },
-                    {
-                      icon: 'clock',
-                      label: t('Pick a time'),
-                      on: c.warmupRestOff !== true && (c.warmupRestSec ?? 0) > 0,
-                      onClick: () =>
-                        durationSheet({
-                          title: t('Rest between warm-ups'),
-                          value: restStartValue(c.warmupRestSec, warmApplies),
-                          times: WARMUP_TIMES,
-                          max: REST_MAX,
-                          off: t('No timer'),
-                          onDone: v =>
-                            setC(x => {
-                              const { warmupRestOff, warmupRestSec, ...rest } = x
-                              return v > 0 ? { ...rest, warmupRestSec: v } : { ...rest, warmupRestOff: true }
-                            })
-                        })
-                    }
-                  ]
-                })
-              }
-            />
-          </div>
-          <div className="small dim" style={{ marginBottom: 18 }}>
-            {t(
-              'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.'
-            )}
-          </div>
-        </>
+        <RestRow
+          {...{ c, setC }}
+          kind="warmupRest"
+          tint="var(--yellow)"
+          title={t('Rest between warm-ups')}
+          note={t(
+            'Warm-ups are light, so they can rest less, or not at all. The last one still gets the full rest before your first work set.'
+          )}
+          byDefault={warmLikeAll}
+          start={restStartValue(c.warmupRestSec, warmApplies)}
+          times={WARMUP_TIMES}
+        />
       )}
-      {/* The break between the two sides of a per-side set. Without one: none for reps, the short
-        switch pause for a hold, as before. */}
+      {/* The break between the two sides of a per-side set. A reps set has none by default, so 0 in the
+        picker is its "no timer". A hold's default is the 10 s switch, so it gets the three choices to
+        turn it off (#636). */}
       {!cardio && perSide && (
-        <>
-          <div className="sect-b cfg-rest" style={{ marginBottom: 6 }}>
-            {/* A reps set has no break by default, so 0 in the picker is its "no timer". A hold's
-            default is the 10 s switch, so it gets the warm-ups' three choices to turn it off (#636). */}
-            <Row
-              icon="sides"
-              iconTint="var(--blue)"
-              title={t('Rest between sides')}
-              accessory="chevron"
-              value={
-                mode === 'time' && c.sideRestOff === true
-                  ? t('No timer')
-                  : (c.sideRestSec ?? 0) > 0
-                    ? fmtRest(c.sideRestSec!)
-                    : mode === 'time'
-                      ? sideDefault
-                      : t('No timer')
-              }
-              onClick={() =>
-                mode === 'time'
-                  ? menuSheet({
-                      title: t('Rest between sides'),
-                      items: [
-                        {
-                          icon: 'timer',
-                          label: sideDefault,
-                          on: c.sideRestOff !== true && !((c.sideRestSec ?? 0) > 0),
-                          onClick: () =>
-                            setC(x => {
-                              const { sideRestOff, sideRestSec, ...rest } = x
-                              return rest
-                            })
-                        },
-                        {
-                          icon: 'pause',
-                          label: t('No timer'),
-                          on: c.sideRestOff === true,
-                          onClick: () =>
-                            setC(x => {
-                              const { sideRestSec, ...rest } = x
-                              return { ...rest, sideRestOff: true }
-                            })
-                        },
-                        {
-                          icon: 'clock',
-                          label: t('Pick a time'),
-                          on: c.sideRestOff !== true && (c.sideRestSec ?? 0) > 0,
-                          onClick: () =>
-                            durationSheet({
-                              title: t('Rest between sides'),
-                              value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 10,
-                              times: SIDE_TIMES,
-                              max: REST_MAX,
-                              off: t('No timer'),
-                              onDone: v =>
-                                setC(x => {
-                                  const { sideRestOff, sideRestSec, ...rest } = x
-                                  return v > 0 ? { ...rest, sideRestSec: v } : { ...rest, sideRestOff: true }
-                                })
-                            })
-                        }
-                      ]
-                    })
-                  : durationSheet({
-                      title: t('Rest between sides'),
-                      value: (c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : 0,
-                      times: SIDE_TIMES,
-                      max: REST_MAX,
-                      off: t('No timer'),
-                      onDone: v =>
-                        setC(x => {
-                          const { sideRestSec, sideRestOff, ...rest } = x
-                          return v > 0 ? { ...rest, sideRestSec: v } : rest
-                        })
-                    })
-              }
-            />
-          </div>
-          <div className="small dim" style={{ marginBottom: 18 }}>
-            {t('A breather after one side, before the other. The full rest comes once both sides are done.')}
-          </div>
-        </>
+        <RestRow
+          {...{ c, setC }}
+          kind="sideRest"
+          icon="sides"
+          tint="var(--blue)"
+          title={t('Rest between sides')}
+          note={t('A breather after one side, before the other. The full rest comes once both sides are done.')}
+          byDefault={mode === 'time' ? sideDefault : null}
+          start={(c.sideRestSec ?? 0) > 0 ? c.sideRestSec! : mode === 'time' ? 10 : 0}
+          times={SIDE_TIMES}
+        />
       )}
       {/* Holds that start by themselves (Settings → Workout): as Settings says, or always on or off
         for this exercise (a plank yes, a dead hang you want to chalk up for, no). */}

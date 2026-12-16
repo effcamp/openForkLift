@@ -1,21 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import {
-  canonicalBarcode,
-  digitsOnly,
-  expandUpcE,
-  formatOf,
-  isValidGtin,
-  novaOf,
-  nutriScoreOf
-} from './food-barcode.ts'
+import { canonicalBarcode, digitsOnly, formatOf, novaOf, nutriScoreOf } from './food-barcode.ts'
 
 describe('barcodes', () => {
-  it('checks the check digit', () => {
-    expect(isValidGtin('3017620422003')).toBe(true)
-    expect(isValidGtin('3017620422004')).toBe(false)
-    expect(isValidGtin('96385074')).toBe(true)
-    expect(isValidGtin('12345')).toBe(false)
-  })
   it('spells a code one way: EAN-13 as it is, UPC-A with a 0 in front, EAN-8 unpadded', () => {
     expect(canonicalBarcode('3017620422003')).toBe('3017620422003')
     expect(canonicalBarcode('3017 6204-22003')).toBe('3017620422003')
@@ -24,9 +10,7 @@ describe('barcodes', () => {
     expect(canonicalBarcode('96385074')).toBe('96385074')
   })
   it('writes a UPC-E out as its UPC-A', () => {
-    expect(expandUpcE('04252614')).toBe('042100005264')
     expect(canonicalBarcode('04252614', 'upc_e')).toBe('0042100005264')
-    expect(expandUpcE('24252614')).toBeNull()
   })
   it('refuses what cannot be a food barcode', () => {
     expect(canonicalBarcode('')).toBeNull()
