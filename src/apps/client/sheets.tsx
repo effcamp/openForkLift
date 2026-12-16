@@ -4291,7 +4291,7 @@ function ProgressionFields({
             {after
               ? afterWeight
                 ? t(
-                    'Today that is {0} × {1} at {2} {3}. Only the top sets decide when the weight goes up.',
+                    'That is {0} × {1} at {2} {3}. Only the top sets decide when the weight goes up.',
                     after.sets,
                     after.reps,
                     fmtNum(afterWeight),

@@ -79,7 +79,7 @@ describe('exercise settings: back-off sets', () => {
     const onSave = vi.fn()
     let host = open({ weight: 100, inc: 2.5 }, onSave)
     pick(host, 'Back-off sets', 'After the top set')
-    expect(host.textContent).toContain('Today that is 2 × 8 at 85 kg.')
+    expect(host.textContent).toContain('That is 2 × 8 at 85 kg.')
     act(() => { save(host) })
     const saved = onSave.mock.calls[0][0]
     expect(saved).toMatchObject({ sets: 1, reps: 6, backoffSets: { sets: 2, pct: 15, reps: 8 } })
