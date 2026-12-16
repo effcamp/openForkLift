@@ -1,6 +1,6 @@
 // Written by scripts/app-icons.mjs from resources/icon.svg: the app icon's picture without its
 // background, in the icon's 512 grid. `cut` shapes are drawn in the background colour there, so
-// BrandLogo.tsx masks them out of the lime ones.
+// BrandLogo.tsx masks them out of the yellow ones under them.
 
 export interface GlyphShape {
   tag: 'rect' | 'circle' | 'polygon' | 'polyline' | 'line'
@@ -8,24 +8,23 @@ export interface GlyphShape {
   [attr: string]: string | boolean
 }
 
-/** The picture's box, [x, y, width, height]: the lime shapes without the icon's margin. */
-export const BRAND_BOX: [number, number, number, number] = [94,111,324,308]
+/** The picture's box, [x, y, width, height]: the yellow shapes without the icon's margin. */
+export const BRAND_BOX: [number, number, number, number] = [28,61,456,367]
 
 export const BRAND_GLYPH: GlyphShape[] = [
-  {"tag":"polygon","cut":false,"points":"102,390 102,318 125,299 161,299 168,327 287,327 287,390"},
-  {"tag":"polyline","cut":false,"points":"175,327 183,237 274,237 274,327","stroke-width":"16","stroke-linecap":"round","stroke-linejoin":"round"},
-  {"tag":"circle","cut":true,"cx":"147","cy":"390","r":"38"},
-  {"tag":"circle","cut":true,"cx":"247","cy":"390","r":"38"},
-  {"tag":"circle","cut":false,"cx":"147","cy":"390","r":"29"},
-  {"tag":"circle","cut":true,"cx":"147","cy":"390","r":"10"},
-  {"tag":"circle","cut":false,"cx":"247","cy":"390","r":"29"},
-  {"tag":"circle","cut":true,"cx":"247","cy":"390","r":"10"},
-  {"tag":"rect","cut":false,"x":"287","y":"172","width":"25","height":"226"},
-  {"tag":"rect","cut":false,"x":"312","y":"185","width":"14","height":"63"},
-  {"tag":"rect","cut":false,"x":"312","y":"236","width":"101","height":"13"},
-  {"tag":"rect","cut":false,"x":"94","y":"156","width":"324","height":"16"},
-  {"tag":"rect","cut":false,"x":"116","y":"111","width":"32","height":"106"},
-  {"tag":"rect","cut":false,"x":"152","y":"128","width":"20","height":"74"},
-  {"tag":"rect","cut":false,"x":"341","y":"128","width":"20","height":"74"},
-  {"tag":"rect","cut":false,"x":"364","y":"111","width":"32","height":"106"},
+  {"tag":"rect","cut":false,"x":"28","y":"243.5","width":"456","height":"25","rx":"12.5"},
+  {"tag":"rect","cut":false,"x":"86","y":"193","width":"30","height":"126","rx":"8"},
+  {"tag":"rect","cut":false,"x":"396","y":"193","width":"30","height":"126","rx":"8"},
+  {"tag":"rect","cut":false,"x":"54","y":"215","width":"24","height":"82","rx":"8"},
+  {"tag":"rect","cut":false,"x":"434","y":"215","width":"24","height":"82","rx":"8"},
+  {"tag":"polyline","cut":true,"points":"381.4,87.1 384,84.8 386.5,84.2 389,85.1 391.4,87.6 395.5,97.5 397.5,107.9 397.6,118.5 395.9,129.4 392.6,140.4 388,151.4 382.3,162.3 375.6,173 368.1,183.4 360.1,193.4 351.8,202.9 343.3,211.8 339.7,214.4 335.8,215.3 331.9,214.4 327.7,211.8 317,202.8 141.9,420.7 138.9,423.6 135.4,425.7 131.4,427 127.3,427.3 123.2,426.8 119.3,425.3 115.9,423 113,420 110.9,416.4 109.6,412.5 109.3,408.4 109.8,404.3 111.3,400.4 113.6,396.9 381.4,87.1","stroke-width":"24","stroke-linecap":"round","stroke-linejoin":"round"},
+  {"tag":"polygon","cut":false,"points":"381.4,87.1 384,84.8 386.5,84.2 389,85.1 391.4,87.6 395.5,97.5 397.5,107.9 397.6,118.5 395.9,129.4 392.6,140.4 388,151.4 382.3,162.3 375.6,173 368.1,183.4 360.1,193.4 351.8,202.9 343.3,211.8 339.7,214.4 335.8,215.3 331.9,214.4 327.7,211.8 317,202.8 141.9,420.7 138.9,423.6 135.4,425.7 131.4,427 127.3,427.3 123.2,426.8 119.3,425.3 115.9,423 113,420 110.9,416.4 109.6,412.5 109.3,408.4 109.8,404.3 111.3,400.4 113.6,396.9"},
+  {"tag":"line","cut":true,"x1":"92.1","y1":"121.3","x2":"134.8","y2":"172.3","stroke-width":"43","stroke-linecap":"round"},
+  {"tag":"line","cut":true,"x1":"122","y1":"96.3","x2":"164.7","y2":"147.2","stroke-width":"43","stroke-linecap":"round"},
+  {"tag":"line","cut":true,"x1":"151.9","y1":"71.2","x2":"194.6","y2":"122.2","stroke-width":"43","stroke-linecap":"round"},
+  {"tag":"polyline","cut":true,"points":"121.1,170.7 195.4,108.4 204.4,119.1 209.6,126.8 212.3,134.3 213.2,141.7 213,149 212.2,156.3 211.5,163.8 211.5,171.4 212.8,179.2 216,187.4 221.9,195.9 398.4,396.9 400.7,400.4 402.2,404.3 402.7,408.4 402.4,412.5 401.1,416.4 399,420 396.1,423 392.7,425.3 388.8,426.8 384.7,427.3 380.6,427 376.6,425.7 373.1,423.6 370.1,420.7 202.7,211.9 195.3,204.7 187.9,200.1 180.4,197.4 172.9,196.1 165.5,195.6 158.1,195.1 150.8,194 143.7,191.8 136.8,187.9 130.1,181.5 121.1,170.7","stroke-width":"24","stroke-linecap":"round","stroke-linejoin":"round"},
+  {"tag":"line","cut":false,"x1":"92.1","y1":"121.3","x2":"134.8","y2":"172.3","stroke-width":"19","stroke-linecap":"round"},
+  {"tag":"line","cut":false,"x1":"122","y1":"96.3","x2":"164.7","y2":"147.2","stroke-width":"19","stroke-linecap":"round"},
+  {"tag":"line","cut":false,"x1":"151.9","y1":"71.2","x2":"194.6","y2":"122.2","stroke-width":"19","stroke-linecap":"round"},
+  {"tag":"polygon","cut":false,"points":"121.1,170.7 195.4,108.4 204.4,119.1 209.6,126.8 212.3,134.3 213.2,141.7 213,149 212.2,156.3 211.5,163.8 211.5,171.4 212.8,179.2 216,187.4 221.9,195.9 398.4,396.9 400.7,400.4 402.2,404.3 402.7,408.4 402.4,412.5 401.1,416.4 399,420 396.1,423 392.7,425.3 388.8,426.8 384.7,427.3 380.6,427 376.6,425.7 373.1,423.6 370.1,420.7 202.7,211.9 195.3,204.7 187.9,200.1 180.4,197.4 172.9,196.1 165.5,195.6 158.1,195.1 150.8,194 143.7,191.8 136.8,187.9 130.1,181.5"},
 ]

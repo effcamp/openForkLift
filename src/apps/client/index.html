@@ -69,46 +69,64 @@
 </head>
 <body>
 <!-- The boot screen: painted with the HTML, before any script runs, so the gap between the
-     native splash and the first real screen is the logo loading its plates instead of a black
-     page. Same dark and lime as the native splash (src/packages/theme BOOT, put in by vite.config.js). lib/boot.ts takes it away the moment the
+     native splash and the first real screen is the logo putting itself together instead of a black
+     page. Same charcoal and yellow as the native splash (src/packages/theme BOOT, put in by vite.config.js). lib/boot.ts takes it away the moment the
      app can draw, so it never adds a wait. -->
 <style>
   #boot{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;background:%theme.night%;transition:opacity .22s ease-out}
   #boot.out{opacity:0;pointer-events:none}
-  #boot svg{width:112px;height:auto;overflow:visible}
+  #boot svg{width:148px;height:auto;overflow:visible}
   #boot rect,#boot ellipse{transform-box:fill-box;transform-origin:center}
   #boot .bar{animation:boot-bar .32s cubic-bezier(.3,.7,.4,1) both}
   #boot .pl{animation:boot-plate .28s cubic-bezier(.3,.7,.4,1.3) both}
   #boot .pr{animation:boot-plate-r .28s cubic-bezier(.3,.7,.4,1.3) both}
-  #boot .in{animation-delay:.22s}
-  #boot .outer{animation-delay:.36s}
+  #boot .in{animation-delay:.12s}
+  #boot .outer{animation-delay:.22s}
+  #boot .knife{animation:boot-knife .26s cubic-bezier(.3,.7,.4,1) .34s both}
+  #boot .fork{animation:boot-fork .26s cubic-bezier(.3,.7,.4,1) .44s both}
   #boot .db{animation:boot-rep 1.25s ease-in-out .75s infinite}
-  #boot ellipse{fill:%theme.green%;opacity:.12;animation:boot-shadow 1.25s ease-in-out .75s infinite}
+  #boot ellipse{fill:%theme.mark%;opacity:.12;animation:boot-shadow 1.25s ease-in-out .75s infinite}
   @keyframes boot-bar{from{transform:scaleX(0)}}
   @keyframes boot-plate{from{transform:translateX(-40px);opacity:0}}
   @keyframes boot-plate-r{from{transform:translateX(40px);opacity:0}}
+  @keyframes boot-knife{from{transform:translate(70px,-84px);opacity:0}}
+  @keyframes boot-fork{from{transform:translate(-70px,-84px);opacity:0}}
   @keyframes boot-rep{50%{transform:translateY(-26px)}}
   @keyframes boot-shadow{50%{transform:scaleX(.72);opacity:.05}}
   #boot.fail{place-items:center;padding:24px}
   #boot.fail div{max-width:340px;font:15px/1.4 -apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif;color:%theme.text%;text-align:center}
   #boot.fail .h{font-size:19px;font-weight:600;margin:0 0 8px}
   #boot.fail code{display:block;margin:14px 0 18px;padding:10px;border-radius:10px;background:%theme.code-bg%;color:%theme.code-text%;font-size:12px;text-align:left;word-break:break-word;-webkit-user-select:text;user-select:text}
-  #boot.fail button{font:inherit;font-weight:600;color:%theme.night%;background:%theme.green%;border:0;border-radius:12px;min-height:44px;padding:0 28px}
+  #boot.fail button{font:inherit;font-weight:600;color:%theme.night%;background:%theme.mark%;border:0;border-radius:12px;min-height:44px;padding:0 28px}
   @media (prefers-reduced-motion:reduce){
-    #boot .bar,#boot .pl,#boot .pr,#boot ellipse{animation:none}
+    #boot .bar,#boot .pl,#boot .pr,#boot .knife,#boot .fork,#boot ellipse{animation:none}
     #boot .db{animation:boot-breathe 1.6s ease-in-out infinite}
     @keyframes boot-breathe{50%{opacity:.55}}
   }
 </style>
 <div id="boot" aria-hidden="true">
-  <svg viewBox="80 140 352 250">
-    <ellipse cx="256" cy="372" rx="150" ry="9"/>
-    <g class="db" fill="%theme.green%">
-      <rect class="bar" x="80" y="242" width="352" height="28"/>
-      <rect class="pl in" x="131" y="169" width="47" height="174"/>
-      <rect class="pr in" x="334" y="169" width="47" height="174"/>
-      <rect class="pl outer" x="80" y="199" width="36" height="114"/>
-      <rect class="pr outer" x="396" y="199" width="36" height="114"/>
+  <svg viewBox="0 0 512 512">
+    <ellipse cx="256" cy="470" rx="150" ry="9"/>
+    <g class="db" fill="%theme.mark%">
+      <rect class="bar" x="28" y="243.5" width="456" height="25" rx="12.5"/>
+      <rect class="pl in" x="86" y="193" width="30" height="126" rx="8"/>
+      <rect class="pr in" x="396" y="193" width="30" height="126" rx="8"/>
+      <rect class="pl outer" x="54" y="215" width="24" height="82" rx="8"/>
+      <rect class="pr outer" x="434" y="215" width="24" height="82" rx="8"/>
+      <g class="knife">
+        <polyline points="381.4,87.1 384,84.8 386.5,84.2 389,85.1 391.4,87.6 395.5,97.5 397.5,107.9 397.6,118.5 395.9,129.4 392.6,140.4 388,151.4 382.3,162.3 375.6,173 368.1,183.4 360.1,193.4 351.8,202.9 343.3,211.8 339.7,214.4 335.8,215.3 331.9,214.4 327.7,211.8 317,202.8 141.9,420.7 138.9,423.6 135.4,425.7 131.4,427 127.3,427.3 123.2,426.8 119.3,425.3 115.9,423 113,420 110.9,416.4 109.6,412.5 109.3,408.4 109.8,404.3 111.3,400.4 113.6,396.9 381.4,87.1" fill="none" stroke="%theme.night%" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+        <polygon points="381.4,87.1 384,84.8 386.5,84.2 389,85.1 391.4,87.6 395.5,97.5 397.5,107.9 397.6,118.5 395.9,129.4 392.6,140.4 388,151.4 382.3,162.3 375.6,173 368.1,183.4 360.1,193.4 351.8,202.9 343.3,211.8 339.7,214.4 335.8,215.3 331.9,214.4 327.7,211.8 317,202.8 141.9,420.7 138.9,423.6 135.4,425.7 131.4,427 127.3,427.3 123.2,426.8 119.3,425.3 115.9,423 113,420 110.9,416.4 109.6,412.5 109.3,408.4 109.8,404.3 111.3,400.4 113.6,396.9" fill="%theme.mark%"/>
+      </g>
+      <g class="fork">
+        <line x1="92.1" y1="121.3" x2="134.8" y2="172.3" stroke="%theme.night%" stroke-width="43" stroke-linecap="round"/>
+        <line x1="122" y1="96.3" x2="164.7" y2="147.2" stroke="%theme.night%" stroke-width="43" stroke-linecap="round"/>
+        <line x1="151.9" y1="71.2" x2="194.6" y2="122.2" stroke="%theme.night%" stroke-width="43" stroke-linecap="round"/>
+        <polyline points="121.1,170.7 195.4,108.4 204.4,119.1 209.6,126.8 212.3,134.3 213.2,141.7 213,149 212.2,156.3 211.5,163.8 211.5,171.4 212.8,179.2 216,187.4 221.9,195.9 398.4,396.9 400.7,400.4 402.2,404.3 402.7,408.4 402.4,412.5 401.1,416.4 399,420 396.1,423 392.7,425.3 388.8,426.8 384.7,427.3 380.6,427 376.6,425.7 373.1,423.6 370.1,420.7 202.7,211.9 195.3,204.7 187.9,200.1 180.4,197.4 172.9,196.1 165.5,195.6 158.1,195.1 150.8,194 143.7,191.8 136.8,187.9 130.1,181.5 121.1,170.7" fill="none" stroke="%theme.night%" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>
+        <line x1="92.1" y1="121.3" x2="134.8" y2="172.3" stroke="%theme.mark%" stroke-width="19" stroke-linecap="round"/>
+        <line x1="122" y1="96.3" x2="164.7" y2="147.2" stroke="%theme.mark%" stroke-width="19" stroke-linecap="round"/>
+        <line x1="151.9" y1="71.2" x2="194.6" y2="122.2" stroke="%theme.mark%" stroke-width="19" stroke-linecap="round"/>
+        <polygon points="121.1,170.7 195.4,108.4 204.4,119.1 209.6,126.8 212.3,134.3 213.2,141.7 213,149 212.2,156.3 211.5,163.8 211.5,171.4 212.8,179.2 216,187.4 221.9,195.9 398.4,396.9 400.7,400.4 402.2,404.3 402.7,408.4 402.4,412.5 401.1,416.4 399,420 396.1,423 392.7,425.3 388.8,426.8 384.7,427.3 380.6,427 376.6,425.7 373.1,423.6 370.1,420.7 202.7,211.9 195.3,204.7 187.9,200.1 180.4,197.4 172.9,196.1 165.5,195.6 158.1,195.1 150.8,194 143.7,191.8 136.8,187.9 130.1,181.5" fill="%theme.mark%"/>
+      </g>
     </g>
   </svg>
 </div>

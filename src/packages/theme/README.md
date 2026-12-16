@@ -5,7 +5,7 @@ manifest and the printed report draw comes from here.
 
 | File | What it holds |
 |---|---|
-| `palette.ts` | The raw colours: greys, the charcoal of the dark theme, the accent's yellow, the logo's lime, the status colours, the print greys. **Edit this to change the colours.** |
+| `palette.ts` | The raw colours: greys, the charcoal of the dark theme, the accent's yellow (the logo's too), the status colours, the print greys. **Edit this to change the colours.** |
 | `themes.ts` | The roles the UI uses (`TOKENS`: `bg`, `surface`, `label-2`, `acc`, `on-acc`, `green-ink`, ...), the dark and the light theme that give every role a colour, their Increase Contrast changes, and what a person can pick on top: `BACKGROUNDS` and `ACCENTS`. Also `ALPHAS`, `PRINT` and `BOOT`. |
 | `index.ts` | What code reads at run time: `colour('acc')`, `lookOf(profile)`, `accentPair(look)`, `logo`, `printVars()`, `themeHtml()`. |
 | `generate.ts` | Writes the files below from the theme. |

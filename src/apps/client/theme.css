@@ -38,7 +38,7 @@
   --acc-ink:var(--acc);
   --knob-ring:rgba(0,0,0,.28);
   --on-fill:#ffffff;
-  --on-green:#0c0e12;
+  --on-green:#121212;
   --on-orange:#000000;
   --green-ink:var(--green);
   --orange-ink:var(--orange);
@@ -55,8 +55,8 @@
   --shadow:#000000;
   --scrim:#000000;
   --on-scrim:#ffffff;
-  --brand:#a3e635;
-  --brand-word:#eef1f6;
+  --brand:#ffd24d;
+  --brand-word:#f1f1f1;
   --shadow-06:rgba(0,0,0,.06);
   --shadow-12:rgba(0,0,0,.12);
   --shadow-15:rgba(0,0,0,.15);
@@ -116,7 +116,7 @@
   --acc-ink:#765600;
   --knob-ring:rgba(0,0,0,.28);
   --on-fill:#ffffff;
-  --on-green:#0c0e12;
+  --on-green:#121212;
   --on-orange:#000000;
   --green-ink:#1a7f37;
   --orange-ink:#a85200;
@@ -133,8 +133,8 @@
   --shadow:#000000;
   --scrim:#000000;
   --on-scrim:#ffffff;
-  --brand:#a3e635;
-  --brand-word:#12151b;
+  --brand:#f2b90f;
+  --brand-word:#161616;
   --shadow-06:rgba(0,0,0,.06);
   --shadow-12:rgba(0,0,0,.12);
   --shadow-15:rgba(0,0,0,.15);

@@ -90,7 +90,7 @@ export const TOKENS = [
   'on-scrim', // a glyph or a frame over the scrim
   // the logo
   'brand',
-  'brand-word' // "Fork" beside the green "Lift"
+  'brand-word' // "Fork" beside the yellow "Lift"
 ] as const
 
 export type Token = (typeof TOKENS)[number]
@@ -203,7 +203,7 @@ export const dark: Theme = {
   shadow: black,
   scrim: black,
   'on-scrim': white,
-  brand: lime[400],
+  brand: accents.yellow.dark.fill,
   'brand-word': brand.mist,
   ...ACCENTS[DEFAULT_ACCENT].dark
 }
@@ -252,7 +252,7 @@ export const light: Theme = {
   shadow: black,
   scrim: black,
   'on-scrim': white,
-  brand: lime[400],
+  brand: accents.yellow.light.fill,
   'brand-word': brand.ink,
   ...ACCENTS[DEFAULT_ACCENT].light
 }
@@ -301,6 +301,7 @@ export const PRINT = {
   paper: white,
   screen: paper.screen,
   shadow: black,
+  brand: accents.yellow.light.fill,
   'brand-word': brand.ink,
   lime: lime[400],
   'lime-ink': lime[700],
@@ -312,11 +313,11 @@ export const PRINT = {
   'lime-3': lime[500]
 } as const
 
-/** The boot screen in index.html, drawn before the app knows the theme: the logo on its near-black,
+/** The boot screen in index.html, drawn before the app knows the theme: the logo on its charcoal,
  * the same as the native splash. Put in as `%theme.<key>%` at build time (the client's vite.config.js). */
 export const BOOT = {
   night: brand.night,
-  green: lime[400],
+  mark: accents.yellow.dark.fill,
   text: brand.fog,
   'code-bg': brand.card,
   'code-text': brand.dim
