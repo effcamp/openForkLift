@@ -23,7 +23,7 @@ import { deriveSessionName } from './session-merge.ts'
 import { queueOf, weekTally } from '@forklift/core/queue'
 import { workoutsLeft } from '@forklift/core/week-left'
 import { todayISO, isoOf, fmtNum, weekStartOf, startOfWeek, weekKey, exerciseNameText } from '@forklift/core/format'
-import { accentPair } from '@forklift/theme'
+import { accentPair, lookOf } from '@forklift/theme'
 import { speedUnitOf } from '@forklift/core/speed'
 import { isOn } from '@forklift/core/modules'
 import { viewTarget, exUnitOf, shownWeight } from '@forklift/core/ex-unit'
@@ -254,7 +254,7 @@ export function buildWidgetSnapshot(S: State | null | undefined, { today = today
   }
   const ws = weekStartOf(st)
   const weekFrom = isoOf(startOfWeek(today, ws))
-  const pair = accentPair()
+  const pair = accentPair(lookOf(S))
   return {
     v: WIDGET_SNAPSHOT_VERSION,
     today,

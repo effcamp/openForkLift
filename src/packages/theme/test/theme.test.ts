@@ -2,7 +2,18 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
 import { outputs } from '../generate.ts'
-import { resolve, SKINS, type Skin, type Theme, type Token } from '../index.ts'
+import {
+  ACCENTS,
+  BACKGROUNDS,
+  colour,
+  lookOf,
+  resolve,
+  themeOf,
+  type Accent,
+  type Background,
+  type Theme,
+  type Token
+} from '../index.ts'
 
 type RGBA = [number, number, number, number]
 function parse(c: string): RGBA {
@@ -60,12 +71,16 @@ const ON: [Token, Token, number][] = [
   ['label-dim', 'surface-raised', 4.5]
 ]
 
-const themes = Object.entries(SKINS as Record<string, Skin>).flatMap(([name, s]) => [
-  [`${name} dark`, s.dark],
-  [`${name} light`, s.light],
-  [`${name} dark, more contrast`, { ...s.dark, ...s.darkMore }],
-  [`${name} light, more contrast`, { ...s.light, ...s.lightMore }]
-]) as [string, Theme][]
+// Every look a person can pick, in each theme, with and without Increase Contrast.
+const themes: [string, Theme][] = []
+for (const accent of Object.keys(ACCENTS) as Accent[]) {
+  for (const background of Object.keys(BACKGROUNDS) as Background[]) {
+    themes.push([`${accent} on ${background}, dark`, themeOf('dark', { accent, background })])
+    themes.push([`${accent} on ${background}, dark, more contrast`, themeOf('dark', { accent, background }, true)])
+  }
+  themes.push([`${accent}, light`, themeOf('light', { accent })])
+  themes.push([`${accent}, light, more contrast`, themeOf('light', { accent }, true)])
+}
 
 for (const [name, t] of themes) {
   void test(`${name}: text reads on the page and on a card`, () => {
@@ -101,4 +116,26 @@ void test('the generated files are up to date (pnpm theme)', async () => {
   const { join } = await import('node:path')
   const root = join(import.meta.dirname, '../../../..')
   for (const [rel, text] of Object.entries(outputs())) assert.equal(readFileSync(join(root, rel), 'utf8'), text, rel)
+})
+
+void test('a background and an accent set different roles, so any two go together', () => {
+  for (const a of Object.values(ACCENTS))
+    for (const b of Object.values(BACKGROUNDS))
+      assert.deepEqual(
+        Object.keys(a.dark).filter(k => k in b),
+        []
+      )
+})
+
+void test('a profile picks its look; a missing or unknown choice is the default', () => {
+  assert.deepEqual(lookOf({ themeBackground: 'grey', themeAccent: 'blue' }), { background: 'grey', accent: 'blue' })
+  for (const s of [
+    null,
+    {},
+    { themeBackground: 'toString', themeAccent: 'neon' },
+    { themeBackground: 1, themeAccent: null }
+  ])
+    assert.deepEqual(lookOf(s), { background: 'charcoal', accent: 'yellow' })
+  assert.equal(colour('bg', 'dark', lookOf({ themeBackground: 'black' })), '#000000')
+  assert.equal(colour('bg', 'light', lookOf({ themeBackground: 'black' })), colour('bg', 'light'))
 })

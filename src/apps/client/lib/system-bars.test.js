@@ -55,7 +55,7 @@ describe('system bars follow the theme on Android', () => {
 
   it('the app sends every resolved theme, and the activity registers the plugin', () => {
     const app = readFileSync(new URL('../App.tsx', import.meta.url), 'utf8')
-    expect(app).toMatch(/function applyPrefs[\s\S]*?setSystemBarsLight\(de\.dataset\.theme === 'light'\)/)
+    expect(app).toMatch(/applyLook\([\s\S]*?setSystemBarsLight\(mode === 'light'\)/)
     const dir = '../../android/app/src/main/java/io/github/effcamp/forklift/'
     const activity = readFileSync(new URL(dir + 'MainActivity.java', import.meta.url), 'utf8')
     const plugin = readFileSync(new URL(dir + 'BarIconsPlugin.java', import.meta.url), 'utf8')

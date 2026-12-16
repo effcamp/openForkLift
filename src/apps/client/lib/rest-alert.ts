@@ -10,7 +10,7 @@
 // The web build keeps Web Push (useUI). This file no-ops there; MOBILE is a build-time flag.
 import { t } from '@forklift/core/i18n'
 import { argb } from '@forklift/core/format'
-import { accentPair } from '@forklift/theme'
+import { currentAccent } from './look.ts'
 import { MOBILE, isAndroid } from './mobile.ts'
 import { REST_SOUNDS } from './rest-sounds.ts'
 import type { PluginListenerHandle } from '@capacitor/core'
@@ -84,7 +84,7 @@ export const REST_QUIET_CHANNEL_ID = 'rest-over-quiet'
 // The lock screen follows the user's notification settings.
 // The theme's accent and the text on it (src/packages/theme).
 export function accentColors(): { accent: number; ink: number } {
-  const { accent, ink } = accentPair()
+  const { accent, ink } = currentAccent()
   return { accent: argb(accent), ink: argb(ink) }
 }
 
