@@ -401,6 +401,9 @@ export interface State {
   /** Body-composition readings from the health hub, by key (lib/health-read.ts addBodyComp). */
   bodyComp?: Record<string, BodyCompRecord | undefined>
   theme?: string
+  /** The dark theme's background and the accent of both themes, by key (packages/theme lookOf). */
+  themeBackground?: string
+  themeAccent?: string
   sound?: boolean
   /** The goal weight on the body-weight card, in the profile's unit. */
   targetW?: number | null

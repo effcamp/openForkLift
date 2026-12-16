@@ -73,6 +73,8 @@ describe('buildWidgetSnapshot', () => {
     expect(snap.accent).toBe('#ffd24d')
     expect(snap.ink).toBe('#241a00')
     expect(buildWidgetSnapshot(S({ accent: 'custom', accentCustom: '#123456' }), { today: TODAY }).accent).toBe('#ffd24d')
+    // the one picked in Settings, not openGym's old field above
+    expect(buildWidgetSnapshot(S({ themeAccent: 'blue' }), { today: TODAY }).accent).toBe('#6cb4ff')
     for (const k of ['today', 'restDay', 'upNext', 'thisWeek', 'lastPR', 'done', 'running']) {
       expect(typeof snap.labels[k], k).toBe('string')
     }

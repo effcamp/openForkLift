@@ -205,6 +205,8 @@ const SETTINGS: Record<string, Schema> = {
   active: z.nullable(z.extend(workout, { d: text })),
   unit: z.optional(z.enum(['kg', 'lb'])),
   theme: text,
+  themeBackground: text,
+  themeAccent: text,
   accent: text,
   accentCustom: text,
   restSec: num,

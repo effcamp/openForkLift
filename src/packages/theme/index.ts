@@ -2,18 +2,37 @@
 // the browser's theme-color, the native views (rest alert, widget, workout card), the logo and the
 // printed report. Everything else uses the CSS variables theme.css defines (README.md).
 import { brand as brandColours } from './palette.ts'
-import { BOOT, DEFAULT_SKIN, PRINT, SKINS, type SkinName, type Theme, type Token } from './themes.ts'
+import {
+  ACCENTS,
+  BACKGROUNDS,
+  BOOT,
+  dark,
+  darkMore,
+  DEFAULT_ACCENT,
+  DEFAULT_BACKGROUND,
+  light,
+  lightMore,
+  PRINT,
+  type Accent,
+  type Background,
+  type Look,
+  type Theme,
+  type Token
+} from './themes.ts'
 
 export { alpha } from './palette.ts'
 export {
+  ACCENTS,
+  BACKGROUNDS,
   BOOT,
-  DEFAULT_SKIN,
+  DEFAULT_ACCENT,
+  DEFAULT_BACKGROUND,
   PRINT,
   ref,
-  SKINS,
   TOKENS,
-  type Skin,
-  type SkinName,
+  type Accent,
+  type Background,
+  type Look,
   type Theme,
   type Token
 } from './themes.ts'
@@ -31,19 +50,36 @@ export function resolve(theme: Theme, token: Token): string {
   throw new Error(`theme: ${token} refers round in a circle`)
 }
 
-/** The theme for a mode of a skin, Increase Contrast's changes laid over it when `more`. */
-export function themeOf(mode: Mode, skin: SkinName = DEFAULT_SKIN, more = false): Theme {
-  const s = SKINS[skin]
-  const base = s[mode]
-  const extra = more ? (mode === 'dark' ? s.darkMore : s.lightMore) : undefined
-  return extra ? { ...base, ...extra } : base
+/** The theme for a mode in a look, Increase Contrast's changes laid in when `more`. */
+export function themeOf(mode: Mode, look: Look = {}, more = false): Theme {
+  const a = ACCENTS[look.accent ?? DEFAULT_ACCENT]
+  return mode === 'dark'
+    ? { ...dark, ...(more ? darkMore : {}), ...BACKGROUNDS[look.background ?? DEFAULT_BACKGROUND], ...a.dark }
+    : { ...light, ...(more ? lightMore : {}), ...a.light, ...(more ? a.lightMore : {}) }
 }
 
-/** A role's colour in a mode of the default skin. */
-export const colour = (token: Token, mode: Mode = 'dark'): string => resolve(themeOf(mode), token)
+/**
+ * The look a profile asks for (its `themeBackground` and `themeAccent`). One this version does not
+ * know, such as a newer app's, is the default.
+ */
+export function lookOf(s: { themeBackground?: unknown; themeAccent?: unknown } | null | undefined): Required<Look> {
+  const known = <K extends string>(set: Record<K, unknown>, v: unknown, or: K): K =>
+    typeof v === 'string' && Object.hasOwn(set, v) ? (v as K) : or
+  return {
+    background: known<Background>(BACKGROUNDS, s?.themeBackground, DEFAULT_BACKGROUND),
+    accent: known<Accent>(ACCENTS, s?.themeAccent, DEFAULT_ACCENT)
+  }
+}
+
+/** A role's colour in a mode, in the default look unless another is given. */
+export const colour = (token: Token, mode: Mode = 'dark', look: Look = {}): string =>
+  resolve(themeOf(mode, look), token)
 
 /** The accent and the text on it, as the native views draw them (they have no light theme of their own). */
-export const accentPair = (): { accent: string; ink: string } => ({ accent: colour('acc'), ink: colour('on-acc') })
+export const accentPair = (look: Look = {}): { accent: string; ink: string } => ({
+  accent: colour('acc', 'dark', look),
+  ink: colour('on-acc', 'dark', look)
+})
 
 /** The logo's colours: its green, and the near-black of the splash screen, the boot screen and the manifest. */
 export const logo = { green: colour('brand'), night: brandColours.night } as const

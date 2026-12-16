@@ -6,7 +6,7 @@ import { useStore } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from '@forklift/core/format'
-import { colour } from '@forklift/theme'
+import { applyLook } from './lib/look.ts'
 import { t } from '@forklift/core/i18n'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from '@forklift/core/bands'
@@ -146,25 +146,6 @@ const scrollPositions = new Map<string | null, number>()
 
 bindUI(useUI) // lets the shared controls open sheets without importing the store at module scope
 
-// theme === 'system' follows the OS/browser preference instead of a fixed choice.
-const resolveTheme = (theme: string | undefined) =>
-  theme === 'light' || theme === 'dark'
-    ? theme
-    : window.matchMedia?.('(prefers-color-scheme: dark)').matches
-      ? 'dark'
-      : 'light'
-
-function applyPrefs(theme: string | undefined) {
-  const de = document.documentElement
-  const resolved = resolveTheme(theme)
-  de.dataset.theme = resolved
-  const meta = document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')
-  if (meta) meta.content = colour('bg', resolved)
-  if (MOBILE) {
-    setSystemBarsLight(de.dataset.theme === 'light')
-  }
-}
-
 function Shell() {
   const navigate = useNavigate()
   const loc = useLocation()
@@ -222,22 +203,20 @@ function Shell() {
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
   }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
   useEffect(() => {
-    applyPrefs(S.theme)
-  }, [S.theme])
+    const apply = () => {
+      const mode = applyLook({ theme: S.theme, themeBackground: S.themeBackground, themeAccent: S.themeAccent })
+      if (MOBILE) void setSystemBarsLight(mode === 'light')
+    }
+    apply()
+    if (S.theme !== 'system' || !window.matchMedia) return
+    const mql = window.matchMedia('(prefers-color-scheme: dark)')
+    mql.addEventListener('change', apply)
+    return () => mql.removeEventListener('change', apply)
+  }, [S.theme, S.themeBackground, S.themeAccent])
   // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
   useEffect(() => {
     document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym'
   }, [S.icons])
-  // 'system' needs to react live if the OS theme flips while the app is open, not just on
-  // the next mount — a fixed 'dark'/'light' choice never re-fires this since matchMedia
-  // isn't consulted for those.
-  useEffect(() => {
-    if (S.theme !== 'system' || !window.matchMedia) return
-    const mql = window.matchMedia('(prefers-color-scheme: dark)')
-    const onChange = () => applyPrefs(S.theme)
-    mql.addEventListener('change', onChange)
-    return () => mql.removeEventListener('change', onChange)
-  }, [S.theme])
   // A module-level display setting, pushed when it changes (#139).
   // The profile's weight step (Settings → Weight step, lib/weight-step.ts) stands in for each lift's
   // default step. Set while the shell renders, before the screens under it work out a step, and

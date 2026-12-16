@@ -167,6 +167,8 @@
 "statsLinksOff": {},
 "targetW": {"anyOf":[{"type":"null"},{"type":"number"}]},
 "theme": {"type":"string"},
+"themeAccent": {"type":"string"},
+"themeBackground": {"type":"string"},
 "unit": {"enum":["kg","lb"]},
 "unitSet": {"type":"object","properties":{"at":{"type":"number"},"convert":{"type":"boolean"}}},
 "volumeBodyweight": {"type":"boolean"},

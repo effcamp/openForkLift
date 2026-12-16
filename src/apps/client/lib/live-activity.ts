@@ -39,7 +39,7 @@ import { defaultRest } from '@forklift/core/rest-defaults'
 import { speedUnitOf, fmtSpeed } from '@forklift/core/speed'
 import { fmtDist, distUnitOf } from '@forklift/core/distance'
 import { hasIncline, hasLevel } from '@forklift/core/incline'
-import { accentPair } from '@forklift/theme'
+import { accentPair, lookOf } from '@forklift/theme'
 import { circuitClock } from './circuit.ts'
 import { ACTIONS, REST_ADD_SEC } from './live-layout.ts'
 import { setBandsOf, bandText, bandsOf } from '@forklift/core/bands'
@@ -543,7 +543,7 @@ export function buildLiveActivity(
   const clock = ci || wk
   // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
   const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || (timer && !timer.ready && hold && hold.autoNext))
-  const pair = accentPair()
+  const pair = accentPair(lookOf(S))
   let needs: LiveNeeds | null = null
   try {
     needs = liveNeeds(S)

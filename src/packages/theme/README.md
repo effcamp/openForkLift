@@ -6,8 +6,8 @@ manifest and the printed report draw comes from here.
 | File | What it holds |
 |---|---|
 | `palette.ts` | The raw colours: greys, the charcoal of the dark theme, the accent's yellow, the logo's lime, the status colours, the print greys. **Edit this to change the colours.** |
-| `themes.ts` | The roles the UI uses (`TOKENS`: `bg`, `surface`, `label-2`, `acc`, `on-acc`, `green-ink`, ...), and the skins: a dark and a light theme that give every role a colour, plus their Increase Contrast changes. Also `ALPHAS`, `PRINT` and `BOOT`. |
-| `index.ts` | What code reads at run time: `colour('acc')`, `accentPair()`, `logo`, `printVars()`, `themeHtml()`. |
+| `themes.ts` | The roles the UI uses (`TOKENS`: `bg`, `surface`, `label-2`, `acc`, `on-acc`, `green-ink`, ...), the dark and the light theme that give every role a colour, their Increase Contrast changes, and what a person can pick on top: `BACKGROUNDS` and `ACCENTS`. Also `ALPHAS`, `PRINT` and `BOOT`. |
+| `index.ts` | What code reads at run time: `colour('acc')`, `lookOf(profile)`, `accentPair(look)`, `logo`, `printVars()`, `themeHtml()`. |
 | `generate.ts` | Writes the files below from the theme. |
 
 ## Changing a colour
@@ -26,11 +26,21 @@ manifest and the printed report draw comes from here.
 `index.html`'s boot screen takes `BOOT` at build time (`%theme.night%`, the client's
 `vite.config.js`). The launcher icon's colours come from `logo` when `scripts/app-icons.mjs` runs.
 
-## A new skin
+## Backgrounds and accents
 
-Add an entry to `SKINS` in `themes.ts` (TypeScript makes it fill every role) and run `pnpm theme`:
-its CSS goes under `:root[data-skin="<name>"]`. Nothing picks a skin yet; a Settings row that sets
-`data-skin` on the page root is the step after that. No seasonal skins (#59).
+Settings → Look & Home offers two choices that go together in any way (a `Look`): the dark theme's
+background (black, charcoal, grey) and the accent of both themes. The profile keeps them as
+`themeBackground` and `themeAccent`; `lookOf()` reads them, and one this version doesn't know is the
+default. The app puts them on the page root as `data-background` and `data-accent`
+(`src/apps/client/lib/look.ts`), and `theme.css` has a rule for each but the default.
+
+To add one: its colours go in `greys` or `accents` (`palette.ts`), an entry in `BACKGROUNDS` or
+`ACCENTS` (`themes.ts`), its name in `components/LookRows.tsx`, then `pnpm theme`. The contrast test
+checks every combination. A background and an accent must not set the same role (tested too).
+
+What Android draws by itself (`colors.xml`: the selection handles and the caret's handle) keeps the
+default accent. The logo, the launch screen and the printed report have their own colours. No
+seasonal themes (#59).
 
 ## The rule
 
