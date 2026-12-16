@@ -613,6 +613,8 @@ export interface MealPlanItem {
   /** the meal it goes into */
   slot: string
   days: number[]
+  /** dates it was skipped on; the app drops those that have passed */
+  skip?: string[]
 }
 
 /** A line of the shopping list (GET /diary/shopping): a food of the planned days, added up. */

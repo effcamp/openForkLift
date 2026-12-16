@@ -11,6 +11,8 @@ export interface MealPlanItem {
   slot: string
   /** weekdays, 0 = Sunday */
   days: number[]
+  /** dates it is left out on */
+  skip?: string[]
 }
 
 export const MAX_PLAN = 40
@@ -22,8 +24,10 @@ export function cleanPlan(plan: MealPlanItem[]): MealPlanItem[] {
     const days = [...new Set(p.days.filter((d) => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
     if (!days.length) continue
     const same = out.find((o) => o.mealId === p.mealId && o.slot === p.slot)
-    if (same) same.days = [...new Set([...same.days, ...days])].sort((a, b) => a - b)
-    else out.push({ ...p, days })
+    if (same) {
+      same.days = [...new Set([...same.days, ...days])].sort((a, b) => a - b)
+      if (p.skip?.length) same.skip = [...new Set([...(same.skip ?? []), ...p.skip])].sort()
+    } else out.push({ ...p, days })
   }
   return out.slice(0, MAX_PLAN)
 }
