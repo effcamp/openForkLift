@@ -57,7 +57,6 @@ import { syncMedia, fetchToStore } from '../lib/media-sync.ts'
 import { getMediaStatus, subscribeMediaStatus, pendingRefCount, localOnlyRefCount } from '../lib/media-owed.ts'
 import { fmtMB, MB } from '../lib/media-limits.ts'
 import { layoutSheet } from '../components/PageLayout.tsx'
-import { getChannel } from '../lib/channel.ts'
 import { useAppUpdate } from '../lib/app-update.ts'
 import { UpdateRow } from '../components/UpdateCard.tsx'
 import { RestRows, restSummary } from '../components/RestRows.tsx'
@@ -250,21 +249,12 @@ export default function Settings({ page = null }: { page?: string | null }) {
   }
 
   const [android, setAndroid] = useState(() => MOBILE && platformNow() === 'android')
-  const [, setPlay] = useState(false) // the Google Play build: no donation links (Play payments policy)
   const selfUpdate = useAppUpdate(s => s.on)
-  const [fdroid, setFdroid] = useState(false) // the F-Droid build: F-Droid updates it
   // Where auto-backup writes on this Android phone, for the Auto-backup row's own subtitle.
   const [backupDir] = useBackupFolder(MOBILE && android && !!S.autoBackup)
 
   useEffect(() => {
-    // Which native build this is (lib/channel.ts). Off the mobile build there is nothing to ask.
-    if (!MOBILE) return
-    isAndroid().then(async ok => {
-      setAndroid(ok)
-      const channel = ok ? await getChannel() : null
-      setPlay(channel === 'play')
-      setFdroid(channel === 'fdroid')
-    })
+    if (MOBILE) void isAndroid().then(setAndroid)
   }, [page])
 
   // One file for gym and food: the profile, plus the food diary's export when the server gives it
@@ -1892,16 +1882,14 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     about: () => (
       <>
-        {/* Updates: the web app comes with the server, the APK from this repository updates itself
-          (lib/app-update.ts), and a store updates its own build. */}
+        {/* Updates: the web app comes with the server, the Android app updates itself
+          (lib/app-update.ts). */}
         <Section
           footer={
             MOBILE
-              ? fdroid
-                ? t('F-Droid installs the updates for this build.')
-                : selfUpdate
-                  ? t('Updates install by themselves while you are not using ForkLift, never during a workout.')
-                  : null
+              ? selfUpdate
+                ? t('Updates install by themselves while you are not using ForkLift, never during a workout.')
+                : null
               : t('The web app updates together with your server.')
           }
         >

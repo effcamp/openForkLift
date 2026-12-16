@@ -1,4 +1,4 @@
-// The sideloaded app updating itself: what counts as a newer app, and when it may go in.
+// The Android app updating itself: what counts as a newer app, and when it may go in.
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const HASH = 'a'.repeat(64)
@@ -36,15 +36,14 @@ const plugin = {
     listeners[e] = fn
   }
 }
+const native = { updater: true }
 const net = { server: '0.9.0' as unknown, page: null as unknown, asked: [] as string[] }
 let active: () => void = () => {}
-const channel = { is: 'sideload' }
 
 vi.mock('@capacitor/core', () => ({
-  Capacitor: { isPluginAvailable: () => true },
+  Capacitor: { isPluginAvailable: () => native.updater },
   registerPlugin: () => plugin
 }))
-vi.mock('./channel.ts', () => ({ getChannel: async () => channel.is }))
 vi.mock('./mobile.ts', () => ({ MOBILE: true, onAppActive: (fn: () => void) => (active = fn) }))
 vi.mock('./net-log.ts', () => ({ logRequest: () => true }))
 vi.mock('./trail.ts', () => ({ note: () => {}, errorText: String }))
@@ -88,10 +87,10 @@ async function start() {
 beforeEach(() => {
   Object.assign(phone, { versionCode: 8000, updatedAt: 0, ready: 0, refused: false, allowed: true, metered: false })
   Object.assign(net, { server: '0.9.0', page: release(9000), asked: [] })
+  native.updater = true
   Object.assign(app, { S: {}, sync: { lastSynced: 1, lastError: null } })
   Object.assign(ui, { timer: null, toasts: [] })
   calls.length = plans.length = stores.app.length = stores.ui.length = 0
-  channel.is = 'sideload'
 })
 
 describe('looking for a newer app', () => {
@@ -139,8 +138,8 @@ describe('looking for a newer app', () => {
     expect(calls).toEqual(['download', 'install'])
   })
 
-  it('does not run in a build a store updates', async () => {
-    channel.is = 'play'
+  it('does not run without the updater', async () => {
+    native.updater = false
     const m = await start()
     expect(m.useAppUpdate.getState().on).toBe(false)
     expect(net.asked).toEqual([])

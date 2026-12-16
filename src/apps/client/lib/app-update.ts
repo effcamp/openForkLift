@@ -1,5 +1,5 @@
-// The sideloaded Android app keeping itself up to date (docs/design/APP_UPDATES.md). Google Play and
-// F-Droid update their own builds, and the web app comes from the server, so this is idle there.
+// The Android app keeping itself up to date (docs/design/APP_UPDATES.md). The web app comes from the
+// server, so this is idle there.
 //
 // The server goes first: the app asks it which version it runs, reads that release's android.json on
 // GitHub (scripts/app-release.mjs), and downloads the APK named there when it is newer than this one.
@@ -13,7 +13,6 @@ import { create } from 'zustand'
 import { t } from '@forklift/core/i18n'
 import { api } from './api.ts'
 import { nativeFetch } from './capacitor-fetch.ts'
-import { getChannel } from './channel.ts'
 import { MOBILE, onAppActive } from './mobile.ts'
 import { logRequest } from './net-log.ts'
 import { errorText, note } from './trail.ts'
@@ -230,7 +229,7 @@ async function onActive(): Promise<void> {
 
 /** Starts the updater (start.tsx). */
 export async function startAppUpdates(): Promise<void> {
-  if (!MOBILE || plugin || (await getChannel()) !== 'sideload') return
+  if (!MOBILE || plugin) return
   const { Capacitor, registerPlugin } = await import('@capacitor/core')
   if (!Capacitor.isPluginAvailable('AppUpdate')) return
   const p = registerPlugin<AppUpdatePlugin>('AppUpdate')

@@ -151,11 +151,10 @@ on the first build.
 ```sh
 cd src/apps/client
 pnpm run build:mobile                  # web bundle + cap sync
-cd ../android && ./gradlew assembleDebug  # ~3.5 min cold, all flavours
+cd ../android && ./gradlew assembleDebug  # ~3.5 min cold
 ```
 
-The APKs land in `app/build/outputs/apk/<flavour>/debug/` (`sideload`, `play`, `fdroid`, `offline`).
-Build one flavour with `./gradlew assembleSideloadDebug`. Debug
+The APK lands in `app/build/outputs/apk/debug/`. Debug
 builds are signed with the SDK's debug key and install next to a release build (`.test` suffix).
 Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
 
