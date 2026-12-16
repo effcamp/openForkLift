@@ -68,7 +68,7 @@ and closed ones are deleted after 90 days, the others stay, up to 300 in all.
 ### Without GitHub
 
 An agent can read them through the [MCP server](../src/services/mcp/README.md) instead, when it can reach
-the server ([MCP_REMOTE.md](MCP_REMOTE.md)): make an API token with only *Problem reports* at *Change
+the server ([MCP_REMOTE.md](MCP_REMOTE.md)): make an API token with only *Problem reports and app usage* at *Change
 directly*, and the tools are `list_problem_reports`, `get_problem_report` and `close_problem_report`. An
 assistant connected by signing in (Claude on the web) is not offered them.
 

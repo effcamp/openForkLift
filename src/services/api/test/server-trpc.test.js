@@ -324,6 +324,28 @@ void test('reports.send keeps the owner’s problem report, and nobody else’s'
   assert.deepEqual(data(await h.query('tokenReports.list', {}, see)).reports, []);
 });
 
+void test('usage.add keeps the owner’s counts when the server counts, and a token with reports reads them', async t => {
+  const day = new Date().toISOString().slice(0, 10);
+  const sent = { client: 'app', counts: [{ day, screen: '/food', name: '', count: 2 }, { day, screen: '/food', name: 'Track', count: 1 }] };
+  const off = await startServer(t);
+  const on = await startServer(t, { USAGE_STATS: 'true' });
+  for (const [h, counting] of [[off, false], [on, true]]) {
+    const me = page('u_r_1');
+    const bearer = async scopes => ({ Authorization: 'Bearer ' + data(await h.mutate('tokens.create', { name: 'x', scopes }, me)).token });
+    assert.equal(data(await h.query('system.config')).usage_stats, undefined);
+    assert.equal(data(await h.query('system.config', undefined, me)).usage_stats, counting || undefined);
+    assert.equal((await h.mutate('usage.add', sent, { 'Sec-Fetch-Site': 'same-origin' })).status, 401);
+    assert.equal((await h.mutate('usage.add', sent, page('u_r_2'))).status, 403);
+    assert.equal((await h.mutate('usage.add', { ...sent, counts: [{ day: 'today', screen: '/food', name: '', count: 1 }] }, me)).status, 400);
+    assert.deepEqual(data(await h.mutate('usage.add', sent, me)), { ok: true });
+    assert.equal((await h.query('tokenReports.usage', {}, await bearer({ workouts: 'apply' }))).status, 403);
+    const seen = data(await h.query('tokenReports.usage', {}, await bearer({ reports: 'view' })));
+    assert.equal(seen.on, counting);
+    assert.deepEqual(seen.screens.map(x => [x.screen, x.app]), counting ? [['/food', 2]] : []);
+    assert.deepEqual(seen.buttons.map(x => [x.name, x.app]), counting ? [['Track', 1]] : []);
+  }
+});
+
 void test('an app of another contract does not sync or change food, and everything else answers', async t => {
   const h = await startServer(t);
   const me = page('u_r_1');

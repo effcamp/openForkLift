@@ -43,6 +43,7 @@ import { allowPrivateIps, ipv6Groups, guardedLookup, pushEndpointError, MAX_PUSH
 import { excusedOn, nudgeFor, nudgeWindowOpen, toneOf } from './nudge.ts'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
+import type { UsageCount } from '@forklift/db'
 import { cleaner, createFiling } from './report-filing.ts'
 import {
   scopedState,
@@ -2351,6 +2352,13 @@ const ops = {
     return { repo: config.REPORTS_GITHUB_TOKEN ? config.REPORTS_GITHUB_REPO : null, ...reports.status() }
   },
 
+  /** What the app counted of its own use (docs/USAGE_STATS.md), the owner's. */
+  async addUsage(user: User, client: 'app' | 'web', counts: UsageCount[]) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner can send usage counts')
+    if (config.USAGE_STATS) await DATABASE.mod.addUsage(DATABASE.db, client, counts)
+    return { ok: true as const }
+  },
+
   // `version` and `food` are for whatever updates the server (#272): is the new release the one that
   // answers, and is all of it up. Food starts after the port is open, so it is not part of `ok`.
   health() {
@@ -2376,6 +2384,8 @@ const ops = {
       ...(API_TOKENS && s ? { api_tokens: true, ...(MCP_ON ? { mcp: true } : {}) } : {}),
       // Public like the two flags above: the caps are not a secret, and the absence of the
       // block is how the app knows this server does not take photos and videos at all.
+      // Whether the app counts which screens and buttons are used (docs/USAGE_STATS.md).
+      ...(config.USAGE_STATS && isOwner(s?.user) ? { usage_stats: true } : {}),
       ...(MEDIA_ON ? { media: mediaConfig(MEDIA_LIMITS) } : {})
     }
   },
@@ -2529,6 +2539,11 @@ const ops = {
     if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has problem reports')
     noteTokenRead(t, ['reports'])
     return reports
+  },
+  /** The usage counts, for the same token: both are for whoever works on the app. */
+  async tokenUsage(req: ReqInfo, t: TokenAuth, days: number) {
+    ops.tokenReports(req, t, 'view')
+    return { on: config.USAGE_STATS, days, ...(await DATABASE.mod.usageSummary(DATABASE.db, days)) }
   },
   tokenCloseReport(req: ReqInfo, t: TokenAuth, id: string, note: string) {
     const open = ops.tokenReports(req, t, 'apply')

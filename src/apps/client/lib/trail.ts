@@ -104,7 +104,8 @@ export function errorText(e: unknown): string {
   return scrub([`${e.name}: ${e.message}`, ...frames].join(' '))
 }
 
-const TAPPABLE = 'button,a,input,select,textarea,summary,label,[role=button],[role=tab],[role=switch],[role=option]'
+export const TAPPABLE =
+  'button,a,input,select,textarea,summary,label,[role=button],[role=tab],[role=switch],[role=option]'
 /** What was tapped: its name when that is one of the app's own words, and what kind of thing it is. */
 export function tapText(target: Element | null): string | null {
   const el = target?.closest(TAPPABLE)

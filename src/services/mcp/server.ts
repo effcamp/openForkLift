@@ -58,7 +58,8 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   delete_food_entry: ['nutrition', 'apply'],
   list_problem_reports: ['reports', 'view'],
   get_problem_report: ['reports', 'view'],
-  close_problem_report: ['reports', 'apply']
+  close_problem_report: ['reports', 'apply'],
+  get_app_usage: ['reports', 'view']
 }
 type Level = 'off' | 'view' | 'apply'
 const RANK: Record<string, number> = { off: 0, view: 1, apply: 2 }

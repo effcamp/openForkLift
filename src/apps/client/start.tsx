@@ -19,6 +19,7 @@ import { startNetLog } from './lib/net-log.ts'
 import { isAppText } from '@forklift/core/i18n'
 import { DEMO } from './lib/demo.ts'
 import { note, startTrail } from './lib/trail.ts'
+import { startUsage } from './lib/usage.ts'
 import { useUI } from './store/useUI.ts'
 import { applyDisplay } from './lib/display-prefs.ts'
 import { resumeScan } from './lib/label-scan.ts'
@@ -32,6 +33,9 @@ useUI.subscribe((s, prev) => {
     note(s.sheets.length > prev.sheets.length ? 'sheet opened' : 'sheet closed')
   if (s.toastMsg !== prev.toastMsg && isAppText(s.toastMsg)) note(`message "${s.toastMsg}"`)
 })
+
+// Which screens and buttons are used, when the server counts that (lib/usage.ts).
+if (!DEMO) startUsage(useStore)
 
 handOverFromLaunchScreen()
 
