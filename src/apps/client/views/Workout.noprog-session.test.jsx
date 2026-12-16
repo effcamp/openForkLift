@@ -46,9 +46,10 @@ function renderWorkout(entries, { workouts = [] } = {}) {
   const S = clone(DEF)
   S.routines = clone(routines)
   S.workouts = clone(workouts)
-  // List view: every exercise's card is on screen at once.
   S.active = { id: 'session', d: '2026-09-24', start: Date.now(), routineIds: ['main'], routineId: 'main', name: 'Main', bw: null, cur: 0, workoutView: 'list', entries }
   mount(S)
+  // only the current exercise starts open (#340)
+  for (const line of container.querySelectorAll('button.wl-summary')) act(() => line.click())
 }
 function renderEditor(saved) {
   const S = clone(DEF)

@@ -155,7 +155,7 @@ describe('the pages', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
     expect(titles()).toEqual(['Automatic warm-ups', 'Rest after compound lifts', 'Rest after accessories', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp',
-      'Collapse completed exercises', 'Start button', 'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Live widget', 'Fine-tuning'])
+      'Start button', 'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)
@@ -177,16 +177,6 @@ describe('the pages', () => {
     act(() => off.click())
     expect(mocks.S.progDefault).toBe('off')
     act(() => r.unmount()); h.remove()
-  })
-
-  it('Collapse completed exercises is saved for every session and drops a running session\'s own choice', () => {
-    mount('workout')
-    mocks.S.active = { collapseCompleted: false, entries: [] }
-    const sw = rowTitled('Collapse completed exercises').querySelector('[role="switch"]')
-    expect(sw.getAttribute('aria-checked')).toBe('false')
-    act(() => sw.click())
-    expect(mocks.S.collapseCompleted).toBe(true)
-    expect('collapseCompleted' in mocks.S.active).toBe(false)
   })
 
   it('the Fine-tuning switches write S.wc as the old Workout controls sheet did', () => {

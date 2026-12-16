@@ -42,6 +42,8 @@ function mount(entries, patch = {}) {
   document.body.appendChild(container)
   root = createRoot(container)
   act(() => root.render(<MemoryRouter><Workout /></MemoryRouter>))
+  // only the current exercise starts open (#340)
+  for (const line of container.querySelectorAll('button.wl-summary')) act(() => line.click())
 }
 const heads = () => [...container.querySelectorAll('.sethead .w-sp')].map(el => el.textContent)
 

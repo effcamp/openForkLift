@@ -2625,6 +2625,9 @@ body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 /* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
+.wl-hd .wl-fold{width:32px;height:32px;margin:-4px -4px -4px 0;background:none;color:var(--label-2)}
+.wl-summary .tag{flex:none;white-space:nowrap}
+.wl-left{flex:none;font-variant-numeric:tabular-nums}
 .wl-summary{display:grid;gap:8px;padding-bottom:10px}
 /* the folded unit is a button (a tap opens it again): full width, text where it always sat */
 button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var(--r-sm)}

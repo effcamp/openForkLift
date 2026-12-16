@@ -385,9 +385,6 @@ export const DEF = {
   volumeWarmups: false,
   // Settings → Units → "Count body weight in bodyweight lifts" (#794): off keeps a pull-up at its belt.
   volumeBodyweight: false,
-  // The workout list folds a finished exercise into one line (Settings → Workout; #241). The
-  // workout's ⋯ menu can flip it for the running session (s.active.collapseCompleted).
-  collapseCompleted: false,
   // How the Library, the exercise picker and the muscle explorer show exercises — 'list' (rows
   // with a small thumbnail) or 'cards' (a grid of pictures with the name underneath). Switched
   // by the button in those headers (ExerciseViewToggle); older profiles overlay onto the list.
