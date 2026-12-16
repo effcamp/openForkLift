@@ -477,8 +477,8 @@ h4.sec{
   background:var(--tint,var(--acc));color:var(--on-fill);
 }
 /* A tile on the accent itself (no tint of its own, or the accent passed as one) takes the text
-   colour made for the accent, and a green tile the one made for green: white on the brand's light
-   green was 1.5:1. :where() keeps these as weak as .lrow-i, so a class that paints its own tile
+   colour made for the accent, and a green tile the one made for green: white on a light
+   green is 1.5:1. :where() keeps these as weak as .lrow-i, so a class that paints its own tile
    (.rec-i, .act-i, .rest) still wins. */
 .lrow-i:where(:not([style]),[style*="var(--acc)"]){color:var(--on-acc)}
 .lrow-i:where([style*="var(--green)"]){color:var(--on-green)}

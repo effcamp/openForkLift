@@ -5,7 +5,7 @@
 //
 // A value is a palette colour, an alpha of one (`alpha()`), or another role of the same theme
 // (`ref('green')`), which then follows that role, Increase Contrast included.
-import { alpha, black, brand, ink, lime, neutral, paper, system, tint, white } from './palette.ts'
+import { alpha, black, brand, charcoal, ink, lime, neutral, paper, soft, sun, system, tint, white } from './palette.ts'
 
 /** Every role, as its CSS custom property is named (without the `--`). */
 export const TOKENS = [
@@ -99,37 +99,31 @@ export const ALPHAS: Partial<Record<Token, number[]>> = {
 /** Another role of the same theme. */
 export const ref = (t: Token): string => `var(--${t})`
 
-const { green: _darkGreen, ...darkMoreHues } = system.darkMore
-const { green: _lightGreen, ...lightMoreHues } = system.lightMore
-
 const dark: Theme = {
-  bg: black,
-  'bg-el': neutral[900],
-  surface: neutral[850],
-  'surface-2': neutral[800],
-  'surface-3': neutral[700],
-  'surface-raised': neutral[800],
-  'raised-line': alpha(white, 0.09),
+  bg: charcoal.bg,
+  'bg-el': charcoal.el,
+  surface: charcoal.card,
+  'surface-2': charcoal.fill,
+  'surface-3': charcoal.track,
+  'surface-raised': charcoal.fill,
+  'raised-line': alpha(white, 0.1),
   bar: ref('bg-el'),
-  fill: alpha(tint.fill, 0.24),
-  'seg-sel': neutral[600],
+  fill: alpha(charcoal.line, 0.2),
+  'seg-sel': charcoal.sel,
   knob: white,
   paper: white,
   label: white,
-  'label-2': alpha(tint.labelDark, 0.6),
-  'label-3': alpha(tint.labelDark, 0.32),
-  'label-4': alpha(tint.labelDark, 0.18),
-  // .50 was 4.1:1 on a dialog's #2c2c2e; .55 is 4.7:1 there
-  'label-dim': alpha(tint.labelDark, 0.55),
+  'label-2': alpha(white, 0.7),
+  'label-3': alpha(white, 0.42),
+  'label-4': alpha(white, 0.24),
+  'label-dim': alpha(white, 0.7),
   placeholder: ref('label-3'),
-  sep: alpha(tint.sepDark, 0.6),
-  'sep-op': alpha(tint.sepDark, 0.34),
-  ...system.dark,
-  // The brand's green is the status green too, so the screen shows one green, not two.
-  green: lime[400],
-  acc: lime[400],
-  'acc-2': lime[500],
-  'on-acc': brand.night,
+  sep: alpha(charcoal.line, 0.28),
+  'sep-op': alpha(charcoal.line, 0.2),
+  ...soft,
+  acc: sun[400],
+  'acc-2': sun[500],
+  'on-acc': sun.ink,
   'acc-ink': ref('acc'),
   'knob-ring': alpha(black, 0.28),
   'on-fill': white,
@@ -146,7 +140,7 @@ const dark: Theme = {
   'signal-ok': ref('green'),
   'signal-warn': ref('orange'),
   'fat-line': ref('purple'),
-  heart: system.dark.pink,
+  heart: ref('pink'),
   shadow: black,
   scrim: black,
   'on-scrim': white,
@@ -178,28 +172,27 @@ const light: Theme = {
   sep: alpha(tint.labelLight, 0.29),
   'sep-op': alpha(tint.labelLight, 0.2),
   ...system.light,
-  // The next shade of the lime, which still reads on white as a fill; as text it goes darker still.
-  green: lime[500],
-  acc: lime[500],
-  'acc-2': lime[600],
-  'on-acc': brand.night,
-  'acc-ink': lime[750],
+  // A deeper yellow, which still shows on white as a fill; as text it goes darker still.
+  acc: sun[600],
+  'acc-2': sun[700],
+  'on-acc': sun.ink,
+  'acc-ink': sun[800],
   'knob-ring': alpha(black, 0.28),
   'on-fill': white,
   'on-green': brand.night,
   'on-orange': black,
-  'green-ink': lime[750],
+  'green-ink': ink.green,
   'orange-ink': ink.orange,
   'red-ink': ink.red,
   'teal-ink': ink.teal,
   'blue-ink': ink.blue,
   'gold-ink': ink.gold,
-  'win-ink': lime[750],
+  'win-ink': ink.green,
   'streak-ink': ink.streak,
   'signal-ok': ink.signalGreen,
   'signal-warn': system.lightMore.orange,
   'fat-line': ref('purple'),
-  heart: system.dark.pink,
+  heart: ref('pink'),
   shadow: black,
   scrim: black,
   'on-scrim': white,
@@ -211,30 +204,31 @@ export const SKINS = {
   forklift: {
     dark,
     light,
-    // Apple's increased-contrast system colours, firmer secondary text and lines. The brand's green
-    // keeps its shades; its words go one step deeper in the light theme (7:1 on white).
+    // Apple's increased-contrast system colours, firmer secondary text and lines. The accent keeps
+    // its shades; its words go one step deeper in the light theme (7:1 on white).
     darkMore: {
-      ...darkMoreHues,
-      'label-2': alpha(tint.labelDark, 0.78),
-      'label-3': alpha(tint.labelDark, 0.55),
-      'label-4': alpha(tint.labelDark, 0.36),
-      'label-dim': alpha(tint.labelDark, 0.66),
-      sep: alpha(tint.sepDark, 0.95),
-      'sep-op': alpha(tint.sepDark, 0.8),
+      ...system.darkMore,
+      'label-2': alpha(white, 0.85),
+      'label-3': alpha(white, 0.62),
+      'label-4': alpha(white, 0.42),
+      'label-dim': alpha(white, 0.8),
+      sep: alpha(charcoal.line, 0.6),
+      'sep-op': alpha(charcoal.line, 0.5),
       'on-acc': black
     },
     lightMore: {
-      ...lightMoreHues,
+      ...system.lightMore,
       'label-2': alpha(tint.labelLight, 0.82),
       'label-3': alpha(tint.labelLight, 0.6),
       'label-4': alpha(tint.labelLight, 0.4),
       'label-dim': alpha(tint.labelLight, 0.82),
       sep: alpha(tint.labelLight, 0.6),
       'sep-op': alpha(tint.labelLight, 0.5),
-      'acc-ink': lime[800],
-      'green-ink': lime[800],
-      'win-ink': lime[800],
-      'signal-ok': lime[800],
+      'acc-ink': sun[900],
+      'green-ink': ink.greenDeep,
+      'win-ink': ink.greenDeep,
+      'on-green': white,
+      'signal-ok': ink.greenDeep,
       'signal-warn': ref('orange')
     }
   }

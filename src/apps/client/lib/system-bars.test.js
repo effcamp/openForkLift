@@ -76,6 +76,6 @@ describe('the accent reaches what Android draws itself (#980)', () => {
     for (const k of ['colorAccent', 'colorControlActivated', 'android:colorControlActivated']) expect(app).toContain(`<item name="${k}">@color/accent</item>`)
     expect(app).toContain('<item name="android:textColorHighlight">@color/accent_highlight</item>')
     const colors = readFileSync(new URL(dir + 'res/values/colors.xml', import.meta.url), 'utf8')
-    expect(colors).toContain('<color name="accent">#FFA3E635</color>')
+    expect(colors).toContain('<color name="accent">#FFFFD24D</color>')
   })
 })

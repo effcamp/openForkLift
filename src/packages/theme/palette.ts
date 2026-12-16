@@ -15,35 +15,48 @@ export function alpha(hex: string, a: number): string {
 export const black = '#000000'
 export const white = '#ffffff'
 
-/** The greys of the surfaces, light to dark (Apple's grouped backgrounds and fills). */
+/** The greys of the light theme's surfaces (Apple's grouped backgrounds and fills). */
 export const neutral = {
   25: '#f9f9fb',
   50: '#f7f7fa',
   75: '#f2f2f7',
   100: '#ececef',
-  150: '#e3e3e8',
-  600: '#636366',
-  700: '#3a3a3c',
-  800: '#2c2c2e',
-  850: '#1c1c1e',
-  900: '#0e0e10'
+  150: '#e3e3e8'
 } as const
 
-/** The greys text, lines and fills are laid on at an alpha (Apple's label, separator and fill). */
+/** The greys of the dark theme's surfaces, dark to light: no tint of any colour (issue #327). */
+export const charcoal = {
+  bg: '#121212',
+  el: '#181818',
+  card: '#1f1f1f',
+  fill: '#2b2b2b',
+  track: '#3a3a3a',
+  sel: '#5e5e5e',
+  line: '#9a9a9a'
+} as const
+
+/** The accent: a warm yellow, its pressed shade and the near-black words on it, then the shades for a light page. */
+export const sun = {
+  400: '#ffd24d',
+  500: '#ebb92b',
+  600: '#f2b90f',
+  700: '#d99f00',
+  800: '#765600',
+  900: '#573f00',
+  ink: '#241a00'
+} as const
+
+/** The light theme's greys for text, lines and fills, laid on at an alpha (Apple's label and fill). */
 export const tint = {
-  labelDark: '#ebebf5',
   labelLight: '#3c3c43',
-  sepDark: '#545458',
   fill: '#767680'
 } as const
 
-/** The brand's green, the logo's (Tailwind's lime ramp, plus one text shade between 700 and 800). */
+/** The logo's green, and the printed report's (Tailwind's lime ramp). */
 export const lime = {
   400: '#a3e635',
   500: '#84cc16',
-  600: '#65a30d',
   700: '#4d7c0f',
-  750: '#4a7a0e',
   800: '#3f6212'
 } as const
 
@@ -62,21 +75,23 @@ type Hues = Record<
   string
 >
 
+/** The dark theme's colours for charts, tiles and status: softer than the system's, so none outshines the accent. */
+export const soft: Hues = {
+  blue: '#6aa9f7',
+  green: '#6fcf97',
+  red: '#ee5d5d',
+  orange: '#f5a15b',
+  yellow: '#f0cd6a',
+  teal: '#5cc4d0',
+  indigo: '#8c8cf0',
+  pink: '#f27ba3',
+  purple: '#a974ea',
+  mint: '#86dccb',
+  grey: '#9a9a9a'
+}
+
 /** Apple's system colours, as iOS draws them in each appearance and with Increase Contrast. */
-export const system: Record<'dark' | 'light' | 'darkMore' | 'lightMore', Hues> = {
-  dark: {
-    blue: '#0a84ff',
-    green: '#30d158',
-    red: '#ff453a',
-    orange: '#ff9f0a',
-    yellow: '#ffd60a',
-    teal: '#40c8e0',
-    indigo: '#5e5ce6',
-    pink: '#ff375f',
-    purple: '#bf5af2',
-    mint: '#63e6e2',
-    grey: '#8e8e93'
-  },
+export const system: Record<'light' | 'darkMore' | 'lightMore', Hues> = {
   light: {
     blue: '#007aff',
     green: '#34c759',
@@ -118,9 +133,10 @@ export const system: Record<'dark' | 'light' | 'darkMore' | 'lightMore', Hues> =
   }
 }
 
-/** Darker shades of the system colours that read as text on white (4.5:1 on the light page and card). */
+/** Darker shades that read as text on white (4.5:1 on the light page and card). */
 export const ink = {
   green: '#1a7f37',
+  greenDeep: '#0f5f27',
   signalGreen: '#1f9d48',
   orange: '#a85200',
   streak: '#e06a00',

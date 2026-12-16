@@ -104,7 +104,7 @@ describe('the rest alert in the Android app', () => {
     await alert.armRestAlert(at, { totalSec: 90, sound: false })
     expect(schedule).toHaveBeenCalledWith(expect.objectContaining({
       at, totalMs: 90_000, sound: false, title: 'Rest’s over. Next set!', pause: 'Pause', resume: 'Resume', skip: 'Skip',
-      accent: (0xff000000 | 0xa3e635) >>> 0, ink: (0xff000000 | 0x0c0e12) >>> 0,
+      accent: (0xff000000 | 0xffd24d) >>> 0, ink: (0xff000000 | 0x241a00) >>> 0,
     }))
   })
 
