@@ -128,6 +128,20 @@ const P: Record<string, JSX.Element> = {
       <path d="m9.5 9.5 5 5" />
     </>
   ),
+  // the macros (components/FoodMealFolded.tsx): a flexed arm for protein, a slice of bread for carbs,
+  // half an avocado for fat (a drop reads as water next to the water card)
+  muscle: (
+    <path d="M10.2 8.6h1.7a1.8 1.8 0 0 0 1.8-1.8V5.4a1.8 1.8 0 0 0-1.8-1.8H8.3C5.2 6.2 3.7 11.6 3.5 17.5c2.5 2 6 2.9 9.3 2.9 4.8 0 7.8-2.4 7.8-5.6 0-2.6-2-4.4-4.3-4.4-2 0-3.5 1-4.3 2.7-1.5-.7-2-2.4-1.8-4.5Z" />
+  ),
+  bread: (
+    <path d="M7.4 4.4h9.2a3.9 3.9 0 0 1 1.8 7.3v6.5a1.8 1.8 0 0 1-1.8 1.8H7.4a1.8 1.8 0 0 1-1.8-1.8v-6.5a3.9 3.9 0 0 1 1.8-7.3Z" />
+  ),
+  avocado: (
+    <>
+      <path d="M12 3.5c2.3 0 3.5 1.7 3.9 4 .5 2.5 2.5 3.7 2.5 6.9a6.4 6.4 0 0 1-12.8 0c0-3.2 2-4.4 2.5-6.9.4-2.3 1.6-4 3.9-4Z" />
+      <circle cx="12" cy="14.5" r="2.5" />
+    </>
+  ),
   bolt: <path d="M13.4 3.4 5.6 13.6h5.2l-.2 7 7.8-10.2h-5.2Z" />,
   // A bed seen from the side.
   bed: (

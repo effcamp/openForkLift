@@ -15,6 +15,13 @@
 .food-folded{margin-top:10px}
 .food-folded .lrow-t{font-weight:600}
 .food-folded .lrow-s,.food-folded .lrow-v{font-variant-numeric:tabular-nums}
+.food-folded-n{margin-inline-start:4px;color:var(--label-2);font-size:var(--fs-footnote);font-weight:400;white-space:nowrap}
+.food-folded-m{display:flex;flex-wrap:wrap;align-items:center;gap:2px 10px}
+.food-folded-m>span{display:inline-flex;align-items:center;gap:3px;white-space:nowrap}
+.food-folded-m svg{flex:none;width:15px;height:15px}
+.food-folded-m .food-protein svg{color:var(--teal)}
+.food-folded-m .food-carbohydrate svg{color:var(--orange)}
+.food-folded-m .food-fat svg{color:var(--blue)}
 .food-folded .chev{flex:none;color:var(--label-3)}
 /* a meal's name opens its totals (components/FoodMealInfo.tsx): the i says it can be tapped */
 .food-meal-n{display:inline-flex;align-items:center;gap:6px;min-height:44px;max-width:100%;padding:0;background:none;border:0;color:inherit;font:inherit;letter-spacing:inherit;text-align:start}
