@@ -67,7 +67,8 @@ ${paths.map(p => `  ${JSON.stringify(p)}: AppRouterOutputs${p.split('.').map(k =
 }
 export type Records = State
 `
-  const config = ts.getParsedCommandLineOfConfigFile(join(API, 'tsconfig.json'), {}, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: d => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')) } })
+  // An optional field is one that may be missing, not one that may hold `undefined`: JSON has no such value.
+  const config = ts.getParsedCommandLineOfConfigFile(join(API, 'tsconfig.json'), { exactOptionalPropertyTypes: true }, { ...ts.sys, onUnRecoverableConfigFileDiagnostic: d => { throw new Error(ts.flattenDiagnosticMessageText(d.messageText, '\n')) } })
   const options = { ...config.options, noEmit: true }
   const host = ts.createCompilerHost(options)
   const real = { ...host }

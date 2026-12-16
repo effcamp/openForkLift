@@ -124,7 +124,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     })
     const names = async c => (await c.listTools()).tools.map(t => t.name)
     expect((await names(await connect({ nutrition: 'view' }))).filter(n => n.includes('report'))).toEqual([])
-    expect(await names(await connect({ reports: 'view' }))).toEqual(['list_problem_reports', 'get_problem_report'])
+    expect(await names(await connect({ reports: 'view' }))).toEqual(['list_problem_reports', 'get_problem_report', 'get_app_usage'])
     const c = await connect({ reports: 'apply' })
     expect((await call(c, 'list_problem_reports')).reports).toMatchObject([{ id: 'cccccccc-1', note: 'Wrong unit', screenshot: true }])
     const { content } = await c.callTool({ name: 'get_problem_report', arguments: { id: 'cccccccc-1' } })
@@ -134,6 +134,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(await call(c, 'close_problem_report', { id: 'cccccccc-1', note: 'fixed in #1' })).toEqual({ ok: true })
     expect((await call(c, 'list_problem_reports')).reports).toEqual([])
     expect((await call(c, 'list_problem_reports', { closed: true })).reports).toMatchObject([{ closed: 'fixed in #1' }])
+    expect(await call(c, 'get_app_usage')).toEqual({ on: false, days: 30, counting_since: null, screens: [], buttons: [] })
   })
 
   test('only a token with nutrition lists them, and one with only nutrition lists nothing else', async () => {

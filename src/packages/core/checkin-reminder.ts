@@ -13,9 +13,7 @@
 // Where it goes off: on the phones as local notifications, queued by lib/mobile.ts syncReminder
 // for the coming weeks and requeued after every save (so logging drops a queued one); in a browser
 // signed in to a server, as a web push from the server's reminder tick, which needs the browser's
-// push switch (Settings → Notifications). The server reads the same rule from src/services/api/checkin-reminder.ts,
-// a hand copy of dueKinds below (the api image has no frontend): change both together, the tests
-// mirror each other (lib/checkin-reminder.test.js, src/services/api/test/checkin-reminder.test.js).
+// push switch (Settings → Notifications). Both read this rule.
 import { measurementValue, MEASUREMENT_FIELDS, BP_KEY, type MeasurementEntry } from './measurements.ts'
 import { workoutMediaOf, normalizeMediaRef } from './media-refs.ts'
 import { addDays, dayOf, daysBetween, instantAt, isDay } from './time.ts'

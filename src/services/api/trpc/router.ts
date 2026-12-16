@@ -25,7 +25,8 @@ import {
   revokeTokensInput,
   syncPullInput,
   syncPushInput,
-  tokenWriteInput
+  tokenWriteInput,
+  usageInput
 } from './schemas.ts'
 
 export const appRouter = router({
@@ -194,6 +195,13 @@ export const appRouter = router({
   }),
   // Read and closed by whoever works on them, with a token.
   tokenReports: tokenReportsRouter,
+
+  usage: router({
+    add: sessionProcedure
+      .meta({ description: 'Adds how often screens and buttons of the app were used, when the server counts that.' })
+      .input(usageInput)
+      .mutation(({ ctx, input }) => ctx.ops.addUsage(ctx.user, input.client, input.counts))
+  }),
 
   activity: sessionProcedure
     .meta({ description: 'The live-workout heartbeat: what is being trained now, or that it stopped.' })

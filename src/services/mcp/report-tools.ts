@@ -37,5 +37,12 @@ export const REPORT_TOOLS = [
         .describe('What became of it: the pull request or issue, or why nothing was done.')
     },
     handler: p => reportsCall(apiConfig(), 'close', { id: p.id, note: p.note })
+  }),
+  defineTool({
+    name: 'get_app_usage',
+    description:
+      "How often each screen and button of the app was used, most used first, in the Android app and in the browser: to decide what to improve, move or cut. Only what was used is listed, so compare with the routes in App.tsx to find what never was, and look at counting_since before calling anything unused. A name in brackets, such as (button.item), is a button that shows something of the user's. `on` false: the server does not count (USAGE_STATS).",
+    schema: { days: z.number().int().min(1).max(400).optional().describe('How many days back, 30 if left out.') },
+    handler: p => reportsCall(apiConfig(), 'usage', { days: p.days ?? 30 })
   })
 ]

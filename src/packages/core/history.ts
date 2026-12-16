@@ -778,11 +778,13 @@ export function effectiveRoutineIds(S: State, iso: string, today: string = today
   const pin = pinState(S, ov, today, iso)
   if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
   const wd = new Date(iso + 'T12:00:00').getDay()
-  const weekday = ([] as string[]).concat(S.week?.[wd] || []).filter(id => S.routines.some(r => r.id === id))
+  const known = new Set(S.routines.map(r => r.id))
+  const weekday = ([] as string[]).concat(S.week?.[wd] || []).filter(id => known.has(id))
   const q = pin === 'open' ? ov : queueNext(S, iso, today)
   // The planner's weekday pointers stay hidden on the queue's day even when it has no session for
   // it (every remaining one pinned to another day): those sessions have their days.
-  const own = q || queueLiveOn(S, iso, today) ? weekday.filter(id => !queueOf(S)?.ids.includes(id)) : weekday
+  const queued = q || queueLiveOn(S, iso, today) ? queueOf(S)?.ids : null
+  const own = queued ? weekday.filter(id => !queued.includes(id)) : weekday
   return q ? [q, ...own] : own
 }
 export function effectiveRoutines(S: State, iso: string): Routine[] {
@@ -790,7 +792,8 @@ export function effectiveRoutines(S: State, iso: string): Routine[] {
     .map(id => S.routines.find(r => r.id === id))
     .filter((r): r is Routine => !!r)
 }
-export const effectiveRoutineId = (S: State, iso: string): string | null => effectiveRoutineIds(S, iso)[0] ?? null
+export const effectiveRoutineId = (S: State, iso: string, today?: string): string | null =>
+  effectiveRoutineIds(S, iso, today)[0] ?? null
 export const effectiveRoutine = (S: State, iso: string): Routine | null => effectiveRoutines(S, iso)[0] ?? null
 
 /**

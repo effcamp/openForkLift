@@ -1,5 +1,5 @@
-import { NUDGE_COPY, type NudgeTone } from '@forklift/core/push-copy'
-import { lineIndex } from './nudge.ts'
+import { lineIndex } from '@forklift/core/nudge'
+import { CHECKIN_PUSH, NUDGE_COPY, type DueKind, type NudgeTone } from '@forklift/core/push-copy'
 
 export interface PushMessage {
   title: string
@@ -72,7 +72,7 @@ export function testPush(): PushMessage {
   return { title: 'ForkLift', body: COPY.testBody, tag: 'test' }
 }
 
-export function dayReminderPush(routine: { emoji?: string; name?: string } | null | undefined): PushMessage {
+export function dayReminderPush(routine: { emoji?: string | null; name?: string } | null | undefined): PushMessage {
   return {
     title: routine
       ? `${routineEmoji(routine.emoji)} ${String(routine.name)} ${COPY.dayRoutineSuffix}`
@@ -89,3 +89,10 @@ export function nudgePush(tone: string, routine: { name?: string } | null | unde
   const name = routine?.name || 'ForkLift'
   return { title: copy.title, body: line.replace('{0}', () => name), tag: 'nudge' }
 }
+
+/** The check-in reminder, on a day with something due (core checkin-reminder.ts). */
+export const checkinPush = (kind: DueKind): PushMessage => ({
+  title: CHECKIN_PUSH.title,
+  body: CHECKIN_PUSH[kind],
+  tag: 'checkin'
+})

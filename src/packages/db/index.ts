@@ -16,6 +16,7 @@ export * from './sync.ts'
 export * from './server-store.ts'
 export * from './body.ts'
 export * from './training.ts'
+export * from './usage.ts'
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql }
 

@@ -40,6 +40,17 @@
     "typescript/no-unsafe-return": "error",
     "typescript/no-unsafe-function-type": "error",
     "typescript/no-misused-promises": "error",
+    // node:test's functions answer a promise the runner waits for by itself, and React's act() a
+    // thenable whatever it was given (an async act() left unawaited warns in the console).
+    "typescript/no-floating-promises": [
+      "error",
+      {
+        "allowForKnownSafeCalls": [
+          { "from": "package", "package": "node:test", "name": ["test", "it", "describe", "suite", "before", "after"] },
+          { "from": "package", "package": "react", "name": "act" }
+        ]
+      }
+    ],
     "typescript/only-throw-error": "error",
     "typescript/prefer-promise-reject-errors": "error",
     "typescript/restrict-plus-operands": "error",

@@ -4,7 +4,7 @@
 //
 // REST DAYS AND REPEATS (#536) — the sequence may hold a routine more than once (A→B→C→B→D) and
 // 'rest' entries (a day off between two sessions). A pass (S.queue) is still a SET of sessions,
-// done by routine id (queue.ts, and src/services/api/queue.ts for the reminders, which this never touches), so
+// done by routine id (queue.ts, which this never touches), so
 // such a loop runs as SEGMENTS: from `at`, the sessions up to the next rest or the next routine
 // already in the segment. A, B, C, rest, B, D runs as the pass [A, B, C], then one day off, then
 // [B, D]. `at` is where the running segment starts in the sequence. A rest day is a pass that

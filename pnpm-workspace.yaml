@@ -28,9 +28,9 @@ permissions:
 # One version of each dependency several packages share, so they can't drift apart (#90). A package
 # asks for it as "catalog:"; bump it here.
 catalog:
-  '@trpc/client': ^11.36.7
-  '@trpc/server': ^11.36.7
-  '@trpc/tanstack-react-query': ^11.36.7
+  '@trpc/client': ^11.36.8
+  '@trpc/server': ^11.36.8
+  '@trpc/tanstack-react-query': ^11.36.8
   '@types/node': ^26.6.12
   '@vitest/coverage-v8': ^5.1.2
   drizzle-kit: ^0.31.11
@@ -51,6 +51,13 @@ overrides:
   '@aparajita/capacitor-secure-storage>@capacitor/core': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/ios': ^9.2.0
   '@aparajita/capacitor-secure-storage>@capacitor/keyboard': ^9.0.0
+  # Security: dev-only packages whose newest release still pins a version with an open advisory.
+  # archiver-utils (the zip code under Testcontainers) asks for glob 10, which brings minimatch 9; it
+  # only calls glob.sync, which 15 kept. Drop it once archiver-utils, or Testcontainers, moves on.
+  'archiver-utils>glob': ^15.0.3
+  # drizzle-kit's old TypeScript loader asks for esbuild 0.18. Use the version drizzle-kit itself
+  # asks for, and drop this once drizzle-kit drops @esbuild-kit/esm-loader.
+  '@esbuild-kit/core-utils>esbuild': ^0.25.4
 # @trpc/server names TypeScript as a peer for its types only; marked optional so `pnpm deploy --prod`
 # leaves TypeScript (about 30 MB) out of the API image. Every package that type-checks has its own.
 packageExtensions:

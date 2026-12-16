@@ -115,6 +115,9 @@ export const apiShape = {
     /^[\w.-]+\/[\w.-]+$/.test(s) ? { value: s } : { not: 'is not a repository like owner/name' }
   ).default('effcamp/openForkLift'),
 
+  /** Count which screens and buttons of the app are used (docs/USAGE_STATS.md). */
+  USAGE_STATS: onOff().default(false),
+
   VAPID_SUBJECT: contact().optional(), // unset: ORIGIN
   /** Private addresses push messages may be sent to all the same (net-guard.ts). */
   ALLOWED_PRIVATE_IPS: privateIps().optional(),
@@ -193,6 +196,7 @@ export const features = (c: ApiConfig): string =>
     'open client registration': c.OAUTH_REGISTRATION,
     'activity log': c.AUDIT_LOG,
     'problem reports to GitHub': !!c.REPORTS_GITHUB_TOKEN,
+    'usage counts': c.USAGE_STATS,
     'Open Food Facts': c.OFF_ENABLED,
     'USDA search': c.USDA_ENABLED && !!c.USDA_API_KEY,
     'NIH supplement labels': c.DSLD_ENABLED

@@ -77,13 +77,18 @@ export interface Sheet {
   kind: SheetKind
   locked: boolean
   wide: boolean
+  /** the button a popover hangs from, and what a screen reader calls it */
+  anchor?: HTMLElement | undefined
+  label?: string | undefined
 }
-/** 'viewer': full screen, no sheet chrome (components/Modals.tsx). */
-type SheetKind = 'sheet' | 'center' | 'viewer'
+/** 'popover': a small menu at the button that opened it. 'viewer': full screen, no sheet chrome (components/Modals.tsx). */
+type SheetKind = 'sheet' | 'center' | 'viewer' | 'popover'
 interface SheetOpts {
   kind?: SheetKind
   locked?: boolean
   wide?: boolean
+  anchor?: HTMLElement | undefined
+  label?: string | undefined
 }
 /** A set row on the workout screen: the entry index, the row index and the entry id. */
 interface RowRef {
@@ -600,9 +605,9 @@ export const useUI = create<UIState>()((set, get) => ({
     set(s => ({ timerFlashId: s.timerFlashId + 1 }))
   },
 
-  openSheet(render, { kind = 'sheet', locked = false, wide = false } = {}) {
+  openSheet(render, { kind = 'sheet', locked = false, wide = false, anchor, label } = {}) {
     const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide }] }))
+    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, anchor, label }] }))
     const close = () => get().closeSheet(id)
     return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => (x.id === id ? { ...x, locked: v } : x)) })) }
   },
