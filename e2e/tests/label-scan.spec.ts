@@ -47,13 +47,12 @@ test('a photographed label becomes a food, and is logged', async ({ page, browse
   const d = new Date()
   d.setDate(d.getDate() - 5)
   const day = [d.getFullYear(), d.getMonth() + 1, d.getDate()].map(n => String(n).padStart(2, '0')).join('-')
-  await openApp(page, `/#/food?date=${day}`, page.getByRole('button', { name: 'Track', exact: true }))
-  await expect(page.getByRole('button', { name: 'Track', exact: true })).toBeEnabled()
+  await openApp(page, `/#/food?date=${day}`, page.getByRole('button', { name: 'Add to Lunch', exact: true }))
 
-  await page.getByRole('button', { name: 'Track', exact: true }).click()
+  await page.getByRole('button', { name: 'Add to Lunch', exact: true }).click()
   const [camera] = await Promise.all([
     page.waitForEvent('filechooser'),
-    page.getByRole('dialog').last().getByText('Scan a nutrition label').click()
+    page.getByRole('button', { name: 'Scan a nutrition label', exact: true }).click()
   ])
   await camera.setFiles({ name: 'label.jpg', mimeType: 'image/jpeg', buffer: photo })
 

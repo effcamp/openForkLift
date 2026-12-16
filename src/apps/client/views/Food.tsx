@@ -8,7 +8,7 @@
 // it as a meal; under a meal, the foods that usually come with what is in it, one tap each.
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in their meal on their weekdays until eaten.
-import { useState, type CSSProperties } from 'react'
+import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -26,30 +26,30 @@ import {
   energyUnitLabel,
   foodsCount,
   macroLabel,
-  macroNum,
   mealLabel,
   measureText
 } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
-import { DayNoteRow, confirmSheet } from '../sheets.tsx'
+import { DayNoteRow, confirmSheet, menuSheet } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
+import FoodDayBar from '../components/FoodDayBar.tsx'
+import FoodMacros from '../components/FoodMacros.tsx'
 import FoodTop from '../components/FoodTop.tsx'
 import QuickMark from '../components/QuickMark.tsx'
 import { quickEntrySheet } from '../components/QuickEntrySheet.tsx'
-import { trackSheet } from '../components/FoodTrack.tsx'
 import { isPending } from '../lib/food-outbox.ts'
 import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { mealBefore, nextDays, repeatCount, shortNames } from '../lib/food-copy.ts'
-import { WaterCard } from '../components/FoodWater.tsx'
+import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
-import { ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
+import { Bar, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
 import { PlanMeal, PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components/FoodPlan.tsx'
-import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
+import { isLogged, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
-import { Button, Row, Section, TextField } from '../components/ui.tsx'
+import { Button, TextField } from '../components/ui.tsx'
 import type {
   Companion,
   DayTargets,
@@ -62,14 +62,6 @@ import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
-
-/** "Today", "Yesterday", or the date. */
-function dayTitle(date: string, today: string): string {
-  if (date === today) return t('Today')
-  if (date === shiftDay(today, -1)) return t('Yesterday')
-  if (date === shiftDay(today, 1)) return t('Tomorrow')
-  return fmtDate(date, true)
-}
 
 function Totals({
   day,
@@ -85,38 +77,25 @@ function Totals({
   training: { training: boolean | null; delta: number } | null
 }) {
   const nav = useNavigate()
-  const lines = macroLines(totals, targets)
+  const [energy, ...macros] = macroLines(totals, targets)
+  const partial = energy?.atLeast || macros.some(l => l.atLeast)
   return (
     <div className="card food-totals">
-      {lines.map(l => {
-        const value = l.value == null ? '–' : (l.atLeast ? '≥ ' : '') + macroNum(l.code, l.value)
-        const of = l.target != null ? ' / ' + macroNum(l.code, l.target) : ''
-        const unit = l.code === 'energy' ? '' : ' g'
-        return (
-          <div key={l.code} className={'food-macro food-' + l.code + (l.over ? ' over' : '')}>
-            <div className="pbar-t">
-              <span>{macroLabel(l.code)}</span>
-              <span className="pbar-n">
-                {value}
-                {of}
-                {unit}
-              </span>
-            </div>
-            {l.share != null && (
-              <span
-                className="pbar"
-                role="progressbar"
-                aria-label={macroLabel(l.code)}
-                aria-valuemin={0}
-                aria-valuemax={Math.round(l.target!)}
-                aria-valuenow={Math.round(Math.min(l.value ?? 0, l.target!))}
-              >
-                <i style={{ '--p': l.share } as CSSProperties} />
-              </span>
-            )}
+      {energy && (
+        <div className={'food-macro food-energy' + (energy.over ? ' over' : '')}>
+          <div className="pbar-t">
+            <span>{macroLabel('energy')}</span>
+            <span className="pbar-n">
+              {energy.value == null ? '–' : (energy.atLeast ? '≥ ' : '') + energyNum(energy.value)}
+              {energy.target != null ? ' / ' + energyNum(energy.target) : ''}
+            </span>
           </div>
-        )
-      })}
+          {energy.share != null && energy.target != null && (
+            <Bar share={energy.share} label={macroLabel('energy')} max={energy.target} now={energy.value ?? 0} />
+          )}
+        </div>
+      )}
+      <FoodMacros lines={macros} />
       {!targets && targetsKnown && (
         <div className="food-note food-notargets">
           <span className="muted small">{t('No targets set yet.')}</span>
@@ -132,9 +111,7 @@ function Totals({
             : t('Rest day: {0} less', energyText(Math.abs(training.delta)))}
         </div>
       )}
-      {lines.some(l => l.atLeast) && (
-        <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>
-      )}
+      {partial && <div className="muted small food-note">{t('≥ means some foods do not say how much they hold.')}</div>}
       <ProteinMeals day={day} targets={targets} />
     </div>
   )
@@ -555,49 +532,45 @@ export default function Food() {
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
   const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
 
+  // what is not one of the day's meals: planning, and the settings
+  const openMenu = () =>
+    menuSheet({
+      title: t('Food'),
+      items: [
+        ...(S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []),
+        {
+          icon: 'copy',
+          label: t('Copy the day before into this one'),
+          disabled: !before?.meals.some(m => m.entries.length),
+          onClick: () => copyInto({ fromDate: prev, toDate: date })
+        },
+        {
+          icon: 'calendar',
+          label: t('Meal plan'),
+          sub: t('Saved meals on set days'),
+          onClick: () => nav('/food/plan')
+        },
+        {
+          icon: 'list',
+          label: t('Shopping list'),
+          sub: t('Everything planned for the next days, added up'),
+          onClick: () => nav('/food/shopping')
+        },
+        { icon: 'gear', label: t('Food settings'), onClick: () => nav('/settings/food') }
+      ]
+    })
+
   return (
     <div className="narrow food">
       <FoodTop
         tab="diary"
-        // on another day the date takes you back to today, so the bar keeps one width and the
-        // arrows stay where they are from one day to the next
-        sub={
-          date === today ? (
-            <div className="sub">{dayTitle(date, today)}</div>
-          ) : (
-            <button
-              type="button"
-              className="sub food-day"
-              aria-label={t('{0}, back to today', dayTitle(date, today))}
-              onClick={() => go(today)}
-            >
-              {dayTitle(date, today)}
-            </button>
-          )
-        }
+        sub={<div className="sub">{date > today ? t('What you plan to eat') : t('What you ate and drank')}</div>}
       >
-        <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(shiftDay(date, -1))}>
-          <Icon name="chevronLeft" />
+        <button type="button" className="iconbtn" aria-label={t('Food options')} onClick={openMenu}>
+          <Icon name="more" />
         </button>
-        <button
-          type="button"
-          className="iconbtn"
-          aria-label={t('Next day')}
-          disabled={date >= lastPlanDay(today)}
-          onClick={() => go(shiftDay(date, 1))}
-        >
-          <Icon name="chevronRight" />
-        </button>
-        <Button
-          size="sm"
-          variant="primary"
-          icon="plus"
-          disabled={!day}
-          onClick={() => trackSheet({ date, meals, nav: to => void nav(to) })}
-        >
-          {t('Track')}
-        </Button>
       </FoodTop>
+      <FoodDayBar date={date} today={today} go={go} />
 
       {error && !day && (
         <div className="card food-error">
@@ -612,7 +585,6 @@ export default function Food() {
 
       {day && (
         <>
-          <TrainingChips date={date} />
           <Totals
             day={day}
             totals={day.totals.combined}
@@ -620,6 +592,7 @@ export default function Food() {
             targetsKnown={targetsKnown}
             training={training}
           />
+          <TrainingChips date={date} />
           {date > today && <PlannedDay />}
           {date === today && <CheckInDue />}
           {error && <div className="muted small food-note">{error}</div>}
@@ -629,43 +602,19 @@ export default function Food() {
               variant="tinted"
               icon="repeat"
               className="food-repeat"
-              onClick={() => copyInto({ fromDate: prev, toDate: date })}
+              onClick={() => void copyInto({ fromDate: prev, toDate: date })}
             >
               {date === today
                 ? t('Repeat yesterday · {0}', foodsCount(repeat))
                 : t('Repeat the day before · {0}', foodsCount(repeat))}
             </Button>
           )}
-          {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
-          {date === today && <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />}
           <Meals day={day} date={date} before={before} comp={comp} planned={planned} />
-          <div style={{ height: 8 }} />
-          <Button icon="plus" onClick={() => nav(`/food/add?date=${date}`)}>
-            {t('Add food')}
-          </Button>
+          <div style={{ height: 18 }} />
+          {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
           <SupplementsToday date={date} />
+          {date === today && <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />}
         </>
-      )}
-
-      {day && (
-        <div className="food-daynote">
-          <Section>
-            <Row
-              icon="calendar"
-              title={t('Meal plan')}
-              subtitle={t('Saved meals on set days, ticked off when eaten')}
-              accessory="chevron"
-              onClick={() => nav('/food/plan')}
-            />
-            <Row
-              icon="list"
-              title={t('Shopping list')}
-              subtitle={t('Everything planned for the next days, added up')}
-              accessory="chevron"
-              onClick={() => nav('/food/shopping')}
-            />
-          </Section>
-        </div>
       )}
 
       {note && (
