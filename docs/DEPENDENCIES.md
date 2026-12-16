@@ -10,8 +10,9 @@ and the version pulled within days. So nothing new comes in until it is **a week
 - **Dependabot** (`.github/dependabot.yml`) proposes a version only after a 7-day `cooldown`.
 - **pnpm** refuses to install a version younger than `minimumReleaseAge: 10080` minutes (7 days),
   set in `pnpm-workspace.yaml`. It covers transitive packages and installs by hand (`pnpm add`,
-  `pnpm update`), and `pnpm install --frozen-lockfile` checks every lockfile entry against it, so the
-  Release workflow and the image builds enforce it too.
+  `pnpm update`), and `pnpm install --frozen-lockfile` checks every lockfile entry against it. That
+  asks the npm registry about every package, so in CI one job does it (the one with lint), on every PR and
+  release; the other jobs and the image builds skip it.
 
 If `pnpm add foo` fails with "within the minimumReleaseAge cutoff", take the newest version that is
 a week old (`pnpm add foo@<version>`), or wait.
@@ -46,6 +47,17 @@ Not covered, so check these by hand when you bump the matching thing:
 
 The folders under `apps/` move as the rewrite deletes upstream code: keep the directories in
 `dependabot.yml` in step.
+
+## Base images in CI
+
+An outage of Docker Hub (2026-12-16) failed every PR and release, and it limits how much an address may
+pull without an account. So CI pulls copies: the *Mirror images* workflow (`.github/workflows/mirror-images.yml`) copies the images we use to
+`ghcr.io/effcamp/mirror-*` every day (amd64 only), the checks start Postgres from there, and the Release
+workflow builds on them (`build-contexts`). The Dockerfiles and the compose file keep the original names,
+so Dependabot, a server and a build on your machine work as before.
+
+When a PR changes a base image's tag, `pnpm test:scripts` fails until the new tag is in the mirror's list
+and in the workflow that uses it. Push those to the PR's branch: the mirror runs there, then rerun the checks.
 
 ## Weekly audit
 
