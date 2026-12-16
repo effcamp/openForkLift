@@ -58,6 +58,8 @@
 .food-quick>p:first-of-type{margin-bottom:12px}
 .food-quick-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0 0}
 .food-quick-grid.three{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:6px}
+.food-quick-mark{white-space:nowrap}
+.food-quick-mark .icn{display:inline-block;width:.8em;height:.8em;vertical-align:-.04em;color:var(--acc-ink)}
 .food-quick-f{display:flex;flex-direction:column;gap:4px}
 .food-describe .field.area{margin:10px 0 6px;width:100%}
 .food-describe-list{margin:12px 0 4px}
