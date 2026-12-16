@@ -10,7 +10,7 @@ import { useStore, DEF } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { barWeightSheet, plateInventorySheet, barDefaultsSheet } from '../sheets.tsx'
 import { EXIDX } from '@forklift/core/exercises'
-import { loadKindFor, baseWeightFor } from '@forklift/core/plates'
+import { loadKindFor, baseWeightFor, hasOwnPlateUse, plateUseFor } from '@forklift/core/plates'
 import { barWeightFor } from '@forklift/core/bar'
 
 const SQUAT = '0043'      // barbell
@@ -52,6 +52,21 @@ describe('plate loading editor', () => {
     expect(EXIDX[LEG_PRESS].eq).toBe('leverage machine')
     expect(EXIDX[COCOONS].eq).toBe('body weight')
     expect(EXIDX[DUMBBELL].eq).toBe('dumbbell')
+  })
+
+  it('picks the plates an exercise uses, and shares them with every barbell lift', () => {
+    act(() => barWeightSheet(SQUAT))
+    const host = mountTopSheet()
+    const chip = w => [...host.querySelectorAll('.chip')].find(b => b.textContent.trim() === w)
+    expect(button(host, 'Use these for every barbell lift')).toBeUndefined()
+    act(() => chip('2.5').click())
+    act(() => chip('35').click())
+    expect(S().plateUse[SQUAT]).toEqual({ unit: 'lb', sizes: [45, 25, 10, 5], _ts: expect.any(Number) })
+    act(() => button(host, 'Use these for every barbell lift').click())
+    expect(S().plateUse.bar.sizes).toEqual([45, 25, 10, 5])
+    expect(plateUseFor(S(), '0025')).toEqual([45, 25, 10, 5])
+    expect(hasOwnPlateUse(S(), SQUAT)).toBe(false)
+    expect(chip('2.5').getAttribute('aria-pressed')).toBe('false')
   })
 
   it('the editor derives its default from the same config the workout rows use', () => {

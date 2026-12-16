@@ -454,6 +454,10 @@ export const DEF = {
   // leg press is 'single'; a barbell you never load plates on is 'none'. Absent or null = derived
   // from the equipment. Stamped like the plate list, for the same reason.
   loadKind: {},
+  // The plate sizes an exercise is loaded with, keyed by exercise id, or 'bar' for every bar lift
+  // without its own: { unit, sizes: [45, 25, 10, 5], _ts } (core/plates.ts plateUseFor). Absent or
+  // without sizes = every size you own.
+  plateUse: {},
   // What a dumbbell or kettlebell weight means, keyed by exercise id: { mode: 'each' | 'total' |
   // null, _ts } (core/dumbbells.ts). Absent or null = as entered, counted once, which is how every
   // set was read before the choice existed. A routine slot can say its own (cfg.dbLoad).

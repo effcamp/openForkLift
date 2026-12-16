@@ -58,6 +58,7 @@ export const ENTRY_MAPS = [
   'barWeights',
   'balanceOverrides',
   'loadKind',
+  'plateUse',
   'plates',
   'dbLoad',
   'dumbbells',

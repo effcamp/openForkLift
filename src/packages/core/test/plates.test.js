@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import { PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from '../plates.ts'
+import { nextDropWeight } from '../workout-model.ts'
+import { BAR_LIFTS, platesFor, plateUseFor, withPlateUse, PLATE_SIZES, DEFAULT_PAIRS, inventoryFor, pairsOf, ownsPlates, withPlatePairs, withStandardPlates, loadKindOf, withLoadKind, plateStack, plateDelta, loadKindFor, baseWeightFor, rowLoad, sameLoad, dropGrid } from '../plates.ts'
 import { EXDB } from '../exercises-data.ts'
 
 const idOf = eq => EXDB.find(e => e.eq === eq).id
@@ -287,5 +288,50 @@ describe('change plates beyond the standard set', () => {
     expect(plateStack(1.5, inv)).toEqual({ plates: [1.5], missing: 0 })
     const S = { unit: 'kg', plates: withPlatePairs({ unit: 'kg' }, 2, 1, 1000) }
     expect(inventoryFor(S).map(p => p.w)).toEqual([25, 20, 15, 10, 5, 2.5, 2, 1.25])
+  })
+})
+
+describe('the plate sizes an exercise uses', () => {
+  const SQUAT = '0043', BENCH = '0025'
+  const S = { unit: 'lb' }
+  S.plateUse = withPlateUse(S, BAR_LIFTS, [5, 45, 25, 10], 1)
+  S.plateUse = withPlateUse(S, BENCH, [45, 25, 10, 5, 2.5], 2)
+  const off = (id, top, pct = 15) => nextDropWeight(top, pct, dropGrid(S, { id }))
+
+  test('come from the exercise, else from its bar, else from all you own', () => {
+    expect(plateUseFor(S, SQUAT)).toEqual([45, 25, 10, 5])
+    expect(platesFor(S, BENCH).map(p => p.w)).toEqual([45, 25, 10, 5, 2.5])
+    expect(plateUseFor(S, idOf('dumbbell'))).toBe(null)
+    expect(plateUseFor({ ...S, unit: 'kg' }, SQUAT)).toBe(null)
+    expect(plateUseFor({ ...S, plateUse: withPlateUse(S, BENCH, null, 3) }, BENCH)).toEqual([45, 25, 10, 5])
+    expect(platesFor({ unit: 'lb' }, SQUAT)).toEqual(inventoryFor({ unit: 'lb' }))
+  })
+
+  test('a lighter set slides plates off and puts at most one on each side', () => {
+    expect(off(SQUAT, 275)).toBe(235)        // 233.75: 45 + 45 + 5, never 230
+    expect(off(SQUAT, 275, 18)).toBe(225)
+    expect(off(SQUAT, 275, 10)).toBe(245)
+    expect(off(SQUAT, 315)).toBe(275)        // not 265, which swaps a 45 for two 10s
+    expect(off(BENCH, 165)).toBe(140)        // 45 + 2.5
+  })
+
+  test('takes a second plate only where one would miss by far', () => {
+    expect(off(SQUAT, 135)).toBe(115)        // 25 + 10; one plate only makes 95
+    expect(off(SQUAT, 50)).toBe(45)
+  })
+
+  test('is always lighter than the set before, and something the plates make', () => {
+    for (let top = 50; top <= 500; top += 5) {
+      for (const pct of [5, 10, 15, 20, 30, 50]) {
+        const w = off(SQUAT, top, pct)
+        expect(w, `${top} - ${pct}%`).toBeLessThan(top)
+        expect(rowLoad('pairs', w, 45, platesFor(S, SQUAT)).missing).toBe(0)
+      }
+    }
+  })
+
+  test('a weight on its own rounds down to those plates', () => {
+    expect(dropGrid(S, { id: SQUAT })(233.75)).toBe(225)
+    expect(dropGrid({ unit: 'lb' }, { id: SQUAT })).toEqual(expect.any(Number))
   })
 })
