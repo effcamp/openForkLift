@@ -13,6 +13,7 @@ import { ownServingOf, withOwnServings } from '../lib/food-shortcuts.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
+import { menuSheet } from '../sheets.tsx'
 import Icon from './Icon.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
 
@@ -221,6 +222,20 @@ function AmountSheet({
       setBusy(false)
     }
   }
+  // what else an entry can do; each of them is done with this sheet
+  const then = (fn: () => void) => () => {
+    close()
+    fn()
+  }
+  const more = () =>
+    menuSheet({
+      title: name,
+      items: [
+        onEdit && { icon: 'pencil', label: t('Edit'), onClick: then(onEdit) },
+        onDuplicate && { icon: 'copy', label: t('Duplicate'), onClick: then(onDuplicate) },
+        onDelete && { icon: 'trash', label: t('Delete'), danger: true, onClick: then(onDelete) }
+      ]
+    })
   return (
     <div className="food-amount">
       <div className="food-amount-top">
@@ -229,6 +244,11 @@ function AmountSheet({
           {brand && <div className="muted small">{brand}</div>}
         </div>
         {favourite && <Star food={favourite} />}
+        {(onEdit ?? onDuplicate ?? onDelete) && (
+          <button type="button" className="iconbtn" aria-label={t('More for {0}', name)} onClick={more}>
+            <Icon name="more" />
+          </button>
+        )}
       </div>
       <div className="food-amount-row">
         <NumberField
@@ -284,49 +304,6 @@ function AmountSheet({
       <Button variant="primary" onClick={save} disabled={busy || !amount || amount <= 0 || !n}>
         {action}
       </Button>
-      {onEdit && (
-        <>
-          <div style={{ height: 10 }} />
-          <Button
-            icon="pencil"
-            onClick={() => {
-              close()
-              onEdit()
-            }}
-          >
-            {t('Edit name and numbers')}
-          </Button>
-        </>
-      )}
-      {onDuplicate && (
-        <>
-          <div style={{ height: 10 }} />
-          <Button
-            icon="copy"
-            onClick={() => {
-              close()
-              onDuplicate()
-            }}
-          >
-            {t('Duplicate')}
-          </Button>
-        </>
-      )}
-      {onDelete && (
-        <>
-          <div style={{ height: 10 }} />
-          <Button
-            variant="ghost"
-            icon="trash"
-            onClick={() => {
-              close()
-              onDelete()
-            }}
-          >
-            {t('Delete')}
-          </Button>
-        </>
-      )}
     </div>
   )
 }
