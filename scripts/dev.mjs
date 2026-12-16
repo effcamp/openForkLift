@@ -36,7 +36,7 @@ export const services = {
       spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, volume], { stdio: 'ignore' })
       return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
         '-e', 'POSTGRES_USER=forklift', '-e', 'POSTGRES_DB=forklift', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
-        '-v', `${volume}:/var/lib/postgresql`, 'postgres:19-alpine']]
+        '-v', `${volume}:/var/lib/postgresql`, env.TEST_POSTGRES_IMAGE || 'postgres:19-alpine']]
     }
   },
   'gym-api': {
