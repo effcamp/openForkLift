@@ -24,17 +24,18 @@ function Picker({ initial, onPick, close }: { initial: string; onPick: (f: Food)
   return (
     <div className="food-picker">
       <h3>{t('Add an ingredient')}</h3>
-      <div style={{ height: 10 }} />
-      <SearchField
-        value={q}
-        onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
-        onClear={() => setQ('')}
-        placeholder={t('Search foods')}
-        aria-label={t('Search foods')}
-        autoFocus
-        enterKeyHint="search"
-      />
-      <div style={{ height: 10 }} />
+      {/* .picker-search: the field stays at the top while the sheet, the only thing that scrolls, moves under it */}
+      <div className="picker-search">
+        <SearchField
+          value={q}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => setQ(e.target.value)}
+          onClear={() => setQ('')}
+          placeholder={t('Search foods')}
+          aria-label={t('Search foods')}
+          autoFocus
+          enterKeyHint="search"
+        />
+      </div>
       {found.error && <div className="muted small food-note">{found.error.message}</div>}
       {items && items.length === 0 && (
         <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />

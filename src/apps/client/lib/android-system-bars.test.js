@@ -44,6 +44,6 @@ describe('the system bars on Android', () => {
   it('reads them on the WebView\'s parent, and leaves the WebView its own listener', () => {
     expect(activity).toMatch(/ViewCompat\.setOnApplyWindowInsetsListener\(holder,/)
     expect(activity).not.toMatch(/setOnApplyWindowInsetsListener\(web\b/)
-    expect(activity).toMatch(/return ViewCompat\.onApplyWindowInsets\(v, insets\);/)
+    expect(activity).toMatch(/return ViewCompat\.onApplyWindowInsets\(v, withoutKeyboard\(insets\)\);/)
   })
 })

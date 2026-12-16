@@ -165,7 +165,7 @@ public class MainActivity extends BridgeActivity {
             keyboard = kb;
             applyBars(web);
             if (kbChanged) web.evaluateJavascript(keyboardScript(keyboard), null);
-            return ViewCompat.onApplyWindowInsets(v, insets);
+            return ViewCompat.onApplyWindowInsets(v, withoutKeyboard(insets));
         });
         holder.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> applyBars(web));
         // A page that loads (the first one, or a reload) starts without them.
@@ -182,6 +182,18 @@ public class MainActivity extends BridgeActivity {
             }
         });
         ViewCompat.requestApplyInsets(holder);
+    }
+
+    /**
+     * The insets as the WebView gets them, from Android 15 on: without the keyboard, which the page
+     * already makes room for (--native-kb). Since version 139 the WebView makes room itself too, by
+     * shrinking the visual viewport and panning it to the focused field. When it did so before the
+     * page had lifted its sheet, both moved and the sheet's top, search box included, left the
+     * screen (#291). Zeroed, not consumed, so the other insets still arrive.
+     */
+    static WindowInsetsCompat withoutKeyboard(WindowInsetsCompat insets) {
+        if (Build.VERSION.SDK_INT < 35) return insets;
+        return new WindowInsetsCompat.Builder(insets).setInsets(WindowInsetsCompat.Type.ime(), Insets.NONE).build();
     }
 
     /** How much of a top bar `barPx` tall lies over a view whose top is `viewTop` (window px). */
