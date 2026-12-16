@@ -1,7 +1,7 @@
-// The rules behind the vitamins and minerals report and its good sources (root docs/WAVE3.md step 3,
-// area 7), ported from nutrition's nutrients pages. The report itself (averages, references for
-// your sex and age, how much of your food states each nutrient) is worked out on the server; these
-// decide how the screens group and show it. Pure, with tests beside them.
+// The rules behind the vitamins and minerals report and its good sources, ported from nutrition's
+// nutrients pages. The report itself (averages, references for your sex and age, how much of your
+// food states each nutrient) is worked out on the server; these decide how the screens group and
+// show it. Pure, with tests beside them.
 import { shiftDay } from './food-day.ts'
 import type { NutrientReportItem, NutrientStatus } from '@forklift/contract/food/types'
 

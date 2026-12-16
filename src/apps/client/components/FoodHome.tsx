@@ -1,4 +1,4 @@
-// Today's food on Home (FEATURES.md §11, "nutrition on Home"; root docs/WAVE3.md step 3, area 8):
+// Today's food on Home (FEATURES.md §11, "nutrition on Home"):
 // the diary's energy and macros against the day's targets, water against its goal, and the protein
 // meals, read from the same day the Food tab shows (store/useFood.ts). The card opens the Food tab.
 // Food lives on the server, so the card stays away in the demo and in the build without a network,

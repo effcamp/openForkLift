@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-/* Per-record sync (root docs/WAVE3.md): with `records` in the server's config the store pulls and
+/* Per-record sync (root docs/design/SYNC.md): with `records` in the server's config the store pulls and
    pushes records over /api/gym/sync instead of the document. A small fake server below keeps the
    records and writes every change it gets, the way src/packages/db does on its base version. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'

@@ -1,4 +1,4 @@
-// The weekly check-in (nutrition's check-in page; root docs/WAVE3.md step 3, area 6): what you
+// The weekly check-in (nutrition's check-in page): what you
 // really burn, worked out on the server from what you ate and how your weight moved (adaptive
 // expenditure), why the number is what it is, your lifts next to the diet, the pace and the soft
 // landing before the goal weight, and new targets to accept, edit or skip. Nothing changes until

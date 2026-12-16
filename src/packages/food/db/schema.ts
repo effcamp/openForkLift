@@ -29,7 +29,7 @@ import {
 import type { NutrientFlags, NutrientMap } from '@/lib/nutrients/registry'
 import type { Serving } from '@/lib/nutrients/calc'
 
-/** The food side's own data, in the one Postgres's `nutrition` schema (root docs/WAVE3.md). */
+/** The food side's own data, in the one Postgres's `nutrition` schema (root docs/ARCHITECTURE.md). */
 export const nutrition = pgSchema('nutrition')
 
 /**

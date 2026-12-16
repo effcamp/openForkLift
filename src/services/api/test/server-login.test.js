@@ -1,4 +1,4 @@
-/* One owner, one password (docs/WAVE2_DESIGN.md): sign-up while the server has none, sign-in for
+/* One owner, one password (docs/ARCHITECTURE.md): sign-up while the server has none, sign-in for
    a browser (a cookie) and for the phone app (a device token), the sessions list, the password
    change, the throttle, the origin rules for each way in, and recover.js. Real server.ts in a
    child. */

@@ -1,4 +1,4 @@
-/* One set of body data (docs/WAVE3.md, step 2.2): the weigh-ins, measurements and day notes are
+/* One set of body data (docs/design/SYNC.md): the weigh-ins, measurements and day notes are
    the gym's records, and nutrition reads them from there.
 
    - `weightsKg` and `dayNoteText` are what nutrition's check-in, history and day view read.

@@ -1,6 +1,6 @@
 // Where nutrition reads training from: which days were training days, the plan, and each session's
 // best lifts (training-day targets, "strength on this diet" in the check-in). They are the gym's
-// records, which the gym API plugs in with useTrainingSource (docs/WAVE3.md, step 3, area 6).
+// records, which the gym API plugs in with useTrainingSource.
 import type { Db } from '@/db'
 import { plannedDays, workoutSummaries, type GymTrainingState, type WorkoutSummary } from './summary'
 

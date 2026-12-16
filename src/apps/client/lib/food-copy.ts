@@ -1,4 +1,4 @@
-// The rules behind logging a meal or a day again (root docs/WAVE3.md step 3, area 2): when the
+// The rules behind logging a meal or a day again: when the
 // day offers to repeat yesterday, what an empty meal offers from the day before, the days a meal
 // can be copied to, and how a group of foods reads in one line. Pure, with tests beside them; the
 // screen is views/Food.tsx.

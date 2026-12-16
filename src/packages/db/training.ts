@@ -1,6 +1,6 @@
-/* The gym's training and body profile as nutrition's targets and check-in read them (docs/WAVE3.md,
-   step 3, area 6): training-day targets and "strength on this diet" come straight from the gym's
-   records, not over the old link between the two apps.
+/* The gym's training and body profile as nutrition's targets and check-in read them: training-day
+   targets and "strength on this diet" come straight from the gym's records, not over the old link
+   between the two apps.
 
    `gymTraining` answers in the shape of the gym's profile document (the fields nutrition's
    `remoteWorkouts` and `remotePlan` already read), so both sides agree on what a workout is.

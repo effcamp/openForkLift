@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 
-/* Two devices, one account, syncing records (root docs/WAVE3.md): a pull takes what another device
+/* Two devices, one account, syncing records (root docs/design/SYNC.md): a pull takes what another device
    wrote, a change goes out as the records it touched, both sides' changes survive, a deletion
    stays deleted, the later edit of one record wins; nothing pushes before boot has pulled, a push
    waiting in the debounce goes before a pull, and coming back to the tab pulls. The fake server

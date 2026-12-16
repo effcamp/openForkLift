@@ -1,8 +1,9 @@
-// A food barcode (nutrition's scan page, root docs/WAVE3.md step 3 area 3): /food/barcode/:code
+// A food barcode (nutrition's scan page): /food/barcode/:code
 // looks the code up (nutrition's catalogue, then Open Food Facts, on the server) and shows the
 // product with its Nutri-Score and NOVA, ready to log. A code nobody knows can be added from its
-// label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner (lib/food-scan.ts); on the
-// web, and whenever a scan will not read, it is typed. /food/barcode alone is the typed field.
+// label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner
+// (lib/food-scan.ts); on the web, and whenever a scan will not read, it is typed. /food/barcode
+// alone is the typed field.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'

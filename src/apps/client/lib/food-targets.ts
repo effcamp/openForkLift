@@ -1,4 +1,4 @@
-// The rules of the food targets and the weekly check-in screens (root docs/WAVE3.md step 3, area 6),
+// The rules of the food targets and the weekly check-in screens,
 // ported from nutrition's lib/targets.ts (the first targets), lib/dayTargets.ts (training days and
 // your own week), the macro presets and per-kg macros of its targets page, and the pace steps of
 // its check-in page. The check-in's own maths (expenditure, the proposal, the soft landing) runs on

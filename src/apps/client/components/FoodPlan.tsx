@@ -1,4 +1,4 @@
-// What the numbers say on the diary day (root docs/WAVE3.md step 3, area 7): what fits now and this
+// What the numbers say on the diary day: what fits now and this
 // week so far on today, the line on a day planned ahead, and the meal plan's saved meals waiting in
 // their meal until eaten. The rules are in lib/food-fits.ts and lib/food-plan.ts; the day is
 // views/Food.tsx.

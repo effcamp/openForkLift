@@ -1,4 +1,4 @@
-/* Per-record sync, the app's side (root docs/WAVE3.md). The app keeps its profile document; what
+/* Per-record sync, the app's side (root docs/design/SYNC.md). The app keeps its profile document; what
    it shares with the server is the document as records (profile-records.ts), each with the
    version the server gave it. `known` is what this device last agreed with the server about each
    record: its version, a hash of its data and its place in its list.

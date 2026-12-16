@@ -1,4 +1,4 @@
-// Vitamins and minerals (nutrition's nutrients page; root docs/WAVE3.md step 3, area 7): your daily
+// Vitamins and minerals (nutrition's nutrients page): your daily
 // average over the last week or month, food and supplements, against the reference for your sex
 // and age. Where most of your food does not say, it says "not enough data", not "low". Tap one for
 // its reference, upper limit and main sources, to set your own reference, or to find more of it.

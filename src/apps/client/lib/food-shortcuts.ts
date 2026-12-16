@@ -1,4 +1,4 @@
-// The rules behind the faster ways to log food (root docs/WAVE3.md step 3, area 2): recent
+// The rules behind the faster ways to log food: recent
 // searches worth offering, the protein a food gives per kcal, this person's own portions next to
 // the food's, a quick entry typed off a menu, and the foods "describe your meal" found. Pure, so
 // they have tests beside them; the screens are views/FoodAdd.tsx and the sheets it opens.

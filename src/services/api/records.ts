@@ -1,4 +1,4 @@
-/* The one Postgres (root docs/WAVE3.md, src/packages/db), which the server needs: DATABASE_URL.
+/* The one Postgres (root docs/ARCHITECTURE.md, src/packages/db), which the server needs: DATABASE_URL.
  *
  * At start the database is brought up to date (roll-forward migrations); the server keeps its own
  * state there (core: the owner, the sessions, ..., see server.ts loadDb), and the gym's records.
@@ -61,7 +61,7 @@ export async function openDatabase({
   }
 }
 
-/* The one-time import (docs/WAVE3.md): the owner's document from before records,
+/* The one-time import (docs/design/SYNC.md): the owner's document from before records,
  * `state-<uid>.json`, goes into the records while they hold no profile, and the file is then kept
  * aside as `state-<uid>.json.imported`, like db.json. `file` is that path, or null when the server
  * has no owner yet. A file that cannot be read stays where it is and is tried again on the next

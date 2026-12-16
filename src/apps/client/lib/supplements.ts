@@ -1,5 +1,5 @@
 // The supplement stack read back for the screens (nutrition's supplements page and Today's
-// supplements card; root docs/WAVE3.md step 3, area 5): which doses are due, which one a tap on
+// supplements card): which doses are due, which one a tap on
 // "Take" counts as, a schedule from the form, what a label line's amount means, and a product of
 // your own from its label. Pure, so the rules have tests beside them. Which doses are due on a day
 // is the server's answer (GET /stack?date=); this only orders and groups it.
