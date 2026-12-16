@@ -227,9 +227,9 @@ if (!fs.existsSync(secretFile)) fs.writeFileSync(secretFile, crypto.randomBytes(
 
 const dbFile = path.join(DATA, 'db.json')
 // The server's own state (the owner, the sessions, push subscriptions, API tokens, ...) lives in the
-// one Postgres, in `core` (root docs/WAVE3.md, src/packages/db server-store.ts). A server that kept it in
-// db.json moves it there on its first start with the database (importDbJson); db.json is then kept
-// aside as db.json.imported and never read again.
+// one Postgres, in `core` (root docs/ARCHITECTURE.md, src/packages/db server-store.ts). A server
+// that kept it in db.json moves it there on its first start with the database (importDbJson);
+// db.json is then kept aside as db.json.imported and never read again.
 const DATABASE = await openDatabase({ url: config.DATABASE_URL, max: config.DATABASE_POOL_MAX ?? 5 })
 // db.json as the server last wrote it before the database: what the import reads. Only a missing
 // file starts empty. An unreadable one (a write cut short, a damaged restore) is kept aside and
@@ -1058,8 +1058,9 @@ setInterval(() => {
 // Who signed in, who tried and failed, and what an admin changed. One JSON object per line in
 // ./data/audit.log, appended and never rewritten in place. It deliberately does not live in
 // db.json: that file is rewritten whole on every save, and the login/register handshakes are
-// unauthenticated (only the password routes are throttled, below), so an audit trail in there would turn one bogus request into a full
-// db.json rewrite. A line torn by a crash costs one event and is dropped on read.
+// unauthenticated (only the password routes are throttled, below), so an audit trail in there would
+// turn one bogus request into a full db.json rewrite. A line torn by a crash costs one event and is
+// dropped on read.
 //
 // On by default. It records strictly less than the instance already holds — every account is in
 // the database and every workout is in its records, both readable by any admin — and a security
@@ -1491,7 +1492,7 @@ async function tokenProfile(t: TokenAuth) {
   return { r, S, rev }
 }
 
-/* ---------- the owner's password (docs/WAVE2_DESIGN.md) ---------- */
+/* ---------- the owner's password (docs/ARCHITECTURE.md) ---------- */
 // One profile per server, and its password is the one way in: a browser trades it for a session
 // cookie, the phone app for a device token (auth.ts). Hashing and the policy live in
 // password.ts, the throttle above. The name is not asked at sign-in, since there is only one
@@ -2591,7 +2592,7 @@ const ops = {
     return { date, done, nudge, rev: (user.id === ownerId() && cachedProfile()?.cursor) || 0 }
   },
 
-  // Per-record sync (docs/WAVE3.md): the owner's records in Postgres, one at a time. `since` is
+  // Per-record sync (docs/design/SYNC.md): the owner's records in Postgres, one at a time. `since` is
   // the cursor a device last got; the answer is every record written after it, oldest first, in
   // pages (`more`). A device writes with changes, each made on the version it last saw; a change
   // that lost to a later edit comes back `kept`, with the record as the server has it.
@@ -2760,7 +2761,7 @@ const routes: Record<string, Route> = {
   ...(API_TOKENS && MCP_ON ? oauthRoutes() : {}),
 
   // One owner, one password: sign-in, sign-up while the server has no owner, the password
-  // change and the sessions list (docs/WAVE2_DESIGN.md).
+  // change and the sessions list (docs/ARCHITECTURE.md).
   ...passwordRoutes,
 
   'GET /api/nudge-check': async (req, res) =>

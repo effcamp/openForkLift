@@ -51,8 +51,5 @@ Why a feature works the way it does.
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
 | [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |
 | [APP_UPDATES](design/APP_UPDATES.md) | How the Android app updates itself, and when |
+| [SYNC](design/SYNC.md) | How the profile is kept as records, and how devices and the server exchange them |
 | [FOOD_CATALOGUE](design/FOOD_CATALOGUE.md) | The general food data apart from yours: schemas, stable ids, backups |
-
-Older plans, kept until what still holds is in PLAN.md (#222): [WAVE2_DESIGN](WAVE2_DESIGN.md) (one
-login, one day note), [WAVE3](WAVE3.md) (one database, records, food in the app) and the
-[security cleanup inventory](security-cleanup-inventory.md).

@@ -1,4 +1,4 @@
-// "How your numbers are calculated" (nutrition's how page; root docs/WAVE3.md step 3, area 7): every
+// "How your numbers are calculated" (nutrition's how page): every
 // formula behind the food targets, filled in with this person's own values, and where each one
 // comes from. Nothing here is a setting; it explains the targets and the weekly check-in. The body
 // (sex, birth year, height, the weigh-ins) is the gym's own; the measured burn and the pace come

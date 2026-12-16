@@ -8,7 +8,7 @@ import Settings from './Settings.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-/* Settings → Account with one login (docs/WAVE2_DESIGN.md): a signed-in browser changes the
+/* Settings → Account with one login (docs/ARCHITECTURE.md): a signed-in browser changes the
    password and sees its signed-in devices; a guest signs in with the password, or creates the
    profile while the server has none; and "Sign in" after the server ended a session opens the
    password sheet. */

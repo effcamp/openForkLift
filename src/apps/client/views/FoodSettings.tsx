@@ -1,4 +1,4 @@
-// Settings → Food (root docs/WAVE3.md step 3, area 9): the meals of a food day and their names,
+// Settings → Food: the meals of a food day and their names,
 // kcal or kJ, metric or imperial amounts, the hour a food day starts, and the food export. Ported
 // from nutrition's settings pages (Meals, General, Data). The settings live on nutrition's user
 // (`food.me.update`), so every device gets them; the food screens follow them through

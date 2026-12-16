@@ -21,7 +21,6 @@ import {
 } from '../lib/mobile.ts'
 import { initHealthSync, syncHealth, readHealth } from '../lib/health-sync.ts'
 import { refillIfComplete } from '@forklift/core/rotation'
-import { liftLegacy } from '../lib/sync-legacy.ts'
 import {
   mergeStates,
   localExtras,
@@ -274,11 +273,7 @@ const WID_KEY = 'gym_state_wid'
 // joins only a copy written under the owner it holds itself (joinSaved, syncFromSaved).
 const WID_OWNER_KEY = 'gym_state_owner'
 const DIRTY_KEY = 'gym_dirty' // the saved copy owes the server a change
-// An owed copy an older app (v1.3.9) left behind: its first sync stamps what it changed
-// (lib/sync-legacy.ts), holding the fingerprint that app last agreed on with the server.
-const LEGACY_KEY = 'gym_legacy_owed'
 const SYNCED_AT_KEY = 'gym_synced_at' // when this device and the server last held the same copy
-const SYNCED_FP_KEY = 'gym_synced_fp' // v1.3.9's fingerprint of that copy: read once, then removed
 // Changes a forced sign-out or disconnect kept on this device, by server and account, until it
 // reaches that server as that account again. On a phone also a file beside the state mirror.
 const STASH_KEY = 'gym_stash'
@@ -749,28 +744,6 @@ export const useStore = create<StoreState>()((set, get) => {
   // saved copy as it is (takeSaved).
   let handedOver = false
   const staleUid = 'device-tab-' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
-  // A copy that owes the server a change and was never written with a write id was last saved by
-  // an app from before this one (v1.3.9), which stamped none of its settings, plan days or notes.
-  // Noted now, before this app's first save writes a write id beside it.
-  try {
-    if (
-      !seenWid &&
-      seenOwner &&
-      localStorage.getItem(DIRTY_KEY) === '1' &&
-      localStorage.getItem(KEY) &&
-      !localStorage.getItem(LEGACY_KEY)
-    ) {
-      let fp = null
-      try {
-        fp = parseStored(SYNCED_FP_KEY)
-      } catch {
-        /* no fingerprint: the copy is kept aside instead */
-      }
-      localStorage.setItem(LEGACY_KEY, JSON.stringify({ fp, owner: seenOwner }))
-    }
-  } catch {
-    /* storage refused: the first sync merges it as before */
-  }
   // Said once, with where to find it (components/SetAside.tsx).
   const tellSetAside = (n: number) => {
     if (!n) return
@@ -799,20 +772,6 @@ export const useStore = create<StoreState>()((set, get) => {
     const { records, broken } = checkRecords(got)
     if (broken.length) tellSetAside(setAside(broken, 'server', get().user?.id || ''))
     return records
-  }
-  const readLegacy = () => {
-    try {
-      return parseStored<{ fp: unknown; owner: string | null }>(LEGACY_KEY) || null
-    } catch {
-      return null
-    }
-  }
-  const clearLegacy = () => {
-    try {
-      localStorage.removeItem(LEGACY_KEY)
-    } catch {
-      /* the next sync tries again */
-    }
   }
 
   const readAdopt = () => {
@@ -1006,7 +965,6 @@ export const useStore = create<StoreState>()((set, get) => {
     const at = Date.now()
     try {
       localStorage.setItem(SYNCED_AT_KEY, String(at))
-      localStorage.removeItem(SYNCED_FP_KEY)
     } catch {
       /* storage refused: only the time is lost */
     }
@@ -1371,21 +1329,6 @@ export const useStore = create<StoreState>()((set, get) => {
   // happens before the push lands still sees it as unsent.
   const mergeInto = (local: State, remote: Doc, rev: number | null | undefined) => {
     const ts = metaOf().base?.ts || 0
-    // The first merge of an older app's owed copy: what that app changed besides its lists is
-    // stamped so the merge keeps it (lib/sync-legacy.ts). When that cannot be told, the copy as
-    // it was is kept aside before the merge, to be saved from Settings, so nothing is lost.
-    const legacy = readLegacy()
-    if (legacy && legacy.owner === get().user?.id) {
-      const lifted = liftLegacy(
-        local,
-        remote,
-        legacy.fp,
-        Math.max(Date.now(), highestStamp(local) + 1, highestStamp(remote) + 1)
-      )
-      if (!lifted.resolved) void keepAside(local, t('This device, before the update'))
-      local = asState(Object.assign(clone(DEF), lifted.state))
-    }
-    if (legacy) clearLegacy()
     const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(local, remote)))
     merged.active = carryActive(local, merged)
     // A pass of this app's rotation that the merge left complete (each copy finished a session of
@@ -1417,11 +1360,11 @@ export const useStore = create<StoreState>()((set, get) => {
     markOwed(false)
   }
 
-  /* Per-record sync (root docs/WAVE3.md): the copy goes to the server as the records that changed
-     (lib/record-sync.ts), and the server's changes come back as records, instead of the whole document both ways. What this device last
-     agreed with the server about each record (`known`), the cursor of the last pull and a batch
-     sent without an answer yet (`inflight`, sent again as it is, so the server answers it once)
-     are kept in localStorage, for this account on this server. */
+  /* Per-record sync (root docs/design/SYNC.md): the copy goes to the server as the records that changed
+     (lib/record-sync.ts), and the server's changes come back as records. What this device last agreed
+     with the server about each record (`known`), the cursor of the last pull and a batch sent
+     without an answer yet (`inflight`, sent again as it is, so the server answers it once) are kept
+     in localStorage, for this account on this server. */
   let recs: Recs | null = null
   let lastEditAt = 0
   // An edit's time on the server's clock: this device's, corrected by the offset the last sync
@@ -1819,7 +1762,7 @@ export const useStore = create<StoreState>()((set, get) => {
     meta.set(get().S, { base: null, owed: false })
     offlineChanges = false // a push the previous account owed is not this one's to announce
     try {
-      for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, SYNCED_FP_KEY, RECORDS_KEY]) localStorage.removeItem(k)
+      for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, RECORDS_KEY]) localStorage.removeItem(k)
     } catch {
       /* nothing to keep */
     }

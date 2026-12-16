@@ -109,7 +109,7 @@ const ProgrammeEdit = lazyView(() => import('./views/Programmes.tsx').then(m => 
 const Stats = lazyView(() => import('./views/Stats.tsx'))
 const History = lazyView(() => import('./views/History.tsx'))
 const Muscles = lazyView(() => import('./views/Muscles.tsx'))
-// The food diary (root docs/WAVE3.md step 3): nutrition's screens, moving over area by area.
+// The food diary: nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))
 const OwnFood = lazyView(() => import('./views/OwnFood.tsx'))

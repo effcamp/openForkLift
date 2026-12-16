@@ -1,4 +1,4 @@
-/* Nutrition inside this API (docs/WAVE3.md, step 2.4): its operations, built into one file by
+/* Nutrition inside this API (docs/ARCHITECTURE.md): its operations, built into one file by
  * src/packages/food/build.mjs, run on the same database behind this server's sign-in, for
  * the owner only. They are the `food.*` procedures (trpc/food/router.ts), plus the food export.
  *
@@ -71,7 +71,7 @@ export async function openNutrition({ config, body, training, log = console }: N
   }
   const mod = (await import(pathToFileURL(bundle).href)) as Bundle
   await mod.open(config.DATABASE_URL, config)
-  // Weigh-ins and day notes come from the gym's records (docs/WAVE3.md, step 2.2).
+  // Weigh-ins and day notes come from the gym's records (docs/design/SYNC.md).
   if (body) mod.useBodySource(body)
   // Training-day targets and the check-in's lifts read the gym's workouts (step 3, area 6).
   if (training) mod.useTrainingSource(training)

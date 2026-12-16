@@ -1,9 +1,9 @@
-// Drinks and the water goal (nutrition's lib/client/drinks.ts and Today's water card; root
-// docs/WAVE3.md step 3, area 5). A drink is a diary entry in the day's Drinks slot, logged from a
-// preset: water and sparkling water are zero across the board, the others carry typical values per
-// 100 ml (rounded from USDA reference data) and are logged as estimates, so a product from the
-// catalogue is always the more exact choice. What counts toward the water goal is the server's to
-// work out (every drink without alcohol, and what was drunk with a meal): the day says `drinks.ml`.
+// Drinks and the water goal (nutrition's lib/client/drinks.ts and Today's water card). A drink is a
+// diary entry in the day's Drinks slot, logged from a preset: water and sparkling water are zero
+// across the board, the others carry typical values per 100 ml (rounded from USDA reference data)
+// and are logged as estimates, so a product from the catalogue is always the more exact choice.
+// What counts toward the water goal is the server's to work out (every drink without alcohol, and
+// what was drunk with a meal): the day says `drinks.ml`.
 import type { NewEntry, NutrientMap } from '@forklift/contract/food/types'
 
 /** The diary's slot for drinks: always there, never one of the meals. */

@@ -1,7 +1,8 @@
-// The first targets (root docs/WAVE3.md step 3, area 6): nutrition's setup survey as one screen. The
-// goal, the pace, the body and the activity give suggested targets (packages/contract/food/targets.ts), which can
-// be edited before saving. The body answers are the gym's own (sex, birth year, height, the latest
-// weigh-in) and go back there; the rest is kept with nutrition for the check-in's first guess.
+// The first targets: nutrition's setup survey as one screen. The
+// goal, the pace, the body and the activity give suggested targets
+// (packages/contract/food/targets.ts), which can be edited before saving. The body answers are the
+// gym's own (sex, birth year, height, the latest weigh-in) and go back there; the rest is kept with
+// nutrition for the check-in's first guess.
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'

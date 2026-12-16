@@ -1,4 +1,4 @@
-// The meal plan (nutrition's Settings, Meals, Meal plan; root docs/WAVE3.md step 3, area 7): saved
+// The meal plan (nutrition's Settings, Meals, Meal plan): saved
 // meals on certain weekdays. Each waits in its meal on the Food tab on its days until it is eaten,
 // and one tap on its circle logs it. Every change is saved at once, in nutrition's mealPlan setting.
 import { useState, type ReactNode } from 'react'

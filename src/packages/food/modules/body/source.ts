@@ -1,5 +1,5 @@
 // Where nutrition reads body data from. On its own, its own tables; served by the one API
-// (docs/WAVE3.md, step 2.2), the gym's records, which the host plugs in with useBodySource: the
+// (docs/design/SYNC.md), the gym's records, which the host plugs in with useBodySource: the
 // weigh-ins and the day note are the gym's, one of each, and nutrition only reads them.
 import { and, asc, eq, gte, lte } from 'drizzle-orm'
 import type { Db } from '@/db'

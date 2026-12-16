@@ -1,4 +1,4 @@
-// Plan ahead (root docs/WAVE3.md step 3, area 7), ported from nutrition: days up to a week ahead
+// Plan ahead, ported from nutrition: days up to a week ahead
 // are logged as planned, the shopping list adds them up, and the meal plan puts saved meals on
 // certain weekdays ("oats for breakfast, Monday to Friday", nutrition's lib/mealPlan.ts), each
 // waiting in its meal until it is eaten. Pure, with tests beside them; the screens are

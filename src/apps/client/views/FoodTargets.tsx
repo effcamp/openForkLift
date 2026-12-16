@@ -1,4 +1,4 @@
-// The food targets (nutrition's Settings, Targets; root docs/WAVE3.md step 3, area 6): energy and
+// The food targets (nutrition's Settings, Targets): energy and
 // the macros with presets or your own split, protein and fat per kg of body weight (the weekly
 // check-in keeps them in step with the weight), from which day they hold, and training days: more
 // food when you train, read from the gym's workouts and plan, fixed weekdays, or your own week.

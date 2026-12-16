@@ -1,8 +1,8 @@
-// A supplement of your own, typed from its label (nutrition's supplements/new; root docs/WAVE3.md
-// step 3, area 5). Each line says what its amount is: the nutrient itself ("Magnesium 200 mg"), the
-// weight of a chemical form ("Magnesium citrate 1000 mg"), or another ingredient (creatine, a
-// herb). A compound weight becomes an elemental amount only for an exactly defined form, worked out
-// by the server and marked "calculated"; the app never fills in a value the label does not give.
+// A supplement of your own, typed from its label (nutrition's supplements/new). Each line says what
+// its amount is: the nutrient itself ("Magnesium 200 mg"), the weight of a chemical form
+// ("Magnesium citrate 1000 mg"), or another ingredient (creatine, a herb). A compound weight
+// becomes an elemental amount only for an exactly defined form, worked out by the server and marked
+// "calculated"; the app never fills in a value the label does not give.
 import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'

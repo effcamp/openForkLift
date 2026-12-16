@@ -7,7 +7,7 @@ import { LostAccessSheet } from '../components/LostAccess.tsx'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
-/* The sign-in screen (docs/WAVE2_DESIGN.md, one login): the owner's password, or, while the
+/* The sign-in screen (docs/ARCHITECTURE.md): the owner's password, or, while the
    server has no profile yet (`signup_open`), creating it. "Lost access?" gives the server's own
    command that sets a new password. */
 const mocks = vi.hoisted(() => {

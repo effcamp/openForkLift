@@ -19,7 +19,7 @@ const bin = (dir, name) => join(repoRoot, dir, 'node_modules', '.bin', name)
 
 /** What each service runs, from which folder, and which of its variables are paths. */
 export const services = {
-  // The one Postgres for development (root docs/WAVE3.md): a container on POSTGRES_PORT, bound to
+  // The one Postgres for development (root docs/ARCHITECTURE.md): a container on POSTGRES_PORT, bound to
   // 127.0.0.1, trusting local connections, its data in a volume of this checkout's own. Stopping
   // `pnpm dev` stops it; the data stays for the next start.
   db: {

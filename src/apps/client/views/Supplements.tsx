@@ -1,4 +1,4 @@
-// Supplements (nutrition's supplements page; root docs/WAVE3.md step 3, area 5): what is due on
+// Supplements (nutrition's supplements page): what is due on
 // the day with "Take", the stack, and the last two weeks of what was taken. + finds a product in
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,

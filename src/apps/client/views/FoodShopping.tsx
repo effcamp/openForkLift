@@ -1,4 +1,4 @@
-// The shopping list (nutrition's shopping page; root docs/WAVE3.md step 3, area 7): every food of
+// The shopping list (nutrition's shopping page): every food of
 // the days planned ahead, added up by weight or volume, for the next 3 or 7 days. Tick things off
 // in the shop, or copy the list into a note. The sums are nutrition's (/diary/shopping).
 import { useState } from 'react'

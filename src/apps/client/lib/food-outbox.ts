@@ -1,4 +1,4 @@
-// Food logged without a connection (docs/WAVE3.md, step 3, "Open"): a diary write that cannot
+// Food logged without a connection: a diary write that cannot
 // reach the server waits here, on the device, and is sent in order once it can. An entry still
 // waiting shows in its meal as "Waiting to send", without numbers: the server works those out.
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
