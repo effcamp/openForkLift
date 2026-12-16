@@ -39,14 +39,15 @@ describe('generated icon files', () => {
 describe('the ForkLift icon', () => {
   const shapes = scene(iconSvg())
   const at = (x, y) => shapes.find(s => s.hit(x, y)).color(x, y).map(Math.round)
-  const lime = [163, 230, 53]
+  const yellow = [255, 210, 77], charcoal = [18, 18, 18]
 
-  it('is a forklift pressing a barbell, lime on near-black, in two colours only', () => {
-    expect(at(256, 164)).toEqual(lime)    // the bar
-    expect(at(132, 160)).toEqual(lime)    // a plate
-    expect(at(299, 300)).toEqual(lime)    // the mast
-    expect(at(147, 390)).not.toEqual(lime)   // a wheel's hub
-    expect(at(10, 10)).toEqual([12, 14, 18])
+  it('is a fork and a knife over a barbell, yellow on charcoal, in two colours only', () => {
+    expect(at(130, 256)).toEqual(yellow)    // the bar
+    expect(at(101, 200)).toEqual(yellow)    // a big plate, on the inside
+    expect(at(66, 200)).toEqual(charcoal)   // the small one outside it is shorter
+    expect(at(66, 225)).toEqual(yellow)
+    expect(at(256, 256)).toEqual(yellow)    // the fork, on top where they cross
+    expect(at(10, 10)).toEqual(charcoal)
     const colours = new Set([...iconSvg().matchAll(/(?:fill|stroke)="(#[0-9a-f]{6})"/gi)].map(m => m[1].toLowerCase()))
     expect([...colours].sort()).toEqual([BG, FG].sort())
   })
@@ -64,6 +65,12 @@ describe('the ForkLift icon', () => {
     expect(BRAND_GLYPH).toEqual(brandGlyph())
     expect(BRAND_BOX).toEqual(brandBox())
     expect(BRAND_GLYPH.some(s => s.cut)).toBe(true)
+  })
+
+  it('is what the boot screen puts together', () => {
+    const boot = read('index.html').match(/<div id="boot"[\s\S]*?<\/svg>/)[0]
+    const geo = svg => [...svg.matchAll(/<(?:rect|line|polyline|polygon)\b[^>]*>/g)].map(m => m[0].replace(/ (?:class|fill|stroke)="[^"]*"/g, ''))
+    expect(geo(boot)).toEqual(geo(iconSvg()).slice(1))   // all but the background square
   })
 
   it('has the themed silhouette', () => {

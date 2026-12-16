@@ -81,8 +81,8 @@ export const accentPair = (look: Look = {}): { accent: string; ink: string } => 
   ink: colour('on-acc', 'dark', look)
 })
 
-/** The logo's colours: its green, and the near-black of the splash screen, the boot screen and the manifest. */
-export const logo = { green: colour('brand'), night: brandColours.night } as const
+/** The logo's colours: its yellow, and the charcoal of the splash screen, the boot screen and the manifest. */
+export const logo = { mark: colour('brand'), night: brandColours.night } as const
 
 /** The printed report's colours as CSS custom properties, for its :root. */
 export const printVars = (): string =>

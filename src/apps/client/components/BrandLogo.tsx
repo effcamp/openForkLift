@@ -1,5 +1,5 @@
-// The ForkLift logo: the mark (the app icon's forklift pressing a barbell, lib/brand-glyph.ts,
-// drawn from resources/icon.svg) and the lockup (mark, then "Fork" plus "Lift" in brand green).
+// The ForkLift logo: the mark (the app icon's fork and knife over a barbell, lib/brand-glyph.ts,
+// drawn from resources/icon.svg) and the lockup (mark, then "Fork" plus "Lift" in the logo's yellow).
 // Brand colours, not the accent: the accent is the user's, the logo is not.
 import { logo } from '@forklift/theme'
 import { useId } from 'react'
@@ -17,7 +17,7 @@ const shape = ({ tag: Tag, cut: _cut, ...a }: GlyphShape, fill: string, i: numbe
   return <Tag key={i} {...attrs} {...(stroked ? { fill: 'none', stroke: fill } : { fill })} />
 }
 
-/** The picture: the lime shapes, with the background-coloured ones cut out of them. */
+/** The picture: the yellow shapes, with the background-coloured ones cut out of them. */
 function Glyph({ color }: { color: string }) {
   const id = useId()
   return (
@@ -34,7 +34,7 @@ function Glyph({ color }: { color: string }) {
 /** The mark alone, `height` px high (width follows). `color` only for a one-colour use. */
 export function BrandMark({
   height = 24,
-  color = logo.green,
+  color = logo.mark,
   className,
   style
 }: {

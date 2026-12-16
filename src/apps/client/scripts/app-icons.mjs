@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-/* Every ForkLift icon, drawn from one picture: resources/icon.svg, the forklift pressing a barbell
- * in the logo's lime on its near-black (src/packages/theme). There is one icon: no alternates to pick.
+/* Every ForkLift icon, drawn from one picture: resources/icon.svg, the fork and knife over a barbell
+ * in the logo's yellow on charcoal (src/packages/theme). There is one icon: no alternates to pick.
  *
  * The renderer below knows the little SVG the pictures may use (rect, circle, line, polyline,
  * polygon, one radial gradient) and draws it itself, 4x4 samples per pixel, then writes the PNGs
@@ -32,7 +32,7 @@ const RES = '../android/app/src/main/res'
 // Launcher icon in px per density (48 dp), and the adaptive layer (108 dp) beside it.
 export const DENSITIES = { ldpi: 0.75, mdpi: 1, hdpi: 1.5, xhdpi: 2, xxhdpi: 3, xxxhdpi: 4 }
 /** The two colours of resources/icon.svg. */
-export const BG = logo.night, FG = logo.green
+export const BG = logo.night, FG = logo.mark
 /** The launcher icon: the picture as it is. */
 export const ICON = { id: 'default', bg: BG, fg: FG }
 
@@ -87,8 +87,16 @@ export function scene(svg) {
     const a = { ...stack[stack.length - 1], ...attrs(raw) }
     if (!self) throw new Error(`app icon art: <${name}> must close itself`)
     if (name === 'rect') {
-      const x = num(a, 'x'), y = num(a, 'y'), w = num(a, 'width'), h = num(a, 'height')
-      shapes.push({ box: [x, y, x + w, y + h], hit: (px, py) => px >= x && px < x + w && py >= y && py < y + h, color: paint(a.fill) })
+      const x = num(a, 'x'), y = num(a, 'y'), w = num(a, 'width'), h = num(a, 'height'), r = num(a, 'rx')
+      shapes.push({
+        box: [x, y, x + w, y + h],
+        hit: (px, py) => {
+          if (px < x || px >= x + w || py < y || py >= y + h) return false
+          const dx = Math.max(x + r - px, px - (x + w - r), 0), dy = Math.max(y + r - py, py - (y + h - r), 0)
+          return dx * dx + dy * dy <= r * r
+        },
+        color: paint(a.fill),
+      })
     } else if (name === 'circle') {
       const cx = num(a, 'cx'), cy = num(a, 'cy'), r = num(a, 'r')
       shapes.push({ box: [cx - r, cy - r, cx + r, cy + r], hit: (px, py) => (px - cx) ** 2 + (py - cy) ** 2 <= r * r, color: paint(a.fill) })
@@ -227,7 +235,7 @@ const adaptive = v => `<?xml version="1.0" encoding="utf-8"?>
 </adaptive-icon>
 `
 
-/** The picture as a white silhouette on clear: black where it is the background, white where lime. */
+/** The picture as a white silhouette on clear: black where it is the background, white where yellow. */
 export const silhouette = () => recolor(iconSvg(), '#000000', '#ffffff')
 
 // The launch screen Capacitor shows before Android 12 (12 and up show the launcher icon), per
@@ -255,16 +263,16 @@ export function brandGlyph(svg = iconSvg()) {
   }
   return shapes
 }
-/** The lime shapes' bounding box in the 512 grid, rounded out to whole units. */
+/** The yellow shapes' bounding box in the 512 grid, rounded out to whole units. */
 export function brandBox() {
-  const lime = scene(silhouette()).filter(sh => sh.color(0, 0)[0] === 255).map(sh => sh.box)
-  const [x0, y0] = [Math.min(...lime.map(b => b[0])), Math.min(...lime.map(b => b[1]))].map(Math.floor)
-  const [x1, y1] = [Math.max(...lime.map(b => b[2])), Math.max(...lime.map(b => b[3]))].map(Math.ceil)
+  const lit = scene(silhouette()).filter(sh => sh.color(0, 0)[0] === 255).map(sh => sh.box)
+  const [x0, y0] = [Math.min(...lit.map(b => b[0])), Math.min(...lit.map(b => b[1]))].map(Math.floor)
+  const [x1, y1] = [Math.max(...lit.map(b => b[2])), Math.max(...lit.map(b => b[3]))].map(Math.ceil)
   return [x0, y0, x1 - x0, y1 - y0]
 }
 const brandGlyphTs = () => `// Written by scripts/app-icons.mjs from resources/icon.svg: the app icon's picture without its
 // background, in the icon's 512 grid. \`cut\` shapes are drawn in the background colour there, so
-// BrandLogo.tsx masks them out of the lime ones.
+// BrandLogo.tsx masks them out of the yellow ones under them.
 
 export interface GlyphShape {
   tag: 'rect' | 'circle' | 'polygon' | 'polyline' | 'line'
@@ -272,7 +280,7 @@ export interface GlyphShape {
   [attr: string]: string | boolean
 }
 
-/** The picture's box, [x, y, width, height]: the lime shapes without the icon's margin. */
+/** The picture's box, [x, y, width, height]: the yellow shapes without the icon's margin. */
 export const BRAND_BOX: [number, number, number, number] = ${JSON.stringify(brandBox())}
 
 export const BRAND_GLYPH: GlyphShape[] = [
