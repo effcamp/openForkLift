@@ -1,9 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { NUDGE_COPY, NUDGE_TONES, lineIndex, nudgeFor, nudgeMinute, toneOf } from '@forklift/core/nudge'
+import { NUDGE_COPY, NUDGE_TONES, lineIndex, nudgeFor, nudgeMinute, nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { buildNudgeNotifications } from './mobile.ts'
 
-// The same rules as src/services/api/nudge.ts (src/services/api/test/nudge.test.js holds the mirror of these cases):
-// a planned day with nothing logged is a miss; 3 misses in a row since the last workout and it
+// The server's pushes read the same rules (src/services/api/reminders.ts): a planned day with nothing logged is a miss; 3 misses in a row since the last workout and it
 // goes quiet. 2026-09-07 is a Monday; Push on Mon/Wed/Fri.
 const routines = [{ id: 'push', name: 'Push' }, { id: 'pull', name: 'Pull' }]
 const S = (over = {}) => ({
@@ -51,6 +50,12 @@ describe('nudgeFor', () => {
     expect(nudgeMinute('08:00')).toBe(1200)
     expect(nudgeMinute('19:15')).toBe(1275)
     expect(nudgeMinute('20:00')).toBeNull()
+    expect(nudgeMinute('19:30')).toBe(1290)
+    expect(nudgeMinute('19:31')).toBeNull()
+    expect(nudgeMinute(undefined)).toBe(1200)
+    expect(['19:59', '20:00', '21:30', '21:31'].map(t => nudgeWindowOpen('08:00', t))).toEqual([false, true, true, false])
+    expect(nudgeWindowOpen('19:00', '20:30')).toBe(false)
+    expect(nudgeWindowOpen('21:00', '21:15')).toBe(false)
     expect(toneOf({ tone: 'guilt' })).toBe('guilt')
     expect(toneOf({ tone: 'nope' })).toBe('friendly')
     for (const k of NUDGE_TONES) expect(NUDGE_COPY[k].lines.length).toBeGreaterThanOrEqual(3)

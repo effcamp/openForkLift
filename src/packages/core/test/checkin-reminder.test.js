@@ -1,5 +1,4 @@
-// The app's copy of the check-in reminder rule. src/services/api/test/checkin-reminder.test.js runs the same
-// cases on the server's copy (src/services/api/checkin-reminder.ts): the two must agree.
+// The check-in reminder rule, for the phone's notifications and the server's pushes.
 import { describe, it, expect } from 'vitest'
 import { dueKeys, dueKind, itemDue, reminderOf, lastLogged, buildCheckinNotifications, checkinNames, CHECKIN_ID_BASE } from '../checkin-reminder.ts'
 
