@@ -150,3 +150,44 @@ test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   await expect(logged).toBeVisible()
   await openApp(page, '/#/food', logged)
 })
+
+// No budget: a setting. Reads the goal off Food before and after, with a restart in between.
+test('a meal can be left out of the protein meals goal', async ({ baseURL }) => {
+  const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
+  const post = async (proc: string, data: object) =>
+    expect((await page.request.post(`/api/trpc/food.${proc}`, { headers, data })).ok()).toBe(true)
+  const date = iso(new Date())
+  // the meals as a new account has them, and something to count against
+  await post('targets.set', {
+    effectiveFrom: date,
+    targets: { energy: 2400, protein: 160, carbohydrate: 250, fat: 80 }
+  })
+  await post('me.update', {
+    settings: {
+      mealSlots: [
+        { id: 'breakfast', name: 'Breakfast' },
+        { id: 'lunch', name: 'Lunch' },
+        { id: 'dinner', name: 'Dinner', proteinMeal: true },
+        { id: 'snacks', name: 'Snacks' }
+      ]
+    }
+  })
+  await post('diary.add', {
+    date,
+    mealSlot: 'snacks',
+    custom: { name: 'Big shake', nutrients: { energy: 300, protein: 45 } },
+    amount: 1,
+    unit: 'serving',
+    sourceKind: 'custom'
+  })
+  // three meals and Snacks: a goal of three, and the shake in Snacks fills a dot
+  await openApp(page, '/#/food', page.getByRole('group', { name: 'Protein meals: 1 of 3' }))
+
+  const toggle = (meal: string) => page.getByRole('switch', { name: `${meal} counts as a protein meal` })
+  await openApp(page, '/#/settings/food', toggle('Dinner'))
+  await expect(toggle('Snacks')).not.toBeChecked()
+  await expect(toggle('Dinner')).toBeChecked()
+  await toggle('Dinner').click()
+  await expect(toggle('Dinner')).not.toBeChecked()
+  await openApp(page, '/#/food', page.getByRole('group', { name: 'Protein meals: 1 of 2' }))
+})

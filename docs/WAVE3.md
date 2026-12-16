@@ -170,6 +170,11 @@ numbers are FEATURES.md's.
    route was needed. The link went: `lib/sister-nutrition.js`, `SisterApps.jsx`, the Integrations
    card and the report's nutrition section; the gym API's nutrition source had already gone in #36.
    Nutrition's own `integration/*` routes go with the Next.js app (area 9)._
+   _Since then, which meals count as protein meals is a choice per meal (Settings, Food): the goal is
+   how many of them count, at most four, and another meal with enough protein fills a dot without
+   raising it. The choice is `proteinMeal` on the meal in nutrition's settings, stored only once
+   made: until then every meal but a snack counts (`isProteinMeal` in `core/food-prefs.ts`), and the
+   server keeps it when an app saves the meals without it._
 9. **Settings, then Next.js goes.** Meal names, the day's start hour, kcal or kJ, imperial units,
    the food export. Then the Next.js pages, nutrition's WebView shell (`apps/nutrition/mobile`)
    and its own login go; `apps/nutrition` keeps its modules and the handlers the one API serves.

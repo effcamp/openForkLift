@@ -337,7 +337,11 @@ export const settingsSchema = z.object({
           .string()
           .regex(/^[a-z0-9_-]{1,32}$/)
           .describe('The meal’s id, which entries are filed under.'),
-        name: z.string().trim().min(1).max(40).describe('What it is called.')
+        name: z.string().trim().min(1).max(40).describe('What it is called.'),
+        proteinMeal: z
+          .boolean()
+          .optional()
+          .describe('Whether it counts toward the protein meals goal. Left out, the stored choice stays.')
       })
     )
     .min(1)

@@ -14,7 +14,9 @@ const at = (d: string, hh: number, mm = 0, min = 60, more: Record<string, unknow
   const start = new Date(y!, m! - 1, day!, hh, mm).getTime()
   return { id: d + hh, d, start, end: start + min * 60_000, ...more }
 }
-const meal = (protein: number | undefined, n = 1) => ({
+const meal = (protein: number | undefined, n = 1, name = 'Lunch', proteinMeal?: boolean) => ({
+  name,
+  proteinMeal,
   entries: Array(n).fill({}),
   subtotal: { totals: protein == null ? {} : { protein } }
 })
@@ -39,6 +41,19 @@ describe('proteinMealsOf', () => {
   it('reads the day’s meals, capped at the goal', () => {
     expect(proteinMealsOf([meal(40), meal(40), meal(5, 0)], 80)).toEqual({ per: 32, count: 2, goal: 3 })
     expect(proteinMealsOf([meal(40), meal(40)], 80)).toEqual({ per: 32, count: 2, goal: 2 })
+  })
+  it('aims at the meals that count, and a big snack fills a dot without raising the goal', () => {
+    const day = (snack: number, on?: boolean) => [meal(40), meal(10), meal(40), meal(snack, 1, 'Snacks', on)]
+    expect(proteinMealsOf(day(10), 80)).toMatchObject({ count: 2, goal: 3 })
+    expect(proteinMealsOf(day(40), 80)).toMatchObject({ count: 3, goal: 3 })
+    expect(proteinMealsOf([meal(40), meal(40), meal(40), meal(40, 1, 'Snacks')], 80)).toMatchObject({
+      count: 3,
+      goal: 3
+    })
+    expect(proteinMealsOf(day(10, true), 80)).toMatchObject({ count: 2, goal: 4 })
+  })
+  it('says nothing when no meal counts', () => {
+    expect(proteinMealsOf([meal(40, 1, 'Lunch', false)], 80)).toBeNull()
   })
   it('says nothing before a meal is logged, or with nothing to count against', () => {
     expect(proteinMealsOf([meal(undefined, 0)], 80)).toBeNull()
