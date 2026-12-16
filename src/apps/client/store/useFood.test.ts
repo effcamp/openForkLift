@@ -247,3 +247,33 @@ describe('the units', () => {
     expect(localStorage.getItem('forklift_food_prefs')).toContain('kj')
   })
 })
+
+it('a deleted recipe that was made differently comes back made that way', async () => {
+  const s = fakeServer({
+    'food.diary.add': () => ({ entry: { id: 'e2', date: D } }),
+    'food.diary.update': () => ({ entry: { id: 'e2', date: D } })
+  })
+  await diary.restore({
+    id: 'e1',
+    date: D,
+    mealSlot: 'dinner',
+    recipeId: 'r1',
+    foodId: null,
+    name: 'Mashed potatoes',
+    amount: 1,
+    unit: 'serving:portion',
+    sourceKind: 'recipe',
+    nutrients: {},
+    snapshot: {
+      made: {
+        servings: 4,
+        cookedWeightG: null,
+        ingredients: [{ foodId: 'potato', name: 'Potato', brand: null, amount: 3, unit: 'serving:p', snapshot: {} }]
+      }
+    }
+  } as unknown as DiaryEntry)
+  expect(s.calls.find(c => c.path === 'food.diary.update')?.input).toEqual({
+    id: 'e2',
+    recipe: { servings: 4, cookedWeightG: null, ingredients: [{ foodId: 'potato', amount: 3, unit: 'serving:p' }] }
+  })
+})

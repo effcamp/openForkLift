@@ -102,6 +102,30 @@ export const addEntrySchema = z.object({
 })
 export const addEntryInput = addEntrySchema.omit({ aiAnalysisId: true }).extend({ key: retryKey })
 
+const recipeIngredients = z
+  .array(
+    z.object({
+      foodId: z.uuid().describe('The catalogue food.'),
+      amount: amount.describe('How much of it, in `unit`.'),
+      unit: z.string().min(1).max(40).describe(UNIT)
+    })
+  )
+  .min(1)
+  .max(60)
+  .describe('What goes in, in order.')
+
+/** What went into one logged recipe: the recipe itself stays as it is. */
+const madeSchema = z.object({
+  servings: z.number().positive().max(100).describe('How many servings it made.'),
+  cookedWeightG: z
+    .number()
+    .positive()
+    .max(100000)
+    .nullish()
+    .describe('What the cooked dish weighed, in g, when known.'),
+  ingredients: recipeIngredients
+})
+
 export const updateEntrySchema = z.object({
   amount: amount.optional().describe('The new amount, in `unit`.'),
   unit: unit.optional().describe(UNIT),
@@ -111,7 +135,10 @@ export const updateEntrySchema = z.object({
   estimated: z.boolean().optional().describe('True when the numbers are a guess, not weighed.'),
   custom: quickEntry
     .optional()
-    .describe('A quick entry’s new name and numbers, for the whole portion. Its amount starts over as that portion.')
+    .describe('A quick entry’s new name and numbers, for the whole portion. Its amount starts over as that portion.'),
+  recipe: madeSchema
+    .optional()
+    .describe('What went into a logged recipe this time. Only this entry changes, at the amount it has.')
 })
 export const updateEntryInput = updateEntrySchema.extend(entryIdInput.shape)
 
@@ -164,7 +191,25 @@ export const logSavedMealSchema = z.object({
   date: day.describe('The day to log it on, YYYY-MM-DD.'),
   mealSlot: z.string().max(32).describe(MEAL)
 })
+export const updateSavedMealSchema = z.object({
+  name: z.string().trim().min(1).max(80).describe('What to call the meal.'),
+  items: z
+    .array(
+      z
+        .object({
+          at: z.number().int().min(0).optional().describe('Which of the meal’s foods this is now, from 0.'),
+          foodId: z.uuid().optional().describe('A catalogue food to add.'),
+          amount: amount.describe('How much, in `unit`.'),
+          unit: unit.describe(UNIT)
+        })
+        .refine(i => (i.at === undefined) !== (i.foodId === undefined), 'give one of at or foodId')
+    )
+    .min(1)
+    .max(40)
+    .describe('All its foods, in order. One left out is taken out of the meal.')
+})
 export const createSavedMealInput = savedMealSchema.extend({ key: retryKey })
+export const updateSavedMealInput = updateSavedMealSchema.extend(savedMealIdInput.shape)
 export const logSavedMealInput = logSavedMealSchema.extend(savedMealIdInput.shape).extend({ key: retryKey })
 
 // --------------------------------------------------------------------- foods --
@@ -266,17 +311,7 @@ export const recipeSchema = z.object({
   servings: z.number().positive().max(100).describe('How many servings it makes.'),
   cookedWeightG: z.number().positive().max(100000).nullish().describe('What the cooked dish weighs, in g, when known.'),
   notes: z.string().max(4000).nullish().describe('Notes, such as how it is made.'),
-  ingredients: z
-    .array(
-      z.object({
-        foodId: z.uuid().describe('The catalogue food.'),
-        amount: amount.describe('How much of it, in `unit`.'),
-        unit: z.string().min(1).max(40).describe(UNIT)
-      })
-    )
-    .min(1)
-    .max(60)
-    .describe('What goes in, in order.')
+  ingredients: recipeIngredients
 })
 export const replaceSchema = z.object({
   date: day.describe('The day of the meal, YYYY-MM-DD.'),

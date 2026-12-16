@@ -113,7 +113,7 @@ export interface Companion {
 export interface SavedMeal {
   id: string
   name: string
-  items: { name: string; foodId: string | null; amount: number; unit: string }[]
+  items: { name: string; foodId: string | null; amount: number; unit: string; snapshot: EntrySnapshot }[]
   totals: NutrientTotals
 }
 
@@ -130,6 +130,22 @@ export interface EntrySnapshot {
   servings?: Serving[]
   defaultServingId?: string | null
   packageQuantity?: { quantity: number; unit: 'g' | 'ml' } | null
+  /** what went into a recipe this time, when it was not as the recipe says */
+  made?: MadeRecipe
+}
+
+/** The ingredients of one logged recipe that was made differently. */
+export interface MadeRecipe {
+  servings: number
+  cookedWeightG: number | null
+  ingredients: {
+    foodId: string | null
+    amount: number
+    unit: string
+    name: string
+    brand: string | null
+    snapshot: EntrySnapshot
+  }[]
 }
 
 /** One logged food. */

@@ -79,6 +79,7 @@ export interface FoodOps {
 
   'savedMeals.list': Op<undefined, { items: SavedMeal[] }>
   'savedMeals.create': Op<Parsed<'createSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
+  'savedMeals.update': Op<Parsed<'updateSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
   'savedMeals.remove': Op<Parsed<'savedMealIdInput'>, Ok>
   'savedMeals.log': Op<Parsed<'logSavedMealInput'>, { entries: DiaryEntry[] }>
 
