@@ -33,15 +33,21 @@ export interface Fit<C extends Candidate> {
 
 /** Protein counts as "a lot missing" from this many grams on. */
 export const PROTEIN_GAP = 15
+/** The least a pick closes of a protein gap: coffee's 1 g of 128 g is no help. */
+const WORTH_IT = 0.1
 
 export function whatFits<C extends Candidate>(cands: C[], left: Remaining, n = 3): Fit<C>[] {
   const energyLeft = left.energy !== undefined ? left.energy : null
   const proteinLeft = left.protein !== undefined ? left.protein : null
   if (energyLeft !== null && energyLeft < 80) return [] // the day is basically done
-  const fits = cands.filter(
-    c => c.energy !== undefined && c.energy > 0 && (energyLeft === null || c.energy <= energyLeft * 1.05)
-  )
   const proteinFirst = proteinLeft !== null && proteinLeft >= PROTEIN_GAP
+  const fits = cands.filter(
+    c =>
+      c.energy !== undefined &&
+      c.energy > 0 &&
+      (energyLeft === null || c.energy <= energyLeft * 1.05) &&
+      (!proteinFirst || (c.protein ?? 0) >= proteinLeft * WORTH_IT)
+  )
   const score = (c: C) => {
     const e = c.energy!
     const p = c.protein ?? 0

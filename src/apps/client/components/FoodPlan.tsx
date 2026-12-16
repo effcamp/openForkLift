@@ -7,6 +7,8 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
+import { useStore } from '../store/useStore.ts'
+import type { State } from '@forklift/core/model'
 import { t } from '@forklift/core/i18n'
 import { DAYS, fmtNum } from '@forklift/core/format'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
@@ -54,12 +56,11 @@ export function WhatFits({
   meals: { id: string; name: string }[]
 }) {
   const recent = useQuery(trpc.food.foods.recent.queryOptions(undefined, { select: r => r.items })).data
-  const [hidden, setHidden] = useState(false)
   // read again after each log: the list's last portions and what is left both change
   useEffect(() => {
     void queryClient.refetchQueries({ ...trpc.food.foods.recent.queryFilter(), stale: true }, { cancelRefetch: false })
   }, [totals.count])
-  if (hidden || !recent || !targets || totals.count === 0) return null
+  if (!recent || !targets || totals.count === 0) return null
   const left = remaining(totals.totals, targets)
   const picks = whatFits(candidatesOf(recent), left)
   if (!picks.length) return null
@@ -78,13 +79,22 @@ export function WhatFits({
       toast(errText(err))
     }
   }
+  // its × is the switch in Settings → Food: put away once, it stays away
+  const show = (on: boolean) =>
+    useStore.getState().update((s: State) => {
+      s.showFits = on
+    })
+  const hide = () => {
+    show(false)
+    toast(t('Turned off. Switch it back on under Settings, Food.'), { action: t('Undo'), onAction: () => show(true) })
+  }
   return (
     <section className="card fnum-fits" aria-labelledby="fnum-fits-h">
       <div className="fnum-fits-h">
         <h2 id="fnum-fits-h">
           <Icon name="sparkles" /> {t('What fits now')}
         </h2>
-        <button type="button" className="iconbtn" aria-label={t('Hide')} onClick={() => setHidden(true)}>
+        <button type="button" className="iconbtn" aria-label={t('Turn off What fits now')} onClick={hide}>
           <Icon name="xmark" />
         </button>
       </div>
