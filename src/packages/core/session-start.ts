@@ -6,6 +6,7 @@
 import {
   buildSets,
   applyIntensifierPlan,
+  applyFailurePlan,
   modeOf,
   barFloor,
   isBw,
@@ -15,7 +16,8 @@ import {
   insertWarmupRow,
   bandClimbReps
 } from './history.ts'
-import { isWarmupRow, isSideSet, syncSideAggregate } from './workout-model.ts'
+import { isWarmupRow, isSideSet, makeSideSet, syncSideAggregate } from './workout-model.ts'
+import type { DropGrid } from './workout-model.ts'
 import {
   nextPrescription,
   applyPrescription,
@@ -28,6 +30,7 @@ import {
 } from './progression.ts'
 import { dropGrid } from './plates.ts'
 import { backoffStepOf, applyBackoff } from './backoff.ts'
+import { backoffSetsOf, withBackoffSets } from './effort-target.ts'
 import { dbLoadFor, historyAs, ownedFloor, ownedWeightsFor, rowsOnOwned, withMeaning } from './dumbbells.ts'
 import { isAssisted } from './exercises.ts'
 import { sessionHistory } from './backfill.ts'
@@ -191,6 +194,17 @@ export function buildPlannedEntry(
   return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
 }
 
+// The work rows with the plan's shape on them: drop-sets, rest-pause or clusters on the top sets,
+// the back-off sets after them (effort-target.ts), and "Last set to failure" on whichever is last.
+function withShape(rows: SetRow[], cfg: Cfg, grid: DropGrid, floor: number): SetRow[] {
+  if (!backoffSetsOf(cfg)) return applyIntensifierPlan(rows, cfg, grid)
+  const tops = applyIntensifierPlan(rows, { ...cfg, lastToFailure: false }, grid)
+  return applyFailurePlan(
+    withBackoffSets(tops, cfg, { grid, floor, ...(isPerSide(cfg) ? { toRow: makeSideSet } : {}) }),
+    cfg
+  )
+}
+
 function planEntry(
   stored: State,
   cfg: Cfg,
@@ -279,7 +293,13 @@ function planEntry(
     owned
   )
   const rows = backoffStep ? applyBackoff(built, backoffStep) : built
-  const shaped = applyIntensifierPlan(rows, cfg, dropGrid(st, cfg))
+  // A deload week does the top sets only: fewer sets is the point of it.
+  const shaped = withShape(
+    rows,
+    cycle ? { ...cfg, backoffSets: undefined } : cfg,
+    dropGrid(st, cfg),
+    barFloor(st, cfg.id)
+  )
   const sets = warmCarry
     ? withCarriedWarmups(shaped, warmCarry, modeOf(cfg), cfg, ramp, barFloor(st, cfg.id))
     : block
@@ -304,6 +324,7 @@ function planEntry(
   // (progression.ts readSession) holds each set to its own weight even after the plan changes.
   if (backoffStep) target.backoffStep = backoffStep
   else delete target.backoffStep
+  if (cycle) delete target.backoffSets
   // Undulating's day (progression.ts DUP_DAYS): the next session reads it to pick the day after.
   if (Number.isInteger(plan.dup)) target.dup = plan.dup
   else delete target.dup
@@ -460,7 +481,7 @@ function freestyleEntry(st: State, id: string, cfg: ExCfg): BuiltEntry {
   const warmCarry = source === 'last' ? lastWarmups(historyAs(past, id, dbLoadFor(st, full)), full, null) : null
   const block = ['auto', 'own', 'last'].includes(source)
   const owned = modeOf(full) === 'reps' ? ownedWeightsFor(st, full) : null
-  const rows = applyIntensifierPlan(
+  const rows = withShape(
     rowsOnOwned(
       buildSets(historyAs(past, id, dbLoadFor(st, full)), block ? { ...full, warmupSets: 0 } : full, {
         step,
@@ -469,7 +490,8 @@ function freestyleEntry(st: State, id: string, cfg: ExCfg): BuiltEntry {
       owned
     ),
     full,
-    dropGrid(st, full)
+    dropGrid(st, full),
+    barFloor(st, id)
   )
   const sets = warmCarry
     ? withCarriedWarmups(rows, warmCarry, modeOf(full), full, step, barFloor(st, id))

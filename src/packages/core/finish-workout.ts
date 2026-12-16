@@ -26,14 +26,24 @@ export type E1rmPr = { id: string } & NonNullable<ReturnType<typeof is1RMRecord>
 // saved workout, the server copy and every backup as a field nothing reads — on the row and on
 // each side of a per-side row, where the side keeps its own.
 //
-// Rows that carry neither are passed through by reference, so an ordinary session is the shape
+// rpeFrom too: the planned weight of a set made lighter for its RPE target (effort-target.ts) is
+// only there to go back to while the session runs.
+//
+// Rows that carry none are passed through by reference, so an ordinary session is the shape
 // it always was.
 function finishedRow(set: SetRow): SetRow {
   if (!set) return set
   const sideMarked = isSideSet(set) && (set.sides.L.weightOrigin != null || set.sides.R.weightOrigin != null)
   // A set's own rest (#609) was for this session only, so it isn't kept with the workout.
-  if (set.planSec == null && set.weightOrigin == null && set.restSec === undefined && !sideMarked) return set
-  const { planSec, weightOrigin: _weightOrigin, restSec: _ownRest, ...rest } = set
+  if (
+    set.planSec == null &&
+    set.weightOrigin == null &&
+    set.rpeFrom == null &&
+    set.restSec === undefined &&
+    !sideMarked
+  )
+    return set
+  const { planSec, weightOrigin: _weightOrigin, rpeFrom: _rpeFrom, restSec: _ownRest, ...rest } = set
   if (sideMarked) {
     const side = ({ weightOrigin: _weightOrigin, ...kept }: SetRow): SetRow => kept
     const sides = rest.sides!

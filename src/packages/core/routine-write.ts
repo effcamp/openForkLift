@@ -18,6 +18,14 @@ import { clampIncline, inclineFits } from './incline.ts'
 import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
 import { normalizeRepRange } from './rep-range.ts'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.ts'
+import {
+  BACKOFF_DEFAULT,
+  MAX_BACKOFF_SETS,
+  RPE_TARGET_MAX,
+  RPE_TARGET_MIN,
+  backoffSetsOf,
+  rpeTargetOf
+} from './effort-target.ts'
 import type { Candidate } from './log-workout.ts'
 import type { Routine, RoutineSlot, State } from './model.ts'
 
@@ -34,6 +42,8 @@ export interface ExerciseInput {
   sets?: unknown
   reps?: unknown
   reps_min?: unknown
+  backoff?: unknown
+  target_rpe?: unknown
   seconds?: unknown
   policy?: unknown
   superset?: unknown
@@ -84,6 +94,9 @@ export const WEEKDAYS: readonly string[] = [
   'friday',
   'saturday'
 ]
+
+const NEEDS_LOAD =
+  'only for straight sets of reps with a weight (not bodyweight, a pyramid, rest-pause or an assistance machine)'
 
 // The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
 // and "Reps up to" for (sheets.tsx climbsRange).
@@ -234,6 +247,34 @@ function slotOf(
       const range = normalizeRepRange(slot.reps, Math.round(low), slot.side ? 2 : 1)
       slot.reps = range.reps
       slot.repsMin = range.repsMin
+    }
+  }
+  // Lighter sets after the top ones, and the effort to aim for (effort-target.ts): 0 takes either away.
+  if (ex?.backoff != null) {
+    const b = (typeof ex.backoff === 'object' ? ex.backoff : {}) as {
+      sets?: unknown
+      percent?: unknown
+      reps?: unknown
+    }
+    const n = check('backoff.sets', b.sets ?? BACKOFF_DEFAULT.sets, 0, MAX_BACKOFF_SETS)
+    const pct = check('backoff.percent', b.percent ?? BACKOFF_DEFAULT.pct, 5, 50)
+    const reps = check('backoff.reps', b.reps ?? slot.reps, 1, ROUTINE_LIMITS.maxReps)
+    if (n === 0) delete slot.backoffSets
+    else if (n != null && pct != null && reps != null) {
+      const plan = backoffSetsOf({ ...slot, backoffSets: { sets: n, pct, reps } })
+      if (plan) {
+        slot.backoffSets = plan
+        delete slot.backoff
+      } else problems.push({ field: `${at}.backoff`, problem: NEEDS_LOAD })
+    }
+  }
+  if (ex?.target_rpe != null) {
+    if (num(ex.target_rpe) === 0) delete slot.rpeTarget
+    else {
+      const rpe = check('target_rpe', ex.target_rpe, RPE_TARGET_MIN, RPE_TARGET_MAX)
+      if (rpe != null && rpeTargetOf({ ...slot, rpeTarget: rpe }) == null)
+        problems.push({ field: `${at}.target_rpe`, problem: NEEDS_LOAD })
+      else if (rpe != null) slot.rpeTarget = rpe
     }
   }
   // The bands each set starts with (#1371, bands.ts), by id or by name from the profile's own.
@@ -451,7 +492,7 @@ function routinePolicy(v: unknown, problems: Problems): string | null {
 
 /**
  * A new routine into `S` (mutated). `input`: { name, exercises: [{ exercise, sets?, reps? | seconds?,
- * reps_min?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
+ * reps_min?, backoff?, target_rpe?, policy?, superset?, bands?, weight?, rest_sec?, minutes?, speed?, incline?, note? }],
  * policy?, weekdays?, unit?, speed_unit? }. → { routine } or { problems } (S untouched).
  */
 export function createRoutine(

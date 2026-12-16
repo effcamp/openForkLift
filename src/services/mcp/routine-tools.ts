@@ -26,6 +26,7 @@ import {
   POLICY_INPUTS
 } from '@forklift/core/routine-write'
 import { POLICIES_FOR } from '@forklift/core/progression'
+import { MAX_BACKOFF_SETS, RPE_TARGET_MAX } from '@forklift/core/effort-target'
 
 const MAX_ATTEMPTS = 3
 const fail = (code: string, message: string) => new McpError(code, message)
@@ -173,6 +174,30 @@ const exerciseSchema = z.object({
     .describe(
       'The bottom of a rep range, below reps: "8 to 12" is reps_min 8, reps 12 (what get_routine reads back as reps_min and reps). Only under double, steady or triple progression, set by `policy` here or on the routine.'
     ),
+  backoff: z
+    .object({
+      sets: z.number().int().min(0).max(MAX_BACKOFF_SETS).describe('How many back-off sets. 0 takes them away.'),
+      percent: z.number().min(5).max(50).optional().describe('How much lighter than the top set, in percent (15).'),
+      reps: z
+        .number()
+        .int()
+        .min(1)
+        .max(ROUTINE_LIMITS.maxReps)
+        .optional()
+        .describe("Reps per back-off set (the exercise's reps when omitted).")
+    })
+    .optional()
+    .describe(
+      'Lighter sets after the top ones: "1 heavy set of 5, then 2 sets of 8 at 15% less" is sets 1, reps 5, backoff {sets 2, percent 15, reps 8}. `sets` then counts the top sets only, and only those decide when the weight goes up. Their weight follows the top set.'
+    ),
+  target_rpe: z
+    .number()
+    .min(0)
+    .max(RPE_TARGET_MAX)
+    .optional()
+    .describe(
+      'The effort to aim for, RPE 6 to 10. A set rated harder makes the sets left that day lighter and repeats the weight next time; one rated much easier can raise it sooner. 0 takes it away.'
+    ),
   policy: z
     .enum(POLICY_INPUTS)
     .optional()
@@ -290,7 +315,7 @@ export const updateRoutineTool = defineTool({
   description: [
     'Change a routine: rename it, replace its exercise list, append exercises, or move it to other weekdays. Use routine_id from list_routines.',
     '`exercises` is the whole new list in order; an exercise named again keeps everything its slot had (rest, warm-ups, progression, notes) except what you pass. For cardio, set numeric targets on the exercise itself, e.g. {exercise: "treadmill", minutes: 10, speed: 5, incline: 1}. `minutes` is 1–360 whole minutes; `incline` is 0–40 percent when supported. Notes are text only and do not set duration. Do not set these fields on a slot already configured in distance mode; change its mode in the app first. `speed` uses top-level `speed_unit` (`kmh` or `mph`), defaulting to the profile unit. `add_exercises` appends. `weekdays` is every day it should be on (it leaves the others); omit it to leave the schedule alone.',
-    "Each exercise takes the same reps_min, policy, superset and bands as in create_routine; `policy` at the top changes the routine's own rule.",
+    "Each exercise takes the same reps_min, backoff, target_rpe, policy, superset and bands as in create_routine; `policy` at the top changes the routine's own rule.",
     'Pass expected_revision (from get_routine) when the user confirmed a change against what they saw: if the profile moved since, nothing is saved and you get a conflict to read again.'
   ].join(' '),
   schema: {

@@ -115,7 +115,10 @@ function loggedDropset(done: readonly SetRow[]): Intensifier | null {
 
 function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   const rows: SetRow[] = Array.isArray(entry?.sets) ? entry.sets : []
-  const work = rows.filter(row => !isWarmupRow(row))
+  // Back-off sets come with the target's own plan (core/effort-target.ts); the top sets are the copy.
+  const all = rows.filter(row => !isWarmupRow(row))
+  const tops = all.filter(row => !row.backoff)
+  const work = tops.length ? tops : all
   // A saved entry can retain planned rows after an early finish. Match history.ts lastEntryFor:
   // only a fully completed work row may seed the copied target. A partially checked per-side row
   // is still retained by buildCompletedWorkout, but its two-limb state cannot fit a flat routine.

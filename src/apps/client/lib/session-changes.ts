@@ -73,6 +73,7 @@ const strip = (row: Maybe<SetRow>): SetRow => {
     clusters: _clusters,
     video: _video,
     weightOrigin: _origin,
+    rpeFrom: _from,
     ...rest
   } = row || {}
   return { ...rest, done: false }
@@ -138,12 +139,15 @@ type Handler = (s: Live, entry: Entry, c: AdaptChange) => void
 const HANDLERS: Partial<Record<string, Handler>> = {
   swap(s, entry, c) {
     const idx = s.active.entries.indexOf(entry)
-    const open = openWorkIdx(entry).length
+    const openAt = openWorkIdx(entry)
+    // Back-off sets come with the plan, after its top sets; with only those left, they are the sets.
+    const tops = openAt.filter(i => !entry.sets[i]?.backoff).length
     const to = c.to!
     const cfg = {
       ...plannedConfigOf(entry),
+      ...(tops ? {} : { backoffSets: undefined }),
       id: to,
-      sets: Math.max(1, open),
+      sets: Math.max(1, tops || openAt.length),
       ...(c.reps ? { reps: c.reps } : {}),
       ...(c.weight! > 0 ? { weight: c.weight } : {})
     }
@@ -200,7 +204,7 @@ const HANDLERS: Partial<Record<string, Handler>> = {
       const move = (w: number | null | undefined) =>
         w != null && w > 0 ? Math.max(floor, snapDown(w * factor, grid)) : w
       for (const i of openWorkIdx(e)) {
-        const row = e.sets[i]!
+        const { rpeFrom: _from, ...row } = e.sets[i]!
         e.sets[i] = isSideSet(row)
           ? syncSideAggregate({
               ...row,

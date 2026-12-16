@@ -40,6 +40,7 @@ import {
   clustersOf
 } from './workout-model.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
+import { backoffSetsOf } from './effort-target.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
 import { isRungRow, rungWeight } from './warmup-snap.ts'
 import { bodyLoadOf, bodyweightFor, countsBodyweight } from './bw-load.ts'
@@ -429,7 +430,9 @@ export function setsRepsOf(cfg: Cfg): string {
   if (isPyramid(cfg)) return pyramidLabel(cfg.pyramid)
   // Triple progression's set range reads as a range too: "3–5 × 8–12".
   const sets = num(cfg.setsMax) > n ? `${n}–${cfg.setsMax}` : n
-  return `${sets} × ${repsOf(cfg)}`
+  // Back-off sets with numbers of their own: "1 × 4–6 + 2 × 8 at −15%".
+  const after = backoffSetsOf(cfg)
+  return `${sets} × ${repsOf(cfg)}` + (after ? ' + ' + t('{0} × {1} at −{2}%', after.sets, after.reps, after.pct) : '')
 }
 
 // One-line summary of a planned exercise ("3 × 10 · 60 kg"), shared by the routine editor
@@ -729,7 +732,8 @@ export function freestyleConfig(S: State, cfg: Cfg & { id: string }): Cfg & { id
     ...cfg,
     ...lastTarget,
     id: cfg.id,
-    sets: Math.max(1, last.sets.length)
+    // Back-off sets are counted by the target's own plan and added after these.
+    sets: Math.max(1, last.sets.filter(s => !s.backoff).length)
   }
 }
 export function bestWeightFor(S: State, exId: string, as?: Maybe<DbLoad>): number {
@@ -934,8 +938,10 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
   // A deload routine must use its own prescription instead of carrying regular-session values
   // into the workout. Other planned sessions read the weight from history (and the reps too,
   // unless the plan owns them — see planReps below).
-  const prevAt = (i: number): Row | null =>
-    !useTarget && last ? last.sets[i] || last.sets[last.sets.length - 1] || null : null
+  // Back-off sets (effort-target.ts) hang off the top set; none of them says what a top set opens at.
+  const topRows = last ? last.sets.filter(s => !s.backoff) : []
+  const lastRows = last && !topRows.length ? last.sets : topRows
+  const prevAt = (i: number): Row | null => (!useTarget ? (lastRows[i] ?? lastRows.at(-1) ?? null) : null)
   // `options.planReps`: a planned session opens at the routine's own reps, and history only
   // decides the weight (Settings → "Planned sessions start from", session-start.ts). Without
   // it every row copied last session's reps, so a plan edited from 15 to 10 — or trained at 15
@@ -1000,7 +1006,7 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
     // day's number (#216). A progression policy overwrites this anyway (applyPrescription).
     // A deload uses the routine's target weight; a routine that never set one (weight 0) falls
     // back to the last regular load rather than prescribing an empty bar.
-    const lastRegular = last ? last.sets[i] || last.sets[last.sets.length - 1] : null
+    const lastRegular = lastRows[i] ?? lastRows.at(-1) ?? null
     const w = useTarget
       ? num(cfg.weight) > 0
         ? cfg.weight
@@ -1487,6 +1493,15 @@ export function cascadeWeight(
     const out = { ...row }
     if (value == null) delete out.w
     else out.w = stepDown ? backoffAt(value, k, backoffStep) : value
+    // A set made lighter for its RPE target (effort-target.ts): a new planned weight moves the plan
+    // under it, a change of the lighter weight itself is your own number from here on.
+    if (row.rpeFrom != null) {
+      if (value != null && byPrev && sameW(row.rpeFrom, opts?.prev)) out.rpeFrom = value
+      else {
+        delete out.rpeFrom
+        out.weightOrigin = WEIGHT_ORIGIN_MANUAL
+      }
+    }
     return out
   }
   const setSideWeight = (row: Row, key: 'L' | 'R'): Row => {
@@ -1498,14 +1513,20 @@ export function cascadeWeight(
   }
   for (let j = from + 1; j < next.length; j++) {
     const row = next[j]
-    if (!row || isWarmupRow(row)) continue
+    // Back-off sets after a top set follow it at their own distance (effort-target.ts followTopSet).
+    if (!row || isWarmupRow(row) || !row.backoff !== !source.backoff) continue
     // How many work sets below the edited one this row sits, done or not: a logged set in
     // between still holds its place in the sequence.
     k++
     if (sides) {
       if (!isSideSet(row)) continue
       next[j] = left(row)
-    } else if (!isSideSet(row) && !row.done && row.weightOrigin !== WEIGHT_ORIGIN_MANUAL && inherits(row.w)) {
+    } else if (
+      !isSideSet(row) &&
+      !row.done &&
+      row.weightOrigin !== WEIGHT_ORIGIN_MANUAL &&
+      (inherits(row.w) || (row.rpeFrom != null && inherits(row.rpeFrom)))
+    ) {
       next[j] = setWeight(row)
     }
   }

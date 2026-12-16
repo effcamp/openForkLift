@@ -1,5 +1,6 @@
 // Formatting glue between lib helpers (which speak {0}/{1} templates) and the JSON returned
 // to the LLM.
+import { backoffSetsOf } from '@forklift/core/effort-target'
 import { MUSCLE_NAME, MUSCLES } from '@forklift/core/muscles'
 import { modeOf, fmtSec, setLabel } from '@forklift/core/history'
 import { POLICY_NAME } from '@forklift/core/progression'
@@ -47,7 +48,8 @@ export function exLine(cfg: Slot, unit: string) {
       : `${cfg.reps}`
   // Triple progression's set range reads the same way ("3–5 × 8–12").
   const sets = cfg.setsMax !== undefined && cfg.setsMax > n ? `${n}–${cfg.setsMax}` : n
-  return `${sets} × ${reps}${load}`
+  const after = backoffSetsOf(cfg)
+  return `${sets} × ${reps}${after ? ` + ${after.sets} × ${after.reps} at −${after.pct}%` : ''}${load}`
 }
 
 export function muscleName(slug: string): string {
