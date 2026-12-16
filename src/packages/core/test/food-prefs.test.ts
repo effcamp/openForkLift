@@ -9,6 +9,7 @@ import {
   feetInches,
   foodDay,
   glassesMl,
+  isProteinMeal,
   kcalFrom,
   mealsChanged,
   mealsToSave,
@@ -114,6 +115,19 @@ describe('meals', () => {
         label
       )
     ).toBe(false)
+  })
+  it('counts every meal but a snack as a protein meal, until chosen otherwise', () => {
+    const on = ['Breakfast', 'Lunch', 'Dinner', 'Snacks', 'snacks', 'Afternoon snack'].map(name =>
+      isProteinMeal({ name })
+    )
+    expect(on).toEqual([true, true, true, false, false, false])
+    expect(isProteinMeal({ name: 'Snacks', proteinMeal: true })).toBe(true)
+    expect(isProteinMeal({ name: 'Lunch', proteinMeal: false })).toBe(false)
+  })
+  it('does not take a protein meal choice for an edit of the meals', () => {
+    const chosen = before.map(m => ({ ...m, proteinMeal: false }))
+    expect(mealsChanged(chosen, chosen, label)).toBe(false)
+    expect(mealsToSave(chosen, chosen, label)).toEqual(before)
   })
   it('saves a rename, a new meal and a removal', () => {
     const next = mealsToSave(

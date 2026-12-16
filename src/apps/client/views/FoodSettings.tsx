@@ -20,6 +20,7 @@ import {
   MAX_MEALS,
   MEAL_NAME_MAX,
   foodToday,
+  isProteinMeal,
   mealsChanged,
   mealsToSave,
   newMealId,
@@ -135,6 +136,45 @@ function Meals({ saved }: { saved: MealSlot[] }) {
   )
 }
 
+/** Which meals make up the protein meals goal (lib/food-training.ts), saved at once. */
+function ProteinMealChoices({ saved }: { saved: MealSlot[] }) {
+  const [busy, setBusy] = useState(false)
+  const choose = async (id: string, on: boolean) => {
+    setBusy(true)
+    try {
+      // only this meal's choice is sent: the server keeps the others as they are
+      await patchMe({
+        settings: {
+          mealSlots: saved.map(s => ({ id: s.id, name: s.name, ...(s.id === id ? { proteinMeal: on } : {}) }))
+        }
+      })
+    } catch (e) {
+      toast(errText(e))
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <Section
+      title={t('Counts as a protein meal')}
+      footer={t(
+        'The protein meals goal is the number of meals switched on, at most four. A meal that is off still fills a dot when it has enough protein.'
+      )}
+    >
+      {saved.map(s => (
+        <Row key={s.id} title={mealLabel(s)}>
+          <Switch
+            aria-label={t('{0} counts as a protein meal', mealLabel(s))}
+            checked={isProteinMeal(s)}
+            disabled={busy}
+            onChange={v => void choose(s.id, v)}
+          />
+        </Row>
+      ))}
+    </Section>
+  )
+}
+
 /** Downloads an export: the share sheet on the phone, a download in the browser. */
 async function saveExport(kind: 'json' | 'diary' | 'intakes'): Promise<void> {
   const day = foodToday()
@@ -191,10 +231,13 @@ export default function FoodSettings() {
     ) : (
       <div className="muted food-loading">{t('Loading…')}</div>
     )
+  const slots = user.settings.mealSlots ?? []
 
   return (
     <>
-      <Meals key={JSON.stringify(user.settings.mealSlots ?? [])} saved={user.settings.mealSlots ?? []} />
+      {/* the key leaves the protein choice out, so switching one keeps names being edited */}
+      <Meals key={JSON.stringify(slots.map(s => [s.id, s.name]))} saved={slots} />
+      <ProteinMealChoices saved={slots} />
 
       <Section title={t('Units')} footer={t('Body weight follows the weight unit in Settings, Units.')}>
         <Row icon="flame" iconTint="var(--orange)" title={t('Energy')}>

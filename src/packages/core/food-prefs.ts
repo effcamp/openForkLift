@@ -107,7 +107,16 @@ export const cmFrom = (ft: number, inch: number): number => Math.round((ft * 12 
 export interface MealSlot {
   id: string
   name: string
+  /** the person's choice whether it counts as a protein meal; absent = not chosen (isProteinMeal) */
+  proteinMeal?: boolean
 }
+
+/**
+ * Whether a meal belongs to the day's protein meals goal: as chosen in Settings, Food, else every
+ * meal but a snack. Only a choice is ever stored, so this default can never overwrite one.
+ */
+export const isProteinMeal = (m: { name: string; proteinMeal?: boolean }): boolean =>
+  m.proteinMeal ?? !/\bsnacks?\b/i.test(m.name)
 
 /** Nutrition keeps from one to ten meals, each named in up to 40 characters. */
 export const MAX_MEALS = 10
@@ -124,7 +133,7 @@ export function newMealId(taken: readonly MealSlot[], now: number = Date.now()):
 /**
  * The meals to save from the ones edited on screen. A built-in meal whose name was left as the app
  * shows it (`label`) keeps the name it had. Names are trimmed; null when something cannot be saved (no meal, too many, an empty
- * or too long name).
+ * or too long name). The protein meal choice is left out: the server keeps the one it has.
  */
 export function mealsToSave(
   edited: readonly MealSlot[],
@@ -154,7 +163,7 @@ export function mealsChanged(
       edited.length !== before.length ||
       edited.some((s, i) => s.id !== before[i]?.id || s.name.trim() !== label(before[i]!))
     )
-  return JSON.stringify(next) !== JSON.stringify(before)
+  return JSON.stringify(next) !== JSON.stringify(before.map(({ id, name }) => ({ id, name })))
 }
 
 // ------------------------------------------------------------------- the settings in use here --

@@ -3,6 +3,7 @@
 // person usually lifts, for a snack before it. Read from the gym's own profile on this device (its
 // workouts and plan are the records the server keeps), so nothing goes over a link between apps.
 // Pure, with a test beside it. Nothing here changes a target.
+import { isProteinMeal } from '@forklift/core/food-prefs'
 
 /** A logged workout, as much of it as these rules read (types/model.ts Workout). */
 export interface WorkoutTimes {
@@ -17,7 +18,7 @@ export interface WorkoutTimes {
 /**
  * Protein feedings: a meal counts when it brings at least 0.4 g per kg of body weight (Schoenfeld &
  * Aragon 2018), at least 20 g. Without a weight, a quarter of the day's protein target stands in,
- * else 25 g. Four is the goal (fewer when the diary has fewer meals); a nudge, not a ceiling.
+ * else 25 g. Four is the goal (fewer with fewer protein meals in the day); a nudge, not a ceiling.
  */
 export function proteinFeedings(
   mealProtein: number[],
@@ -147,20 +148,27 @@ export function trainingDay({
 
 /**
  * A diary day's protein meals, or null when there is nothing to count yet (no meal logged) or
- * nothing to count against (no body weight and no protein target). The goal is the day's meal
- * count, at most four.
+ * nothing to count against (no body weight and no protein target, or no meal that counts). The goal
+ * is how many of the day's meals count as protein meals (Settings, Food), at most four. Another meal
+ * with enough protein, a big snack say, fills a dot too but never raises the goal.
  */
 export function proteinMealsOf(
-  meals: { entries: unknown[]; subtotal: { totals: Partial<Record<string, number>> } }[],
+  meals: {
+    name: string
+    proteinMeal?: boolean
+    entries: unknown[]
+    subtotal: { totals: Partial<Record<string, number>> }
+  }[],
   weightKg: number | null,
   proteinTarget?: number | null
 ): { per: number; count: number; goal: number } | null {
-  if (!meals.some(m => m.entries.length) || (!weightKg && !proteinTarget)) return null
+  const slots = meals.filter(isProteinMeal).length
+  if (!slots || !meals.some(m => m.entries.length) || (!weightKg && !proteinTarget)) return null
   const f = proteinFeedings(
     meals.map(m => m.subtotal.totals.protein ?? 0),
     weightKg,
     proteinTarget,
-    meals.length
+    slots
   )
   return { ...f, count: Math.min(f.count, f.goal) }
 }

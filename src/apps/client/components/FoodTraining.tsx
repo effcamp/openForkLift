@@ -90,8 +90,8 @@ export function TrainingChips({ date }: { date: string }) {
 const liftedOn = (S: State, date: string) => (S.workouts ?? []).some(w => w.d === date)
 
 /**
- * Protein meals: how many meals brought at least 0.4 g per kg (at least 20 g), out of the day's
- * meals, at most four. Spreading protein beats one big dinner for people who train (Schoenfeld &
+ * Protein meals: how many meals brought at least 0.4 g per kg (at least 20 g), out of the meals
+ * that count as one (Settings, Food), at most four. Spreading protein beats one big dinner for people who train (Schoenfeld &
  * Aragon 2018). A nudge, not a rule; `compact` is the line on Home.
  */
 export function ProteinMeals({
