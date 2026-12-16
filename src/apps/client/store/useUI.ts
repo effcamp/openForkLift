@@ -81,8 +81,9 @@ export interface Sheet {
   anchor?: HTMLElement | undefined
   label?: string | undefined
 }
-/** 'popover': a small menu at the button that opened it. 'viewer': full screen, no sheet chrome (components/Modals.tsx). */
-type SheetKind = 'sheet' | 'center' | 'viewer' | 'popover'
+/** 'popover': a small menu at the button that opened it. 'dial': what a floating button opens upwards
+ *  (components/FoodFab.tsx). 'viewer': full screen, no sheet chrome (components/Modals.tsx). */
+type SheetKind = 'sheet' | 'center' | 'viewer' | 'popover' | 'dial'
 interface SheetOpts {
   kind?: SheetKind
   locked?: boolean

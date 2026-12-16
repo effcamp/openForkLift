@@ -44,6 +44,7 @@ import { BrandMark } from './components/BrandLogo.tsx'
 import TabBar from './components/TabBar.tsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
+import FoodFab from './components/FoodFab.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
 import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
@@ -446,6 +447,8 @@ function Shell() {
       <SyncBanner />
       {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
+      {/* The diary's +, on the diary alone (issue #336). */}
+      {!noTabs && authed && loc.pathname === FOOD_TABS.diary && <FoodFab />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />

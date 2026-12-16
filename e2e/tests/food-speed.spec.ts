@@ -1,7 +1,7 @@
 // Food Logging Speed Index, ported from nutrition's e2e (FEATURES.md §22, decided 2026-12-13): how
 // many taps the everyday logs take, starting from the Food tab. Typing a food's name or a number
 // is free (you have to give it anyway); every tap counts, focusing a field included.
-// Budgets: search and log one food ≤ 4, a quick entry ≤ 3, repeat yesterday ≤ 2. Scanning is
+// Budgets: search and log one food ≤ 5, a quick entry ≤ 3, repeat yesterday ≤ 2. Scanning is
 // left out here: in a browser there is no camera, so the code is typed (views/FoodBarcode.tsx).
 //
 // Runs against the whole stack (the `food` project in playwright.config.ts starts `pnpm dev:gym`
@@ -20,9 +20,14 @@ const tap = async (l: Locator) => {
   taps++
   await l.click()
 }
+/** The diary's + and one of the ways it opens: two taps. */
+const add = async (way: string) => {
+  await tap(page.getByRole('button', { name: 'Add to the diary', exact: true }))
+  await tap(sheet().getByRole('button', { name: way, exact: true }))
+}
 const start = async () => {
   await openApp(page, '/#/food', page.getByRole('heading', { name: 'Food', level: 1 }))
-  await expect(page.getByRole('button', { name: 'Add to Lunch', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add to the diary', exact: true })).toBeVisible()
   taps = 0
 }
 /** A food query, as the app asks it. */
@@ -97,7 +102,7 @@ test("a meal's name opens what it adds up to", async () => {
 // Nor here: the meals are what the Diary is for, so the first one is on the screen as it opens.
 test('the first meal shows without scrolling, and the rest is behind ⋯', async () => {
   await start()
-  await expect(page.getByRole('button', { name: 'Add to Breakfast', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('button', { name: 'More for Breakfast', exact: true })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Food options' }).click()
   for (const item of ['Meal plan', 'Shopping list', 'Food settings'])
     await expect(sheet().getByText(item, { exact: true })).toBeVisible()
@@ -105,34 +110,80 @@ test('the first meal shows without scrolling, and the rest is behind ⋯', async
   await expect(page.getByRole('heading', { name: 'Shopping list', level: 1 })).toBeVisible()
 })
 
-test('search and log one food: ≤ 4 taps', async () => {
+// One more than before #336: the search waits for a tap, so the keyboard does not cover the list.
+test('search and log one food: ≤ 5 taps', async () => {
   await start()
-  await tap(page.getByRole('button', { name: 'Add to Lunch', exact: true }))
-  await page.getByRole('textbox', { name: 'Search foods' }).fill('banana') // focused already
+  await add('Search foods')
+  const search = page.getByRole('textbox', { name: 'Search foods' })
+  await expect(search).toBeVisible()
+  await expect(search).not.toBeFocused()
+  await tap(search)
+  await search.fill('banana')
   await tap(page.getByRole('button', { name: /^Bananas?,/ }).first())
   await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
   await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
-  expect(taps).toBeLessThanOrEqual(4)
+  expect(taps).toBeLessThanOrEqual(5)
 })
 
 test('a quick entry of a number off a menu: ≤ 3 taps', async () => {
   await start()
-  await tap(page.getByRole('button', { name: 'Add to Lunch', exact: true }))
-  await tap(page.getByRole('button', { name: 'Quick entry', exact: true }))
+  await add('Quick entry')
   await expect(sheet().getByLabel('kcal', { exact: true })).toBeFocused()
   await page.keyboard.type('650')
   await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
   await expect(
     page
       .getByRole('status')
-      .filter({ hasText: /Added to Lunch/ })
+      .filter({ hasText: /Added to / })
       .first()
   ).toBeVisible()
   expect(taps).toBeLessThanOrEqual(3)
 })
 
-// From a meal's +: what you log again is one chip away, whatever it is (issue #308).
-test('a favourite, a recipe or a saved meal: ≤ 3 taps', async ({ baseURL }) => {
+// No budget: what replaced the + on each meal (issue #336).
+test("the diary's + opens its ways upwards, closes again, and any meal can be picked", async () => {
+  await start()
+  const plus = page.locator('#food-fab')
+  const ways = ['Search foods', 'Scan a barcode', 'Scan a nutrition label', 'Quick entry', 'Describe your meal']
+  await plus.click()
+  const tops: number[] = []
+  for (const name of ways) {
+    const way = sheet().getByRole('button', { name, exact: true })
+    await expect(way).toBeInViewport({ ratio: 1 })
+    tops.push((await way.boundingBox())?.y ?? Number.NaN)
+  }
+  expect(tops).toEqual([...tops].sort((a, b) => a - b)) // Search on top, all of them above the button
+  expect(Math.max(...tops)).toBeLessThan((await plus.boundingBox())?.y ?? 0)
+  // the phone's back, a tap beside them, and the ×
+  for (const close of [
+    () => page.goBack(),
+    () => page.mouse.click(20, 200),
+    () => sheet().getByRole('button', { name: 'Close', exact: true }).click()
+  ]) {
+    await expect(page.getByRole('dialog')).toHaveCount(1)
+    await close()
+    await expect(page.getByRole('dialog')).toHaveCount(0)
+    await expect(page).toHaveURL(/#\/food$/)
+    await plus.click()
+  }
+  await sheet().getByRole('button', { name: 'Search foods', exact: true }).click()
+  for (const meal of ['Dinner', 'Snacks']) {
+    await page.getByRole('group', { name: 'Meal', exact: true }).getByRole('button', { name: meal }).click()
+    await expect(page.getByRole('heading', { name: `Add to ${meal}`, level: 1 })).toBeVisible()
+  }
+  // out of the way on the way down, back on the way up, and only on the diary
+  await start()
+  await page.mouse.move(200, 400)
+  await page.mouse.wheel(0, 150)
+  await expect(plus).toBeHidden()
+  await page.mouse.wheel(0, -60)
+  await expect(plus).toBeVisible()
+  await page.getByRole('button', { name: 'Foods', exact: true }).click()
+  await expect(plus).toHaveCount(0)
+})
+
+// From the diary's +: what you log again is one chip away, whatever it is (issue #308).
+test('a favourite, a recipe or a saved meal: ≤ 4 taps', async ({ baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   const post = async (proc: string, data: object) => {
     const r = await page.request.post(`/api/trpc/food.${proc}`, { headers, data })
@@ -165,7 +216,7 @@ test('a favourite, a recipe or a saved meal: ≤ 3 taps', async ({ baseURL }) =>
     ['Saved meals', 'Banana snack']
   ] as const) {
     await start()
-    await tap(page.getByRole('button', { name: 'Add to Lunch', exact: true }))
+    await add('Search foods')
     await tap(page.getByRole('button', { name: chip, exact: true }))
     await tap(page.getByRole('button', { name: `Log ${name}, ` }).first())
     await expect(
@@ -174,7 +225,7 @@ test('a favourite, a recipe or a saved meal: ≤ 3 taps', async ({ baseURL }) =>
         .filter({ hasText: `Logged ${name}` })
         .first()
     ).toBeVisible()
-    expect(taps).toBeLessThanOrEqual(3)
+    expect(taps).toBeLessThanOrEqual(4)
   }
 })
 
@@ -201,7 +252,7 @@ test('from the Foods tab, a favourite: ≤ 3 taps', async () => {
   await page.reload()
   await expect(page.getByRole('button', { name: 'Targets', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await page.getByRole('button', { name: 'Diary', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Add to Lunch', exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Add to the diary', exact: true })).toBeVisible()
 })
 
 // No budget either. Three potatoes in the mash this time, not four: the day changes, the recipe does not.

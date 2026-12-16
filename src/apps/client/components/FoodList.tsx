@@ -615,14 +615,12 @@ function ViewChips({ view, onPick }: { view: View; onPick: (v: View) => void }) 
   )
 }
 
-/** The list itself. `top` sits between the search and the chips, and steps aside for what is found. */
+/** The list itself. The search is not focused as it opens: the keyboard would cover what you log again. */
 export default function FoodList({
   into,
-  top,
   tab = false
 }: {
   into: Into
-  top?: ReactNode
   /** on the Foods tab, not opened to add to a meal */
   tab?: boolean
 }) {
@@ -660,9 +658,6 @@ export default function FoodList({
         onClear={() => setQ('')}
         placeholder={t('Search foods')}
         aria-label={t('Search foods')}
-        // back from a form, the list is what you came for, not the keyboard over it
-        // oxlint-disable-next-line jsx-a11y/no-autofocus -- opened to find a food: typing is the next step
-        autoFocus={!tab && view === 'recent'}
         enterKeyHint="search"
       />
       <div style={{ height: 12 }} />
@@ -670,7 +665,6 @@ export default function FoodList({
         <Results q={q} into={into} edit={edit} />
       ) : (
         <>
-          {top}
           <ViewChips view={view} onPick={go} />
           {view === 'recent' && <Recent into={into} asked={params.get('meal')} onSearch={setQ} />}
           {view === 'favourites' && <Favourites into={into} />}
