@@ -44,7 +44,7 @@ test('an earlier meal folds, opens on a tap, and stays open with the setting off
   const oats = breakfast.getByRole('button', { name: /^Fold oats/ })
   await openApp(page, `/#/food?date=${DAY}`, page.getByRole('button', { name: /^Fold soup/ }))
   await expect(oats).toHaveCount(0)
-  await expect(breakfast).toContainText('2 foods · P 22 g · C 51 g · F 16 g')
+  for (const part of ['2 foods', 'Protein 22 g', 'Carbs 51 g', 'Fat 16 g']) await expect(breakfast).toContainText(part)
   await expect(breakfast).toContainText('450 kcal')
 
   await breakfast.getByRole('button').click()
