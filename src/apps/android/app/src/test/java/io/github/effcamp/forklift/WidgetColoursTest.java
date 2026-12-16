@@ -16,7 +16,7 @@ public class WidgetColoursTest {
     }
 
     @Test
-    public void theAccentIsTheLogosGreen() {
-        assertEquals(0xFFA3E635, ThemeColors.ACCENT);
+    public void theAccentIsTheThemesYellow() {
+        assertEquals(0xFFFFD24D, ThemeColors.ACCENT);
     }
 }

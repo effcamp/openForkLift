@@ -13,7 +13,7 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { colour, logo, resolve, themeOf } from './index.ts'
-import { alpha, tint } from './palette.ts'
+import { alpha, tint, white } from './palette.ts'
 import { ALPHAS, DEFAULT_SKIN, SKINS, TOKENS, type Skin, type Theme, type Token } from './themes.ts'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '../../..')
@@ -70,8 +70,8 @@ const xml = (night: boolean): string => {
   const colours: [string, string][] = [
     ['widget_bg', resolve(t, 'surface')],
     ['widget_text', resolve(t, 'label')],
-    ['widget_text_2', night ? alpha(tint.labelDark, 0.6) : alpha(tint.labelLight, 0.6)],
-    ['widget_line', night ? alpha(tint.labelDark, 0.15) : alpha(tint.labelLight, 0.12)]
+    ['widget_text_2', night ? alpha(white, 0.6) : alpha(tint.labelLight, 0.6)],
+    ['widget_line', night ? alpha(white, 0.15) : alpha(tint.labelLight, 0.12)]
   ]
   // The app itself is drawn by the page; these are what Android draws round it: the selection
   // handles and caret (the dark accent, as the page's own selection), the splash and the icon.

@@ -42,6 +42,8 @@ What a release publishes:
 
 The checks are the ones every PR runs: both workflows call `.github/workflows/checks.yml`. On a PR
 (`pr.yml`) the last job, **checks passed**, is the one the ruleset on `main` requires before merging.
+The ruleset also requires **PR title** (`pr-title.yml`): the title must be a Conventional Commit, of a type
+listed in `scripts/pr-title.mjs`.
 
 ## Test the pipeline
 

@@ -5,7 +5,7 @@ manifest and the printed report draw comes from here.
 
 | File | What it holds |
 |---|---|
-| `palette.ts` | The raw colours: greys, the brand's lime, Apple's system colours, the print greys. **Edit this to change the colours.** |
+| `palette.ts` | The raw colours: greys, the charcoal of the dark theme, the accent's yellow, the logo's lime, the status colours, the print greys. **Edit this to change the colours.** |
 | `themes.ts` | The roles the UI uses (`TOKENS`: `bg`, `surface`, `label-2`, `acc`, `on-acc`, `green-ink`, ...), and the skins: a dark and a light theme that give every role a colour, plus their Increase Contrast changes. Also `ALPHAS`, `PRINT` and `BOOT`. |
 | `index.ts` | What code reads at run time: `colour('acc')`, `accentPair()`, `logo`, `printVars()`, `themeHtml()`. |
 | `generate.ts` | Writes the files below from the theme. |

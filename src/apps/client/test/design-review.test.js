@@ -48,8 +48,8 @@ describe('design review 1.4.5: shared rules', () => {
     const track = rule(':root:not([data-theme="light"]) .seg'), thumb = rule(':root:not([data-theme="light"]) .seg-sel')
     expect(track).toMatch(/background:var\(--fill\)/)
     expect(thumb).toMatch(/background:var\(--seg-sel\)/)
-    expect(token(dark, '--fill')).toBe('rgba(118,118,128,.24)')
-    expect(token(dark, '--seg-sel')).toBe('#636366')
+    expect(token(dark, '--fill')).toBe('rgba(154,154,154,.2)')
+    expect(token(dark, '--seg-sel')).toBe('#5e5e5e')
   })
   it('styles a subtitle and the small line over a title wherever they sit', () => {
     expect(rule('.ss')).toMatch(/color:var\(--label-2\)/)

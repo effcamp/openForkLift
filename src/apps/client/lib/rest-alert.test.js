@@ -31,8 +31,8 @@ describe('buildRestAlert', () => {
 
   it('paints the notification in the theme\'s accent, with its text colour on it', () => {
     const alert = buildRestAlert({ at: now + 1000, now })
-    expect(alert.accent).toBe((0xff000000 | 0xa3e635) >>> 0)
-    expect(alert.ink).toBe((0xff000000 | 0x0c0e12) >>> 0)
+    expect(alert.accent).toBe((0xff000000 | 0xffd24d) >>> 0)
+    expect(alert.ink).toBe((0xff000000 | 0x241a00) >>> 0)
   })
 
   it('still schedules when sound is off', () => {
