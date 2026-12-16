@@ -21,7 +21,7 @@ import {
   type LabelKey,
   type OwnFoodForm
 } from '../lib/own-food.ts'
-import { ONCE, createFood, deleteFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
+import { ONCE, createFood, markDuplicate, updateFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
@@ -29,7 +29,7 @@ import { barcodePath } from '../lib/food-scan.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { askPhoto, forgetScan, keptScan, readLabelPhoto } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
-import { confirmSheet } from '../sheets.tsx'
+import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
 import { energyIn, foodToday, KJ_PER_KCAL } from '@forklift/core/food-prefs'
@@ -294,23 +294,6 @@ export default function OwnFood() {
       setBusy(false)
     }
   }
-  const remove = () =>
-    confirmSheet({
-      title: t('Delete this food?'),
-      message: t('It leaves your foods and search. Days you logged it on keep their numbers.'),
-      confirmText: t('Delete'),
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await deleteFood(id!)
-          toast(t('Deleted'))
-          nav(back, { replace: true })
-        } catch (e) {
-          toast((e as Error).message)
-        }
-      }
-    })
-
   const unit = form?.basisUnit ?? 'g'
   const eu = useFoodPrefs().energyUnit
   const shownEnergy = (kcal: number | null | undefined) =>
@@ -507,7 +490,12 @@ export default function OwnFood() {
           {food && (
             <>
               <div style={{ height: 10 }} />
-              <Button variant="ghost" icon="trash" onClick={remove} disabled={busy}>
+              <Button
+                variant="ghost"
+                icon="trash"
+                onClick={() => askDeleteFood(food.id, () => nav(back, { replace: true }))}
+                disabled={busy}
+              >
                 {t('Delete')}
               </Button>
               <div style={{ height: 8 }} />
