@@ -14,7 +14,7 @@ import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
   addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, duplicateSavedMeal, entryDto, frequentFoods, getDay,
-  listFavourites, listSavedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
+  listFavourites, listSavedMeals, loggedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
 } from '@/modules/diary/service'
 import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
@@ -88,6 +88,7 @@ export const ops = {
 
   'diary.day': async ({ db, user }: OpCtx, { date }: In<'diary.day'>) => getDay(db, user, date),
   'diary.companions': async ({ db, user }: OpCtx, { date }: In<'diary.companions'>) => ({ meals: await companions(db, user.id, date) }),
+  'diary.logged': async ({ db, user }: OpCtx, { from, to }: In<'diary.logged'>) => loggedMeals(db, user.id, from, to),
   'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user.id, from, to) }),
   'diary.add': async ({ db, user }: OpCtx, input: In<'diary.add'>) => ({ entry: entryDto(await addEntry(db, user, input)) }),
   'diary.update': async ({ db, user }: OpCtx, { id, ...patch }: In<'diary.update'>) => ({ entry: entryDto(await updateEntry(db, user, id, patch)) }),
