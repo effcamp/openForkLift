@@ -1,8 +1,8 @@
-// The food targets (nutrition's Settings, Targets): energy and
-// the macros with presets or your own split, protein and fat per kg of body weight (the weekly
+// The Food tab's Targets (nutrition's Settings, Targets): the week so far, energy and the macros with presets or your own split, protein and fat per kg of body weight (the weekly
 // check-in keeps them in step with the weight), from which day they hold, and training days: more
 // food when you train, read from the gym's workouts and plan, fixed weekdays, or your own week.
-// Saved on nutrition's server; the body weight is the gym's own.
+// Saved on nutrition's server; the body weight is the gym's own. The check-in, and vitamins and
+// minerals, open from here.
 import { Fragment, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -27,7 +27,9 @@ import {
 } from '../lib/food-targets.ts'
 import { targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
 import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
-import { LoadError, PageHeader } from '../components/PageHeader.tsx'
+import { WeekSoFar } from '../components/FoodPlan.tsx'
+import FoodTop from '../components/FoodTop.tsx'
+import { LoadError } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
@@ -469,7 +471,8 @@ export default function FoodTargets() {
 
   return (
     <div className="narrow food">
-      <PageHeader back="/food" from={t('Food')} title={t('Targets')} />
+      <FoodTop tab="targets" sub={<div className="sub">{t('What you aim for each day')}</div>} />
+      <WeekSoFar today={today} />
       {error && (
         <LoadError
           error={error}
@@ -508,7 +511,14 @@ export default function FoodTargets() {
               title={t('Weekly check-in')}
               subtitle={t('What you really burn, and new targets each week')}
               accessory="chevron"
-              onClick={() => nav('/food/checkin')}
+              onClick={() => nav('/food/checkin?from=targets')}
+            />
+            <Row
+              icon="chart"
+              title={t('Vitamins and minerals')}
+              subtitle={t('What you get enough of, and what you do not')}
+              accessory="chevron"
+              onClick={() => void nav('/food/nutrients')}
             />
             <Row
               icon="calculator"

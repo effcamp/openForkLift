@@ -10,6 +10,7 @@ import { basisOf } from '../lib/food-amount.ts'
 import { MACROS } from '../lib/food-day.ts'
 import { macroLabel, macroNum } from '../lib/food-labels.ts'
 import { useSavedMeals } from '../lib/food-queries.ts'
+import { foodListPath } from '../lib/food-tabs.ts'
 import { computeRecipe, startOf } from '../lib/recipe.ts'
 import { confirmSheet } from '../sheets.tsx'
 import EmptyState from '../components/EmptyState.tsx'
@@ -159,7 +160,7 @@ export default function SavedMealEdit() {
   const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
-  const back = '/food/add?' + (params.toString() || 'view=meals')
+  const back = foodListPath(params, 'meals')
   const { data: list, error, refetch } = useSavedMeals()
   // as it was opened: the list read again meanwhile does not move what is being changed
   const [opened, setOpened] = useState<SavedMeal | null>(null)

@@ -23,6 +23,7 @@ import { applyOrientation } from './lib/orientation.ts'
 import { initBackButton } from './lib/back.ts'
 import { installEdgeSwipeBack, BACK_PREVIEW_EVENT } from './lib/edge-swipe-back.ts'
 import { pageMotion } from './lib/page-motion.ts'
+import { FOOD_TABS, isFoodTab } from './lib/food-tabs.ts'
 import { startWidgetSync } from './lib/widgets.ts'
 import { startWidgetActions } from './lib/widget-logger.ts'
 import { startWidgetLinks } from './lib/widget-links.ts'
@@ -111,6 +112,7 @@ const History = lazyView(() => import('./views/History.tsx'))
 const Muscles = lazyView(() => import('./views/Muscles.tsx'))
 // The food diary: nutrition's screens, moving over area by area.
 const Food = lazyView(() => import('./views/Food.tsx'))
+const Foods = lazyView(() => import('./views/Foods.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))
 const OwnFood = lazyView(() => import('./views/OwnFood.tsx'))
 const RecipeEdit = lazyView(() => import('./views/RecipeEdit.tsx'))
@@ -398,6 +400,7 @@ function Shell() {
         <Route path="/plan/prog/:id" element={<ProgrammeEdit />} />
         <Route path="/workout" element={<Workout />} />
         <Route path="/food" element={<Food />} />
+        <Route path="/food/foods" element={<Foods />} />
         <Route path="/food/add" element={<FoodAdd />} />
         <Route path="/food/foods/:id" element={<OwnFood />} />
         <Route path="/food/recipes/:id" element={<RecipeEdit />} />
@@ -442,10 +445,15 @@ function Shell() {
           lands it simply stays: same key, same parent, so React keeps it instead of mounting
           the route again. */}
       <div id="app">
-        <Page key={loc.pathname} loc={loc} render={view} motion={pageMotion(pathRef.current, loc.pathname, navType)} />
+        <Page
+          key={pageKey(loc.pathname)}
+          loc={loc}
+          render={view}
+          motion={pageMotion(pathRef.current, loc.pathname, navType)}
+        />
         {showPreview && (
           <Page
-            key={preview}
+            key={pageKey(preview)}
             loc={previewLoc(preview)}
             render={view}
             under
@@ -468,6 +476,9 @@ function Shell() {
     </>
   )
 }
+
+// Food's three tabs are one page: from one to the next only what is under them changes, as on Lift.
+const pageKey = (pathname: string): string => (isFoodTab(pathname) ? FOOD_TABS.diary : pathname)
 
 // The location the page underneath renders with: the entry it will be, when history knows it.
 const previewLoc = (pathname: string): Location => ({
@@ -531,7 +542,7 @@ function Page({
       inert={under || undefined}
     >
       <div className="page-in" style={under && scrollY ? { transform: `translateY(${-scrollY}px)` } : undefined}>
-        <ErrorBoundary>{render(loc)}</ErrorBoundary>
+        <ErrorBoundary key={loc.pathname}>{render(loc)}</ErrorBoundary>
       </div>
     </div>
   )

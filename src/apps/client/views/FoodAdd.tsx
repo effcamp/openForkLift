@@ -8,6 +8,7 @@ import { t } from '@forklift/core/i18n'
 import { foodToday } from '@forklift/core/food-prefs'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
+import { foodListPath } from '../lib/food-tabs.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { describeSheet } from '../components/DescribeSheet.tsx'
 import FoodList from '../components/FoodList.tsx'
@@ -34,12 +35,16 @@ export default function FoodAdd() {
   const into = mealName(meal)
 
   const dayPath = date === today ? '/food' : `/food?date=${date}`
-  const done = () => nav(dayPath, { replace: true })
+  // a category of the Foods tab: what is logged leaves you in it
+  const tab = params.get('tab') === 'foods'
+  const done = () => {
+    if (!tab) void nav(dayPath, { replace: true })
+  }
   // a category is one level in: back is the categories
   const category = params.get('view') === 'categories' ? params.get('category') : null
   const up = new URLSearchParams(params)
   up.delete('category')
-  const back = category ? `/food/add?${up.toString()}` : dayPath
+  const back = category ? foodListPath(up, 'categories') : dayPath
 
   const quick = () =>
     quickEntrySheet({

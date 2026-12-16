@@ -10,6 +10,7 @@
 // back can then ONLY leave the app through App.exitApp(), which is why the last step is
 // an explicit press-again-to-exit rather than a silent no-op. Home is the only place that
 // step happens: from anywhere else, back ends up on Home first.
+import { isFoodTab } from './food-tabs.ts'
 import { MOBILE } from './mobile.ts'
 import { nav } from './nav.ts'
 import { useUI } from '../store/useUI.ts'
@@ -56,7 +57,7 @@ export function decideBack({
   if (!/^\/(home\/?)?$/i.test(String(pathname))) {
     // Another tab goes to Home, without replaying older tabs or abandoned detail pages. So does a
     // page with nothing before it (the app was opened on it).
-    const atTab = /^\/(plan|food|stats|library)\/?$/i.test(String(pathname))
+    const atTab = /^\/(plan|stats|library)\/?$/i.test(String(pathname)) || isFoodTab(String(pathname))
     return canGoBack && !atTab ? 'history' : 'home'
   }
   return exitArmed ? 'exit' : 'arm-exit'
