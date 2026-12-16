@@ -96,6 +96,14 @@ describe('unitOptions', () => {
     expect(unitOptions(banana).map(o => o.value)).toEqual(['g', 'kg', 'serving:p267795', 'serving:p312674'])
     expect(unitOptions(banana)[2]!.label).toBe('1 Banana Peeled (115 g)')
   })
+  it('says a portion’s size once when its name already has it (#290)', () => {
+    const named = (label: string, quantity: number, unit: 'g' | 'ml') =>
+      unitOptions({ ...bar, servings: [{ id: 's', unit, label, quantity }] })[0]?.label
+    expect(named('1 portion (250 ml)', 250, 'ml')).toBe('1 portion (250 ml)')
+    expect(named('2 biscuits (31g)', 31, 'g')).toBe('2 biscuits (31g)')
+    expect(named('0,5 L', 500, 'ml')).toBe('0,5 L (500 ml)')
+    expect(named('1 cup (1250 ml)', 250, 'ml')).toBe('1 cup (1250 ml) (250 ml)')
+  })
   it('offers volume first for a drink, weight too with a density, and the package', () => {
     expect(unitOptions(cola).map(o => o.value)).toEqual(['ml', 'l', 'g', 'kg', 'package'])
   })

@@ -13,6 +13,8 @@ import { energyFromMacros, quickNutrients, type QuickValues } from '../lib/food-
 import { Button, NumberField, TextField } from './ui.tsx'
 import { MealChips } from './FoodAmountSheet.tsx'
 
+const G_PER_OZ = 28.349523125
+
 interface Props {
   date: string
   meal: string
@@ -24,14 +26,33 @@ interface Props {
 function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
   const [name, setName] = useState('')
   const [vals, setVals] = useState<QuickValues>({ energy: null, protein: null, carbohydrate: null, fat: null })
+  // what the portion weighs, in grams; typed in ounces with imperial amounts
+  const [weight, setWeight] = useState<number | null>(null)
   const [meal, setMeal] = useState(m0)
   const [busy, setBusy] = useState(false)
   const nutrients = quickNutrients(vals)
   const worked = energyFromMacros(vals)
   // the energy is typed in kcal or kJ, as the settings say, and kept in kcal
-  const eu = useFoodPrefs().energyUnit
+  const { energyUnit: eu, unitSystem } = useFoodPrefs()
+  const oz = unitSystem === 'imperial'
   const shown = (code: string, v: number | null) => (code === 'energy' && v != null ? Math.round(energyIn(v, eu)) : v)
   const kept = (code: string, v: number | null) => (code === 'energy' && v != null ? kcalFrom(v, eu) : v)
+  const field = (code: (typeof MACROS)[number]) => (
+    <label key={code} className="food-quick-f">
+      <span className="muted small">
+        {macroLabel(code)}
+        {code === 'energy' ? '' : ' (g)'}
+      </span>
+      <NumberField
+        className="field"
+        value={shown(code, vals[code])}
+        nullable
+        onChange={(v: number | null) => setVals(s => ({ ...s, [code]: kept(code, v) }))}
+        placeholder={code === 'energy' && worked != null ? energyNum(worked) : '–'}
+        aria-label={macroLabel(code)}
+      />
+    </label>
+  )
   const save = async () => {
     if (!nutrients) return
     // no name needed: "Quick entry" is a fine label for a number off a menu
@@ -45,7 +66,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
         unit: 'serving',
         sourceKind: 'custom',
         estimated: true,
-        custom: { name: label, nutrients }
+        custom: { name: label, nutrients, ...(weight ? { weightG: weight } : {}) }
       })
       close()
       onLogged(label, meal)
@@ -71,22 +92,22 @@ function QuickEntry({ date, meal: m0, meals, onLogged, close }: Props) {
         maxLength={200}
       />
       <div className="food-quick-grid">
-        {MACROS.map(code => (
-          <label key={code} className="food-quick-f">
-            <span className="muted small">
-              {macroLabel(code)}
-              {code === 'energy' ? '' : ' (g)'}
-            </span>
-            <NumberField
-              value={shown(code, vals[code])}
-              nullable
-              onChange={(v: number | null) => setVals(s => ({ ...s, [code]: kept(code, v) }))}
-              placeholder={code === 'energy' && worked != null ? energyNum(worked) : '–'}
-              aria-label={macroLabel(code)}
-            />
-          </label>
-        ))}
+        {field('energy')}
+        <label className="food-quick-f">
+          <span className="muted small">
+            {t('Weight')} ({oz ? 'oz' : 'g'})
+          </span>
+          <NumberField
+            className="field"
+            value={weight != null && oz ? Math.round((weight / G_PER_OZ) * 100) / 100 : weight}
+            nullable
+            onChange={(v: number | null) => setWeight(v != null && oz ? v * G_PER_OZ : v)}
+            placeholder={t('Optional')}
+            aria-label={t('Weight')}
+          />
+        </label>
       </div>
+      <div className="food-quick-grid three">{MACROS.filter(c => c !== 'energy').map(field)}</div>
       {worked != null && (
         <p className="muted small" aria-live="polite">
           {t('{0} from the macros', energyText(worked))}
