@@ -1,0 +1,29 @@
+# PR title: a pull request's title must be a Conventional Commit, because it becomes the squash-merged
+# commit the release works out its version from (docs/RELEASES.md). The ruleset on `main` requires this
+# job by its name, `PR title`. It is apart from pr.yml so that editing a title runs only this, not
+# every check again.
+name: PR title
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, edited, synchronize, reopened]
+
+concurrency:
+  group: pr-title-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  title:
+    name: PR title
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: node scripts/pr-title.mjs
+        env:
+          # through the environment, never in the script itself: anyone can write a title
+          PR_TITLE: ${{ github.event.pull_request.title }}

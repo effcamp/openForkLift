@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 // "Repeat today" in a saved workout's sheet (#58): a new freestyle session dated today, seeded
 // from this workout; the record itself is left as it is.
+import { workoutOption } from '../lib/workout-options.test-util.js'
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -50,7 +51,8 @@ describe('WorkoutDetail — repeat today', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved] } }))
     const host = (workoutDetailSheet(saved), renderTop())
-    act(() => { button(host, 'Repeat today').click() })
+    const repeat = workoutOption(host, 'Repeat today')
+    act(() => { repeat.click() })
     const active = useStore.getState().S.active
     expect(active).toMatchObject({ d: todayISO(), routineIds: [], name: 'Push', cur: 0, bw: null })
     expect(active.entries.map(e => e.id)).toEqual([A, B])
@@ -65,7 +67,7 @@ describe('WorkoutDetail — repeat today', () => {
     const saved = workout()
     useStore.setState(s => ({ S: { ...s.S, workouts: [saved], active: { id: 'x', d: todayISO(), start: 1, entries: [] } } }))
     const host = (workoutDetailSheet(saved), renderTop())
-    expect(button(host, 'Repeat today').disabled).toBe(true)
+    expect(workoutOption(host, 'Repeat today').getAttribute('aria-disabled')).toBe('true')
   })
 })
 

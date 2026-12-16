@@ -182,6 +182,22 @@ describe('recipes', () => {
   })
 })
 
+describe('the diary calendar', () => {
+  it('says which meals were logged on which days, and nobody else’s (#324)', async () => {
+    const range = { from: '2025-03-01', to: '2025-03-31' }
+    const logged = async (user: typeof alice) => (await run(user, 'diary.logged', range)).json as { first: string | null; days: Record<string, string[]> }
+    expect((await logged(alice)).days).toEqual({})
+    const ids: string[] = []
+    const add = async (date: string, mealSlot: string) =>
+      ids.push(((await run(alice, 'diary.add', { date, mealSlot, foodId: oats, amount: 50, unit: 'g' })).json as { entry: { id: string } }).entry.id)
+    for (const meal of ['lunch', 'breakfast', 'lunch', 'drinks']) await add('2025-03-04', meal)
+    await add('2025-03-06', 'drinks')
+    expect(await logged(alice)).toEqual({ first: '2025-03-04', days: { '2025-03-04': ['breakfast', 'lunch'] } })
+    expect((await logged(bob)).days).toEqual({})
+    for (const id of ids) await run(alice, 'diary.remove', { id })
+  })
+})
+
 describe('saved meals', () => {
   it('saves a meal from entries and logs it again', async () => {
     const d = await run(alice, 'diary.day', { date: D })
@@ -195,6 +211,19 @@ describe('saved meals', () => {
     expect((await run(bob, 'savedMeals.log', { id: s.json.meal.id, date: '2026-10-09', mealSlot: 'breakfast' })).status).toBe(404)
     expect((await run(bob, 'savedMeals.create', { name: 'Steal', entryIds: ids })).status).toBe(404)
     expect((await run(alice, 'savedMeals.remove', { id: s.json.meal.id })).status).toBe(200)
+  })
+  it('copies a meal under another name, once per tap (#325)', async () => {
+    const day = '2026-10-20'
+    const entry = ((await run(alice, 'diary.add', { date: day, mealSlot: 'breakfast', foodId: oats, amount: 60, unit: 'g' })).json as { entry: { id: string } }).entry.id
+    const { id } = ((await run(alice, 'savedMeals.create', { name: 'Oats', entryIds: [entry] })).json as { meal: { id: string } }).meal
+    expect((await run(bob, 'savedMeals.duplicate', { id, name: 'Mine' })).status).toBe(404)
+    const copy = { id, name: 'Oats (copy)', key: 'copy-1' }
+    const made = (await run(alice, 'savedMeals.duplicate', copy)).json as { meal: { id: string } }
+    expect((await run(alice, 'savedMeals.duplicate', copy)).json).toEqual(made)
+    await run(alice, 'savedMeals.remove', { id })
+    const { items } = (await run(alice, 'savedMeals.list')).json as { items: { id: string; name: string }[] }
+    expect(items.filter((m) => m.name.startsWith('Oats (copy)'))).toMatchObject([{ id: made.meal.id, items: [{ name: 'Oats', amount: 60 }] }])
+    await run(alice, 'savedMeals.remove', { id: made.meal.id })
   })
   it('changes its name, amounts and foods, and no day it was logged on (#308)', async () => {
     const day = '2026-10-11'

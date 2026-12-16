@@ -68,6 +68,8 @@ export interface FoodOps {
 
   'diary.day': Op<Parsed<'dayInput'>, DiaryDay>
   'diary.companions': Op<Parsed<'dayInput'>, { meals: Record<string, Companion[]> }>
+  /** `days`: the meals with something in them, per day that has any; `first`: the first day ever logged. */
+  'diary.logged': Op<Parsed<'rangeSchema'>, { first: string | null; days: Record<string, string[]> }>
   'diary.shopping': Op<Parsed<'daysInput'>, { from: string; to: string; items: ShoppingItem[] }>
   'diary.add': Op<Parsed<'addEntryInput'>, { entry: DiaryEntry }>
   'diary.update': Op<Parsed<'updateEntryInput'>, { entry: DiaryEntry }>
@@ -80,6 +82,7 @@ export interface FoodOps {
   'savedMeals.list': Op<undefined, { items: SavedMeal[] }>
   'savedMeals.create': Op<Parsed<'createSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
   'savedMeals.update': Op<Parsed<'updateSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
+  'savedMeals.duplicate': Op<Parsed<'duplicateSavedMealInput'>, { meal: Omit<SavedMeal, 'totals'> }>
   'savedMeals.remove': Op<Parsed<'savedMealIdInput'>, Ok>
   'savedMeals.log': Op<Parsed<'logSavedMealInput'>, { entries: DiaryEntry[] }>
 

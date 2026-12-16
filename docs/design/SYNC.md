@@ -54,6 +54,10 @@ transaction:
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
   own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
   keep the order they were made in (#92).
+- **Converting is not an edit** (#322): a device that pulls a kg/lb switch converts its own copy. What
+  it had not edited, and the server has a newer version of, is taken from the server; only what the
+  server still has in the old unit goes up converted. Otherwise a correction made after the switch
+  would be undone by a device that slept through both.
 - **A default is not a choice**: a setting an update added starts at its default on each device
   (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
   fills the record in when there is none and loses to whatever another device chose; a pulled value is

@@ -3,10 +3,10 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
-import { ONCE, createRecipe, deleteRecipe, updateRecipe } from '../lib/food-queries.ts'
+import { ONCE, createRecipe, updateRecipe } from '../lib/food-queries.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { trpc } from '../lib/query.ts'
-import { confirmSheet } from '../sheets.tsx'
+import { askDeleteRecipe } from '../components/FoodLibraryMenu.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import RecipeEditor from '../components/RecipeEditor.tsx'
 import './food.css'
@@ -23,23 +23,6 @@ export default function RecipeEdit() {
     trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
   )
 
-  const remove = (recipeId: string) =>
-    confirmSheet({
-      title: t('Delete this recipe?'),
-      message: t('Days you logged it on keep their numbers.'),
-      confirmText: t('Delete'),
-      danger: true,
-      onConfirm: async () => {
-        try {
-          await deleteRecipe(recipeId)
-          toast(t('Deleted'))
-          void nav(back, { replace: true })
-        } catch (e) {
-          toast((e as Error).message)
-        }
-      }
-    })
-
   return (
     <div className="narrow food">
       <PageHeader back={back} from={t('Recipes')} title={isNew ? t('New recipe') : (recipe?.name ?? t('Recipe'))} />
@@ -55,7 +38,7 @@ export default function RecipeEdit() {
             toast(recipe ? t('Saved') : t('Recipe saved'))
             void nav(back, { replace: true })
           }}
-          onDelete={recipe ? () => remove(recipe.id) : undefined}
+          onDelete={recipe ? () => askDeleteRecipe(recipe.id, () => void nav(back, { replace: true })) : undefined}
         />
       )}
     </div>

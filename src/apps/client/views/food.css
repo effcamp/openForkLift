@@ -45,7 +45,6 @@
 .food-row-quick{display:flex;align-items:center;position:relative}
 .food-row-quick+.food-row-quick::before{content:'';position:absolute;top:0;inset-inline:14px 0;height:var(--hair);background:var(--sep)}
 .food-row-quick .food-entry{flex:1;min-width:0}
-.food-edit{flex:none}
 .food-again{flex:none;margin-inline-end:6px;background:var(--acc-soft);color:var(--acc-ink)}
 .food-more{justify-content:center;color:var(--acc-ink)}
 .food-online{margin-top:12px}
@@ -206,7 +205,12 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .food .hdr .food-day{display:block;max-width:100%;padding:12px 0;margin:-8px 0 -12px;background:none;border:0;font-family:inherit;color:var(--acc-ink);text-align:start}
 /* the diary's day (components/FoodDayBar.tsx) */
 .food-daybar{display:flex;align-items:center;gap:8px;margin:-6px 0 10px}
-.food-daybar-d{flex:1;min-width:0;min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;white-space:nowrap}
-.food-daybar-d svg{flex:none;width:17px;height:17px;color:var(--acc-ink)}
+.food-daybar-m{flex:1;min-width:0;display:flex;align-items:center;justify-content:center}
+.food-daybar-d{min-width:0;min-height:44px;padding:0 6px;background:none;border:0;color:inherit;font:inherit;font-weight:600;white-space:nowrap}
+.food-daybar-c{flex:none;display:grid;place-items:center;width:44px;height:44px;background:none;border:0;color:var(--acc-ink)}
+.food-daybar-c svg{width:19px;height:19px}
+.food-cal-legend{margin:10px 0 0;text-align:center}
+/* the totals follow a finger sideways to the next day (lib/use-day-swipe.ts); up and down scrolls */
+.day-swipe{touch-action:pan-y}
 .food-totals .food-note{margin:0}
 .food-totals .food-pmeals{margin-top:0;padding-top:6px}

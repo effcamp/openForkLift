@@ -31,6 +31,12 @@ const rec = (over: Partial<SyncedRecord> & Pick<SyncedRecord, 'kind' | 'id'>): S
   ...over
 })
 
+it('a unit switch goes out before the records it converted', () => {
+  const S = { ...doc(), unitSet: { at: 1, convert: true } }
+  const sent = pendingChanges(S, {}, 1, id).map(c => c.id)
+  expect(sent.slice(0, 2).toSorted()).toEqual(['unit', 'unitSet'])
+})
+
 describe('record sync, the app side', () => {
   it('keeps the entries of a map it does not know (a newer app added it), instead of deleting them', () => {
     const S = doc()

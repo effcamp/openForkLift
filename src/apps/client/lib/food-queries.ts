@@ -94,6 +94,7 @@ export async function diaryChanged(...dates: string[]): Promise<void> {
     food.foods.recent.pathFilter(),
     food.foods.frequent.pathFilter(),
     food.analytics.pathFilter(),
+    food.diary.logged.pathFilter(),
     food.diary.shopping.pathFilter()
   )
   // Totals are the server's to work out (unknown stays unknown): the day is read again, not summed here.

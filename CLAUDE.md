@@ -61,7 +61,8 @@ number.
   `.env`. Run the *Release* workflow by hand only when asked; a test release (`-rc`) is fine for
   checking the pipeline.
 - Practices (see PLAN.md *Development practices*): branches + PRs into protected `main`, Conventional
-  Commits (the squash-merged PR title is the commit that counts), small commits. Database changes are Drizzle
+  Commits (the squash-merged PR title is the commit that counts; the required check `PR title` refuses any
+  other), small commits. Database changes are Drizzle
   migrations that only roll forward: no down migrations or rollbacks; fix a bad one with a new one. The
   full checks run on every PR (`.github/workflows/pr.yml`) and again in the Release workflow; still run
   what your change touches before you push, and merge only once `checks passed` is green.

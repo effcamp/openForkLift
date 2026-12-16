@@ -31,6 +31,7 @@ import {
   recipeIdInput,
   savedMealIdInput,
   createSavedMealInput,
+  duplicateSavedMealInput,
   searchDsldInput,
   searchFoodsInput,
   searchSupplementsInput,
@@ -101,6 +102,10 @@ export const foodRouter = router({
       .meta({ description: 'Per meal of a day, foods that usually come with what is already in it.' })
       .input(dayInput)
       .query(({ ctx, input }) => ctx.food('diary.companions', input)),
+    logged: food
+      .meta({ description: 'Per day of a range, which meals have something logged, and the first day ever logged.' })
+      .input(rangeSchema)
+      .query(({ ctx, input }) => ctx.food('diary.logged', input)),
     shopping: food
       .meta({ description: 'Every food of the planned days in a range, added up by weight or volume.' })
       .input(daysInput)
@@ -139,6 +144,10 @@ export const foodRouter = router({
       .meta({ description: 'Changes a saved meal’s name and foods. Days it was logged on stay as they are.' })
       .input(updateSavedMealInput)
       .mutation(({ ctx, input }) => ctx.food('savedMeals.update', input)),
+    duplicate: food
+      .meta({ description: 'Saves the same foods again as another meal, to change from there.' })
+      .input(duplicateSavedMealInput)
+      .mutation(({ ctx, input }) => ctx.food('savedMeals.duplicate', input)),
     remove: food
       .meta({ description: 'Deletes a saved meal, and takes it out of the meal plan.' })
       .input(savedMealIdInput)
