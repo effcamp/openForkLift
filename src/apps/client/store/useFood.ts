@@ -223,11 +223,12 @@ function schedule() {
 }
 // The key makes a write that is sent twice (its answer was lost) count once on the server. A nutrient
 // nobody knows is undefined in the app's maps and simply absent in what is sent.
+const patchBody = (p: EntryPatch, id: string) => ({ ...p, id }) as AppRouterInputs['food']['diary']['update']
 const addBody = (e: NewEntry, key: string) => ({ ...e, key }) as AppRouterInputs['food']['diary']['add']
 const send = async (x: OutboxItem, made: Map<string, DiaryEntry>) => {
   const { diary } = trpcClient.food
   if (x.op === 'add') made.set(x.key, (await diary.add.mutate(addBody(x.body, x.key))).entry)
-  else if (x.op === 'update') await diary.update.mutate({ ...x.patch, id: x.id })
+  else if (x.op === 'update') await diary.update.mutate(patchBody(x.patch, x.id))
   else await diary.remove.mutate({ id: x.id })
 }
 
@@ -295,7 +296,7 @@ export const diary = {
     const later = () => wait(list => enqueueUpdate(list, e, patch, newKey()))
     if (isPending(e.id)) return later()
     try {
-      const { entry } = await trpcClient.food.diary.update.mutate({ ...patch, id: e.id })
+      const { entry } = await trpcClient.food.diary.update.mutate(patchBody(patch, e.id))
       await diaryChanged(e.date, entry.date)
     } catch (err) {
       if (!isOffline(err)) throw err

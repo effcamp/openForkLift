@@ -6,6 +6,7 @@ import {
   ownServingOf,
   proteinPer100kcal,
   quickNutrients,
+  quickOf,
   tidySearches,
   withOwnServings
 } from './food-shortcuts.ts'
@@ -147,5 +148,23 @@ describe('describe your meal', () => {
       kcal: 206,
       atLeast: false
     })
+  })
+})
+
+describe('quickOf', () => {
+  it('starts a change from what was eaten, and keeps what the form does not show', () => {
+    const entry = {
+      name: 'Rolls',
+      nutrients: { energy: 265.04, protein: 6, fibre: 2 },
+      equivalentQuantity: 128,
+      equivalentUnit: 'g' as const
+    }
+    expect(quickOf(entry)).toEqual({
+      name: 'Rolls',
+      values: { energy: 265, protein: 6, carbohydrate: null, fat: null },
+      weightG: 128,
+      rest: { fibre: 2 }
+    })
+    expect(quickOf({ ...entry, equivalentQuantity: null, equivalentUnit: null }).weightG).toBeNull()
   })
 })
