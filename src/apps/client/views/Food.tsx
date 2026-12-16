@@ -9,7 +9,7 @@
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
-import { useState } from 'react'
+import { useState, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -30,7 +30,7 @@ import {
   measureText
 } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
-import { DayNoteRow, confirmSheet, menuSheet } from '../sheets.tsx'
+import { DayNoteRow, confirmSheet, menuPopover } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import FoodDayBar from '../components/FoodDayBar.tsx'
@@ -468,32 +468,19 @@ export default function Food() {
   )
 
   // what is not one of the day's meals: planning, and the settings
-  const openMenu = () =>
-    menuSheet({
-      title: t('Food'),
-      items: [
-        ...(S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []),
-        {
-          icon: 'copy',
-          label: t('Copy the day before into this one'),
-          disabled: !before?.meals.some(m => m.entries.length),
-          onClick: () => copyInto({ fromDate: prev, toDate: date })
-        },
-        {
-          icon: 'calendar',
-          label: t('Meal plan'),
-          sub: t('Saved meals on set days'),
-          onClick: () => nav('/food/plan')
-        },
-        {
-          icon: 'list',
-          label: t('Shopping list'),
-          sub: t('Everything planned for the next days, added up'),
-          onClick: () => nav('/food/shopping')
-        },
-        { icon: 'gear', label: t('Food settings'), onClick: () => nav('/settings/food') }
-      ]
-    })
+  const openMenu = (e: MouseEvent<HTMLButtonElement>) =>
+    menuPopover(e.currentTarget, t('Food options'), [
+      ...(S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []),
+      {
+        icon: 'repeat',
+        label: date === today ? t('Copy all of yesterday') : t('Copy all of the day before'),
+        disabled: !before?.meals.some(m => m.entries.length),
+        onClick: () => copyInto({ fromDate: prev, toDate: date })
+      },
+      { icon: 'calendar', label: t('Meal plan'), onClick: () => nav('/food/plan') },
+      { icon: 'list', label: t('Shopping list'), onClick: () => nav('/food/shopping') },
+      { icon: 'gear', label: t('Food settings'), onClick: () => nav('/settings/food') }
+    ])
 
   return (
     <div className="narrow food">
@@ -501,7 +488,13 @@ export default function Food() {
         tab="diary"
         sub={<div className="sub">{date > today ? t('What you plan to eat') : t('What you ate and drank')}</div>}
       >
-        <button type="button" className="iconbtn" aria-label={t('Food options')} onClick={openMenu}>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label={t('Food options')}
+          aria-haspopup="dialog"
+          onClick={openMenu}
+        >
           <Icon name="more" />
         </button>
       </FoodTop>
