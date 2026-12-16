@@ -311,7 +311,7 @@ export default function RecipeEdit() {
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
-  const back = '/food/library' + (params.toString() ? '?' + params.toString() : '?view=recipes')
+  const back = '/food/add?' + (params.toString() || 'view=recipes')
   const { data: recipe = null, error } = useQuery(
     trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
   )

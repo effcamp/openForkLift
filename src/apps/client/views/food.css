@@ -35,9 +35,17 @@
 .food-actions .btn{flex:1}
 .food-chips{flex-wrap:wrap;margin:0 0 10px}
 .food-chips .chip svg{width:14px;height:14px;vertical-align:-2px}
-.food-add-seg{margin:2px 0 10px}
-.food-row-quick{display:flex;align-items:center}
+/* the food list's chips (components/FoodList.tsx) stay on one line and scroll */
+.food-strip{margin-bottom:10px}
+.food-strip .chip svg{width:14px;height:14px}
+.food-ways .btn{flex:1 1 0;min-width:0;flex-direction:column;gap:3px;height:auto;min-height:52px;padding:8px 2px;font-size:var(--fs-footnote)}
+.food-new{margin-bottom:12px}
+.food-own-found{margin-bottom:12px}
+.food-saved-items{margin:12px 0 16px}
+.food-row-quick{display:flex;align-items:center;position:relative}
+.food-row-quick+.food-row-quick::before{content:'';position:absolute;top:0;inset-inline:14px 0;height:var(--hair);background:var(--sep)}
 .food-row-quick .food-entry{flex:1;min-width:0}
+.food-edit{flex:none}
 .food-again{flex:none;margin-inline-end:6px;background:var(--acc-soft);color:var(--acc-ink)}
 .food-more{justify-content:center;color:var(--acc-ink)}
 .food-online{margin-top:12px}
@@ -61,9 +69,7 @@
 .food-describe-n{max-width:7ch;flex:none}
 .food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 .food-online-t{margin-top:18px}
-/* Your foods, categories (views/FoodLibrary.tsx, OwnFood.tsx). */
-.food-lib-link{margin-bottom:14px}
-.food-lib-row .lrow-m.tap{background:none;border:0;padding:0;color:inherit;font:inherit}
+/* Your foods, categories (components/FoodList.tsx, views/OwnFood.tsx). */
 .food-more{width:100%;justify-content:center;color:var(--acc-ink)}
 .food-form-row{gap:10px}
 .food-form-row .lrow-m{cursor:default}
@@ -151,7 +157,6 @@
 .food-offer-i svg{width:14px;height:14px}
 .food-mealmenu{display:flex;flex-direction:column;gap:8px}
 .food-mealmenu .chips{flex-wrap:wrap;margin:0}
-.food-saved{gap:8px}
 
 /* Settings → Food: a meal's name with its move and remove buttons */
 .food-slot { gap: 4px; }

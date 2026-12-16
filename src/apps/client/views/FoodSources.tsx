@@ -11,8 +11,8 @@ import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import { pctOf, per100kcal } from '../lib/food-numbers.ts'
 import { trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
-import { basisOf, defaultAmount } from '../lib/food-amount.ts'
-import { logSheet } from '../components/FoodLog.ts'
+import { mealFor } from '../lib/food-day.ts'
+import { foodToLog, logSheet } from '../components/FoodLog.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, Section, Segmented } from '../components/ui.tsx'
 import { foodToday } from '@forklift/core/food-prefs'
@@ -38,13 +38,9 @@ export default function FoodSources() {
   async function open(id: string) {
     try {
       const { food: f } = await trpcClient.food.foods.get.query({ id })
-      const b = basisOf(f)
       // a food you ate before opens at the portion you logged last time
-      const start = f.last ? { amount: f.last.amount, unit: f.last.unit } : defaultAmount(b)
-      logSheet(
-        { name: f.name, brand: f.brand, basis: b, start, ref: { foodId: f.id }, sourceKind: 'search' },
-        { date: today, meal: null, meals, done: () => {} }
-      )
+      const meal = mealFor(meals, null, new Date().getHours())
+      logSheet(foodToLog(f, 'search'), { date: today, meal, meals }, { done: () => {} })
     } catch (e) {
       useUI.getState().toast((e as Error).message)
     }
