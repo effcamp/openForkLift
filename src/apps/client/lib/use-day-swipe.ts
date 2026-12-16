@@ -54,7 +54,7 @@ export function useDaySwipe(go: (step: -1 | 1) => void, canGo: (step: -1 | 1) =>
     if (step && canGo(step)) {
       go(step)
       place(el, (step * el.offsetWidth) / 3, 0)
-      void el.offsetWidth // so that it starts from there
+      el.getBoundingClientRect() // laid out there first, so that it starts from there
     }
     place(el, 0, 180)
   }
