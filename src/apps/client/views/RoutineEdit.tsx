@@ -23,7 +23,8 @@ import {
   rememberRegular,
   restoreRegular
 } from '../lib/circuit.ts'
-import { circuitLine, modeOptions } from '../lib/circuit-copy.ts'
+import { RoutineTypeRow } from '../components/TimedModes.tsx'
+import { circuitLine } from '../lib/circuit-copy.ts'
 import { fmtRest } from '../lib/duration.ts'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -847,21 +848,7 @@ export default function RoutineEdit() {
         {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
         <RoutineFolderRow r={r} />
         {/* How the routine runs (lib/circuit.ts): set by set, or on the clock as one circuit. */}
-        <SelectRow
-          icon="stopwatch"
-          title={t('Routine type')}
-          sheetTitle={t('Routine type')}
-          value={routineType}
-          onChange={pickRoutineType}
-          options={[
-            {
-              value: 'regular',
-              label: t('Regular'),
-              subtitle: t('Set by set, at your own pace. Supersets welcome.')
-            },
-            ...modeOptions()
-          ]}
-        />
+        <RoutineTypeRow value={routineType} onChange={pickRoutineType} />
         {/* Two controls that read alike and are not (issue #294). Progression picks how this
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's

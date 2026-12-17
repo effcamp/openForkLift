@@ -14,6 +14,7 @@ import {
 import { modeName, modeOptions } from '../lib/circuit-copy.ts'
 import { REST_MAX, fmtRest, fmtDuration } from '../lib/duration.ts'
 import { Button, SelectRow, Row } from '../components/ui.tsx'
+import { useStore } from '../store/useStore.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { ui } from './shared.ts'
 
@@ -110,6 +111,12 @@ function SupersetSettings({
   const [rest, setRest] = useState(meta.rest || 0)
   const [circuit, setCircuitCfg] = useState(cleanCircuit(meta.circuit))
   const mode = timedModeOf(circuit)
+  // The type it opened with stays a choice, also when it is switched off in Settings.
+  const timers = modeOptions(
+    useStore(s => s.S),
+    timedModeOf(meta.circuit)?.id
+  )
+  const types = single ? timers : [SUPERSET, ...timers]
   const save = () => {
     onSave({ name: name.trim().slice(0, SG_NAME_MAX), rest, circuit })
     close()
@@ -131,17 +138,19 @@ function SupersetSettings({
         }}
       />
       <div style={{ height: 12 }} />
-      <div className="list">
-        <SelectRow
-          icon="stopwatch"
-          title={t('How it runs')}
-          sheetTitle={t('How it runs')}
-          value={mode?.id ?? SUPERSET.value}
-          // Superset is no mode's id, so picking it takes the clock off.
-          onChange={(v: string) => setCircuitCfg(defaultCircuit(v))}
-          options={[...(single ? [] : [SUPERSET]), ...modeOptions()]}
-        />
-      </div>
+      {types.length > 1 && (
+        <div className="list">
+          <SelectRow
+            icon="stopwatch"
+            title={t('How it runs')}
+            sheetTitle={t('How it runs')}
+            value={mode?.id ?? SUPERSET.value}
+            // Superset is no mode's id, so picking it takes the clock off.
+            onChange={(v: string) => setCircuitCfg(defaultCircuit(v))}
+            options={types}
+          />
+        </div>
+      )}
       {mode && (
         <div className="small dim" style={{ margin: '6px 2px 0' }}>
           {t(mode.hint)}
