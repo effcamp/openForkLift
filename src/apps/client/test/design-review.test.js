@@ -219,7 +219,7 @@ describe('Card dismiss pass', () => {
     const src = f => readFileSync(resolve(SRC, f), 'utf8')
     expect(src('views/Home.tsx')).toMatch(/className="card tap-host week-card"/)
     expect(src('views/Home.tsx')).toMatch(/className="card tap-host checkin-card"/)
-    for (const f of ['views/Library.tsx', 'components/MuscleExplorer.tsx', 'sheets.tsx', 'views/RoutineEdit.tsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
+    for (const f of ['views/Library.tsx', 'components/MuscleExplorer.tsx', 'sheets/ExercisePicker.tsx', 'views/RoutineEdit.tsx']) expect(src(f), f).toMatch(/className="grow item-open tap-main"/)
     expect(src('components/CardHead.tsx')).toMatch(/className="card-head-main tap-main"/)
     // with nothing nested, no control has to stop its click from reaching a card any more
     for (const f of ['components/WeeklySets.tsx', 'views/Library.tsx', 'components/MuscleExplorer.tsx']) expect(src(f), f).not.toMatch(/stopPropagation/)

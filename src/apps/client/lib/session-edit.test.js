@@ -257,7 +257,7 @@ describe('saved workout editing', () => {
 })
 
 // An edit that unticks or removes every set would save a workout with nothing in it. The editor
-// offers to delete it instead (sheets.tsx saveWorkoutEdits), and Save itself refuses.
+// offers to delete it instead (sheets/EditedWorkout.tsx saveWorkoutEdits), and Save itself refuses.
 describe('an edit that leaves no set', () => {
   it('is told apart from one with a set left, ticked sets only', () => {
     const state = fixture()

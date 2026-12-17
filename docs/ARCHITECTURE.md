@@ -37,7 +37,7 @@ on plain `node:http` with one Postgres.
 
 | Folder | What it is | May import |
 |---|---|---|
-| `src/apps/client` | The app (React, Vite). `App.tsx` routes to `views/`, `sheets.tsx` holds the bottom sheets, `components/` the shared UI, `store/` the state, `lib/` what talks to the device or the server | `core`, `contract`, types of the API |
+| `src/apps/client` | The app (React, Vite). `App.tsx` routes to `views/`, `sheets/` holds the bottom sheets, one file each (`sheets.tsx` lists them for the rest of the app), `components/` the shared UI, `store/` the state, `lib/` what talks to the device or the server | `core`, `contract`, types of the API |
 | `src/apps/android` | The Capacitor shell and the native plugins (rest alarm, Health Connect, scanner, widgets) | the client's build |
 | `src/services/api` | Sign-in, sync, tokens, media and notifications, and the `food.*` procedures | every package |
 | `src/services/mcp` | The MCP server for AI assistants, over stdio or HTTPS | `core` |

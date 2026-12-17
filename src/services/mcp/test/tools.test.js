@@ -914,7 +914,7 @@ describe('muscle_balance', () => {
     const total = r => r.worked.reduce((n, w) => n + w.effective_sets, 0)
     const before = total(call('muscle_balance', { period: 'all' }))
 
-    // Exactly what sheets.tsx:421-426 leaves behind when a custom exercise is deleted: the
+    // Exactly what sheets/CustomExerciseSheet.tsx deleteCustomEx leaves behind when a custom exercise is deleted: the
     // customEx row is gone, the history entry keeps `n` + `muscleSnapshot`. loadOf reads that
     // snapshot off the entry — so nothing may be attached over the top of it.
     S.customEx = []

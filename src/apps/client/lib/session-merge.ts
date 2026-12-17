@@ -6,7 +6,7 @@
 // store, only widened. Every start path routes through here, including a single-routine start
 // (a one-element list) and freestyle (an empty list → no entries, no rid).
 //
-// Imported only by sheets.tsx and views/Workout.tsx; imports session-start.ts (which pulls in
+// Imported only by files in sheets/ and views/; imports session-start.ts (which pulls in
 // history.ts + progression.ts). Nothing in that chain imports this file, so there is no cycle.
 import { buildSessionEntries } from '@forklift/core/session-start'
 import type { Routine, State } from '@forklift/core/model'

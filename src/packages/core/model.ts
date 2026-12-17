@@ -225,7 +225,7 @@ export interface ExCfg {
   intensifier?: Intensifier | null
   /** Reps per set, or 'max' for as many as you can (pyramid.ts PyramidStep). */
   pyramid?: (number | 'max')[]
-  /** The list kept while the pyramid toggle is off, until Save (sheets.tsx ExConfig). */
+  /** The list kept while the pyramid toggle is off, until Save (sheets/ExConfigSheet.tsx). */
   pyramidDraft?: (number | 'max')[]
   dbLoad?: DbLoad | null
   lastToFailure?: boolean

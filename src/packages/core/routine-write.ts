@@ -99,7 +99,7 @@ const NEEDS_LOAD =
   'only for straight sets of reps with a weight (not bodyweight, a pyramid, rest-pause or an assistance machine)'
 
 // The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
-// and "Reps up to" for (sheets.tsx climbsRange).
+// and "Reps up to" for (sheets/ProgressionFields.tsx climbsRange).
 export const RANGE_POLICIES: readonly string[] = ['double', 'steady', 'triple']
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).

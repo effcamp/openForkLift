@@ -377,7 +377,7 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
       }
       trimUnlogged(A.entries, run.unit)
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,
-      // but only once the workout is saved (sheets.tsx doFinishWorkout, applyProgramAdvances):
+      // but only once the workout is saved (sheets/FinishWorkout.tsx doFinishWorkout, applyProgramAdvances):
       // here the step is only noted, so a workout discarded after the run does not count it.
       const rid =
         (run.cfg as { program?: string }).program === 'runwalk'

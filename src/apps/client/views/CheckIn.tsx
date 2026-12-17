@@ -226,7 +226,7 @@ function CardFace({ card, index, count }: { card: GymCard; index: number; count:
 
 /* ------------------------------------------------------------- add/edit sheet -- */
 
-// Opens the add-card sheet. Co-located with the view (not sheets.tsx) because it pulls in the
+// Opens the add-card sheet. Co-located with the view (not in sheets/) because it pulls in the
 // scanner paths — keeping it here keeps them out of the shared sheets module.
 export function openAddCard() {
   useUI.getState().openSheet((close: () => void) => <CardSheet close={close} />)

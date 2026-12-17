@@ -3,7 +3,7 @@
 // server's log_workout tool, which hands it a structured description an LLM read out of what the
 // user said, and kept here, pure and beside its test, because it decides what lands in the history.
 //
-// It follows the finish sheet (sheets.tsx finishWorkout) step for step, not the CSV importer: one
+// It follows the finish sheet (sheets/FinishWorkout.tsx) step for step, not the CSV importer: one
 // session someone just did is the app's own kind of workout, so a session logged for today gets
 // its PR badges and moves the confirmed weights the way Finish does, and one logged into the past
 // is a backfill — badges held against the history around it (rebuildPrHistory), confirmed weights
@@ -461,8 +461,8 @@ export function buildLoggedWorkout(
       if (problem) problems.push({ field: where, problem })
       else rows.push(mode === 'time' ? { ...row!, sec: Math.round(v!) } : row!)
     })
-    // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it (sheets.tsx
-    // swapActiveWorkoutExercise): the exercise's own default, so "20 each" stays 20 each.
+    // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it
+    // (sheets/SwapExercise.tsx): the exercise's own default, so "20 each" stays 20 each.
     const cfg: { id: string; mode?: string; dbLoad?: DbLoad } =
       mode === 'time' ? { id: found.id, mode: 'time' } : { id: found.id }
     const fixed = meanings && Object.hasOwn(meanings, found.id) ? meanings[found.id] : null
@@ -548,7 +548,7 @@ export function buildLoggedWorkout(
     }
   }
   if (start > now) return { problems: [{ field: 'start', problem: 'is later than now' }] }
-  // As the app's own backfill refuses one (sheets.tsx endsInFuture): a finished session that has
+  // As the app's own backfill refuses one (sheets/LogPastWorkoutSheet.tsx): a finished session that has
   // not finished yet would count its whole length into the stats now.
   if (end > now) return { problems: [{ field: 'durationMin', problem: 'the session would end later than now' }] }
 
