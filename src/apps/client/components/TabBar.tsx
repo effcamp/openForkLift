@@ -68,7 +68,7 @@ export default function TabBar({
   const trouble = useConnectionTrouble()
   if (!user && !isGuest) return null
   const cur = loc.pathname.split('/')[1] || 'home'
-  // A screen without a tab of its own lights the tab it is opened from (Muscles from both).
+  // A screen without a tab of its own lights the tab it is opened from (Muscles and History from both).
   const PARENT: Record<string, string | undefined> = {
     history: 'stats',
     'structural-balance': 'stats',
@@ -80,7 +80,9 @@ export default function TabBar({
     muscles: 'plan',
     trainer: 'home'
   }
-  const parent = cur === 'muscles' && (loc.state as { from?: string } | null)?.from === '/stats' ? 'stats' : PARENT[cur]
+  const from = (loc.state as { from?: string } | null)?.from
+  const parent =
+    cur === 'muscles' && from === '/stats' ? 'stats' : cur === 'history' && from === '/plan' ? 'plan' : PARENT[cur]
   const on = (k: string) => cur === k || parent === k
 
   // Root tabs are peers, not another level to unwind with Android Back. The tab you are already
