@@ -10,6 +10,7 @@ import { dayTargetsResolver } from '@/modules/account/dayTargets'
 import { localUser } from '@/modules/account/local'
 import { setTargets, targetHistory, targetsOn, updateMe, updateMeSchema } from '@/modules/account/service'
 import { history, nutrientReport, nutrientSources } from '@/modules/analytics/service'
+import { foodWeight } from '@/modules/checkin/foodWeight'
 import { checkInState, decideCheckIn } from '@/modules/checkin/service'
 import { companions } from '@/modules/diary/companions'
 import {
@@ -83,6 +84,7 @@ export const ops = {
 
   // the client says which day it is where the person lives; within a day of the server's date
   'checkIn.get': async ({ db, user }: OpCtx, { date }: In<'checkIn.get'>) => checkInState(db, user, clientToday(date)),
+  'checkIn.foodWeight': async ({ db, user }: OpCtx, { date, from }: In<'checkIn.foodWeight'>) => foodWeight(db, user, clientToday(date), from),
   'checkIn.decide': async ({ db, user }: OpCtx, { date, ...input }: In<'checkIn.decide'>) => ({
     checkIn: await decideCheckIn(db, user, clientToday(date), input),
   }),

@@ -14,6 +14,7 @@ import {
   copyInput,
   createRecipeInput,
   dayInput,
+  foodWeightInput,
   daysInput,
   decideInput,
   describeInput,
@@ -88,6 +89,12 @@ export const foodRouter = router({
       .meta({ description: 'The estimate of what the person burns, this week’s proposal and the check-ins before.' })
       .input(dayInput)
       .query(({ ctx, input }) => ctx.food('checkIn.get', input)),
+    foodWeight: food
+      .meta({
+        description: 'What was eaten next to what the weight and the scale’s body fat did, and whether the two agree.'
+      })
+      .input(foodWeightInput)
+      .query(({ ctx, input }) => ctx.food('checkIn.foodWeight', input)),
     decide: food
       .meta({ description: 'Accepts, edits or skips this week’s proposal.' })
       .input(decideInput)

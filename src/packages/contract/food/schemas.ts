@@ -37,6 +37,11 @@ export const intakeIdInput = id('intake')
 export const dayInput = z.object({
   date: day.describe('The day on the device, YYYY-MM-DD. A food day starts at midnight where the person is.')
 })
+export const foodWeightInput = dayInput.extend({
+  from: day
+    .optional()
+    .describe('The first day to answer, YYYY-MM-DD. Left out: everything. The verdict reads the same weeks either way.')
+})
 /** A stretch of days, both ends included. */
 export const daysInput = z.object({
   from: day.describe('The first day, YYYY-MM-DD.'),
