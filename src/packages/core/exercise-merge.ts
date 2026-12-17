@@ -202,6 +202,16 @@ function retarget(e: RawEntry, toId: string, toEx: RawEx | null): void {
  * it changed. Mutates `S`.
  */
 function redirect(S: Draft, fromId: string, toId: string, { stamp = false, now = Date.now() } = {}): unknown[] {
+  const changed = redirectWorkouts(S, fromId, toId, stamp, now)
+  for (const r of list<{ ex?: unknown } | null>(S.routines)) {
+    if (!r || !routineHas(r, fromId)) continue
+    r.ex = list<RawSlot | null>(r.ex).map(c => (c ? redirectSlot(c, fromId, toId) : c))
+  }
+  if (isMap(S.programmes)) redirectProgrammes(S, fromId, toId)
+  return changed
+}
+
+function redirectWorkouts(S: Draft, fromId: string, toId: string, stamp: boolean, now: number): unknown[] {
   const toEx = exOf(S, toId)
   const changed: unknown[] = []
   for (const w of list<RawWorkout | null>(S.workouts)) {
@@ -212,47 +222,113 @@ function redirect(S: Draft, fromId: string, toId: string, { stamp = false, now =
     if (stamp) stampWorkout(w, now)
     changed.push(w.id != null ? w.id : `${String(w.d)}|${String(w.start)}`)
   }
-  for (const r of list<{ ex?: unknown } | null>(S.routines)) {
-    if (!r || !routineHas(r, fromId)) continue
-    r.ex = list<RawSlot | null>(r.ex).map(c => {
-      if (!c) return c
-      const next: RawSlot = c.id === fromId ? { ...c, id: toId } : { ...c }
-      if (Array.isArray(next.subs)) {
-        const subs = [...new Set((next.subs as unknown[]).map(id => (id === fromId ? toId : id)))].filter(
-          id => id !== next.id
-        )
-        if (subs.length) next.subs = subs
-        else delete next.subs
-        // A backup's own plan (#978) follows it to its new id, unless the target has one already.
-        if (isMap(next.subCfg)) {
-          const cfg: Obj = { ...next.subCfg }
-          if (cfg[fromId] && !cfg[toId]) cfg[toId] = cfg[fromId]
-          delete cfg[fromId]
-          for (const k of Object.keys(cfg)) if (!subs.includes(k)) delete cfg[k]
-          if (Object.keys(cfg).length) next.subCfg = cfg
-          else delete next.subCfg
-        }
-      }
-      return next
-    })
-  }
-  if (isMap(S.programmes)) {
-    for (const [pid, p] of Object.entries(S.programmes)) {
-      if (!programmeHas(p, fromId)) continue
-      const np = clone(p) as { weeks?: unknown }
-      for (const wk of list<{ t?: unknown } | null>(np.weeks)) {
-        if (!wk || !isMap(wk.t)) continue
-        const t: Obj = {}
-        for (const [k, v] of Object.entries(wk.t)) {
-          const nk = k === fromId ? toId : k.endsWith(':' + fromId) ? k.slice(0, -fromId.length) + toId : k
-          if (!(nk in t) || nk === k) t[nk] = v
-        }
-        wk.t = t
-      }
-      S.programmes = { ...(S.programmes as Obj), [pid]: np }
-    }
-  }
   return changed
+}
+
+// A routine's slot, and its backups, moved to the target.
+function redirectSlot(c: RawSlot, fromId: string, toId: string): RawSlot {
+  const next: RawSlot = c.id === fromId ? { ...c, id: toId } : { ...c }
+  if (!Array.isArray(next.subs)) return next
+  const subs = [...new Set((next.subs as unknown[]).map(id => (id === fromId ? toId : id)))].filter(
+    id => id !== next.id
+  )
+  if (subs.length) next.subs = subs
+  else delete next.subs
+  // A backup's own plan (#978) follows it to its new id, unless the target has one already.
+  if (isMap(next.subCfg)) {
+    const cfg: Obj = { ...next.subCfg }
+    if (cfg[fromId] && !cfg[toId]) cfg[toId] = cfg[fromId]
+    delete cfg[fromId]
+    for (const k of Object.keys(cfg)) if (!subs.includes(k)) delete cfg[k]
+    if (Object.keys(cfg).length) next.subCfg = cfg
+    else delete next.subCfg
+  }
+  return next
+}
+
+function redirectProgrammes(S: Draft, fromId: string, toId: string) {
+  for (const [pid, p] of Object.entries(S.programmes as Obj)) {
+    if (!programmeHas(p, fromId)) continue
+    const np = clone(p) as { weeks?: unknown }
+    for (const wk of list<{ t?: unknown } | null>(np.weeks)) {
+      if (!wk || !isMap(wk.t)) continue
+      const t: Obj = {}
+      for (const [k, v] of Object.entries(wk.t)) {
+        const nk = k === fromId ? toId : k.endsWith(':' + fromId) ? k.slice(0, -fromId.length) + toId : k
+        if (!(nk in t) || nk === k) t[nk] = v
+      }
+      wk.t = t
+    }
+    S.programmes = { ...(S.programmes as Obj), [pid]: np }
+  }
+}
+
+// The kept working weight: the better of the two (lighter on an assistance machine).
+function keepBetterWeight(S: Draft, fromId: string, toId: string) {
+  const ew: Record<string, { w?: unknown } | undefined> = isMap(S.exWeights)
+    ? { ...(S.exWeights as Record<string, { w?: unknown } | undefined>) }
+    : {}
+  const fromW = ew[fromId]
+  if (!fromW) return
+  const a = Number(fromW.w) || 0,
+    b = Number(ew[toId]?.w) || 0
+  if (!b || (a && betterWeight(toId, a, b) === a && a !== b)) ew[toId] = { ...fromW }
+  delete ew[fromId]
+  S.exWeights = ew
+}
+
+// The standing note: both, the target's first.
+function joinNotes(S: Draft, fromId: string, toId: string) {
+  if (!isMap(S.exNotes) || !String(S.exNotes[fromId] || '').trim()) return
+  const notes: Obj = { ...S.exNotes }
+  const joined = [notes[toId], notes[fromId]].map(x => String(x || '').trim()).filter(Boolean)
+  notes[toId] = [...new Set(joined)].join('\n').slice(0, NOTE_MAX)
+  delete notes[fromId]
+  S.exNotes = notes
+}
+
+// Aliases: the target's, the source's, and the source's own names, so searching for it lands here.
+function joinAliases(
+  S: Draft,
+  fromId: string,
+  toId: string,
+  fromEx: ReturnType<typeof exOf>,
+  toEx: ReturnType<typeof exOf>,
+  names: unknown[]
+) {
+  const al: Record<string, unknown> = isMap(S.exAliases) ? { ...S.exAliases } : {}
+  const ownNames = [fromEx?.n, ...names].filter(n => typeof n === 'string' && n.trim())
+  const next = normalizeAliases([
+    ...exerciseAliases(toEx || { id: toId }, al),
+    ...(fromEx ? exerciseAliases(fromEx, al) : []),
+    ...ownNames
+  ]).filter(n => n.toLocaleLowerCase() !== String(toEx?.n || '').toLocaleLowerCase())
+  if (next.length) al[toId] = next
+  delete al[fromId]
+  S.exAliases = al
+}
+
+// Per-exercise settings: the target keeps its own. A balance override that named the source names the target.
+function moveSettings(S: Draft, fromId: string, toId: string, now: number) {
+  for (const f of MOVE_MAPS) {
+    const cur = S[f]
+    if (!isMap(cur) || !(fromId in cur)) continue
+    const m: Obj = { ...cur }
+    const v = m[fromId]
+    if (!(toId in m) && v != null) m[toId] = isMap(v) && v._ts != null ? { ...v, _ts: now } : v
+    delete m[fromId]
+    S[f] = m
+  }
+  if (!isMap(S.balanceOverrides)) return
+  let touched = false
+  const m: Obj = {}
+  for (const [k, v] of Object.entries(S.balanceOverrides)) {
+    if (isMap(v) && v.id === fromId) {
+      m[k] = { ...v, id: toId, _ts: now }
+      touched = true
+    } else m[k] = v
+  }
+  if (touched) S.balanceOverrides = m
 }
 
 /**
@@ -278,63 +354,13 @@ export function mergeExercise(
 
   redirect(S, fromId, toId, { stamp: true, now })
 
-  // The kept working weight: the better of the two (lighter on an assistance machine).
-  const ew: Record<string, { w?: unknown } | undefined> = isMap(S.exWeights)
-    ? { ...(S.exWeights as Record<string, { w?: unknown } | undefined>) }
-    : {}
-  const fromW = ew[fromId]
-  if (fromW) {
-    const a = Number(fromW.w) || 0,
-      b = Number(ew[toId]?.w) || 0
-    if (!b || (a && betterWeight(toId, a, b) === a && a !== b)) ew[toId] = { ...fromW }
-    delete ew[fromId]
-    S.exWeights = ew
-  }
-  // The standing note: both, the target's first.
-  if (isMap(S.exNotes) && String(S.exNotes[fromId] || '').trim()) {
-    const notes: Obj = { ...S.exNotes }
-    const joined = [notes[toId], notes[fromId]].map(x => String(x || '').trim()).filter(Boolean)
-    notes[toId] = [...new Set(joined)].join('\n').slice(0, NOTE_MAX)
-    delete notes[fromId]
-    S.exNotes = notes
-  }
-  // Aliases: the target's, the source's, and the source's own names, so searching for it lands here.
-  {
-    const al: Record<string, unknown> = isMap(S.exAliases) ? { ...S.exAliases } : {}
-    const ownNames = [fromEx?.n, ...names].filter(n => typeof n === 'string' && n.trim())
-    const next = normalizeAliases([
-      ...exerciseAliases(toEx || { id: toId }, al),
-      ...(fromEx ? exerciseAliases(fromEx, al) : []),
-      ...ownNames
-    ]).filter(n => n.toLocaleLowerCase() !== String(toEx?.n || '').toLocaleLowerCase())
-    if (next.length) al[toId] = next
-    delete al[fromId]
-    S.exAliases = al
-  }
+  keepBetterWeight(S, fromId, toId)
+  joinNotes(S, fromId, toId)
+  joinAliases(S, fromId, toId, fromEx, toEx, names)
   // The favourite star moves with it.
   if (Array.isArray(S.favEx) && S.favEx.includes(fromId))
     S.favEx = [...new Set((S.favEx as unknown[]).map(id => (id === fromId ? toId : id)))]
-  // Per-exercise settings: the target keeps its own.
-  for (const f of MOVE_MAPS) {
-    const cur = S[f]
-    if (!isMap(cur) || !(fromId in cur)) continue
-    const m: Obj = { ...cur }
-    const v = m[fromId]
-    if (!(toId in m) && v != null) m[toId] = isMap(v) && v._ts != null ? { ...v, _ts: now } : v
-    delete m[fromId]
-    S[f] = m
-  }
-  if (isMap(S.balanceOverrides)) {
-    let touched = false
-    const m: Obj = {}
-    for (const [k, v] of Object.entries(S.balanceOverrides)) {
-      if (isMap(v) && v.id === fromId) {
-        m[k] = { ...v, id: toId, _ts: now }
-        touched = true
-      } else m[k] = v
-    }
-    if (touched) S.balanceOverrides = m
-  }
+  moveSettings(S, fromId, toId, now)
   // The source itself: a custom exercise goes (its picture to an own target that has none).
   const customs = list<RawEx | null>(S.customEx)
   if (customs.some(c => c?.id === fromId)) {

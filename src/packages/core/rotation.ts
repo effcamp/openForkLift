@@ -173,6 +173,47 @@ export function startPass(s: RotationState, today = todayISO(), now = Date.now()
  * rule is by routine id since `since`, so progress already logged survives a reorder — and an id
  * added back after it was already trained today reads as done straight away.
  */
+// The queue a saved rotation or loop runs: the pass under way keeps its start and strictness.
+function savedQueue(
+  prev: Queue | null,
+  ids: string[],
+  label: string,
+  rotationId: string,
+  today: string,
+  now: number
+): Queue {
+  return {
+    ids,
+    since: prev?.since ?? now,
+    startsOn: prev?.startsOn ?? today,
+    label,
+    rotationId,
+    ...(prev?.strict === true ? { strict: true } : {})
+  }
+}
+
+// The pins of sessions the save took out: of the pass (not in `kept`), and of any other part of
+// the old loop (not in `all`), since refills keep plans.
+function sweepDropped(
+  s: RotationState,
+  prev: Queue | null,
+  owned: string[],
+  kept: string[],
+  all: string[],
+  today: string
+) {
+  sweepPins(
+    s,
+    (prev?.ids ?? []).filter(id => !kept.includes(id)),
+    today
+  )
+  sweepPins(
+    s,
+    owned.filter(id => !all.includes(id)),
+    today
+  )
+}
+
 export function saveRotation(
   s: RotationState,
   ids: string[],
@@ -189,27 +230,10 @@ export function saveRotation(
   const owned = prev ? ownedIds(s, prev) : []
   const rot: Rotation = { id: s.rotation?.id ?? uid(), sequence: ids, label }
   s.rotation = rot
-  s.queue = {
-    ids,
-    since: prev?.since ?? now,
-    startsOn: prev?.startsOn ?? today,
-    label,
-    rotationId: rot.id,
-    ...(prev?.strict === true ? { strict: true } : {})
-  }
+  s.queue = savedQueue(prev, ids, label, rot.id, today, now)
   // A session dropped from the rotation leaves its future pin behind otherwise — dayPlan then
   // still resolves that date to a session the queue no longer has (pinState/queue.ts).
-  sweepPins(
-    s,
-    (prev?.ids ?? []).filter(id => !ids.includes(id)),
-    today
-  )
-  // Refills keep plans, so a routine of another segment of the old loop can still have one.
-  sweepPins(
-    s,
-    owned.filter(id => !ids.includes(id)),
-    today
-  )
+  sweepDropped(s, prev, owned, ids, ids, today)
   // An edit (e.g. removing the last session still to do) can leave the pass complete on the
   // spot — without this it would sit idle until a workout happened to reach refillAfter. Only an
   // edit that removed or reordered sessions of a pass that already existed: a pass this save just
@@ -242,25 +266,8 @@ function saveLoop(s: RotationState, seq: string[], label: string, today: string,
   // saveRotation only sends a loop here with a session in it, so it has a segment.
   const seg = segmentAt(seq, at) as Segment
   rot.at = seg.start
-  s.queue = {
-    ids: seg.ids,
-    since: prev?.since ?? now,
-    startsOn: prev?.startsOn ?? today,
-    label,
-    rotationId: rot.id,
-    ...(prev?.strict === true ? { strict: true } : {})
-  }
-  sweepPins(
-    s,
-    (prev?.ids ?? []).filter(id => !seg.ids.includes(id)),
-    today
-  )
-  // Refills keep plans, so a routine of another segment of the old loop can still have one.
-  sweepPins(
-    s,
-    owned.filter(id => !seq.includes(id)),
-    today
-  )
+  s.queue = savedQueue(prev, seg.ids, label, rot.id, today, now)
+  sweepDropped(s, prev, owned, seg.ids, seq, today)
   if (prev && ownPrev && queueView(s, today)?.complete) {
     const q = queueOf(s) ?? prev
     const last = lastCreditDay(s)

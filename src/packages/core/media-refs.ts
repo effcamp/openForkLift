@@ -101,6 +101,19 @@ function cleanPoster(p: unknown): MediaPoster | null {
  * size outside 1 B..200 MB, a dimension outside 1..16384, a length outside 0..3600 s, or a codec
  * nobody knows. A malformed poster is dropped on its own; the main file still stands.
  */
+// A video's length and codec onto `out`. False when either is there and not valid.
+function videoFields(ref: Record<string, unknown>, out: Partial<MediaRef>): boolean {
+  if (ref.dur != null) {
+    if (typeof ref.dur !== 'number' || !Number.isFinite(ref.dur) || ref.dur < 0 || ref.dur > MAX_DUR) return false
+    out.dur = Math.round(ref.dur * 10) / 10
+  }
+  if (ref.codec != null) {
+    if (ref.kind !== 'video' || typeof ref.codec !== 'string' || !CODECS.includes(ref.codec)) return false
+    out.codec = ref.codec
+  }
+  return true
+}
+
 export function normalizeMediaRef(ref: unknown): MediaRef | null {
   if (!isObj(ref)) return null
   const type = typeof ref.mime === 'string' ? MEDIA_MIMES[ref.mime] : null
@@ -116,14 +129,7 @@ export function normalizeMediaRef(ref: unknown): MediaRef | null {
     width: ref.width,
     height: ref.height
   }
-  if (ref.dur != null) {
-    if (typeof ref.dur !== 'number' || !Number.isFinite(ref.dur) || ref.dur < 0 || ref.dur > MAX_DUR) return null
-    out.dur = Math.round(ref.dur * 10) / 10
-  }
-  if (ref.codec != null) {
-    if (ref.kind !== 'video' || typeof ref.codec !== 'string' || !CODECS.includes(ref.codec)) return null
-    out.codec = ref.codec
-  }
+  if (!videoFields(ref, out)) return null
   const poster = cleanPoster(ref.poster)
   if (poster) out.poster = poster
   out.at = typeof ref.at === 'number' && Number.isFinite(ref.at) && ref.at > 0 ? Math.round(ref.at) : 0
@@ -188,18 +194,23 @@ export function stateMediaRefs(state: unknown): RawRef[] {
     for (const m of w.media as unknown[]) if (isObj(m)) out.push(m)
   }
   for (const w of arr(state.workouts)) out.push(...setRefsOf(w))
-  // Progress photos filed under a day rather than a workout (older data only, #557).
-  if (isObj(state.dayPhotos)) {
-    for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) out.push(e.m)
-  }
-  // Sounds of one's own (older data only): sounds[] = { id, name, m, _ts }.
-  for (const e of arr(state.sounds)) if (isObj(e) && isObj(e.m)) out.push(e.m)
-  // Your own photo or video on a built-in exercise (older data only): exMedia[<id>] = { m, show, _ts }.
-  if (isObj(state.exMedia)) {
-    for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) out.push(e.m)
-  }
+  out.push(...olderRefs(state))
   // The profile picture (lib/avatar.ts): avatar = { m } (a preset has no file).
   if (isObj(state.avatar) && isObj(state.avatar.m)) out.push(state.avatar.m)
+  return out
+}
+
+// What older data still holds: progress photos filed under a day rather than a workout (#557),
+// sounds of one's own (sounds[] = { id, name, m, _ts }), your own photo or video on a built-in
+// exercise (exMedia[<id>] = { m, show, _ts }).
+function olderRefs(state: Record<string, unknown>): RawRef[] {
+  const out: RawRef[] = []
+  const fileOf = (e: unknown) => {
+    if (isObj(e) && isObj(e.m)) out.push(e.m)
+  }
+  if (isObj(state.dayPhotos)) Object.values(state.dayPhotos).forEach(fileOf)
+  arr(state.sounds).forEach(fileOf)
+  if (isObj(state.exMedia)) Object.values(state.exMedia).forEach(fileOf)
   return out
 }
 

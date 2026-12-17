@@ -129,6 +129,48 @@ const monday = (date: Date): number => {
 // progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
 // per-set effort ratings on most (not all) of it.
 /** The demo profile: what buildDemoState fills in. */
+// The sets of one demo exercise: the last set is where reps usually start slipping, and the
+// effort follows the block's target. `rnd` is drawn in a fixed order, so the demo stays the same.
+function demoSets(
+  rnd: () => number,
+  cfg: { id: string; sets?: number; reps?: number },
+  exIdx: number,
+  w: number,
+  rir0: number,
+  scale: 'rpe' | 'rir',
+  rateable: boolean
+): SetRow[] {
+  const sets: SetRow[] = []
+  const nSets = cfg.sets ?? 0,
+    reps = cfg.reps ?? 0
+  for (let i = 0; i < nSets; i++) {
+    // last set is where reps usually start slipping
+    const drop = i === nSets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
+    const s: SetRow = { w, r: Math.max(4, reps - drop), done: true }
+    const rir = clamp(
+      round(
+        rir0 +
+          (nSets - 1 - i) * 0.6 - // a first set sits further from failure than a last
+          exIdx * 0.12 + // …and fatigue accumulates across the session
+          (EASY.has(cfg.id) ? 1.2 : 0) -
+          (drop ? 0.5 : 0) + // reps slipping is the set that ran out of room
+          (rnd() - 0.5),
+        0.5
+      ),
+      0,
+      6
+    )
+    if (rateable && rnd() > UNRATED) {
+      // RPE's floor of 6 is a convention about which sets are worth rating, so an easy
+      // set logged in RPE genuinely loses the distance it was from failure.
+      if (scale === 'rpe') s.rpe = clamp(10 - rir, 6, 10)
+      else s.rir = rir
+    }
+    sets.push(s)
+  }
+  return sets
+}
+
 export type DemoState = Pick<State, 'routines' | 'week' | 'dayPlan' | 'workouts' | 'bodyweight' | 'exWeights'> & {
   measurements: MeasurementEntry[]
   bodyComp: Record<string, BodyCompRecord>
@@ -226,34 +268,7 @@ export function buildDemoState(): DemoState {
       const back = blockWk === DELOAD_WEEK ? 0.88 : 1
       const w = base ? Math.max(step, round((base + inc * weekIdx) * back, step)) : 0
       const rateable = modeOf(cfg) === 'reps' && cfg.id !== NEVER_RATED
-      const sets: SetRow[] = []
-      const nSets = cfg.sets ?? 0,
-        reps = cfg.reps ?? 0
-      for (let i = 0; i < nSets; i++) {
-        // last set is where reps usually start slipping
-        const drop = i === nSets - 1 && rnd() < 0.55 ? (rnd() < 0.4 ? 2 : 1) : 0
-        const s: SetRow = { w, r: Math.max(4, reps - drop), done: true }
-        const rir = clamp(
-          round(
-            rir0 +
-              (nSets - 1 - i) * 0.6 - // a first set sits further from failure than a last
-              exIdx * 0.12 + // …and fatigue accumulates across the session
-              (EASY.has(cfg.id) ? 1.2 : 0) -
-              (drop ? 0.5 : 0) + // reps slipping is the set that ran out of room
-              (rnd() - 0.5),
-            0.5
-          ),
-          0,
-          6
-        )
-        if (rateable && rnd() > UNRATED) {
-          // RPE's floor of 6 is a convention about which sets are worth rating, so an easy
-          // set logged in RPE genuinely loses the distance it was from failure.
-          if (scale === 'rpe') s.rpe = clamp(10 - rir, 6, 10)
-          else s.rir = rir
-        }
-        sets.push(s)
-      }
+      const sets = demoSets(rnd, cfg, exIdx, w, rir0, scale, rateable)
       if (w > (best[cfg.id] || 0)) {
         best[cfg.id] = w
         prs.push(cfg.id)

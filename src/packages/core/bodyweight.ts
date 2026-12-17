@@ -117,6 +117,18 @@ function weighInPoints(log: readonly (BwEntry | null | undefined)[]): Point[] {
   sortedLog.set(log, { n: log.length, pts })
   return pts
 }
+// The index of the first reading after t, by halving.
+function firstAfter(pts: readonly { t: number }[], t: number): number {
+  let lo = 0,
+    hi = pts.length
+  while (lo < hi) {
+    const mid = (lo + hi) >> 1
+    if ((pts[mid]?.t ?? NaN) <= t) lo = mid + 1
+    else hi = mid
+  }
+  return lo
+}
+
 export function bodyweightAt(
   log: readonly (BwEntry | null | undefined)[] | null | undefined,
   t: number,
@@ -125,14 +137,7 @@ export function bodyweightAt(
   if (!Array.isArray(log) || !Number.isFinite(t)) return null
   const pts = weighInPoints(log)
   if (!pts.length) return null
-  // the first reading after t, by halving
-  let lo = 0,
-    hi = pts.length
-  while (lo < hi) {
-    const mid = (lo + hi) >> 1
-    if ((pts[mid]?.t ?? NaN) <= t) lo = mid + 1
-    else hi = mid
-  }
+  const lo = firstAfter(pts, t)
   const before = pts[lo - 1] ?? null,
     after = pts[lo] ?? null
   const limit = maxGapDays * 86400000
