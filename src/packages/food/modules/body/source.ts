@@ -8,6 +8,8 @@ import { bodyWeights, dayNotes } from '@/db/schema'
 export interface BodySource {
   /** The weight of each day in the range (both ends included), in kg, oldest first. */
   weights(db: Db, userId: string, from: string, to: string): Promise<{ date: string; weightKg: number }[]>
+  /** The scale's body fat of each day in the range, in %, oldest first. Only the gym's records have it. */
+  fat?(db: Db, userId: string, from: string, to: string): Promise<{ date: string; pct: number }[]>
   /** The day's note, or null. */
   note(db: Db, userId: string, date: string): Promise<string | null>
   /** What the gym's profile says about the body (each null when unset). With it, these are the

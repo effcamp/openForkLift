@@ -105,7 +105,9 @@ export default function FoodHow() {
       ? '/food/nutrients'
       : params.get('from') === 'checkin'
         ? '/food/checkin'
-        : '/food/targets'
+        : params.get('from') === 'weight'
+          ? '/stats/food-weight'
+          : '/food/targets'
   const prefs = useFoodPrefs()
   const user = useFoodUser()
   const S = useStore(s => s.S)
@@ -202,6 +204,25 @@ export default function FoodHow() {
             )}
           </p>
         </Block>
+      </Section>
+
+      <Section title={t('Food and weight')}>
+        <Block
+          formula={t(
+            'Once a week what you ate is held against what your weight did: eaten minus burned, over seven days, divided by 7,700 kcal, is the change the scale should show. Your burn is taken from before those weeks, or it would always seem to fit.'
+          )}
+        />
+        <Block
+          formula={t(
+            'The trend follows a tenth of the way to each weigh-in, so water does not move it much. A day counts when nothing is missing from it, and a week with four such days and two weigh-ins. The answer looks at the last four weeks: within 0.15 kg a week is a match, more than 0.3 kg is not.'
+          )}
+        />
+        <Row
+          icon="scale"
+          title={t('Food and weight')}
+          accessory="chevron"
+          onClick={() => void nav('/stats/food-weight')}
+        />
       </Section>
 
       <Section

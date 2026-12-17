@@ -6,7 +6,7 @@ import type { z } from 'zod'
 import type { Db } from '@/db'
 import { body, type BodyProfile } from '@/modules/body/source'
 import { checkIns, type MacroTargets } from '@/db/schema'
-import { consecutiveDays, estimateExpenditure, KCAL_PER_KG, proposeTargets, trendWeights, type ExpDay, type ExpResult } from '@/lib/expenditure'
+import { consecutiveDays, estimateExpenditure, KCAL_PER_KG, proposeTargets, typicalDay, type ExpDay, type ExpResult } from '@/lib/expenditure'
 import { PACE_KG_PER_WEEK, sessionKcal, suggestTargets } from '@forklift/contract/food/targets'
 import { liftTrends, strengthVerdict } from '@/lib/training'
 import { HttpError } from '@/server/http'
@@ -16,8 +16,10 @@ import { loggedDays } from '../diary/days'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
 import type { decideSchema } from '@forklift/contract/food/schemas'
 
-const LOOKBACK = 120 // days of history the estimate walks through
-const READY = 0.25 // confidence, 0..1
+// Days of history the estimate walks through: all of it for two years, so that it is the same number
+// wherever it is shown, however far back a screen looks.
+const LOOKBACK = 760
+export const READY = 0.25 // confidence, 0..1
 const DAY = 86_400_000
 const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
 const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
@@ -63,7 +65,7 @@ async function dailyData(db: Db, user: User, from: string, to: string, targets: 
   const by = new Map<string, { intake?: number; weightKg?: number }>()
   for (const d of logged) if (d.full) by.set(d.date, { intake: d.kcal })
   for (const w of weights) by.set(w.date, { ...by.get(w.date), weightKg: w.kg })
-  return { by, firstWeight: weights.sort((a, b) => a.date.localeCompare(b.date))[0]?.kg ?? null }
+  return { by, logged, firstWeight: weights.sort((a, b) => a.date.localeCompare(b.date))[0]?.kg ?? null }
 }
 
 /** Sure enough of the estimate to propose targets from it. */
@@ -74,14 +76,12 @@ const isReady = (est: ExpResult) => est.basis !== null && est.confidence >= READ
  * through: a typical day each, with today the first of them. Undefined when it is not in sight.
  */
 export function daysUntilReady(days: ExpDay[], prior: number): number | undefined {
-  const trendKg = trendWeights(days).at(-1) ?? 80
-  const eaten = days.flatMap((d) => d.intake ?? [])
-  const typical = eaten.length ? eaten.reduce((a, v) => a + v, 0) / eaten.length : prior
+  const typical = typicalDay(days, prior)
   const ahead = [...days]
   const last = days.at(-1)
   if (!last) return undefined
   for (let n = 1; n <= 42; n++) {
-    ahead.push({ date: addDays(last.date, n), intake: typical, weightKg: trendKg })
+    ahead.push({ date: addDays(last.date, n), ...typical })
     if (isReady(estimateExpenditure(ahead, prior))) return n
   }
   return undefined
@@ -113,27 +113,37 @@ export function withGymBody(user: User, gym: BodyProfile | null): User {
   return { ...user, settings: { ...user.settings, profile, targetWeightKg: gym.goalKg } }
 }
 
-export async function checkInState(db: Db, owner: User, today: string) {
+/**
+ * What the person burns and their trend weight, from everything logged up to yesterday. The check-in,
+ * the screen about food and weight and the MCP tools all read this one, so they show the same numbers.
+ */
+export async function burnOf(db: Db, owner: User, today: string) {
   const src = body()
   const user = withGymBody(owner, src.profile ? await src.profile(db, owner.id) : null)
   // today is not over: the estimate runs up to yesterday
   const to = addDays(today, -1)
-  const from = addDays(to, -(LOOKBACK - 1))
   const targets = await targetHistory(db, user.id)
-  const { by, firstWeight } = await dailyData(db, user, from, to, targets)
-  const days = consecutiveDays(from, to, by)
+  const { by, logged, firstWeight } = await dailyData(db, user, addDays(to, -(LOOKBACK - 1)), to, targets)
+  const first = [...by.keys()].sort()[0] ?? null
+  const days = consecutiveDays(first ?? to, to, by)
   const prior = priorFor(user, firstWeight, targets[0]?.targets.energy)
   const est = estimateExpenditure(days, prior)
   const trendKg = [...est.points].reverse().find((p) => p.trendKg !== null)?.trendKg ?? null
+  const ready = isReady(est)
+  // what is still missing before the first estimate, in plain numbers
+  const recent = days.slice(-21)
+  const missing = ready ? null : { completeDays: Math.max(0, 7 - recent.filter((d) => d.intake !== undefined).length), weighIns: Math.max(0, 3 - recent.filter((d) => d.weightKg !== undefined).length), days: daysUntilReady(days, prior) }
+  return { user, to, targets, logged, first, days, prior, est, trendKg, ready, missing }
+}
+
+export async function checkInState(db: Db, owner: User, today: string) {
+  const { user, to, targets, prior, est, trendKg, ready, missing } = await burnOf(db, owner, today)
   const current = targetsOn(targets, today) ?? {}
   const pace = wantedPace(user, trendKg)
   const [last] = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(1)
   const history = await db.select().from(checkIns).where(eq(checkIns.userId, user.id)).orderBy(desc(checkIns.date)).limit(12)
-  const ready = isReady(est)
   const due = ready && !user.settings.checkIn?.paused && (!last || daysBetween(last.date, today) >= 7)
   const proposal = ready ? proposeTargets({ tdee: est.tdee, trendKg: trendKg!, kgPerWeek: pace.kgPerWeek, current, floor: floorFor(user), perKg: user.settings.macroPerKg }) : null
-  // what is still missing before the first estimate, in plain numbers
-  const recent = days.slice(-21)
   // the gym: strength next to the diet, and what the sessions roughly cost (already inside the estimate)
   const og = await gymTraining(db, user.id, addDays(today, -34), today, { today })
   const recentSessions = og.workouts.filter((w) => w.d >= addDays(today, -20) && w.d <= to)
@@ -146,7 +156,6 @@ export async function checkInState(db: Db, owner: User, today: string) {
         verdict: strengthVerdict(trends),
       }
     : null
-  const missing = ready ? null : { completeDays: Math.max(0, 7 - recent.filter((d) => d.intake !== undefined).length), weighIns: Math.max(0, 3 - recent.filter((d) => d.weightKg !== undefined).length), days: daysUntilReady(days, prior) }
   return {
     today,
     ready,

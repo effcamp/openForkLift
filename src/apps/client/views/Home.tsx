@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
@@ -44,6 +44,7 @@ import { Arranged, CustomizeLink } from '../components/PageLayout.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
 import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
+import { weightTrendPoints } from '../lib/weight-trend.ts'
 import type { Workout } from '@forklift/core/model'
 
 /** One weigh-in (S.bodyweight). */
@@ -154,6 +155,7 @@ export default function Home() {
   const left = workoutsLeft(S, todayISO())
   const on = (id: string) => isOn(S, id)
   const bwPoints = (weighIns as WeighIn[]).slice(-30).map(b => ({ t: weighInAt(b), y: b.w, d: b.d, ins: b.ins }))
+  const bwTrend = useMemo(() => weightTrendPoints(weighIns as WeighIn[]).slice(-30), [weighIns])
   const fatPoints = bodyFatBeside(bwPoints, measurements, S.bodyComp)
 
   // today's session shown right under the week strip
@@ -558,6 +560,7 @@ export default function Home() {
                     <div className="chart" style={{ marginTop: 8 }}>
                       <LineChart
                         points={bwPoints}
+                        trend={bwTrend}
                         h={130}
                         unit={S.unit}
                         goal={S.targetW}

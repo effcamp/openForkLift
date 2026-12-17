@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { FAT_CLAMP, trendOf } from '../weight-trend.ts'
+import { FAT_CLAMP, trendAlong, trendOf } from '../weight-trend.ts'
 
 describe('the trend behind jumpy readings', () => {
   it('starts at the first reading and keeps its value over days without one', () => {
@@ -12,5 +12,15 @@ describe('the trend behind jumpy readings', () => {
   it('lets one wild reading count only so far', () => {
     expect(trendOf([80, 95])[1]).toBeCloseTo(80.2, 5)
     expect(trendOf([20, 22], FAT_CLAMP)[1]).toBeCloseTo(20.2, 5)
+  })
+})
+
+describe('trendAlong', () => {
+  it('is the trend on the day of each reading, gaps and clock changes counted in days', () => {
+    const at = ['2026-03-07', '2026-03-08', '2026-03-11', '2026-03-12']
+    const v = [80, 82, 81, 79]
+    const days = trendOf([80, 82, null, null, 81, 79])
+    expect(trendAlong(at.map((d, i) => ({ d, v: v[i] ?? 0 })))).toEqual([days[0], days[1], days[4], days[5]])
+    expect(trendAlong([])).toEqual([])
   })
 })

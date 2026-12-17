@@ -1,7 +1,7 @@
 /* One set of body data (docs/design/SYNC.md): the weigh-ins, measurements and day notes are
    the gym's records, and nutrition reads them from there.
 
-   - `weightsKg` and `dayNoteText` are what nutrition's check-in, history and day view read.
+   - `weightsKg`, `bodyFatDays` and `dayNoteText` are what nutrition's check-in, history and day view read.
    - `foldNutritionBody` moves what nutrition kept on its own (`nutrition.body_weights`,
      `body_measurements`, `day_notes`) into the records, once: a day the records already have
      keeps theirs, and the nutrition rows go either way, so a second run finds nothing to do.
@@ -35,6 +35,18 @@ export async function weightsKg(db: Db, from: string, to: string): Promise<{ dat
     date: r.date,
     weightKg: unit === 'lb' ? Math.round((r.weight / LB_PER_KG) * 100) / 100 : r.weight
   }))
+}
+
+/** The scale's body fat of each day from `from` to `to`, in %, oldest first: the day's first reading.
+    Only readings the phone gave a day (S.bodyComp `d`), and none typed in Body measurements. */
+export async function bodyFatDays(db: Db, from: string, to: string): Promise<{ date: string; pct: number }[]> {
+  const rows = await db.$client<{ date: string; pct: number }[]>`
+    select distinct on (data ->> 'd') data ->> 'd' as date, (data ->> 'v')::float as pct
+      from gym.map_entries
+     where deleted_at is null and map = 'bodyComp' and data ->> 'k' = 'fat'
+       and data ->> 'd' between ${from} and ${to}
+     order by data ->> 'd', (data ->> 't')::float`
+  return rows.map(r => ({ date: r.date, pct: r.pct }))
 }
 
 // The gym's quick picks, for a day note that has no text of its own.

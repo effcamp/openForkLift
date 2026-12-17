@@ -538,6 +538,8 @@ export interface BodyCompRecord {
   k: string
   t: Millis
   v: number
+  /** Its day, decided once on the phone that read it (lib/body-fat.ts dateBodyComp). */
+  d?: ISODate
   /** Where it came from: 'hc' Health Connect, 'ah' Apple Health. */
   src?: string
   [key: string]: unknown

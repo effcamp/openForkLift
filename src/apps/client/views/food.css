@@ -238,3 +238,6 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .day-swipe{touch-action:pan-y}
 .food-totals .food-note{margin:0}
 .food-totals .food-pmeals{margin-top:0;padding-top:6px}
+.fw-card{display:flex;flex-direction:column;gap:6px}
+.fw-card p{margin:0}
+.fw-week{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}

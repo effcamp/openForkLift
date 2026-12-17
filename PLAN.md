@@ -321,7 +321,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 
 ### Phase 8: totally useless tracking
-- [ ] Volume per muscle vs protein intake, sleep vs top-set RPE, weight trend vs calorie balance,
+- [ ] Volume per muscle vs protein intake, sleep vs top-set RPE, weight trend vs calorie balance (done:
+      docs/design/FOOD_AND_WEIGHT.md, issue #335; strength beside it is next),
       and whatever else seems fun
 
 ---

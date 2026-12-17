@@ -1,6 +1,8 @@
 // The trend behind readings that jump about (body weight, the scale's body fat): an exponentially
 // smoothed average. One copy for the weight charts, the weekly check-in and the food and weight
 // comparison, so every screen draws the same line.
+import type { ISODate } from './model.ts'
+import { daysBetween } from './time.ts'
 
 /** How much of the way a reading a day after the last one pulls the trend. */
 const ALPHA = 0.1
@@ -28,4 +30,19 @@ export function trendOf(days: readonly (number | null | undefined)[], clamp: num
     }
     return trend
   })
+}
+
+/** The trend at each of some readings in order of day (a gap between two counts as its days). */
+export function trendAlong(readings: readonly { d: ISODate; v: number }[], clamp: number = WEIGHT_CLAMP): number[] {
+  const first = readings[0]?.d
+  if (!first) return []
+  const days: (number | null)[] = []
+  const at = readings.map(r => {
+    const i = Math.max(daysBetween(first, r.d), days.length - 1)
+    while (days.length < i) days.push(null)
+    days[i] = r.v
+    return i
+  })
+  const trend = trendOf(days, clamp)
+  return at.map((i, n) => trend[i] ?? readings[n]?.v ?? 0)
 }

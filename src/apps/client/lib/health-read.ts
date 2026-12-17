@@ -181,7 +181,7 @@ const BODY_RANGE: Record<string, [number, number]> = {
 /* Synced since 2026-12-14 (the maintainer: body fat should reach the server too): what is read
    now goes into the profile as `S.bodyComp`, a stamped map (core/sync-merge.ts STAMPED_MAPS, a
    `map_entry` record per reading), so it syncs and every device shows it. Each entry is
-   { k: kind, t, v, src, _ts }, keyed by the reading's hub id, so two phones reading the same
+   { k: kind, t, v, d, src, _ts } (`d`, its day, is filled in by lib/body-fat.ts dateBodyComp), keyed by the reading's hub id, so two phones reading the same
    reading write the same key. Still read-only and never mixed into the measurements you type in.
    The phone file's old `body` moves into it once (lib/health-sync.ts). */
 
@@ -224,14 +224,15 @@ export function addBodyComp(
 }
 
 /** S.bodyComp as bodyCompSummary takes it: { fat: [{ t, v }], ... }, oldest first per kind. */
-export function bodyCompLists(map: unknown): Record<string, { t: number; v: number }[]> {
-  const out: Record<string, { t: number; v: number }[]> = {}
+export function bodyCompLists(map: unknown): Record<string, { t: number; v: number; d?: string }[]> {
+  const out: Record<string, { t: number; v: number; d?: string }[]> = {}
   for (const k of BODY_KINDS) out[k] = []
   for (const e of Object.values(
     (map && typeof map === 'object' ? map : {}) as Record<string, Partial<BodyCompRecord> | null>
   )) {
     const into = e ? out[String(e.k)] : undefined
-    if (e && into && Number(e.t) > 0 && Number.isFinite(Number(e.v))) into.push({ t: Number(e.t), v: Number(e.v) })
+    if (e && into && Number(e.t) > 0 && Number.isFinite(Number(e.v)))
+      into.push({ t: Number(e.t), v: Number(e.v), ...(e.d ? { d: e.d } : {}) })
   }
   for (const k of BODY_KINDS) out[k]?.sort((a, b) => a.t - b.t)
   return out
