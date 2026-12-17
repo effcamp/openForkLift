@@ -1,8 +1,7 @@
 // What was trained, at the top of Lift's Schedule (issue #369): the last two weeks, opening to the
-// month, with a dot per workout in its routine's colour. A trained day opens its workout, and the
-// row at the end the whole history.
+// month, with a dot per workout in its routine's colour. A trained day opens its workout; the whole
+// history is in Lift's ⋯ menu (views/Plan.tsx).
 import { useMemo, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
 import {
@@ -10,7 +9,6 @@ import {
   MONTHS_LONG,
   fmtDate,
   fmtDaysAgo,
-  fmtNum,
   todayISO,
   weekDayOffset,
   weekOrder,
@@ -35,7 +33,6 @@ import Icon from './Icon.tsx'
 const MAX_DOTS = 3
 
 export default function LiftCalendar() {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const workouts = useWorkouts()
   const byDay = useMemo(() => workoutsByDay(workouts), [workouts])
@@ -141,12 +138,6 @@ export default function LiftCalendar() {
           </li>
         )}
       </ul>
-      <button type="button" className="lift-cal-all" onClick={() => void nav('/history', { state: { from: '/plan' } })}>
-        <Icon name="history" />
-        <span className="grow">{t('All workouts')}</span>
-        <span className="dim">{fmtNum(workouts.length)}</span>
-        <Icon name="chevronRight" className="chev" />
-      </button>
     </section>
   )
 }

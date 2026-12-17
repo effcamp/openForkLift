@@ -207,7 +207,7 @@ export default function Home() {
         {/* A running programme (core/programmes.ts) wrote this week's plan: where it stands, one tap from its screen. */}
         {progChip && (
           <button type="button" className="chip ichip prog-chip" onClick={() => nav('/plan/programmes')}>
-            <Icon name="calendar" />
+            <Icon name="clipboard" />
             <span>{progChip}</span>
           </button>
         )}

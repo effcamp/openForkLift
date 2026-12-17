@@ -51,7 +51,7 @@ export const HISTORY_PAGE = 60
 let grownTo = HISTORY_PAGE
 
 export default function History() {
-  // Opened from Lift's calendar, back goes there (components/LiftCalendar.tsx).
+  // Opened from Lift's ⋯ menu, back goes there (views/Plan.tsx).
   const fromLift = (useLocation().state as { from?: string } | null)?.from === '/plan'
   const S = useStore(s => s.S)
   const workouts = useWorkouts()

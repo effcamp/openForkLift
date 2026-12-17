@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// Lift's history calendar (issue #369): two weeks that open to the month, a tap on a trained day,
-// and the way to the whole history.
+// Lift's history calendar (issue #369): two weeks that open to the month, and a tap on a trained day.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -8,7 +7,7 @@ import type { State } from '@forklift/core/model'
 
 const mocks = vi.hoisted(() => ({
   S: null as unknown as State,
-  nav: vi.fn<(to: string, opts?: object) => void>(),
+
   day: vi.fn<(iso: string, list: object[]) => void>()
 }))
 vi.mock('../store/useStore.ts', () => {
@@ -18,7 +17,6 @@ vi.mock('../store/useStore.ts', () => {
   return { useStore }
 })
 vi.mock('../store/gym-records.ts', () => ({ useWorkouts: () => mocks.S.workouts }))
-vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../sheets.tsx', () => ({ dayWorkoutsSheet: mocks.day }))
 
 import LiftCalendar from './LiftCalendar.tsx'
@@ -82,11 +80,5 @@ describe('LiftCalendar', () => {
     expect(button('Previous month')?.disabled).toBe(true)
     act(() => button('Show two weeks')?.click())
     expect(days()).toHaveLength(14)
-  })
-
-  it('leads to the whole history, which comes back to Lift', () => {
-    mount([squat])
-    act(() => host.querySelector<HTMLButtonElement>('.lift-cal-all')?.click())
-    expect(mocks.nav).toHaveBeenCalledWith('/history', { state: { from: '/plan' } })
   })
 })

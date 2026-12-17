@@ -233,7 +233,7 @@ export default function Programmes() {
           list.map(p => (
             <Row
               key={p.id}
-              icon="calendar"
+              icon="clipboard"
               title={p.name || t('Programme')}
               accessory="chevron"
               subtitle={tn('{0} week', '{0} weeks', p.weeks.length) + (p.id === runningId ? ' · ' + t('running') : '')}
