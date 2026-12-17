@@ -77,14 +77,17 @@ type Update = (fn: (s: State) => void) => void
 const weekDay = (S: State, d: number) => S.week?.[d]
 /** What deleting a routine took with it, for its Undo (core/routines.ts routineSnapshot). */
 type RoutineSnap = RoutineSnapshot & { marks?: unknown }
-/** What taking a routine out of the loop changed, for its Undo. */
-interface TakeOut {
-  id: string
-  at: number
-  label: string
+/** The loop, its round and the day plan around a change to them, for its Undo. */
+interface LoopChange {
   snap: { rotation: Rotation | null; queue: Queue | null; dayPlan: Record<string, string> }
   mark: string
   marks: unknown
+}
+/** What taking a routine out of the loop changed, for its Undo. */
+interface TakeOut extends LoopChange {
+  id: string
+  at: number
+  label: string
 }
 /** Routines under one folder header, or the Favourites. */
 interface RoutineGroup {
@@ -130,7 +133,7 @@ export function undoDeleteRoutine(snap: RoutineSnap) {
   return ok
 }
 
-/** Takes a routine out of the loop (the swipe and the edit-mode minus), with an Undo. The removal
+/** Takes a routine out of the loop (the edit-mode minus), with an Undo. The removal
  *  is the editor's own (`setSeq`), which may sweep the routine's future pins or roll a finished
  *  round over; so while the loop is still what the removal left, Undo puts the loop, the round and
  *  the swept pins back as they were. Once something else changed the loop, it just slots the
@@ -142,40 +145,75 @@ export function takeOutOfLoop(idOrAt: string | number, setSeq: (ids: string[]) =
   if (at < 0 || at >= seq.length) return false
   const id = seq[at] as string
   const before = useStore.getState().S
-  const snap = structuredClone({
-    rotation: before.rotation ?? null,
-    queue: before.queue ?? null,
-    dayPlan: before.dayPlan ?? {}
-  })
-  setSeq(seq.filter((x, i) => i !== at))
-  const after = useStore.getState().S
-  const mark = loopMark(after)
-  const marks = undoMarks(before, after)
+  const change = changeLoop(() => setSeq(seq.filter((x, i) => i !== at)))
   const name = id === REST ? t('Rest day') : (before.routines.find((r: Routine) => r.id === id)?.name ?? id)
   useUI.getState().toast(t('“{0}” is out of the loop.', name), {
     action: t('Undo'),
-    onAction: () => undoTakeOut({ id, at, label, snap, mark, marks })
+    onAction: () => undoTakeOut({ id, at, label, ...change })
   })
   return true
 }
 // What the loop looked like right after a removal: the saved loop, the pass and the mode switch.
 const loopMark = (S: State) => JSON.stringify([S.rotation ?? null, S.queue ?? null, S.scheduleMode ?? null])
-export function undoTakeOut({ id, at, label, snap, mark, marks }: TakeOut) {
+/** Makes a change to the loop, and says what its Undo needs to put the loop back as it was. */
+function changeLoop(change: () => void): LoopChange {
+  const before = useStore.getState().S
+  const snap = structuredClone({
+    rotation: before.rotation ?? null,
+    queue: before.queue ?? null,
+    dayPlan: before.dayPlan ?? {}
+  })
+  change()
+  const after = useStore.getState().S
+  return { snap, mark: loopMark(after), marks: undoMarks(before, after) }
+}
+/** Puts the loop back as it was, unless something else changed it since: then false, and nothing done. */
+function putLoopBack(s: State, { snap, mark, marks }: LoopChange) {
+  if (loopMark(s) !== mark) return false
+  s.rotation = snap.rotation
+  s.queue = snap.queue
+  const pins = Object.entries(snap.dayPlan).filter(([iso]) => s.dayPlan?.[iso] == null)
+  if (pins.length) s.dayPlan = { ...(s.dayPlan || {}), ...Object.fromEntries(pins) }
+  // Put back exactly: a reorder another device made before it saw the change still wins.
+  if (marks) markUndone(s, marks)
+  return true
+}
+
+/** "Start the loop over": throws the current round away and starts the saved loop again today, and
+ *  nothing logged before counts for it (startNewPass). The round's progress is kept nowhere else,
+ *  so it asks first, saying what goes, and has an Undo after. */
+export function startLoopOver(first: string) {
+  confirmSheet({
+    title: t('Start the loop over?'),
+    message: t(
+      'This round ends here and a new one starts today, with {0} up next and nothing ticked off. Your logged workouts stay.',
+      first
+    ),
+    confirmText: t('Start over'),
+    onConfirm: () => {
+      const change = changeLoop(() => useStore.getState().update((s: State) => startNewPass(s)))
+      useUI.getState().toast(t('The loop starts over.'), {
+        action: t('Undo'),
+        onAction: () => {
+          let ok = false
+          useStore.getState().update((s: State) => {
+            ok = putLoopBack(s, change)
+          })
+          if (!ok) useUI.getState().toast(t('Too late, the loop has changed since.'))
+        }
+      })
+    }
+  })
+}
+
+export function undoTakeOut({ id, at, label, ...change }: TakeOut) {
   if (id !== REST && !useStore.getState().S.routines.some(r => r.id === id)) {
     useUI.getState().toast(t('Too late, that one’s gone'))
     return false
   }
   const update = useStore.getState().update
   update(s => {
-    if (loopMark(s) === mark) {
-      s.rotation = snap.rotation
-      s.queue = snap.queue
-      const pins = Object.entries(snap.dayPlan).filter(([iso]) => s.dayPlan?.[iso] == null)
-      if (pins.length) s.dayPlan = { ...(s.dayPlan || {}), ...Object.fromEntries(pins) }
-      // Put back exactly: a reorder another device made before it saw the removal still wins.
-      if (marks) markUndone(s, marks)
-      return
-    }
+    if (putLoopBack(s, change)) return
     // Only a loop that is still this app's and still running gets a pass written. After "Fixed
     // week", or with a coach's or planner's queue in charge, a new pass would quietly take over
     // again, so the routine just goes back into the saved loop for the next time it starts.
@@ -362,7 +400,6 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
     })
   const loopReorder = useListReorder(seq.length, (from, to) => setSeq(moved(seq, from, to)))
   const takeOut = (at: number) => takeOutOfLoop(at, setSeq, seq, seqLabel)
-  const swipe = workoutControls(S).swipeSets && !external
   // Any routine, also one already in the loop (A → B → C → B), and rest days (#536).
   const addToSeq = () =>
     menuSheet({
@@ -386,6 +423,20 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
         }))
       ]
     })
+  // A loop rarely changes, so what changes it (adding, the order and taking one out, starting over)
+  // shares one menu, and its rows do nothing on a hold or a swipe until Edit.
+  const firstName = routines.find(r => r.id === seq.find(id => id !== REST))?.name ?? ''
+  const openLoopMenu = (e: MouseEvent<HTMLButtonElement>) =>
+    menuPopover(e.currentTarget, t('Loop options'), [
+      { icon: 'plus', label: t('Add'), disabled: !routines.length, onClick: addToSeq },
+      { icon: 'pencil', label: t('Edit'), onClick: () => setEditLoop(true) },
+      !!liveQ && {
+        icon: 'reset',
+        label: t('Start the loop over'),
+        sub: t('A new round from {0}, today', firstName),
+        onClick: () => startLoopOver(firstName)
+      }
+    ])
   // The only path from a coach-written queue into a managed one: behind a confirmation that says
   // what happens — the coach gives up control: this app owns the queue and refills it itself, and a
   // later week written by the coach's app simply replaces it (the whole queue object, token and all).
@@ -523,22 +574,32 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
             adopt it first ("Use this rotation" below), never a tap on one of its rows. */}
             {!external && (
               <div className="row plan-sec-acts" style={{ gap: 6 }}>
-                {seq.length > 0 && (
-                  <button className="plan-textbtn" aria-pressed={editLoop} onClick={() => setEditLoop(e => !e)}>
-                    {editLoop ? t('Done') : t('Edit')}
+                {!seq.length ? (
+                  <Button
+                    size="sm"
+                    variant="tinted"
+                    icon="plus"
+                    aria-label={t('Add routine to the rotation')}
+                    disabled={!routines.length}
+                    onClick={addToSeq}
+                  >
+                    {t('Add')}
+                  </Button>
+                ) : editLoop ? (
+                  <button className="plan-textbtn" onClick={() => setEditLoop(false)}>
+                    {t('Done')}
+                  </button>
+                ) : (
+                  <button
+                    className="iconbtn"
+                    onClick={openLoopMenu}
+                    aria-label={t('Loop options')}
+                    aria-haspopup="dialog"
+                    title={t('Loop options')}
+                  >
+                    <Icon name="more" />
                   </button>
                 )}
-                <Button
-                  size="sm"
-                  variant="tinted"
-                  icon="plus"
-                  data-tour="plan-loop-add"
-                  aria-label={t('Add routine to the rotation')}
-                  disabled={!routines.length}
-                  onClick={addToSeq}
-                >
-                  {t('Add')}
-                </Button>
               </div>
             )}
           </div>
@@ -554,22 +615,16 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
                     ? qv?.items[i - seg.start]
                     : null
                   : qv?.items[i]
-                const key = looped ? i + ':' + id : id
-                // The loop's swipe is remove-only (v1.3.11): a routine is in the loop once, so there is
-                // nothing to copy. The row the reorder measures is the swipe's outer element.
-                const reorderProps = {
-                  'data-reorder-row': '',
-                  'data-reorder-key': looped ? undefined : id,
-                  style: loopReorder.rowStyle(i),
-                  ...(external ? {} : loopReorder.press(i))
-                }
                 const name = rest ? t('Rest day') : (r?.name ?? id)
                 // A loop may hold a routine or a rest day more than once: its place tells them apart (P4).
                 const sayName = seq.filter(x => x === id).length > 1 ? `${i + 1}. ${name}` : name
-                const row = (
+                return (
                   <div
-                    key={swipe ? undefined : key}
-                    {...(swipe ? {} : reorderProps)}
+                    key={looped ? i + ':' + id : id}
+                    data-reorder-row=""
+                    data-reorder-key={looped ? undefined : id}
+                    style={loopReorder.rowStyle(i)}
+                    {...(editing ? loopReorder.press(i) : {})}
                     className={
                       'item rotation-row' + (item?.state === 'done' ? ' is-done' : '') + (rest ? ' is-rest' : '')
                     }
@@ -615,23 +670,6 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
                     )}
                   </div>
                 )
-                return swipe ? (
-                  // The row the reorder measures and holds wraps the swipe, which keeps its own pointer handlers.
-                  <div key={key} {...reorderProps}>
-                    <SwipeRow
-                      canSwipe={() => !loopReorder.lifted()}
-                      className="swrow-item"
-                      deleteLabel={t('Remove')}
-                      deleteName={t('Remove {0}', said(sayName))}
-                      deleteIcon="minus"
-                      onDelete={() => takeOut(i)}
-                    >
-                      {row}
-                    </SwipeRow>
-                  </div>
-                ) : (
-                  row
-                )
               })}
             </div>
           ) : (
@@ -661,18 +699,6 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
             {external && (
               <Button size="sm" variant="tinted" aria-label={t('Use this rotation')} onClick={adopt}>
                 {t('Use this rotation')}
-              </Button>
-            )}
-            {/* Throws the current round away and starts the saved loop again today; nothing logged
-            before this moment counts for it (startNewPass, the strict pass). */}
-            {!!liveQ && !external && (
-              <Button
-                size="sm"
-                icon="reset"
-                aria-label={t('Start the loop over')}
-                onClick={() => update((s: State) => startNewPass(s))}
-              >
-                {t('Start the loop over')}
               </Button>
             )}
             {/* Rotation chosen and a loop saved, but no round running (it was stopped elsewhere). */}
