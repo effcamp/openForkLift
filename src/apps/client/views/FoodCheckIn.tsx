@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
-import { t } from '@forklift/core/i18n'
+import { t, tn } from '@forklift/core/i18n'
 import { exerciseNameText, fmtDate, fmtNum } from '@forklift/core/format'
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
@@ -310,13 +310,24 @@ export default function FoodCheckIn() {
       {s && !s.ready && (
         <div className="card food-first">
           <b>{t('Not enough data yet')}</b>
-          <p className="muted small">
-            {t(
-              'Still needed in the last three weeks: {0} fully logged days and {1} weigh-ins.',
-              s.missing?.completeDays ?? 0,
-              s.missing?.weighIns ?? 0
-            )}
-          </p>
+          {!!s.missing && s.missing.completeDays + s.missing.weighIns > 0 && (
+            <p className="muted small">
+              {t(
+                'Still needed in the last three weeks: {0} fully logged days and {1} weigh-ins.',
+                s.missing?.completeDays ?? 0,
+                s.missing?.weighIns ?? 0
+              )}
+            </p>
+          )}
+          {s.missing?.days !== undefined && (
+            <p className="small">
+              {tn(
+                'Log everything and weigh in each day, and it is ready in about {0} day.',
+                'Log everything and weigh in each day, and it is ready in about {0} days.',
+                s.missing.days
+              )}
+            </p>
+          )}
           <p className="muted small">
             {t(
               'The check-in works out what you really burn from what you eat and how your weight moves. Log your days fully and weigh in a few times a week.'

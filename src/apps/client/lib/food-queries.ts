@@ -95,18 +95,25 @@ export async function diaryChanged(...dates: string[]): Promise<void> {
     food.foods.frequent.pathFilter(),
     food.analytics.pathFilter(),
     food.diary.logged.pathFilter(),
-    food.diary.shopping.pathFilter()
+    food.diary.shopping.pathFilter(),
+    food.checkIn.pathFilter()
   )
   // Totals are the server's to work out (unknown stays unknown): the day is read again, not summed here.
   await now(
+    food.diary.gaps.pathFilter(),
     ...[...new Set(dates)].flatMap(date => [
       food.diary.day.queryFilter({ date }),
       food.diary.companions.queryFilter({ date })
     ])
   )
 }
+/** A meal with nothing in it was explained: another day may count now. */
+export async function gapsChanged(): Promise<void> {
+  later(food.checkIn.pathFilter())
+  await now(food.diary.gaps.pathFilter())
+}
 /** The meals of a day, or the targets' rules: every day reads differently. */
-export const daysChanged = () => now(food.diary.day.pathFilter())
+export const daysChanged = () => now(food.diary.day.pathFilter(), food.diary.gaps.pathFilter())
 /** New targets, or a setting they follow. */
 export async function targetsChanged(): Promise<void> {
   later(food.analytics.pathFilter())

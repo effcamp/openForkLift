@@ -1864,8 +1864,7 @@
   },
   "src/packages/food/modules/checkin/service.ts": {
    "typescript(no-non-null-assertion)": 3,
-   "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unnecessary-type-conversion)": 1
+   "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/packages/food/modules/diary/companions.ts": {
    "typescript(no-non-null-assertion)": 6

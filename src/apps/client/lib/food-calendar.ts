@@ -1,17 +1,8 @@
 // The diary's calendar: which meals of a day were logged, so that a missed one stands out (issue
 // #324). Snacks and drinks do not count, as a day without them is not a day forgotten.
-import { isProteinMeal } from '@forklift/core/food-prefs'
-
 export interface CalendarMeal {
   id: string
   name: string
-}
-
-/** The meals a day is complete with: all but the snacks, or every one when there is nothing else. */
-export function mealsToLog(slots: readonly CalendarMeal[]): CalendarMeal[] {
-  // the name alone: whether a meal counts for protein says nothing about logging it
-  const main = slots.filter(m => isProteinMeal({ name: m.name }))
-  return main.length ? main : [...slots]
 }
 
 export interface LoggedDay {

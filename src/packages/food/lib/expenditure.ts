@@ -4,11 +4,14 @@
 // weight, MacroFactor's published rules: a weekly update needs 4 logged days out of 7, unlogged days
 // are not zero, moves are smoothed); the constants are our own and tested against simulated data.
 
+import { trendOf } from '@forklift/core/weight-trend'
+
 export const KCAL_PER_KG = 7700
-const ALPHA = 0.1 // trend weight smoothing per day
 const WINDOW = 21 // days of intake and trend slope behind each estimate
 const MIN_COMPLETE_IN_WEEK = 4
 const MIN_COMPLETE_IN_WINDOW = 7
+const GAIN = 1 / 28 // trust a day of good data adds
+const FADE = 1 / 42 // trust a day without any takes away: after a month's gap the old number is a guess again
 
 export interface ExpDay {
   date: string
@@ -25,6 +28,8 @@ export interface ExpPoint {
   tdee: number
   /** true when this day's data moved the estimate */
   updated: boolean
+  /** 0..1: how much of the estimate came from real data by then */
+  confidence: number
 }
 
 export interface ExpResult {
@@ -60,20 +65,7 @@ function slope(pts: { x: number; y: number }[]): number {
  * and a single weigh-in more than 2.5 % off the trend (water, travel) is clamped.
  */
 export function trendWeights(days: { date: string; weightKg?: number }[]): (number | null)[] {
-  let t: number | null = null
-  let last = 0
-  return days.map((d, i) => {
-    if (d.weightKg !== undefined) {
-      if (t === null) t = d.weightKg
-      else {
-        const a = 1 - Math.pow(1 - ALPHA, Math.max(1, i - last))
-        const dev = Math.max(-0.025 * t, Math.min(0.025 * t, d.weightKg - t))
-        t += a * dev
-      }
-      last = i
-    }
-    return t
-  })
+  return trendOf(days.map((d) => d.weightKg))
 }
 
 /**
@@ -104,14 +96,14 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
       const kgPerDay = slope(pts)
       const observed = meanIntake - kgPerDay * KCAL_PER_KG
       // trust grows with complete days; any single day moves the estimate by at most 1 %
-      evidence = Math.min(1, evidence + 1 / 28)
+      evidence = Math.min(1, evidence + GAIN)
       const k = 0.1 * Math.min(1, complete.length / 14)
       const step = Math.max(-0.01 * tdee, Math.min(0.01 * tdee, k * (observed - tdee)))
       tdee += step
       updated = true
       basis = { days: win.length, completeDays: complete.length, weighIns, meanIntake: Math.round(meanIntake), trendChangeKg: Math.round(kgPerDay * span * 100) / 100, observed: Math.round(observed) }
-    }
-    return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated }
+    } else evidence = Math.max(0, evidence - FADE)
+    return { date: d.date, trendKg: trend[i] === null ? null : Math.round(trend[i]! * 100) / 100, tdee: Math.round(tdee), updated, confidence: Math.round(evidence * 100) / 100 }
   })
   return { points, tdee: Math.round(tdee), confidence: Math.round(evidence * 100) / 100, basis }
 }

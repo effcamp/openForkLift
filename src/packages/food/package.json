@@ -24,6 +24,7 @@
   "dependencies": {
     "@electric-sql/pglite": "^0.6.3",
     "@forklift/contract": "workspace:*",
+    "@forklift/core": "workspace:*",
     "@forklift/env": "workspace:*",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:",

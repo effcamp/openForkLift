@@ -120,6 +120,15 @@ export const isSnack = (m: { name: string }): boolean => /\bsnacks?\b/i.test(m.n
  */
 export const isProteinMeal = (m: { name: string; proteinMeal?: boolean }): boolean => m.proteinMeal ?? !isSnack(m)
 
+/**
+ * The meals a day is complete with: all but the snacks, or every one when there is nothing else. By
+ * the name alone: whether a meal counts for protein says nothing about logging it.
+ */
+export function mealsToLog<M extends { id: string; name: string }>(slots: readonly M[]): M[] {
+  const main = slots.filter(m => !isSnack(m))
+  return main.length ? main : [...slots]
+}
+
 /** Nutrition keeps from one to ten meals, each named in up to 40 characters. */
 export const MAX_MEALS = 10
 export const MEAL_NAME_MAX = 40

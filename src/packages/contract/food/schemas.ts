@@ -48,6 +48,15 @@ export const rangeSchema = daysInput
 
 // --------------------------------------------------------------------- diary --
 
+export const answerGapInput = z.object({
+  date: day.describe('The day, YYYY-MM-DD.'),
+  mealSlot: z.string().min(1).max(32).describe('The meal with nothing in it, by its id in the settings.'),
+  answer: z
+    .enum(['skipped', 'unknown'])
+    .nullable()
+    .describe('skipped: not eaten. unknown: eaten, and no longer known. null takes the answer back.')
+})
+
 const mealSlot = z.string().min(1).max(32)
 const MEAL = 'The meal, by its id in the settings (breakfast, lunch, dinner, snacks, ...), or drinks.'
 const unit = z.string().min(1).max(64) // "serving:u-<uuid>" for a portion of your own

@@ -16,6 +16,7 @@ import {
   addEntry, copyEntries, createSavedMeal, deleteEntry, deleteSavedMeal, duplicateEntry, duplicateSavedMeal, entryDto, frequentFoods, getDay,
   listFavourites, listSavedMeals, loggedMeals, logMeal, logSavedMeal, recentFoods, setFavourite, updateEntry, updateSavedMeal,
 } from '@/modules/diary/service'
+import { answerGap, mealGapsIn } from '@/modules/diary/days'
 import { shoppingList } from '@/modules/diary/shopping'
 import { matchLine, splitMeal } from '@/modules/foods/match'
 import {
@@ -89,6 +90,11 @@ export const ops = {
   'diary.day': async ({ db, user }: OpCtx, { date }: In<'diary.day'>) => getDay(db, user, date),
   'diary.companions': async ({ db, user }: OpCtx, { date }: In<'diary.companions'>) => ({ meals: await companions(db, user.id, date) }),
   'diary.logged': async ({ db, user }: OpCtx, { from, to }: In<'diary.logged'>) => loggedMeals(db, user.id, from, to),
+  'diary.gaps': async ({ db, user }: OpCtx, { from, to }: In<'diary.gaps'>) => ({ items: await mealGapsIn(db, user, from, to) }),
+  'diary.answerGap': async ({ db, user }: OpCtx, input: In<'diary.answerGap'>) => {
+    await answerGap(db, user.id, input)
+    return { ok: true }
+  },
   'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user.id, from, to) }),
   'diary.add': async ({ db, user }: OpCtx, input: In<'diary.add'>) => ({ entry: entryDto(await addEntry(db, user, input)) }),
   'diary.update': async ({ db, user }: OpCtx, { id, ...patch }: In<'diary.update'>) => ({ entry: entryDto(await updateEntry(db, user, id, patch)) }),

@@ -477,6 +477,9 @@ importers:
       '@forklift/contract':
         specifier: workspace:*
         version: link:../contract
+      '@forklift/core':
+        specifier: workspace:*
+        version: link:../core
       '@forklift/env':
         specifier: workspace:*
         version: link:../env
