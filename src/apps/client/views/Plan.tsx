@@ -232,13 +232,15 @@ export default function Plan() {
   // The extras: one menu behind the header button, so the views below are only about the plan itself.
   const openMenu = (e: MouseEvent<HTMLButtonElement>) =>
     menuPopover(e.currentTarget, t('Lift options'), [
+      // an icon each: the calendar is the history's, so programmes have the clipboard
+      { icon: 'calendar', label: t('All workouts'), onClick: () => nav('/history', { state: { from: '/plan' } }) },
       {
         icon: 'history',
         label: t('Routine from a past workout'),
         disabled: !routineSources(workouts, 1).length,
         onClick: () => routineFromWorkoutSheet((id: string) => nav('/plan/r/' + id))
       },
-      { icon: 'calendar', label: t('Programmes'), onClick: () => nav('/plan/programmes') },
+      { icon: 'clipboard', label: t('Programmes'), onClick: () => nav('/plan/programmes') },
       !external && {
         icon: 'repeat',
         label: mode === 'rotation' ? t('Switch to a fixed week') : t('Switch to a rotation'),
@@ -290,7 +292,7 @@ export default function Plan() {
       />
       {progChip && view !== 'exercises' && (
         <button type="button" className="prog-strip" onClick={() => nav('/plan/programmes')}>
-          <Icon name="calendar" />
+          <Icon name="clipboard" />
           <span className="grow">{programmeById(S, S.programme?.id)?.name || t('Programme')}</span>
           <span className="tag acc">{progChip}</span>
         </button>
