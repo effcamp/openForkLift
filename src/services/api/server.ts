@@ -3011,6 +3011,7 @@ void (async () => {
         config,
         body: {
           weights: (_db: unknown, _uid: string, from: string, to: string) => r.mod.weightsKg(r.db, from, to),
+          fat: (_db: unknown, _uid: string, from: string, to: string) => r.mod.bodyFatDays(r.db, from, to),
           note: (_db: unknown, _uid: string, date: string) => r.mod.dayNoteText(r.db, date),
           profile: () => r.mod.gymBody(r.db)
         },

@@ -199,3 +199,8 @@ export async function setFavourite(f: Food, on: boolean): Promise<void> {
     if (!before) void now({ queryKey: key }) // its first read was stopped above
   }
 }
+/** Food next to weight (Stats, its screen). `from`: only the days since then; the verdict is the same. */
+export const foodWeightQuery = (date: string, from?: string) => food.checkIn.foodWeight.queryOptions({ date, from })
+/** For the card in Stats, which needs the verdict and no days. */
+export const useFoodWeight = (date: string, enabled = true) =>
+  useQuery({ ...foodWeightQuery(date, date), enabled }, queryClient).data

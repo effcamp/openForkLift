@@ -52,6 +52,11 @@ import {
 } from '../sheets.tsx'
 import LineChart, { type ChartPoint } from '../components/LineChart.tsx'
 import WeightRate from '../components/WeightRate.tsx'
+import { foodOnHome } from '../components/FoodHome.tsx'
+import FoodWeightCard from '../components/FoodWeightCard.tsx'
+import { useFoodWeight } from '../lib/food-queries.ts'
+import { weightTrendPoints } from '../lib/weight-trend.ts'
+import { foodToday } from '@forklift/core/food-prefs'
 import Heatmap from '../components/Heatmap.tsx'
 import Icon from '../components/Icon.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
@@ -1164,9 +1169,12 @@ export default function Stats() {
   const effortOn = on('effort'),
     bodyOn = on('body')
 
+  const foodWeight = useFoodWeight(foodToday(), bodyOn && foodOnHome())
   const bwPts = weighIns
     .filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
     .map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
+  const bwLine = useMemo(() => weightTrendPoints(weighIns), [weighIns])
+  const bwTrend = bwPts.length ? bwLine.slice(-bwPts.length) : []
   const bw30 = weighIns.filter(b => weighInAt(b) > now - 30 * 86400000)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1]!.w - bw30[0]!.w : null
   const workouts = S.workouts
@@ -1563,7 +1571,7 @@ export default function Stats() {
   // With Effort off the time per exercise moves to the end of Lifts, so no part is a lone card.
   // Hidden in Customize: a part whose cards are all hidden goes with them (Body and Lifts keep
   // their list of pages, so they stay).
-  const gone = (g: string) => groupHidden(S, 'stats', g)
+  const gone = (g: string) => groupHidden(S, 'stats', g, foodWeight?.first ? [] : ['foodweight'])
   const hasEffortSect = (effortCard || (effortOn && timeCard)) && !gone('effort')
   const sections = [
     ...(gone('overview') ? [] : [{ value: 'overview', label: t('Overview') }]),
@@ -1772,6 +1780,12 @@ export default function Stats() {
             S={S}
             items={[
               {
+                id: 'foodweight',
+                node: foodWeight?.first ? (
+                  <FoodWeightCard data={foodWeight} onOpen={() => void nav('/stats/food-weight')} />
+                ) : null
+              },
+              {
                 id: 'bodyweight',
                 node: (
                   <div className="card">
@@ -1799,7 +1813,14 @@ export default function Stats() {
                       options={rangeOptions()}
                     />
                     <div className="chart">
-                      <LineChart points={bwPts} h={160} unit={S.unit} goal={S.targetW} ariaLabel={t('Body weight')} />
+                      <LineChart
+                        points={bwPts}
+                        trend={bwTrend}
+                        h={160}
+                        unit={S.unit}
+                        goal={S.targetW}
+                        ariaLabel={t('Body weight')}
+                      />
                     </div>
                     {/* the weekly rate and, with one set, how it sits in its corridor (#759) */}
                     {weighIns.length > 0 && <WeightRate S={S} />}

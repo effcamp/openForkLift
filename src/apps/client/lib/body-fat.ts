@@ -1,5 +1,5 @@
 // Body fat % beside the weigh-ins (the Home body weight chart): one value a day, over the same days.
-import type { Millis } from '@forklift/core/model'
+import type { BodyCompRecord, Millis } from '@forklift/core/model'
 import { bodyCompLists } from './health-read.ts'
 import { measurementSeries, type MeasurementEntry } from '@forklift/core/measurements'
 import { dayOf, isInstant } from '@forklift/core/time'
@@ -33,6 +33,22 @@ function dayFinder(weighIns: readonly WeighedDay[]): (t: Millis) => string {
 }
 
 /**
+ * Gives every reading in `S.bodyComp` (mutated) without a day its day, stamped `now` so it syncs: the
+ * server compares body fat with the food of that day and can't know where you were. Returns how many.
+ */
+export function dateBodyComp(S: { bodyComp?: unknown; bodyweight?: unknown }, now: Millis): number {
+  const map = (S.bodyComp && typeof S.bodyComp === 'object' ? S.bodyComp : {}) as Record<
+    string,
+    BodyCompRecord | null | undefined
+  >
+  const undated = Object.entries(map).filter(([, r]) => r && !r.d && isInstant(r.t))
+  if (!undated.length) return 0
+  const dayAt = dayFinder(Array.isArray(S.bodyweight) ? (S.bodyweight as WeighedDay[]) : [])
+  for (const [key, r] of undated) if (r) map[key] = { ...r, d: dayAt(r.t), _ts: now }
+  return undated.length
+}
+
+/**
  * Body fat for a chart of `weighIns` (oldest first), clipped to their first and last day, oldest
  * first. A value you typed in Body measurements wins over the scale's on its day; of several scale
  * readings on a day, the one nearest that day's weigh-in counts, else the first. A day with a
@@ -51,7 +67,7 @@ export function bodyFatBeside(
   const byDay = new Map<string, { t: Millis; y: number }>()
   for (const r of bodyCompLists(bodyComp).fat ?? []) {
     if (!isInstant(r.t)) continue
-    const d = dayAt(r.t)
+    const d = r.d ?? dayAt(r.t)
     if (d < from || d > to) continue
     const had = byDay.get(d),
       at = weighed.get(d)

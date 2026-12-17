@@ -37,6 +37,7 @@ export interface LineChartProps {
   invert?: boolean
   series?: ChartSeries[] | null
   right?: RightLine | null
+  trend?: ChartPoint[] | null
   yHint?: { hi?: string } | null
   tickPrefix?: string
   ariaLabel?: string | null
@@ -56,9 +57,15 @@ interface HoverPoint {
   /** The value, or null on a day only the right line has. */
   v: number | null
   note?: string
+  /** The trend that day. */
+  trend?: number
   /** The right line's value and height that day. */
   right?: { v: number; y: number }
 }
+
+/** A worked-out value as it is written; the line itself is drawn unrounded, or it would climb in steps. */
+const tenth = (v: number) => Math.round(v * 10) / 10
+const written = (ps: ChartPoint[]) => ps.map(p => ({ ...p, y: tenth(p.y) }))
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
 
@@ -81,7 +88,7 @@ function paddedRange(ys: number[], least = 0): [number, number] {
 }
 
 /** Round values to label an axis with, about three of them. */
-function axisValues(min: number, max: number): number[] {
+export function axisValues(min: number, max: number): number[] {
   const raw = (max - min) / 3
   const pow = Math.pow(10, Math.floor(Math.log10(raw)))
   let step = 10 * pow
@@ -105,6 +112,8 @@ function axisValues(min: number, max: number): number[] {
 // opts: { h, unit, color, axes, goal, invert, series, right }
 //   invert flips the y axis, for a scale that counts down as it gets harder (RIR). Without it
 //   a curve of reps-in-reserve reads upside down, with the hardest sets at the floor.
+//   trend draws the line through these points instead and the chart's own as faint dots behind it:
+//   readings that jump about (weigh-ins) with their trend (core/weight-trend.ts).
 //   yHint names the direction of the y axis in words ({ hi: 'Harder' }), drawn over the axis, for a
 //   scale whose numbers alone read the wrong way round (RIR, where 0 is the hardest set).
 //   tickPrefix goes in front of every y tick ("RIR 0"), so the axis says which scale it counts.
@@ -127,6 +136,7 @@ export default function LineChart({
   invert = false,
   series = null,
   right = null,
+  trend = null,
   yHint = null,
   tickPrefix = '',
   ariaLabel = null
@@ -179,7 +189,8 @@ export default function LineChart({
   const pts = single ? [first, first] : points
   const multi = Array.isArray(series) && series.length > 0
   const lines = series ?? []
-  const ys = multi ? lines.flatMap(s => s.points.map(p => p.y)) : pts.map(p => p.y)
+  const smooth = trend?.length ? trend : null
+  const ys = multi ? lines.flatMap(s => s.points.map(p => p.y)) : [...pts, ...(smooth ?? [])].map(p => p.y)
   if (goal != null && isFinite(goal)) ys.push(goal)
   const [ymin, ymax] = paddedRange(ys)
   const t0 = first.t,
@@ -281,13 +292,17 @@ export default function LineChart({
     })
   }
 
-  const poly = pts.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const line = smooth ?? pts
+  const poly = line.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
   const last = pts[pts.length - 1] ?? first
+  const start = line[0] ?? first,
+    end = line[line.length - 1] ?? last
   const gid = 'g' + Math.round(t0 % 1e7) + '_' + H
   const hoverSource = single ? [first] : points
   const isoAt = (p: ChartPoint) => p.d || isoOf(new Date(p.t))
   const rightByDay = new Map(rightPts.map(p => [isoAt(p), p]))
   const hoverDays = new Set(hoverSource.map(isoAt))
+  const trendByDay = new Map(smooth?.map(p => [isoAt(p), p.y]))
   const showYear =
     new Set([...hoverDays, ...rightByDay.keys()].map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
   const hoverPts: HoverPoint[] = hoverSource.map(p => {
@@ -299,6 +314,7 @@ export default function LineChart({
       iso: isoAt(p),
       v: p.y,
       note: p.note,
+      trend: trendByDay.get(isoAt(p)),
       right: r && { v: r.y, y: YR(r.y) }
     }
   })
@@ -363,9 +379,15 @@ export default function LineChart({
     !right || !firstR
       ? ''
       : sameDays
-        ? valueRun(rightPts, right.label, right.unit)
-        : right.label + ' ' + lineRun(rightPts, right.unit)
-  const said = [spoken, spokenRight, goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : '']
+        ? valueRun(written(rightPts), right.label, right.unit)
+        : right.label + ' ' + lineRun(written(rightPts), right.unit)
+  const spokenTrend = smooth ? valueRun(written(smooth), t('Trend')) : ''
+  const said = [
+    spoken,
+    spokenTrend,
+    spokenRight,
+    goal != null && isFinite(goal) ? t('Goal') + ' ' + withUnit(goal) : ''
+  ]
     .filter(Boolean)
     .join(', ')
   // A name with nothing to report stays the bare label: "Blood pressure:" and then silence reads
@@ -483,7 +505,10 @@ export default function LineChart({
           })
         ) : (
           <>
-            <polygon points={`${P.l},${H - P.b} ${poly} ${X(last.t).toFixed(1)},${H - P.b}`} fill={`url(#${gid})`} />
+            <polygon
+              points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
+              fill={`url(#${gid})`}
+            />
             <polyline
               points={poly}
               fill="none"
@@ -505,7 +530,11 @@ export default function LineChart({
                   />
                 )
               )}
-            <circle cx={X(last.t)} cy={Y(last.y)} r="4" fill={color} />
+            {smooth &&
+              hoverSource.map((p, i) => (
+                <circle key={'p' + i} className="cdot" cx={X(p.t)} cy={Y(p.y)} r="1.8" fill={color} opacity=".45" />
+              ))}
+            <circle cx={X(end.t)} cy={Y(end.y)} r="4" fill={color} />
           </>
         )}
         {hover && (
@@ -570,10 +599,11 @@ export default function LineChart({
             <>
               {fmtDate(hover.iso, true, showYear)}
               {hover.v != null && ' · ' + withUnit(hover.v)}
+              {hover.trend != null && ' · ' + t('Trend') + ' ' + withUnit(tenth(hover.trend))}
               {hover.note ? ' · ' + hover.note : ''}
             </>
           )}
-          {right && hover.right && ' · ' + right.label + ' ' + withUnit(hover.right.v, right.unit)}
+          {right && hover.right && ' · ' + right.label + ' ' + withUnit(tenth(hover.right.v), right.unit)}
         </div>
       )}
     </div>

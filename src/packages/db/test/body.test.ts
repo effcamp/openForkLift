@@ -9,6 +9,7 @@ import {
   importProfile,
   foldNutritionBody,
   weightsKg,
+  bodyFatDays,
   dayNoteText,
   loadProfile,
   changesSince
@@ -126,4 +127,24 @@ test('nutrition reads the weights in kg and the day note as a line', async () =>
   assert.equal(await dayNoteText(db, '2026-12-01'), 'Travelling')
   assert.equal(await dayNoteText(db, '2026-12-02'), 'Flu')
   assert.equal(await dayNoteText(db, '2026-12-03'), null)
+})
+
+test("nutrition reads the scale's body fat by its day", async () => {
+  await reset()
+  const at = Date.UTC(2026, 11, 2, 12)
+  await importProfile(db, {
+    bodyComp: {
+      late: { k: 'fat', t: at + 1000, v: 21, d: '2026-12-02', _ts: 1 },
+      first: { k: 'fat', t: at, v: 20.5, d: '2026-12-02', _ts: 1 },
+      lean: { k: 'lean', t: at - 1, v: 60, d: '2026-12-02', _ts: 1 },
+      undated: { k: 'fat', t: at, v: 30, _ts: 1 },
+      before: { k: 'fat', t: at, v: 22, d: '2026-12-01', _ts: 1 },
+      after: { k: 'fat', t: at, v: 22, d: '2026-12-04', _ts: 1 }
+    },
+    measurements: [{ d: '2026-12-03', t: 1, bodyFat: 15 }]
+  })
+  assert.deepEqual(await bodyFatDays(db, '2026-12-01', '2026-12-03'), [
+    { date: '2026-12-01', pct: 22 },
+    { date: '2026-12-02', pct: 20.5 }
+  ])
 })

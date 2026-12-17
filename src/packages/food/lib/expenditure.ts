@@ -108,6 +108,12 @@ export function estimateExpenditure(days: ExpDay[], prior: number): ExpResult {
   return { points, tdee: Math.round(tdee), confidence: Math.round(evidence * 100) / 100, basis }
 }
 
+/** An average day so far, to play days through that have not happened: what was eaten on average, at the weight now. */
+export function typicalDay(days: ExpDay[], prior: number): { intake: number; weightKg: number } {
+  const eaten = days.flatMap((d) => d.intake ?? [])
+  return { intake: eaten.length ? eaten.reduce((a, v) => a + v, 0) / eaten.length : prior, weightKg: trendWeights(days).at(-1) ?? 80 }
+}
+
 /** Fills the dates between first and last so the estimate can walk day by day. */
 export function consecutiveDays(from: string, to: string, by: Map<string, { intake?: number; weightKg?: number }>): ExpDay[] {
   const out: ExpDay[] = []

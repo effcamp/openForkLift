@@ -409,6 +409,13 @@ export default function FoodCheckIn() {
                 />
               )}
               <Row title={t('You burn')} value={<b>{kcal(s.estimate.tdee)}</b>} />
+              <Row
+                icon="scale"
+                title={t('Food and weight')}
+                subtitle={t('Week by week, and whether they match')}
+                accessory="chevron"
+                onClick={() => void nav('/stats/food-weight?from=checkin')}
+              />
             </Section>
           )}
 

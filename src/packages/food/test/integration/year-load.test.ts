@@ -50,6 +50,7 @@ describe('a year of entries', () => {
     ['analytics.history', { from: FROM, to: TO }, 4000],
     ['analytics.nutrients', { from: '2026-10-01', to: TO }, 3000],
     ['checkIn.get', { date: TO }, 4000],
+    ['checkIn.foodWeight', { date: TO }, 4000],
     ['foods.recent', undefined, 2000],
     ['diary.day', { date: TO }, 1500],
   ])('%s', async (op, input, ceiling) => {

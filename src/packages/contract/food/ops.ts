@@ -9,6 +9,7 @@ import type {
   BarcodeLookup,
   CheckInRow,
   CheckInState,
+  FoodWeight,
   Companion,
   Compound,
   DayTargets,
@@ -65,6 +66,8 @@ export interface FoodOps {
   'targets.get': Op<Parsed<'dayInput'>, TargetsInfo>
   'targets.set': Op<Parsed<'targetsSchema'>, { target: { effectiveFrom: string; targets: DayTargets } }>
   'checkIn.get': Op<Parsed<'dayInput'>, CheckInState>
+  /** What was eaten next to what the weight and the scale's body fat did, and whether they agree. */
+  'checkIn.foodWeight': Op<Parsed<'foodWeightInput'>, FoodWeight>
   'checkIn.decide': Op<Parsed<'decideInput'>, { checkIn: CheckInRow }>
 
   'diary.day': Op<Parsed<'dayInput'>, DiaryDay>

@@ -475,6 +475,115 @@ export interface CheckInState {
   history: CheckInRow[]
 }
 
+// ----------------------------------------------------------- food and weight --
+
+/** A week of food next to the weight (docs/design/FOOD_AND_WEIGHT.md). */
+export interface PairWeek {
+  /** the Monday */
+  from: ISODate
+  /** the Sunday, or yesterday in the week still running */
+  to: ISODate
+  /** false for the week still running */
+  done: boolean
+  fullDays: number
+  weighIns: number
+  /** average kcal of the fully logged days */
+  eaten: number | null
+  /** share of those kcal that was guessed */
+  estimated: number
+  /** the burn as it stood before the week, null while it is still mostly the first guess */
+  burn: number | null
+  /** kg the food should have moved the weight by */
+  expectedKg: number | null
+  /** kg the trend weight moved by */
+  changeKg: number | null
+  /** trend weight at the end of the week */
+  trendKg: number | null
+  /** body fat trend at the end of the week, % */
+  fatPct: number | null
+  /** enough days and weigh-ins to say something */
+  counts: boolean
+  /** the first weeks after eating clearly more or less: mostly water */
+  settling: boolean
+}
+
+/** Whether the food and the scale agree over the last four finished weeks. */
+export interface Verdict {
+  kind: 'agree' | 'roughly' | 'apart'
+  /** the weeks it went by */
+  from: ISODate
+  to: ISODate
+  weeks: number
+  eaten: number
+  burn: number
+  /** kg a week */
+  expectedKg: number
+  changeKg: number
+  /** kcal a day the two differ by: above 0 when the scale says more was eaten (or less burned) than the log does */
+  gapKcal: number
+}
+
+/** Where the scale's body fat is going. */
+export interface FatTrend {
+  direction: 'down' | 'steady' | 'up'
+  /** the trend now and the change over the last 28 days, in % points */
+  nowPct: number
+  changePct: number
+  /** about this much fat and lean mass now, and the change of each, kg */
+  fatKg: number | null
+  leanKg: number | null
+  fatChangeKg: number | null
+  leanChangeKg: number | null
+}
+
+/**
+ * Why there is no verdict yet: the burn is not known well enough before the weeks it would compare
+ * ('early'), too many of those weeks lack full days or weigh-ins ('gaps'), or eating changed a lot and
+ * the water has to settle ('settling'). `weeks`: about how many to go, when that can be told.
+ */
+export interface FoodWeightWait {
+  reason: 'early' | 'gaps' | 'settling'
+  weeks: number | null
+}
+/** A day as the screen about food and weight draws it. */
+export interface FoodWeightDay {
+  date: ISODate
+  /** what the scale said, kg and % */
+  weightKg: number | null
+  fatPct: number | null
+  /** the trends through them */
+  trendKg: number | null
+  fatTrendPct: number | null
+  /** kcal logged, null on a day with nothing */
+  kcal: number | null
+  /** logged in full: the only days the averages use */
+  full: boolean
+  /** main meals with nothing in them that nobody explained, by name */
+  open: string[]
+  /** what the person burns, as known that day; null while it is mostly a guess */
+  burn: number | null
+}
+/** Food next to weight: the check-in's burn and trend, week by week. */
+export interface FoodWeight {
+  today: ISODate
+  /** the burn is sure enough to show */
+  ready: boolean
+  /** what the person burns now, the same number as the check-in's */
+  burn: number
+  trendKg: number | null
+  /** how many more days of logging and weighing in until the burn is known, when that can be told */
+  missing: CheckInState['missing']
+  /** the first day with a weigh-in or a full day of food, null before there is any */
+  first: ISODate | null
+  /** from `from` on, oldest first, up to yesterday */
+  days: FoodWeightDay[]
+  weeks: PairWeek[]
+  verdict: Verdict | null
+  /** set when there is a burn and no verdict */
+  wait: FoodWeightWait | null
+  fat: FatTrend | null
+}
+
 /** A new entry (POST /diary/entries). */
 export interface QuickEntryBody {
   name: string
