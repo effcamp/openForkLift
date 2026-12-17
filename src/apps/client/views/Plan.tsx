@@ -53,6 +53,7 @@ import { routineFromWorkoutSheet } from '../components/RoutineFromWorkout.tsx'
 import { routineSources } from '../lib/session-routines.ts'
 import { libraryCountText } from '../lib/hidden-exercises.ts'
 import { backToFixedWeek } from '../lib/fixed-week.ts'
+import { rememberPlanView, usePlanView } from '../lib/plan-view.ts'
 import type { Rotation, Routine, State } from '@forklift/core/model'
 
 // Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
@@ -96,28 +97,6 @@ const favsThenFolders = (routines: Routine[]): RoutineGroup[] => [
   ...(routines.some(isFavRoutine) ? [{ folder: '', fav: true, routines: routines.filter(isFavRoutine) }] : []),
   ...groupRoutines(routines.filter(r => !isFavRoutine(r)))
 ]
-
-// Lift (the Plan screen, #241) has three views: Schedule (how you train, and when), Routines
-// (what you train) and Exercises (the exercise library). The last one you looked at comes back:
-// a per-device convenience, never synced, so it lives in this browser's storage and not in S.
-export const PLAN_VIEW_KEY = 'gym_plan_view'
-const VIEWS = ['schedule', 'routines', 'exercises']
-const readView = () => {
-  try {
-    const v = localStorage.getItem(PLAN_VIEW_KEY)
-    return v && VIEWS.includes(v) ? v : 'schedule'
-  } catch {
-    return 'schedule'
-  }
-}
-/** Opens Lift on this view next time: `/library` (old links, Muscles' back) lands on Exercises. */
-export function rememberPlanView(v: string) {
-  try {
-    localStorage.setItem(PLAN_VIEW_KEY, v)
-  } catch {
-    /* private mode: the view just isn't remembered */
-  }
-}
 
 /* Undo for Plan's two removals (v1.3.11). Both go through the store's normal update, so sync
    sees an ordinary edit (a routine put back clears its own removal stamp, core/sync-merge.ts). */
@@ -231,11 +210,8 @@ export default function Plan() {
   const S = useStore(s => s.S)
   const workouts = useWorkouts()
   const update = useStore(s => s.update)
-  const [view, setViewState] = useState(readView)
-  const setView = (v: string) => {
-    setViewState(v)
-    rememberPlanView(v)
-  }
+  const view = usePlanView()
+  const setView = rememberPlanView
 
   const mode = scheduleModeOf(S)
   const queue = queueOf(S)
@@ -676,7 +652,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
                 ? ''
                 : editing
                   ? t('Drag to reorder. Tap the minus to take one out.')
-                  : t('Trained out of order? Just pick another routine on Home.')}
+                  : t('Training out of order? Tap + and pick another workout.')}
             </p>
           )}
           <div className="row" style={{ gap: 8, marginTop: 4, flexWrap: 'wrap' }}>

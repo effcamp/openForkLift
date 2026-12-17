@@ -1,12 +1,7 @@
-import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
-import { effectiveRoutineIds, effectiveRoutines } from '@forklift/core/history'
-import { todayISO } from '@forklift/core/format'
-import { dayApart, nextSessionIds } from '../lib/day-sessions.ts'
 import { t } from '@forklift/core/i18n'
 import Icon from './Icon.tsx'
-import Elapsed from './Elapsed.tsx'
 import { useConnectionTrouble } from './SyncBanner.tsx'
 import { retapTab } from '../lib/scroll-top.ts'
 
@@ -45,22 +40,9 @@ function Tab({
   )
 }
 
-// How long a press on Start is held before it opens the picker instead (#930).
-export const START_HOLD_MS = 450
-
-export default function TabBar({
-  onStart,
-  onPick
-}: {
-  /** Starts a workout of these routines. */
-  onStart: (routineIds: string[]) => void
-  /** Opens the pick-a-workout sheet. */
-  onPick?: () => void
-}) {
+export default function TabBar() {
   const nav = useNavigate()
-  const hold = useRef<ReturnType<typeof setTimeout> | 'fired' | null>(null)
   const loc = useLocation()
-  const S = useStore(s => s.S)
   const user = useStore(s => s.user)
   const isGuest = useStore(s => s.isGuest())
   // With the connection banner switched off, a sync problem shows as a dot on Home, the tab
@@ -78,6 +60,7 @@ export default function TabBar({
     checkin: 'home',
     library: 'plan',
     muscles: 'plan',
+    workout: 'plan',
     trainer: 'home'
   }
   const from = (loc.state as { from?: string } | null)?.from
@@ -92,58 +75,6 @@ export default function TabBar({
     else retapTab(path)
   }
 
-  const running =
-    !!S.active && cur !== 'workout' && !S.active.editingWorkoutId && !S.active.backfill && (S.active.start ?? 0) > 0
-  const startWorkout = () => {
-    // The press was held: the picker is open already, and this click is its release.
-    if (hold.current === 'fired') {
-      hold.current = null
-      return
-    }
-    if (!S.active) {
-      // Settings → Workout → Start button (#930): every tap asks which workout.
-      if (S.startPick === 'ask' && onPick) {
-        onPick()
-        return
-      }
-      // A day trained separately (#908) starts its next session not done yet.
-      if (dayApart(S, todayISO())) {
-        const ids = nextSessionIds(S, todayISO())
-        if (ids) {
-          onStart(ids)
-          return
-        }
-        // A weekday can hold several routines; start the combined session if any of them has
-        // exercises, otherwise fall through to the picker.
-      } else if (effectiveRoutines(S, todayISO()).some(r => r.ex.length)) {
-        onStart(effectiveRoutineIds(S, todayISO()))
-        return
-      }
-    }
-    void nav('/workout')
-  }
-  // A long press on Start opens the picker (#930): today's plan on top, everything else below.
-  // A tap still does what Start always did. Only with no workout running.
-  const holdStart = () => {
-    if (S.active || !onPick) return
-    if (hold.current !== 'fired' && hold.current !== null) clearTimeout(hold.current)
-    hold.current = setTimeout(() => {
-      hold.current = 'fired'
-      try {
-        navigator.vibrate?.(10)
-      } catch {
-        /* no vibration here */
-      }
-      onPick()
-    }, START_HOLD_MS)
-  }
-  const holdEnd = () => {
-    if (hold.current !== 'fired') {
-      if (hold.current !== null) clearTimeout(hold.current)
-      hold.current = null
-    }
-  }
-
   return (
     <nav id="tabbar">
       <Tab
@@ -155,45 +86,6 @@ export default function TabBar({
         tour="tab-home"
       />
       <Tab active={on('plan')} icon="dumbbell" label={t('Lift')} onClick={() => switchTab('/plan')} tour="tab-plan" />
-      {/* On the workout screen itself there is nothing to resume, so the button reads as the
-          tab it is and stays lit (#29); anywhere else it brings you back to the exercise you
-          were on — the marker is kept in S.active.cur and never moves on its own (#21). The
-          glyph is always play: start and resume are one concept, and an exercise is a dumbbell.
-          A live session you stepped away from shows its running time instead of a word, the
-          button still named Resume; a past workout being edited or logged after the fact has no
-          clock to run. */}
-      <button
-        data-tour="start"
-        className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')}
-        onClick={startWorkout}
-        onPointerDown={holdStart}
-        onPointerUp={holdEnd}
-        onPointerLeave={holdEnd}
-        onPointerCancel={holdEnd}
-        onContextMenu={e => {
-          if (!S.active && onPick) e.preventDefault()
-        }}
-        aria-label={running ? t('Resume') : undefined}
-      >
-        <span className="cir">
-          <Icon name="play" />
-        </span>
-        {running && S.active ? (
-          <span className="tab-time">
-            <Elapsed start={S.active.start ?? 0} pausedAt={S.active.pausedAt} />
-          </span>
-        ) : (
-          <span>
-            {S.active
-              ? cur === 'workout'
-                ? t('Workout')
-                : S.active.editingWorkoutId
-                  ? t('Edit workout')
-                  : t('Resume')
-              : t('Start')}
-          </span>
-        )}
-      </button>
       <Tab active={on('food')} icon="apple" label={t('Food')} onClick={() => switchTab('/food')} tour="tab-food" />
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
     </nav>
