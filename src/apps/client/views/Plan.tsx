@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react'
+import { lazy, Suspense, useState, type MouseEvent, type ReactNode } from 'react'
 import { useNavigate, type NavigateFunction } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useRoutines, useWorkouts } from '../store/gym-records.ts'
@@ -16,7 +16,7 @@ import {
 } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
-import { dayAssignSheet, confirmSheet, menuSheet } from '../sheets.tsx'
+import { dayAssignSheet, confirmSheet, menuPopover, menuSheet } from '../sheets.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
@@ -236,24 +236,41 @@ export default function Plan() {
     rememberPlanView(v)
   }
 
-  // The extras: one menu behind the header button, so the two views below are only about the
-  // plan itself.
-  const openMenu = () => {
-    menuSheet({
-      title: t('Lift'),
-      items: [
-        {
-          icon: 'history',
-          label: t('Routine from a past workout'),
-          disabled: !routineSources(workouts, 1).length,
-          onClick: () => routineFromWorkoutSheet((id: string) => nav('/plan/r/' + id))
-        },
-        { icon: 'calendar', label: t('Programmes'), onClick: () => nav('/plan/programmes') }
-      ]
+  const mode = scheduleModeOf(S)
+  const queue = queueOf(S)
+  // A planner's own queue is not this app's to switch off (its loop says "Externally managed").
+  const external = !!queue && !(S.rotation && queue.rotationId === S.rotation.id)
+  // Fixed week or rotation: the same switch as Settings' "How you train" (core/rotation.ts
+  // chooseRotation / chooseFixedWeek), on the same keys. You pick it once, so it waits in the menu
+  // (#367) and the line under the title says which one it is. Leaving a running loop asks first:
+  // its progress goes, the loop itself and the weekdays stay. The Schedule shows what changed.
+  const switchMode = () => {
+    setView('schedule')
+    if (mode === 'rotation') return backToFixedWeek(!!queue)
+    update((s: State) => {
+      chooseRotation(s)
     })
   }
 
-  const mode = scheduleModeOf(S)
+  // The extras: one menu behind the header button, so the views below are only about the plan itself.
+  const openMenu = (e: MouseEvent<HTMLButtonElement>) =>
+    menuPopover(e.currentTarget, t('Lift options'), [
+      {
+        icon: 'history',
+        label: t('Routine from a past workout'),
+        disabled: !routineSources(workouts, 1).length,
+        onClick: () => routineFromWorkoutSheet((id: string) => nav('/plan/r/' + id))
+      },
+      { icon: 'calendar', label: t('Programmes'), onClick: () => nav('/plan/programmes') },
+      !external && {
+        icon: 'repeat',
+        label: mode === 'rotation' ? t('Switch to a fixed week') : t('Switch to a rotation'),
+        sub:
+          mode === 'rotation' ? t('The same routines on the same weekdays') : t('Routines in a loop, whatever the day'),
+        onClick: switchMode
+      }
+    ])
+
   // A running programme wrote the schedule below (core/programmes.ts); the strip says whose it is.
   const progChip = programmeChip(S)
 
@@ -276,6 +293,7 @@ export default function Plan() {
             data-tour="plan-menu"
             onClick={openMenu}
             aria-label={t('Lift options')}
+            aria-haspopup="dialog"
             title={t('Lift options')}
           >
             <Icon name="more" />
@@ -351,25 +369,11 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
   const recovery = queueRecovery(S)
   const qv = liveQ ? queueView(S, todayISO()) : null
 
-  // "How you train" is the same switch as Settings' (core/rotation.ts chooseRotation /
-  // chooseFixedWeek), on the same keys. Leaving a running loop asks first: its progress goes,
-  // the loop itself and the weekdays stay. With nothing running there is nothing to lose.
-  const setMode = (v: string) => {
-    if (v === mode) return
-    if (v === 'rotation') {
-      update((s: State) => {
-        chooseRotation(s)
-      })
-      return
-    }
-    backToFixedWeek(!!liveQ)
-  }
-
   const setSeq = (ids: string[]) =>
     update(s => {
       // Emptying the sequence stops the pass but stays on Rotation with an empty loop ('No rotation
       // yet'), so taking out the last routine to swap it for another never throws you onto the
-      // weekday grid. Leaving the rotation is the 'How you train' switch's job.
+      // weekday grid. Leaving the rotation is the ⋯ menu's job.
       if (ids.length) saveRotation(s, ids, seqLabel)
       else {
         stopPass(s)
@@ -475,35 +479,6 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
 
   return (
     <>
-      <Section
-        className="plan-mode"
-        tour="plan-mode"
-        footer={
-          mode === 'rotation'
-            ? t('Routines in a loop. Whatever is next stays next until you train it, whatever the day.')
-            : t('The same routines on the same weekdays, every week.')
-        }
-      >
-        <Row icon="repeat" iconTint="var(--orange)" title={t('How you train')}>
-          {/* A planner's own queue is not this app's to switch off: text, not a control. */}
-          {external ? (
-            <span className="small dim plan-mode-locked">
-              {t('Rotation')} · {t('Externally managed')}
-            </span>
-          ) : (
-            <Segmented
-              className="seg-inline"
-              value={mode}
-              onChange={setMode}
-              options={[
-                { value: 'week', label: t('Fixed Week') },
-                { value: 'rotation', label: t('Rotation') }
-              ]}
-            />
-          )}
-        </Row>
-      </Section>
-
       {!routines.length && (
         <EmptyState className="plan-empty" icon="clipboard" title={t('No routines yet.')}>
           <Button variant="tinted" icon="plus" onClick={() => newRoutine(nav)}>
