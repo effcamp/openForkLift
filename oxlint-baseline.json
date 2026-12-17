@@ -2553,9 +2553,39 @@
   "src/apps/client/scripts/check-bundle-syntax.mjs": {
    "eslint(complexity)": "27"
   },
-  "src/apps/client/sheets.tsx": {
-   "eslint(complexity)": "155 100 88 68 32 29 27 26 24 23",
-   "eslint(max-lines-per-function)": "1146 424 366 323 251"
+  "src/apps/client/sheets/CalendarSheet.tsx": {
+   "eslint(complexity)": "29"
+  },
+  "src/apps/client/sheets/CustomExerciseSheet.tsx": {
+   "eslint(complexity)": "26",
+   "eslint(max-lines-per-function)": "251"
+  },
+  "src/apps/client/sheets/DayOverrideSheet.tsx": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/sheets/DetailTags.tsx": {
+   "eslint(complexity)": "27"
+  },
+  "src/apps/client/sheets/ExConfigSheet.tsx": {
+   "eslint(complexity)": "155 88",
+   "eslint(max-lines-per-function)": "1146"
+  },
+  "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/sheets/ExercisePicker.tsx": {
+   "eslint(complexity)": "100",
+   "eslint(max-lines-per-function)": "424"
+  },
+  "src/apps/client/sheets/PlateLoadingSheet.tsx": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/sheets/ProgressionFields.tsx": {
+   "eslint(complexity)": "68",
+   "eslint(max-lines-per-function)": "323"
+  },
+  "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
+   "eslint(max-lines-per-function)": "366"
   },
   "src/apps/client/store/record-server.test-helper.js": {
    "eslint(complexity)": "24"
