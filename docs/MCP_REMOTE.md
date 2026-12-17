@@ -181,7 +181,7 @@ preview writes with `dry_run`, save after the user agrees.
 | search_exercises | Workouts or Plans: See (the library, not your data) |
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
-| get_food_day, get_food_history, get_nutrition_targets, get_food_check_in, get_nutrients, search_foods, match_meal | Nutrition: See |
+| get_food_day, get_food_history, get_nutrition_targets, get_food_check_in, get_food_and_weight, get_nutrients, search_foods, match_meal | Nutrition: See |
 | log_workout | Workouts: Change directly |
 | log_food, update_food_entry, delete_food_entry | Nutrition: Change directly |
 | create_routine, update_routine, delete_routine | Plans: Change directly |

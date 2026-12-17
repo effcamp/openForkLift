@@ -13,6 +13,7 @@ import {
   dayInput,
   describeInput,
   entryIdInput,
+  foodWeightInput,
   logMealInput,
   rangeSchema,
   searchFoodsInput,
@@ -173,6 +174,60 @@ function checkIn(c: Out<'checkIn.get'>, scopes: Holds) {
   }
 }
 
+/** The weight and the verdict go with body weight, the scale's body fat with measurements: the first
+ * two say what the weight did, the last what the scale reads of the body. */
+function foodWeight(f: Out<'checkIn.foodWeight'>, scopes: Holds) {
+  const weight = allows(scopes, 'bodyweight', 'view')
+  const fat = allows(scopes, 'measurements', 'view')
+  return {
+    ready: f.ready,
+    burn: f.burn,
+    missingDays: f.missing?.days ?? null,
+    weeks: f.weeks.map(w => ({
+      from: w.from,
+      to: w.to,
+      done: w.done,
+      fullDays: w.fullDays,
+      eaten: w.eaten,
+      estimated: w.estimated,
+      burn: w.burn,
+      counts: w.counts,
+      settling: w.settling,
+      ...(weight ? { weighIns: w.weighIns, trendKg: w.trendKg, expectedKg: w.expectedKg, changeKg: w.changeKg } : {}),
+      ...(fat ? { fatPct: w.fatPct } : {})
+    })),
+    leftOut: f.days.filter(d => d.kcal !== null && !d.full).map(d => ({ date: d.date, open: d.open })),
+    ...(weight
+      ? {
+          verdict: f.verdict && {
+            kind: f.verdict.kind,
+            from: f.verdict.from,
+            to: f.verdict.to,
+            weeks: f.verdict.weeks,
+            eaten: f.verdict.eaten,
+            burn: f.verdict.burn,
+            expectedKg: f.verdict.expectedKg,
+            changeKg: f.verdict.changeKg,
+            gapKcal: f.verdict.gapKcal
+          },
+          wait: f.wait && { reason: f.wait.reason, weeks: f.wait.weeks }
+        }
+      : {}),
+    ...(fat ? { fat: f.fat && { direction: f.fat.direction, nowPct: f.fat.nowPct, changePct: f.fat.changePct } } : {}),
+    // kg of fat and lean mass are the body fat and the weight together
+    ...(weight && fat
+      ? {
+          mass: f.fat && {
+            fatKg: f.fat.fatKg,
+            leanKg: f.fat.leanKg,
+            fatChangeKg: f.fat.fatChangeKg,
+            leanChangeKg: f.fat.leanChangeKg
+          }
+        }
+      : {})
+  }
+}
+
 function nutrients(r: Out<'analytics.nutrients'>) {
   return {
     from: r.from,
@@ -250,6 +305,13 @@ export const tokenFoodRouter = router({
     })
     .input(dayInput)
     .query(async ({ ctx, input }) => checkIn(await ctx.food('checkIn.get', input), ctx.t.row.scopes)),
+  foodWeight: read
+    .meta({
+      description:
+        'What was eaten next to what the weight did, week by week, and whether the two agree. The weight only for a token that may see body weight, the scale’s body fat for one that may see measurements.'
+    })
+    .input(foodWeightInput)
+    .query(async ({ ctx, input }) => foodWeight(await ctx.food('checkIn.foodWeight', input), ctx.t.row.scopes)),
   // GET /analytics/nutrients
   nutrients: read
     .meta({ description: 'Vitamins and minerals over a range: a day’s average against the reference.' })
