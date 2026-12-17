@@ -176,6 +176,7 @@
 "theme": {"type":"string"},
 "themeAccent": {"type":"string"},
 "themeBackground": {"type":"string"},
+"timersOff": {"anyOf":[{"type":"array","items":{"type":"string"}},{"type":"null"}]},
 "unit": {"enum":["kg","lb"]},
 "unitSet": {"type":"object","properties":{"at":{"type":"number"},"convert":{"type":"boolean"}}},
 "volumeBodyweight": {"type":"boolean"},

@@ -378,6 +378,8 @@ export interface State {
   progDefault?: string
   /** The progression rules switched off in Settings: not offered any more (progression.ts offeredRules). */
   rulesOff?: string[] | null
+  /** The timed modes switched off in Settings: not offered any more (the app's lib/circuit/offered.ts). */
+  timersOff?: string[] | null
   /** The default rest between sets, in seconds: accessories', and main lifts' (rest-defaults.ts). */
   restSec?: number
   compoundRestSec?: number

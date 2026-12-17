@@ -18,10 +18,13 @@ import {
   setCircuit,
   roundsPerStation,
   defaultCircuit,
+  timedModeById,
+  timedModeOf,
   rememberRegular,
   restoreRegular
 } from '../lib/circuit.ts'
-import { circuitLine, modeName, MODE_HINT } from '../lib/circuit-copy.ts'
+import { RoutineTypeRow } from '../components/TimedModes.tsx'
+import { circuitLine } from '../lib/circuit-copy.ts'
 import { fmtRest } from '../lib/duration.ts'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -719,11 +722,7 @@ export default function RoutineEdit() {
   // Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
   // run/walk program. Every exercise joins one group; Regular takes the clock off again.
   const allCircuit = rex.length > 0 && units.length === 1 ? circuitOf(rex, units[0]) : null
-  const routineType = allCircuit
-    ? (allCircuit as { program?: string }).program === 'runwalk'
-      ? 'runwalk'
-      : allCircuit.mode
-    : 'regular'
+  const routineType = timedModeOf(allCircuit)?.id ?? 'regular'
   const pickRoutineType = (v: string) => {
     if (v === routineType) return
     if (v === 'regular') {
@@ -734,9 +733,10 @@ export default function RoutineEdit() {
       return
     }
     // A run/walk program with nothing in it yet starts with a run.
-    if (!rex.length && v === 'runwalk')
+    const first = timedModeById(v)?.startsWith
+    if (!rex.length && first)
       edit(ex => {
-        ex.push({ id: '0685', ...pickedExerciseConfig('0685', undefined, useStore.getState().S) })
+        ex.push({ id: first, ...pickedExerciseConfig(first, undefined, useStore.getState().S) })
       })
     else if (!rex.length) {
       toast(t('Add an exercise first, then pick how it runs.'))
@@ -770,8 +770,6 @@ export default function RoutineEdit() {
       { single: ex2.length < 2 }
     )
   }
-  const typeName = (v: string) =>
-    v === 'regular' ? t('Regular') : modeName(v === 'runwalk' ? { program: 'runwalk' } : { mode: v })
   const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
   const missingCount = profile ? rex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
@@ -850,18 +848,7 @@ export default function RoutineEdit() {
         {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
         <RoutineFolderRow r={r} />
         {/* How the routine runs (lib/circuit.ts): set by set, or on the clock as one circuit. */}
-        <SelectRow
-          icon="stopwatch"
-          title={t('Routine type')}
-          sheetTitle={t('Routine type')}
-          value={routineType}
-          onChange={pickRoutineType}
-          options={['regular', 'circuit', 'amrap', 'emom', 'intervals', 'runwalk'].map(v => ({
-            value: v,
-            label: typeName(v),
-            subtitle: t(v === 'regular' ? 'Set by set, at your own pace. Supersets welcome.' : (MODE_HINT[v] ?? ''))
-          }))}
-        />
+        <RoutineTypeRow value={routineType} onChange={pickRoutineType} />
         {/* Two controls that read alike and are not (issue #294). Progression picks how this
           routine's own targets move, and "No automatic progression" keeps them where they are.
           This switch decides whether the routine's workouts count at all: a deload routine's

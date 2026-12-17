@@ -102,6 +102,7 @@ import { liveOff } from '../lib/live-activity.ts'
 import LookRows from '../components/LookRows.tsx'
 import ForgottenRows from '../components/ForgottenRows.tsx'
 import { DefaultRuleRows, ProgressionRules } from '../components/ProgressionRules.tsx'
+import { TimedModes, TimedModesRow } from '../components/TimedModes.tsx'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.ts'
 import { platformNow } from '../lib/platform-now.ts'
@@ -185,6 +186,7 @@ const standalone = () => {
 const APPLE_UA = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
 
 const rulesPage = () => <ProgressionRules />
+const timersPage = () => <TimedModes />
 
 export default function Settings({ page = null }: { page?: string | null }) {
   const nav = useNavigate()
@@ -623,6 +625,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     'health-connect': () => <HealthPage S={S} toast={toast} />,
     network: () => <NetworkLogPage />,
     rules: rulesPage,
+    timers: timersPage,
 
     live: () => <LiveWidgetSettings />,
     food: () => <FoodSettings />,
@@ -955,6 +958,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
         <>
           <Section title={t('Sessions and timed sets')}>
             <DefaultRuleRows onRules={() => open('rules')} />
+            <TimedModesRow onOpen={() => open('timers')} />
             {/* A deload week every N weeks without a programme, and the suggestion (core/deload-cycle.ts). */}
             <DeloadRows />
             {/* Whose reps a planned session opens with (core/session-start.ts). The plan's by default:

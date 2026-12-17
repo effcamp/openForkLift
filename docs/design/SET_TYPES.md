@@ -74,7 +74,7 @@ tapping "+ Burst" cold on a plain straight set, where the set's original reps be
 running total grows from rather than a separately-standing "main" effort. `addDrop`/`removeDrop`
 on a drop-set row do **not** do this — a drop-set's main set stays independent on purpose.
 
-## Planning (`ExConfig` in `sheets/ExConfigSheet.tsx`) → `cfg.intensifier`
+## Planning (`SetType` in `sheets/ex-config/SetType.tsx`) → `cfg.intensifier`
 
 The exercise config sheet (routine editor and mid-workout "add exercise" both use it) has an
 "Intensifier" picker: None / Drop-set / Rest-pause. Selecting one adds `intensifier` to the saved

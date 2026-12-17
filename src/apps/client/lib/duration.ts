@@ -119,3 +119,13 @@ export const fmtRest = (sec: unknown): string => fmtDuration(sec, { off: t('Off'
  *  without it, so it shows the break you'd actually get instead of sitting on "No timer". */
 export const restStartValue = (own: number | undefined, applies: number): number =>
   own != null && own > 0 ? Math.round(own) : applies > 0 ? Math.round(applies) : 0
+
+/** A clock face: 0:20, 1:00, 12:30, 1:05:00. Digits stay Western, as everywhere in the app. */
+export function fmtClock(sec: unknown): string {
+  const n = Math.max(0, Math.round(Number(sec)) || 0)
+  const h = Math.floor(n / 3600),
+    m = Math.floor((n % 3600) / 60),
+    s = n % 60
+  const ss = String(s).padStart(2, '0')
+  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
+}

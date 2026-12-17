@@ -1,22 +1,18 @@
 // The words of a circuit (lib/circuit.ts): what each mode is called, its one-line plan, what the
-// player says out loud and what the history shows. Kept apart so the engine stays free of i18n.
+// player says out loud and what the history shows. A mode's own words are with the mode (circuit/modes/).
 import { t, tn } from '@forklift/core/i18n'
-import { RUNWALK, type Compared } from './circuit.ts'
+import type { State } from '@forklift/core/model'
+import { offeredTimers, timedModeOf, type CircuitCfg, type Compared } from './circuit.ts'
+import { fmtClock } from './duration.ts'
 
-/** A group's clock as these lines read it: any mode's fields (lib/circuit.ts CircuitCfg). */
+/** What names a group's mode (lib/circuit.ts CircuitCfg, or a result saved from before). */
 interface CfgLike {
   mode?: string
   program?: string
-  rounds?: number
-  cap?: number
-  every?: number
-  count?: number
-  work?: number
-  rest?: number
-  level?: number
 }
 /** A finished run's score (lib/circuit.ts CircuitResult), or one saved from before. */
 interface ResultLike extends CfgLike {
+  rounds?: number
   extra?: number
   sec?: number
   cfg?: CfgLike | null
@@ -31,51 +27,24 @@ interface StepLike {
   round?: boolean
 }
 
-/** A clock face: 0:20, 1:00, 12:30, 1:05:00. Digits stay Western, as everywhere in the app. */
-export function fmtClock(sec: unknown): string {
-  const n = Math.max(0, Math.round(Number(sec)) || 0)
-  const h = Math.floor(n / 3600),
-    m = Math.floor((n % 3600) / 60),
-    s = n % 60
-  const ss = String(s).padStart(2, '0')
-  return h ? `${h}:${String(m).padStart(2, '0')}:${ss}` : `${m}:${ss}`
-}
+/** The name of a group's mode; a group that is not on the clock is a superset. */
+export const modeName = (cfg: CfgLike | null | undefined): string => t(timedModeOf(cfg)?.name ?? 'Superset')
 
-export const MODE_NAME: Partial<Record<string, string>> = {
-  circuit: 'Circuit',
-  amrap: 'AMRAP',
-  emom: 'EMOM',
-  intervals: 'Intervals'
-}
-export const modeName = (cfg: CfgLike | null | undefined): string =>
-  cfg?.program === 'runwalk' ? t('Run/walk program') : t(MODE_NAME[cfg?.mode ?? ''] || 'Superset')
+/** The modes to choose from, as a picker lists them, without the ones switched off in Settings. */
+export const modeOptions = (S: Pick<State, 'timersOff'>, current?: string) =>
+  offeredTimers(S, current).map(mode => ({ value: mode.id, label: t(mode.name), subtitle: t(mode.hint) }))
 
 /** The plan in one line: "EMOM · every 1:00, 10 times". */
-export function circuitLine(cfg: CfgLike | null | undefined): string {
-  if (!cfg) return ''
-  const name = modeName(cfg)
-  if (cfg.mode === 'circuit') return `${name} · ${tn('{0} round', '{0} rounds', cfg.rounds)}`
-  if (cfg.mode === 'amrap') return `${name} · ${t('{0} on the clock', fmtClock(cfg.cap))}`
-  if (cfg.mode === 'emom') return `${name} · ${t('every {0}, {1} times', fmtClock(cfg.every), cfg.count)}`
-  if (cfg.program === 'runwalk') return `${name} · ${t('Level {0} of {1}', cfg.level, RUNWALK.length)}`
-  return `${name} · ${t('{0} on, {1} off', fmtClock(cfg.work), fmtClock(cfg.rest))} × ${cfg.rounds}`
-}
-
-/** What a mode is for, under its name in the picker. */
-export const MODE_HINT: Record<string, string> = {
-  superset: 'Back-to-back, at your own pace. The classic.',
-  circuit: 'Rounds over your stations. Tap Done, move on, repeat.',
-  amrap: 'As many rounds as you can before the clock says stop.',
-  emom: 'A new interval every minute on the minute. Finish early, rest the rest.',
-  intervals: 'Work, rest, repeat. Tabata is 20 on, 10 off, 8 times.',
-  runwalk: 'Run a bit, walk a bit, run a little more each level. Three finished runs move you up.'
+export function circuitLine(cfg: CircuitCfg | null | undefined): string {
+  return cfg ? `${modeName(cfg)} · ${timedModeOf(cfg)?.plan(cfg) ?? ''}` : ''
 }
 
 /** A saved result in a line: "6 rounds + 4 reps" for AMRAP, "3 rounds · 4:12" otherwise. */
 export function resultLine(res: ResultLike | null | undefined): string {
   if (!res) return ''
-  if (res.mode === 'amrap') return t('{0} rounds + {1} reps', res.rounds, res.extra)
-  if (res.mode === 'emom' || res.mode === 'intervals') return `${modeName(res.cfg ?? res)} · ${fmtClock(res.sec)}`
+  const scoring = timedModeOf(res)?.scoring
+  if (scoring === 'reps') return t('{0} rounds + {1} reps', res.rounds, res.extra)
+  if (scoring === 'clock') return `${modeName(res.cfg ?? res)} · ${fmtClock(res.sec)}`
   return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
 }
 
@@ -95,15 +64,13 @@ export function compareLine(cmp: Compared | null | undefined): string {
 }
 
 /** The player's round counter: "Round 2 of 5", "Interval 4 of 10", AMRAP just "Round 3". */
-export function roundLabel(cfg: CfgLike, step: StepLike | null | undefined, stations: number): string {
+export function roundLabel(cfg: CircuitCfg, step: StepLike | null | undefined, stations: number): string {
   if (!step || step.k === 'prep') return t('Get ready')
   if (step.warm) return t('Warm-up walk')
-  if (cfg.mode === 'emom') {
-    const i = step.r * stations + step.m + 1
-    return t('Interval {0} of {1}', Math.min(i, Number(cfg.count)), cfg.count)
-  }
-  if (cfg.mode === 'amrap') return t('Round {0}', step.r + 1)
-  return t('Round {0} of {1}', Math.min(step.r + 1, Number(cfg.rounds)), cfg.rounds)
+  const counter = timedModeOf(cfg)?.counter?.(cfg, step, stations)
+  if (counter) return counter
+  const rounds = 'rounds' in cfg ? cfg.rounds : 0
+  return t('Round {0} of {1}', Math.min(step.r + 1, rounds), rounds)
 }
 
 /** What the voice and the lock screen say when a step begins. */
