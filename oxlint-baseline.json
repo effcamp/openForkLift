@@ -1099,10 +1099,8 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/sheets/ExConfigSheet.tsx": {
-   "react(refs)": 1,
-   "typescript(no-non-null-assertion)": 62,
-   "typescript(prefer-nullish-coalescing)": 12,
-   "typescript(prefer-optional-chain)": 1
+   "react(refs)": 2,
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
    "react(memo-dependencies)": 3,
@@ -1209,6 +1207,28 @@
   "src/apps/client/sheets/WorkoutTimeSheets.tsx": {
    "eslint(no-unused-expressions)": 2,
    "typescript(prefer-optional-chain)": 2
+  },
+  "src/apps/client/sheets/ex-config/Backups.tsx": {
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ex-config/PyramidSets.tsx": {
+   "typescript(no-non-null-assertion)": 10
+  },
+  "src/apps/client/sheets/ex-config/Rests.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/ex-config/SetOptions.tsx": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ex-config/SetType.tsx": {
+   "typescript(no-non-null-assertion)": 6
+  },
+  "src/apps/client/sheets/ex-config/Targets.tsx": {
+   "typescript(no-non-null-assertion)": 12
+  },
+  "src/apps/client/sheets/ex-config/save.ts": {
+   "typescript(no-non-null-assertion)": 23
   },
   "src/apps/client/start.tsx": {
    "typescript(no-non-null-assertion)": 1
@@ -2561,10 +2581,6 @@
   },
   "src/apps/client/sheets/DetailTags.tsx": {
    "eslint(complexity)": "27"
-  },
-  "src/apps/client/sheets/ExConfigSheet.tsx": {
-   "eslint(complexity)": "155 87",
-   "eslint(max-lines-per-function)": "1146"
   },
   "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
    "eslint(complexity)": "32"
