@@ -1672,26 +1672,13 @@
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/views/Stats.test.js": {
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(restrict-plus-operands)": 1
   },
   "src/apps/client/views/Stats.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(exhaustive-effect-dependencies)": 3,
-   "react(immutability)": 1,
-   "react(memo-dependencies)": 4,
-   "react(preserve-manual-memoization)": 20,
-   "react(purity)": 1,
-   "react(use-memo)": 1,
-   "react-hooks(exhaustive-deps)": 5,
-   "typescript(consistent-return)": 2,
-   "typescript(no-misused-promises)": 8,
-   "typescript(no-non-null-assertion)": 21,
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 4,
-   "typescript(no-unsafe-assignment)": 1,
-   "typescript(no-unsafe-return)": 3,
-   "typescript(prefer-nullish-coalescing)": 10,
-   "typescript(prefer-optional-chain)": 1
+   "react(exhaustive-effect-dependencies)": 1,
+   "typescript(consistent-return)": 1,
+   "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/Stats.weight-window.test.jsx": {
    "typescript(no-floating-promises)": 6
@@ -1771,6 +1758,63 @@
   },
   "src/apps/client/views/settings-pages.test.jsx": {
    "typescript(no-floating-promises)": 18
+  },
+  "src/apps/client/views/stats/ActivityCard.tsx": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/stats/BodyWeightCard.tsx": {
+   "react(purity)": 1
+  },
+  "src/apps/client/views/stats/EffortCard.tsx": {
+   "react(immutability)": 1,
+   "react(memo-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-unsafe-return)": 1
+  },
+  "src/apps/client/views/stats/StatsIndex.tsx": {
+   "react(exhaustive-effect-dependencies)": 2,
+   "typescript(consistent-return)": 1,
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/stats/TotalsCard.tsx": {
+   "react(memo-dependencies)": 1,
+   "react(purity)": 1,
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/views/stats/common.ts": {
+   "typescript(no-unnecessary-type-conversion)": 2,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/stats/muscles/FatigueView.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "react(memo-dependencies)": 2,
+   "react-hooks(exhaustive-deps)": 2
+  },
+  "src/apps/client/views/stats/muscles/MusclesCard.tsx": {
+   "react(use-memo)": 1,
+   "react-hooks(exhaustive-deps)": 2
+  },
+  "src/apps/client/views/stats/muscles/StrengthView.tsx": {
+   "react(memo-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/stats/progress/ProgressCard.tsx": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/stats/progress/charts.ts": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/views/stats/progress/lift.test.ts": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/stats/progress/lift.ts": {
+   "typescript(no-non-null-assertion)": 4,
+   "typescript(no-unnecessary-type-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 4
   },
   "src/apps/client/views/week-start.test.jsx": {
    "typescript(no-floating-promises)": 11
@@ -2665,15 +2709,11 @@
   },
   "src/apps/client/views/RoutineEdit.tsx": {
    "eslint(complexity)": "45 24 23",
-   "eslint(max-lines-per-function)": "607 321 260"
+   "eslint(max-lines-per-function)": "593 321 260"
   },
   "src/apps/client/views/Settings.tsx": {
    "eslint(complexity)": "38 21",
-   "eslint(max-lines-per-function)": "1754 315 231 213"
-  },
-  "src/apps/client/views/Stats.tsx": {
-   "eslint(complexity)": "149 57 24",
-   "eslint(max-lines-per-function)": "886 425"
+   "eslint(max-lines-per-function)": "1756 315 231 213"
   },
   "src/apps/client/views/SupplementEdit.tsx": {
    "eslint(complexity)": "23",

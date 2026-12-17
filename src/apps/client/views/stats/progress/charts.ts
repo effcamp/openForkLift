@@ -10,7 +10,7 @@ import { displayScale, scaleName, toScale, avgRir } from '../../../lib/effort.ts
 import { isOn } from '@forklift/core/modules'
 import type { Workout } from '@forklift/core/model'
 import { type LegendItem } from '../../../components/StatBars.tsx'
-import type { ChartPoint, LineChartProps } from '../../../components/LineChart.tsx'
+import type { ChartPoint, LineChartProps as Drawn } from '../../../components/LineChart.tsx'
 import type { Lift, sessionsOf } from './lift.ts'
 
 /** One way to chart the exercise. A hook below gives null when there is nothing to draw that way. */
@@ -22,7 +22,7 @@ export interface ProgressChart {
   options: { value: string; label: string }[]
   points: ChartPoint[]
   /** How the line is drawn. */
-  line: Pick<LineChartProps, 'unit' | 'color' | 'invert' | 'series' | 'tickPrefix' | 'yHint'>
+  line: Omit<Drawn, 'points' | 'h' | 'ariaLabel'>
   caption: string
   /** All-time, whatever the range. */
   best?: string
@@ -67,7 +67,7 @@ export function topChart(lift: Lift, { points, best }: Sessions, effort: Session
       .filter(p => p.t >= from),
     line: { unit: lift.unit },
     caption: topCaption(lift),
-    best: fmtNum(best) + ' ' + lift.unit,
+    best: fmtNum(best) + ' ' + (lift.unit ?? ''),
     note: effort.shown
       ? t(
           'A fuller dot means less left in the tank. The same weight at a lower {0} is progress the line alone doesn’t show.',
@@ -126,7 +126,7 @@ export function useE1rmChart({ XS, id, mode }: Lift, from: number): ProgressChar
     points,
     line: { unit: XS.unit },
     caption: t('Estimated 1RM per workout'),
-    best: fmtNum(best.est) + ' ' + XS.unit,
+    best: fmtNum(best.est) + ' ' + (XS.unit ?? ''),
     note: t(
       'Best estimate from {0} on {1}. An estimate, not a tested max.',
       fmtNum(best.w) + ' ' + XS.unit + ' × ' + best.r,
