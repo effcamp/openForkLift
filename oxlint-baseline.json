@@ -2497,7 +2497,7 @@
  },
  "functions": {
   "scripts/catalogue/validate.mjs": {
-   "eslint(complexity)": "87"
+   "eslint(complexity)": "72"
   },
   "scripts/contract-diff.mjs": {
    "eslint(complexity)": "46 29 23"

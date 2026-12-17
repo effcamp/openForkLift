@@ -1,6 +1,6 @@
 # The catalogues
 
-The data the app ships with: every exercise it knows, one plain JSON file each, and the foods a new
+The data the app ships with: every exercise it knows, one plain JSON file per body part, and the foods a new
 server starts with. The app is built from these files, so a fix merged here is in the next release.
 A phone keeps an older app longer than the server: it downloads the server's newer exercise catalogue
 after a sync and starts with it from then on ([the package](../src/packages/exercise-catalogue/README.md)).
@@ -11,7 +11,7 @@ after a sync and starts with it from then on ([the package](../src/packages/exer
 
 | Path | What it holds |
 |---|---|
-| `exercises/<id>.json` | One exercise: name, body part, equipment, movement, muscles, description, steps |
+| `exercises/<body part>.json` | The exercises of one body part (`chest.json`, `upper-legs.json`, ...), a list in id order. Each entry: name, body part, equipment, movement, muscles, description, steps |
 | `browse/` | Generated overview pages. Don't edit, they are rebuilt |
 | `foods/` | The general foods of every server, about 16,000: USDA Foundation, SR Legacy and survey foods, the Canadian Nutrient File, and some NIH supplement labels. Generated from the published downloads ([docs/FOOD_DATA.md](../docs/FOOD_DATA.md#what-ships-with-the-server)), loaded by `src/packages/food/jobs/import/seed-catalogue.ts` |
 
@@ -21,7 +21,8 @@ the other.
 
 ## Fixing an exercise
 
-Open `exercises/<id>.json` (the browse pages link straight to it) and press the pencil on GitHub.
+Open the body part's file in `exercises/` (the browse pages say which) and search it for the id. Each
+entry looks like this:
 
 ```json
 {
@@ -40,6 +41,12 @@ Open `exercises/<id>.json` (the browse pages link straight to it) and press the 
 }
 ```
 
+- **Files**: an entry lives in the file of its `bodyPart` ("upper legs" is `upper-legs.json`), and the
+  entries of a file stay in id order, so a diff shows only what changed. Changing an exercise's body
+  part means moving its entry to the other file. A `variantOf` entry sits in the file of the exercise
+  it draws. A new exercise takes the next unused id (the highest in any file, plus one) and goes
+  where that id belongs in its file. The validator says when an entry is in the wrong file or out
+  of order.
 - **name**: lowercase, equipment first ("dumbbell incline curl"). The app capitalises it.
 - **bodyPart, equipment, target, secondaryMuscles, category**: only the words listed at the top of
   [`scripts/catalogue/validate.mjs`](../scripts/catalogue/validate.mjs). The app filters by them
@@ -136,7 +143,7 @@ later edits stay consistent: [docs/design/EXERCISE_MUSCLES.md](../docs/design/EX
 
 ### Updating one exercise
 
-1. Open `exercises/<id>.json` and change `pattern`, `mechanics`, `muscles` or `emphasis` (or
+1. Find the exercise by its id in its body part's file in `exercises/` and change `pattern`, `mechanics`, `muscles` or `emphasis` (or
    add all three of the first to an exercise that has none; remove its `muscleMap` then).
 2. Keep the shares adding up to 1: if you give one muscle more, take it from another.
 3. Run `node scripts/catalogue/build.mjs` and commit the exercise with the regenerated files.

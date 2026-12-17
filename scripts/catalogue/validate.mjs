@@ -76,23 +76,67 @@ export const FINE_MUSCLES = Object.freeze({
 })
 const KEYS = ['id', 'name', 'bodyPart', 'equipment', 'machineKind', 'target', 'secondaryMuscles', 'category', 'pattern', 'mechanics', 'muscles', 'emphasis', 'hold', 'assisted', 'track', 'needs', 'description', 'instructions', 'muscleMap', 'femaleVariant', 'maleVariant', 'variantOf', 'textSource']
 
+const slugOf = p => p.replace(/\s+/g, '-') + '.json'
+
+// Reads catalogue/exercises/: every entry, and which file each id is in.
+function readExercises(exDir, say) {
+  // One file per body part, named after it ("upper legs" is upper-legs.json): a list of entries in id
+  // order (by number). A drawing of another exercise ("variantOf") sits in that exercise's file.
+  const exercises = []
+  const fileOf = new Map() // id -> file name
+  const parts = new Map(BODY_PARTS.map(p => [slugOf(p), p]))
+  for (const f of fs.readdirSync(exDir).sort()) {
+    const file = 'catalogue/exercises/' + f
+    if (!parts.has(f)) { say(file, `file name must be a body part: ${[...parts.keys()].join(', ')}`); continue }
+    let list
+    try { list = JSON.parse(fs.readFileSync(path.join(exDir, f), 'utf8')) } catch (err) { say(file, 'not valid JSON: ' + err.message); continue }
+    if (!Array.isArray(list)) { say(file, 'must be a list of exercises: [ { "id": ... }, ... ]'); continue }
+    let prev = 0
+    for (const e of list) {
+      if (!e || typeof e !== 'object' || Array.isArray(e)) { say(file, 'every entry must be an object { "id": ... }'); continue }
+      if (typeof e.id !== 'string' || !/^\d{4,5}$/.test(e.id)) { say(file, `${JSON.stringify(e.id)}: "id" must be a 4 or 5 digit number in quotes, e.g. "0001"`); continue }
+      if (fileOf.has(e.id)) { say(file, `${e.id}: id already used in catalogue/exercises/${fileOf.get(e.id)}`); continue }
+      if (Number(e.id) < prev) say(file, `${e.id}: entries must be in id order (by number), it comes after ${String(prev).padStart(4, '0')}`)
+      prev = Number(e.id)
+      fileOf.set(e.id, f)
+      exercises.push(e)
+    }
+  }
+  // The build's output depends on this order: ids as text, the order of the old one-file-per-id
+  // names ("10000" before "1001"), so the built catalogue did not change when the files merged.
+  exercises.sort((a, b) => (a.id < b.id ? -1 : 1))
+  return { exercises, fileOf }
+}
+
+// The links between an exercise and its drawing on a female figure.
+function checkVariants(exercises, fileOf, where, say) {
+  const ids = new Map(exercises.map(e => [e.id, e]))
+  for (const e of exercises) {
+    const file = where(e)
+    // A female drawing is either a hidden entry of this exercise ("variantOf") or, for two
+    // exercises that both shipped before v1.4.0 and keep their own ids, the other one pointing back.
+    const fem = e.femaleVariant && ids.get(e.femaleVariant)
+    if (e.femaleVariant && fem?.variantOf !== e.id && fem?.maleVariant !== e.id) say(file, `"femaleVariant" ${e.femaleVariant} must be an entry with "variantOf": "${e.id}" or "maleVariant": "${e.id}"`)
+    if (e.maleVariant && ids.get(e.maleVariant)?.femaleVariant !== e.id) say(file, `"maleVariant" ${e.maleVariant} must name this entry as its "femaleVariant"`)
+    if (e.variantOf && ids.get(e.variantOf)?.femaleVariant !== e.id) say(file, `"variantOf" ${e.variantOf} must name this entry as its "femaleVariant"`)
+    if (e.variantOf && ids.has(e.variantOf) && fileOf.get(e.variantOf) !== fileOf.get(e.id)) say(file, `a drawing goes in the file of the exercise it draws, catalogue/exercises/${fileOf.get(e.variantOf)}`)
+  }
+}
+
 export function validateCatalogue(dir) {
   const problems = []
-  const exercises = []
   const exDir = path.join(dir, 'exercises')
   const say = (file, msg) => problems.push(`${file}: ${msg}`)
   const isText = s => typeof s === 'string' && s.trim() === s && s.length > 0
-  for (const f of fs.readdirSync(exDir).sort()) {
-    const file = 'catalogue/exercises/' + f
-    if (!/^\d{4,5}\.json$/.test(f)) { say(file, 'file name must be the exercise id, e.g. 0001.json'); continue }
-    let e
-    try { e = JSON.parse(fs.readFileSync(path.join(exDir, f), 'utf8')) } catch (err) { say(file, 'not valid JSON: ' + err.message); continue }
-    if (e.id !== f.slice(0, -5)) say(file, `"id" must be "${f.slice(0, -5)}"`)
+  const { exercises, fileOf } = readExercises(exDir, say)
+  const where = e => `catalogue/exercises/${fileOf.get(e.id)}: ${e.id}`
+  for (const e of exercises) {
+    const file = where(e)
     for (const k of Object.keys(e)) if (!KEYS.includes(k)) say(file, `unknown field "${k}"`)
-    exercises.push(e)
     if (e.variantOf) continue // a drawing of another exercise: no text of its own
     if (!isText(e.name) || e.name !== e.name.toLowerCase()) say(file, '"name" must be lowercase text without surrounding spaces')
     if (!BODY_PARTS.includes(e.bodyPart)) say(file, `"bodyPart" must be one of: ${BODY_PARTS.join(', ')}`)
+    else if (slugOf(e.bodyPart) !== fileOf.get(e.id)) say(file, `"bodyPart" is "${e.bodyPart}", so it goes in catalogue/exercises/${slugOf(e.bodyPart)}`)
     if (!EQUIPMENT.includes(e.equipment)) say(file, `"equipment" must be one of: ${EQUIPMENT.join(', ')}`)
     if (MACHINE_EQUIPMENT.includes(e.equipment) ? !MACHINE_KINDS.includes(e.machineKind) : e.machineKind != null)
       say(file, MACHINE_EQUIPMENT.includes(e.equipment)
@@ -140,20 +184,11 @@ export function validateCatalogue(dir) {
       if (m.weights && Object.entries(m.weights).some(([k, v]) => !MUSCLES.includes(k) || typeof v !== 'number' || v < 0 || v > 1)) say(file, '"muscleMap.weights" maps body-map muscles to numbers from 0 to 1')
     }
   }
-  const ids = new Map(exercises.map(e => [e.id, e]))
-  for (const e of exercises) {
-    const file = `catalogue/exercises/${e.id}.json`
-    // A female drawing is either a hidden entry of this exercise ("variantOf") or, for two
-    // exercises that both shipped before v1.4.0 and keep their own ids, the other one pointing back.
-    const fem = e.femaleVariant && ids.get(e.femaleVariant)
-    if (e.femaleVariant && fem?.variantOf !== e.id && fem?.maleVariant !== e.id) say(file, `"femaleVariant" ${e.femaleVariant} must be an entry with "variantOf": "${e.id}" or "maleVariant": "${e.id}"`)
-    if (e.maleVariant && ids.get(e.maleVariant)?.femaleVariant !== e.id) say(file, `"maleVariant" ${e.maleVariant} must name this entry as its "femaleVariant"`)
-    if (e.variantOf && ids.get(e.variantOf)?.femaleVariant !== e.id) say(file, `"variantOf" ${e.variantOf} must name this entry as its "femaleVariant"`)
-  }
+  checkVariants(exercises, fileOf, where, say)
   const seen = new Map()
   for (const e of exercises) {
     if (e.variantOf || typeof e.name !== 'string') continue
-    if (seen.has(e.name) && e.textSource !== 'exercisedb') say(`catalogue/exercises/${e.id}.json`, `name "${e.name}" is already used by ${seen.get(e.name)}`)
+    if (seen.has(e.name) && e.textSource !== 'exercisedb') say(where(e), `name "${e.name}" is already used by ${seen.get(e.name)}`)
     else seen.set(e.name, e.id)
   }
 
