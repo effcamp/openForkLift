@@ -1694,11 +1694,8 @@
    "unicorn(no-useless-spread)": 1
   },
   "src/packages/core/progression.ts": {
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-return)": 1,
-   "typescript(prefer-nullish-coalescing)": 13,
-   "typescript(prefer-optional-chain)": 14
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 2
   },
   "src/packages/core/rotation.ts": {
    "typescript(no-dynamic-delete)": 1
@@ -2146,6 +2143,474 @@
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(no-unsafe-assignment)": 1
+  }
+ },
+ "functions": {
+  "scripts/catalogue/validate.mjs": {
+   "eslint(complexity)": "87"
+  },
+  "scripts/contract-diff.mjs": {
+   "eslint(complexity)": "46 29 23"
+  },
+  "scripts/contract.mjs": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/App.tsx": {
+   "eslint(complexity)": "28",
+   "eslint(max-lines-per-function)": "244"
+  },
+  "src/apps/client/components/CircuitCard.tsx": {
+   "eslint(complexity)": "25"
+  },
+  "src/apps/client/components/CircuitPlayer.tsx": {
+   "eslint(complexity)": "59 25"
+  },
+  "src/apps/client/components/CustomMedia.tsx": {
+   "eslint(complexity)": "27"
+  },
+  "src/apps/client/components/DailyFormCard.tsx": {
+   "eslint(complexity)": "46"
+  },
+  "src/apps/client/components/DateField.tsx": {
+   "eslint(complexity)": "24",
+   "eslint(max-lines-per-function)": "219"
+  },
+  "src/apps/client/components/FoodHome.tsx": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/components/FoodList.tsx": {
+   "eslint(complexity)": "25"
+  },
+  "src/apps/client/components/Heatmap.tsx": {
+   "eslint(complexity)": "33"
+  },
+  "src/apps/client/components/LineChart.tsx": {
+   "eslint(complexity)": "110",
+   "eslint(max-lines-per-function)": "431"
+  },
+  "src/apps/client/components/LiveWidgetSettings.tsx": {
+   "eslint(complexity)": "26",
+   "eslint(max-lines-per-function)": "297"
+  },
+  "src/apps/client/components/MuscleExplorer.tsx": {
+   "eslint(complexity)": "29",
+   "eslint(max-lines-per-function)": "338"
+  },
+  "src/apps/client/components/QueueRow.tsx": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/components/RecipeEditor.tsx": {
+   "eslint(complexity)": "38",
+   "eslint(max-lines-per-function)": "228"
+  },
+  "src/apps/client/components/RestTimer.tsx": {
+   "eslint(complexity)": "46"
+  },
+  "src/apps/client/components/ServerSync.tsx": {
+   "eslint(complexity)": "31"
+  },
+  "src/apps/client/components/Tempo.tsx": {
+   "eslint(complexity)": "22"
+  },
+  "src/apps/client/components/WarmupConfig.tsx": {
+   "eslint(complexity)": "39"
+  },
+  "src/apps/client/components/WorkoutMedia.tsx": {
+   "eslint(complexity)": "22 21"
+  },
+  "src/apps/client/lib/active-exercise-swap.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/api.ts": {
+   "eslint(complexity)": "30"
+  },
+  "src/apps/client/lib/auto-holds.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/avatar.ts": {
+   "eslint(complexity)": "26"
+  },
+  "src/apps/client/lib/brand-search.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/lib/cardio-goals.ts": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/lib/circuit.ts": {
+   "eslint(complexity)": "27 21 21"
+  },
+  "src/apps/client/lib/export-csv.ts": {
+   "eslint(complexity)": "33 31"
+  },
+  "src/apps/client/lib/finish-compare.ts": {
+   "eslint(complexity)": "107"
+  },
+  "src/apps/client/lib/food-amount.ts": {
+   "eslint(complexity)": "31 21"
+  },
+  "src/apps/client/lib/forgotten-workout.ts": {
+   "eslint(complexity)": "31"
+  },
+  "src/apps/client/lib/form-insights.ts": {
+   "eslint(complexity)": "21 21"
+  },
+  "src/apps/client/lib/gym-inventory.ts": {
+   "eslint(complexity)": "28"
+  },
+  "src/apps/client/lib/health-connect.ts": {
+   "eslint(complexity)": "30 27"
+  },
+  "src/apps/client/lib/health-read.ts": {
+   "eslint(complexity)": "27 26"
+  },
+  "src/apps/client/lib/health-segments.ts": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/lib/health-sync.ts": {
+   "eslint(complexity)": "81 25 21"
+  },
+  "src/apps/client/lib/journal.ts": {
+   "eslint(complexity)": "44"
+  },
+  "src/apps/client/lib/label-parse.ts": {
+   "eslint(complexity)": "28 26"
+  },
+  "src/apps/client/lib/live-activity.ts": {
+   "eslint(complexity)": "73 58 56 24"
+  },
+  "src/apps/client/lib/live-adjust.ts": {
+   "eslint(complexity)": "26"
+  },
+  "src/apps/client/lib/live-glance.ts": {
+   "eslint(complexity)": "56 28"
+  },
+  "src/apps/client/lib/live-tiles.ts": {
+   "eslint(complexity)": "67 31"
+  },
+  "src/apps/client/lib/media-ingest.ts": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/lib/media-sniff.ts": {
+   "eslint(complexity)": "32 27 23 22"
+  },
+  "src/apps/client/lib/media-store-fs.ts": {
+   "eslint(complexity)": "28",
+   "eslint(max-lines-per-function)": "212"
+  },
+  "src/apps/client/lib/media-store.ts": {
+   "eslint(max-lines-per-function)": "263"
+  },
+  "src/apps/client/lib/media-sync.ts": {
+   "eslint(complexity)": "80 27 23",
+   "eslint(max-lines-per-function)": "505"
+  },
+  "src/apps/client/lib/mobile.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/native-keyboard.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/lib/record-sync.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/lib/recovery-hint.ts": {
+   "eslint(complexity)": "33"
+  },
+  "src/apps/client/lib/recovery.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/relative-strength.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/rest-alert.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/lib/rest-next.ts": {
+   "eslint(complexity)": "31"
+  },
+  "src/apps/client/lib/saved-data.ts": {
+   "eslint(complexity)": "24 21"
+  },
+  "src/apps/client/lib/session-builder.ts": {
+   "eslint(complexity)": "86"
+  },
+  "src/apps/client/lib/session-routines.ts": {
+   "eslint(complexity)": "60"
+  },
+  "src/apps/client/lib/set-records.ts": {
+   "eslint(complexity)": "29"
+  },
+  "src/apps/client/lib/set-trend.ts": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/lib/sha256.ts": {
+   "eslint(complexity)": "25"
+  },
+  "src/apps/client/lib/strength-level.ts": {
+   "eslint(complexity)": "28"
+  },
+  "src/apps/client/lib/supplement-parse.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/lib/typed-workout.ts": {
+   "eslint(complexity)": "76 26 25 22"
+  },
+  "src/apps/client/lib/typo-check.ts": {
+   "eslint(complexity)": "28"
+  },
+  "src/apps/client/lib/use-list-reorder.ts": {
+   "eslint(max-lines-per-function)": "284"
+  },
+  "src/apps/client/lib/use-swipe-row.ts": {
+   "eslint(complexity)": "23 23",
+   "eslint(max-lines-per-function)": "286"
+  },
+  "src/apps/client/lib/video-shrink.ts": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/lib/widget-logger.ts": {
+   "eslint(complexity)": "21 21"
+  },
+  "src/apps/client/lib/workout-keys.ts": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/lib/zip.ts": {
+   "eslint(complexity)": "26"
+  },
+  "src/apps/client/scripts/app-icons.mjs": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/scripts/check-bundle-syntax.mjs": {
+   "eslint(complexity)": "27"
+  },
+  "src/apps/client/sheets.tsx": {
+   "eslint(complexity)": "155 100 88 68 32 29 27 26 24 23",
+   "eslint(max-lines-per-function)": "1146 424 366 323 251"
+  },
+  "src/apps/client/store/record-server.test-helper.js": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/store/useStore.ts": {
+   "eslint(complexity)": "59 43 31 30 25 25 25 21",
+   "eslint(max-lines-per-function)": "1834"
+  },
+  "src/apps/client/store/useUI.ts": {
+   "eslint(complexity)": "22",
+   "eslint(max-lines-per-function)": "365"
+  },
+  "src/apps/client/views/Assistants.tsx": {
+   "eslint(complexity)": "22",
+   "eslint(max-lines-per-function)": "236"
+  },
+  "src/apps/client/views/Food.tsx": {
+   "eslint(complexity)": "31"
+  },
+  "src/apps/client/views/FoodBarcode.tsx": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/views/FoodCheckIn.tsx": {
+   "eslint(complexity)": "54",
+   "eslint(max-lines-per-function)": "340"
+  },
+  "src/apps/client/views/FoodHow.tsx": {
+   "eslint(complexity)": "50",
+   "eslint(max-lines-per-function)": "236"
+  },
+  "src/apps/client/views/FoodMealPlan.tsx": {
+   "eslint(complexity)": "29"
+  },
+  "src/apps/client/views/FoodSetup.tsx": {
+   "eslint(complexity)": "59",
+   "eslint(max-lines-per-function)": "343"
+  },
+  "src/apps/client/views/FoodTargets.tsx": {
+   "eslint(complexity)": "23 23",
+   "eslint(max-lines-per-function)": "239"
+  },
+  "src/apps/client/views/FoodWeight.tsx": {
+   "eslint(complexity)": "21"
+  },
+  "src/apps/client/views/Home.tsx": {
+   "eslint(complexity)": "100",
+   "eslint(max-lines-per-function)": "527"
+  },
+  "src/apps/client/views/Journal.tsx": {
+   "eslint(complexity)": "28",
+   "eslint(max-lines-per-function)": "261"
+  },
+  "src/apps/client/views/Library.tsx": {
+   "eslint(complexity)": "47",
+   "eslint(max-lines-per-function)": "388"
+  },
+  "src/apps/client/views/Measurements.tsx": {
+   "eslint(complexity)": "36 33",
+   "eslint(max-lines-per-function)": "235 219"
+  },
+  "src/apps/client/views/OwnFood.tsx": {
+   "eslint(complexity)": "39",
+   "eslint(max-lines-per-function)": "278"
+  },
+  "src/apps/client/views/Plan.tsx": {
+   "eslint(complexity)": "48 33 25",
+   "eslint(max-lines-per-function)": "348"
+  },
+  "src/apps/client/views/RoutineEdit.tsx": {
+   "eslint(complexity)": "45 24 23 21",
+   "eslint(max-lines-per-function)": "612 321 260"
+  },
+  "src/apps/client/views/Settings.tsx": {
+   "eslint(complexity)": "38 21",
+   "eslint(max-lines-per-function)": "1770 315 231 213"
+  },
+  "src/apps/client/views/Stats.tsx": {
+   "eslint(complexity)": "149 57 24",
+   "eslint(max-lines-per-function)": "886 425"
+  },
+  "src/apps/client/views/SupplementEdit.tsx": {
+   "eslint(complexity)": "23",
+   "eslint(max-lines-per-function)": "246"
+  },
+  "src/apps/client/views/Supplements.tsx": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/views/Tools.tsx": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/views/Workout.tsx": {
+   "eslint(complexity)": "158 78 49 36 34 27 23 22 21 21 21 21",
+   "eslint(max-lines-per-function)": "1784 1658 212"
+  },
+  "src/packages/core/bodyweight.ts": {
+   "eslint(complexity)": "22"
+  },
+  "src/packages/core/checkin-reminder.ts": {
+   "eslint(complexity)": "22"
+  },
+  "src/packages/core/deload-cycle.ts": {
+   "eslint(complexity)": "25"
+  },
+  "src/packages/core/demoSeed.ts": {
+   "eslint(complexity)": "22"
+  },
+  "src/packages/core/exercise-merge.ts": {
+   "eslint(complexity)": "41 28"
+  },
+  "src/packages/core/exercises.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/packages/core/history.ts": {
+   "eslint(complexity)": "66 50 36 22"
+  },
+  "src/packages/core/log-workout.ts": {
+   "eslint(complexity)": "55 42 35",
+   "eslint(max-lines-per-function)": "254"
+  },
+  "src/packages/core/media-refs.ts": {
+   "eslint(complexity)": "25 24"
+  },
+  "src/packages/core/muscles.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/packages/core/onerm.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/packages/core/programmes.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/packages/core/rotation.ts": {
+   "eslint(complexity)": "24 22"
+  },
+  "src/packages/core/routine-write.ts": {
+   "eslint(complexity)": "133 34 26",
+   "eslint(max-lines-per-function)": "230"
+  },
+  "src/packages/core/routines.ts": {
+   "eslint(complexity)": "21"
+  },
+  "src/packages/core/session-start.ts": {
+   "eslint(complexity)": "78"
+  },
+  "src/packages/core/sync-merge.ts": {
+   "eslint(complexity)": "94 57 33 33 28 27 22 22"
+  },
+  "src/packages/db/records.ts": {
+   "eslint(complexity)": "28"
+  },
+  "src/packages/db/sync.ts": {
+   "eslint(complexity)": "27"
+  },
+  "src/packages/food/lib/food-weight.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/packages/food/lib/import/recipe.ts": {
+   "eslint(complexity)": "29"
+  },
+  "src/packages/food/lib/nutrients/calc.ts": {
+   "eslint(complexity)": "23"
+  },
+  "src/packages/food/modules/analytics/service.ts": {
+   "eslint(complexity)": "22 21"
+  },
+  "src/packages/food/modules/checkin/service.ts": {
+   "eslint(complexity)": "22"
+  },
+  "src/packages/food/modules/diary/companions.ts": {
+   "eslint(complexity)": "22"
+  },
+  "src/packages/food/modules/diary/service.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/packages/food/modules/sources/cnf.ts": {
+   "eslint(complexity)": "37"
+  },
+  "src/packages/food/modules/sources/csv.ts": {
+   "eslint(complexity)": "43"
+  },
+  "src/packages/food/modules/sources/dsld.ts": {
+   "eslint(complexity)": "41"
+  },
+  "src/packages/food/modules/sources/off.ts": {
+   "eslint(complexity)": "55 23"
+  },
+  "src/packages/food/modules/sources/usda.ts": {
+   "eslint(complexity)": "57 27"
+  },
+  "src/packages/food/modules/supplements/normalize.ts": {
+   "eslint(complexity)": "29"
+  },
+  "src/packages/food/modules/training/summary.ts": {
+   "eslint(complexity)": "59"
+  },
+  "src/services/api/auth.ts": {
+   "eslint(max-lines-per-function)": "255"
+  },
+  "src/services/api/grants.ts": {
+   "eslint(max-lines-per-function)": "322"
+  },
+  "src/services/api/media.ts": {
+   "eslint(complexity)": "39 38 36",
+   "eslint(max-lines-per-function)": "498"
+  },
+  "src/services/api/net-guard.ts": {
+   "eslint(complexity)": "39"
+  },
+  "src/services/api/server.ts": {
+   "eslint(complexity)": "40 28 28"
+  },
+  "src/services/mcp/api-client.ts": {
+   "eslint(complexity)": "30"
+  },
+  "src/services/mcp/http.ts": {
+   "eslint(complexity)": "24"
+  },
+  "src/services/mcp/routine-tools.ts": {
+   "eslint(complexity)": "26"
+  },
+  "src/services/mcp/tools.ts": {
+   "eslint(complexity)": "55 42 38 28 22 21"
+  },
+  "src/services/mcp/write-tools.ts": {
+   "eslint(complexity)": "35"
   }
  }
 }

@@ -30,6 +30,10 @@
     "typescript/no-unsafe-type-assertion": "off",
     // `const { paused, ...rest } = x` is how a field is left out.
     "eslint/no-unused-vars": ["error", { "ignoreRestSiblings": true, "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }],
+    // How big a function may get. The older, larger ones are in the baseline by size and can only
+    // shrink (docs/LINTING.md#function-size).
+    "eslint/complexity": ["error", { "max": 20 }],
+    "eslint/max-lines-per-function": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],
     // Vitest's expect takes a message as its second argument.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
 
@@ -76,6 +80,11 @@
     "typescript/consistent-type-imports": "error"
   },
   "overrides": [
+    {
+      // A describe() holds every test of its subject, so its length says nothing.
+      "files": ["**/*.test.*", "**/*.spec.*", "**/test/**", "e2e/**"],
+      "rules": { "eslint/complexity": "off", "eslint/max-lines-per-function": "off" }
+    },
     {
       // The app runs in a browser. Its type check knows Node's globals all the same, for the API's
       // files behind the tRPC client's types (src/apps/client/tsconfig.json).
