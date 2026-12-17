@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Swipe actions on Plan (v1.3.11). The routines list: toward the start deletes with an Undo (no
-// confirm), toward the end duplicates. The loop: toward the start takes the routine out, with an
-// Undo, and nothing on the other side. Weekday rows do not swipe. The rows stay keyboard buttons.
+// confirm), toward the end duplicates. The loop's rows do not swipe (its ⋯ menu's Edit takes one
+// out, with an Undo, and Start the loop over has one too), nor do weekday rows. The rows stay keyboard buttons.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
@@ -17,8 +17,10 @@ vi.mock('react-router-dom', () => ({ useNavigate: () => nav }))
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), chime: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn() }))
 vi.mock('../lib/api.ts', () => ({ api: vi.fn(() => Promise.resolve({})), beacon: vi.fn(), appBase: () => '/' }))
 const confirmSheet = vi.hoisted(() => vi.fn())
+const menu = vi.hoisted(() => ({ items: [] }))
 vi.mock('../sheets.tsx', () => ({
   dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet,
+  menuPopover: (_, label, items) => { menu.items = items },
 }))
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
@@ -54,6 +56,11 @@ function swipe(target, x0, x1) {
   click(target)
   act(() => vi.advanceTimersByTime(800))
 }
+const editLoop = () => {
+  click(host.querySelector('button[aria-label="Loop options"]'))
+  act(() => { menu.items.find(i => i.label === 'Edit').onClick() })
+}
+const takeOut = name => { editLoop(); click(host.querySelector(`button.plan-minus[aria-label="Remove ${name}"]`)) }
 const undo = () => act(() => useUI.getState().runToastAction())
 
 // happy-dom 20.12+ runs Element.animate on its own clock, which fake timers do not move, so the
@@ -177,16 +184,34 @@ describe('the loop', () => {
     queue: { ids: ['a', 'b', 'c'], since: 1, startsOn: '2026-10-01', label: 'My loop', rotationId: 'rot' },
     scheduleMode: 'rotation', week: {}, dayPlan: { '2099-01-01': 'b' } }
 
-  it('a swipe toward the start takes the routine out, and Undo puts the loop and its pin back', () => {
+  it('rows do nothing on a swipe, in Edit or out of it', () => {
     mount('schedule', clone(loop))
-    expect(swrows()).toHaveLength(3)
-    // remove-only: no copy pane, and a swipe toward the end does nothing
-    expect(rowOf('Pull A').querySelector('.swpane.cp')).toBeNull()
-    expect(rowOf('Pull A').querySelector('.swpane.del').textContent).toBe('Remove')
-    swipe(rowOf('Pull A'), 60, 330)
+    expect(swrows()).toHaveLength(0)
+    swipe(host.querySelector('.rotation-row'), 330, 60)
+    editLoop()
+    expect(swrows()).toHaveLength(0)
     expect(S().queue.ids).toEqual(['a', 'b', 'c'])
+  })
 
-    swipe(rowOf('Pull A'), 330, 60)
+  it('a hold lifts a row only in Edit', () => {
+    mount('schedule', clone(loop))
+    const hold = () => {
+      const row = host.querySelector('.rotation-row')
+      pointer(row, 'pointerdown', 100)
+      act(() => vi.advanceTimersByTime(600))
+      const lifted = !!host.querySelector('.rotation-row').style.transform
+      pointer(row, 'pointerup', 100)
+      act(() => vi.advanceTimersByTime(800))
+      return lifted
+    }
+    expect(hold()).toBe(false)
+    editLoop()
+    expect(hold()).toBe(true)
+  })
+
+  it('the minus in Edit takes the routine out, and Undo puts the loop and its pin back', () => {
+    mount('schedule', clone(loop))
+    takeOut('Pull A')
     expect(S().queue.ids).toEqual(['a', 'c'])
     expect(S().rotation.sequence).toEqual(['a', 'c'])
     expect(S().dayPlan).toEqual({})          // its future pin was swept with it
@@ -201,7 +226,7 @@ describe('the loop', () => {
 
   it('Undo after the loop changed again slots the routine back at its old place', () => {
     mount('schedule', clone(loop))
-    swipe(rowOf('Pull A'), 330, 60)
+    takeOut('Pull A')
     const pending = useUI.getState().toastAction
     act(() => useStore.getState().update(s => { s.queue = { ...s.queue, ids: ['c', 'a'] }; s.rotation = { ...s.rotation, sequence: ['c', 'a'] } }))
     act(() => pending.run())
@@ -259,9 +284,9 @@ describe('the loop', () => {
     expect(useUI.getState().toastMsg).toBe('Too late, that one’s gone')
   })
 
-  it('the edit-mode minus has the same Undo, and weekday rows never swipe', () => {
+  it('the last routine comes back too, and weekday rows never swipe', () => {
     mount('schedule', { ...clone(loop), week: { 1: ['c'], 2: ['a'] } })
-    click([...host.querySelectorAll('.plan-textbtn')].find(b => b.textContent === 'Edit'))
+    editLoop()
     click(host.querySelector('button.plan-minus[aria-label="Remove Legs"]'))
     expect(S().queue.ids).toEqual(['a', 'b'])
     undo()
@@ -271,6 +296,36 @@ describe('the loop', () => {
     mount('schedule', { week: { 1: ['a'], 3: ['b'] } })   // a fixed week
     expect(host.querySelectorAll('.plan-day').length).toBeGreaterThan(0)
     expect(swrows()).toHaveLength(0)
+  })
+
+  describe('Start the loop over', () => {
+    const startOver = () => {
+      click(host.querySelector('button[aria-label="Loop options"]'))
+      act(() => { menu.items.find(i => i.label === 'Start the loop over').onClick() })
+      act(() => { confirmSheet.mock.calls.at(-1)[0].onConfirm() })
+    }
+
+    it('Undo puts the round, where it stood and its planned days back', () => {
+      mount('schedule', clone(loop))
+      startOver()
+      expect(S().queue.strict).toBe(true)
+      expect(S().dayPlan).toEqual({})
+      undo()
+      expect(S().queue).toEqual(loop.queue)
+      expect(S().rotation).toEqual(loop.rotation)
+      expect(S().dayPlan).toEqual(loop.dayPlan)
+    })
+
+    it('Undo leaves a loop that changed since alone, and says so', () => {
+      mount('schedule', clone(loop))
+      startOver()
+      const pending = useUI.getState().toastAction
+      act(() => { takeOutOfLoop('b', setSeq, ['a', 'b', 'c'], 'My loop') })
+      const now = clone(S().queue)
+      act(() => pending.run())
+      expect(S().queue).toEqual(now)
+      expect(useUI.getState().toastMsg).toBe('Too late, the loop has changed since.')
+    })
   })
 
   it('a coach’s own queue does not swipe', () => {

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 // Plan → Schedule: fixed week or rotation is one entry of the ⋯ menu (#367; the same switch and
 // keys as Settings, core/rotation.ts chooseRotation / chooseFixedWeek). Fixed week shows
-// the weekdays; Rotation shows the loop (add, Edit to reorder and remove, Start the loop over),
+// the weekdays; Rotation shows the loop (a ⋯ menu to add, edit and start over),
 // with the weekdays that still hold a routine beside it. An externally written queue is read-only
 // until adopted, and a malformed one offers recovery.
 import React, { act } from 'react'
@@ -62,6 +62,8 @@ const names = () => rows().map(r => r.querySelector('.tt').textContent)
 const click = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
 const byLabel = label => [...host.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label || b.textContent.trim() === label)
 const liftMenu = () => { click(byLabel('Lift options')); return menuPopover.mock.calls.at(-1)[2].filter(Boolean) }
+const loopMenu = () => { click(byLabel('Loop options')); return menuPopover.mock.calls.at(-1)[2] }
+const pickLoop = label => act(() => { loopMenu().find(i => i.label === label).onClick() })
 const SWITCH = { 'Fixed week': 'Switch to a fixed week', Rotation: 'Switch to a rotation' }
 const modeItem = label => liftMenu().find(i => i.label === SWITCH[label])
 const pickMode = label => act(() => { modeItem(label).onClick() })
@@ -173,7 +175,7 @@ describe('Plan — the loop', () => {
 
   it('adding offers a rest day and every routine, the ones in the loop already as a repeat (#536)', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
-    click(byLabel('Add routine to the rotation'))
+    pickLoop('Add')
     const items = menuSheet.mock.calls[0][0].items
     expect(items.map(i => i.label)).toEqual(['Rest day', 'A', 'B', 'C'])
     expect(items[1].sub).toMatch(/adds it again/)
@@ -183,11 +185,24 @@ describe('Plan — the loop', () => {
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'c'])
   })
 
+  it('one ⋯ menu adds and edits, and Done closes the editing', () => {
+    mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
+    expect(byLabel('Add routine to the rotation')).toBeUndefined()
+    expect(byLabel('Edit')).toBeUndefined()
+    expect(loopMenu().map(i => i.label)).toEqual(['Add', 'Edit', 'Start the loop over'])
+    pickLoop('Edit')
+    expect(byLabel('Loop options')).toBeUndefined()
+    expect(host.querySelectorAll('.plan-minus').length).toBe(2)
+    click(byLabel('Done'))
+    expect(host.querySelectorAll('.plan-minus').length).toBe(0)
+    expect(byLabel('Loop options')).toBeTruthy()
+  })
+
   it('Edit reveals the handles; moving one reorders without restarting the pass', () => {
     const since = Date.now() - 86400000
     mount({ queue: live({ since, rotationId: 'r1' }), rotation: saved })
     expect(host.querySelector('[data-reorder-handle]')).toBe(null)
-    click(byLabel('Edit'))
+    pickLoop('Edit')
     const handle = rows()[0].querySelector('[data-reorder-handle]')
     act(() => { handle.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true })) })
     expect(mocks.S.queue.ids).toEqual(['b', 'a'])
@@ -196,7 +211,7 @@ describe('Plan — the loop', () => {
 
   it('a drag on the handle reorders the loop too', () => {
     mount({ queue: live({ ids: ['a', 'b', 'c'], rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'c'] } })
-    click(byLabel('Edit'))
+    pickLoop('Edit')
     rows().forEach((row, i) => { row.getBoundingClientRect = () => ({ top: i * 68, bottom: i * 68 + 60, height: 60, left: 0, right: 300, width: 300 }) })
     const h = rows()[2].querySelector('[data-reorder-handle]')
     const fire = (type, y) => act(() => { h.dispatchEvent(new PointerEvent(type, { bubbles: true, pointerId: 7, button: 0, clientY: y })) })
@@ -208,7 +223,7 @@ describe('Plan — the loop', () => {
 
   it('removing the last routine keeps Rotation with an empty loop, ready for another routine', () => {
     mount({ queue: live({ ids: ['a'], rotationId: 'r1' }), rotation: { id: 'r1', sequence: ['a'], label: 'My split' } })
-    click(byLabel('Edit'))
+    pickLoop('Edit')
     const minus = rows()[0].querySelector('.plan-minus')
     expect(minus.getAttribute('aria-label')).toBe('Remove ' + routines.find(r => r.id === 'a').name)   // named for its routine
     expect(host.textContent).toContain('Drag to reorder. Tap the minus to take one out.')
@@ -236,12 +251,17 @@ describe('Plan — the loop', () => {
     expect(mocks.S.queue.label).toBe('')
   })
 
-  it('Start the loop over rewinds the current round, strictly from now', () => {
+  it('Start the loop over asks, then rewinds the current round, strictly from now', () => {
     mount({
       queue: live({ since: Date.now() - 5 * 86400000, startsOn: '2026-09-01', rotationId: 'r1' }),
       rotation: saved,
     })
-    click(byLabel('Start the loop over'))
+    expect(byLabel('Start the loop over')).toBeUndefined()
+    const was = structuredClone(mocks.S)
+    pickLoop('Start the loop over')
+    expect(mocks.S).toEqual(was)                    // it asks first
+    expect(confirmSheet.mock.calls[0][0].message).toContain('with A up next')
+    act(() => confirmSheet.mock.calls[0][0].onConfirm())
     expect(mocks.S.queue.startsOn).toBe(todayISO())
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
     expect(mocks.S.queue.strict).toBe(true)
@@ -257,7 +277,7 @@ describe('Plan — the loop', () => {
   it('a saved loop with no round running offers Start the loop', () => {
     mount({ rotation: saved, scheduleMode: 'rotation' })
     expect(names()).toEqual(['A', 'B'])
-    expect(byLabel('Start the loop over')).toBeUndefined()
+    expect(loopMenu().filter(Boolean).map(i => i.label)).toEqual(['Add', 'Edit'])   // no round to throw away
     click(byLabel('Start the loop'))
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
     expect(mocks.S.queue.rotationId).toBe('r1')
@@ -270,7 +290,7 @@ describe('Plan — someone else’s queue, and a broken one', () => {
     expect(selectedMode()).toBe(null)
     expect(host.querySelector('.rotation h4.sec').textContent).toContain('Externally managed')
     expect(byLabel('Build a rotation instead')).toBeUndefined()
-    expect(byLabel('Edit')).toBeUndefined()
+    expect(byLabel('Loop options')).toBeUndefined()
     expect(byLabel('Add routine to the rotation')).toBeUndefined()
     expect(rows()[0].querySelectorAll('button').length).toBe(0)
     expect(headings()).toContain('Also on fixed days')
@@ -381,7 +401,7 @@ describe('Plan — Schedule extras', () => {
 describe('Plan — rest days and repeats in the loop (#536)', () => {
   it('a routine already in the loop goes in again, and the loop runs as segments', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved })
-    click(byLabel('Add routine to the rotation'))
+    pickLoop('Add')
     act(() => menuSheet.mock.calls[0][0].items.find(i => i.label === 'A').onClick())
     expect(mocks.S.rotation.sequence).toEqual(['a', 'b', 'a'])
     expect(mocks.S.queue.ids).toEqual(['a', 'b'])
@@ -400,7 +420,7 @@ describe('Plan — rest days and repeats in the loop (#536)', () => {
 
   it('taking out one of two places takes out only that one', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: { ...saved, sequence: ['a', 'b', 'a', 'rest'], at: 0 } })
-    click(byLabel('Edit'))
+    pickLoop('Edit')
     // A routine that is in the loop twice says its place, so the two buttons differ (P4).
     expect([...host.querySelectorAll('button.plan-minus')].map(b => b.getAttribute('aria-label'))).toEqual(['Remove 1. A', 'Remove B', 'Remove 3. A', 'Remove Rest day'])
     click(host.querySelector('button.plan-minus[aria-label="Remove 1. A"]'))   // the first one

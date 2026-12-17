@@ -1377,7 +1377,7 @@
    "typescript(no-floating-promises)": 4
   },
   "src/apps/client/views/Plan.rotation.test.jsx": {
-   "typescript(no-floating-promises)": 29
+   "typescript(no-floating-promises)": 24
   },
   "src/apps/client/views/Plan.routine-count.test.jsx": {
    "typescript(no-floating-promises)": 1
