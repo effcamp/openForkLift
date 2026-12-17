@@ -6,7 +6,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 
 const css = readFileSync(resolve(process.cwd(), 'index.css'), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '')
-const jsx = readFileSync(resolve(process.cwd(), 'views/Workout.tsx'), 'utf8')
+const jsx = ['SetRows.tsx', 'SetList.tsx'].map(f => readFileSync(resolve(process.cwd(), 'views/workout', f), 'utf8')).join('\n')
 
 describe('the incline column on a narrow phone', () => {
   it('loses its buttons below 360px only, and its header narrows with it', () => {
@@ -16,7 +16,7 @@ describe('the incline column on a narrow phone', () => {
     expect(narrow[0][2]).toMatch(/\.setrow \.stp\.inc,\.sethead \.inc-sp\{--btn-floor:0px\}/)
     expect(css.replace(narrow[0][0], '')).not.toMatch(/\.stp\.inc[^{]*>button\{display:none/)
     expect(jsx).toContain("'r-sp inc-sp'")
-    expect(jsx).toContain("cell(s, i, col3, 'r inc')")
+    expect(jsx).toContain('cls="r inc"')
   })
 })
 
@@ -24,8 +24,8 @@ describe('the incline column on a narrow phone', () => {
 // reps count; at 360 and 375 px the speed "10.5" read "10.!". A decimal middle column is wider.
 describe('the speed column of a cardio row with the incline', () => {
   it('is marked decimal on the row and the header, and gets the wider number width', () => {
-    expect(jsx).toContain("cell(s, i, col2, col2.dec ? 'r dec' : 'r')")
-    expect(jsx).toContain("className={col2.dec ? 'r-sp dec' : 'r-sp'}")
+    expect(jsx).toContain("cls={second.dec ? 'r dec' : 'r'}")
+    expect(jsx).toContain("className={second.dec ? 'r-sp dec' : 'r-sp'}")
     expect(css).toMatch(/\.setrow\.eff3 \.stp\.r\.dec,\.sethead\.eff3 \.r-sp\.dec\{--num:calc\(36px \* var\(--num-k\)\)\}/)
   })
 })
