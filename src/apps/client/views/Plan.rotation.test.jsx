@@ -364,10 +364,13 @@ describe('Plan — Schedule extras', () => {
     expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
   })
 
-  it('one Lift menu holds the routine from a past workout, the programmes and the switch', () => {
+  it('one Lift menu holds the history, the routine from a past workout, the programmes and the switch', () => {
     mount()
     const items = liftMenu()
-    expect(items.map(i => i.label)).toEqual(['Routine from a past workout', 'Programmes', 'Switch to a rotation'])
+    expect(items.map(i => i.label)).toEqual(['All workouts', 'Routine from a past workout', 'Programmes', 'Switch to a rotation'])
+    expect(new Set(items.map(i => i.icon)).size).toBe(items.length)   // an icon each
+    items[0].onClick()
+    expect(mocks.nav).toHaveBeenCalledWith('/history', { state: { from: '/plan' } })
     // #1010: off until there is a workout to start from.
     expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
   })
