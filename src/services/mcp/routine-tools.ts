@@ -13,7 +13,7 @@ import { defineTool } from './tool.ts'
 import { getRoutine, type ProfileState } from './tools.ts'
 import { localUid, invalidate, withProfile, currentProfile } from './state.ts'
 import { apiConfig, apiCall, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
-import { startWrite, WRITE_LIMIT } from './write-tools.ts'
+import { profileDoc, retryFrom, startWrite, WRITE_LIMIT } from './write-tools.ts'
 import { stdioConfig, type StdioConfig } from './config.ts'
 import {
   createRoutine,
@@ -49,6 +49,21 @@ interface PlanWrite {
   view: (S: ProfileState, out: Done) => object
 }
 
+const movedOn = (exact: number, rev: number) => ({
+  saved: false,
+  conflict: true,
+  revision: rev,
+  message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.`
+})
+
+const savedBetween = (rev: number | null) => ({
+  saved: false,
+  conflict: true,
+  revision: rev,
+  message:
+    'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.'
+})
+
 /**
  * Reads the profile, applies `change(S)` (→ { problems } | { result }), and writes it back.
  * `exact`: a revision the write must land on, no retry. → the tool's answer.
@@ -64,21 +79,9 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
   })
   let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-    const doc = got.body?.state
-    if (!doc || typeof doc !== 'object')
-      throw fail(
-        'ENOSTATE',
-        'this profile has no synced data on the server yet: open ForkLift and sign in on a device once, then try again'
-      )
+    const doc = profileDoc(got)
     const rev = got.body?.rev ?? 0
-    if (exact != null && rev !== exact) {
-      return {
-        saved: false,
-        conflict: true,
-        revision: rev,
-        message: `The profile changed since revision ${exact} (it is at ${rev} now). Nothing was saved: read the routine again (get_routine), show the user what it is now, and ask before trying again.`
-      }
-    }
+    if (exact != null && rev !== exact) return movedOn(exact, rev)
     const S = structuredClone(doc) as ProfileState
     const out = change(S)
     if (out.problems)
@@ -96,18 +99,8 @@ async function writePlan({ change, exact = null, dryRun = false, env, fetchImpl,
       console.error(`[forklift-mcp] plan saved (${out.what}), rev ${put.body?.rev ?? '?'}`)
       return { saved: true, ...shown, revision: put.body?.rev ?? null }
     }
-    if (exact != null) {
-      return {
-        saved: false,
-        conflict: true,
-        revision: put.body?.rev ?? null,
-        message:
-          'Another device saved in between. Nothing was saved: read the routine again and ask the user before trying again.'
-      }
-    }
-    if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number')
-      throw fail('EAPI', 'the ForkLift server answered 409 without the current profile; nothing was saved')
-    got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
+    if (exact != null) return savedBetween(put.body?.rev ?? null)
+    got = retryFrom(put)
   }
   throw fail(
     'ECONFLICT',

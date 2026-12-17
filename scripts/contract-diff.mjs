@@ -47,25 +47,40 @@ export function misfits(from, to, { fromDefs = {}, toDefs = {}, path = '', seen 
       out.push([path, `can be anything, was ${targets.map(name).join(' | ')}`])
       continue
     }
-    // The closest alternative tells what is wrong: the one with the fewest reasons.
-    let best = null
-    for (const b of targets) {
-      const why = misfit(a, b, path, ctx)
-      if (why && (!best || why.length < best.length)) best = why
-      if (best && !best.length) break
-    }
-    out.push(...(best ?? [[path, `${name(a)} is not one of ${targets.map(name).join(' | ')}`]]))
+    out.push(...(closest(a, targets, path, ctx) ?? [[path, `${name(a)} is not one of ${targets.map(name).join(' | ')}`]]))
   }
   return out
 }
+
+/** The closest alternative tells what is wrong: the one with the fewest reasons. */
+function closest(a, targets, path, ctx) {
+  let best = null
+  for (const b of targets) {
+    const why = misfit(a, b, path, ctx)
+    if (why && (!best || why.length < best.length)) best = why
+    if (best && !best.length) break
+  }
+  return best
+}
+
+/** Whether a value of type `ta` (alternative `a`) can be one of type `tb`. */
+const sameType = (a, ta, tb) => ta === tb || (ta === 'integer' && tb === 'number') || (ta === 'number' && Number.isInteger(a.const) && tb === 'integer')
 
 /** The same for one alternative against another; null when they are not even the same type. */
 function misfit(a, b, path, ctx) {
   if (isAny(b)) return []
   if ('const' in b) return 'const' in a && a.const === b.const ? [] : null
   const [ta, tb] = [typeOf(a), typeOf(b)]
-  if (ta !== tb && !(ta === 'integer' && tb === 'number') && !(ta === 'number' && Number.isInteger(a.const) && tb === 'integer')) return null
+  if (!sameType(a, ta, tb)) return null
   if ('const' in a) return []
+  const out = limitMisfits(a, b, path)
+  if (tb === 'array') out.push(...arrayMisfits(a, b, path, ctx))
+  if (tb === 'object') out.push(...objectMisfits(a, b, path, ctx))
+  return out
+}
+
+/** Limits that got tighter and exact values that changed. */
+function limitMisfits(a, b, path) {
   const out = []
   for (const k of LIMITS) {
     if (b[k] === undefined) continue
@@ -73,20 +88,23 @@ function misfit(a, b, path, ctx) {
     if (tighter) out.push([path, `${k} ${a[k] ?? 'none'} → ${b[k]}`])
   }
   for (const k of EXACT) if (b[k] !== undefined && !same(a[k], b[k])) out.push([path, `${k} ${JSON.stringify(a[k]) ?? 'none'} → ${JSON.stringify(b[k])}`])
-  if (tb === 'array') {
-    if (a.prefixItems || b.prefixItems) {
-      if ((a.prefixItems?.length ?? -1) !== (b.prefixItems?.length ?? -1)) out.push([path, 'another number of items'])
-      else a.prefixItems.forEach((s, i) => out.push(...misfits(s, b.prefixItems[i], { ...ctx, path: `${path}[${i}]` })))
-    } else out.push(...misfits(a.items ?? {}, b.items ?? {}, { ...ctx, path: `${path}[]` }))
-  }
-  if (tb === 'object') {
-    const [pa, pb] = [a.properties ?? {}, b.properties ?? {}]
-    for (const k of b.required ?? []) if (!(a.required ?? []).includes(k)) out.push([`${path}.${k}`, k in pa ? 'required, was optional' : 'required, was not there'])
-    for (const k of Object.keys(pb)) if (k in pa) out.push(...misfits(pa[k], pb[k], { ...ctx, path: `${path}.${k}` }))
-    // A map's values. `false` and nothing at all say nothing about them.
-    if (b.additionalProperties && typeof b.additionalProperties === 'object')
-      if (a.additionalProperties && typeof a.additionalProperties === 'object') out.push(...misfits(a.additionalProperties, b.additionalProperties, { ...ctx, path: `${path}[key]` }))
-  }
+  return out
+}
+
+function arrayMisfits(a, b, path, ctx) {
+  if (!a.prefixItems && !b.prefixItems) return misfits(a.items ?? {}, b.items ?? {}, { ...ctx, path: `${path}[]` })
+  if ((a.prefixItems?.length ?? -1) !== (b.prefixItems?.length ?? -1)) return [[path, 'another number of items']]
+  return a.prefixItems.flatMap((s, i) => misfits(s, b.prefixItems[i], { ...ctx, path: `${path}[${i}]` }))
+}
+
+function objectMisfits(a, b, path, ctx) {
+  const out = []
+  const [pa, pb] = [a.properties ?? {}, b.properties ?? {}]
+  for (const k of b.required ?? []) if (!(a.required ?? []).includes(k)) out.push([`${path}.${k}`, k in pa ? 'required, was optional' : 'required, was not there'])
+  for (const k of Object.keys(pb)) if (k in pa) out.push(...misfits(pa[k], pb[k], { ...ctx, path: `${path}.${k}` }))
+  // A map's values. `false` and nothing at all say nothing about them.
+  if (b.additionalProperties && typeof b.additionalProperties === 'object')
+    if (a.additionalProperties && typeof a.additionalProperties === 'object') out.push(...misfits(a.additionalProperties, b.additionalProperties, { ...ctx, path: `${path}[key]` }))
   return out
 }
 
@@ -101,18 +119,27 @@ export function removed(before, after, { beforeDefs = {}, afterDefs = {}, path =
   const out = new Map()
   for (const a of options(before, beforeDefs)) {
     const objects = news.filter(b => b.type === 'object')
-    if (a.type === 'object' && objects.length)
-      for (const [k, s] of Object.entries(a.properties ?? {})) {
-        const there = objects.filter(b => k in (b.properties ?? {})).map(b => b.properties[k])
-        if (!there.length) out.set(`${path}.${k}`, 'removed')
-        else for (const [p, why] of removed(s, there.length === 1 ? there[0] : { anyOf: there }, { ...ctx, path: `${path}.${k}` })) out.set(p, why)
-      }
-    if (a.type === 'object' && typeof a.additionalProperties === 'object')
-      for (const b of objects) if (typeof b.additionalProperties === 'object') for (const [p, why] of removed(a.additionalProperties, b.additionalProperties, { ...ctx, path: `${path}[key]` })) out.set(p, why)
-    if (a.type === 'array' && a.items)
-      for (const b of news.filter(n => n.type === 'array' && n.items)) for (const [p, why] of removed(a.items, b.items, { ...ctx, path: `${path}[]` })) out.set(p, why)
+    if (a.type === 'object' && objects.length) removedFields(a, objects, path, ctx, out)
+    removedInside(a, news, objects, path, ctx, out)
   }
   return [...out]
+}
+
+/** What went from a map's values or a list's items. */
+function removedInside(a, news, objects, path, ctx, out) {
+  if (a.type === 'object' && typeof a.additionalProperties === 'object')
+    for (const b of objects) if (typeof b.additionalProperties === 'object') for (const [p, why] of removed(a.additionalProperties, b.additionalProperties, { ...ctx, path: `${path}[key]` })) out.set(p, why)
+  if (a.type === 'array' && a.items)
+    for (const b of news.filter(n => n.type === 'array' && n.items)) for (const [p, why] of removed(a.items, b.items, { ...ctx, path: `${path}[]` })) out.set(p, why)
+}
+
+/** An object's fields that none of the new objects has, and what went from those they keep. */
+function removedFields(a, objects, path, ctx, out) {
+  for (const [k, s] of Object.entries(a.properties ?? {})) {
+    const there = objects.filter(b => k in (b.properties ?? {})).map(b => b.properties[k])
+    if (!there.length) out.set(`${path}.${k}`, 'removed')
+    else for (const [p, why] of removed(s, there.length === 1 ? there[0] : { anyOf: there }, { ...ctx, path: `${path}.${k}` })) out.set(p, why)
+  }
 }
 
 /** Every breaking change from one snapshot to the next, as lines of text. */

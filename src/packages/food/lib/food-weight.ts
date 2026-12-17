@@ -58,6 +58,20 @@ function weeksOf(days: PairDay[]): { from: string; start: number; end: number }[
   return out
 }
 
+// A week's logged days, weigh-ins, energy and mean energy a day.
+function weekIntake(list: PairDay[]) {
+  const full = list.flatMap((d) => (d.intake === undefined ? [] : [{ kcal: d.intake, guessed: d.intake * (d.estimated ?? 0) }]))
+  const weighIns = list.filter((d) => d.weightKg !== undefined).length
+  const kcal = sum(full.map((d) => d.kcal))
+  const eaten = full.length ? kcal / full.length : null
+  return { full, weighIns, kcal, eaten }
+}
+
+// Whether eating changed by a step from the week before, both weeks logged well enough to say.
+function steppedFrom(prev: PairWeek | undefined, eaten: number | null, fullDays: number): boolean {
+  return !!prev?.eaten && eaten !== null && prev.fullDays >= MIN_FULL_DAYS && fullDays >= MIN_FULL_DAYS && Math.abs(eaten - prev.eaten) > STEP_SHARE * prev.eaten
+}
+
 /**
  * The weeks of `days` (consecutive, oldest first, up to yesterday), oldest first. `points` is the
  * check-in's estimate over the same days.
@@ -68,18 +82,14 @@ export function pairWeeks(days: PairDay[], points: ExpPoint[]): PairWeek[] {
   let stepBefore = false
   for (const { from, start, end } of weeksOf(days)) {
     const list = days.slice(start, end + 1)
-    const full = list.flatMap((d) => (d.intake === undefined ? [] : [{ kcal: d.intake, guessed: d.intake * (d.estimated ?? 0) }]))
-    const weighIns = list.filter((d) => d.weightKg !== undefined).length
-    const kcal = sum(full.map((d) => d.kcal))
-    const eaten = full.length ? kcal / full.length : null
+    const { full, weighIns, kcal, eaten } = weekIntake(list)
     const before = points[start - 1]
     const startKg = before?.trendKg ?? null
     const endKg = points[end].trendKg
     const endFat = fat[end]
     const burn = before && before.confidence >= MIN_CONFIDENCE ? before.tdee : null
     const counts = list.length === 7 && full.length >= MIN_FULL_DAYS && weighIns >= MIN_WEIGH_INS && startKg !== null && endKg !== null
-    const prev = out.at(-1)
-    const step = !!prev?.eaten && eaten !== null && prev.fullDays >= MIN_FULL_DAYS && full.length >= MIN_FULL_DAYS && Math.abs(eaten - prev.eaten) > STEP_SHARE * prev.eaten
+    const step = steppedFrom(out.at(-1), eaten, full.length)
     out.push({
       from,
       to: days[end].date,

@@ -204,26 +204,30 @@ async function main() {
     if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `## API contract\n\n${report}\n\nApps from before this stop syncing until they update.\n`)
   }
 
-  if (args.check) {
-    const stale = !existsSync(join(repoRoot, SNAPSHOT)) || readFileSync(join(repoRoot, SNAPSHOT), 'utf8') !== text
-    if (stale) console.error(`${SNAPSHOT} is not up to date.`)
-    if (todo) console.error(`${BREAKING} does not say that this breaks older apps. Keep the old shape working, or accept the break.`)
-    if (noted.length < before) console.error(`${BREAKING} lost a line it had in ${tag}.`)
-    if (stale || todo || noted.length < before) {
-      console.error('Run `pnpm contract` and commit what it writes (docs/API_CONTRACT.md).')
-      process.exitCode = 1
-    }
-    return
-  }
+  if (args.check) check(text, todo, noted.length < before, tag)
+  else write(text, args.breaking ?? (todo ? changes[0] + (changes.length > 1 ? ` (and ${changes.length - 1} more)` : '') : null), tag)
+}
 
-  writeFileSync(join(repoRoot, SNAPSHOT), text)
-  const note = args.breaking ?? (todo ? changes[0] + (changes.length > 1 ? ` (and ${changes.length - 1} more)` : '') : null)
-  if (note) {
-    const file = join(repoRoot, BREAKING)
-    const added = `  '${`after ${tag ?? 'the start'}: ${note}`.replace(/\\/g, '/').replace(/'/g, '’').replace(/\s+/g, ' ')}'`
-    writeFileSync(file, readFileSync(file, 'utf8').replace(/(\n {2}'.*')?\n?\](?= as const|$|\n)/, (_, last) => `${last ? `${last},` : ''}\n${added}\n]`))
-    console.log(`Noted in ${BREAKING}: older apps will stop syncing until they update.`)
+/** `--check`: fails when the snapshot is stale or a break is not noted. */
+function check(text, todo, lost, tag) {
+  const stale = !existsSync(join(repoRoot, SNAPSHOT)) || readFileSync(join(repoRoot, SNAPSHOT), 'utf8') !== text
+  if (stale) console.error(`${SNAPSHOT} is not up to date.`)
+  if (todo) console.error(`${BREAKING} does not say that this breaks older apps. Keep the old shape working, or accept the break.`)
+  if (lost) console.error(`${BREAKING} lost a line it had in ${tag}.`)
+  if (stale || todo || lost) {
+    console.error('Run `pnpm contract` and commit what it writes (docs/API_CONTRACT.md).')
+    process.exitCode = 1
   }
+}
+
+/** Writes the snapshot, and the note of a break when there is one. */
+function write(text, note, tag) {
+  writeFileSync(join(repoRoot, SNAPSHOT), text)
+  if (!note) return
+  const file = join(repoRoot, BREAKING)
+  const added = `  '${`after ${tag ?? 'the start'}: ${note}`.replace(/\\/g, '/').replace(/'/g, '’').replace(/\s+/g, ' ')}'`
+  writeFileSync(file, readFileSync(file, 'utf8').replace(/(\n {2}'.*')?\n?\](?= as const|$|\n)/, (_, last) => `${last ? `${last},` : ''}\n${added}\n]`))
+  console.log(`Noted in ${BREAKING}: older apps will stop syncing until they update.`)
 }
 
 await main()

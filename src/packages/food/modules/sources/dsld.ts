@@ -68,33 +68,43 @@ function flattenRows(rows: any[], out: any[] = []): any[] {
   return out
 }
 
-export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
-  if (!label || label.id === undefined || !label.fullName) return null
+// One row of a label's ingredients, the amount of its first serving size.
+function dsldIngredient(r: any): NormalizedIngredient {
+  const q = (r.quantity ?? []).find((x: any) => (x.servingSizeOrder ?? 1) === 1) ?? (r.quantity ?? [])[0]
+  const rawUnit = q?.unit ? String(q.unit) : null
+  const amount = q && typeof q.quantity === 'number' && rawUnit !== 'NP' && q.quantity >= 0 ? q.quantity : null
+  const category = String(r.category ?? '').toLowerCase()
+  const code = guessNutrientCode(r.name, r.ingredientGroup)
+  const isNutrient = !!code && (NUTRIENT_CATEGORIES.has(category) || code === 'energy')
+  return normalizeIngredient({
+    name: String(r.name),
+    amount,
+    unit: rawUnit && rawUnit !== 'NP' ? rawUnit.replace(/[{}]/g, '').replace(/^Gram\(s\)$/, 'g').replace(/^Calories?(\(s\))?$/, 'kcal') : null,
+    form: (r.forms ?? []).map((f: any) => f.name).join(', ') || null,
+    amountBasis: isNutrient ? 'nutrient' : 'ingredient',
+    nutrientCode: isNutrient ? code : null,
+    notes: r.notes ? String(r.notes).slice(0, 500) : null,
+  })
+}
+
+function labelServing(label: any): { unit: string; qty: number } {
   const serving = (label.servingSizes ?? [])[0]
   const unit = serving ? servingUnit(String(serving.unit ?? '')) : 'serving'
   const qty = serving && serving.minQuantity > 0 ? Number(serving.minQuantity) : 1
+  return { unit, qty }
+}
+
+const perContainer = (label: any): number | null => (Number(label.servingsPerContainer) > 0 ? Number(label.servingsPerContainer) : null)
+
+export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
+  if (!label || label.id === undefined || !label.fullName) return null
+  const { unit, qty } = labelServing(label)
   const ingredients: NormalizedIngredient[] = []
   const groups: string[] = []
   for (const r of flattenRows(label.ingredientRows)) {
     if (r.ingredientGroup === 'Header') continue
-    const q = (r.quantity ?? []).find((x: any) => (x.servingSizeOrder ?? 1) === 1) ?? (r.quantity ?? [])[0]
-    const rawUnit = q?.unit ? String(q.unit) : null
-    const amount = q && typeof q.quantity === 'number' && rawUnit !== 'NP' && q.quantity >= 0 ? q.quantity : null
-    const category = String(r.category ?? '').toLowerCase()
-    const code = guessNutrientCode(r.name, r.ingredientGroup)
-    const isNutrient = !!code && (NUTRIENT_CATEGORIES.has(category) || code === 'energy')
     groups.push(String(r.ingredientGroup ?? ''))
-    ingredients.push(
-      normalizeIngredient({
-        name: String(r.name),
-        amount,
-        unit: rawUnit && rawUnit !== 'NP' ? rawUnit.replace(/[{}]/g, '').replace(/^Gram\(s\)$/, 'g').replace(/^Calories?(\(s\))?$/, 'kcal') : null,
-        form: (r.forms ?? []).map((f: any) => f.name).join(', ') || null,
-        amountBasis: isNutrient ? 'nutrient' : 'ingredient',
-        nutrientCode: isNutrient ? code : null,
-        notes: r.notes ? String(r.notes).slice(0, 500) : null,
-      }),
-    )
+    ingredients.push(dsldIngredient(r))
   }
   const bc = label.upcSku ? normalizeBarcode(String(label.upcSku)) : null
   return {
@@ -107,7 +117,7 @@ export function normalizeDsldLabel(label: any): NormalizedSupplement | null {
     servingQuantity: qty,
     servingUnit: unit,
     servingWeightG: unit === 'g' ? qty : null,
-    servingsPerContainer: Number(label.servingsPerContainer) > 0 ? Number(label.servingsPerContainer) : null,
+    servingsPerContainer: perContainer(label),
     barcode: bc?.canonical ?? null,
     barcodeAliases: bc ? allBarcodeKeys(bc) : [],
     license: LICENSES.dsld.id,

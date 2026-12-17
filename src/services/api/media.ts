@@ -322,78 +322,110 @@ const unknownDur = (d: number, version: number) =>
  */
 export function mp4Info(fd: number, size: number): { brand: string | null; durationSec: number | null } | null {
   try {
-    let pos = 0,
-      count = 0,
-      brand: string | null = null,
-      moov: Box | null = null
-    while (pos < size) {
-      if (++count > MAX_BOXES) return null
-      const b = boxAt(fd, pos, size)
-      if (!b) return null
-      if (count === 1) {
-        if (b.type !== 'ftyp' || b.bodyLen < 4) return null
-        const raw = readAt(fd, b.body, 4)
-        // A short read threw here before (null.toString): the catch below answers null for it.
-        if (!raw) return null
-        brand = raw.toString('latin1')
-      }
-      if (b.type === 'moov') {
-        moov = b
-        break
-      }
-      pos = b.end
-    }
+    const seen = { count: 0 }
+    const top = topBoxes(fd, size, seen)
+    if (!top) return null
+    const { brand, moov } = top
     if (!moov || moov.bodyLen + 8 > MOOV_MAX) return null
-    let timescale = 0,
-      dur: number | null = null,
-      fragDur: number | null = null,
-      sawMvhd = false
-    pos = moov.body
-    while (pos < moov.end) {
-      if (++count > MAX_BOXES) return null
-      const b = boxAt(fd, pos, moov.end)
-      if (!b) return null
-      if (b.type === 'mvhd' && !sawMvhd) {
-        sawMvhd = true
-        const v = readAt(fd, b.body, Math.min(b.bodyLen, 32))
-        if (!v || v.length < 20) return null
-        if (v[0] === 1) {
-          if (v.length < 32) return null
-          timescale = v.readUInt32BE(20)
-          dur = u64(v, 24)
-          if (unknownDur(dur, 1)) dur = null
-        } else {
-          timescale = v.readUInt32BE(12)
-          dur = v.readUInt32BE(16)
-          if (unknownDur(dur, 0)) dur = null
-        }
-      } else if (b.type === 'mvex') {
-        // A fragmented file (Safari's MediaRecorder, some editors) leaves mvhd at 0 and states
-        // the whole length here, in mehd, in the same timescale.
-        let p = b.body
-        while (p < b.end) {
-          if (++count > MAX_BOXES) return null
-          const c = boxAt(fd, p, b.end)
-          if (!c) return null
-          if (c.type === 'mehd') {
-            const v = readAt(fd, c.body, Math.min(c.bodyLen, 12))
-            if (v && v.length >= 8) {
-              const wide = v[0] === 1 && v.length >= 12
-              const d = wide ? u64(v, 4) : v.readUInt32BE(4)
-              if (!unknownDur(d, wide ? 1 : 0)) fragDur = d
-            }
-          }
-          p = c.end
-        }
-      }
-      pos = b.end
-    }
+    const times = moovTimes(fd, moov, seen)
+    if (!times) return null
+    const { timescale, dur, fragDur, sawMvhd } = times
     if (!sawMvhd || !timescale) return null
     const ticks = dur ?? fragDur
     return { brand, durationSec: ticks == null ? null : Math.round((ticks / timescale) * 1000) / 1000 }
   } catch {
     return null
   }
+}
+
+/** The file's brand (its first box must be ftyp) and its moov; null for a malformed file. */
+function topBoxes(
+  fd: number,
+  size: number,
+  seen: { count: number }
+): { brand: string | null; moov: Box | null } | null {
+  let pos = 0,
+    brand: string | null = null
+  while (pos < size) {
+    if (++seen.count > MAX_BOXES) return null
+    const b = boxAt(fd, pos, size)
+    if (!b) return null
+    if (seen.count === 1) {
+      if (b.type !== 'ftyp' || b.bodyLen < 4) return null
+      const raw = readAt(fd, b.body, 4)
+      // A short read threw here before (null.toString): the catch in mp4Info answers null for it.
+      if (!raw) return null
+      brand = raw.toString('latin1')
+    }
+    if (b.type === 'moov') return { brand, moov: b }
+    pos = b.end
+  }
+  return { brand, moov: null }
+}
+
+interface MoovTimes {
+  timescale: number
+  dur: number | null
+  fragDur: number | null
+  sawMvhd: boolean
+}
+
+/** The timescale and length the moov states, in mvhd or (fragmented) mvex; null when malformed. */
+function moovTimes(fd: number, moov: Box, seen: { count: number }): MoovTimes | null {
+  const t: MoovTimes = { timescale: 0, dur: null, fragDur: null, sawMvhd: false }
+  let pos = moov.body
+  while (pos < moov.end) {
+    if (++seen.count > MAX_BOXES) return null
+    const b = boxAt(fd, pos, moov.end)
+    if (!b) return null
+    if (b.type === 'mvhd' && !t.sawMvhd) {
+      t.sawMvhd = true
+      if (!readMvhd(fd, b, t)) return null
+    } else if (b.type === 'mvex') {
+      // A fragmented file (Safari's MediaRecorder, some editors) leaves mvhd at 0 and states
+      // the whole length here, in mehd, in the same timescale.
+      if (!readMvex(fd, b, t, seen)) return null
+    }
+    pos = b.end
+  }
+  return t
+}
+
+/** mvhd's timescale and duration into `t`; false when the box is too short. */
+function readMvhd(fd: number, b: Box, t: MoovTimes): boolean {
+  const v = readAt(fd, b.body, Math.min(b.bodyLen, 32))
+  if (!v || v.length < 20) return false
+  if (v[0] === 1) {
+    if (v.length < 32) return false
+    t.timescale = v.readUInt32BE(20)
+    t.dur = u64(v, 24)
+    if (unknownDur(t.dur, 1)) t.dur = null
+  } else {
+    t.timescale = v.readUInt32BE(12)
+    t.dur = v.readUInt32BE(16)
+    if (unknownDur(t.dur, 0)) t.dur = null
+  }
+  return true
+}
+
+/** The length mehd states into `t.fragDur`; false when a box is malformed. */
+function readMvex(fd: number, b: Box, t: MoovTimes, seen: { count: number }): boolean {
+  let p = b.body
+  while (p < b.end) {
+    if (++seen.count > MAX_BOXES) return false
+    const c = boxAt(fd, p, b.end)
+    if (!c) return false
+    if (c.type === 'mehd') {
+      const v = readAt(fd, c.body, Math.min(c.bodyLen, 12))
+      if (v && v.length >= 8) {
+        const wide = v[0] === 1 && v.length >= 12
+        const d = wide ? u64(v, 4) : v.readUInt32BE(4)
+        if (!unknownDur(d, wide ? 1 : 0)) t.fragDur = d
+      }
+    }
+    p = c.end
+  }
+  return true
 }
 
 /* ---------------------------------------------------------------- references */
@@ -410,11 +442,34 @@ type Obj = Record<string, unknown>
  * src/packages/core/media-refs.ts has to agree with it; src/services/api/test/fixtures/media-refs.json pins
  * both to the same answers.
  */
+const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
+const listOf = (v: unknown): unknown[] => (Array.isArray(v) ? v : [])
+
+/** The hashes of the media in workouts: each workout's own list, then every set's (v1.4.4). */
+function workoutHashes(workouts: unknown, ref: (m: Obj) => void) {
+  for (const w of listOf(workouts)) {
+    if (!isObj(w) || !Array.isArray(w.media)) continue
+    for (const m of w.media) if (isObj(m)) ref(m)
+  }
+  // A set's own form video (v1.4.4): every entry of every set's `media` list, by the same rule.
+  for (const w of listOf(workouts)) {
+    if (!isObj(w) || !Array.isArray(w.entries)) continue
+    for (const e of w.entries) {
+      if (!isObj(e) || !Array.isArray(e.sets)) continue
+      for (const st of e.sets) if (isObj(st) && Array.isArray(st.media)) for (const m of st.media) if (isObj(m)) ref(m)
+    }
+  }
+}
+
+/** The `m` of every entry of a list or map of older data. */
+function olderHashes(entries: unknown[], ref: (m: Obj) => void) {
+  for (const e of entries) if (isObj(e) && isObj(e.m)) ref(e.m)
+}
+
 export function referencedHashes(input: unknown): Set<string> {
   const out = new Set<string>()
   if (!input || typeof input !== 'object') return out
   const state = input as Obj
-  const isObj = (v: unknown): v is Obj => !!v && typeof v === 'object' && !Array.isArray(v)
   const add = (r: unknown) => {
     if (r && typeof r === 'object' && 'hash' in r && typeof r.hash === 'string' && HASH_RE.test(r.hash)) out.add(r.hash)
   }
@@ -422,29 +477,18 @@ export function referencedHashes(input: unknown): Set<string> {
     add(m)
     add(m.poster)
   }
-  for (const c of Array.isArray(state.customEx) ? state.customEx : []) {
+  for (const c of listOf(state.customEx)) {
     if (isObj(c) && isObj(c.media)) ref(c.media)
   }
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
-    if (!isObj(w) || !Array.isArray(w.media)) continue
-    for (const m of w.media) if (isObj(m)) ref(m)
-  }
-  // A set's own form video (v1.4.4): every entry of every set's `media` list, by the same rule.
-  for (const w of Array.isArray(state.workouts) ? state.workouts : []) {
-    if (!isObj(w) || !Array.isArray(w.entries)) continue
-    for (const e of w.entries) {
-      if (!isObj(e) || !Array.isArray(e.sets)) continue
-      for (const st of e.sets) if (isObj(st) && Array.isArray(st.media)) for (const m of st.media) if (isObj(m)) ref(m)
-    }
-  }
+  workoutHashes(state.workouts, ref)
   // Progress photos filed under a day rather than a workout (older data only):
   // dayPhotos[<hash>] = { d, m, _ts }, a cleared one only { _ts }.
-  if (isObj(state.dayPhotos)) for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) ref(e.m)
+  if (isObj(state.dayPhotos)) olderHashes(Object.values(state.dayPhotos), ref)
   // Sounds of one's own (older data only): sounds[] = { id, name, m, _ts }.
-  for (const e of Array.isArray(state.sounds) ? state.sounds : []) if (isObj(e) && isObj(e.m)) ref(e.m)
+  olderHashes(listOf(state.sounds), ref)
   // Your own photo or video on a built-in exercise (older data only):
   // exMedia[<exercise id>] = { m, show, _ts }, a removed one only { _ts }.
-  if (isObj(state.exMedia)) for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) ref(e.m)
+  if (isObj(state.exMedia)) olderHashes(Object.values(state.exMedia), ref)
   // The profile picture (frontend lib/avatar.ts): avatar = { m }, a 256 px square.
   if (isObj(state.avatar) && isObj(state.avatar.m)) ref(state.avatar.m)
   return out
@@ -589,6 +633,414 @@ export interface MediaStoreOptions {
   idleMs?: number
   log?: Log
 }
+// The files of a profile's folder into its cache entry, from one readdir.
+function scanUserDir(e: UserEntry): void {
+  let names: fs.Dirent[] = []
+  try {
+    names = fs.readdirSync(e.dir, { withFileTypes: true })
+  } catch {
+    /* nothing uploaded yet */
+  }
+  for (const d of names) {
+    const m = FILE_RE.exec(d.name)
+    const [, h, ext] = m ?? []
+    if (!h || !ext || !d.isFile() || e.hashes.has(h)) continue
+    try {
+      const size = fs.statSync(path.join(e.dir, d.name)).size
+      // An empty file is what a reset right after an upload can leave behind: not a file this
+      // profile has. Left out, it is reported missing and the next upload replaces it.
+      if (!size) continue
+      e.hashes.set(h, { ext, size })
+      e.bytes += size
+      e.count++
+    } catch {
+      /* went away between readdir and stat */
+    }
+  }
+}
+// The cache entry of `hash` when its file is whole: on disk, not empty, the size the cache
+// knows and, given one, the size an upload of the same bytes has. null otherwise.
+function intact(e: UserEntry, hash: string, size?: number | null): Stored | null {
+  const f = e.hashes.get(hash)
+  if (!f) return null
+  let st
+  try {
+    st = fs.statSync(path.join(e.dir, `${hash}.${f.ext}`))
+  } catch {
+    return null
+  }
+  if (!st.size || st.size !== f.size || (size != null && size !== f.size)) return null
+  return f
+}
+function forget(e: UserEntry, hash: string): void {
+  const f = e.hashes.get(hash)
+  if (!f) return
+  e.hashes.delete(hash)
+  e.bytes -= f.size
+  e.count--
+}
+
+/* .gc.json: when each stored hash was last seen leaving the state. Read fresh every time (it
+   is a few hundred bytes), so what is on disk is the only truth. Unreadable = no marks: the
+   grace starts over, which can only ever keep a file longer. */
+const gcFile = (e: UserEntry) => path.join(e.dir, '.gc.json')
+function readMarks(e: UserEntry): Marks {
+  try {
+    const raw: unknown = JSON.parse(fs.readFileSync(gcFile(e), 'utf8'))
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
+    const out: Marks = {}
+    for (const [h, t] of Object.entries(raw as Record<string, unknown>))
+      if (HASH_RE.test(h) && typeof t === 'number' && Number.isFinite(t)) out[h] = t
+    return out
+  } catch {
+    return {}
+  }
+}
+function writeMarks(e: UserEntry, marks: Marks): void {
+  const f = gcFile(e),
+    tmp = f + '.tmp'
+  try {
+    const fd = fs.openSync(tmp, 'w', 0o600)
+    try {
+      fs.writeFileSync(fd, JSON.stringify(marks))
+      fs.fsyncSync(fd)
+    } finally {
+      fs.closeSync(fd)
+    }
+    fs.renameSync(tmp, f)
+    syncDir(path.dirname(f))
+  } catch (err) {
+    try {
+      fs.unlinkSync(tmp)
+    } catch {
+      /* never written */
+    }
+    throw err
+  }
+}
+// Brings the marks in line with `refs`: a referenced hash loses its mark, an unreferenced one
+// without a mark gets `t`, marks for files that are gone are dropped. Returns whether anything
+// changed.
+function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number): boolean {
+  let changed = false
+  for (const h of e.hashes.keys()) {
+    if (refs.has(h)) {
+      if (h in marks) {
+        // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
+        delete marks[h]
+        changed = true
+      }
+    } else if (!(h in marks)) {
+      marks[h] = t
+      changed = true
+    }
+  }
+  for (const h of Object.keys(marks))
+    if (!e.hashes.has(h)) {
+      // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
+      delete marks[h]
+      changed = true
+    }
+  return changed
+}
+// Temp files of uploads that died with the process, or that a crash between write and rename
+// left behind. `olderThan` 0 = all of them (boot, when nothing can be in flight).
+function cleanTmpOf(userDir: string, olderThan: number, t: number): number {
+  const tmpDir = path.join(userDir, '.tmp')
+  let names: string[] = []
+  try {
+    names = fs.readdirSync(tmpDir)
+  } catch {
+    /* none */
+  }
+  let n = 0
+  for (const name of names) {
+    const p = path.join(tmpDir, name)
+    try {
+      if (olderThan > 0 && t - fs.statSync(p).mtimeMs < olderThan) continue
+      fs.rmSync(p, { recursive: true, force: true })
+      n++
+    } catch {
+      /* gone already */
+    }
+  }
+  try {
+    const g = path.join(userDir, '.gc.json.tmp')
+    if (olderThan === 0 || t - fs.statSync(g).mtimeMs >= olderThan) fs.unlinkSync(g)
+  } catch {
+    /* none */
+  }
+  return n
+}
+function freeBytes(p: string): number | null {
+  try {
+    const s = fs.statfsSync(p)
+    return s.bavail * s.bsize
+  } catch {
+    return null
+  } // a filesystem that cannot say: no floor rather than no uploads
+}
+// A video's container must be well formed and its length within the limit.
+function checkVideo(tmp: string, size: number, videoSec: number): void {
+  const fd = fs.openSync(tmp, 'r')
+  let info: ReturnType<typeof mp4Info>
+  try {
+    info = mp4Info(fd, size)
+  } finally {
+    fs.closeSync(fd)
+  }
+  if (!info) throw new MediaError(415, 'media-invalid')
+  // One second of slack: the client measures with the platform's player, which rounds.
+  if (info.durationSec != null && info.durationSec > videoSec + 1)
+    throw new MediaError(413, 'media-too-long', { maxSec: videoSec })
+}
+
+// Puts a checked upload in place under its hash, replacing a damaged copy, and into the cache.
+// The bytes are on disk before the name is, and the name before the answer (durable.ts).
+function storeFile(e: UserEntry, hash: string, tmp: string, ext: string, size: number): void {
+  syncFile(tmp)
+  const damaged = e.hashes.get(hash)
+  if (damaged) {
+    if (damaged.ext !== ext) {
+      try {
+        fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`))
+      } catch {
+        /* gone */
+      }
+    }
+    forget(e, hash)
+  }
+  fs.renameSync(tmp, path.join(e.dir, `${hash}.${ext}`))
+  syncDir(e.dir)
+  e.hashes.set(hash, { ext, size })
+  e.bytes += size
+  e.count++
+}
+
+// The same sanitising as server.ts stateFile(). An id that sanitises to nothing would name
+// uploads/ itself, and removeUser() would then delete everybody's files.
+function safe(uid: string): string {
+  const s = (uid ?? '').replace(/[^a-zA-Z0-9_-]/g, '')
+  if (!s) throw new Error('media: a profile id is required')
+  return s
+}
+function ensureDir(p: string): void {
+  fs.mkdirSync(p, { recursive: true, mode: 0o700 })
+  // mkdir's mode is filtered by the umask and does nothing for a directory that already
+  // existed; the Coach runtime's uid must not be able to list anyone's files.
+  try {
+    fs.chmodSync(p, 0o700)
+  } catch {
+    /* a host filesystem that refuses chmod */
+  }
+}
+
+const userDirsIn = (dir: string): string[] => {
+  try {
+    return fs
+      .readdirSync(dir, { withFileTypes: true })
+      .filter(d => d.isDirectory() && !d.name.startsWith('.'))
+      .map(d => d.name)
+  } catch {
+    return []
+  }
+}
+
+// The profile ids by their folder name; an id that names no folder is left out.
+function knownIds(uids: Iterable<string>): Map<string, string> {
+  const known = new Map<string, string>()
+  for (const u of uids) {
+    try {
+      known.set(safe(u), u)
+    } catch {
+      /* unusable id */
+    }
+  }
+  return known
+}
+
+type StoredFile = { path: string; ext: string; mime: string | undefined; size: number }
+
+/** { path, ext, mime, size } of a stored file, or null. Checks the disk, so a file that
+ *  vanished from under the cache is forgotten rather than answered with a 500. */
+function storedFile(e: UserEntry, hash: string): StoredFile | null {
+  const f = e.hashes.get(hash)
+  if (!f) return null
+  const p = path.join(e.dir, `${hash}.${f.ext}`)
+  let st
+  try {
+    st = fs.statSync(p)
+  } catch {
+    forget(e, hash)
+    return null
+  }
+  if (!st.isFile()) return null
+  if (!st.size) {
+    forget(e, hash)
+    return null
+  } // not whole: missing, for a device to send again
+  if (st.size !== f.size) {
+    e.bytes += st.size - f.size
+    f.size = st.size
+  }
+  return { path: p, ext: f.ext, mime: EXT_MIME[f.ext], size: st.size }
+}
+
+// Deletes the files nothing references once their grace is over. Returns whether a mark changed.
+function dropUnreferenced(
+  e: UserEntry,
+  refs: Set<string>,
+  marks: Marks,
+  t: number,
+  graceMs: number,
+  log: Log,
+  res: { removed: number; freedBytes: number }
+): boolean {
+  let changed = false
+  // A copy: forget() takes entries out of e.hashes as the loop goes.
+  // oxlint-disable-next-line unicorn/no-useless-spread -- iterate a snapshot, not the live map
+  for (const [h, f] of [...e.hashes]) {
+    if (refs.has(h)) continue
+    if (graceMs > 0 && !(t - (marks[h] ?? NaN) >= graceMs)) continue
+    try {
+      fs.unlinkSync(path.join(e.dir, `${h}.${f.ext}`))
+    } catch (err) {
+      if (errCode(err) !== 'ENOENT') {
+        log.error('media: could not delete', e.id, h, errMessage(err))
+        continue
+      }
+    }
+    forget(e, h)
+    // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
+    delete marks[h]
+    changed = true
+    res.removed++
+    res.freedBytes += f.size
+  }
+  return changed
+}
+
+function stateIn(readState: (uid: string) => unknown, uid: string): Obj | null {
+  let S: unknown = null
+  try {
+    S = readState(uid)
+  } catch {
+    S = null
+  }
+  return S && typeof S === 'object' && !Array.isArray(S) ? (S as Obj) : null
+}
+
+interface SweepResult {
+  removed: number
+  freedBytes: number
+  skipped: boolean
+}
+// One profile's sweep against its state `S`: never infer anything from a missing state.
+function sweepEntry(e: UserEntry, S: Obj | null, now: () => number, graceMs: number, log: Log): SweepResult {
+  const res = { removed: 0, freedBytes: 0, skipped: false }
+  if (!S) {
+    res.skipped = true
+    return res
+  }
+  const refs = referencedHashes(S)
+  const marks = readMarks(e)
+  const t = now()
+  const reconciled = reconcile(e, refs, marks, t)
+  const changed = dropUnreferenced(e, refs, marks, t, graceMs, log, res) || reconciled
+  if (changed) {
+    try {
+      writeMarks(e, marks)
+    } catch (err) {
+      log.error('media: could not write .gc.json for', e.id, errMessage(err))
+    }
+  }
+  return res
+}
+
+// A device just vouched for a file the server already has. If it was on its way out, the
+// grace starts over: the state push that references it is usually a second behind.
+function touchMark(e: UserEntry, hash: string, now: () => number, log: Log): void {
+  try {
+    const marks = readMarks(e)
+    if (!(hash in marks)) return
+    marks[hash] = now()
+    writeMarks(e, marks)
+  } catch (err) {
+    log.error('media: could not write .gc.json for', e.id, errMessage(err))
+  }
+}
+
+// A file from the shared library into the profile's folder (a hard link when it can be) and its cache.
+function copyIn(e: UserEntry, hash: string, src: string, ext: string, size: number): void {
+  ensureDir(e.dir)
+  const dst = path.join(e.dir, `${hash}.${ext}`)
+  const tmp = dst + '.adopt'
+  try {
+    fs.unlinkSync(tmp)
+  } catch {
+    /* none */
+  }
+  try {
+    fs.linkSync(src, tmp)
+  } catch {
+    fs.copyFileSync(src, tmp)
+  }
+  fs.renameSync(tmp, dst)
+  syncDir(e.dir)
+  forget(e, hash)
+  e.hashes.set(hash, { ext, size })
+  e.bytes += size
+  e.count++
+}
+
+function dropStored(e: UserEntry, hash: string): boolean {
+  const f = e.hashes.get(hash)
+  if (!f) return false
+  try {
+    fs.unlinkSync(path.join(e.dir, `${hash}.${f.ext}`))
+  } catch (err) {
+    if (errCode(err) !== 'ENOENT') throw err
+  }
+  forget(e, hash)
+  return true
+}
+
+// Every profile folder: its leftover temp files cleaned, and the folders of known profiles swept.
+function sweepFolders(
+  dir: string,
+  known: Map<string, string>,
+  {
+    now,
+    log,
+    orphansLogged,
+    sweepOne
+  }: { now: () => number; log: Log; orphansLogged: Set<string>; sweepOne: (uid: string) => SweepResult }
+) {
+  const out = { swept: 0, removed: 0, freedBytes: 0, skipped: 0, orphans: 0, tmp: 0 }
+  for (const name of userDirsIn(dir)) {
+    out.tmp += cleanTmpOf(path.join(dir, name), HOUR, now())
+    const uid = known.get(name)
+    if (uid === undefined) {
+      out.orphans++
+      if (!orphansLogged.has(name)) {
+        orphansLogged.add(name)
+        log.warn(`media: uploads/${name} belongs to no profile in db.json — left alone`)
+      }
+      continue
+    }
+    try {
+      const r = sweepOne(uid)
+      if (r.skipped) out.skipped++
+      else out.swept++
+      out.removed += r.removed
+      out.freedBytes += r.freedBytes
+    } catch (err) {
+      log.error('media: sweep failed for', name, errMessage(err))
+    }
+  }
+  return out
+}
+
 /**
  * The per-instance media store. `dir` is DATA_DIR/uploads. `readState(uid)` returns the
  * profile's stored state, or null when there is none or it does not parse — the store sweeps
@@ -611,24 +1063,6 @@ export function createMediaStore({
   const users = new Map<string, UserEntry>() // safe uid -> { dir, bytes, count, reserved, inflight, hashes }
   const orphansLogged = new Set<string>()
 
-  // The same sanitising as server.ts stateFile(). An id that sanitises to nothing would name
-  // uploads/ itself, and removeUser() would then delete everybody's files.
-  function safe(uid: string): string {
-    const s = (uid ?? '').replace(/[^a-zA-Z0-9_-]/g, '')
-    if (!s) throw new Error('media: a profile id is required')
-    return s
-  }
-  function ensureDir(p: string): void {
-    fs.mkdirSync(p, { recursive: true, mode: 0o700 })
-    // mkdir's mode is filtered by the umask and does nothing for a directory that already
-    // existed; the Coach runtime's uid must not be able to list anyone's files.
-    try {
-      fs.chmodSync(p, 0o700)
-    } catch {
-      /* a host filesystem that refuses chmod */
-    }
-  }
-
   // Built once per profile from one readdir, then kept current by every write and delete, so
   // a state push never lists a directory.
   function entry(uid: string): UserEntry {
@@ -644,126 +1078,13 @@ export function createMediaStore({
       inflight: 0,
       hashes: new Map()
     }
-    let names: fs.Dirent[] = []
-    try {
-      names = fs.readdirSync(e.dir, { withFileTypes: true })
-    } catch {
-      /* nothing uploaded yet */
-    }
-    for (const d of names) {
-      const m = FILE_RE.exec(d.name)
-      const [, h, ext] = m ?? []
-      if (!h || !ext || !d.isFile() || e.hashes.has(h)) continue
-      try {
-        const size = fs.statSync(path.join(e.dir, d.name)).size
-        // An empty file is what a reset right after an upload can leave behind: not a file this
-        // profile has. Left out, it is reported missing and the next upload replaces it.
-        if (!size) continue
-        e.hashes.set(h, { ext, size })
-        e.bytes += size
-        e.count++
-      } catch {
-        /* went away between readdir and stat */
-      }
-    }
+    scanUserDir(e)
     users.set(id, e)
     return e
   }
-  // The cache entry of `hash` when its file is whole: on disk, not empty, the size the cache
-  // knows and, given one, the size an upload of the same bytes has. null otherwise.
-  function intact(e: UserEntry, hash: string, size?: number | null): Stored | null {
-    const f = e.hashes.get(hash)
-    if (!f) return null
-    let st
-    try {
-      st = fs.statSync(path.join(e.dir, `${hash}.${f.ext}`))
-    } catch {
-      return null
-    }
-    if (!st.size || st.size !== f.size || (size != null && size !== f.size)) return null
-    return f
-  }
-  function forget(e: UserEntry, hash: string): void {
-    const f = e.hashes.get(hash)
-    if (!f) return
-    e.hashes.delete(hash)
-    e.bytes -= f.size
-    e.count--
-  }
   const usageOf = (e: UserEntry): Usage => ({ bytes: e.bytes, count: e.count, quotaBytes })
 
-  /* .gc.json: when each stored hash was last seen leaving the state. Read fresh every time (it
-     is a few hundred bytes), so what is on disk is the only truth. Unreadable = no marks: the
-     grace starts over, which can only ever keep a file longer. */
-  const gcFile = (e: UserEntry) => path.join(e.dir, '.gc.json')
-  function readMarks(e: UserEntry): Marks {
-    try {
-      const raw: unknown = JSON.parse(fs.readFileSync(gcFile(e), 'utf8'))
-      if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {}
-      const out: Marks = {}
-      for (const [h, t] of Object.entries(raw as Record<string, unknown>))
-        if (HASH_RE.test(h) && typeof t === 'number' && Number.isFinite(t)) out[h] = t
-      return out
-    } catch {
-      return {}
-    }
-  }
-  function writeMarks(e: UserEntry, marks: Marks): void {
-    const f = gcFile(e),
-      tmp = f + '.tmp'
-    try {
-      const fd = fs.openSync(tmp, 'w', 0o600)
-      try {
-        fs.writeFileSync(fd, JSON.stringify(marks))
-        fs.fsyncSync(fd)
-      } finally {
-        fs.closeSync(fd)
-      }
-      fs.renameSync(tmp, f)
-      syncDir(path.dirname(f))
-    } catch (err) {
-      try {
-        fs.unlinkSync(tmp)
-      } catch {
-        /* never written */
-      }
-      throw err
-    }
-  }
-  // Brings the marks in line with `refs`: a referenced hash loses its mark, an unreferenced one
-  // without a mark gets `t`, marks for files that are gone are dropped. Returns whether anything
-  // changed.
-  function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number): boolean {
-    let changed = false
-    for (const h of e.hashes.keys()) {
-      if (refs.has(h)) {
-        if (h in marks) {
-          // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
-          delete marks[h]
-          changed = true
-        }
-      } else if (!(h in marks)) {
-        marks[h] = t
-        changed = true
-      }
-    }
-    for (const h of Object.keys(marks))
-      if (!e.hashes.has(h)) {
-        // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
-        delete marks[h]
-        changed = true
-      }
-    return changed
-  }
-  function stateOf(uid: string): Obj | null {
-    let S: unknown = null
-    try {
-      S = readState(uid)
-    } catch {
-      S = null
-    }
-    return S && typeof S === 'object' && !Array.isArray(S) ? (S as Obj) : null
-  }
+  const stateOf = (uid: string): Obj | null => stateIn(readState, uid)
 
   function noteState(uid: string, state: unknown): boolean {
     const id = safe(uid)
@@ -778,121 +1099,52 @@ export function createMediaStore({
     return changed
   }
 
-  interface SweepResult {
-    removed: number
-    freedBytes: number
-    skipped: boolean
-  }
   function sweep(uid: string, { graceMs = L.gcGraceDays * DAY }: { graceMs?: number } = {}): SweepResult {
     const e = entry(uid)
-    const res = { removed: 0, freedBytes: 0, skipped: false }
-    if (!e.hashes.size) return res
-    const S = stateOf(uid)
-    if (!S) {
-      res.skipped = true
-      return res
-    } // never infer anything from a missing state
-    const refs = referencedHashes(S)
-    const marks = readMarks(e)
-    const t = now()
-    let changed = reconcile(e, refs, marks, t)
-    // A copy: forget() takes entries out of e.hashes as the loop goes.
-    // oxlint-disable-next-line unicorn/no-useless-spread -- iterate a snapshot, not the live map
-    for (const [h, f] of [...e.hashes]) {
-      if (refs.has(h)) continue
-      if (graceMs > 0 && !(t - (marks[h] ?? NaN) >= graceMs)) continue
-      try {
-        fs.unlinkSync(path.join(e.dir, `${h}.${f.ext}`))
-      } catch (err) {
-        if (errCode(err) !== 'ENOENT') {
-          log.error('media: could not delete', e.id, h, errMessage(err))
-          continue
-        }
-      }
-      forget(e, h)
-      // oxlint-disable-next-line typescript/no-dynamic-delete -- the marks are a JSON object on disk, keyed by hash
-      delete marks[h]
-      changed = true
-      res.removed++
-      res.freedBytes += f.size
-    }
-    if (changed) {
-      try {
-        writeMarks(e, marks)
-      } catch (err) {
-        log.error('media: could not write .gc.json for', e.id, errMessage(err))
-      }
-    }
-    return res
+    if (!e.hashes.size) return { removed: 0, freedBytes: 0, skipped: false }
+    return sweepEntry(e, stateOf(uid), now, graceMs, log)
   }
 
-  // Temp files of uploads that died with the process, or that a crash between write and rename
-  // left behind. `olderThan` 0 = all of them (boot, when nothing can be in flight).
-  function cleanTmpOf(userDir: string, olderThan: number): number {
-    const t = now()
-    const tmpDir = path.join(userDir, '.tmp')
-    let names: string[] = []
-    try {
-      names = fs.readdirSync(tmpDir)
-    } catch {
-      /* none */
-    }
-    let n = 0
-    for (const name of names) {
-      const p = path.join(tmpDir, name)
-      try {
-        if (olderThan > 0 && t - fs.statSync(p).mtimeMs < olderThan) continue
-        fs.rmSync(p, { recursive: true, force: true })
-        n++
-      } catch {
-        /* gone already */
-      }
-    }
-    try {
-      const g = path.join(userDir, '.gc.json.tmp')
-      if (olderThan === 0 || t - fs.statSync(g).mtimeMs >= olderThan) fs.unlinkSync(g)
-    } catch {
-      /* none */
-    }
-    return n
-  }
-  const userDirs = () => {
-    try {
-      return fs
-        .readdirSync(dir, { withFileTypes: true })
-        .filter(d => d.isDirectory() && !d.name.startsWith('.'))
-        .map(d => d.name)
-    } catch {
-      return []
-    }
-  }
+  const userDirs = () => userDirsIn(dir)
 
-  function markIfUnreferenced(uid: string, e: UserEntry, hash: string): void {
-    const S = stateOf(uid)
-    if (S && referencedHashes(S).has(hash)) return
-    const marks = readMarks(e)
-    marks[hash] = now()
-    writeMarks(e, marks)
-  }
-  // A device just vouched for a file the server already has. If it was on its way out, the
-  // grace starts over: the state push that references it is usually a second behind.
-  function touch(e: UserEntry, hash: string): void {
+  // Unreferenced until the state push that names it arrives; the mark is what lets the
+  // grace protect it until then, and what lets it go if that push never comes.
+  function markNew(uid: string, e: UserEntry, hash: string): void {
     try {
+      const S = stateOf(uid)
+      if (S && referencedHashes(S).has(hash)) return
       const marks = readMarks(e)
-      if (!(hash in marks)) return
       marks[hash] = now()
       writeMarks(e, marks)
     } catch (err) {
-      log.error('media: could not write .gc.json for', e.id, errMessage(err))
+      log.error('media: could not mark', e.id, hash, errMessage(err))
     }
   }
-  function freeBytes(p: string): number | null {
+  const touch = (e: UserEntry, hash: string) => touchMark(e, hash, now, log)
+  // What the bytes received are: they must be what the hash and the declared type say, and within
+  // their kind's limits.
+  function checkUpload(got: { sha: string; size: number; head: Buffer }, hash: string, category: string, tmp: string) {
+    if (got.sha !== hash) throw new MediaError(400, 'hash-mismatch')
+    const sn = sniffMedia(got.head)
+    if (!sn || sn.category !== category) throw new MediaError(415, 'media-type')
+    if (got.size > capOf(sn.kind)) throw new MediaError(413, 'media-too-large', { maxMB: capMB(sn.kind) })
+    if (sn.ext === 'mp4' || sn.ext === 'mov') checkVideo(tmp, got.size, L.videoSec)
+    return sn
+  }
+  // Refuses an upload of `need` bytes that the quota has no room for, after letting go of what
+  // already sits out its grace period.
+  function fitQuota(uid: string, e: UserEntry, need: number): void {
+    if (!quotaBytes || e.bytes + e.reserved + need <= quotaBytes) return
+    // Space the person already let go of may still be sitting out its grace period; under
+    // pressure it gets an hour instead of two weeks.
     try {
-      const s = fs.statfsSync(p)
-      return s.bavail * s.bsize
-    } catch {
-      return null
-    } // a filesystem that cannot say: no floor rather than no uploads
+      sweep(uid, { graceMs: HOUR })
+    } catch (err) {
+      log.error('media: quota sweep failed for', e.id, errMessage(err))
+    }
+    if (e.bytes + e.reserved + need > quotaBytes) {
+      throw new MediaError(413, 'media-quota', { usedMB: round1(e.bytes / MB), quotaMB: L.quotaMB })
+    }
   }
   const existed = (hash: string, f: Stored): Receipt => ({
     status: 200,
@@ -939,18 +1191,7 @@ export function createMediaStore({
       // Reserved before a byte is read, so two uploads at once cannot both fit into the space
       // that is only left for one.
       const need = len ?? cap
-      if (quotaBytes && e.bytes + e.reserved + need > quotaBytes) {
-        // Space the person already let go of may still be sitting out its grace period; under
-        // pressure it gets an hour instead of two weeks.
-        try {
-          sweep(uid, { graceMs: HOUR })
-        } catch (err) {
-          log.error('media: quota sweep failed for', e.id, errMessage(err))
-        }
-        if (e.bytes + e.reserved + need > quotaBytes) {
-          throw new MediaError(413, 'media-quota', { usedMB: round1(e.bytes / MB), quotaMB: L.quotaMB })
-        }
-      }
+      fitQuota(uid, e, need)
       e.reserved += need
       reserved = need
 
@@ -965,23 +1206,7 @@ export function createMediaStore({
       tmp = path.join(e.dir, '.tmp', crypto.randomBytes(12).toString('hex'))
       const got = await streamToFile(req, tmp, { max: cap, maxMB: capMB(declared.kind), idleMs })
 
-      if (got.sha !== hash) throw new MediaError(400, 'hash-mismatch')
-      const sn = sniffMedia(got.head)
-      if (!sn || sn.category !== declared.category) throw new MediaError(415, 'media-type')
-      if (got.size > capOf(sn.kind)) throw new MediaError(413, 'media-too-large', { maxMB: capMB(sn.kind) })
-      if (sn.ext === 'mp4' || sn.ext === 'mov') {
-        const fd = fs.openSync(tmp, 'r')
-        let info: ReturnType<typeof mp4Info>
-        try {
-          info = mp4Info(fd, got.size)
-        } finally {
-          fs.closeSync(fd)
-        }
-        if (!info) throw new MediaError(415, 'media-invalid')
-        // One second of slack: the client measures with the platform's player, which rounds.
-        if (info.durationSec != null && info.durationSec > L.videoSec + 1)
-          throw new MediaError(413, 'media-too-long', { maxSec: L.videoSec })
-      }
+      const sn = checkUpload(got, hash, declared.category, tmp)
 
       // The same bytes from another device may have landed while these were streaming. The
       // rename and the cache update below are synchronous, so this check cannot be overtaken.
@@ -990,32 +1215,9 @@ export function createMediaStore({
         touch(e, hash)
         return existed(hash, now2)
       }
-      // The bytes are on disk before the name is, and the name before the answer (durable.ts).
-      syncFile(tmp)
-      const damaged = e.hashes.get(hash)
-      if (damaged) {
-        if (damaged.ext !== sn.ext) {
-          try {
-            fs.unlinkSync(path.join(e.dir, `${hash}.${damaged.ext}`))
-          } catch {
-            /* gone */
-          }
-        }
-        forget(e, hash)
-      }
-      fs.renameSync(tmp, path.join(e.dir, `${hash}.${sn.ext}`))
+      storeFile(e, hash, tmp, sn.ext, got.size)
       tmp = null
-      syncDir(e.dir)
-      e.hashes.set(hash, { ext: sn.ext, size: got.size })
-      e.bytes += got.size
-      e.count++
-      // Unreferenced until the state push that names it arrives; the mark is what lets the
-      // grace protect it until then, and what lets it go if that push never comes.
-      try {
-        markIfUnreferenced(uid, e, hash)
-      } catch (err) {
-        log.error('media: could not mark', e.id, hash, errMessage(err))
-      }
+      markNew(uid, e, hash)
       return { status: 201, body: { ok: true, hash, mime: sn.mime, size: got.size, existed: false } }
     } catch (err) {
       // Whatever went wrong on this side — a refusal, or the disk — the rest of the body is
@@ -1046,29 +1248,7 @@ export function createMediaStore({
     has: (uid: string, hash: string): boolean => entry(uid).hashes.has(hash),
     /** { path, ext, mime, size } of a stored file, or null. Checks the disk, so a file that
      *  vanished from under the cache is forgotten rather than answered with a 500. */
-    file(uid: string, hash: string): { path: string; ext: string; mime: string | undefined; size: number } | null {
-      const e = entry(uid)
-      const f = e.hashes.get(hash)
-      if (!f) return null
-      const p = path.join(e.dir, `${hash}.${f.ext}`)
-      let st
-      try {
-        st = fs.statSync(p)
-      } catch {
-        forget(e, hash)
-        return null
-      }
-      if (!st.isFile()) return null
-      if (!st.size) {
-        forget(e, hash)
-        return null
-      } // not whole: missing, for a device to send again
-      if (st.size !== f.size) {
-        e.bytes += st.size - f.size
-        f.size = st.size
-      }
-      return { path: p, ext: f.ext, mime: EXT_MIME[f.ext], size: st.size }
-    },
+    file: (uid: string, hash: string): StoredFile | null => storedFile(entry(uid), hash),
     receive,
     missing(uid: string, hashes: Iterable<string>): { missing: string[]; usage: Usage } {
       const e = entry(uid)
@@ -1080,39 +1260,13 @@ export function createMediaStore({
     /** The hourly pass. Only profiles in `uids` are swept, and only when their state reads;
      *  a folder that belongs to nobody in db.json is left alone and said so, once per process —
      *  only an admin deleting the profile removes a folder. */
-    sweepAll({ uids = [], graceMs }: { uids?: Iterable<string>; graceMs?: number } = {}) {
-      const known = new Map<string, string>()
-      for (const u of uids) {
-        try {
-          known.set(safe(u), u)
-        } catch {
-          /* unusable id */
-        }
-      }
-      const out = { swept: 0, removed: 0, freedBytes: 0, skipped: 0, orphans: 0, tmp: 0 }
-      for (const name of userDirs()) {
-        out.tmp += cleanTmpOf(path.join(dir, name), HOUR)
-        const uid = known.get(name)
-        if (uid === undefined) {
-          out.orphans++
-          if (!orphansLogged.has(name)) {
-            orphansLogged.add(name)
-            log.warn(`media: uploads/${name} belongs to no profile in db.json — left alone`)
-          }
-          continue
-        }
-        try {
-          const r = sweep(uid, graceMs === undefined ? {} : { graceMs })
-          if (r.skipped) out.skipped++
-          else out.swept++
-          out.removed += r.removed
-          out.freedBytes += r.freedBytes
-        } catch (err) {
-          log.error('media: sweep failed for', name, errMessage(err))
-        }
-      }
-      return out
-    },
+    sweepAll: ({ uids = [], graceMs }: { uids?: Iterable<string>; graceMs?: number } = {}) =>
+      sweepFolders(dir, knownIds(uids), {
+        now,
+        log,
+        orphansLogged,
+        sweepOne: uid => sweep(uid, graceMs === undefined ? {} : { graceMs })
+      }),
     /** A file copied in from the shared library (an import): into the profile's own folder, against
      *  its quota, marked like a fresh upload until the state that names it arrives. A hash the
      *  profile already has is left as it is. */
@@ -1126,46 +1280,13 @@ export function createMediaStore({
       const size = fs.statSync(src).size
       if (quotaBytes && e.bytes + e.reserved + size > quotaBytes)
         throw new MediaError(413, 'media-quota', { usage: usageOf(e) })
-      ensureDir(e.dir)
-      const dst = path.join(e.dir, `${hash}.${ext}`)
-      const tmp = dst + '.adopt'
-      try {
-        fs.unlinkSync(tmp)
-      } catch {
-        /* none */
-      }
-      try {
-        fs.linkSync(src, tmp)
-      } catch {
-        fs.copyFileSync(src, tmp)
-      }
-      fs.renameSync(tmp, dst)
-      syncDir(e.dir)
-      forget(e, hash)
-      e.hashes.set(hash, { ext, size })
-      e.bytes += size
-      e.count++
-      try {
-        markIfUnreferenced(uid, e, hash)
-      } catch (err) {
-        log.error('media: could not mark', e.id, hash, errMessage(err))
-      }
+      copyIn(e, hash, src, ext, size)
+      markNew(uid, e, hash)
       return { existed: false, size }
     },
     /** One file out of a profile's folder: only the library's admin removal asks, and only for a
      *  file its import copied there. */
-    dropFile(uid: string, hash: string): boolean {
-      const e = entry(uid)
-      const f = e.hashes.get(hash)
-      if (!f) return false
-      try {
-        fs.unlinkSync(path.join(e.dir, `${hash}.${f.ext}`))
-      } catch (err) {
-        if (errCode(err) !== 'ENOENT') throw err
-      }
-      forget(e, hash)
-      return true
-    },
+    dropFile: (uid: string, hash: string): boolean => dropStored(entry(uid), hash),
     /** Admin delete: the profile's whole folder. */
     removeUser(uid: string): void {
       const id = safe(uid)
@@ -1175,7 +1296,7 @@ export function createMediaStore({
     /** Boot: nothing is in flight yet, so every temp file is a leftover. */
     cleanTmp(): number {
       let n = 0
-      for (const name of userDirs()) n += cleanTmpOf(path.join(dir, name), 0)
+      for (const name of userDirs()) n += cleanTmpOf(path.join(dir, name), 0, now())
       return n
     }
   }

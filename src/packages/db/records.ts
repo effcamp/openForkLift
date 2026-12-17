@@ -220,6 +220,52 @@ export interface RecordPatch {
   deleted?: boolean
 }
 
+function putOrDelete(m: Doc, key: string, p: RecordPatch) {
+  if (p.deleted) delete m[key]
+  else m[key] = p.data ?? null
+}
+
+/** A list with its patches applied: see patchProfile. */
+function patchList(
+  stored: unknown,
+  kind: Kind,
+  ps: RecordPatch[],
+  ordOf?: (kind: Kind, id: string) => number | null | undefined
+): unknown[] {
+  const list = Array.isArray(stored) ? (stored as unknown[]) : []
+  const ids = listIds(list)
+  const items = list.map((data, i) => ({ id: ids[i]!, data }))
+  const ord = new Map<string, number | null>()
+  items.forEach((x, i) => {
+    const o = ordOf ? ordOf(kind, x.id) : i
+    ord.set(x.id, o ?? null)
+  })
+  for (const p of ps) {
+    const at = items.findIndex(x => x.id === p.id)
+    if (p.deleted) {
+      if (at >= 0) items.splice(at, 1)
+      ord.delete(p.id)
+      continue
+    }
+    const want = p.ord ?? null
+    if (at >= 0 && (p.ord === undefined || want === ord.get(p.id))) {
+      items[at] = { id: p.id, data: p.data ?? null }
+      continue
+    }
+    if (at >= 0) items.splice(at, 1)
+    ord.set(p.id, want)
+    const before =
+      want == null
+        ? -1
+        : items.findIndex(x => {
+            const o = ord.get(x.id)
+            return o != null && o > want
+          })
+    items.splice(before < 0 ? items.length : before, 0, { id: p.id, data: p.data ?? null })
+  }
+  return items.map(x => x.data)
+}
+
 /** The document with some records written or deleted, in place: what is not a record (the
     running workout, the bookkeeping) stays as it was, and so does every list's order but for the
     items written with a new `ord`, which go before the first item placed after them. `ordOf`
@@ -241,23 +287,16 @@ export function patchProfile(
   }
   for (const p of patches) {
     if (p.kind === 'setting') {
-      if (p.deleted) delete out[p.id]
-      else out[p.id] = p.data ?? null
+      putOrDelete(out, p.id, p)
       continue
     }
     if (p.kind === 'map_entry') {
       const at = p.id.indexOf(':')
-      if (at < 0) continue
-      const m = mapOf(p.id.slice(0, at)),
-        key = p.id.slice(at + 1)
-      if (p.deleted) delete m[key]
-      else m[key] = p.data ?? null
+      if (at >= 0) putOrDelete(mapOf(p.id.slice(0, at)), p.id.slice(at + 1), p)
       continue
     }
     if (p.kind in MAP_KINDS) {
-      const m = mapOf(MAP_KINDS[p.kind as keyof typeof MAP_KINDS])
-      if (p.deleted) delete m[p.id]
-      else m[p.id] = p.data ?? null
+      putOrDelete(mapOf(MAP_KINDS[p.kind as keyof typeof MAP_KINDS]), p.id, p)
       continue
     }
     if (p.kind in LIST_KINDS) {
@@ -268,38 +307,7 @@ export function patchProfile(
   }
   for (const [kind, ps] of lists) {
     const field = LIST_KINDS[kind as keyof typeof LIST_KINDS]
-    const list = Array.isArray(S[field]) ? (S[field] as unknown[]) : []
-    const ids = listIds(list)
-    const items = list.map((data, i) => ({ id: ids[i]!, data }))
-    const ord = new Map<string, number | null>()
-    items.forEach((x, i) => {
-      const o = ordOf ? ordOf(kind, x.id) : i
-      ord.set(x.id, o ?? null)
-    })
-    for (const p of ps) {
-      const at = items.findIndex(x => x.id === p.id)
-      if (p.deleted) {
-        if (at >= 0) items.splice(at, 1)
-        ord.delete(p.id)
-        continue
-      }
-      const want = p.ord ?? null
-      if (at >= 0 && (p.ord === undefined || want === ord.get(p.id))) {
-        items[at] = { id: p.id, data: p.data ?? null }
-        continue
-      }
-      if (at >= 0) items.splice(at, 1)
-      ord.set(p.id, want)
-      const before =
-        want == null
-          ? -1
-          : items.findIndex(x => {
-              const o = ord.get(x.id)
-              return o != null && o > want
-            })
-      items.splice(before < 0 ? items.length : before, 0, { id: p.id, data: p.data ?? null })
-    }
-    out[field] = items.map(x => x.data)
+    out[field] = patchList(S[field], kind, ps, ordOf)
   }
   return out
 }

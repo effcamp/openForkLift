@@ -171,18 +171,25 @@ async function ownEntry(db: Db, userId: string, id: string): Promise<DiaryEntry>
   return e
 }
 
+// Only a quick entry has a name and numbers to change, and only a recipe its ingredients.
+function checkEditable(e: DiaryEntry, input: z.infer<typeof updateEntrySchema>) {
+  if (input.custom && (e.foodId || e.recipeId || e.snapshot.source !== 'custom')) throw new HttpError(400, 'not_a_quick_entry', 'Only a quick entry has a name and numbers to change')
+  if (input.recipe && e.snapshot.source !== 'recipe') throw new HttpError(400, 'not_a_recipe', 'Only a recipe has ingredients to change')
+}
+
+async function updatedSnapshot(db: Db, user: User, e: DiaryEntry, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry['snapshot']> {
+  if (input.custom) return quickSnapshot(input.custom)
+  if (input.recipe) return snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId }, input.recipe)
+  return e.snapshot
+}
+
 export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry> {
   const e = await ownEntry(db, user.id, id)
   if (input.mealSlot) assertSlot(user, input.mealSlot)
   const quick = input.custom
-  if (quick && (e.foodId || e.recipeId || e.snapshot.source !== 'custom')) throw new HttpError(400, 'not_a_quick_entry', 'Only a quick entry has a name and numbers to change')
   const made = input.recipe
-  if (made && e.snapshot.source !== 'recipe') throw new HttpError(400, 'not_a_recipe', 'Only a recipe has ingredients to change')
-  const snapshot = quick
-    ? quickSnapshot(quick)
-    : made
-      ? await snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId }, made)
-      : e.snapshot
+  checkEditable(e, input)
+  const snapshot = await updatedSnapshot(db, user, e, input)
   // new numbers are for the whole portion, so the amount starts over as one of it
   const { amount, unit: u } = quick
     ? quickPortion(input.amount ?? 1, input.unit ?? 'serving', quick)

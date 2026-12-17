@@ -123,66 +123,89 @@ function checkVariants(exercises, fileOf, where, say) {
   }
 }
 
+const isText = s => typeof s === 'string' && s.trim() === s && s.length > 0
+
+// What an exercise is: its name, body part (and so its file), equipment, muscles and category.
+function checkKind(e, file, say) {
+  if (!isText(e.name) || e.name !== e.name.toLowerCase()) say('"name" must be lowercase text without surrounding spaces')
+  if (!BODY_PARTS.includes(e.bodyPart)) say(`"bodyPart" must be one of: ${BODY_PARTS.join(', ')}`)
+  else if (slugOf(e.bodyPart) !== file) say(`"bodyPart" is "${e.bodyPart}", so it goes in catalogue/exercises/${slugOf(e.bodyPart)}`)
+  if (!EQUIPMENT.includes(e.equipment)) say(`"equipment" must be one of: ${EQUIPMENT.join(', ')}`)
+  if (MACHINE_EQUIPMENT.includes(e.equipment) ? !MACHINE_KINDS.includes(e.machineKind) : e.machineKind != null)
+    say(MACHINE_EQUIPMENT.includes(e.equipment)
+      ? `"machineKind" must be one of: ${MACHINE_KINDS.join(', ')} (a machine exercise needs one; "other" when no card fits)`
+      : '"machineKind" is only for machine equipment (' + MACHINE_EQUIPMENT.join(', ') + ')')
+  if (!TARGETS.includes(e.target)) say(`"target" must be one of: ${TARGETS.join(', ')}`)
+  if (!Array.isArray(e.secondaryMuscles) || e.secondaryMuscles.some(m => !SECONDARY.includes(m)))
+    say(`"secondaryMuscles" must be a list of: ${SECONDARY.join(', ')}`)
+  if (e.category != null && !CATEGORIES.includes(e.category)) say(`"category" must be one of: ${CATEGORIES.join(', ')}`)
+}
+
+// How it is logged: held, assisted, by distance, and the kit it needs.
+function checkLogging(e, say) {
+  if (e.hold != null && e.hold !== true) say('"hold" is true (an exercise only ever held, logged by time) or left out')
+  // #1220: the weight logged is help, so less is harder (lib/exercises.ts isAssisted). Without it
+  // only a leverage machine with "assisted" in its name reads that way.
+  if (e.assisted != null && e.assisted !== true) say('"assisted" is true (the weight logged takes weight off you, so progression goes down) or left out')
+  // Carries, sleds and sprints planned in metres (Reddit, #1011/#1012): the app starts them by distance.
+  if (e.track != null && e.track !== 'distance') say('"track" is "distance" (a carry, a sled or a sprint, logged in metres) or left out')
+  if (e.track != null && e.hold) say('"track" and "hold" do not go together: a hold is logged by time')
+  if (e.needs != null && (!Array.isArray(e.needs) || !e.needs.length || e.needs.some(x => !NEEDS.includes(x)) || new Set(e.needs).size !== e.needs.length))
+    say(`"needs" is a list of: ${NEEDS.join(', ')} (kit the name does not mention), or left out`)
+}
+
+function checkText(e, say) {
+  if (typeof e.description !== 'string') say('"description" must be text (may be empty)')
+  if (!Array.isArray(e.instructions) || e.instructions.some(s => !isText(s))) say('"instructions" must be a list of steps (text)')
+  if (e.textSource !== 'exercisedb') {
+    // Text written for openGym follows the app's copy rules; the imported text is left as it came.
+    const texts = [e.name, e.description, ...(e.instructions || [])]
+    if (texts.some(s => typeof s === 'string' && s.includes('—'))) say('no em dash (—) in exercise text, use a comma or a full stop')
+    if (!e.description) say('"description" is empty')
+    if ((e.instructions || []).length < 2) say('"instructions" needs at least two steps')
+  }
+}
+
+function checkMuscles(e, say) {
+  if (e.pattern != null && !PATTERNS.includes(e.pattern)) say(`"pattern" must be one of: ${PATTERNS.join(', ')}`)
+  if (e.mechanics != null && !MECHANICS.includes(e.mechanics)) say('"mechanics" is "compound" or "isolation"')
+  if (e.muscles != null) checkShares(e, say)
+  if (e.emphasis != null && (!isText(e.emphasis) || e.emphasis.includes('—'))) say('"emphasis" is one or two sentences of text (no em dash), or left out')
+  if (e.muscleMap) checkMuscleMap(e.muscleMap, say)
+}
+
+function checkShares(e, say) {
+  const m = e.muscles
+  const entries = m && typeof m === 'object' && !Array.isArray(m) ? Object.entries(m) : []
+  const bad = entries.filter(([k, v]) => !Object.hasOwn(FINE_MUSCLES, k) || typeof v !== 'number' || !(v > 0 && v <= 1) || Math.abs(Math.round(v * 100) - v * 100) > 1e-9)
+  if (!entries.length || bad.length) say(`"muscles" maps muscles (${Object.keys(FINE_MUSCLES).join(', ')}) to a share above 0 and at most 1, in hundredths`)
+  const sum = entries.reduce((a, [, v]) => a + (typeof v === 'number' ? v : 0), 0)
+  if (entries.length && Math.abs(sum - 1) > 0.005) say(`"muscles" shares add up to ${Math.round(sum * 100) / 100}, they must add up to 1`)
+  if (e.muscleMap) say('"muscles" and "muscleMap" do not go together: "muscles" draws the map, remove "muscleMap"')
+  if (e.pattern == null || e.mechanics == null) say('an exercise with "muscles" also needs "pattern" and "mechanics"')
+}
+
+function checkMuscleMap(m, say) {
+  for (const k of ['primaries', 'secondaries']) if (m[k] && (!Array.isArray(m[k]) || m[k].some(x => !MUSCLES.includes(x)))) say(`"muscleMap.${k}" must list body-map muscles: ${MUSCLES.join(', ')}`)
+  if (m.bodyPart && !BODY_PARTS.includes(m.bodyPart)) say('"muscleMap.bodyPart" is not a body part')
+  if (m.weights && Object.entries(m.weights).some(([k, v]) => !MUSCLES.includes(k) || typeof v !== 'number' || v < 0 || v > 1)) say('"muscleMap.weights" maps body-map muscles to numbers from 0 to 1')
+}
+
 export function validateCatalogue(dir) {
   const problems = []
   const exDir = path.join(dir, 'exercises')
   const say = (file, msg) => problems.push(`${file}: ${msg}`)
-  const isText = s => typeof s === 'string' && s.trim() === s && s.length > 0
   const { exercises, fileOf } = readExercises(exDir, say)
   const where = e => `catalogue/exercises/${fileOf.get(e.id)}: ${e.id}`
   for (const e of exercises) {
     const file = where(e)
-    for (const k of Object.keys(e)) if (!KEYS.includes(k)) say(file, `unknown field "${k}"`)
+    const sayHere = msg => say(file, msg)
+    for (const k of Object.keys(e)) if (!KEYS.includes(k)) sayHere(`unknown field "${k}"`)
     if (e.variantOf) continue // a drawing of another exercise: no text of its own
-    if (!isText(e.name) || e.name !== e.name.toLowerCase()) say(file, '"name" must be lowercase text without surrounding spaces')
-    if (!BODY_PARTS.includes(e.bodyPart)) say(file, `"bodyPart" must be one of: ${BODY_PARTS.join(', ')}`)
-    else if (slugOf(e.bodyPart) !== fileOf.get(e.id)) say(file, `"bodyPart" is "${e.bodyPart}", so it goes in catalogue/exercises/${slugOf(e.bodyPart)}`)
-    if (!EQUIPMENT.includes(e.equipment)) say(file, `"equipment" must be one of: ${EQUIPMENT.join(', ')}`)
-    if (MACHINE_EQUIPMENT.includes(e.equipment) ? !MACHINE_KINDS.includes(e.machineKind) : e.machineKind != null)
-      say(file, MACHINE_EQUIPMENT.includes(e.equipment)
-        ? `"machineKind" must be one of: ${MACHINE_KINDS.join(', ')} (a machine exercise needs one; "other" when no card fits)`
-        : '"machineKind" is only for machine equipment (' + MACHINE_EQUIPMENT.join(', ') + ')')
-    if (!TARGETS.includes(e.target)) say(file, `"target" must be one of: ${TARGETS.join(', ')}`)
-    if (!Array.isArray(e.secondaryMuscles) || e.secondaryMuscles.some(m => !SECONDARY.includes(m)))
-      say(file, `"secondaryMuscles" must be a list of: ${SECONDARY.join(', ')}`)
-    if (e.category != null && !CATEGORIES.includes(e.category)) say(file, `"category" must be one of: ${CATEGORIES.join(', ')}`)
-    if (e.hold != null && e.hold !== true) say(file, '"hold" is true (an exercise only ever held, logged by time) or left out')
-    // #1220: the weight logged is help, so less is harder (lib/exercises.ts isAssisted). Without it
-    // only a leverage machine with "assisted" in its name reads that way.
-    if (e.assisted != null && e.assisted !== true) say(file, '"assisted" is true (the weight logged takes weight off you, so progression goes down) or left out')
-    // Carries, sleds and sprints planned in metres (Reddit, #1011/#1012): the app starts them by distance.
-    if (e.track != null && e.track !== 'distance') say(file, '"track" is "distance" (a carry, a sled or a sprint, logged in metres) or left out')
-    if (e.track != null && e.hold) say(file, '"track" and "hold" do not go together: a hold is logged by time')
-    if (e.needs != null && (!Array.isArray(e.needs) || !e.needs.length || e.needs.some(x => !NEEDS.includes(x)) || new Set(e.needs).size !== e.needs.length))
-      say(file, `"needs" is a list of: ${NEEDS.join(', ')} (kit the name does not mention), or left out`)
-    if (typeof e.description !== 'string') say(file, '"description" must be text (may be empty)')
-    if (!Array.isArray(e.instructions) || e.instructions.some(s => !isText(s))) say(file, '"instructions" must be a list of steps (text)')
-    if (e.textSource !== 'exercisedb') {
-      // Text written for openGym follows the app's copy rules; the imported text is left as it came.
-      const texts = [e.name, e.description, ...(e.instructions || [])]
-      if (texts.some(s => typeof s === 'string' && s.includes('—'))) say(file, 'no em dash (—) in exercise text, use a comma or a full stop')
-      if (!e.description) say(file, '"description" is empty')
-      if ((e.instructions || []).length < 2) say(file, '"instructions" needs at least two steps')
-    }
-    if (e.pattern != null && !PATTERNS.includes(e.pattern)) say(file, `"pattern" must be one of: ${PATTERNS.join(', ')}`)
-    if (e.mechanics != null && !MECHANICS.includes(e.mechanics)) say(file, '"mechanics" is "compound" or "isolation"')
-    if (e.muscles != null) {
-      const m = e.muscles
-      const entries = m && typeof m === 'object' && !Array.isArray(m) ? Object.entries(m) : []
-      const bad = entries.filter(([k, v]) => !Object.hasOwn(FINE_MUSCLES, k) || typeof v !== 'number' || !(v > 0 && v <= 1) || Math.abs(Math.round(v * 100) - v * 100) > 1e-9)
-      if (!entries.length || bad.length) say(file, `"muscles" maps muscles (${Object.keys(FINE_MUSCLES).join(', ')}) to a share above 0 and at most 1, in hundredths`)
-      const sum = entries.reduce((a, [, v]) => a + (typeof v === 'number' ? v : 0), 0)
-      if (entries.length && Math.abs(sum - 1) > 0.005) say(file, `"muscles" shares add up to ${Math.round(sum * 100) / 100}, they must add up to 1`)
-      if (e.muscleMap) say(file, '"muscles" and "muscleMap" do not go together: "muscles" draws the map, remove "muscleMap"')
-      if (e.pattern == null || e.mechanics == null) say(file, 'an exercise with "muscles" also needs "pattern" and "mechanics"')
-    }
-    if (e.emphasis != null && (!isText(e.emphasis) || e.emphasis.includes('—'))) say(file, '"emphasis" is one or two sentences of text (no em dash), or left out')
-    if (e.muscleMap) {
-      const m = e.muscleMap
-      for (const k of ['primaries', 'secondaries']) if (m[k] && (!Array.isArray(m[k]) || m[k].some(x => !MUSCLES.includes(x)))) say(file, `"muscleMap.${k}" must list body-map muscles: ${MUSCLES.join(', ')}`)
-      if (m.bodyPart && !BODY_PARTS.includes(m.bodyPart)) say(file, '"muscleMap.bodyPart" is not a body part')
-      if (m.weights && Object.entries(m.weights).some(([k, v]) => !MUSCLES.includes(k) || typeof v !== 'number' || v < 0 || v > 1)) say(file, '"muscleMap.weights" maps body-map muscles to numbers from 0 to 1')
-    }
+    checkKind(e, fileOf.get(e.id), sayHere)
+    checkLogging(e, sayHere)
+    checkText(e, sayHere)
+    checkMuscles(e, sayHere)
   }
   checkVariants(exercises, fileOf, where, say)
   const seen = new Map()

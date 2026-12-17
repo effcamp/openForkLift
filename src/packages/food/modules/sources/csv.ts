@@ -111,7 +111,11 @@ function num(raw: string | undefined, decimalComma: boolean): number | 'trace' |
 const slug = (s: string) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60)
 
 /** One row into a food, or null when it has no name or not a single number. */
-export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: CsvDataset, decimalComma: boolean): NormalizedFood | null {
+const TEXT_FIELDS = new Set<Field>(['id', 'name', 'brand', 'category', 'barcode', 'servingName'])
+
+// A row's cells by what they hold: text, nutrients (a "trace" is 0, flagged), and the kJ and salt
+// that may stand in for energy and sodium.
+function readCells(cells: string[], map: Map<number, Field>, decimalComma: boolean) {
   const text: Partial<Record<Field, string>> = {}
   const nutrients: NutrientMap = {}
   const flags: NutrientFlags = {}
@@ -119,7 +123,7 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
   let salt: number | null = null
   for (const [i, f] of map) {
     const raw = cells[i]
-    if (f === 'id' || f === 'name' || f === 'brand' || f === 'category' || f === 'barcode' || f === 'servingName') {
+    if (TEXT_FIELDS.has(f)) {
       if (raw?.trim()) text[f] = raw.trim()
       continue
     }
@@ -129,12 +133,16 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
     else if (f === 'energyKj') energyKj = v === 'trace' ? 0 : v
     else if (f === 'salt') salt = v === 'trace' ? 0 : v
     else if (v === 'trace') {
-      nutrients[f] = 0
-      flags[f] = 'trace'
-    } else nutrients[f] = v
+      nutrients[f as keyof NutrientMap] = 0
+      flags[f as keyof NutrientFlags] = 'trace'
+    } else nutrients[f as keyof NutrientMap] = v
   }
-  const name = text.name
-  if (!name) return null
+  return { text, nutrients, flags, energyKj, salt }
+}
+
+// Energy from kJ, sodium from salt, else energy from the macros (4/4/9), each marked as worked
+// out. False when the row has no nutrients at all.
+function fillDerived(nutrients: NutrientMap, flags: NutrientFlags, energyKj: number | null, salt: number | null): boolean {
   if (nutrients.energy === undefined && energyKj !== null) {
     nutrients.energy = Math.round((energyKj / 4.184) * 10) / 10
     flags.energy = 'derived'
@@ -143,12 +151,19 @@ export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: Cs
     nutrients.sodium = Math.round(salt * 400)
     flags.sodium = 'derived'
   }
-  if (!Object.keys(nutrients).length) return null
-  // energy from the macros when the table leaves it out (4/4/9), marked as worked out
+  if (!Object.keys(nutrients).length) return false
   if (nutrients.energy === undefined && nutrients.protein !== undefined && nutrients.carbohydrate !== undefined && nutrients.fat !== undefined) {
     nutrients.energy = Math.round(nutrients.protein * 4 + nutrients.carbohydrate * 4 + nutrients.fat * 9)
     flags.energy = 'calculated'
   }
+  return true
+}
+
+export function normalizeCsvRow(cells: string[], map: Map<number, Field>, ds: CsvDataset, decimalComma: boolean): NormalizedFood | null {
+  const { text, nutrients, flags, energyKj, salt } = readCells(cells, map, decimalComma)
+  const name = text.name
+  if (!name) return null
+  if (!fillDerived(nutrients, flags, energyKj, salt)) return null
   const serving = Number(text.servingG)
   const servings = serving > 0 && ds.per !== 'serving' ? [{ id: 'csv', label: text.servingName ?? `1 ${ds.per === 'ml' ? 'portion' : 'serving'}`, quantity: serving, unit: ds.per === 'ml' ? ('ml' as const) : ('g' as const) }] : []
   const barcode = text.barcode && /^\d{8,14}$/.test(text.barcode) ? text.barcode : null

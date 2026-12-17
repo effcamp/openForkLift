@@ -154,6 +154,24 @@ export function createMcpHandler({
     })
   }
 
+  // A request without a token this server takes: 401, or 429 once a client keeps sending them.
+  function turnAway(res: ServerResponse, who: string, why: string) {
+    const wait = refused.take(who)
+    if (wait) return rpcError(res, 429, 'too many refused requests, try again later', { 'Retry-After': String(wait) })
+    return unauthorized(res, why)
+  }
+  // ForkLift's refusal of the token, its rate limit, or no answer at all.
+  function meFailed(res: ServerResponse, who: string, e: unknown) {
+    if (fieldOf(e, 'code') === 'EAUTH')
+      return turnAway(
+        res,
+        who,
+        'ForkLift did not accept this token: revoked, expired, or the profile signed out everywhere'
+      )
+    if (fieldOf(e, 'code') === 'ERATE') return rpcError(res, 429, fieldOf(e, 'message'), { 'Retry-After': '60' })
+    return rpcError(res, 502, 'ForkLift could not be reached from the MCP server')
+  }
+
   return async function handle(req: IncomingMessage, res: ServerResponse) {
     const url = new URL(req.url ?? '', 'http://x')
     const p = url.pathname.replace(/\/+$/, '') || '/'
@@ -171,16 +189,14 @@ export function createMcpHandler({
     const auth = req.headers.authorization || ''
     const token = auth.startsWith('Bearer ') ? auth.slice(7).trim() : ''
     const who = clientOf(req)
-    if (!TOKEN_RE.test(token)) {
-      const wait = refused.take(who)
-      if (wait) return rpcError(res, 429, 'too many refused requests, try again later', { 'Retry-After': String(wait) })
-      return unauthorized(
+    if (!TOKEN_RE.test(token))
+      return turnAway(
         res,
+        who,
         token
           ? 'that is not a ForkLift API token (ogt_…) or connector token; a paired session is not taken here'
           : 'a ForkLift API token is needed (Authorization: Bearer ogt_…)'
       )
-    }
 
     let body: unknown
     try {
@@ -195,17 +211,7 @@ export function createMcpHandler({
       me = await remote.me({ fresh: true })
     } catch (e) {
       cache.delete(key)
-      if (fieldOf(e, 'code') === 'EAUTH') {
-        const wait = refused.take(who)
-        if (wait)
-          return rpcError(res, 429, 'too many refused requests, try again later', { 'Retry-After': String(wait) })
-        return unauthorized(
-          res,
-          'ForkLift did not accept this token: revoked, expired, or the profile signed out everywhere'
-        )
-      }
-      if (fieldOf(e, 'code') === 'ERATE') return rpcError(res, 429, fieldOf(e, 'message'), { 'Retry-After': '60' })
-      return rpcError(res, 502, 'ForkLift could not be reached from the MCP server')
+      return meFailed(res, who, e)
     }
 
     const server = buildServer({

@@ -200,6 +200,85 @@ function grantPlugins(g: GrantOptions) {
   ]
 }
 
+type ProfileUser = { id: string; name?: unknown; pw?: { h?: unknown } }
+
+/** The parts of Better Auth's context the one-time imports use. */
+interface Internal {
+  internalAdapter: {
+    findUserById(id: string): Promise<unknown>
+    createUser(
+      user: { id: string; name: string; email: string; emailVerified: boolean },
+      ctx: { method: 'admin' }
+    ): Promise<unknown>
+    findAccounts(userId: string): Promise<{ providerId: string; password?: string | null | undefined }[]>
+    linkAccount(account: { userId: string; providerId: string; accountId: string; password: string }): Promise<unknown>
+  }
+}
+
+/** Every profile as a Better Auth user (same id), and its password hash as a credential when
+    Better Auth has none yet. Returns the hash Better Auth holds for each, which wins. */
+async function syncUsers(ctx: Internal, users: readonly ProfileUser[]) {
+  const hashes = new Map<string, string>()
+  for (const u of users) {
+    if (!(await ctx.internalAdapter.findUserById(u.id)))
+      await ctx.internalAdapter.createUser(
+        {
+          id: u.id,
+          name: typeof u.name === 'string' && u.name ? u.name : 'Owner',
+          email: placeholderEmail(u.id),
+          emailVerified: true
+        },
+        { method: 'admin' }
+      )
+    const acct = (await ctx.internalAdapter.findAccounts(u.id)).find(a => a.providerId === 'credential')
+    if (acct?.password) hashes.set(u.id, acct.password)
+    else if (typeof u.pw?.h === 'string') {
+      await ctx.internalAdapter.linkAccount({
+        userId: u.id,
+        providerId: 'credential',
+        accountId: u.id,
+        password: u.pw.h
+      })
+      hashes.set(u.id, u.pw.h)
+    }
+  }
+  return hashes
+}
+
+/** The sessions from core.sessions (their token hashes, kind, label and expiry), once. A
+    phone's had no expiry: it gets `deviceIdleDays` from its last use. */
+async function importSessions(o: AuthOptions, ctx: Internal, list: readonly LegacySession[], now: number) {
+  let n = 0
+  for (const r of list) {
+    if (typeof r.id !== 'string' || typeof r.h !== 'string' || typeof r.userId !== 'string') continue
+    if (!(await ctx.internalAdapter.findUserById(r.userId))) continue
+    const kind: SessionKind = r.kind === 'device' ? 'device' : 'browser'
+    const lastUsed = typeof r.lastUsed === 'number' ? r.lastUsed : now
+    const exp = kind === 'device' ? lastUsed + o.deviceIdleDays * DAY_S * 1000 : typeof r.exp === 'number' ? r.exp : 0
+    if (exp <= now) continue
+    const created = typeof r.created === 'number' ? r.created : lastUsed
+    // Straight into the table: the hash is already what hashTokens would store. A phone that
+    // was handed a replacement token may send only that one from now on: it comes too.
+    const tokens = [r.h, ...(kind === 'device' && typeof r.nh === 'string' ? [r.nh] : [])]
+    for (const [i, token] of tokens.entries())
+      await o.db
+        .insert(schema.authSession)
+        .values({
+          id: i ? `${r.id}_n` : r.id,
+          token,
+          userId: r.userId,
+          expiresAt: new Date(exp),
+          kind,
+          label: typeof r.label === 'string' ? r.label : '',
+          createdAt: new Date(created),
+          updatedAt: new Date(lastUsed)
+        })
+        .onConflictDoNothing()
+    n++
+  }
+  return n
+}
+
 export function createAuth(o: AuthOptions) {
   const secret = Buffer.from(crypto.hkdfSync('sha256', o.secret, 'forklift', 'better-auth', 32)).toString('hex')
   const base = drizzleAdapter(o.db, {
@@ -301,70 +380,12 @@ export function createAuth(o: AuthOptions) {
 
     /** Every profile as a Better Auth user (same id), and its password hash as a credential when
         Better Auth has none yet. Returns the hash Better Auth holds for each, which wins. */
-    async syncUsers(users: readonly { id: string; name?: unknown; pw?: { h?: unknown } }[]) {
-      const ctx = await ready
-      const hashes = new Map<string, string>()
-      for (const u of users) {
-        if (!(await ctx.internalAdapter.findUserById(u.id)))
-          await ctx.internalAdapter.createUser(
-            {
-              id: u.id,
-              name: typeof u.name === 'string' && u.name ? u.name : 'Owner',
-              email: placeholderEmail(u.id),
-              emailVerified: true
-            },
-            { method: 'admin' }
-          )
-        const acct = (await ctx.internalAdapter.findAccounts(u.id)).find(a => a.providerId === 'credential')
-        if (acct?.password) hashes.set(u.id, acct.password)
-        else if (typeof u.pw?.h === 'string') {
-          await ctx.internalAdapter.linkAccount({
-            userId: u.id,
-            providerId: 'credential',
-            accountId: u.id,
-            password: u.pw.h
-          })
-          hashes.set(u.id, u.pw.h)
-        }
-      }
-      return hashes
-    },
+    syncUsers: async (users: readonly ProfileUser[]) => syncUsers(await ready, users),
 
     /** The sessions from core.sessions (their token hashes, kind, label and expiry), once. A
         phone's had no expiry: it gets `deviceIdleDays` from its last use. */
-    async importSessions(list: readonly LegacySession[], now = Date.now()) {
-      const ctx = await ready
-      let n = 0
-      for (const r of list) {
-        if (typeof r.id !== 'string' || typeof r.h !== 'string' || typeof r.userId !== 'string') continue
-        if (!(await ctx.internalAdapter.findUserById(r.userId))) continue
-        const kind: SessionKind = r.kind === 'device' ? 'device' : 'browser'
-        const lastUsed = typeof r.lastUsed === 'number' ? r.lastUsed : now
-        const exp =
-          kind === 'device' ? lastUsed + o.deviceIdleDays * DAY_S * 1000 : typeof r.exp === 'number' ? r.exp : 0
-        if (exp <= now) continue
-        const created = typeof r.created === 'number' ? r.created : lastUsed
-        // Straight into the table: the hash is already what hashTokens would store. A phone that
-        // was handed a replacement token may send only that one from now on: it comes too.
-        const tokens = [r.h, ...(kind === 'device' && typeof r.nh === 'string' ? [r.nh] : [])]
-        for (const [i, token] of tokens.entries())
-          await o.db
-            .insert(schema.authSession)
-            .values({
-              id: i ? `${r.id}_n` : r.id,
-              token,
-              userId: r.userId,
-              expiresAt: new Date(exp),
-              kind,
-              label: typeof r.label === 'string' ? r.label : '',
-              createdAt: new Date(created),
-              updatedAt: new Date(lastUsed)
-            })
-            .onConflictDoNothing()
-        n++
-      }
-      return n
-    },
+    importSessions: async (list: readonly LegacySession[], now = Date.now()) =>
+      importSessions(o, await ready, list, now),
 
     /** The password checked by Better Auth, and a session made for it: its token, or null for a
         wrong password. `email` names the account (placeholderEmail). */

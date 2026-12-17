@@ -12,7 +12,7 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './tools.ts'
 import { localUid, invalidate, useZoneOf } from './state.ts'
-import { apiConfig, apiCall, callName, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
+import { apiConfig, apiCall, callName, McpError, type CallAnswer, type Conflict, type FetchImpl } from './api-client.ts'
 import { stdioConfig } from './config.ts'
 import * as logLib from '@forklift/core/log-workout'
 import { friendlyDuration } from './labels.ts'
@@ -297,6 +297,74 @@ const logSchema = {
 }
 type LogParams = z.infer<z.ZodObject<typeof logSchema>>
 
+export /** The profile the server answered with; refused when it has none yet. */
+function profileDoc(got: CallAnswer<'data'>): object {
+  const doc = got.body?.state
+  if (!doc || typeof doc !== 'object')
+    throw fail(
+      'ENOSTATE',
+      'this profile has no synced data on the server yet: open ForkLift and sign in on a device once, then try again'
+    )
+  return doc
+}
+
+export /** The current profile a refused save (409) carries, to try again on. A 409 without one (a
+ *  proxy's page) is not something to build on. */
+function retryFrom(put: { body: Partial<Conflict> | null }): CallAnswer<'data'> {
+  if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number')
+    throw fail('EAPI', 'the ForkLift server answered 409 without the current profile; nothing was saved')
+  return { status: 200, body: { state: put.body.state, rev: put.body.rev } }
+}
+
+/** The preview: filed into a throw-away copy, so it carries the PR badges the save will give
+ *  (they are decided against the history around it); a duplicate previews the description. */
+function dryRunAnswer(
+  S: ProfileState,
+  built: Built,
+  { now, allowDuplicate, su }: { now: number; allowDuplicate: boolean; su: string }
+) {
+  const dup = findDuplicate(S, built.workout)
+  const refused = dup && (dup.sameRequest || !allowDuplicate)
+  let shown: LoggedWorkout = built.workout,
+    against = S
+  if (!refused) {
+    const copy = structuredClone(S)
+    const tried = withCustomsIndexed({ customEx: [...(copy.customEx ?? []), ...built.customEx] }, () =>
+      appendLoggedWorkout(copy, built, { now, allowDuplicate })
+    )
+    if (tried.added) {
+      shown = tried.workout
+      against = copy
+    }
+  }
+  return {
+    logged: false,
+    dry_run: true,
+    would_log: viewOf(shown, against, built, su),
+    ...(refused ? { duplicate_of: dup.workout.id } : {})
+  }
+}
+
+const profileUnit = (S: ProfileState) => (S.unit === 'lb' ? 'lb' : 'kg')
+
+const alreadyLogged = (w: { id: string; d: string }) => ({
+  logged: false,
+  duplicate: true,
+  workout_id: w.id,
+  date: w.d,
+  message:
+    'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.'
+})
+
+/** The operator's trail (stderr, as the profile guard's): which workout went in, for what day and
+ *  at which revision. Never the token, and nothing the model sees. */
+function noteSaved(w: LoggedWorkout, rev: number | undefined) {
+  const sets = w.entries.reduce((n, e) => n + e.sets.length, 0)
+  console.error(
+    `[forklift-mcp] log_workout saved ${w.id} for ${w.d} (${w.entries.length} exercises, ${sets} sets), rev ${rev ?? '?'}`
+  )
+}
+
 export const logWorkout = defineTool({
   name: 'log_workout',
   description: [
@@ -331,17 +399,11 @@ export const logWorkout = defineTool({
     let unit: string | null = null,
       meanings: Meanings | null = null
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
-      const doc = got.body?.state
-      if (!doc || typeof doc !== 'object') {
-        throw fail(
-          'ENOSTATE',
-          'this profile has no synced data on the server yet: open ForkLift and sign in on a device once, then try again'
-        )
-      }
+      const doc = profileDoc(got)
       // The document exactly as the server sent it, plus the workout: anything else in the PUT —
       // a default filled in here — would be stamped as an edit made now and land on every device.
       const S = structuredClone(doc) as ProfileState
-      const readIn = (unit = unit || (S.unit === 'lb' ? 'lb' : 'kg'))
+      const readIn = (unit = unit || profileUnit(S))
       // The profile's own exercises indexed for the build, as the app has them: a custom one-arm
       // dumbbell press counts one bell, a custom assisted machine folds towards less help.
       const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, { now, unit: readIn, meanings }))
@@ -355,62 +417,21 @@ export const logWorkout = defineTool({
       // What each dumbbell weight meant on the first read stays what it means on a retry.
       meanings ??= Object.fromEntries(built.workout.entries.map(e => [e.id, e.target?.dbLoad || 'as']))
       const su = params.speed_unit || speedUnitOf(S)
-      if (params.dry_run) {
-        // Filed into a throw-away copy, so the preview carries the PR badges the save will give
-        // (they are decided against the history around it); a duplicate previews the description.
-        const dup = findDuplicate(S, built.workout)
-        const refused = dup && (dup.sameRequest || !params.allow_duplicate)
-        let shown: LoggedWorkout = built.workout,
-          against = S
-        if (!refused) {
-          const copy = structuredClone(S)
-          const tried = withCustomsIndexed({ customEx: [...(copy.customEx ?? []), ...built.customEx] }, () =>
-            appendLoggedWorkout(copy, built, { now, allowDuplicate: params.allow_duplicate === true })
-          )
-          if (tried.added) {
-            shown = tried.workout
-            against = copy
-          }
-        }
-        return {
-          logged: false,
-          dry_run: true,
-          would_log: viewOf(shown, against, built, su),
-          ...(refused ? { duplicate_of: dup.workout.id } : {})
-        }
-      }
+      if (params.dry_run) return dryRunAnswer(S, built, { now, allowDuplicate: params.allow_duplicate === true, su })
       const added = withCustomsIndexed({ customEx: [...(S.customEx ?? []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true })
       )
-      if (!added.added) {
-        return {
-          logged: false,
-          duplicate: true,
-          workout_id: added.workout.id,
-          date: added.workout.d,
-          message:
-            'This session is already in the history; nothing was added. If it really was a second session, call again with allow_duplicate: true and a different start or name.'
-        }
-      }
+      if (!added.added) return alreadyLogged(added.workout)
       const put = await apiCall(cfg, 'put', { ...opts, input: { state: S, baseRev: got.body?.rev ?? 0 } })
       if (put.status !== 409) {
         invalidate()
         saves.push(now)
-        // The operator's trail (stderr, as the profile guard's): which workout went in, for what
-        // day and at which revision. Never the token, and nothing the model sees.
-        const sets = added.workout.entries.reduce((n, e) => n + e.sets.length, 0)
-        console.error(
-          `[forklift-mcp] log_workout saved ${added.workout.id} for ${added.workout.d} (${added.workout.entries.length} exercises, ${sets} sets), rev ${put.body?.rev ?? '?'}`
-        )
+        noteSaved(added.workout, put.body?.rev)
         return { logged: true, ...viewOf(added.workout, S, built, su), revision: put.body?.rev ?? null }
       }
       // Another device wrote in between: the server sent its current document back with the 409,
-      // so the workout is built again on top of that one. A 409 without one (a proxy's page) is
-      // not something to build on.
-      if (!put.body?.state || typeof put.body.state !== 'object' || typeof put.body.rev !== 'number') {
-        throw fail('EAPI', 'the ForkLift server answered 409 without the current profile; nothing was saved')
-      }
-      got = { status: 200, body: { state: put.body.state, rev: put.body.rev } }
+      // so the workout is built again on top of that one.
+      got = retryFrom(put)
     }
     throw fail(
       'ECONFLICT',
