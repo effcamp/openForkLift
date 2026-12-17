@@ -107,6 +107,145 @@ function defaultCanPlay(type: string): string {
   }
 }
 
+// Counts, per file, how many open editors hold it as their draft.
+function holdCounter() {
+  const held = new Map<string, number>() // hash → how many open editors hold it as their draft (hold)
+  return {
+    hold(hashes: Iterable<string | null | undefined>): () => void {
+      const hs = [...new Set(hashes)].filter((h): h is string => !!h)
+      for (const h of hs) held.set(h, (held.get(h) || 0) + 1)
+      let done = false
+      return () => {
+        if (done) return
+        done = true
+        for (const h of hs) {
+          const n = (held.get(h) || 0) - 1
+          if (n > 0) held.set(h, n)
+          else held.delete(h)
+        }
+      }
+    },
+    isHeld: (hash: string): boolean => held.has(hash)
+  }
+}
+
+interface UrlCacheDeps {
+  ready: () => Promise<void>
+  index: Map<string, MediaMeta>
+  backend: () => Backend
+  objectURL: Pick<typeof URL, 'createObjectURL' | 'revokeObjectURL'>
+  revokeDelayMs: number
+  canPlayType: (type: string) => string
+  now: () => number
+}
+
+// One more user of a URL already made: it is not revoked while it has one.
+function useEntry(e: UrlEntry | undefined): void {
+  if (!e) return
+  e.refs++
+  if (e.timer) clearTimeout(e.timer)
+  e.timer = null
+}
+
+// A file's URL: the phone's file URL when the backend has one, else an object URL of its blob.
+async function makeUrl(
+  be: Backend,
+  hash: string,
+  r: MediaMeta,
+  { objectURL, canPlayType }: Pick<UrlCacheDeps, 'objectURL' | 'canPlayType'>
+): Promise<{ url: string; file: boolean } | null> {
+  let url: string | null = null,
+    file = false
+  if (typeof be.fileUrl === 'function') {
+    url = await be.fileUrl(hash, r).catch(() => null)
+    file = !!url
+  }
+  if (!url) {
+    const blob = await be.getBlob(hash).catch(() => null)
+    if (!blob) return null
+    url = objectURL.createObjectURL(new Blob([blob], { type: playType(r.mime, canPlayType) }))
+  }
+  return { url, file }
+}
+
+// The URLs handed out to show files by, counted so the last release revokes them.
+function urlCache(deps: UrlCacheDeps) {
+  const { ready, index, backend, objectURL, revokeDelayMs, now } = deps
+  // hash → { url, refs, timer, file }  (file: a phone's file URL, which is never revoked)
+  const urls = new Map<string, UrlEntry>()
+  const making = new Map<string, Promise<string | null>>() // hash → the url() in progress, so two callers make one
+
+  const revokeNow = (hash: string): void => {
+    const u = urls.get(hash)
+    if (!u) return
+    if (u.timer) clearTimeout(u.timer)
+    urls.delete(hash)
+    if (!u.file) {
+      try {
+        objectURL.revokeObjectURL(u.url)
+      } catch {
+        /* already gone */
+      }
+    }
+  }
+
+  return {
+    urls,
+    revokeNow,
+    async url(hash: string): Promise<string | null> {
+      await ready()
+      const have = urls.get(hash)
+      if (have) {
+        useEntry(have)
+        return have.url
+      }
+      const pending = making.get(hash)
+      if (pending) {
+        const u = await pending
+        if (u) useEntry(urls.get(hash))
+        return u
+      }
+      const r = index.get(hash)
+      if (!r) return null
+      const job = (async (): Promise<string | null> => {
+        const made = await makeUrl(backend(), hash, r, deps)
+        if (!made) return null
+        urls.set(hash, { url: made.url, refs: 0, timer: null, file: made.file })
+        return made.url
+      })()
+      making.set(hash, job)
+      let url: string | null
+      try {
+        url = await job
+      } finally {
+        making.delete(hash)
+      }
+      const entry = url && urls.get(hash)
+      if (!entry) return null // not here, or removed while the URL was being made
+      entry.refs++
+      // When it was last shown decides what goes first when the cache is full; an hour is
+      // precise enough, and a write per display would be one per scroll.
+      if (!t0(r.shownAt) || t0(r.shownAt) + HOUR <= now()) {
+        r.shownAt = now()
+        backend()
+          .patch(hash, { shownAt: r.shownAt })
+          .catch(() => {})
+      }
+      return url
+    },
+    release(hash: string): void {
+      const u = urls.get(hash)
+      if (!u) return
+      u.refs = Math.max(0, u.refs - 1)
+      if (u.refs || u.timer) return
+      u.timer = setTimeout(() => {
+        const cur = urls.get(hash)
+        if (cur && !cur.refs) revokeNow(hash)
+      }, revokeDelayMs)
+    }
+  }
+}
+
 export function createMediaStore(
   backend: Backend,
   {
@@ -122,10 +261,6 @@ export function createMediaStore(
   let persistent = !!backend.persistent
   const index = new Map<string, MediaMeta>()
   const listeners = new Set<() => void>()
-  // hash → { url, refs, timer, file }  (file: a phone's file URL, which is never revoked)
-  const urls = new Map<string, UrlEntry>()
-  const making = new Map<string, Promise<string | null>>() // hash → the url() in progress, so two callers make one
-  const held = new Map<string, number>() // hash → how many open editors hold it as their draft (hold)
 
   const emit = () => {
     for (const fn of listeners) {
@@ -162,19 +297,9 @@ export function createMediaStore(
     return opening
   }
 
-  const revokeNow = (hash: string): void => {
-    const u = urls.get(hash)
-    if (!u) return
-    if (u.timer) clearTimeout(u.timer)
-    urls.delete(hash)
-    if (!u.file) {
-      try {
-        objectURL.revokeObjectURL(u.url)
-      } catch {
-        /* already gone */
-      }
-    }
-  }
+  const cache = urlCache({ ready, index, backend: () => be, objectURL, revokeDelayMs, canPlayType, now })
+  const revokeNow = cache.revokeNow
+  const holds = holdCounter()
 
   const store = {
     ready,
@@ -182,21 +307,8 @@ export function createMediaStore(
      *  The local clean-up keeps what is held however long ago it was put: its one-hour grace is
      *  for a draft abandoned, not for one still being written. In memory only — a draft does not
      *  outlive its tab. */
-    hold(hashes: Iterable<string | null | undefined>): () => void {
-      const hs = [...new Set(hashes)].filter((h): h is string => !!h)
-      for (const h of hs) held.set(h, (held.get(h) || 0) + 1)
-      let done = false
-      return () => {
-        if (done) return
-        done = true
-        for (const h of hs) {
-          const n = (held.get(h) || 0) - 1
-          if (n > 0) held.set(h, n)
-          else held.delete(h)
-        }
-      }
-    },
-    isHeld: (hash: string): boolean => held.has(hash),
+    hold: holds.hold,
+    isHeld: holds.isHeld,
     get persistent(): boolean {
       return persistent
     },
@@ -252,73 +364,8 @@ export function createMediaStore(
       emit()
     },
     /** A URL to show the file by, or null when it is not here. Release it when done. */
-    async url(hash: string): Promise<string | null> {
-      await ready()
-      const have = urls.get(hash)
-      if (have) {
-        have.refs++
-        if (have.timer) clearTimeout(have.timer)
-        have.timer = null
-        return have.url
-      }
-      const pending = making.get(hash)
-      if (pending) {
-        const u = await pending
-        if (u) {
-          const e = urls.get(hash)
-          if (e) {
-            e.refs++
-            if (e.timer) clearTimeout(e.timer)
-            e.timer = null
-          }
-        }
-        return u
-      }
-      const r = index.get(hash)
-      if (!r) return null
-      const job = (async (): Promise<string | null> => {
-        let url: string | null = null,
-          file = false
-        if (typeof be.fileUrl === 'function') {
-          url = await be.fileUrl(hash, r).catch(() => null)
-          file = !!url
-        }
-        if (!url) {
-          const blob = await be.getBlob(hash).catch(() => null)
-          if (!blob) return null
-          url = objectURL.createObjectURL(new Blob([blob], { type: playType(r.mime, canPlayType) }))
-        }
-        urls.set(hash, { url, refs: 0, timer: null, file })
-        return url
-      })()
-      making.set(hash, job)
-      let url: string | null
-      try {
-        url = await job
-      } finally {
-        making.delete(hash)
-      }
-      const entry = url && urls.get(hash)
-      if (!entry) return null // not here, or removed while the URL was being made
-      entry.refs++
-      // When it was last shown decides what goes first when the cache is full; an hour is
-      // precise enough, and a write per display would be one per scroll.
-      if (!t0(r.shownAt) || t0(r.shownAt) + HOUR <= now()) {
-        r.shownAt = now()
-        be.patch(hash, { shownAt: r.shownAt }).catch(() => {})
-      }
-      return url
-    },
-    release(hash: string): void {
-      const u = urls.get(hash)
-      if (!u) return
-      u.refs = Math.max(0, u.refs - 1)
-      if (u.refs || u.timer) return
-      u.timer = setTimeout(() => {
-        const cur = urls.get(hash)
-        if (cur && !cur.refs) revokeNow(hash)
-      }, revokeDelayMs)
-    },
+    url: cache.url,
+    release: cache.release,
     async markSynced(hash: string): Promise<void> {
       await ready()
       const r = index.get(hash)
@@ -363,7 +410,7 @@ export function createMediaStore(
     },
     async clearAll(): Promise<void> {
       await ready()
-      for (const hash of [...urls.keys()]) revokeNow(hash)
+      for (const hash of [...cache.urls.keys()]) revokeNow(hash)
       index.clear()
       await be.clear().catch(() => {})
       emit()
