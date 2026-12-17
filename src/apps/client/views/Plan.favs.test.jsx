@@ -3,7 +3,8 @@
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Plan, { PLAN_VIEW_KEY as KEY } from './Plan.tsx'
+import Plan from './Plan.tsx'
+import { PLAN_VIEW_KEY as KEY } from '../lib/plan-view.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 

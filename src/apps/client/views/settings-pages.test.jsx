@@ -155,7 +155,7 @@ describe('the pages', () => {
     mount('workout')
     expect([...host.querySelectorAll('.sect-t')].map(e => e.textContent)).toEqual(['Warm-ups', 'Rest', 'Logging', 'Before and during'])
     expect(titles()).toEqual(['Automatic warm-ups', 'Rest after compound lifts', 'Rest after accessories', 'Rest between warm-ups', 'Rest before the next exercise', 'Rest-pause rest', 'Effort per set', 'Shown under each exercise', 'Compare sets with last time', 'Record trophies', 'Cheer on a record', 'How close to a record', 'New exercises start with', 'Your warm-up ramp',
-      'Start button', 'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Live widget', 'Fine-tuning'])
+      'Preview before starting', 'Daily check-in', 'Keep screen awake', 'Live widget', 'Fine-tuning'])
     // QA 10-05: the "screen stays on" line is the awake row's own subtitle, not a section footer
     // that read as if it explained the animations above it.
     expect(rowTitled('Keep screen awake').querySelector('.lrow-s').textContent).toMatch(/^The screen stays on/)

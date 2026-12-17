@@ -631,33 +631,6 @@ h4.sec{
   background:var(--orange);box-shadow:0 0 0 2px var(--bg-el);pointer-events:none;
 }
 .iconbtn .tab-dot{top:5px;right:5px;box-shadow:0 0 0 2px var(--bg)}
-#tabbar button.start{margin-top:-24px}
-#tabbar button.start .cir{
-  width:52px;height:52px;border-radius:50%;background:var(--acc);color:var(--on-acc);
-  display:flex;align-items:center;justify-content:center;position:relative;
-  box-shadow:0 6px 18px -4px var(--acc);box-shadow:0 6px 18px -4px color-mix(in srgb,var(--acc) 55%,transparent);
-  transition:transform var(--fast) var(--ease);
-}
-#tabbar button.start:active .cir{transform:scale(.93)}
-#tabbar button.start .cir .icn{font-size:1.625rem;--icon-stroke:2;color:inherit;opacity:1}
-#tabbar button.start span{color:var(--acc-ink);font-weight:600}
-#tabbar button.start .tab-time{font-variant-numeric:tabular-nums}
-/* `.cir` is itself a <span>, so the label rules above and below reach it too and
-   outrank the `.cir` block — which is how the running state ended up painting an
-   orange play glyph onto an orange disc. Both states restate their own colour.
-   The disc is orange in either theme, so its glyph is black, not `--on-acc`. */
-#tabbar button.start .cir{color:var(--on-acc)}
-#tabbar button.start.rec .cir{background:var(--orange);color:var(--on-orange);box-shadow:0 6px 18px -4px var(--orange);box-shadow:0 6px 18px -4px color-mix(in srgb,var(--orange) 55%,transparent)}
-#tabbar button.start.rec span{color:var(--orange-ink)}   /* the running clock is read: #ff9500 was 2.1:1 on the light bar */
-/* Three pings when a workout starts, then still (review 1.4.6): an endless ring kept the phone's
-   compositor busy for the whole workout, the biggest battery cost the Android pass measured.
-   The orange disc and the running clock already say a workout is on. */
-#tabbar button.start.rec .cir::after{
-  content:'';position:absolute;inset:0;border-radius:50%;
-  border:2px solid var(--orange);animation:ping 1.9s var(--ease) 3 both;
-}
-@keyframes ping{0%{transform:scale(1);opacity:.7}100%{transform:scale(1.45);opacity:0}}
-
 /* NOTE on every backdrop-filter pair in this file: the -webkit- line comes first and the
    standard property last, which is the order a prefixed/standard pair wants — whichever is
    written last wins in the cascade, and that should be the standard name.
@@ -1925,7 +1898,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    no tab bar (body.no-tabbar, App.tsx), the bar is docked to the bottom edge; anywhere else it
    sits just above the tab bar. */
 #timer{
-  position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--sab));z-index:60;
+  position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(88px + var(--run) + var(--sab));z-index:60;
   /* nearly opaque: the set rows underneath were reading through the old 82% and made the
      clock hard to pick out mid-set. The blur stays, so it still sits above the page. */
   background:var(--surface-raised);background:color-mix(in srgb,var(--surface-raised) 97%,transparent);
@@ -2407,10 +2380,25 @@ button.mchip{border:none;font:inherit;font-size:var(--fs-caption);cursor:pointer
 }
 .pr .icn{font-size:var(--fs-footnote)}
 
+/* --- the workout you stepped away from (components/WorkoutBar.tsx) --- */
+/* Above the tabs. --run is the room it takes: the rest bar, the + and messages sit that much higher. */
+body{--run:0px}
+body.workout-on{--run:56px}
+body.workout-on #app{margin-bottom:var(--run)}
+#workout-bar{
+  position:fixed;inset-inline-start:12px;inset-inline-end:12px;bottom:calc(74px + var(--sab));z-index:46;
+  display:flex;align-items:center;gap:10px;min-height:48px;padding:0 14px;border-radius:var(--r-lg);text-align:start;
+  background:var(--surface-raised);color:var(--label);font-weight:600;
+  box-shadow:inset 0 0 0 1px var(--orange),0 10px 24px -10px var(--shadow-55);
+}
+#workout-bar>.icn:first-child{color:var(--orange-ink)}
+.workout-bar-n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.workout-bar-t{color:var(--orange-ink);font-variant-numeric:tabular-nums}
+
 /* --- toast --- */
 #toast{
   position:fixed;left:50%;transform:translateX(-50%) translateY(6px);
-  bottom:calc(96px + var(--sab));z-index:200;
+  bottom:calc(96px + var(--run) + var(--sab));z-index:200;
   background:var(--surface-2);background:color-mix(in srgb,var(--surface-2) 88%,transparent);
   -webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);
   /* 22px, not a pill radius: one line (about 41px high) still reads as a pill, and a toast that
@@ -2443,7 +2431,7 @@ body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
    it is there. Only transform and opacity move: it pops in with a small overshoot and eases out
    without one. Visibility goes last on the way out, so a hidden button takes no taps or focus. */
 #totop{
-  position:fixed;inset-inline-end:max(16px,calc(50vw - 264px));bottom:calc(80px + var(--sab));z-index:45;
+  position:fixed;inset-inline-end:max(16px,calc(50vw - 264px));bottom:calc(80px + var(--run) + var(--sab));z-index:45;
   width:44px;height:44px;border-radius:50%;display:grid;place-items:center;
   background:var(--surface-raised);color:var(--acc-ink);border:var(--hair) solid var(--raised-line);
   box-shadow:0 8px 22px -8px var(--shadow-50);
@@ -2458,16 +2446,16 @@ body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
 #totop:active{transform:scale(var(--press-scale-sm))}
 #totop:focus-visible{outline:2px solid var(--acc-ink);outline-offset:2px}
 #totop .icn{font-size:1.3125rem;--icon-stroke:2.1}
-body.resting #totop{bottom:calc(172px + var(--sab))}
+body.resting #totop{bottom:calc(172px + var(--run) + var(--sab))}
 /* While it shows, the page ends a button's height further up, so the last row's controls scroll
    out from under it rather than sitting beneath it. */
 body.totop-on #app{padding-bottom:calc(144px + var(--sab))}
 body.totop-on.resting #app{padding-bottom:calc(232px + var(--sab))}
 
-/* --- add button (components/FoodFab.tsx) and the ways to add that open above it --- */
+/* --- add button (components/Fab.tsx) and the ways that open above it --- */
 /* Where the + is, and so the × that takes its place: where back to top sits, which moves up for it. */
-body{--fab-b:calc(80px + var(--sab));--fab-e:max(16px,calc(50vw - 264px))}
-body.resting{--fab-b:calc(172px + var(--sab))}
+body{--fab-b:calc(80px + var(--run) + var(--sab));--fab-e:max(16px,calc(50vw - 264px))}
+body.resting{--fab-b:calc(172px + var(--run) + var(--sab))}
 .fab{
   width:56px;height:56px;border-radius:50%;display:grid;place-items:center;flex:none;
   background:var(--acc);color:var(--on-acc);
@@ -2475,16 +2463,16 @@ body.resting{--fab-b:calc(172px + var(--sab))}
 }
 .fab .icn{font-size:1.625rem;--icon-stroke:2.2;transition:transform var(--med) var(--ease)}
 .fab:focus-visible{outline:2px solid var(--acc-ink);outline-offset:3px;border-radius:50%}
-#food-fab{
+#page-fab{
   position:fixed;inset-inline-end:var(--fab-e);bottom:var(--fab-b);z-index:45;
   transition:opacity var(--fast),transform var(--med) var(--ease),visibility 0s;
 }
-#food-fab.away{
+#page-fab.away{
   opacity:0;transform:translateY(16px) scale(.8);visibility:hidden;pointer-events:none;
   transition:opacity var(--fast),transform var(--med) var(--ease),visibility 0s linear var(--med);
 }
-#food-fab:active{transform:scale(var(--press-scale-sm))}
-#food-fab[aria-expanded="true"] .icn{transform:rotate(45deg)}
+#page-fab:active{transform:scale(var(--press-scale-sm))}
+#page-fab[aria-expanded="true"] .icn{transform:rotate(45deg)}
 body.fab-on #app{padding-bottom:calc(var(--fab-b) + 76px)}
 body.fab-on #totop,body.fab-on.resting #totop{bottom:calc(var(--fab-b) + 68px);margin-inline-end:6px}
 body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
@@ -2504,7 +2492,10 @@ body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
 }
 [dir="rtl"] .dial-way{transform-origin:0 100%}
 .dial-way .icn{font-size:1.375rem;--icon-stroke:2;color:var(--acc-ink)}
+.dial-way.lead{background:var(--acc);color:var(--on-acc);box-shadow:0 10px 24px -10px var(--shadow-55)}
+.dial-way.lead .icn{color:inherit}
 .dial-way:active{background:var(--surface-3)}
+.dial-way.lead:active{background:var(--acc)}
 .dial-way:focus-visible{border-radius:26px}
 @keyframes dial-in{from{opacity:0;transform:translateY(18px) scale(.85)}}
 /* a phone on its side */
@@ -2775,11 +2766,11 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
     border:var(--hair) solid var(--sep-op);border-radius:var(--r-xl);
     padding:7px 10px 9px;box-shadow:0 12px 40px -10px var(--shadow-50);
   }
-  #tabbar button.start{margin-top:-26px}
   .sheet{left:50%;right:auto;margin-left:-320px;width:640px;border-radius:var(--r-xl) var(--r-xl) 0 0}
   .center{width:340px}
   .center.wide{width:440px}
-  #timer{left:50%;right:auto;margin-left:-260px;width:520px;bottom:112px}
+  #timer{left:50%;right:auto;margin-left:-260px;width:520px;bottom:calc(112px + var(--run))}
+  #workout-bar{left:50%;right:auto;margin-left:-260px;width:520px;bottom:calc(88px + var(--sab))}
   /* Back to top: at the end of the wide column, level with the floating tab bar and clear of it,
      so the page's own 128px at the bottom already keeps the last row out from under it. */
   #totop,body.resting #totop{inset-inline-end:max(16px,calc(50vw - 540px + var(--pad)));bottom:calc(20px + var(--sab))}

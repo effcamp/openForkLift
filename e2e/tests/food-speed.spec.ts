@@ -146,7 +146,7 @@ test('a quick entry of a number off a menu: ≤ 3 taps', async () => {
 // No budget: what replaced the + on each meal (issue #336).
 test("the diary's + opens its ways upwards, closes again, and any meal can be picked", async () => {
   await start()
-  const plus = page.locator('#food-fab')
+  const plus = page.locator('#page-fab')
   const ways = ['Search foods', 'Scan a barcode', 'Scan a nutrition label', 'Quick entry', 'Describe your meal']
   await plus.click()
   const tops: number[] = []

@@ -31,7 +31,7 @@ beforeEach(() => {
   page.innerHTML = '<div class="page"><div data-tour="lib-search"><div class="search"><input class="input"></div></div></div>'
   document.body.appendChild(page)
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  router = createMemoryRouter([{ path: '*', element: <TabBar onStart={vi.fn()} /> }], { initialEntries: ['/plan'] })
+  router = createMemoryRouter([{ path: '*', element: <TabBar /> }], { initialEntries: ['/plan'] })
   act(() => root.render(<RouterProvider router={router} />))
 })
 afterEach(() => {

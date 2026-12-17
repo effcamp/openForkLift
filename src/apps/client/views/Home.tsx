@@ -410,12 +410,9 @@ export default function Home() {
             )}
           </div>
         )}
-        {/* The row above starts today's plan in one tap, and so does the Start button in the tab
-          bar — which is the whole problem when you want something else. Both jump straight into
-          the planned session whenever there is one, so the Start screen (a freestyle session,
-          and your other routines) is only reachable on a day with nothing planned. The one other
-          way in, "Choose a different workout" on the weigh-in sheet, does not exist when the
-          weigh-in is switched off. This is that door, and it starts nothing on its own. */}
+        {/* The row above starts today's plan in one tap, which is the whole problem when you want
+          something else: the start picker (a freestyle session, and your other routines) is behind
+          this door, and it starts nothing on its own. Lift's + has it too. */}
         {!S.active && (
           <div className="today-acts">
             <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={startPickerSheet}>

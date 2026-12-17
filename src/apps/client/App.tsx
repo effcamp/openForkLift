@@ -42,9 +42,10 @@ import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
 import TabBar from './components/TabBar.tsx'
-import { startOrPreview, startPickerSheet } from './components/StartSheets.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
 import FoodFab from './components/FoodFab.tsx'
+import LiftFab from './components/LiftFab.tsx'
+import WorkoutBar from './components/WorkoutBar.tsx'
 import ErrorBoundary from './components/ErrorBoundary.tsx'
 import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
@@ -55,7 +56,8 @@ import Login from './views/Login.tsx'
 import MobileOnboarding from './views/MobileOnboarding.tsx'
 import PermissionSteps from './views/PermissionSteps.tsx'
 import Home from './views/Home.tsx'
-import Plan, { rememberPlanView } from './views/Plan.tsx'
+import Plan from './views/Plan.tsx'
+import { rememberPlanView } from './lib/plan-view.ts'
 import Workout from './views/Workout.tsx'
 
 // Screens most sessions never open (photos, measurements, the
@@ -337,8 +339,8 @@ function Shell() {
   const quiet = useQuiet(S.active, resting || circuitOn)
   useWakeLock(wantsWakeLock(S) && !quiet)
   // A running workout has the whole screen (v1.3.11): no tab bar, and the rest bar docks to the
-  // bottom edge in its place. Its header's ⌄ goes back to the app, where the tab bar's Resume
-  // brings it back. Finishing stays in the workout's own header and list, not in a bottom button
+  // bottom edge in its place. Its header's ⌄ goes back to the app, where the bar above the tabs
+  // (components/WorkoutBar.tsx) brings it back. Finishing stays in the workout's own header and list, not in a bottom button
   // (owner, 2026-10-14: the bottom Complete / Finish button of #563 is gone again).
   const inWorkout = loc.pathname === '/workout' && !!S.active
   useEffect(() => {
@@ -445,10 +447,12 @@ function Shell() {
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
-      {!noTabs && <TabBar onStart={startOrPreview} onPick={startPickerSheet} />}
+      {!noTabs && <TabBar />}
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
-      {/* The diary's +, on the diary alone (issue #336). */}
+      {!noTabs && authed && <WorkoutBar />}
+      {/* The + of the diary and of Lift, the two pages that have one (issue #336). */}
       {!noTabs && authed && loc.pathname === FOOD_TABS.diary && <FoodFab />}
+      {!noTabs && authed && loc.pathname === '/plan' && <LiftFab />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />

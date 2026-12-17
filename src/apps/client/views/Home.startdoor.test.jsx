@@ -1,9 +1,6 @@
 // @vitest-environment happy-dom
-// The Start button in the tab bar (components/TabBar.tsx) and Home's today row both go straight
-// into today's planned session the moment there is one, and only fall through to the Start
-// screen when nothing is planned. So on any day with a routine, a freestyle session and the
-// "Other routines" list are unreachable — the only other way in, "Choose a different workout"
-// on the weigh-in sheet, does not exist with the weigh-in switched off. Home carries that door.
+// Home's today row goes straight into today's planned session the moment there is one. Home's door to
+// everything else, a freestyle session and the other routines, is "Choose a different workout".
 import React, { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createRoot } from 'react-dom/client'
@@ -47,7 +44,7 @@ const mount = () => act(() => root.render(<Home />))
 const door = () => [...host.querySelectorAll('button')].find(b => b.textContent.includes('Choose a different workout'))
 
 describe('Home — the way to the Start screen when a plan already owns today', () => {
-  it('offers the door on a planned day, where the Start button would start the plan', () => {
+  it('offers the door on a planned day, where a tap on the row starts the plan', () => {
     setS(); mount()
     expect(door()).toBeTruthy()
   })
