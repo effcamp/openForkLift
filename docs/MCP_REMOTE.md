@@ -139,6 +139,21 @@ connects out to Cloudflare and serves that door at a hostname of its own:
 The issuer and the resource become `MCP_PUBLIC_URL` (plus `BASE_PATH`); the authorize address stays
 on `ORIGIN`. Behind the tunnel every request comes from one address, so the door passes on the one
 Cloudflare names (`CF-Connecting-IP`), and the per-address budgets count callers, not the tunnel.
+The door also takes 2 requests a second per caller (100 at once; an IPv6 caller is its /64), answers
+429 past that, and refuses plain http. The tunnel shares a network with the web container only, so it
+cannot be pointed at the database or the api.
+
+In the Cloudflare dashboard, worth doing for the same hostname:
+
+- **SSL/TLS → Edge Certificates**: Always Use HTTPS on, Minimum TLS Version 1.2. Both are for the whole domain.
+- **Security rules → Create rule → Custom rules**: block when Hostname equals `mcp.example.com` and the
+  source address is not in Anthropic's ranges (below), if only Claude uses it.
+- **Security rules → Create rule → Rate limiting rules**: URI Path equals `/mcp` or starts with
+  `/api/oauth/`, 50 requests in 10 seconds per IP, then Block. The free plan has one such rule, and it can
+  match on the path but not on the hostname.
+- Two-factor sign-in on the Cloudflare account: whoever holds it decides where the tunnel leads, and
+  the tunnel can reach other devices on your network.
+
 Cloudflare decrypts the traffic in its network, so it sees tokens and what the tools return; if
 that matters to you, a reverse proxy with port 443 open to Anthropic's ranges only is the other
 way (same door, no third party). Anthropic's connector traffic comes from `160.79.104.0/21` and

@@ -356,6 +356,8 @@ describe('the public door', () => {
       if (!hit) return 404
       const only = /limit_except (\w+)/.exec(hit.body)?.[1]
       if (only && only !== method) return 403
+      const post = /if \(\$request_method != (\w+)\) \{ return 405; \}/.exec(hit.body)?.[1]
+      if (post && post !== method) return 405
       return /\$mcp_upstream/.test(hit.body) ? 'mcp' : 'api'
     }
   }
@@ -387,8 +389,8 @@ describe('the public door', () => {
         '/api/oauth/authorize', '/api/oauth/request', '/api/oauth/approve', '/api/oauth/deny', '/api/health',
         '/api/media/x', '/api/oauth/token/x', '/mcp/x', '/.well-known/security.txt'])
         expect(at('GET', base + p), p).toBe(404)
-      expect(at('GET', base + '/mcp')).toBe(403)
-      expect(at('GET', base + '/api/oauth/token')).toBe(403)
+      expect(at('GET', base + '/mcp')).toBe(405)
+      expect(at('GET', base + '/api/oauth/token')).toBe(405)
       expect(at('POST', '/.well-known/oauth-authorization-server')).toBe(403)
     }
   })
@@ -397,7 +399,31 @@ describe('the public door', () => {
     const conf = render('')
     const server = conf.slice(conf.lastIndexOf('server {'))
     expect(conf).toMatch(/map \$http_cf_connecting_ip \$public_client \{\s*"" \$remote_addr;\s*default \$http_cf_connecting_ip;/)
+    expect(server).toMatch(/access_log \S+ public_door;/)
     for (const line of server.match(/proxy_set_header (X-Forwarded-For|X-Real-IP|CF-Connecting-IP) [^;]+;/g))
       expect(line).toMatch(/\$public_client;$/)
+  })
+
+  it('limits each caller, an IPv6 one by its network', () => {
+    const conf = NGINX.replace(/#.*$/gm, '')
+    const server = conf.slice(conf.lastIndexOf('server {'))
+    expect(conf).toMatch(/limit_req_zone \$public_caller zone=public_door:/)
+    expect(server).toMatch(/limit_req zone=public_door burst=\d+ nodelay;/)
+    expect(server).toMatch(/limit_req_status 429;/)
+    const block = /map \$public_client \$public_caller \{([\s\S]*?)\n\}/.exec(conf)[1]
+    const rules = [...block.matchAll(/"~\*([^"]+)"/g)].map(m => new RegExp(m[1], 'i'))
+    expect(rules.length).toBe(2)
+    const key = ip => rules.map(r => r.exec(ip)?.[1]).find(Boolean) ?? ip
+    expect(key('203.0.113.7')).toBe('203.0.113.7')
+    expect(key('2001:db8:1:2:3:4:5:6')).toBe('2001:db8:1:2')
+    expect(key('2001:db8:1:2::9')).toBe('2001:db8:1:2')
+    expect(key('2001:db8:1::9')).toBe('2001:db8:1')
+    expect(key('2001:db8::1:2:3:4')).toBe('2001:db8')
+  })
+
+  it('refuses plain http, which Cloudflare passes on unless told not to', () => {
+    const conf = NGINX.replace(/#.*$/gm, '')
+    const server = conf.slice(conf.lastIndexOf('server {'))
+    expect(server).toMatch(/if \(\$http_x_forwarded_proto = "http"\) \{\s*return 403/)
   })
 })
