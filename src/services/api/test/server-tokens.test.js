@@ -208,3 +208,14 @@ test('rate limited per token, and API_TOKENS=off takes the routes away', async t
   assert.equal((await h.call('GET', '/api/trpc/system.config', { headers: page('u_t_1') })).body.api_tokens, true);
   assert.equal((await h.call('GET', '/api/trpc/system.config')).body.api_tokens, undefined, 'not for a stranger');
 });
+
+test('refused tokens fill a small part of the audit log, however many addresses send them', async t => {
+  const h = await startServer(t, { TRUST_PROXY: '1' });
+  for (let a = 1; a <= 8; a++)
+    for (let i = 0; i < 10; i++) {
+      const r = await h.call('GET', '/api/trpc/tokenData.me', { headers: { ...bearer('oat_' + 'a'.repeat(40)), 'X-Forwarded-For': `203.0.113.${a}` } });
+      assert.equal(r.status, 401);
+    }
+  const rows = fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8').split('\n').filter(l => l.includes('auth.token.fail'));
+  assert.equal(rows.length, 50);
+});

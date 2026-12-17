@@ -1384,12 +1384,17 @@ const tooManyError = (secs: number, what = 'attempts') =>
 // dropped is a row that says the same thing as the ten before it.
 const FAIL_AUDIT = createWindow({ max: 10, windowMs: 60000 })
 const FAIL_AUDIT_ALL = createWindow({ max: 120, windowMs: 60000 })
+// A refused token (tokenAuth) can come from the public address (docs/MCP_REMOTE.md), all of them
+// through the MCP container, so from one address here: ten a minute would still turn the whole log
+// over (AUDIT_MAX) within half a day. Fifty a day say as much.
+const TOKEN_FAIL_AUDIT = createWindow({ max: 50, windowMs: 24 * 3600000 })
 setInterval(() => {
   FAIL_AUDIT.sweep()
   FAIL_AUDIT_ALL.sweep()
 }, 60000).unref()
 function auditFail(req: ReqInfo, ev: string, f: AuditFields): void {
   if (FAIL_AUDIT.take(ev + '|' + limitAddress(req)) || FAIL_AUDIT_ALL.take(ev)) return
+  if (ev === 'auth.token.fail' && TOKEN_FAIL_AUDIT.take(ev)) return
   audit(req, ev, f)
 }
 
