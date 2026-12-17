@@ -282,7 +282,7 @@ function cardioExtras(s: LogSet, row: SetRow, where: string, ex: Exercise | unde
 function cardioRow(s: LogSet, where: string, ex: Exercise | undefined, speedUnit: string): RowOrProblem {
   const bad = cardioSetProblem(s, where)
   if (bad) return bad
-  const row: SetRow & { speed: number } = { min: num(s.minutes) as number, speed: 0, done: true }
+  const row: SetRow & { speed: number } = { min: num(s.minutes), speed: 0, done: true }
   return cardioPace(s, row, where, speedUnit) || cardioExtras(s, row, where, ex) || { row }
 }
 
@@ -477,6 +477,19 @@ function logHead(
   problems: LogProblem[]
 ): LogHead {
   const today = localIso(now)
+  const { date, dur } = whenProblems(input, today, problems)
+  const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
+  const unit = input?.unit ?? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit)
+  if (unit !== 'kg' && unit !== 'lb') problems.push({ field: 'unit', problem: "must be 'kg' or 'lb'" })
+  // Cardio speeds and distances: in the unit given, else the profile's speed unit; stored in km/h and km.
+  const speedUnit = input?.speedUnit ?? speedUnitOf(S)
+  if (speedUnit !== 'kmh' && speedUnit !== 'mph')
+    problems.push({ field: 'speedUnit', problem: "must be 'kmh' or 'mph'" })
+  return { date, today, dur: dur ?? undefined, unit, profileUnit, speedUnit }
+}
+
+// The day, the start and the length, each checked.
+function whenProblems(input: LogInput | null | undefined, today: string, problems: LogProblem[]) {
   // Checked just below: past the problems it is a real day.
   const date = input?.date as string
   if (typeof date !== 'string' || !ISO.test(date) || localIso(new Date(date + 'T12:00:00')) !== date) {
@@ -487,15 +500,7 @@ function logHead(
   const dur = input?.durationMin
   if (dur != null && !((num(dur) ?? NaN) > 0 && dur <= LOG_LIMITS.maxDurationMin))
     problems.push({ field: 'durationMin', problem: `must be 1–${LOG_LIMITS.maxDurationMin} minutes` })
-  const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
-  const unit =
-    input?.unit == null ? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit) : input.unit
-  if (unit !== 'kg' && unit !== 'lb') problems.push({ field: 'unit', problem: "must be 'kg' or 'lb'" })
-  // Cardio speeds and distances: in the unit given, else the profile's speed unit; stored in km/h and km.
-  const speedUnit = input?.speedUnit == null ? speedUnitOf(S) : input.speedUnit
-  if (speedUnit !== 'kmh' && speedUnit !== 'mph')
-    problems.push({ field: 'speedUnit', problem: "must be 'kmh' or 'mph'" })
-  return { date, today, dur: dur ?? undefined, unit, profileUnit, speedUnit: speedUnit as string }
+  return { date, dur }
 }
 
 type Span = { start: number; end: number; problems?: undefined } | { problems: LogProblem[] }

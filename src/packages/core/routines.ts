@@ -318,9 +318,19 @@ export function ownWarmupsChange(
   const saved = chose === 'own' ? ownRowsOf(slot) : []
   const touched = warm.some(r => r.edited === true) || (chose === 'own' && warm.length !== saved.length)
   if (!force && !touched) return null
+  return changedOwnRows(slot, entry, floor, chose === 'own' ? saved : null)
+}
+
+// The session's warm-ups as the slot's own, or null when they are what it already saved.
+function changedOwnRows(
+  slot: ExCfg | null | undefined,
+  entry: Pick<Entry, 'sets'> | null | undefined,
+  floor: number,
+  saved: OwnRow[] | null
+): OwnRow[] | null {
   const own = ownRowsFromSession(entry?.sets || [], floor, { fixed: keepsWeights(slot) })
   if (!own) return null
-  if (chose === 'own' && sameOwnRows(saved, own)) return null
+  if (saved && sameOwnRows(saved, own)) return null
   return own
 }
 

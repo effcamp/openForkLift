@@ -337,17 +337,9 @@ function sessionTarget(
   return target
 }
 
-function planEntry(
-  stored: State,
-  cfg: Cfg,
-  routine: RoutineArg,
-  { noProg = false }: { noProg?: boolean } = {}
-): PlannedEntry {
-  // What a dumbbell weight means for this exercise today (dumbbells.ts): the history it
-  // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
-  // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
-  const meaning = dbLoadFor(stored, cfg)
-  const st = historyAs(stored, cfg.id, meaning)
+// The prescription for one exercise: the progression rule's, a deload week's or a programme's,
+// and where the rows take their numbers from.
+function entryPlan(stored: State, st: State, cfg: Cfg, routine: RoutineArg, noProg: boolean): EntryPlan {
   // `plan` is kept on the entry purely so the workout can explain the number it chose.
   let plan: SessionPlan = noProg ? { policy: 'off', kind: 'off' } : nextPrescription(st, cfg, routine)
   // The warm-up ramp and the prescription snap to the exercise's own increment (1.25 kg
@@ -365,9 +357,24 @@ function planEntry(
   if (slot) plan = programmePlan(st, cfg, plan, slot, step)
   const planReps = !startsFromLast(st) || plan.kind === 'programme'
   const fromLast = !noProg && policyKind === 'off' && !slot && startsFromLast(st)
-  const p: EntryPlan = { st, cfg, routine, noProg, plan, step, cycle, slot, planReps, fromLast, policyKind }
+  return { st, cfg, routine, noProg, plan, step, cycle, slot, planReps, fromLast, policyKind }
+}
+
+function planEntry(
+  stored: State,
+  cfg: Cfg,
+  routine: RoutineArg,
+  { noProg = false }: { noProg?: boolean } = {}
+): PlannedEntry {
+  // What a dumbbell weight means for this exercise today (dumbbells.ts): the history it
+  // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
+  // 20, not at 40 a hand. Only a switch between the two explicit meanings converts anything.
+  const meaning = dbLoadFor(stored, cfg)
+  const st = historyAs(stored, cfg.id, meaning)
+  const p = entryPlan(stored, st, cfg, routine, noProg)
   const { rows, sets, owned, backoffStep } = plannedRows(p)
-  plan = p.plan
+  let plan = p.plan
+  const { planReps, fromLast, slot, cycle } = p
   // The target says what the rows open at, so it sits on the same rack (rowsOnOwned above).
   if (owned && plan.weight != null && plan.weight > 0) plan = { ...plan, weight: ownedFloor(owned, plan.weight) }
   const target = sessionTarget(cfg, plan, { meaning, backoffStep, cycle })

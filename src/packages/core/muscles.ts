@@ -536,30 +536,45 @@ export function sessionLevels({
  * A loop of 6 sessions at 4 a week plans 4/6 of the loop's sets. With no target a loop has no week
  * to scale to, and it counts as before.
  */
+// A rotation trained `target` times a week: each of its sessions' share. Null when it has none.
+function loadOfRotation(
+  S: State,
+  target: number,
+  routines: Map<string, Routine>,
+  exercises: Record<string, unknown>
+): PerMuscle | null {
+  const sessions = sequenceOf(S).filter(id => id !== REST)
+  if (!sessions.length) return null
+  const load: PerMuscle = {}
+  for (const id of sessions) {
+    for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
+      load[slug] = (load[slug] || 0) + (sets * target) / sessions.length
+    }
+  }
+  return load
+}
+
+// The routines of the week: those on weekdays, then the queue's (each once).
+function plannedIds(S: State | null | undefined, q: ReturnType<typeof queueOf>): string[] {
+  const queued = new Set<string>(q ? q.ids || [] : [])
+  return [
+    ...Object.values(S?.week || {})
+      .flatMap(value => ([] as string[]).concat(value || []))
+      .filter(id => !queued.has(id)),
+    ...(q ? q.ids : [])
+  ]
+}
+
 export function loadOfWeeklyPlan(S: State | null | undefined): PerMuscle {
   const routines = new Map((S?.routines || []).map(routine => [routine.id, routine]))
   const exercises = Object.fromEntries((S?.customEx || []).map(exercise => [exercise.id, exercise]))
   const q = S ? queueOf(S) : null
   const target = weekTargetOf(S)
   if (S && q && target && S.rotation && q.rotationId === S.rotation.id) {
-    const sessions = sequenceOf(S).filter(id => id !== REST)
-    if (sessions.length) {
-      const load: PerMuscle = {}
-      for (const id of sessions) {
-        for (const [slug, sets] of Object.entries(loadOfRoutine(routines.get(id), exercises))) {
-          load[slug] = (load[slug] || 0) + (sets * target) / sessions.length
-        }
-      }
-      return load
-    }
+    const load = loadOfRotation(S, target, routines, exercises)
+    if (load) return load
   }
-  const queued = new Set<string>(q ? q.ids || [] : [])
-  const ids = [
-    ...Object.values(S?.week || {})
-      .flatMap(value => ([] as string[]).concat(value || []))
-      .filter(id => !queued.has(id)),
-    ...(q ? q.ids : [])
-  ]
+  const ids = plannedIds(S, q)
   const load: PerMuscle = {}
   for (const id of ids) {
     const routine = routines.get(id)

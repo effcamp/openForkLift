@@ -217,7 +217,7 @@ function wrongTargets(
 function startSlot(S: State, ex: ExerciseInput | null | undefined, base: RoutineSlot | null, id: string) {
   const timed = ex?.seconds != null
   const slot: RoutineSlot =
-    base && base.id === id ? { ...base } : { id, ...pickedExerciseConfig(id, timed ? 'time' : undefined, S) }
+    base?.id === id ? { ...base } : { id, ...pickedExerciseConfig(id, timed ? 'time' : undefined, S) }
   if (timed && slot.mode !== 'time') {
     slot.mode = 'time'
     delete slot.reps

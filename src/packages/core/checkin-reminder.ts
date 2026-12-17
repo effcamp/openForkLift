@@ -88,17 +88,21 @@ export function lastLogged(S: CheckinState, key: string, iso: ISODate = '9999-12
   }
   if (key === 'weight') {
     for (const b of list(S?.bodyweight)) if (isMap(b) && Number(b.w) > 0) see(b.d)
-  } else if (key === 'photos') {
-    // Read straight from S.dayPhotos (older data only), a cleared entry has no `m`.
-    for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {}))
-      if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
-    for (const w of list(S?.workouts))
-      if (workoutMediaOf(w, Infinity).some(m => m.kind === 'image')) see(isMap(w) ? w.d : undefined)
-  } else {
+  } else if (key === 'photos') seePhotoDays(S, see)
+  else {
     const k = key === BP_KEY ? 'bpSys' : key
     for (const e of list(S?.measurements)) if (isMap(e) && measurementValue(e as MeasurementEntry, k) != null) see(e.d)
   }
   return last
+}
+
+// The days with a progress photo, each given to `see`.
+function seePhotoDays(S: CheckinState, see: (d: unknown) => void) {
+  // Read straight from S.dayPhotos (older data only), a cleared entry has no `m`.
+  for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {}))
+    if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
+  for (const w of list(S?.workouts))
+    if (workoutMediaOf(w, Infinity).some(m => m.kind === 'image')) see(isMap(w) ? w.d : undefined)
 }
 
 /** Whether one item is due on `iso`, given when it was last logged. */

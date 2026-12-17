@@ -425,6 +425,12 @@ export function programmeChip(S: Profile, today: string = todayISO()): string | 
  * weeks, name, bump }`, or null when no running programme speaks to it (paused, done, a routine it
  * does not schedule, a week with nothing for it).
  */
+// This week's %1RM and RPE for an exercise of a routine: its own, else the exercise's, else the week's RPE.
+function weekTarget(w: ProgWeek, rid: string, exId: string): { pct: number | null; rpe: number | null } {
+  const own: ProgTarget = w.t?.[`${rid}:${exId}`] || w.t?.[exId] || {}
+  return { pct: own.pct != null ? own.pct : null, rpe: own.rpe != null ? own.rpe : w.rpe != null ? w.rpe : null }
+}
+
 export function programmeSlot(
   S: Profile,
   rid: string | null | undefined,
@@ -435,9 +441,7 @@ export function programmeSlot(
   if (!st || !st.current || !rid) return null
   if (!programmeRoutineIds(S, st.programme).includes(rid)) return null
   const w = st.current
-  const own: ProgTarget = w.t?.[`${rid}:${exId}`] || w.t?.[exId] || {}
-  const pct = own.pct != null ? own.pct : null
-  const rpe = own.rpe != null ? own.rpe : w.rpe != null ? w.rpe : null
+  const { pct, rpe } = weekTarget(w, rid, exId)
   const deload = w.deload === true
   if (pct == null && rpe == null && !deload) return null
   const bump = Number(S?.programme?.bump) || 0
