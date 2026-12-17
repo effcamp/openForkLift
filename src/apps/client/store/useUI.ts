@@ -115,7 +115,7 @@ interface ToastOpts {
   ms?: number
 }
 type WorkDone = (elapsed: number, info?: { chimed?: boolean; abandoned?: boolean; endedAt?: number }) => void
-/** The workout screen's hooks for holds that run themselves (bindAuto, views/Workout.tsx). */
+/** The workout screen's hooks for holds that run themselves (bindAuto, views/workout/screen/holds.ts). */
 export interface AutoHooks {
   peek?: () => AutoOwner | null
   focus?: (owner: AutoOwner) => void
@@ -185,7 +185,7 @@ type Set = (partial: Partial<UIState> | ((s: UIState) => Partial<UIState>)) => v
 type Get = () => UIState
 
 // Timed holds that run themselves (lib/auto-holds.ts): the workout screen hands in what comes
-// next and how to start it (bindAuto, views/Workout.tsx), this store runs the clocks. Without the
+// next and how to start it (bindAuto, workout/screen/holds.ts), this store runs the clocks. Without the
 // workout screen nothing starts by itself: a rest ends the way it always did.
 //   peek()                   the next hold that starts by itself, { idx, i, id, plan, label }, or null
 //   focus(owner)             makes its exercise the current one, when the chain moves on to it
@@ -252,7 +252,7 @@ const cancelPushRestTimer = () => {
 // Books the end of a rest with whatever can announce it while the app is not looking: in the
 // Android app a native alarm and the countdown notification, everywhere else (and wherever that
 // alarm could not be set) the server's push. The web build books the push at once, as before.
-// A switch-sides pause (views/Workout.tsx SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
+// A switch-sides pause (after-tick.ts SWITCH_SIDES_SEC) books no server push, whose words are "rest over":
 // it is ten seconds between the two sides of a hold, and the app is in your hand.
 const bookRestEnd = (endsAt: number, totalSec: number, kind: string | undefined) => {
   // The tour's practice workout (useStore enterTourSandbox) rests on screen only.
@@ -590,7 +590,7 @@ export const useUI = create<UIState>()((set, get) => ({
   sheets: [], // open sheets, the top one last (Sheet above)
   toastMsg: '',
   toastAction: null, // while the toast offers an action (Undo)
-  swipeHint: null, // the set row showing the one-time swipe hint (views/Workout.tsx)
+  swipeHint: null, // the set row showing the one-time swipe hint (use-swipe-hint.ts)
   setFlash: null, // the set row a copy or an undo just brought, flashed once
   timer: null, // the rest countdown between sets (RestTimer above)
   work: null, // the countdown during a timed set, issue #16 (WorkTimer above)
