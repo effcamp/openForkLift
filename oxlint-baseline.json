@@ -1232,6 +1232,62 @@
   "src/apps/client/start.tsx": {
    "typescript(no-non-null-assertion)": 1
   },
+  "src/apps/client/store/profile/adopting.ts": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/store/profile/adoption.ts": {
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/store/profile/backups.ts": {
+   "promise(always-return)": 1,
+   "typescript(no-unsafe-argument)": 1,
+   "typescript(prefer-nullish-coalescing)": 5
+  },
+  "src/apps/client/store/profile/boot.ts": {
+   "promise(always-return)": 1,
+   "typescript(no-unnecessary-type-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/store/profile/defaults.ts": {
+   "typescript(prefer-nullish-coalescing)": 6
+  },
+  "src/apps/client/store/profile/kept.ts": {
+   "promise(always-return)": 1,
+   "typescript(no-dynamic-delete)": 2,
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(prefer-nullish-coalescing)": 5
+  },
+  "src/apps/client/store/profile/merging.ts": {
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/store/profile/phone-file.ts": {
+   "promise(always-return)": 1,
+   "typescript(no-unnecessary-type-assertion)": 1
+  },
+  "src/apps/client/store/profile/push-pull.ts": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/store/profile/records.ts": {
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/store/profile/start.ts": {
+   "typescript(no-misused-promises)": 2
+  },
+  "src/apps/client/store/profile/storage.ts": {
+   "typescript(no-unnecessary-type-parameters)": 1
+  },
+  "src/apps/client/store/profile/tabs.ts": {
+   "typescript(prefer-optional-chain)": 1
+  },
   "src/apps/client/store/record-server.test-helper.js": {
    "typescript(only-throw-error)": 1,
    "typescript(prefer-optional-chain)": 1
@@ -1276,20 +1332,6 @@
   "src/apps/client/store/useStore.tabs-owner.test.jsx": {
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(unbound-method)": 2
-  },
-  "src/apps/client/store/useStore.ts": {
-   "eslint(no-unmodified-loop-condition)": 1,
-   "promise(always-return)": 4,
-   "typescript(no-dynamic-delete)": 3,
-   "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 6,
-   "typescript(no-unnecessary-type-assertion)": 2,
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unnecessary-type-parameters)": 1,
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(prefer-nullish-coalescing)": 24,
-   "typescript(prefer-optional-chain)": 3,
-   "unicorn(no-useless-fallback-in-spread)": 3
   },
   "src/apps/client/store/useUI.auto-holds.test.js": {
    "typescript(prefer-nullish-coalescing)": 2
@@ -2720,10 +2762,6 @@
   },
   "src/apps/client/store/record-server.test-helper.js": {
    "eslint(complexity)": "24"
-  },
-  "src/apps/client/store/useStore.ts": {
-   "eslint(complexity)": "59 43 31 30 25 25 25 21",
-   "eslint(max-lines-per-function)": "1834"
   },
   "src/apps/client/store/useUI.ts": {
    "eslint(complexity)": "22",
