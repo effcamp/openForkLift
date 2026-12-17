@@ -39,25 +39,29 @@ export function isPrivateAddr(ip: unknown): boolean {
   const v = String(ip).toLowerCase()
   if (isAllowedPrivateAddr(v)) return false
   const m4 = /^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/.exec(v)
-  if (m4) {
-    const a = Number(m4[1]),
-      b = Number(m4[2])
-    if (a === 0 || a === 10 || a === 127) return true // this-network, private, loopback
-    if (a === 169 && b === 254) return true // link-local (cloud metadata)
-    if (a === 172 && b >= 16 && b <= 31) return true // private
-    if (a === 192 && b === 168) return true // private
-    if (a === 192 && b === 0) return true // 192.0.0.0/24, 192.0.2.0/24
-    if (a === 100 && b >= 64 && b <= 127) return true // CGNAT
-    if (a === 198 && (b === 18 || b === 19)) return true // benchmarking 198.18.0.0/15
-    if (a >= 224) return true // multicast + reserved
-    return false
-  }
+  if (m4) return isPrivateV4(Number(m4[1]), Number(m4[2]))
   // IPv6 is judged on its eight groups, never on the text: the same address arrives as
   // `::ffff:127.0.0.1` from dns.lookup, as `::ffff:7f00:1` from new URL, and in whatever
   // spelling a caller chose, and a rule keyed to one spelling misses the others.
   const groups = ipv6Groups(v)
   if (!groups) return false
-  // Always eight: ipv6Groups pads a valid literal to eight groups.
+  return isPrivateV6(groups)
+}
+
+// An IPv4 address by its first two bytes.
+function isPrivateV4(a: number, b: number): boolean {
+  if (a === 0 || a === 10 || a === 127) return true // this-network, private, loopback
+  if (a === 169 && b === 254) return true // link-local (cloud metadata)
+  if (a === 172 && b >= 16 && b <= 31) return true // private
+  if (a === 192 && b === 168) return true // private
+  if (a === 192 && b === 0) return true // 192.0.0.0/24, 192.0.2.0/24
+  if (a === 100 && b >= 64 && b <= 127) return true // CGNAT
+  if (a === 198 && (b === 18 || b === 19)) return true // benchmarking 198.18.0.0/15
+  return a >= 224 // multicast + reserved
+}
+
+// An IPv6 address by its eight groups (ipv6Groups pads a valid literal to eight).
+function isPrivateV6(groups: number[]): boolean {
   const g = (i: number) => groups[i] ?? 0
   if (groups.slice(0, 5).every(x => x === 0) && g(5) === 0xffff) {
     // IPv4-mapped IPv6
@@ -68,9 +72,13 @@ export function isPrivateAddr(ip: unknown): boolean {
   if ((g(0) & 0xffc0) === 0xfec0) return true // site-local fec0::/10 (deprecated, still routed by some)
   if ((g(0) & 0xfe00) === 0xfc00) return true // unique local fc00::/7
   if ((g(0) & 0xff00) === 0xff00) return true // multicast ff00::/8
-  // The forms that carry an IPv4 address inside: on a host with NAT64 or a 6to4 relay they reach
-  // that IPv4 address, so they are judged by it. 64:ff9b:1::/48 is the local-use NAT64 prefix,
-  // which only ever translates into a network of the operator's own.
+  return isPrivateEmbedded(groups, g)
+}
+
+// The forms that carry an IPv4 address inside: on a host with NAT64 or a 6to4 relay they reach
+// that IPv4 address, so they are judged by it. 64:ff9b:1::/48 is the local-use NAT64 prefix,
+// which only ever translates into a network of the operator's own.
+function isPrivateEmbedded(groups: number[], g: (i: number) => number): boolean {
   const v4 = (hi: number, lo: number) => isPrivateAddr(`${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`)
   if (groups.slice(0, 6).every(x => x === 0)) return v4(g(6), g(7)) // IPv4-compatible ::a.b.c.d
   if (g(0) === 0x64 && g(1) === 0xff9b && groups.slice(2, 6).every(x => x === 0)) return v4(g(6), g(7)) // NAT64 64:ff9b::/96
