@@ -108,6 +108,9 @@ export function policyFor(
   return typeof pick === 'string' && allowed.includes(pick) ? pick : 'off'
 }
 
+/** Whether a rule's reps climb a range, `repsMin` to `reps`. */
+export const climbsRange = (id: string): boolean => ruleOf(id)?.climbsRange === true
+
 /** The rules that can be switched off in Settings: every one for reps but Off itself. */
 export const SWITCHABLE_RULES: readonly string[] = POLICIES_FOR.reps.filter(id => id !== 'off')
 

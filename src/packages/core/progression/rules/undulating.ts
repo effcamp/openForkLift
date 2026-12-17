@@ -95,6 +95,12 @@ export const undulating: ProgressionRule = {
     'Each session rotates: a medium day at your reps, a heavy day with fewer, a light day with more. The weights come from your estimated max, so they climb as you get stronger.',
   modes: ['reps'],
   needsLoad: true,
+  preview: cfg => [
+    'Medium {0} reps · heavy {1} · light {2}',
+    dupReps(cfg, 'medium'),
+    dupReps(cfg, 'heavy'),
+    dupReps(cfg, 'light')
+  ],
   before: dayOf,
   // An assistance machine has no day of its own: it goes up and down as under linear progression.
   next: lift => (lift.last.ok ? raiseWhenClean(lift) : holdOrReset(lift))
