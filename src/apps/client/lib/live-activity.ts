@@ -359,9 +359,39 @@ function setExtras(
   const kind = kindOf(e, s)
   if (kind !== 'lift') out.kd = kind
   const plain = plainLift(e, s)
+  const btns = workButtons(G, kind, { bw: bodyweightOf(e) })
+  setChips(out, { S, A, e, entryIdx, setIdx, kind, plain, btns, G })
+  bigLine(out, S, e, s, kind, plain)
+  if (out.bg) out.bg = clip(out.bg, 40)
+  if (out.sh) out.sh = clip(out.sh, 8)
+  if (btns.length !== 1 || btns[0] !== 'log') out.b = btns
+  // The first open set of a superset unit none of whose sets is ticked yet: a new exercise starts.
+  const unit0 = supersetUnits(A.entries).find(u => u.includes(entryIdx)) || [entryIdx]
+  if (!unit0.some(i => (A.entries[i]?.sets || []).some(x => x?.done))) out.fr = true
+  const fields = [...new Set(btns.map(k => FIELD_OF[k]).filter((f): f is AdjustField => Boolean(f)))]
+  if (withAdj && fields.length) {
+    const adj = adjustFor(S, A, entryIdx, setIdx, fields)
+    if (Object.keys(adj).length) out.adj = adj
+  }
+  return out
+}
+
+interface ChipCtx {
+  S: State
+  A: Workout
+  e: Entry
+  entryIdx: number
+  setIdx: number
+  kind: string
+  plain: boolean
+  btns: string[]
+  G: LiveNeeds['G']
+}
+
+// The set's values (`tv`) and which of them show as chips (`ck`).
+function setChips(out: SetExtras, { S, A, e, entryIdx, setIdx, kind, plain, btns, G }: ChipCtx): void {
   const details = detailsFor(G, kind).map(k => DETAIL_TILE[k] || k)
   const keys = [...(plain ? ['weight', 'reps'] : []), ...details]
-  const btns = workButtons(G, kind, { bw: bodyweightOf(e) })
   if (btns.includes('effort') && !keys.includes('effort')) keys.push('effort')
   const tv = keys.length ? setValues(S, A, entryIdx, setIdx, keys) : {}
   // A detail is a chip without a caption, so the superset partner says what it is.
@@ -379,6 +409,11 @@ function setExtras(
   const effortChip = unrated ? (out.tv?.effortLast ? ['effortLast'] : []) : btns.includes('effort') ? [] : ['effort']
   const ck = details.flatMap(k => (k === 'effort' ? effortChip : [k])).filter(k => k !== 'pr' && (out.tv || tv)[k])
   if (ck.length) out.ck = ck
+}
+
+// The set's big line (`bg`) and its short form (`sh`) for a hold, a carry, cardio, a band or a
+// set that is not a plain lift.
+function bigLine(out: SetExtras, S: State, e: Entry, s: SetRow, kind: string, plain: boolean): void {
   const row = (() => {
     try {
       return viewRow(S, e.id, s)
@@ -386,49 +421,9 @@ function setExtras(
       return s
     }
   })()
-  const unit = (() => {
-    try {
-      return exUnitOf(S, e.id)
-    } catch {
-      return ''
-    }
-  })()
-  if (kind === 'hold') {
-    const sec = num(Number(row.sec)) ?? num(Number(e.target?.sec))
-    if (sec != null) {
-      out.sh = secText(sec)
-      out.bg = out.sh + (Number(row.w) > 0 ? ` · ${fmtNum(Number(row.w))} ${unit}` : '')
-    }
-  } else if (kind === 'carry') {
-    const m = num(Number(row.m)) ?? num(Number(e.target?.m))
-    if (m != null) {
-      out.sh = fmtMetres(m)
-      out.bg = out.sh + (Number(row.w) > 0 ? ` · ${fmtNum(Number(row.w))} ${unit}` : '')
-    }
-  } else if (kind === 'cardio') {
-    // Minutes and speed (or distance) as the big line; incline and level as details, so a long
-    // treadmill line is not cut off on a small screen.
-    const min = num(Number(row.min)) ?? num(Number(e.target?.min))
-    if (min != null) out.sh = `${fmtNum(min)} min`
-    const km = num(Number(row.km))
-    const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
-    const parts = [
-      min != null ? `${fmtNum(min)} min` : '',
-      km != null && km > 0
-        ? fmtDist(km, distUnitOf(S))
-        : speed != null && speed > 0
-          ? fmtSpeed(speed, speedUnitOf(S))
-          : ''
-    ]
-    if (parts.some(Boolean)) out.bg = parts.filter(Boolean).join(' · ')
-    const extra: TileValues = {}
-    if (hasIncline(row)) extra.incline = t('{0}% incline', fmtNum(Number(row.incline)))
-    if (hasLevel(row)) extra.level = t('Level {0}', fmtNum(Number(row.level)))
-    if (Object.keys(extra).length) {
-      out.tv = { ...(out.tv || {}), ...extra }
-      out.ck = [...Object.keys(extra), ...(out.ck || [])]
-    }
-  } else if (kind === 'band') {
+  if (kind === 'hold' || kind === 'carry') loadedBig(out, S, e, row, kind)
+  else if (kind === 'cardio') cardioBig(out, S, e, row)
+  else if (kind === 'band') {
     const r = num(Number(row.r))
     const names = bandText(setBandsOf(s), bandsOf(S))
     if (r != null) {
@@ -439,18 +434,49 @@ function setExtras(
     const r = num(Number(row.r))
     if (r != null) out.sh = `${fmtNum(Math.round(r))}×`
   }
-  if (out.bg) out.bg = clip(out.bg, 40)
-  if (out.sh) out.sh = clip(out.sh, 8)
-  if (btns.length !== 1 || btns[0] !== 'log') out.b = btns
-  // The first open set of a superset unit none of whose sets is ticked yet: a new exercise starts.
-  const unit0 = supersetUnits(A.entries).find(u => u.includes(entryIdx)) || [entryIdx]
-  if (!unit0.some(i => (A.entries[i]?.sets || []).some(x => x?.done))) out.fr = true
-  const fields = [...new Set(btns.map(k => FIELD_OF[k]).filter((f): f is AdjustField => Boolean(f)))]
-  if (withAdj && fields.length) {
-    const adj = adjustFor(S, A, entryIdx, setIdx, fields)
-    if (Object.keys(adj).length) out.adj = adj
+}
+
+// A hold's seconds or a carry's metres, with the load when there is one.
+function loadedBig(out: SetExtras, S: State, e: Entry, row: SetRow, kind: string): void {
+  const unit = (() => {
+    try {
+      return exUnitOf(S, e.id)
+    } catch {
+      return ''
+    }
+  })()
+  const v =
+    kind === 'hold'
+      ? (num(Number(row.sec)) ?? num(Number(e.target?.sec)))
+      : (num(Number(row.m)) ?? num(Number(e.target?.m)))
+  if (v == null) return
+  out.sh = kind === 'hold' ? secText(v) : fmtMetres(v)
+  out.bg = out.sh + (Number(row.w) > 0 ? ` · ${fmtNum(Number(row.w))} ${unit}` : '')
+}
+
+// Minutes and speed (or distance) as the big line; incline and level as details, so a long
+// treadmill line is not cut off on a small screen.
+function cardioBig(out: SetExtras, S: State, e: Entry, row: SetRow): void {
+  const min = num(Number(row.min)) ?? num(Number(e.target?.min))
+  if (min != null) out.sh = `${fmtNum(min)} min`
+  const km = num(Number(row.km))
+  const speed = num(Number(row.speed)) ?? num(Number(e.target?.speed))
+  const parts = [
+    min != null ? `${fmtNum(min)} min` : '',
+    km != null && km > 0
+      ? fmtDist(km, distUnitOf(S))
+      : speed != null && speed > 0
+        ? fmtSpeed(speed, speedUnitOf(S))
+        : ''
+  ]
+  if (parts.some(Boolean)) out.bg = parts.filter(Boolean).join(' · ')
+  const extra: TileValues = {}
+  if (hasIncline(row)) extra.incline = t('{0}% incline', fmtNum(Number(row.incline)))
+  if (hasLevel(row)) extra.level = t('Level {0}', fmtNum(Number(row.level)))
+  if (Object.keys(extra).length) {
+    out.tv = { ...(out.tv || {}), ...extra }
+    out.ck = [...Object.keys(extra), ...(out.ck || [])]
   }
-  return out
 }
 
 const bytes = (o: unknown) => new TextEncoder().encode(JSON.stringify(o)).length
@@ -511,6 +537,61 @@ function labelsFor(G: Glance): Record<string, string> {
   return tl
 }
 
+// The sets ticked, of how many.
+function setCounts(A: Workout): { done: number; total: number } {
+  let done = 0,
+    total = 0
+  for (const e of A.entries)
+    for (const s of e?.sets || []) {
+      total++
+      if (s?.done) done++
+    }
+  return { done, total }
+}
+
+type Clock = { paused?: boolean; endsAt?: unknown; left?: unknown; total?: unknown }
+
+// The rest and the hold that count down. A circuit's clock (lib/circuit.ts circuitClock) stands
+// in for the rest and the hold it replaces while it runs: its rests and get ready count down as a
+// rest, its timed work as a hold. A hold counting down, or the 3-2-1 before one (lib/auto-holds.ts):
+// the notification counts it down like the rest, under its own word, and offers Stop auto beside
+// Log set while a chain runs.
+function clocksOf(
+  timer: RestTimer | null,
+  hold: LiveHold | null
+): { rest: Clock | null; clock: Clock | null; holdKind: 'countin' | 'hold' | null; auto: boolean } {
+  const cc = circuitClock(hold && hold.circuit)
+  const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
+  const ci = !cc && hold && hold.countIn
+  const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
+  // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
+  const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || (timer && !timer.ready && hold && hold.autoNext))
+  return { rest, clock: ci || wk || null, holdKind: ci ? 'countin' : wk ? 'hold' : null, auto }
+}
+
+// A clock's end (running), what is left of it (paused) and its whole length.
+function clockFields<K extends 'rest' | 'hold'>(
+  k: K,
+  c: Clock | null
+): Record<`${K}EndsAt` | `${K}Left` | `${K}Total`, number | null> {
+  return {
+    [`${k}EndsAt`]: c && !c.paused ? num(c.endsAt) : null,
+    [`${k}Left`]: c && c.paused ? num(c.left) : null,
+    [`${k}Total`]: c ? num(c.total) : null
+  } as Record<`${K}EndsAt` | `${K}Left` | `${K}Total`, number | null>
+}
+
+// The first open set of each exercise after the current one, in the order the sets come.
+function unitStartsOf(next: UpcomingSet[]): UpcomingSet[] {
+  const starts: UpcomingSet[] = []
+  for (const x of next) {
+    if (x.unit === next[0]!.unit || starts.some(y => y.unit === x.unit)) continue
+    if (starts.length >= LIVE_UNITS) break
+    starts.push(x)
+  }
+  return starts
+}
+
 /**
  * The activity's fixed part (`attributes`: what stays the same for the workout) and its state, or
  * null when no workout is running here. `timer` is the rest as useUI holds it; `hold` the hold
@@ -525,24 +606,8 @@ export function buildLiveActivity(
   const A = S && S.active
   if (!A || !Array.isArray(A.entries) || !A.entries.length || A.editingWorkoutId) return null
   const next = upcomingSets(S)
-  let done = 0,
-    total = 0
-  for (const e of A.entries)
-    for (const s of e?.sets || []) {
-      total++
-      if (s?.done) done++
-    }
-  // A circuit's clock (lib/circuit.ts circuitClock) stands in for the rest and the hold it
-  // replaces while it runs: its rests and get ready count down as a rest, its timed work as a hold.
-  const cc = circuitClock(hold && hold.circuit)
-  const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
-  // A hold counting down, or the 3-2-1 before one (lib/auto-holds.ts): the notification counts it
-  // down like the rest, under its own word, and offers Stop auto beside Log set while a chain runs.
-  const ci = !cc && hold && hold.countIn
-  const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
-  const clock = ci || wk
-  // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
-  const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || (timer && !timer.ready && hold && hold.autoNext))
+  const { done, total } = setCounts(A)
+  const { rest, clock, holdKind, auto } = clocksOf(timer, hold)
   const pair = accentPair(lookOf(S))
   let needs: LiveNeeds | null = null
   try {
@@ -550,13 +615,7 @@ export function buildLiveActivity(
   } catch {
     needs = null
   }
-  // The first open set of each exercise after the current one, in the order the sets come.
-  const starts: UpcomingSet[] = []
-  for (const x of next) {
-    if (x.unit === next[0]!.unit || starts.some(y => y.unit === x.unit)) continue
-    if (starts.length >= LIVE_UNITS) break
-    starts.push(x)
-  }
+  const starts = unitStartsOf(next)
   return fitLive({
     attributes: {
       v: LIVE_VERSION,
@@ -585,13 +644,9 @@ export function buildLiveActivity(
       cur: next.length ? setView(S, A, next[0]!, needs, true) : null,
       ahead: next.slice(1, 1 + LIVE_AHEAD).map((x, i) => setView(S, A, x, needs, i === 0)),
       unitStarts: starts.map(x => setView(S, A, x, needs, true)),
-      restEndsAt: rest && !rest.paused ? num(rest.endsAt) : null,
-      restLeft: rest && rest.paused ? num(rest.left) : null,
-      restTotal: rest ? num(rest.total) : null,
-      holdEndsAt: clock && !clock.paused ? num(clock.endsAt) : null,
-      holdLeft: clock && clock.paused ? num(clock.left) : null,
-      holdTotal: clock ? num(clock.total) : null,
-      holdKind: ci ? 'countin' : wk ? 'hold' : null,
+      ...clockFields('rest', rest),
+      ...clockFields('hold', clock),
+      holdKind,
       auto,
       done,
       total,
@@ -669,6 +724,25 @@ export function prevExerciseTarget(
   return units[at - 1]![0]
 }
 
+// The row rated `v` on the profile's effort scale, or not rated (NO_EFFORT).
+function withEffort(s: State, row: SetRow, v: number): SetRow {
+  const kind = effortOf(s)
+  const sc = (kind !== 'none' && EFFORT[kind]) || EFFORT.rir
+  const next = { ...row }
+  delete next.rir
+  delete next.rpe
+  if (v !== NO_EFFORT) next[sc.f] = Math.max(sc.min, Math.min(sc.max, v))
+  return next
+}
+
+// The row's weight or reps set to `v`: on the side still open of a per-side set.
+function withNumber(row: SetRow, field: 'w' | 'r', v: number): SetRow {
+  const x = field === 'r' ? Math.max(0, Math.round(v)) : Math.max(0, v)
+  if (!(row.sides && row.sides.L && row.sides.R)) return { ...row, [field]: x }
+  const side = !row.sides.L.done ? ('L' as const) : ('R' as const)
+  return withNumbers({ ...row, sides: { ...row.sides, [side]: { ...row.sides[side], [field]: x } } }, {})
+}
+
 /**
  * One − + step (or an effort picked) on set `setIdx` of entry `idx`, onto a store draft: `field`
  * 'w' or 'r' (on a per-side set the side still open), 'e' the effort on the profile's scale (-1
@@ -680,21 +754,7 @@ export function applyAdjust(s: Maybe<State>, idx: number, setIdx: number, field:
   const row = e?.sets?.[setIdx]
   const v = num(value)
   if (!s || !row || row.done || v == null || !(field === 'w' || field === 'r' || field === 'e')) return false
-  let next: SetRow
-  if (field === 'e') {
-    const kind = effortOf(s)
-    const sc = (kind !== 'none' && EFFORT[kind]) || EFFORT.rir
-    next = { ...row }
-    delete next.rir
-    delete next.rpe
-    if (v !== NO_EFFORT) next[sc.f] = Math.max(sc.min, Math.min(sc.max, v))
-  } else {
-    const x = field === 'r' ? Math.max(0, Math.round(v)) : Math.max(0, v)
-    if (row.sides && row.sides.L && row.sides.R) {
-      const side = !row.sides.L.done ? ('L' as const) : ('R' as const)
-      next = withNumbers({ ...row, sides: { ...row.sides, [side]: { ...row.sides[side], [field]: x } } }, {})
-    } else next = { ...row, [field]: x }
-  }
+  const next = field === 'e' ? withEffort(s, row, v) : withNumber(row, field, v)
   // A weight of your own from here on, not one made lighter for the RPE target.
   if (field === 'w' && next.rpeFrom != null) {
     delete next.rpeFrom
@@ -733,6 +793,60 @@ function entryIndexOf(A: Workout, ev: LiveEvent): number {
   return A.entries.findIndex(e => String(e.id) === String(ev.exId))
 }
 
+type ScreenEvent = (ev: LiveEvent, A: Workout, h: LiveHandlers) => void
+
+// The taps the workout screen's own handlers carry out.
+const SCREEN_EVENTS: Record<string, ScreenEvent | undefined> = {
+  setDone: (ev, A, h) => {
+    const idx = entryIndexOf(A, ev)
+    const set = idx >= 0 ? A.entries[idx]!.sets?.[ev.setIdx!] : null
+    if (set && !set.done) h.setDone(idx, ev.setIdx!, { at: num(ev.at) as number })
+  },
+  next: (ev, A, h) => {
+    const to = nextExerciseTarget(A, ev.fromEntryIdx)
+    if (to != null) h.next?.(to)
+  },
+  autoStop: (_ev, _A, h) => h.autoStop?.(),
+  restSkip: (ev, _A, h) => {
+    if (restSkipApplies(h.timer?.(), num(ev.at))) h.restSkip?.()
+  },
+  restAdd: (ev, _A, h) => {
+    // Only to the rest it was tapped on, like Skip rest; a minute at the most per tap.
+    const sec = Math.max(1, Math.min(60, Math.round(num(ev.sec) || REST_ADD_SEC)))
+    if (restSkipApplies(h.timer?.(), num(ev.at))) h.restAdd?.(sec)
+  },
+  prev: (ev, A, h) => {
+    const to = prevExerciseTarget(A, ev.fromEntryIdx)
+    if (to != null) h.next?.(to)
+  },
+  addSet: (ev, A, h) => {
+    const idx = entryIndexOf(A, ev)
+    if (idx >= 0) h.addSet?.(idx)
+  },
+  // The state asked for, not a toggle: two taps heard late end where the last one said.
+  pause: (ev, A, h) => {
+    if (typeof ev.on === 'boolean' && ev.on !== isPaused(A)) h.pause?.(ev.on)
+  },
+  finish: (_ev, _A, h) => h.finish?.()
+}
+
+// − + through the workout screen's own setter when it is there (the cascade to the sets after),
+// else straight into the stored workout, as the Home Screen widget's numbers go.
+function adjustFromEvent(ev: LiveEvent, A: Workout, getState: GetState): void {
+  const st = getState()
+  const idx = entryIndexOf(A, ev)
+  const own =
+    idx >= 0 &&
+    ev.type === 'adjust' &&
+    num(ev.value) != null &&
+    handlers?.adjust?.(idx, ev.setIdx!, ev.field!, ev.value!)
+  if (idx >= 0 && !own && st?.update)
+    st.update(s => {
+      if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx!)
+      else applyAdjust(s, idx, ev.setIdx!, ev.field, ev.value)
+    })
+}
+
 /**
  * Applies the events not applied yet, in order, and returns the ids that are done with: applied
  * now, applied before, or about a workout that is not running any more. Without the workout
@@ -750,56 +864,12 @@ export function applyLiveEvents(events: unknown, getState: GetState): string[] {
     }
     const A = getState()?.S?.active
     const ours = A && Array.isArray(A.entries) && !A.editingWorkoutId && (!ev.wid || ev.wid === String(A.id))
-    if (ev.type === 'setDone' && ours) {
-      if (!handlers) break
-      const idx = entryIndexOf(A, ev)
-      const set = idx >= 0 ? A.entries[idx]!.sets?.[ev.setIdx!] : null
-      if (set && !set.done) handlers.setDone(idx, ev.setIdx!, { at: num(ev.at) as number })
-    } else if (ev.type === 'next' && ours) {
-      if (!handlers) break
-      const to = nextExerciseTarget(A, ev.fromEntryIdx)
-      if (to != null) handlers.next?.(to)
-    } else if (ev.type === 'autoStop' && ours) {
-      if (!handlers) break
-      handlers.autoStop?.()
-    } else if (ev.type === 'restSkip' && ours) {
-      if (!handlers) break
-      if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restSkip?.()
-    } else if (ev.type === 'restAdd' && ours) {
-      if (!handlers) break
-      // Only to the rest it was tapped on, like Skip rest; a minute at the most per tap.
-      const sec = Math.max(1, Math.min(60, Math.round(num(ev.sec) || REST_ADD_SEC)))
-      if (restSkipApplies(handlers.timer?.(), num(ev.at))) handlers.restAdd?.(sec)
-    } else if (ev.type === 'prev' && ours) {
-      if (!handlers) break
-      const to = prevExerciseTarget(A, ev.fromEntryIdx)
-      if (to != null) handlers.next?.(to)
-    } else if ((ev.type === 'adjust' || ev.type === 'warm') && ours) {
-      const st = getState()
-      const idx = entryIndexOf(A, ev)
-      // − + through the workout screen's own setter when it is there (the cascade to the sets after),
-      // else straight into the stored workout, as the Home Screen widget's numbers go.
-      const own =
-        idx >= 0 &&
-        ev.type === 'adjust' &&
-        num(ev.value) != null &&
-        handlers?.adjust?.(idx, ev.setIdx!, ev.field!, ev.value!)
-      if (idx >= 0 && !own && st?.update)
-        st.update(s => {
-          if (ev.type === 'warm') applyWarmToggle(s, idx, ev.setIdx!)
-          else applyAdjust(s, idx, ev.setIdx!, ev.field, ev.value)
-        })
-    } else if (ev.type === 'addSet' && ours) {
-      if (!handlers) break
-      const idx = entryIndexOf(A, ev)
-      if (idx >= 0) handlers.addSet?.(idx)
-    } else if (ev.type === 'pause' && ours) {
-      if (!handlers) break
-      // The state asked for, not a toggle: two taps heard late end where the last one said.
-      if (typeof ev.on === 'boolean' && ev.on !== isPaused(A)) handlers.pause?.(ev.on)
-    } else if (ev.type === 'finish' && ours) {
-      if (!handlers) break
-      handlers.finish?.()
+    if (ours) {
+      // A tap the workout screen acts on waits, unapplied, until the screen is there.
+      const onScreen = Object.hasOwn(SCREEN_EVENTS, ev.type) ? SCREEN_EVENTS[ev.type] : undefined
+      if (onScreen && !handlers) break
+      if (onScreen) onScreen(ev, A, handlers!)
+      else if (ev.type === 'adjust' || ev.type === 'warm') adjustFromEvent(ev, A, getState)
     }
     // Applied, or meaningless now (another workout, a set that is gone or already ticked).
     applied.push(ev.id)

@@ -140,6 +140,32 @@ export function normalizeGlance(raw: unknown): Glance {
   }
 }
 
+// The tiles and the buttons a v1 layout put on any surface.
+function usedOn(L: ReturnType<typeof normalizeLayout>): { tiles: Set<string>; acts: Set<string> } {
+  const tiles = new Set<string>(),
+    acts = new Set<string>()
+  for (const sf of ['lock', 'island', 'compact', 'android', 'widget', 'app'] as const) {
+    for (const x of L[sf]?.t || []) tiles.add(x.k)
+    for (const a of L[sf]?.a || []) acts.add(a)
+  }
+  return { tiles, acts }
+}
+// What each v1 tile or button becomes in the glance.
+const SHOW_FROM_TILES: [string[], ShowKey][] = [
+  [['hr', 'hrZone'], 'heart'],
+  [['next'], 'next'],
+  [['elapsed'], 'elapsed'],
+  [['effort'], 'effort'],
+  [['pr'], 'record'],
+  [['kcal'], 'calories']
+]
+const BUTTON_FROM_ACTS: [string[], ButtonKey][] = [
+  [['wDown', 'wUp', 'rDown', 'rUp', 'effort'], 'adjust'],
+  [['restAdd'], 'addRest'],
+  [['next'], 'nextEx'],
+  [['pause'], 'pause']
+]
+
 /**
  * The v1 builder's layout as v2 choices. A layout left at its default (or never touched) is the v2
  * default. Otherwise every tile and button the person added that still means something switches
@@ -151,23 +177,9 @@ export function migrateV1(raw: unknown): Glance {
   const L = normalizeLayout(raw)
   if (presetMatches(L, 'default')) return normalizeGlance(null)
   const out = normalizeGlance(null)
-  const tiles = new Set<string>(),
-    acts = new Set<string>()
-  for (const sf of ['lock', 'island', 'compact', 'android', 'widget', 'app'] as const) {
-    for (const x of L[sf]?.t || []) tiles.add(x.k)
-    for (const a of L[sf]?.a || []) acts.add(a)
-  }
-  const on = (k: string) => tiles.has(k)
-  if (on('hr') || on('hrZone')) out.show.heart = true
-  if (on('next')) out.show.next = true
-  if (on('elapsed')) out.show.elapsed = true
-  if (on('effort')) out.show.effort = true
-  if (on('pr')) out.show.record = true
-  if (on('kcal')) out.show.calories = true
-  if (['wDown', 'wUp', 'rDown', 'rUp', 'effort'].some(a => acts.has(a))) out.buttons.adjust = true
-  if (acts.has('restAdd')) out.buttons.addRest = true
-  if (acts.has('next')) out.buttons.nextEx = true
-  if (acts.has('pause')) out.buttons.pause = true
+  const { tiles, acts } = usedOn(L)
+  for (const [ks, key] of SHOW_FROM_TILES) if (ks.some(k => tiles.has(k))) out.show[key] = true
+  for (const [ks, key] of BUTTON_FROM_ACTS) if (ks.some(a => acts.has(a))) out.buttons[key] = true
   if (L.app.t.length || L.app.a?.length) out.card = true
   if (presetMatches(L, 'minimal')) out.look = 'clean'
   if (presetMatches(L, 'everything')) {
@@ -394,6 +406,94 @@ export function bigOf(set: Maybe<GlanceSet>): string {
  *   title, sub, big, chips [{ k, t }], progress (0..1 or null), buttons
  */
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v)
+interface ViewCtx {
+  st: GlanceState
+  L: NonNullable<GlanceAttributes['labels']>
+  g: NonNullable<GlanceState['g']>
+  tl: NonNullable<GlanceState['tl']>
+  cur: NonNullable<GlanceState['cur']>
+  since: number | null
+  restLeft: number | null
+  holdLeft: number | null
+  resting: boolean
+  phase: string
+}
+
+// The set's chips, then the session's: as many as the look has room for.
+function chipsOf(set: GlanceSet, c: Pick<ViewCtx, 'st' | 'g'>): GlanceChip[] {
+  const list: GlanceChip[] = []
+  for (const k of set?.ck || []) {
+    const v = set.tv?.[k]
+    if (v) list.push({ k, t: v })
+  }
+  for (const k of c.g.sx || []) {
+    const v = c.st.tv?.[k]
+    if (v) list.push({ k, t: v })
+  }
+  return list.slice(0, c.g.lk === 'clean' ? 2 : 4)
+}
+
+// Every set done (or none to show): the workout's name, and Finish.
+function doneView(
+  out: GlanceView,
+  st: GlanceState,
+  L: ViewCtx['L'],
+  g: ViewCtx['g'],
+  since: number | null,
+  open: boolean
+): GlanceView {
+  out.title = open ? L.openApp || '' : L.allDone || ''
+  out.sub = st.name || ''
+  if (since != null) out.clock = { kind: 'elapsed', start: since }
+  out.buttons = g.lk ? ['finish'] : []
+  return out
+}
+
+// A hold (or its count-in) running: its clock over the set.
+function holdView(out: GlanceView, { st, L, cur, holdLeft, since }: ViewCtx): GlanceView {
+  out.clock = { kind: st.holdKind === 'countin' ? 'countin' : 'hold', endsAt: st.holdEndsAt ?? null, left: holdLeft }
+  out.heading = st.holdKind === 'countin' ? L.getReady || '' : L.hold || ''
+  out.title = cur.exName as string
+  out.sub = cur.setLine as string
+  out.big = bigOf(cur)
+  out.buttons = [...(st.auto ? ['stopAuto'] : []), 'log']
+  // The time since the start under the hold's clock, as during a rest.
+  if (since != null) out.since = since
+  return out
+}
+
+// A rest (or a side switch): its clock, and the set that follows unless that is switched off.
+function restView(out: GlanceView, c: ViewCtx): void {
+  const { st, L, g, tl, cur, phase } = c
+  out.clock = { kind: 'rest', endsAt: st.restEndsAt ?? null, left: c.restLeft }
+  out.heading = L.rest || ''
+  if (g.nx !== false) {
+    out.next = phase === 'switch' ? tl.nextEx || L.nextExercise || '' : L.next || ''
+    out.title = cur.exName as string
+    out.sub = cur.setLine as string
+    out.big = bigOf(cur)
+  } else {
+    out.title = st.name || ''
+    out.sub = ''
+  }
+  out.chips = chipsOf({ tv: {}, ck: [] }, c)
+  // "Time since start" counts on through a rest, under the rest's clock (it showed in no moment
+  // but a set before, so switching it on while previewing a rest changed nothing).
+  if (c.since != null) out.since = c.since
+  out.buttons = (g.rb || ['restSkip', 'log']).filter(k => k !== 'restAdd' || c.resting)
+}
+
+// A set to do: its target and chips, and the time since the start.
+function setView(out: GlanceView, c: ViewCtx): void {
+  const { cur } = c
+  out.title = cur.exName as string
+  out.sub = cur.setLine as string
+  out.big = bigOf(cur)
+  out.chips = chipsOf(cur, c)
+  if (c.since != null) out.clock = { kind: 'elapsed', start: c.since }
+  out.buttons = cur.b || ['log']
+}
+
 export function glanceView(
   attributes: Maybe<GlanceAttributes>,
   state: Maybe<GlanceState>,
@@ -429,62 +529,11 @@ export function glanceView(
   const total = Math.max(0, Number(st.total) || 0)
   const done = Math.min(total, Math.max(0, Number(st.done) || 0))
   if (g.lk === 'detailed') out.progress = total ? done / total : 0
-  const room = g.lk === 'clean' ? 2 : 4
-  const chipsOf = (set: GlanceSet) => {
-    const list: GlanceChip[] = []
-    for (const k of set?.ck || []) {
-      const v = set.tv?.[k]
-      if (v) list.push({ k, t: v })
-    }
-    for (const k of g.sx || []) {
-      const v = st.tv?.[k]
-      if (v) list.push({ k, t: v })
-    }
-    return list.slice(0, room)
-  }
-  if (phase === 'done' || !cur) {
-    out.title = done < total ? L.openApp || '' : L.allDone || ''
-    out.sub = st.name || ''
-    if (elapsedOn) out.clock = { kind: 'elapsed', start }
-    out.buttons = g.lk ? ['finish'] : []
-    return out
-  }
-  if (phase === 'hold') {
-    out.clock = { kind: st.holdKind === 'countin' ? 'countin' : 'hold', endsAt: st.holdEndsAt ?? null, left: holdLeft }
-    out.heading = st.holdKind === 'countin' ? L.getReady || '' : L.hold || ''
-    out.title = cur.exName as string
-    out.sub = cur.setLine as string
-    out.big = bigOf(cur)
-    out.buttons = [...(st.auto ? ['stopAuto'] : []), 'log']
-    // The time since the start under the hold's clock, as during a rest.
-    if (elapsedOn) out.since = start
-    return out
-  }
-  if (phase === 'rest' || phase === 'switch') {
-    out.clock = { kind: 'rest', endsAt: st.restEndsAt ?? null, left: restLeft }
-    out.heading = L.rest || ''
-    if (g.nx !== false) {
-      out.next = phase === 'switch' ? tl.nextEx || L.nextExercise || '' : L.next || ''
-      out.title = cur.exName as string
-      out.sub = cur.setLine as string
-      out.big = bigOf(cur)
-    } else {
-      out.title = st.name || ''
-      out.sub = ''
-    }
-    out.chips = chipsOf({ tv: {}, ck: [] })
-    // "Time since start" counts on through a rest, under the rest's clock (it showed in no moment
-    // but a set before, so switching it on while previewing a rest changed nothing).
-    if (elapsedOn) out.since = start
-    out.buttons = (g.rb || ['restSkip', 'log']).filter(k => k !== 'restAdd' || resting)
-  } else {
-    out.title = cur.exName as string
-    out.sub = cur.setLine as string
-    out.big = bigOf(cur)
-    out.chips = chipsOf(cur)
-    if (elapsedOn) out.clock = { kind: 'elapsed', start }
-    out.buttons = cur.b || ['log']
-  }
+  if (phase === 'done' || !cur) return doneView(out, st, L, g, elapsedOn ? start : null, done < total)
+  const c: ViewCtx = { st, L, g, tl, cur, since: elapsedOn ? start : null, restLeft, holdLeft, resting, phase }
+  if (phase === 'hold') return holdView(out, c)
+  if (phase === 'rest' || phase === 'switch') restView(out, c)
+  else setView(out, c)
   const nextOpen = (st.unitStarts || []).some(x => (x.unit ?? x.entryIdx) !== (cur.unit ?? cur.entryIdx))
   out.buttons = out.buttons.filter(k => {
     if (k === 'next') return nextOpen
