@@ -9,6 +9,9 @@ export const greyskull: ProgressionRule = {
     'Two straight sets plus a final set taken to failure. Beat the target on that set and the weight goes up (twice as much if you double the reps). One failure resets 10 %.',
   modes: ['reps'],
   deloadAfter: 1,
+  // The final set is taken to failure by design, so choosing the rule switches "Last set to failure"
+  // on too, unless it was already decided. A plan saved before stays what it was.
+  opensWith: (cfg, chosen) => (chosen && cfg.lastToFailure == null ? { ...cfg, lastToFailure: true } : cfg),
   next(lift) {
     const { last } = lift
     if (!last.ok) return holdOrReset(lift)

@@ -101,7 +101,7 @@ import LiveWidgetSettings, { LiveWidgetCustomise } from '../components/LiveWidge
 import { liveOff } from '../lib/live-activity.ts'
 import LookRows from '../components/LookRows.tsx'
 import ForgottenRows from '../components/ForgottenRows.tsx'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '@forklift/core/progression'
+import { DefaultRuleRows, ProgressionRules } from '../components/ProgressionRules.tsx'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.ts'
 import { platformNow } from '../lib/platform-now.ts'
@@ -183,6 +183,8 @@ const standalone = () => {
 // Apple devices, the iPad included (it says Macintosh): the install tip's Safari wording. Read here
 // rather than from lib/api.ts, whose test mocks across the Settings suites only carry IS_ANDROID.
 const APPLE_UA = typeof navigator !== 'undefined' && /iPhone|iPad|iPod|Macintosh/.test(navigator.userAgent)
+
+const rulesPage = () => <ProgressionRules />
 
 export default function Settings({ page = null }: { page?: string | null }) {
   const nav = useNavigate()
@@ -620,6 +622,8 @@ export default function Settings({ page = null }: { page?: string | null }) {
     // The phone's health store (#200, #544): its switches, moved here from Data & backup in 1.4.4.
     'health-connect': () => <HealthPage S={S} toast={toast} />,
     network: () => <NetworkLogPage />,
+    rules: rulesPage,
+
     live: () => <LiveWidgetSettings />,
     food: () => <FoodSettings />,
     'live-custom': () => <LiveWidgetCustomise />,
@@ -950,25 +954,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
       return (
         <>
           <Section title={t('Sessions and timed sets')}>
-            {/* The rule of every reps exercise whose routine sets none (core/progression.ts
-              profileRule). Absent reads as linear, the way the app always behaved. A routine's or
-              an exercise's own rule still wins. */}
-            <SelectRow
-              icon="chartLine"
-              iconTint="var(--blue)"
-              title={t('Default progression')}
-              value={profileRule(S)}
-              onChange={v =>
-                update((s: State) => {
-                  s.progDefault = v
-                })
-              }
-              options={POLICIES_FOR.reps.map(p => ({
-                value: p,
-                label: t(POLICY_NAME[p] ?? p),
-                subtitle: t(POLICY_DESC[p] ?? '')
-              }))}
-            />
+            <DefaultRuleRows onRules={() => open('rules')} />
             {/* A deload week every N weeks without a programme, and the suggestion (core/deload-cycle.ts). */}
             <DeloadRows />
             {/* Whose reps a planned session opens with (core/session-start.ts). The plan's by default:

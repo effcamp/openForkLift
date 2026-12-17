@@ -45,6 +45,7 @@ export const density: ProgressionRule = {
   modes: ['reps'],
   deloadAfter: 3,
   needsLoad: true,
+  setting: 'restMin',
   next(lift) {
     const { S, cfg, last, w, stalls, deloadAt, policy } = lift
     const { start, floor } = densityRestOf(S, cfg)

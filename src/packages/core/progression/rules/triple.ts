@@ -157,6 +157,12 @@ export const triple: ProgressionRule = {
   climbsRange: true,
   needsLoad: true,
   deloadPercent: true,
+  setting: 'setsMax',
+  // Room for two more sets, the usual 3 to 5.
+  opensWith: cfg =>
+    (cfg.setsMax ?? 0) > 0
+      ? cfg
+      : { ...cfg, setsMax: Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(cfg.sets ?? 1) || 1) + 2) },
   // A cycle starts at the base sets and the bottom of the range; the weight is still the plan's.
   first({ cfg }) {
     const { setsMin } = tripleSetsOf(cfg)

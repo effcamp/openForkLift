@@ -28,7 +28,7 @@ import { usesBands, withBandEx, setBandsOf, toggleSetBand } from '@forklift/core
 import { BandChips } from '../components/Bands.tsx'
 import { Button, Switch, Segmented, SelectRow, Row } from '../components/ui.tsx'
 import { isBellEx, dbLoadOf, dbLoadFor, canHaveStack } from '@forklift/core/dumbbells'
-import { policyFor, profileRule, MAX_BW_SETS, DENSITY_FLOOR } from '@forklift/core/progression'
+import { climbsRange, policyFor, profileRule, ruleOf, MAX_BW_SETS, DENSITY_FLOOR } from '@forklift/core/progression'
 import { normalizeRepRange } from '@forklift/core/rep-range'
 import { isBackoff } from '@forklift/core/backoff'
 import { backoffSetsOf, rpeTargetOf } from '@forklift/core/effort-target'
@@ -68,7 +68,6 @@ import { GymSplitRow } from './GymSplitRow.tsx'
 import { LiftKindRow } from './LiftKindRow.tsx'
 import { BarWeightEditor } from './PlateLoadingSheet.tsx'
 import {
-  climbsRange,
   type SetCfg,
   progressionStepIsValid,
   progressionStepOf,
@@ -223,7 +222,8 @@ function ExConfig({
   const activePolicy = progressionPolicy
   // Both climb a range: the flat Reps stepper gives way to "Reps from" / "Reps up to".
   const ranged = mode === 'reps' && climbsRange(activePolicy)
-  const triple = mode === 'reps' && activePolicy === 'triple'
+  const rule = ruleOf(activePolicy)
+  const triple = rule?.setting === 'setsMax'
   // Keep whatever the other mode already had (sets, weight) and fill only what is missing.
   const setMode = (m: string) =>
     setC(x => {
@@ -253,12 +253,12 @@ function ExConfig({
     if (c.inc! > 0) prog.inc = c.inc
     // Epley deloading is configurable per occurrence, but the default stays omitted so older
     // plans retain their compact shape and keep the existing 90% behaviour.
-    if (mode === 'reps' && !bw && (activePolicy === 'linear' || climbsRange(activePolicy))) {
+    if (rule?.deloadPercent && !bw) {
       const deloadFactor = Math.max(0.5, Math.min(0.95, Number(c.deloadFactor) || 0.9))
       if (deloadFactor !== 0.9) prog.deloadFactor = deloadFactor
     }
     // Shorter rests: the floor, only when it is not the default.
-    if (mode === 'reps' && activePolicy === 'density') {
+    if (rule?.setting === 'restMin') {
       const restMin = Math.max(15, Math.min(600, Math.round(Number(c.restMin)) || DENSITY_FLOOR))
       if (restMin !== DENSITY_FLOOR) prog.restMin = restMin
     }
