@@ -339,7 +339,11 @@ export function mp4Info(fd: number, size: number): { brand: string | null; durat
 }
 
 /** The file's brand (its first box must be ftyp) and its moov; null for a malformed file. */
-function topBoxes(fd: number, size: number, seen: { count: number }): { brand: string | null; moov: Box | null } | null {
+function topBoxes(
+  fd: number,
+  size: number,
+  seen: { count: number }
+): { brand: string | null; moov: Box | null } | null {
   let pos = 0,
     brand: string | null = null
   while (pos < size) {
@@ -787,7 +791,8 @@ function checkVideo(tmp: string, size: number, videoSec: number): void {
   }
   if (!info) throw new MediaError(415, 'media-invalid')
   // One second of slack: the client measures with the platform's player, which rounds.
-  if (info.durationSec != null && info.durationSec > videoSec + 1) throw new MediaError(413, 'media-too-long', { maxSec: videoSec })
+  if (info.durationSec != null && info.durationSec > videoSec + 1)
+    throw new MediaError(413, 'media-too-long', { maxSec: videoSec })
 }
 
 // Puts a checked upload in place under its hash, replacing a damaged copy, and into the cache.
@@ -1004,7 +1009,12 @@ function dropStored(e: UserEntry, hash: string): boolean {
 function sweepFolders(
   dir: string,
   known: Map<string, string>,
-  { now, log, orphansLogged, sweepOne }: { now: () => number; log: Log; orphansLogged: Set<string>; sweepOne: (uid: string) => SweepResult }
+  {
+    now,
+    log,
+    orphansLogged,
+    sweepOne
+  }: { now: () => number; log: Log; orphansLogged: Set<string>; sweepOne: (uid: string) => SweepResult }
 ) {
   const out = { swept: 0, removed: 0, freedBytes: 0, skipped: 0, orphans: 0, tmp: 0 }
   for (const name of userDirsIn(dir)) {

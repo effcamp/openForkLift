@@ -692,6 +692,34 @@ function checkinTick(user: User, sum: StateSummary): void {
   void saveDb()
   void sendPush(user.id, checkinPush(kind))
 }
+// The day's reminder and the evening nudge, each at most once a day.
+function reminderTick(user: User, sum: StateSummary): void {
+  const now = nowIn(sum.rem.tz || 'UTC')
+  const late = minutesLate(sum.rem.time, now)
+  const reminderOpen =
+    late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date
+  const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm)
+  if (!reminderOpen && !nudgeOpen) return
+  const S = readState(user.id)
+  if (!S?.reminder?.on) return
+  if (nudgeOpen) nudgeTick(user, S, now)
+  if (!reminderOpen) return
+  // Nothing below depends on anything but the profile, so an answer of "nothing owed today"
+  // holds until the profile changes (which drops the summary) or the date does.
+  // Settled by a workout logged today, a day noted as sick, away, … (core day-notes.ts
+  // excusedOn), or a rest day with nothing planned.
+  const rid =
+    (S.workouts ?? []).some(w => w?.d === now.date) || excusedOn(S, now.date) ? null : plannedRoutineId(S, now.date)
+  if (!rid) {
+    sum.settled = now.date
+    return
+  }
+  const routine = (S.routines ?? []).find(r => r?.id === rid)
+  console.log('reminder firing', user.id, rid)
+  user.lastReminder = now.date
+  void saveDb()
+  void sendPush(user.id, dayReminderPush(routine))
+}
 setInterval(() => {
   for (const user of db.users) {
     if (user.disabled) continue // locked out everywhere, reminders included
@@ -701,37 +729,7 @@ setInterval(() => {
     try {
       const sum = stateSummary(user.id)
       if (sum?.chk?.on) checkinTick(user, sum)
-      if (!sum?.rem.on) continue
-      const now = nowIn(sum.rem.tz || 'UTC')
-      const late = minutesLate(sum.rem.time, now)
-      const reminderOpen =
-        late >= 0 && late <= REMINDER_WINDOW_MIN && user.lastReminder !== now.date && sum.settled !== now.date
-      const nudgeOpen = sum.rem.nudge && user.lastNudge !== now.date && nudgeWindowOpen(sum.rem.time, now.hhmm)
-      if (!reminderOpen && !nudgeOpen) continue
-      const S = readState(user.id)
-      if (!S?.reminder?.on) continue
-      if (nudgeOpen) nudgeTick(user, S, now)
-      if (!reminderOpen) continue
-      // Nothing below depends on anything but the profile, so an answer of "nothing owed today"
-      // holds until the profile changes (which drops the summary) or the date does.
-      if ((S.workouts ?? []).some(w => w?.d === now.date)) {
-        sum.settled = now.date
-        continue
-      }
-      if (excusedOn(S, now.date)) {
-        sum.settled = now.date
-        continue
-      } // noted as sick, away, … (core day-notes.ts excusedOn)
-      const rid = plannedRoutineId(S, now.date)
-      if (!rid) {
-        sum.settled = now.date
-        continue
-      } // rest day — nothing planned
-      const routine = (S.routines ?? []).find(r => r?.id === rid)
-      console.log('reminder firing', user.id, rid)
-      user.lastReminder = now.date
-      void saveDb()
-      void sendPush(user.id, dayReminderPush(routine))
+      if (sum?.rem.on) reminderTick(user, sum)
     } catch (e) {
       console.error('reminder tick', user.id, e)
     }
@@ -1193,20 +1191,8 @@ interface AuditFields {
   label?: string | undefined
   otherDevice?: boolean
 }
-function noteSignIn(req: ReqInfo, ev: string, f: AuditFields): void {
-  const uid = f.user?.id || f.uid
-  if (!uid) return
-  const list = recentSignIns()
-  const last = list[list.length - 1]
-  const now = Date.now()
-  const folds = last?.uid === uid && SIGNIN_FAILS.has(last.ev)
-  if (ev === 'auth.password.locked') {
-    if (folds) {
-      db.signins = list.map(r => (r === last ? { ...r, locked: true } : r))
-      void saveDb()
-    }
-    return
-  }
+// The line a sign-in adds: when, what, who, from which kind of client, device and address.
+function signInRecord(req: ReqInfo, ev: string, uid: string, f: AuditFields, now: number): SignIn {
   const device = f.kind
     ? f.kind === 'device'
     : (req.url || '').split('?')[0]?.endsWith('/device') === true ||
@@ -1222,6 +1208,23 @@ function noteSignIn(req: ReqInfo, ev: string, f: AuditFields): void {
   if (label) rec.label = label.slice(0, 60)
   const ip = f.otherDevice ? null : clientIp(req)
   if (ip) rec.ip = ip
+  return rec
+}
+function noteSignIn(req: ReqInfo, ev: string, f: AuditFields): void {
+  const uid = f.user?.id || f.uid
+  if (!uid) return
+  const list = recentSignIns()
+  const last = list[list.length - 1]
+  const now = Date.now()
+  const folds = last?.uid === uid && SIGNIN_FAILS.has(last.ev)
+  if (ev === 'auth.password.locked') {
+    if (folds) {
+      db.signins = list.map(r => (r === last ? { ...r, locked: true } : r))
+      void saveDb()
+    }
+    return
+  }
+  const rec = signInRecord(req, ev, uid, f, now)
   if (SIGNIN_FAILS.has(ev) && folds && last) {
     rec.n = (last.n || 1) + 1
     rec.first = last.first || last.ts
@@ -2850,6 +2853,30 @@ function bodyDeadline(req: Req): void {
 // The Capacitor WebView origins of the phone app.
 const APP_ORIGINS = new Set(['https://localhost', 'http://localhost'])
 
+// The answer to a CORS preflight.
+function answerPreflight(req: Req, res: Res, origin: string | undefined): void {
+  // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
+  // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
+  // Only the app's own WebView origins get it, so an arbitrary website still can't reach a
+  // LAN-only instance through the visitor's browser.
+  const pna =
+    String(req.headers['access-control-request-private-network'] || '').toLowerCase() === 'true' &&
+    !!origin &&
+    APP_ORIGINS.has(origin)
+  res.writeHead(204, {
+    'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
+    // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.ts),
+    // for an Access application that passes OPTIONS through to the origin.
+    // X-ForkLift-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
+    // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
+    'Access-Control-Allow-Headers':
+      'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, Content-Encoding',
+    'Access-Control-Max-Age': '86400',
+    ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
+  })
+  res.end()
+}
+
 async function onRequest(req: Req, res: Res): Promise<void> {
   bodyDeadline(req)
   // Same-origin (the deployed nginx-proxied web app) never triggers CORS, so this only matters
@@ -2862,26 +2889,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
     res.setHeader('Vary', 'Origin')
   }
   if (req.method === 'OPTIONS') {
-    // Chrome's Private Network Access asks before a page reaches a LAN address (a phone pairing
-    // with 192.168.x.x); an answer without this header is refused like a CORS failure (#329).
-    // Only the app's own WebView origins get it, so an arbitrary website still can't reach a
-    // LAN-only instance through the visitor's browser.
-    const pna =
-      String(req.headers['access-control-request-private-network'] || '').toLowerCase() === 'true' &&
-      !!origin &&
-      APP_ORIGINS.has(origin)
-    res.writeHead(204, {
-      'Access-Control-Allow-Methods': 'GET,POST,PUT,DELETE,OPTIONS',
-      // The CF-Access-* pair: a phone's Cloudflare Access service token (frontend lib/cf-access.ts),
-      // for an Access application that passes OPTIONS through to the origin.
-      // X-ForkLift-Account: the account a media upload is meant for (GHSA-699c-6p5r-q574).
-      // Content-Encoding: a paired phone's gzipped sync push (readBody, #1489).
-      'Access-Control-Allow-Headers':
-        'Content-Type, Authorization, CF-Access-Client-Id, CF-Access-Client-Secret, X-ForkLift-Account, Content-Encoding',
-      'Access-Control-Max-Age': '86400',
-      ...(pna ? { 'Access-Control-Allow-Private-Network': 'true' } : {})
-    })
-    res.end()
+    answerPreflight(req, res, origin)
     return
   }
   // A target that does not parse (`//`, `//api%2Fhealth`) is a bad request, not a server error —
@@ -2898,14 +2906,7 @@ async function onRequest(req: Req, res: Res): Promise<void> {
   // keys on the path could be stepped around the same way. No client sends such a path.
   const sent = (req.url ?? '').split('?')[0] ?? ''
   if (sent.startsWith('/') && sent !== url.pathname) return json(res, 400, { error: 'bad request' })
-  let key = req.method + ' ' + (MCP_ON ? wellKnownPath(url.pathname) : url.pathname)
-  // The one route with a parameter in its path. Mapped onto its template key here so the table
-  // above stays a plain lookup, and so csrfOk and the catch-all see one name for every file.
-  const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(url.pathname)
-  if (mm?.[1]) {
-    key = req.method + ' /api/media/{hash}'
-    req.mediaHash = mm[1]
-  } else if (url.pathname.startsWith('/api/trpc/')) key = req.method + ' /api/trpc/{path}'
+  const key = routeKey(req, url.pathname)
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'not found' })
   // The session, once, before the CSRF rule and every route read it (sessionOf).
@@ -2916,54 +2917,78 @@ async function onRequest(req: Req, res: Res): Promise<void> {
     return json(res, 503, { error: 'the server cannot reach its database' })
   }
   if (!csrfOk(req, key)) {
-    // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
-    // is simply not signed in. That is the paired app once its token is revoked or expired, and it
-    // needs the 401 to know it (lib/api.ts callers and the boot path act on the status), not a 403
-    // and a log line that blames ORIGIN. Still refused before any handler runs.
-    if ((req.headers.authorization || '').startsWith('Bearer ') && !cookieToken(req) && !bearerAuthenticates(req)) {
-      return json(res, 401, { error: 'not signed in' })
-    }
-    // Logged, not audited: this is reachable without a session, and an audit entry per attempt
-    // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
-    // the mismatch, and the container log is where they will look.
-    // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.ts): it is no
-    // secret, and a hostile page cannot read a response CORS never allowed it.
-    console.warn(originHint(key, req.headers.origin, ORIGIN, req.headers['sec-fetch-site']))
-    return json(res, 403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN })
+    refuseCrossOrigin(req, res, key)
+    return
   }
   // After the origin check, so a forged request spends nobody's budget. The password routes only
   // (see the sign-in throttle above).
-  if (key in THROTTLED) {
-    const addr = limitAddress(req)
-    const kind = THROTTLED[key]
-    const wait = AUTH_BURST.take(addr) || (kind ? ADDR_FAILS.retryAfter(kind + '|' + addr) : 0)
-    if (wait) return tooMany(res, wait)
-  }
+  const wait = throttleWait(req, key)
+  if (wait) return tooMany(res, wait)
   try {
     await handler(req, res)
   } catch (e) {
-    if (e && typeof e === 'object' && 'clientGone' in e && e.clientGone) {
-      console.warn(key, 'client went away mid-body:', errMessage(e))
-      return
-    }
-    if (e instanceof HttpError) {
-      if (!res.headersSent) json(res, e.status, e.body(), e.headers)
-      return
-    }
-    // A refused upload or a missing file: the caller's to act on, never a logged 500.
-    if (e instanceof MediaError) {
-      if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers)
-      return
-    }
-    // Every hashing slot and the short queue behind them are taken (password.ts).
-    if (e instanceof BusyError) {
-      if (!res.headersSent)
-        json(res, 503, { error: 'the server is busy, try again in a moment', code: 'busy' }, { 'Retry-After': '2' })
-      return
-    }
-    console.error(key, e)
-    if (!res.headersSent) json(res, 500, { error: 'server error' })
+    answerError(res, key, e)
   }
+}
+// A request the CSRF rule refused.
+function refuseCrossOrigin(req: Req, res: Res, key: string): void {
+  // A Bearer that does not verify and no cookie beside it: nothing ambient is in play, the caller
+  // is simply not signed in. That is the paired app once its token is revoked or expired, and it
+  // needs the 401 to know it (lib/api.ts callers and the boot path act on the status), not a 403
+  // and a log line that blames ORIGIN. Still refused before any handler runs.
+  if ((req.headers.authorization || '').startsWith('Bearer ') && !cookieToken(req) && !bearerAuthenticates(req)) {
+    return json(res, 401, { error: 'not signed in' })
+  }
+  // Logged, not audited: this is reachable without a session, and an audit entry per attempt
+  // would let anyone fill the log. An operator who has genuinely mis-set ORIGIN needs to see
+  // the mismatch, and the container log is where they will look.
+  // The answer carries ORIGIN too (the app shows it, see refusal in lib/api.ts): it is no
+  // secret, and a hostile page cannot read a response CORS never allowed it.
+  console.warn(originHint(key, req.headers.origin, ORIGIN, req.headers['sec-fetch-site']))
+  json(res, 403, { error: 'cross-origin request refused', code: 'origin-mismatch', expected: ORIGIN })
+}
+// How long a password route has to wait, 0 when it need not.
+function throttleWait(req: Req, key: string): number {
+  if (!(key in THROTTLED)) return 0
+  const addr = limitAddress(req)
+  const kind = THROTTLED[key]
+  return AUTH_BURST.take(addr) || (kind ? ADDR_FAILS.retryAfter(kind + '|' + addr) : 0)
+}
+// What a route that threw answers.
+function answerError(res: Res, key: string, e: unknown): void {
+  if (e && typeof e === 'object' && 'clientGone' in e && e.clientGone) {
+    console.warn(key, 'client went away mid-body:', errMessage(e))
+    return
+  }
+  if (e instanceof HttpError) {
+    if (!res.headersSent) json(res, e.status, e.body(), e.headers)
+    return
+  }
+  // A refused upload or a missing file: the caller's to act on, never a logged 500.
+  if (e instanceof MediaError) {
+    if (!res.headersSent) json(res, e.status, { error: e.message, code: e.code, ...e.extra }, e.headers)
+    return
+  }
+  // Every hashing slot and the short queue behind them are taken (password.ts).
+  if (e instanceof BusyError) {
+    if (!res.headersSent)
+      json(res, 503, { error: 'the server is busy, try again in a moment', code: 'busy' }, { 'Retry-After': '2' })
+    return
+  }
+  console.error(key, e)
+  if (!res.headersSent) json(res, 500, { error: 'server error' })
+}
+// The route a request goes to. The one route with a parameter in its path is mapped onto its
+// template key here so the table above stays a plain lookup, and so csrfOk and the catch-all see
+// one name for every file.
+function routeKey(req: Req, pathname: string): string {
+  const mm = /^\/api\/media\/([0-9a-f]{64})$/.exec(pathname)
+  if (mm?.[1]) {
+    req.mediaHash = mm[1]
+    return req.method + ' /api/media/{hash}'
+  }
+  if (pathname.startsWith('/api/trpc/')) return req.method + ' /api/trpc/{path}'
+  return req.method + ' ' + (MCP_ON ? wellKnownPath(pathname) : pathname)
 }
 // Every request goes through onRequest, which answers its own errors.
 const server = http.createServer((req, res) => void onRequest(req, res))

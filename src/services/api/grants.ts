@@ -155,42 +155,86 @@ export interface ConsentRequest {
   limits: Scopes
 }
 
-export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
-  const { auth } = AUTH
-  const ready = auth.$context
-  const bearer = (token: string | null) => new Headers(token ? { authorization: `Bearer ${token}` } : {})
+const keyGrant = (r: Row): Grant => ({
+  id: String(r.id),
+  userId: String(r.referenceId ?? r.userId),
+  kind: 'key',
+  name: typeof r.name === 'string' ? r.name : '',
+  hint: typeof r.start === 'string' ? r.start.slice(KEY_PREFIX.length) : '',
+  scopes: fromPermissions(typeof r.permissions === 'string' ? JSON.parse(r.permissions) : r.permissions),
+  created: time(r.createdAt) ?? 0,
+  exp: time(r.expiresAt),
+  used: time(r.lastRequest)
+})
 
-  const keyGrant = (r: Row): Grant => ({
-    id: String(r.id),
-    userId: String(r.referenceId ?? r.userId),
-    kind: 'key',
-    name: typeof r.name === 'string' ? r.name : '',
-    hint: typeof r.start === 'string' ? r.start.slice(KEY_PREFIX.length) : '',
-    scopes: fromPermissions(typeof r.permissions === 'string' ? JSON.parse(r.permissions) : r.permissions),
-    created: time(r.createdAt) ?? 0,
-    exp: time(r.expiresAt),
-    used: time(r.lastRequest)
-  })
+const clientName = (c: Row | null, clientId: string) => {
+  if (c && typeof c.name === 'string' && c.name.trim()) return nameOf(c.name).slice(0, 60)
+  try {
+    return new URL(clientId).hostname
+  } catch {
+    return 'MCP client'
+  }
+}
+const assistantFor = (c: Row | null, clientId: string) => {
+  const name = c && typeof c.name === 'string' ? c.name : ''
+  const redirects = c && Array.isArray(c.redirectUris) ? (c.redirectUris as string[]) : []
+  const by = assistantOf(clientId, name)
+  return by !== 'other' ? by : assistantOf(redirects[0] ?? '', name)
+}
 
+type AuthRequest = { method: string; headers?: Headers | Record<string, string>; body?: string }
+const bearer = (token: string | null) => new Headers(token ? { authorization: `Bearer ${token}` } : {})
+
+/** `want`, but in no category more than `limits` allows. */
+const atMost = (want: Scopes, limits: Scopes): Scopes =>
+  cleanTokenScopes(
+    Object.fromEntries(
+      TOKEN_CATEGORIES.map(c => [c.id, rank(want[c.id]) <= rank(limits[c.id]) ? want[c.id] : limits[c.id]])
+    )
+  )
+
+/** A query as Better Auth takes it: a repeated key as a list. */
+function queryObject(query: URLSearchParams): Record<string, string | string[]> {
+  const q: Record<string, string | string[]> = {}
+  for (const k of new Set(query.keys())) {
+    const all = query.getAll(k)
+    q[k] = all.length > 1 ? all : (all[0] ?? '')
+  }
+  return q
+}
+
+/** Where Better Auth sent the authorize request: the consent page, an error, or the assistant. */
+function authorizeAnswer(url: string): AuthorizeResult {
+  if (!url) return { kind: 'error', message: 'the sign-in could not start' }
+  const at = new URL(url, 'http://x')
+  if (at.pathname === '/oauth/login' || at.pathname === '/oauth/consent')
+    return { kind: 'consent', query: at.search.slice(1) }
+  // Better Auth's own error page stands for an error it could not send back to the client.
+  if (at.searchParams.get('error') && !/^https?:\/\/(?!x\/)/.test(url))
+    return {
+      kind: 'error',
+      message: at.searchParams.get('error_description') || at.searchParams.get('error') || ''
+    }
+  return { kind: 'redirect', url }
+}
+
+/** The host a sign-in returns to, and whether it is this machine. */
+function redirectOf(redirect: string): { redirectHost: string; loopback: boolean } {
+  try {
+    const u = new URL(redirect)
+    return { redirectHost: u.host, loopback: LOOPBACK.includes(u.hostname) }
+  } catch {
+    /* checked by Better Auth at authorize */
+    return { redirectHost: '', loopback: false }
+  }
+}
+
+/** The rows behind the grants: the keys, the connections and their clients. */
+function grantRows(ready: Auth['auth']['$context']) {
   async function clientOf(clientId: string) {
     const ctx = await ready
     return ctx.adapter.findOne<Row>({ model: 'oauthClient', where: [{ field: 'clientId', value: clientId }] })
   }
-  const clientName = (c: Row | null, clientId: string) => {
-    if (c && typeof c.name === 'string' && c.name.trim()) return nameOf(c.name).slice(0, 60)
-    try {
-      return new URL(clientId).hostname
-    } catch {
-      return 'MCP client'
-    }
-  }
-  const assistantFor = (c: Row | null, clientId: string) => {
-    const name = c && typeof c.name === 'string' ? c.name : ''
-    const redirects = c && Array.isArray(c.redirectUris) ? (c.redirectUris as string[]) : []
-    const by = assistantOf(clientId, name)
-    return by !== 'other' ? by : assistantOf(redirects[0] ?? '', name)
-  }
-
   /** A connection: the consent row, its client, and when its tokens were last renewed. */
   async function connectionGrant(consent: Row): Promise<Grant> {
     const ctx = await ready
@@ -256,13 +300,18 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
     return Promise.all(rows.map(connectionGrant))
   }
 
+  return { clientOf, connectionGrant, endConnection, keysOf, connectionsOf }
+}
+
+export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
+  const { auth } = AUTH
+  const ready = auth.$context
+
+  const { clientOf, connectionGrant, endConnection, keysOf, connectionsOf } = grantRows(ready)
+
   /** The Better Auth endpoint for a request, answered as a Response (the token endpoint). */
-  async function call(
-    path: string,
-    req: { method: string; headers?: Headers | Record<string, string>; body?: string }
-  ) {
-    return auth.handler(new Request(new URL(path, issuer.replace(/\/*$/, '/')), req))
-  }
+  const call = (path: string, req: AuthRequest) =>
+    auth.handler(new Request(new URL(path, issuer.replace(/\/*$/, '/')), req))
 
   return {
     /** A new key for `userId`. Past TOKENS_MAX the owner is told no rather than losing one. */
@@ -321,12 +370,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       if (!consent) return null
       // What this token was given, never more than the consent holds now.
       const g = await connectionGrant(consent)
-      const held = scopesFrom(row.scopes as string[])
-      g.scopes = cleanTokenScopes(
-        Object.fromEntries(
-          TOKEN_CATEGORIES.map(c => [c.id, rank(held[c.id]) <= rank(g.scopes[c.id]) ? held[c.id] : g.scopes[c.id]])
-        )
-      )
+      g.scopes = atMost(scopesFrom(row.scopes as string[]), g.scopes)
       return grantsNothing(g.scopes) ? null : g
     },
 
@@ -364,11 +408,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
         consent page is needed (its signed request is returned), or Better Auth already answers:
         the code (an assistant the owner allowed before), or an error for the assistant. */
     async authorize(query: URLSearchParams, sessionToken: string | null): Promise<AuthorizeResult> {
-      const q: Record<string, string | string[]> = {}
-      for (const k of new Set(query.keys())) {
-        const all = query.getAll(k)
-        q[k] = all.length > 1 ? all : (all[0] ?? '')
-      }
+      const q = queryObject(query)
       let url: string
       try {
         const headers = bearer(sessionToken)
@@ -380,17 +420,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
         if (e.statusCode === 302) url = e.headers?.get?.('location') ?? ''
         else return { kind: 'error', message: errorText(e) }
       }
-      if (!url) return { kind: 'error', message: 'the sign-in could not start' }
-      const at = new URL(url, 'http://x')
-      if (at.pathname === '/oauth/login' || at.pathname === '/oauth/consent')
-        return { kind: 'consent', query: at.search.slice(1) }
-      // Better Auth's own error page stands for an error it could not send back to the client.
-      if (at.searchParams.get('error') && !/^https?:\/\/(?!x\/)/.test(url))
-        return {
-          kind: 'error',
-          message: at.searchParams.get('error_description') || at.searchParams.get('error') || ''
-        }
-      return { kind: 'redirect', url }
+      return authorizeAnswer(url)
     },
 
     /** What the consent page shows for a signed request. */
@@ -401,16 +431,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       const clientId = q.get('client_id') || ''
       const client = await clientOf(clientId)
       if (!client) return null
-      const redirect = q.get('redirect_uri') || ''
-      let redirectHost = '',
-        loopback = false
-      try {
-        const u = new URL(redirect)
-        redirectHost = u.host
-        loopback = LOOPBACK.includes(u.hostname)
-      } catch {
-        /* checked by Better Auth at authorize */
-      }
+      const { redirectHost, loopback } = redirectOf(q.get('redirect_uri') || '')
       const limits = scopesFrom(q.get('scope'))
       // Read only to start with: the owner raises what they want it to change.
       const scopes = cleanTokenScopes(
@@ -431,12 +452,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
     async consent(signed: string, sessionToken: string, accept: boolean, picked?: unknown) {
       const q = new URLSearchParams(signed)
       const limits = scopesFrom(q.get('scope'))
-      const want = cleanTokenScopes(picked)
-      const scopes = cleanTokenScopes(
-        Object.fromEntries(
-          TOKEN_CATEGORIES.map(c => [c.id, rank(want[c.id]) <= rank(limits[c.id]) ? want[c.id] : limits[c.id]])
-        )
-      )
+      const scopes = atMost(cleanTokenScopes(picked), limits)
       if (accept && grantsNothing(scopes))
         throw new ScopeError(400, 'nothing-granted', 'a connection needs at least one thing it may see')
       const words = scopeWords(scopes)
