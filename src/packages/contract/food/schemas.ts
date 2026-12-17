@@ -111,10 +111,9 @@ export const addEntrySchema = z.object({
     .describe('A quick entry: a name and the numbers of the whole portion, logged as 1 serving.'),
   snapshot: clientSnapshot.nullish().describe('A food that is not in the catalogue, with its numbers.'),
   estimated: z.boolean().default(false).describe('True when the numbers are a guess, not weighed.'),
-  note: z.string().max(500).nullish().describe('A note on the entry.'),
-  aiAnalysisId: z.uuid().nullish().describe('Not used any more.')
+  note: z.string().max(500).nullish().describe('A note on the entry.')
 })
-export const addEntryInput = addEntrySchema.omit({ aiAnalysisId: true }).extend({ key: retryKey })
+export const addEntryInput = addEntrySchema.extend({ key: retryKey })
 
 const recipeIngredients = z
   .array(
