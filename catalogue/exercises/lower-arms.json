@@ -1,0 +1,3206 @@
+[
+  {
+    "id": "0079",
+    "name": "barbell revers wrist curl v. 2",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "A reverse wrist curl with the forearms resting on the thighs. Builds the muscles on top of the forearms.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and your knees bent.",
+      "Hold a barbell with an overhand grip, palms facing down, and your hands shoulder-width apart.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Keeping your forearms stationary, exhale and curl your wrists upward as far as possible.",
+      "Hold the contracted position for a brief pause, then inhale and slowly lower the barbell back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0082",
+    "name": "barbell reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-extensors": 1
+    },
+    "description": "A wrist curl with an overhand grip, which trains the extensors on the top of the forearm.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a barbell with an overhand grip, palms facing down.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Slowly curl your wrists upward, bringing the barbell towards your body.",
+      "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3029",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0104",
+    "name": "barbell standing back wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with the bar held behind the back, building the grip and forearms.",
+    "instructions": [
+      "Stand up straight with your feet shoulder-width apart and hold a barbell with an overhand grip.",
+      "Rest the barbell on the back of your hands with your palms facing down and your fingers pointing towards your body.",
+      "Keeping your upper arms stationary, exhale and curl your wrists upwards as far as possible.",
+      "Hold the contracted position for a brief pause, then inhale and slowly lower the barbell back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2481",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0125",
+    "name": "barbell wrist curl v. 2",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with palms up, resting the forearms on a bench. Builds the forearm flexors.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and your knees bent.",
+      "Hold a barbell with an underhand grip, palms facing up, and your hands shoulder-width apart.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Slowly curl your wrists upward, bringing the barbell towards your forearms.",
+      "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "11881",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0126",
+    "name": "barbell wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 1
+    },
+    "description": "A seated wrist curl with palms up. Builds the forearm flexors.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and your forearms resting on your thighs, holding a barbell with an underhand grip.",
+      "Allow the barbell to roll down to your fingertips, keeping your wrists straight.",
+      "Slowly curl the barbell up towards your forearms by flexing your wrists.",
+      "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3033",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0210",
+    "name": "cable reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrists"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-extensors": 1
+    },
+    "description": "A seated cable wrist curl with an overhand grip, with the wrists hanging past the thighs. It strengthens the top of the forearms.",
+    "instructions": [
+      "Attach a cable to a low pulley and sit on a bench facing the cable machine.",
+      "Grasp the cable handle with an overhand grip, palms facing down.",
+      "Rest your forearms on your thighs, with your wrists hanging off the edge.",
+      "Keeping your forearms stationary, exhale and curl your wrists upward as far as possible.",
+      "Pause for a moment at the top, then inhale and slowly lower your wrists back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0224",
+    "name": "cable standing back wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "A standing cable wrist curl with the arms hanging behind or at the sides. It builds the forearms and grip.",
+    "instructions": [
+      "Stand facing a cable machine with your feet shoulder-width apart.",
+      "Hold the cable handle with an overhand grip, palms facing down.",
+      "Keep your arms straight and your elbows close to your sides.",
+      "Slowly curl your wrists upward, bringing the cable handle towards your body.",
+      "Pause for a moment at the top, then slowly lower the cable handle back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "11301",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0247",
+    "name": "cable wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 1
+    },
+    "description": "A cable wrist curl with the forearms resting on a pad. It builds the muscles on the palm side of the forearm.",
+    "instructions": [
+      "Attach a straight bar to a low pulley cable machine.",
+      "Stand facing the machine with your feet shoulder-width apart.",
+      "Grasp the bar with an underhand grip, palms facing up, and your hands shoulder-width apart.",
+      "Rest your forearms on a bench or pad, with your wrists hanging off the edge.",
+      "Keeping your forearms stationary, exhale and curl your wrists upward as far as possible.",
+      "Pause for a moment at the top, then inhale and slowly lower the bar back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0347",
+    "name": "dumbbell lying pronation",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "A lying forearm rotation with a dumbbell, turning the palm from facing in to facing down. It works the muscles that control forearm rotation.",
+    "instructions": [
+      "Lie flat on a bench with your chest facing down and your arms extended straight down, holding a dumbbell in each hand.",
+      "Rotate your palms so they are facing up.",
+      "Keeping your upper arms stationary, exhale and curl the dumbbells as you rotate your palms to face down.",
+      "Inhale and slowly lower the dumbbells back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0349",
+    "name": "dumbbell lying supination",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "A lying forearm rotation with a dumbbell, turning the palm up. It trains the muscles that rotate the forearm and supports elbow and wrist control.",
+    "instructions": [
+      "Lie flat on a bench with your feet flat on the ground.",
+      "Hold a dumbbell in each hand with your palms facing up and your arms fully extended.",
+      "Keeping your upper arms stationary, curl the dumbbells towards your shoulders by contracting your forearms.",
+      "Pause for a moment at the top, then slowly lower the dumbbells back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0358",
+    "name": "dumbbell one arm reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "Forearm on a bench or thigh, palm down, you curl the dumbbell up with your wrist. It builds the muscles on top of the forearm.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground.",
+      "Hold a dumbbell in one hand with an overhand grip, palm facing down.",
+      "Rest your forearm on your thigh, with your wrist hanging off the edge.",
+      "Slowly lower the dumbbell towards the ground by flexing your wrist.",
+      "Pause for a moment at the bottom, then slowly curl your wrist back up towards your body.",
+      "Repeat for the desired number of repetitions, then switch to the other arm."
+    ],
+    "femaleVariant": "2684",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0364",
+    "name": "dumbbell one arm wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "Forearm supported and palm up, you curl a dumbbell with only the wrist. It builds the muscles on the underside of the forearm.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground.",
+      "Hold a dumbbell in one hand with an underhand grip, resting your forearm on your thigh.",
+      "Allow your wrist to extend, letting the dumbbell roll down towards your fingers.",
+      "Slowly curl your wrist back up, bringing the dumbbell towards your forearm.",
+      "Repeat for the desired number of repetitions, then switch to the other hand."
+    ],
+    "femaleVariant": "2686",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0367",
+    "name": "dumbbell over bench one arm wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "description": "One forearm rests over a bench with the palm up while you curl the dumbbell with your wrist. It builds the underside of the forearm.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a dumbbell in one hand, palm facing down.",
+      "Rest your forearm on the bench with your wrist hanging off the edge.",
+      "Slowly curl your wrist upwards, bringing the dumbbell towards your forearm.",
+      "Pause for a moment at the top, then slowly lower the dumbbell back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the other arm."
+    ],
+    "femaleVariant": "2687",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0368",
+    "name": "dumbbell over bench reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-extensors": 1
+    },
+    "description": "Forearms over a bench with palms down, you lift the dumbbells with your wrists. It strengthens the top of the forearms.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a dumbbell in each hand, palms facing down.",
+      "Rest your forearms on the bench, allowing your wrists to hang off the edge.",
+      "Slowly curl your wrists upward, bringing the dumbbells towards your body.",
+      "Pause for a moment at the top, then slowly lower the dumbbells back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2630",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0369",
+    "name": "dumbbell over bench wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "pattern": "wrist",
+    "mechanics": "isolation",
+    "muscles": {
+      "forearm-flexors": 1
+    },
+    "description": "Forearms rest over a bench with palms up, and you curl the dumbbells with your wrists. A direct move for forearm size and grip.",
+    "instructions": [
+      "Sit on a bench with your forearms resting on the bench and your palms facing up, holding a dumbbell in each hand.",
+      "Allow your wrists to hang over the edge of the bench.",
+      "Slowly curl your wrists upward, squeezing your forearms at the top of the movement.",
+      "Pause for a moment, then slowly lower your wrists back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2631",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0385",
+    "name": "dumbbell reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "With palms down and forearms supported, you curl the dumbbells up with your wrists. It builds the top of the forearms.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground.",
+      "Hold a dumbbell in each hand with an overhand grip, palms facing down.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Slowly curl your wrists upward, bringing the dumbbells towards your body.",
+      "Pause for a moment at the top, then slowly lower the dumbbells back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0399",
+    "name": "dumbbell seated one arm rotate",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "front delts",
+      "biceps"
+    ],
+    "category": "strength",
+    "description": "Seated, you rotate a dumbbell with one forearm, turning the palm up and down. It trains forearm control and wrist strength.",
+    "instructions": [
+      "Sit on a bench with your back straight and hold a dumbbell in one hand, resting it on your thigh.",
+      "Raise the dumbbell up to shoulder height, keeping your elbow close to your body.",
+      "Rotate your forearm outward, away from your body, while keeping your upper arm stationary.",
+      "Pause for a moment at the top, then slowly rotate your forearm back to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the other arm."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0401",
+    "name": "dumbbell seated palms up wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "description": "Forearms rest on your thighs with palms up, and you curl the dumbbells with your wrists. It builds the underside of the forearms.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a dumbbell in each hand, palms facing up.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Slowly curl your wrists upward, squeezing your forearms at the top of the movement.",
+      "Pause for a moment, then lower your wrists back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2633",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0455",
+    "name": "finger curls",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "You let a barbell roll to your fingertips and curl it back up. It builds finger and forearm strength for a better grip.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a barbell with an underhand grip, palms facing up.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off the edge.",
+      "Slowly curl your fingers towards your palms, squeezing the barbell tightly.",
+      "Hold the contraction for a moment, then slowly release your fingers back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0518",
+    "name": "kettlebell alternating hang clean",
+    "bodyPart": "lower arms",
+    "equipment": "kettlebell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "front delts",
+      "traps",
+      "core"
+    ],
+    "category": "olympic",
+    "description": "You alternately clean a kettlebell from a hang to the rack position. It works the hips, back, shoulders and grip.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart, holding a kettlebell in each hand with an overhand grip.",
+      "Bend your knees slightly and hinge forward at the hips, keeping your back straight and chest up.",
+      "Allow the kettlebells to hang in front of your body with your arms fully extended.",
+      "In one fluid motion, explosively extend your hips, shrug your shoulders, and pull the kettlebells up towards your shoulders.",
+      "As the kettlebells reach shoulder height, rotate your wrists and catch the kettlebells in the rack position, with your palms facing inward and the kettlebells resting on the outside of your forearms.",
+      "Lower the kettlebells back down to the starting position and repeat the movement with the opposite arm.",
+      "Continue alternating arms for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "bodyPart": "full body",
+      "primaries": [
+        "quadriceps",
+        "gluteal",
+        "hamstring",
+        "trapezius"
+      ],
+      "secondaries": [
+        "calves",
+        "forearm",
+        "front-delts",
+        "lower-back",
+        "abs",
+        "obliques"
+      ]
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0561",
+    "name": "kneeling wrist flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Kneeling on the floor, you press your palms down to stretch the underside of the forearms. Useful for lifters with tight wrists.",
+    "instructions": [
+      "Kneel on the floor and place your palms down with fingers pointing toward your knees.",
+      "Keep your palms flat and arms straight.",
+      "Slowly sit your hips back to increase the stretch.",
+      "Stop when you feel a pull along the inner forearms.",
+      "Hold for 20-30 seconds.",
+      "Ease off gently and shake out your hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0721",
+    "name": "side wrist pull stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrists",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "You pull your wrist gently with the other hand to stretch the forearm. Hold on each side.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and your arms extended in front of you.",
+      "Extend your right arm out to the side, parallel to the ground, with your palm facing down.",
+      "With your left hand, grab your right hand and gently pull it towards your body, feeling a stretch in your right forearm.",
+      "Hold the stretch for 15-30 seconds, then release.",
+      "Repeat on the other side."
+    ],
+    "femaleVariant": "4308",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0771",
+    "name": "smith standing back wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with the smith bar held behind the body. It strengthens the forearms and grip.",
+    "instructions": [
+      "Stand facing the smith machine with your feet shoulder-width apart.",
+      "Grasp the barbell with an overhand grip, hands shoulder-width apart.",
+      "Keep your back straight and your elbows close to your body.",
+      "Slowly curl your wrists upwards, bringing the barbell towards your body.",
+      "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0854",
+    "name": "weighted standing hand squeeze",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A standing hand squeeze holding weights, squeezing the hands together. It works the forearms and grip.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and hold a weight in each hand.",
+      "Extend your arms straight in front of you, palms facing each other.",
+      "Squeeze your hands together as hard as you can, engaging your forearms.",
+      "Hold the squeeze for a few seconds, then release.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0859",
+    "name": "wrist roller",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A wrist roller that winds a weight up on a rope or bar by turning the wrists. It builds the forearms and grip.",
+    "instructions": [
+      "Attach a weight to one end of a rope or bar.",
+      "Hold the other end of the rope or bar with both hands, palms facing down.",
+      "Stand with your feet shoulder-width apart and your arms fully extended in front of you.",
+      "Slowly roll the weight up towards your hands by flexing your wrists.",
+      "Pause for a moment at the top, then slowly lower the weight back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0917",
+    "name": "band reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "band",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps"
+    ],
+    "category": "strength",
+    "description": "A curl with an overhand grip using a band. It builds the forearms and brachialis.",
+    "instructions": [
+      "Stand on the band and hold the ends with palms down.",
+      "Keep your elbows at your sides.",
+      "Curl your hands up toward your shoulders.",
+      "Lower slowly.",
+      "Avoid swinging."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0994",
+    "name": "band reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "band",
+    "target": "forearms",
+    "secondaryMuscles": [],
+    "category": "strength",
+    "description": "A reverse wrist curl with a band, lifting the back of the hands. It strengthens the forearms.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground.",
+      "Hold the band with an overhand grip, palms facing down, and wrap it around your fingers.",
+      "Rest your forearms on your thighs, with your wrists hanging off the edge.",
+      "Slowly curl your wrists upward, squeezing your forearms.",
+      "Pause for a moment at the top, then slowly lower your wrists back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1016",
+    "name": "band wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "band",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with a band, curling the wrists upward. It strengthens the forearms.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground.",
+      "Hold the band with both hands, palms facing up, and rest your forearms on your thighs.",
+      "Slowly curl your wrists upward, squeezing your forearms.",
+      "Pause for a moment at the top, then slowly lower your wrists back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1044",
+    "name": "plate pinch",
+    "bodyPart": "lower arms",
+    "equipment": "weight plate",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "hands",
+      "wrist flexors"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "Pinch a weight plate between your fingers and thumb and hold it. It builds finger and thumb grip strength.",
+    "instructions": [
+      "Pick up two smooth plates and stack them with the smooth sides facing out.",
+      "Pinch them together with your fingertips and thumb.",
+      "Stand tall with your arm hanging by your side.",
+      "Hold for 20-30 seconds without letting the plates slip.",
+      "Switch hands and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1357",
+    "name": "one handed hang",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "lats",
+      "hands"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "Hanging from a bar with just one hand. It builds grip strength and gives the shoulder a stretch.",
+    "instructions": [
+      "Stand under a pull-up bar and grip it with one hand.",
+      "Lift your feet and hang with your arm straight.",
+      "Keep your shoulder active and your body still.",
+      "Hold for 10-20 seconds.",
+      "Lower yourself carefully and switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1411",
+    "name": "barbell palms down wrist curl over a bench",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "Sit with your forearms on your thighs or a bench, palms down, and curl a barbell up with your wrists. It strengthens the back of the forearms.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and your forearms resting on your thighs, palms facing down.",
+      "Hold a barbell with an overhand grip, hands shoulder-width apart.",
+      "Lower the barbell towards the ground by flexing your wrists, keeping your forearms stationary.",
+      "Pause for a moment at the bottom, then slowly raise the barbell back up by extending your wrists.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2681",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1412",
+    "name": "barbell palms up wrist curl over a bench",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "description": "Sit with your forearms on a bench, palms up, and curl a barbell with your wrists. It strengthens the front of the forearms and grip.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a barbell with an underhand grip, palms facing up.",
+      "Rest your forearms on the bench, allowing your wrists to hang off the edge.",
+      "Keeping your forearms stationary, exhale and curl your wrists upwards as far as possible.",
+      "Hold the contracted position for a brief pause, then inhale and slowly lower the barbell back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2682",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1415",
+    "name": "dumbbell one arm seated neutral wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "Sit with your forearm supported and curl a dumbbell with your wrist in a neutral position. It strengthens the forearms and builds grip.",
+    "instructions": [
+      "Sit on a bench and rest one forearm on your thigh, hand just past your knee.",
+      "Hold a dumbbell with a neutral grip, thumb on top.",
+      "Keep your forearm still and tilt the dumbbell up by bending at the wrist.",
+      "Lower it slowly as far as is comfortable.",
+      "Finish the reps, then switch hands."
+    ],
+    "femaleVariant": "2685",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1421",
+    "name": "modified push up to lower arms",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "triceps",
+      "chest",
+      "front delts"
+    ],
+    "category": "calisthenics",
+    "description": "A modified push-up variation where you shift your weight toward your wrists. It strengthens the forearms, chest and shoulders.",
+    "instructions": [
+      "Start in a push-up position with your hands directly under your shoulders and your body in a straight line.",
+      "Lower your body down towards the ground by bending your elbows, keeping them close to your sides.",
+      "Once your elbows are at a 90-degree angle, lower your forearms to the ground, keeping your elbows directly under your shoulders.",
+      "Pause for a moment, then push through your palms to lift your forearms back up to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1426",
+    "name": "smith seated wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "Sit in front of a smith machine and curl the bar with your wrists. It strengthens the forearms and builds grip.",
+    "instructions": [
+      "Sit on a bench in front of a Smith machine with your feet flat on the ground.",
+      "Grasp the barbell with an underhand grip, hands shoulder-width apart.",
+      "Rest your forearms on your thighs, allowing your wrists to hang off.",
+      "Slowly curl your wrists upward, bringing the barbell towards your forearms.",
+      "Pause for a moment at the top, then slowly lower the barbell back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1428",
+    "name": "wrist circles",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrists"
+    ],
+    "category": "mobility",
+    "description": "Hold your arms out and move your wrists in slow circles. It warms up the wrist joints and forearm muscles.",
+    "instructions": [
+      "Extend your arms straight out in front of you.",
+      "Make a fist with both hands.",
+      "Rotate your wrists in a circular motion, keeping your arms still.",
+      "Continue the wrist circles for the desired number of repetitions."
+    ],
+    "femaleVariant": "4323",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1437",
+    "name": "dumbbell finger curls",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "Small dumbbell curls where the bar rolls down to your fingertips and back up. A simple way to build finger and forearm grip strength.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground and your back straight.",
+      "Hold a dumbbell in one hand with an underhand grip, resting your forearm on your thigh, palm facing up.",
+      "Allow the dumbbell to roll down to your fingertips, then curl it back up by flexing your fingers.",
+      "Repeat for the desired number of repetitions, then switch to the other hand."
+    ],
+    "femaleVariant": "3076",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1441",
+    "name": "dumbbell over bench one arm reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis"
+    ],
+    "category": "strength",
+    "description": "A one-arm reverse wrist curl with your forearm resting over a bench. It strengthens the wrist extensors on the top of the forearm.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the ground and hold a dumbbell in one hand, palm facing down.",
+      "Rest your forearm on the bench with your wrist hanging off the edge.",
+      "Slowly curl your wrist upwards, bringing the dumbbell towards your forearm.",
+      "Pause for a moment at the top, then slowly lower the dumbbell back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the other arm."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1610",
+    "name": "barbell behind back finger curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A forearm exercise where you hold the bar behind your back and roll it down to your fingertips. It builds grip and forearm strength.",
+    "instructions": [
+      "Stand holding a barbell behind your back with an overhand grip, arms straight.",
+      "Let the bar roll down to your fingertips.",
+      "Curl your fingers closed and lift the bar back into your palms.",
+      "Curl your wrists up a little at the top.",
+      "Lower with control and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1611",
+    "name": "dumbbell behind back finger curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles",
+      "hands"
+    ],
+    "category": "strength",
+    "description": "Holding a dumbbell behind your back, you roll it down to your fingertips and curl it back up. It builds finger and forearm flexor strength and grip.",
+    "instructions": [
+      "Stand tall with a light dumbbell held in one hand behind your back.",
+      "Let the dumbbell roll down until it rests on your fingertips.",
+      "Close your fingers and curl the weight back into your palm.",
+      "Keep your wrist still and your arm close to your body.",
+      "Lower under control and repeat, then switch hands."
+    ],
+    "femaleVariant": "3756",
+    "textSource": "opengym"
+  },
+  {
+    "id": "1815",
+    "name": "forearm pronator stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "biceps"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Rotating your forearm outward stretches the muscles that turn the palm down. Handy for anyone who types or lifts a lot.",
+    "instructions": [
+      "Extend one arm in front of you with your elbow straight and palm down.",
+      "Use your other hand to rotate the palm outward until you feel a stretch along your forearm.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1821",
+    "name": "elbow extension and supination pronation forearm stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "biceps"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Straightening your elbow and rotating your forearm stretches the muscles on both sides of the lower arm.",
+    "instructions": [
+      "Extend one arm in front of you with your elbow straight.",
+      "Slowly rotate your palm up and down and let your other hand add gentle pressure at each end.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1822",
+    "name": "wrist ulnar deviator and extensor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A forearm stretch that targets the wrist extensors with ulnar deviation, easing tightness after gripping or typing.",
+    "instructions": [
+      "Extend one arm in front of you with the palm down.",
+      "Bend the wrist so your fingers point down.",
+      "Gently tilt the hand toward the little finger side.",
+      "Use the other hand to apply light pressure.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1823",
+    "name": "wrist radial deviator and extensor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A forearm stretch that targets the wrist extensors with radial deviation.",
+    "instructions": [
+      "Extend one arm in front of you with the palm down.",
+      "Bend the wrist so your fingers point down.",
+      "Gently tilt the hand toward the thumb side.",
+      "Use the other hand to apply light pressure.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1824",
+    "name": "wrist radial deviator and flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A forearm stretch that targets the wrist flexors with radial deviation.",
+    "instructions": [
+      "Extend one arm in front of you with the palm up.",
+      "Use your other hand to pull the fingers back toward you.",
+      "Gently tilt the hand toward the thumb side.",
+      "Keep the elbow straight and your shoulder relaxed.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1825",
+    "name": "wrist ulnar deviator and flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A forearm stretch that targets the wrist flexors with ulnar deviation.",
+    "instructions": [
+      "Extend one arm in front of you with the palm up.",
+      "Use your other hand to pull the fingers back toward you.",
+      "Gently tilt the hand toward the little finger side.",
+      "Keep the elbow straight and your shoulder relaxed.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1826",
+    "name": "finger flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands",
+      "grip muscles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pulling your fingers back stretches the muscles on the palm side of your forearm. Great after grip-heavy training or typing.",
+    "instructions": [
+      "Extend one arm forward with your palm facing up or out.",
+      "Use your other hand to gently pull your fingers and palm back toward you.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1827",
+    "name": "finger extensor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Bending your fingers down stretches the muscles on the back of your forearm. Handy to loosen up after lots of gripping.",
+    "instructions": [
+      "Extend one arm forward with your palm facing down and your wrist relaxed.",
+      "Use your other hand to gently press your fingers and hand down toward you.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1830",
+    "name": "elbow extensor anconeus stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "triceps",
+    "secondaryMuscles": [
+      "forearms",
+      "wrist extensors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A forearm and elbow stretch for the small muscle at the back of the elbow along with the triceps. Useful after pressing or typing.",
+    "instructions": [
+      "Extend one arm forward and bend the elbow fully with your palm down.",
+      "Use your other hand to press your forearm toward your upper arm, then rotate it gently.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1849",
+    "variantOf": "11383"
+  },
+  {
+    "id": "1850",
+    "name": "wrist flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A simple forearm stretch for the wrist flexors, helpful after gripping or typing.",
+    "instructions": [
+      "Extend one arm in front of you with the palm up.",
+      "Use your other hand to pull the fingers back toward you.",
+      "Keep your elbow straight and your shoulder relaxed.",
+      "Feel the stretch along the inner forearm.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2089",
+    "name": "finger stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A simple stretch that opens the fingers and forearm muscles, useful after typing or gripping.",
+    "instructions": [
+      "Hold one arm out in front of you with the elbow straight.",
+      "Use the other hand to gently pull the fingers back until you feel a stretch in the palm and forearm.",
+      "Keep the fingers straight and relaxed.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2090",
+    "name": "palms out forearm stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Clasped hands pressed forward with the palms facing out to stretch the forearms.",
+    "instructions": [
+      "Stand or sit tall and interlace your fingers.",
+      "Turn your palms outward and straighten your arms in front of you.",
+      "Push your hands gently away until you feel the stretch in the forearms.",
+      "Keep your shoulders relaxed.",
+      "Hold for 20-30 seconds, then release."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2091",
+    "name": "fingers down forearm stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A stretch for the top of the forearm with the fingers pointing down.",
+    "instructions": [
+      "Extend one arm in front of you with the palm facing down.",
+      "Bend the wrist so the fingers point toward the floor.",
+      "Use your other hand to press the back of the hand gently toward you.",
+      "Keep your elbow straight.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2092",
+    "name": "wall flexors stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pressing the palm against a wall to stretch the forearm flexors.",
+    "instructions": [
+      "Stand facing a wall and place one palm on it with the fingers pointing down.",
+      "Keep your arm straight.",
+      "Slowly turn your body away until you feel the stretch in the forearm.",
+      "Keep your fingers flat on the wall.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2093",
+    "name": "seated wrist ulnar deviator and flexor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated wrist stretch for the inner forearm and the little finger side of the wrist.",
+    "instructions": [
+      "Sit tall and extend one arm forward with the palm facing up.",
+      "Use the other hand to bend the wrist back and tilt it toward the thumb side until the forearm stretches.",
+      "Keep the elbow straight.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2094",
+    "name": "thumb stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist flexors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle stretch for the thumb and the muscles at its base.",
+    "instructions": [
+      "Extend one arm with the palm facing up.",
+      "Use your other hand to hold the thumb.",
+      "Gently pull the thumb back and away from the palm.",
+      "Stop at a mild stretch.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2095",
+    "name": "finger extension stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist flexors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A stretch that bends the fingers back to lengthen the palm side of the forearm.",
+    "instructions": [
+      "Extend one arm in front with the palm facing up.",
+      "Use your other hand to hold the fingers.",
+      "Gently pull the fingers back toward you.",
+      "Keep your elbow straight and the wrist relaxed.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2096",
+    "name": "flexion finger stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Gently bends the fingers down to stretch the tight tissue on the top of the hand and fingers. Handy after typing or gripping work.",
+    "instructions": [
+      "Hold one arm out in front of you with the palm facing down.",
+      "Use your other hand to press the fingers of the extended hand gently downward.",
+      "Keep the elbow of the extended arm straight and the shoulders relaxed.",
+      "Stop at a mild pull, never at pain.",
+      "Hold for 20-30 seconds.",
+      "Release and repeat on the other hand."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2097",
+    "name": "separation finger stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist flexors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Spreads the fingers wide apart to open up the hand and loosen the small muscles between the fingers.",
+    "instructions": [
+      "Hold one hand up in front of you with the palm facing you.",
+      "Spread your fingers as far apart as feels comfortable.",
+      "If you want more stretch, press between the fingers with your other hand.",
+      "Keep the wrist straight and the shoulder relaxed.",
+      "Hold for 20-30 seconds.",
+      "Relax the hand and switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2098",
+    "name": "adduction hand with elbow extended stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilts the hand sideways at the wrist with a straight elbow to stretch the forearm muscles along the outer edge of the arm.",
+    "instructions": [
+      "Stand tall and extend one arm in front of you with the elbow straight.",
+      "Turn the palm so the thumb points up.",
+      "Grab the hand with your other hand and tilt it gently toward the little finger side.",
+      "Keep the elbow locked and the shoulder down.",
+      "Hold for 20-30 seconds.",
+      "Release and repeat on the other arm."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2288",
+    "name": "lever gripper hands",
+    "bodyPart": "lower arms",
+    "equipment": "leverage machine",
+    "machineKind": "other",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A machine gripper where you squeeze the handles closed. Strengthens the forearms and grip.",
+    "instructions": [
+      "Adjust the seat height and grip the handles of the leverage machine.",
+      "Keep your back straight and your feet flat on the ground.",
+      "Exhale and squeeze the handles, contracting your forearms.",
+      "Hold the contraction for a second, then slowly release and return to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2481",
+    "variantOf": "0104"
+  },
+  {
+    "id": "2630",
+    "variantOf": "0368"
+  },
+  {
+    "id": "2631",
+    "variantOf": "0369"
+  },
+  {
+    "id": "2633",
+    "variantOf": "0401"
+  },
+  {
+    "id": "2681",
+    "variantOf": "1411"
+  },
+  {
+    "id": "2682",
+    "variantOf": "1412"
+  },
+  {
+    "id": "2683",
+    "name": "barbell reverse wrist curl v. 2",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with an overhand grip that builds the muscles on top of the forearm.",
+    "instructions": [
+      "Sit and rest your forearms on your thighs or a bench, palms down, holding a barbell.",
+      "Let your wrists drop so the bar hangs down.",
+      "Extend your wrists to raise the bar as high as you can.",
+      "Pause briefly at the top.",
+      "Lower slowly and keep your forearms still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2684",
+    "variantOf": "0358"
+  },
+  {
+    "id": "2685",
+    "variantOf": "1415"
+  },
+  {
+    "id": "2686",
+    "variantOf": "0364"
+  },
+  {
+    "id": "2687",
+    "variantOf": "0367"
+  },
+  {
+    "id": "2705",
+    "name": "dumbbell lying pronation on floor",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "triceps"
+    ],
+    "category": "strength",
+    "description": "A lying dumbbell forearm pronation on the floor. Works the forearm muscles.",
+    "instructions": [
+      "Lie flat on the floor with your face down and your arms extended straight out in front of you, holding a dumbbell in each hand.",
+      "Rotate your palms so they are facing down towards the floor.",
+      "Keeping your arms straight, lift the dumbbells off the floor by contracting your forearms.",
+      "Continue lifting until your forearms are fully contracted and the dumbbells are at shoulder level.",
+      "Hold for a moment, then slowly lower the dumbbells back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2706",
+    "name": "dumbbell lying supination on floor",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "front delts"
+    ],
+    "category": "strength",
+    "description": "A lying dumbbell forearm supination on the floor. Works the forearm muscles.",
+    "instructions": [
+      "Lie flat on your back on the floor with your legs extended and your arms by your sides, holding a dumbbell in each hand.",
+      "Rotate your palms to face up, keeping your elbows close to your sides.",
+      "Slowly curl the dumbbells towards your shoulders, squeezing your forearms.",
+      "Pause for a moment at the top, then slowly lower the dumbbells back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2765",
+    "name": "forearm pronation",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors"
+    ],
+    "category": "mobility",
+    "description": "Rotating the forearm so the palm turns down. Helps forearm control and wrist mobility.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Hold your elbow close to your side bent at 90 degrees, palm facing up.",
+      "Rotate your forearm so your palm turns down to face the floor.",
+      "Keep the elbow still and pause briefly at the end.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2766",
+    "name": "forearm supination",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps"
+    ],
+    "category": "mobility",
+    "description": "Rotating the forearm so the palm turns up. Helps forearm control and wrist mobility.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Hold your elbow close to your side bent at 90 degrees, palm facing down.",
+      "Rotate your forearm so your palm turns up to face the ceiling.",
+      "Keep the elbow still and pause briefly at the end.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2789",
+    "name": "wrist adduction",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "Tilting the wrist toward the little finger side, working the forearm muscles that guide the wrist.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Rest your forearm on a table with your hand hanging off the edge, thumb up.",
+      "Tilt your hand down toward the little finger side.",
+      "Pause briefly, then return to neutral under control.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2790",
+    "name": "wrist extension",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "Lifting the back of the hand up, working the top of the forearm.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Rest your forearm on a table with your hand hanging off the edge, palm down.",
+      "Raise your hand upward by bending the wrist back.",
+      "Pause briefly, then lower slowly.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2791",
+    "name": "wrist flexion",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors"
+    ],
+    "category": "mobility",
+    "description": "Curling the hand toward the forearm, working the underside of the forearm.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Rest your forearm on a table with your hand hanging off the edge, palm up.",
+      "Curl your hand upward by bending the wrist toward your forearm.",
+      "Pause briefly, then lower slowly.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2917",
+    "name": "dumbbell farmers carry",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "trapezius",
+      "core",
+      "glutes",
+      "upper back"
+    ],
+    "category": "strength",
+    "pattern": "carry",
+    "mechanics": "compound",
+    "muscles": {
+      "forearm-flexors": 0.3,
+      "upper-traps": 0.2,
+      "mid-traps": 0.04,
+      "obliques": 0.1,
+      "rectus-abdominis": 0.06,
+      "glute-med": 0.08,
+      "erector-spinae": 0.1,
+      "vasti": 0.06,
+      "gastrocnemius": 0.06
+    },
+    "track": "distance",
+    "description": "Walking while holding a heavy dumbbell in each hand. It builds grip strength, traps and overall posture.",
+    "instructions": [
+      "Hold a dumbbell in each hand at your sides and stand tall.",
+      "Pull your shoulders back and down and brace your abs.",
+      "Walk with quick, controlled steps without swinging the weights.",
+      "Cover the set distance, then lower the dumbbells safely."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2953",
+    "variantOf": "2954"
+  },
+  {
+    "id": "2954",
+    "name": "cable standing reverse grip curl (straight bar)",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "A standing curl with an overhand grip on a straight cable bar. It targets the forearms and brachialis.",
+    "instructions": [
+      "Stand facing a low cable with a straight bar in an overhand grip.",
+      "Keep your elbows at your sides.",
+      "Curl the bar up toward your shoulders without swinging.",
+      "Squeeze at the top.",
+      "Lower slowly until your arms are straight."
+    ],
+    "femaleVariant": "2953",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3029",
+    "variantOf": "0082"
+  },
+  {
+    "id": "3033",
+    "variantOf": "0126"
+  },
+  {
+    "id": "3076",
+    "variantOf": "1437"
+  },
+  {
+    "id": "3345",
+    "name": "hand spring wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles",
+      "hands"
+    ],
+    "category": "strength",
+    "description": "A wrist curl using a hand grip spring, strengthening your forearms and grip.",
+    "instructions": [
+      "Sit with a forearm resting on your thigh or a bench, palm up.",
+      "Hold the hand spring in that hand.",
+      "Squeeze the handles together by curling your wrist and fingers.",
+      "Hold briefly at full squeeze.",
+      "Release slowly, finish your reps, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3688",
+    "name": "dumbbell seated reverse grip biceps curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "A seated curl with an overhand grip that hits the forearms and brachialis hard along with the biceps.",
+    "instructions": [
+      "Sit on a bench with a dumbbell in each hand, palms facing down, arms hanging at your sides.",
+      "Keep your elbows pinned to your sides and curl the weights up.",
+      "Stop when your forearms are near vertical and your wrists stay straight.",
+      "Lower the dumbbells slowly until your arms are fully extended.",
+      "Use a lighter weight than a normal curl."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3756",
+    "variantOf": "1611"
+  },
+  {
+    "id": "3831",
+    "name": "lying single leg reverse biceps curl with towel",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Lying on your back, you curl a towel looped around one foot with an overhand grip. It targets your forearms and biceps.",
+    "instructions": [
+      "Lie on your back and loop a towel around one foot.",
+      "Hold the ends with an overhand grip.",
+      "Pull the towel toward you while the foot resists.",
+      "Pause at the top.",
+      "Lower slowly, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3832",
+    "name": "handboard slope hang",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "lats",
+      "front delts",
+      "hands"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A hang from a sloped hangboard hold. It builds finger and forearm strength for climbing.",
+    "instructions": [
+      "Grip the sloped hold with open hands.",
+      "Step off the ground and hang with straight arms.",
+      "Keep your shoulders active and your core tight.",
+      "Hold for 5-10 seconds.",
+      "Rest fully, then repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3833",
+    "name": "handboard open hand grip",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "hands",
+      "front delts"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A hang from a hangboard using an open hand grip. It builds finger strength with less strain on your joints.",
+    "instructions": [
+      "Grip the edge with fingers extended and a slight arch.",
+      "Step off and hang with straight arms.",
+      "Keep your shoulders engaged.",
+      "Hold for 5-10 seconds.",
+      "Lower down and rest before the next hang."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3834",
+    "name": "handboard half crimp",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "hands",
+      "front delts"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A hang from a hangboard in a half crimp grip. It builds finger strength for climbing.",
+    "instructions": [
+      "Place your fingers on the edge with the knuckles bent at about 90 degrees.",
+      "Step off and hang with straight arms.",
+      "Keep your shoulders engaged.",
+      "Hold for 5-10 seconds.",
+      "Rest fully between hangs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3835",
+    "name": "handboard hang with 90 degree elbow",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "biceps",
+      "lats",
+      "front delts"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A hangboard hold with your elbows bent to 90 degrees. It builds pulling strength and grip.",
+    "instructions": [
+      "Grip the hold and pull yourself up until your elbows are at 90 degrees.",
+      "Keep your shoulders back and your core tight.",
+      "Hold for 5-10 seconds.",
+      "Lower down under control.",
+      "Rest before the next hold."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3836",
+    "name": "handboard hang with 135 degree elbow",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "grip muscles",
+      "biceps",
+      "lats",
+      "front delts"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A hangboard hold with your elbows bent to about 135 degrees. It builds grip and pulling strength in a partly pulled position.",
+    "instructions": [
+      "Grip the hold and pull up slightly so your elbows bend to about 135 degrees.",
+      "Keep your shoulders back and your core tight.",
+      "Hold for 5-10 seconds.",
+      "Lower down under control.",
+      "Rest before the next hold."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3987",
+    "name": "barbell incline wrist curl with chest support",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A wrist curl performed chest down on an incline bench. It isolates the forearm flexors.",
+    "instructions": [
+      "Lie chest down on an incline bench with the barbell in hands, palms up.",
+      "Let your wrists extend gently.",
+      "Curl your wrists upward.",
+      "Squeeze at the top.",
+      "Lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3988",
+    "name": "barbell incline reverse grip spider curl with chest support",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "A reverse grip curl done chest down on an incline bench. It targets the forearms and brachialis.",
+    "instructions": [
+      "Lie chest down on an incline bench holding a barbell overhand.",
+      "Keep your upper arms vertical.",
+      "Curl the bar up.",
+      "Squeeze at the top.",
+      "Lower fully with control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4154",
+    "name": "weighted seated neutral wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A seated wrist curl with palms facing each other. It strengthens the forearms and wrists.",
+    "instructions": [
+      "Sit with your forearm resting on your thigh, hand hanging past the knee.",
+      "Hold the weight with a neutral grip, thumb up.",
+      "Curl your wrist up toward your forearm.",
+      "Pause at the top.",
+      "Lower slowly until your wrist is extended.",
+      "Complete all reps, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4163",
+    "name": "cable one arm wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A wrist curl using cable resistance on one arm. It strengthens the forearm flexors.",
+    "instructions": [
+      "Sit by a low pulley with your forearm resting on your thigh.",
+      "Hold the handle with your palm facing up.",
+      "Curl your wrist up as far as you can.",
+      "Pause at the top.",
+      "Lower slowly under control.",
+      "Complete all reps, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4220",
+    "name": "tiger tail forearm",
+    "bodyPart": "lower arms",
+    "equipment": "roller",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "Rolling a handheld foam roller along your forearm to ease tight muscles. It is a quick self-massage for grip and wrists.",
+    "instructions": [
+      "Rest your forearm on a table, palm up.",
+      "Hold the tiger tail roller in your other hand.",
+      "Roll slowly from wrist to elbow with moderate pressure.",
+      "Pause on tender spots for a few seconds.",
+      "Turn your palm down and repeat.",
+      "Switch arms and roll for 30-60 seconds each."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4231",
+    "name": "weighted seated supination",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "wrist flexors"
+    ],
+    "category": "strength",
+    "description": "Seated forearm rotation holding a weight to turn your palm upward. It builds forearm strength and wrist control.",
+    "instructions": [
+      "Sit with your forearm resting on your thigh, hand over the knee.",
+      "Hold a weighted handle or dumbbell end in your hand.",
+      "Start with your palm facing down.",
+      "Rotate your forearm slowly until your palm faces up.",
+      "Return slowly to the start.",
+      "Switch arms after your reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4232",
+    "name": "weighted seated reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Wrist curls with palms down while seated, using a weight. They build the muscles on top of the forearm.",
+    "instructions": [
+      "Sit with your forearms on your thighs, palms facing down.",
+      "Let your hands hang over your knees holding weights.",
+      "Lower your wrists to stretch the forearms.",
+      "Curl your wrists up as high as you can.",
+      "Lower slowly.",
+      "Keep your forearms still on your thighs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4233",
+    "name": "weighted seated one arm wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A one-arm wrist curl, palm up, seated with a weight. It builds the forearm flexors and grip.",
+    "instructions": [
+      "Sit and rest one forearm on your thigh, palm up.",
+      "Let the weight roll toward your fingertips.",
+      "Curl your wrist up as far as you can.",
+      "Pause at the top.",
+      "Lower slowly.",
+      "Finish your reps and switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4234",
+    "name": "weighted seated one arm reverse wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A one-arm reverse wrist curl, palm down, seated with a weight. It strengthens the top of the forearm.",
+    "instructions": [
+      "Sit and rest one forearm on your thigh, palm down.",
+      "Let your hand hang over your knee with the weight.",
+      "Lower your wrist for a stretch.",
+      "Lift your hand up as high as you can.",
+      "Lower slowly under control.",
+      "Complete your reps and switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4308",
+    "variantOf": "0721"
+  },
+  {
+    "id": "4323",
+    "variantOf": "1428"
+  },
+  {
+    "id": "4494",
+    "name": "roll ball forearm flexors",
+    "bodyPart": "lower arms",
+    "equipment": "massage ball",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the inside of the forearm (flexors). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your inside of the forearm (flexors) on a table with your palm facing up.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4495",
+    "name": "roll ball forearm supinator",
+    "bodyPart": "lower arms",
+    "equipment": "massage ball",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "brachialis"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the upper forearm (supinator). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your upper forearm (supinator) on a table with your arm resting on it.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4496",
+    "name": "roll ball forearm extensors",
+    "bodyPart": "lower arms",
+    "equipment": "massage ball",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the top of the forearm (extensors). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your top of the forearm (extensors) on a table with your palm facing down.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4497",
+    "name": "roll ball forearm pronator",
+    "bodyPart": "lower arms",
+    "equipment": "massage ball",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the inner forearm near the elbow (pronator). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your inner forearm near the elbow (pronator) on a table with your palm facing up.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4908",
+    "name": "dumbbell over bench reverse wrist curl with mat",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A reverse wrist curl with your forearms resting on a padded bench. It builds the muscles on top of the forearm.",
+    "instructions": [
+      "Kneel by a bench with forearms on it, palms down, wrists over the edge.",
+      "Hold a dumbbell in each hand.",
+      "Let your wrists lower gently.",
+      "Curl the weights up by extending your wrists.",
+      "Pause at the top, then lower slowly.",
+      "Keep your forearms still on the bench."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4938",
+    "name": "wrist abduction",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "wrist flexors"
+    ],
+    "category": "mobility",
+    "description": "A gentle wrist movement that tilts the hand toward the thumb side. It improves wrist mobility.",
+    "instructions": [
+      "Rest your forearm on a table with your hand off the edge.",
+      "Keep your palm facing in.",
+      "Tilt your hand up toward the thumb side.",
+      "Return to neutral slowly.",
+      "Keep your forearm still.",
+      "Do equal reps on both wrists."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5286",
+    "name": "standing hands position (pronation supination neutral)",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "A forearm drill that rotates the hands through pronation, neutral and supination. It builds wrist and forearm control.",
+    "instructions": [
+      "Stand tall with your arms hanging by your sides.",
+      "Bend your elbows and hold your forearms in front of you.",
+      "Rotate your palms down, then to neutral, then up.",
+      "Move slowly and keep your elbows still.",
+      "Repeat for several smooth rounds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5373",
+    "name": "roll forearms standing against wall",
+    "bodyPart": "lower arms",
+    "equipment": "roller",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the forearm. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Stand facing a wall with the roller held against it.",
+      "Place the roller under the forearm and let your body weight settle onto it.",
+      "Lean in and roll your forearm up and down the roller.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5412",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5412",
+    "variantOf": "5373"
+  },
+  {
+    "id": "5579",
+    "name": "ez bar seated wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Seated wrist curl with an EZ bar to build the forearm flexors.",
+    "instructions": [
+      "Sit on a bench with forearms on your thighs and wrists past your knees.",
+      "Hold the EZ bar with an underhand grip.",
+      "Lower the bar by opening your fingers slightly.",
+      "Curl your wrists up as high as you can.",
+      "Keep your forearms still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5862",
+    "name": "kettlebell wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "kettlebell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Curl a kettlebell with only your wrists while your forearm rests on your thigh. It builds forearm strength and grip.",
+    "instructions": [
+      "Sit with your forearm on your thigh, palm up, holding a kettlebell.",
+      "Let your wrist extend downward.",
+      "Curl your hand up toward you.",
+      "Squeeze at the top.",
+      "Lower slowly and switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6064",
+    "name": "bottle weighted reverse grip concentration curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A seated concentration curl with an overhand grip. It targets the forearms and brachialis.",
+    "instructions": [
+      "Sit with feet wide, holding a bottle with an overhand grip, elbow resting on your inner thigh.",
+      "Let your arm hang straight.",
+      "Curl the bottle up without bending your wrist.",
+      "Pause at the top.",
+      "Lower slowly, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6070",
+    "name": "bottle weighted reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A curl with an overhand grip holding bottles. It trains the forearms and brachialis.",
+    "instructions": [
+      "Stand tall holding a bottle in each hand with palms facing down.",
+      "Keep your elbows at your sides.",
+      "Curl the bottles up with straight wrists.",
+      "Pause at the top.",
+      "Lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6195",
+    "name": "band standing reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "band",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "A standing curl with an overhand grip on a band. It strengthens the forearms and brachialis.",
+    "instructions": [
+      "Stand on a band holding the ends with an overhand grip.",
+      "Keep your elbows at your sides.",
+      "Curl your hands up toward your shoulders.",
+      "Pause at the top.",
+      "Lower slowly.",
+      "Keep your wrists straight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6262",
+    "name": "barbell standing wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing wrist curl holding a barbell behind or in front of you. It builds the forearm flexors.",
+    "instructions": [
+      "Stand holding a barbell with an underhand grip.",
+      "Let your hands hang.",
+      "Curl your wrists up.",
+      "Squeeze the forearms.",
+      "Lower slowly.",
+      "Keep your arms still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6263",
+    "name": "barbell standing wrist reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing wrist curl with an overhand grip. It builds the forearm extensors.",
+    "instructions": [
+      "Stand holding a barbell with an overhand grip.",
+      "Let your hands hang.",
+      "Extend your wrists up.",
+      "Squeeze the forearms.",
+      "Lower slowly.",
+      "Keep your arms still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6264",
+    "name": "dumbbell prone alternate hammer curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps"
+    ],
+    "category": "strength",
+    "description": "A hammer curl lying face down on an incline bench, alternating arms. It builds the forearms and brachialis.",
+    "instructions": [
+      "Lie chest down on an incline bench.",
+      "Hold dumbbells with palms facing in.",
+      "Curl one dumbbell up.",
+      "Lower it slowly.",
+      "Alternate arms.",
+      "Keep your elbows still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6265",
+    "name": "dumbbell standing alternate reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "An alternating standing curl with an overhand grip. It builds the forearms.",
+    "instructions": [
+      "Stand holding dumbbells with an overhand grip.",
+      "Keep your elbows at your sides.",
+      "Curl one dumbbell up.",
+      "Lower slowly.",
+      "Alternate arms.",
+      "Keep your wrists straight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6267",
+    "name": "dumbbell standing arms rotate",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing rotation of the forearms holding dumbbells. It builds forearm strength.",
+    "instructions": [
+      "Stand holding light dumbbells at your sides.",
+      "Bend your elbows to 90 degrees.",
+      "Rotate your palms up.",
+      "Rotate your palms down.",
+      "Repeat smoothly.",
+      "Keep your elbows pinned."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6268",
+    "name": "ez barbell standing single arm neutral wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A one-arm wrist curl with a neutral grip on an EZ barbell. It targets the forearms.",
+    "instructions": [
+      "Stand holding one end of an EZ bar.",
+      "Keep your arm at your side.",
+      "Curl your wrist up.",
+      "Squeeze the forearm.",
+      "Lower slowly.",
+      "Finish your reps, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6269",
+    "name": "cable standing wrist roll",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing wrist roll with a cable handle. It builds forearm strength.",
+    "instructions": [
+      "Stand facing the cable machine.",
+      "Hold the handle with straight arms.",
+      "Roll your wrists up.",
+      "Roll them back down.",
+      "Repeat smoothly.",
+      "Keep your arms still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6358",
+    "name": "ez barbell standing wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Wrist curls with an EZ bar held in front of you, targeting the muscles on the underside of your forearms.",
+    "instructions": [
+      "Stand holding an EZ bar with an underhand grip, arms hanging in front.",
+      "Keep your elbows still and close to your body.",
+      "Curl your wrists upward, lifting the bar a short distance.",
+      "Squeeze at the top.",
+      "Lower the bar slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6359",
+    "name": "dumbbell standing wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing wrist curl with dumbbells that builds forearm strength and grip.",
+    "instructions": [
+      "Stand with a dumbbell in each hand, palms facing forward.",
+      "Keep your arms still at your sides.",
+      "Curl your wrists up, bringing the dumbbells toward your forearms.",
+      "Squeeze at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6360",
+    "name": "cable standing wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Wrist curls using a low cable for steady tension through the whole range, working the inside of your forearms.",
+    "instructions": [
+      "Face a low cable pulley and grab the handle with an underhand grip.",
+      "Step back and let your arms hang with elbows tucked.",
+      "Curl your wrists upward against the cable.",
+      "Squeeze at the top.",
+      "Lower with control and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6361",
+    "name": "ez barbell standing wrist reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Reverse wrist curls with an EZ bar, an overhand movement that trains the top of your forearms.",
+    "instructions": [
+      "Stand holding an EZ bar with an overhand grip, arms hanging in front.",
+      "Keep your elbows still at your sides.",
+      "Extend your wrists to raise the bar upward.",
+      "Hold briefly at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6362",
+    "name": "dumbbell standing wrist reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Standing reverse wrist curls with dumbbells to strengthen the extensor muscles on top of your forearms.",
+    "instructions": [
+      "Stand with a dumbbell in each hand, palms facing down.",
+      "Keep your upper arms still.",
+      "Lift the backs of your hands up by extending your wrists.",
+      "Pause at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6363",
+    "name": "cable standing wrist reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "An overhand wrist curl on a low cable that works the top of your forearms with constant tension.",
+    "instructions": [
+      "Face a low cable and grab the handle with an overhand grip.",
+      "Step back and let your arms hang with elbows close to your sides.",
+      "Extend your wrists to pull the handle upward.",
+      "Hold for a second.",
+      "Lower under control and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6364",
+    "name": "ez barbell seated wrist reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Seated reverse wrist curl with your forearms supported on your thighs, isolating the top of your forearms.",
+    "instructions": [
+      "Sit and rest your forearms on your thighs, holding an EZ bar overhand.",
+      "Let your wrists hang past your knees.",
+      "Extend your wrists to lift the bar.",
+      "Squeeze at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6365",
+    "name": "ez barbell standing back wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "ez barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A wrist curl with the EZ bar held behind your back, training your forearms and grip.",
+    "instructions": [
+      "Stand holding an EZ bar behind your back with an underhand grip.",
+      "Keep your elbows still and your chest up.",
+      "Curl your wrists to raise the bar slightly.",
+      "Squeeze at the top.",
+      "Lower with control and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6366",
+    "name": "dumbbell standing back wrist curl",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "Holding dumbbells behind your body, you curl your wrists to train your forearms and grip.",
+    "instructions": [
+      "Stand with a dumbbell in each hand behind your back, palms facing back.",
+      "Keep your arms still and your chest tall.",
+      "Curl your wrists upward.",
+      "Squeeze at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6367",
+    "name": "cable standing back wrist curl v. 2",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing wrist curl with a low cable behind you, giving steady tension on your forearm flexors.",
+    "instructions": [
+      "Stand with your back to a low cable and hold the handle behind you.",
+      "Keep your elbows tucked and your chest up.",
+      "Curl your wrists to pull the handle upward.",
+      "Squeeze at the top.",
+      "Lower with control and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6758",
+    "name": "dumbbell over the bench supination",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "biceps"
+    ],
+    "category": "strength",
+    "description": "A forearm rotation holding a dumbbell with the arm over the end of a bench. It trains the muscles that turn the palm up.",
+    "instructions": [
+      "Sit by a bench and rest your forearm on it with your hand past the edge.",
+      "Hold a dumbbell with a hammer grip.",
+      "Keep your forearm still.",
+      "Rotate your palm up as far as you can.",
+      "Return slowly to the start.",
+      "Finish the reps, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6763",
+    "name": "seated forearms stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch for the muscles of the forearm. It eases tight wrists after typing or gripping.",
+    "instructions": [
+      "Sit tall and extend one arm in front of you, palm up.",
+      "With the other hand, gently pull the fingers back toward you.",
+      "Keep the elbow straight and shoulders relaxed.",
+      "Hold for 20-30 seconds.",
+      "Turn the palm down to stretch the other side, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7054",
+    "name": "dumbbell standing hands torsion",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing twisting move holding a dumbbell that works the forearm rotators. It builds wrist and grip strength.",
+    "instructions": [
+      "Stand holding a dumbbell by its handle in front of you.",
+      "Keep your elbows bent and close to your sides.",
+      "Rotate your forearms and wrists inward and outward.",
+      "Move slowly through the full range.",
+      "Keep your shoulders relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7055",
+    "name": "weight plate standing hands torsion",
+    "bodyPart": "lower arms",
+    "equipment": "weight plate",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A standing twisting move holding a plate that works the forearm rotators. It builds wrist and grip strength.",
+    "instructions": [
+      "Stand holding a plate at its sides in front of you.",
+      "Keep your elbows bent and close to your sides.",
+      "Rotate the plate left and right using your wrists and forearms.",
+      "Move slowly and under control.",
+      "Keep your shoulders relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7056",
+    "name": "dumbbell standing reverse curl rotate",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "brachialis",
+      "biceps",
+      "wrist extensors"
+    ],
+    "category": "strength",
+    "description": "A standing reverse curl that ends with a forearm rotation. It targets the forearms and brachialis.",
+    "instructions": [
+      "Stand holding dumbbells with an overhand grip at your thighs.",
+      "Curl the weights up while keeping your elbows tucked.",
+      "At the top, rotate your forearms so the palms turn up.",
+      "Rotate back and lower slowly.",
+      "Keep your wrists strong and avoid swinging."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8877",
+    "name": "resistance band fingers extension",
+    "bodyPart": "lower arms",
+    "equipment": "resistance band",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "hands"
+    ],
+    "category": "rehab",
+    "description": "Opening your fingers against a band strengthens the small extensor muscles of the hand and forearm. It is a good balance for all the gripping you do.",
+    "instructions": [
+      "Loop a light band around your fingers and thumb of one hand.",
+      "Rest your forearm on a table or your thigh.",
+      "Start with the fingers curled in a relaxed fist.",
+      "Spread your fingers open against the band's pull.",
+      "Close them back slowly with control.",
+      "Do all reps, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8881",
+    "name": "cable forearm pronation",
+    "bodyPart": "lower arms",
+    "equipment": "cable",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "You rotate the forearm so the palm turns down against cable resistance. It strengthens the pronator muscles of the forearm.",
+    "instructions": [
+      "Sit beside a low cable and hold the handle with your forearm resting on your thigh.",
+      "Start with your palm facing up and your wrist neutral.",
+      "Rotate your forearm so the palm turns down.",
+      "Pause, then rotate back slowly against the cable.",
+      "Keep your elbow still and move only the forearm.",
+      "Complete your reps and switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8882",
+    "name": "neutral wrist roller",
+    "bodyPart": "lower arms",
+    "equipment": "weighted",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "You wind a rope with a weight on it by turning a bar with a neutral grip. It builds forearm and grip endurance.",
+    "instructions": [
+      "Hold the wrist roller with a neutral, thumbs-up grip and your arms out in front.",
+      "Let the weight hang from the rope with the rope unwound.",
+      "Roll the bar with your wrists to wind the rope up.",
+      "Keep your arms steady and your shoulders relaxed.",
+      "When the weight reaches the bar, lower it slowly by unwinding.",
+      "Stop if your forearms burn too much to keep control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9995",
+    "name": "isometric wrist extension",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A static hold where you press the back of your hand upward against resistance. It strengthens the wrist extensors without moving the joint.",
+    "instructions": [
+      "Sit with your forearm resting on a table, palm down and wrist at the edge.",
+      "Place your other hand on top of the working hand.",
+      "Try to lift the hand up while the top hand resists.",
+      "Hold for 5-10 seconds with no movement.",
+      "Relax slowly.",
+      "Repeat, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9996",
+    "name": "resistance band isometric thumb extension",
+    "bodyPart": "lower arms",
+    "equipment": "resistance band",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist extensors"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A thumb hold against a band that builds strength in the muscles that extend the thumb. It is small and controlled.",
+    "instructions": [
+      "Loop a light resistance band around your thumb and the base of your fingers.",
+      "Rest your hand on a table or your thigh.",
+      "Push your thumb out against the band.",
+      "Hold the tension for 5-10 seconds without moving.",
+      "Release slowly.",
+      "Repeat, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10031",
+    "name": "finger flexion while extending thumb",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "hands"
+    ],
+    "category": "mobility",
+    "description": "A small hand mobility drill where you curl your fingers while holding the thumb straight. It helps finger and thumb control.",
+    "instructions": [
+      "Hold one hand out with your palm open.",
+      "Extend your thumb out to the side and keep it straight.",
+      "Curl your four fingers slowly toward your palm.",
+      "Open the fingers again.",
+      "Repeat 10-15 times, then switch hands.",
+      "Keep the movement smooth and pain free."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10032",
+    "name": "thumb abduction",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist extensors"
+    ],
+    "category": "mobility",
+    "description": "A simple thumb movement where you lift the thumb away from the palm to improve hand mobility.",
+    "instructions": [
+      "Rest your hand on a table with the palm facing up.",
+      "Keep your fingers relaxed and straight.",
+      "Slowly move your thumb away from your palm.",
+      "Pause at the end of the range.",
+      "Return slowly to the start.",
+      "Do 10-15 reps, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10038",
+    "name": "dumbbell wrist supination",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "wrist flexors"
+    ],
+    "category": "strength",
+    "description": "Rotating a dumbbell so your palm turns up, working the muscles that twist the forearm.",
+    "instructions": [
+      "Sit and rest your forearm on your thigh or a bench with the hand hanging free.",
+      "Hold a light dumbbell with your palm facing down.",
+      "Rotate your forearm so the palm turns up.",
+      "Pause at the top.",
+      "Rotate back slowly to the start.",
+      "Finish your reps, then switch arms. Keep your elbow still."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10110",
+    "name": "barbell fat bar reverse curl",
+    "bodyPart": "lower arms",
+    "equipment": "barbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "biceps",
+      "brachialis",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A reverse curl with a thick bar, which challenges your grip and the forearm muscles even more.",
+    "instructions": [
+      "Hold a fat barbell with an overhand grip.",
+      "Stand with elbows by your sides.",
+      "Curl the bar up toward your shoulders.",
+      "Squeeze at the top.",
+      "Lower slowly.",
+      "Keep your wrists straight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10817",
+    "name": "dumbbell wrist rotation",
+    "bodyPart": "lower arms",
+    "equipment": "dumbbell",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A forearm drill where you rotate a dumbbell through your palm. It builds wrist and forearm control.",
+    "instructions": [
+      "Sit with your forearm resting on your thigh or a bench.",
+      "Hold a light dumbbell with your palm facing up.",
+      "Rotate your forearm so the palm turns down.",
+      "Pause, then rotate back.",
+      "Move slowly with control.",
+      "Switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11301",
+    "variantOf": "0224"
+  },
+  {
+    "id": "11383",
+    "name": "wrist extensor stretch",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist extensors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stretches the muscles on top of the forearm that lift the wrist. Good after typing, climbing or heavy gripping.",
+    "instructions": [
+      "Extend one arm in front of you with the elbow straight and palm facing down.",
+      "Bend the wrist so your fingers point toward the floor.",
+      "With your other hand, gently pull the back of the hand toward you.",
+      "Keep the stretch mild and your shoulder relaxed.",
+      "Hold for 20-30 seconds, then switch arms."
+    ],
+    "femaleVariant": "1849",
+    "textSource": "opengym"
+  },
+  {
+    "id": "11783",
+    "name": "explosive fingers",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "wrist extensors",
+      "grip muscles"
+    ],
+    "category": "mobility",
+    "description": "A quick open-and-close finger drill that warms up the hands and forearms.",
+    "instructions": [
+      "Hold your hands out in front of you.",
+      "Close both hands into tight fists.",
+      "Open them fast, spreading your fingers as wide as possible.",
+      "Repeat quickly for 20-30 reps.",
+      "Keep your wrists relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11787",
+    "name": "seated median nerve mobilization",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "biceps",
+      "front delts"
+    ],
+    "category": "mobility",
+    "description": "A gentle seated nerve glide for the median nerve running down the arm to the hand.",
+    "instructions": [
+      "Sit tall and lift one arm out to the side, palm up.",
+      "Extend your wrist and fingers backward.",
+      "Tilt your head slightly away from that arm.",
+      "Return slowly and repeat 8-10 times.",
+      "Stay within a mild stretch, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11788",
+    "name": "seated ulnar nerve mobilization",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "wrist flexors",
+      "front delts"
+    ],
+    "category": "mobility",
+    "description": "A gentle seated nerve glide for the ulnar nerve on the inner side of the arm.",
+    "instructions": [
+      "Sit tall with one arm out to the side.",
+      "Bend your elbow and bring your hand toward your face like a mask.",
+      "Tilt your head slightly away.",
+      "Straighten the arm back out, keeping it gentle.",
+      "Repeat 8-10 times, then switch arms."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11791",
+    "name": "single arm fingers press with ball",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A hand-strengthening drill pressing the fingers into a ball.",
+    "instructions": [
+      "Hold a small ball in one palm.",
+      "Press down on it with your fingers.",
+      "Spread and squeeze with control, keeping your wrist neutral.",
+      "Hold the press for 2-3 seconds.",
+      "Repeat for reps, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11794",
+    "name": "single arm fingers press with ball v. 2",
+    "bodyPart": "lower arms",
+    "equipment": "body weight",
+    "target": "forearms",
+    "secondaryMuscles": [
+      "hands",
+      "grip muscles"
+    ],
+    "category": "strength",
+    "description": "A second version of the fingers-on-ball drill for forearm and hand strength.",
+    "instructions": [
+      "Place a ball under one hand on a table or hold it in your palm.",
+      "Spread your fingers over the ball.",
+      "Press down and hold for 2-3 seconds.",
+      "Release with control.",
+      "Repeat for reps, then switch hands."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11881",
+    "variantOf": "0125"
+  }
+]

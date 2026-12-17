@@ -1,0 +1,2277 @@
+[
+  {
+    "id": "0146",
+    "variantOf": "3037"
+  },
+  {
+    "id": "0442",
+    "variantOf": "3086"
+  },
+  {
+    "id": "0477",
+    "variantOf": "3091"
+  },
+  {
+    "id": "0480",
+    "name": "high knee twist",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "obliques",
+      "hip flexors",
+      "quadriceps",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A running-in-place move where you twist to bring the elbow to the lifted knee. It raises your heart rate and engages the trunk.",
+    "instructions": [
+      "Stand tall with your hands behind your head.",
+      "Lift one knee high and twist your torso to meet it with the opposite elbow.",
+      "Lower and switch sides.",
+      "Keep a quick, steady rhythm.",
+      "Land softly on the balls of your feet.",
+      "Go for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0481",
+    "name": "high knees butt kicks",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps",
+      "hip flexors",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A cardio drill alternating high knee lifts with heel flicks to the buttocks. It warms up the legs and lifts your heart rate.",
+    "instructions": [
+      "Stand tall with your arms ready to pump.",
+      "Run in place and drive your knees up high.",
+      "Switch to kicking your heels toward your buttocks.",
+      "Alternate between the two patterns.",
+      "Stay light on your feet.",
+      "Keep going for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0515",
+    "variantOf": "3765"
+  },
+  {
+    "id": "0630",
+    "name": "mountain climber",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "core",
+      "rear delts",
+      "triceps"
+    ],
+    "category": "calisthenics",
+    "description": "From a high plank, you drive your knees toward your chest one after another. Works the core, shoulders and gets your heart rate up.",
+    "instructions": [
+      "Start in a high plank position with your hands directly under your shoulders and your body in a straight line.",
+      "Engage your core and bring your right knee towards your chest, then quickly switch and bring your left knee towards your chest.",
+      "Continue alternating legs in a running motion, keeping your hips low and your core engaged.",
+      "Maintain a steady pace and breathe evenly throughout the exercise.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "4645",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0644",
+    "variantOf": "4004"
+  },
+  {
+    "id": "0684",
+    "name": "run (equipment)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A running style move that gets your heart rate up. Keep a steady pace for as long as you like.",
+    "instructions": [
+      "Start by standing upright with your feet hip-width apart.",
+      "Engage your core and keep your upper body relaxed.",
+      "Begin jogging in place, lifting your knees up towards your chest and landing softly on the balls of your feet.",
+      "Maintain a steady pace and continue jogging for the desired duration or distance.",
+      "Remember to breathe deeply and maintain good posture throughout the exercise."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0685",
+    "name": "run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A running style move that gets your heart rate up. Keep a steady pace for as long as you like.",
+    "instructions": [
+      "Start by standing upright with your feet hip-width apart.",
+      "Engage your core and keep your upper body relaxed.",
+      "Begin jogging in place, lifting your knees up towards your chest and landing softly on the balls of your feet.",
+      "Maintain a steady pace and continue jogging for the desired duration or distance.",
+      "Remember to breathe deeply and maintain good posture throughout the exercise."
+    ],
+    "femaleVariant": "2196",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0782",
+    "name": "square hop",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "glutes"
+    ],
+    "category": "plyometrics",
+    "description": "A quick hopping drill where you jump around the corners of an imaginary square. It builds foot speed, agility and leg power.",
+    "instructions": [
+      "Imagine a square on the floor and stand at one corner.",
+      "Hop on both feet to the next corner, staying light on your toes.",
+      "Keep hopping around the square in order.",
+      "Land softly with slightly bent knees.",
+      "Reverse direction halfway through your set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0798",
+    "name": "stationary bike walk",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Pedalling out of the saddle on a stationary bike, standing on the pedals as if walking uphill. It works the legs and raises the heart rate.",
+    "instructions": [
+      "Set a moderate resistance and hold the handlebar.",
+      "Rise off the saddle and stand on the pedals with your body upright.",
+      "Pedal slowly, pushing each pedal down as if climbing stairs.",
+      "Keep your hips over the pedals and your core braced.",
+      "Keep a steady rhythm for the planned time, then sit down to cool off."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0827",
+    "name": "vertical mountain climber",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "core",
+      "hip flexors",
+      "quadriceps"
+    ],
+    "category": "cardio",
+    "description": "A standing take on the mountain climber with fast knee drives. It lifts your heart rate and works the core.",
+    "instructions": [
+      "Stand tall with hands raised in front of you at chest height.",
+      "Drive one knee up toward your hands.",
+      "Switch legs quickly, running in place.",
+      "Stay on the balls of your feet.",
+      "Keep a steady, brisk pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0828",
+    "name": "walk (equipment)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "quadriceps",
+      "hamstrings"
+    ],
+    "category": "cardio",
+    "description": "Easy walking on a machine or track at a steady pace, great for warming up or building a base of aerobic fitness.",
+    "instructions": [
+      "Step onto the machine and set a comfortable speed.",
+      "Stand tall with your shoulders relaxed.",
+      "Swing your arms naturally as you walk.",
+      "Land on your heel and roll through to your toes.",
+      "Walk for 10-30 minutes at a pace where you can still talk.",
+      "Slow down gradually at the end."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0829",
+    "name": "walk (high knees)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Walking while lifting your knees high. It warms up the legs and gets your heart pumping.",
+    "instructions": [
+      "Stand tall with your arms relaxed.",
+      "Lift one knee to hip height.",
+      "Step down and lift the other knee.",
+      "Swing your arms naturally.",
+      "Keep a steady rhythm for the set duration."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0938",
+    "name": "lever stepper",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Climb on a lever stepper machine at a steady pace. It raises your heart rate and works the legs and glutes.",
+    "instructions": [
+      "Step onto the pedals and hold the handles lightly for balance.",
+      "Push one pedal down while the other rises, keeping a smooth rhythm.",
+      "Stand tall and keep your knees pointing forward.",
+      "Continue at a comfortable pace for several minutes, adjusting resistance as needed.",
+      "Slow down gradually before stepping off."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1161",
+    "name": "rowing (with rowing machine)",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "lats",
+      "quadriceps",
+      "hamstrings",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Steady rowing on an indoor machine for full-body cardio conditioning.",
+    "instructions": [
+      "Sit on the machine, strap in your feet and grab the handle with straight arms.",
+      "Push through your legs first, then lean back slightly.",
+      "Pull the handle to your lower ribs with elbows close.",
+      "Reverse the order: arms out, hips hinge, then knees bend to slide forward.",
+      "Keep a smooth rhythm for 10-30 minutes at a comfortable pace."
+    ],
+    "femaleVariant": "2262",
+    "textSource": "opengym"
+  },
+  {
+    "id": "1549",
+    "name": "double leg butt kick",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "A bouncy jump where both heels flick up toward your glutes. It gets your heart rate up and warms up the hamstrings.",
+    "instructions": [
+      "Stand tall with your feet hip-width apart and arms relaxed.",
+      "Jump up off both feet.",
+      "Kick both heels up toward your glutes while you are in the air.",
+      "Land softly on the balls of your feet with slightly bent knees.",
+      "Go straight into the next jump at a steady rhythm."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1588",
+    "name": "side to side box shuffle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "glutes"
+    ],
+    "category": "plyometrics",
+    "description": "A quick-footed drill where you hop side to side over a box. It builds agility, lower leg stamina and conditioning.",
+    "instructions": [
+      "Stand next to a low box or step on one side.",
+      "Place the foot closest to it on top.",
+      "Hop across, landing the other foot on the box as the first foot goes down.",
+      "Keep your steps light and quick.",
+      "Continue shuffling side to side at a steady pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1589",
+    "name": "single leg butt kick",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "hamstrings",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "plyometrics",
+    "description": "A hopping drill where you flick one heel up to your glutes. It warms up the hamstrings and raises your heart rate.",
+    "instructions": [
+      "Stand on one leg with the other foot lifted.",
+      "Hop lightly on your standing foot.",
+      "Kick your free heel toward your glutes each hop.",
+      "Land softly on the ball of your foot.",
+      "Complete your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2138",
+    "name": "stationary bike run v. 3",
+    "bodyPart": "cardio",
+    "equipment": "stationary bike",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Steady pedalling on a stationary bike at a pace that suits you. Builds endurance and leg conditioning.",
+    "instructions": [
+      "Adjust the seat height and position to ensure proper alignment.",
+      "Place your feet on the pedals and secure them with the straps if available.",
+      "Start pedaling at a comfortable pace.",
+      "Maintain a steady rhythm and increase the resistance as desired.",
+      "Engage your core muscles to maintain stability and proper posture.",
+      "Continue pedaling for the desired duration of your workout.",
+      "Gradually decrease the resistance and slow down before coming to a complete stop.",
+      "Stretch your legs and cool down after the workout."
+    ],
+    "femaleVariant": "2264",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2140",
+    "name": "walk wave machine",
+    "bodyPart": "cardio",
+    "equipment": "elliptical machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A low-impact cardio machine session that works the legs in a smooth walking motion to raise your heart rate.",
+    "instructions": [
+      "Step onto the machine and hold the handles lightly.",
+      "Start moving your legs in a smooth walking rhythm.",
+      "Keep your posture tall and your core lightly braced.",
+      "Pick a pace that lets you breathe steadily.",
+      "Keep going for 10-30 minutes depending on your fitness.",
+      "Slow down for the last minute before stepping off."
+    ],
+    "femaleVariant": "3625",
+    "textSource": "opengym"
+  },
+  {
+    "id": "2141",
+    "name": "walk elliptical cross trainer",
+    "bodyPart": "cardio",
+    "equipment": "elliptical machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Smooth walking-style motion on an elliptical cross trainer. Low-impact cardio that builds endurance.",
+    "instructions": [
+      "Adjust the resistance level and incline of the elliptical machine to your desired settings.",
+      "Step onto the pedals of the machine and grip the handles lightly.",
+      "Begin by pushing down with your feet and pulling the handles towards your body.",
+      "Continue this motion, alternating between pushing and pulling, to simulate a walking or running motion.",
+      "Maintain a steady pace and keep your core engaged throughout the exercise.",
+      "Continue for the desired duration of your cardio workout.",
+      "Gradually decrease the intensity and speed of the machine before stepping off."
+    ],
+    "femaleVariant": "3624",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2192",
+    "name": "elliptical machine walk",
+    "bodyPart": "cardio",
+    "equipment": "elliptical machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hamstrings"
+    ],
+    "category": "cardio",
+    "description": "A steady, low-impact walk on the elliptical that builds endurance and works the legs without pounding the joints.",
+    "instructions": [
+      "Step onto the pedals and hold the handles.",
+      "Start walking forward in a smooth rhythm.",
+      "Stand tall and keep your shoulders relaxed.",
+      "Set a resistance and pace you can keep up while breathing steadily.",
+      "Continue for 15-45 minutes.",
+      "Slow down for a minute before you step off."
+    ],
+    "femaleVariant": "2263",
+    "textSource": "opengym"
+  },
+  {
+    "id": "2193",
+    "name": "bicycle recline walk",
+    "bodyPart": "cardio",
+    "equipment": "stationary bike",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "A relaxed walking-style pedal motion on a recumbent bike that builds leg endurance with the back well supported.",
+    "instructions": [
+      "Sit on the recumbent bike and adjust the seat so your knees stay slightly bent at full extension.",
+      "Place your feet on the pedals and hold the handles.",
+      "Pedal at an easy, walking-like pace.",
+      "Keep your back against the backrest and breathe steadily.",
+      "Continue for 15-30 minutes.",
+      "Cool down by slowing the pedalling gradually."
+    ],
+    "femaleVariant": "2428",
+    "textSource": "opengym"
+  },
+  {
+    "id": "2196",
+    "variantOf": "0685"
+  },
+  {
+    "id": "2197",
+    "name": "run on treadmill",
+    "bodyPart": "cardio",
+    "equipment": "stationary bike",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Running at a steady pace on a treadmill to build endurance and burn energy.",
+    "instructions": [
+      "Step onto the belt and clip the safety key to your clothing.",
+      "Start at a walk and raise the speed gradually to a comfortable jog.",
+      "Keep your chest tall and your arms swinging loosely at your sides.",
+      "Land softly under your hips and keep your steps quick.",
+      "Run for 10-30 minutes at a pace where you can still breathe steadily.",
+      "Slow to a walk for a few minutes to cool down."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2258",
+    "name": "walking",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Plain walking at an easy to brisk pace, a simple way to build endurance and stay active.",
+    "instructions": [
+      "Stand tall with your shoulders relaxed and your gaze ahead.",
+      "Start walking with a natural stride.",
+      "Swing your arms gently opposite to your legs.",
+      "Land softly on your heel and roll through to the toes.",
+      "Keep a pace that lets you breathe comfortably.",
+      "Walk for 20-60 minutes."
+    ],
+    "femaleVariant": "2261",
+    "textSource": "opengym"
+  },
+  {
+    "id": "2259",
+    "name": "walking on treadmill",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Walking on a treadmill lets you control speed and incline for steady, low-impact cardio.",
+    "instructions": [
+      "Step onto the belt and hold the rails while you start at a slow speed.",
+      "Increase to a comfortable walking pace.",
+      "Let go of the rails and swing your arms naturally.",
+      "Keep your head up and your steps even.",
+      "Add some incline if you want more challenge.",
+      "Walk for 20-45 minutes and slow down before stepping off."
+    ],
+    "femaleVariant": "2260",
+    "textSource": "opengym"
+  },
+  {
+    "id": "2260",
+    "variantOf": "2259"
+  },
+  {
+    "id": "2261",
+    "variantOf": "2258"
+  },
+  {
+    "id": "2262",
+    "variantOf": "1161"
+  },
+  {
+    "id": "2263",
+    "variantOf": "2192"
+  },
+  {
+    "id": "2264",
+    "variantOf": "2138"
+  },
+  {
+    "id": "2279",
+    "name": "stationary bike run v. 4",
+    "bodyPart": "cardio",
+    "equipment": "stationary bike",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "A stationary bike session at a brisk pace, similar to running in effort, to build heart and leg endurance.",
+    "instructions": [
+      "Adjust the seat so your knees stay slightly bent at the bottom of the stroke.",
+      "Hold the handles and sit tall.",
+      "Start pedalling at an easy pace to warm up.",
+      "Raise the speed to a brisk rhythm you can sustain.",
+      "Keep your upper body relaxed.",
+      "Continue for 10-30 minutes, then slow down to cool off."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2311",
+    "name": "walking on stepmill",
+    "bodyPart": "cardio",
+    "equipment": "stepmill machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Stepping on a stepmill at a steady pace. A tough, low-impact cardio workout for legs and glutes.",
+    "instructions": [
+      "Adjust the stepmill machine to a comfortable level.",
+      "Step onto the machine and place your hands on the handrails for support.",
+      "Start walking by placing one foot on a step and then the other, alternating between legs.",
+      "Maintain an upright posture and engage your core muscles.",
+      "Continue walking for the desired duration or distance.",
+      "Gradually increase the intensity or speed as you become more comfortable with the exercise.",
+      "Remember to cool down and stretch after completing the exercise."
+    ],
+    "femaleVariant": "2490",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2331",
+    "name": "cycle cross trainer",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Pedalling a cycle cross trainer with arms and legs moving together. Steady, low-impact cardio.",
+    "instructions": [
+      "Adjust the seat height and position yourself on the cycle cross trainer.",
+      "Place your feet on the pedals and grip the handlebars.",
+      "Start pedaling in a smooth and controlled motion.",
+      "Maintain a steady pace and increase the resistance if desired.",
+      "Continue pedaling for the desired duration of your cardio workout."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2428",
+    "variantOf": "2193"
+  },
+  {
+    "id": "2490",
+    "variantOf": "2311"
+  },
+  {
+    "id": "2658",
+    "name": "elliptical machine skiing",
+    "bodyPart": "cardio",
+    "equipment": "elliptical machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "glutes",
+      "quadriceps",
+      "hamstrings",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A ski-style stride on the elliptical that keeps your heart rate up and works the whole body.",
+    "instructions": [
+      "Step onto the elliptical and hold the handles.",
+      "Start striding in a smooth, ski-like rhythm, swinging your arms with your legs.",
+      "Stay upright and keep your core engaged.",
+      "Hold a steady pace for your chosen time.",
+      "Slow down gradually to finish."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3003",
+    "variantOf": "3004"
+  },
+  {
+    "id": "3004",
+    "name": "briskly walking",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "quadriceps",
+      "hamstrings"
+    ],
+    "category": "cardio",
+    "description": "A fast-paced walk that lifts your heart rate without the impact of running. Easy on the joints and good for steady fitness.",
+    "instructions": [
+      "Stand tall with your shoulders relaxed.",
+      "Start walking at a pace faster than a stroll.",
+      "Swing your arms naturally with elbows bent.",
+      "Land on your heel and roll through to your toes.",
+      "Keep breathing steadily and stay able to talk.",
+      "Walk for 20-45 minutes."
+    ],
+    "femaleVariant": "3003",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3037",
+    "name": "butt kicks",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "hamstrings",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "glutes",
+      "hip flexors"
+    ],
+    "category": "cardio",
+    "description": "A running drill where your heels flick up toward your glutes. It warms up the hamstrings and raises your heart rate.",
+    "instructions": [
+      "Stand tall with your arms bent at your sides.",
+      "Jog on the spot or move forward slowly.",
+      "Kick each heel up toward your glute.",
+      "Stay on the balls of your feet and keep your knees pointing down.",
+      "Pump your arms in rhythm.",
+      "Continue for 20-40 seconds."
+    ],
+    "femaleVariant": "0146",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3086",
+    "name": "elbow to knee twists",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "obliques",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A standing move where you twist to bring an elbow toward the opposite knee. It raises your pulse and works the sides of your waist.",
+    "instructions": [
+      "Stand tall with your hands behind your head.",
+      "Lift one knee up and across your body.",
+      "Twist your torso to meet the knee with the opposite elbow.",
+      "Return to standing.",
+      "Alternate sides at a steady pace.",
+      "Keep your chest lifted and breathe evenly."
+    ],
+    "femaleVariant": "0442",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3091",
+    "name": "high knee skips",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A bouncy skip with high knee lifts. It warms up the legs and raises your heart rate.",
+    "instructions": [
+      "Stand tall and relaxed.",
+      "Skip forward, driving one knee up high.",
+      "Hop lightly on the other foot.",
+      "Swing the opposite arm forward with each knee.",
+      "Alternate legs in a smooth rhythm.",
+      "Keep your chest up and land softly."
+    ],
+    "femaleVariant": "0477",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3196",
+    "name": "quick feet run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "hip flexors",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Running on the spot with very fast, small steps. It's a classic warm-up and speed drill.",
+    "instructions": [
+      "Stand tall with your knees slightly bent.",
+      "Run on the spot as fast as you can with small steps.",
+      "Stay on the balls of your feet.",
+      "Pump your arms.",
+      "Keep your chest up.",
+      "Continue for 20-30 seconds."
+    ],
+    "femaleVariant": "6102",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3197",
+    "name": "prancing",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "hip flexors",
+      "quadriceps",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A light, springy trot with high knees, like a pony. It's a fun cardio warm-up.",
+    "instructions": [
+      "Stand tall and relaxed.",
+      "Move forward in a bouncy trot.",
+      "Lift each knee up with a springy step.",
+      "Stay on the balls of your feet.",
+      "Swing your arms in rhythm.",
+      "Continue for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3198",
+    "name": "zigzag hops",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "glutes",
+      "quadriceps",
+      "hip flexors"
+    ],
+    "category": "plyometrics",
+    "description": "Hopping diagonally forward in a zigzag pattern. It trains agility and lower leg power.",
+    "instructions": [
+      "Stand with your knees slightly bent.",
+      "Hop forward and to one side.",
+      "Land softly on both feet.",
+      "Hop forward and to the other side.",
+      "Keep your hops light and quick.",
+      "Continue for 20-30 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3199",
+    "name": "skips",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "hip flexors",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A simple skipping step with a hop on each foot. A playful way to warm up and lift your heart rate.",
+    "instructions": [
+      "Stand tall and relaxed.",
+      "Step forward and hop on the same foot.",
+      "Switch and hop on the other foot.",
+      "Swing the opposite arm forward with each step.",
+      "Stay light on the balls of your feet.",
+      "Keep a steady rhythm."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3219",
+    "name": "scissor jumps (male)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "A quick jumping drill where the legs cross in front of each other in the air. It raises your heart rate and builds light, springy legs.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart.",
+      "Jump off the ground and simultaneously cross your right leg in front of your left leg.",
+      "As you land, quickly switch legs, crossing your left leg in front of your right leg.",
+      "Continue alternating legs and jumping as quickly as possible.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3221",
+    "name": "half knee bends (male)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hip flexors",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A steady cardio step: one knee comes up to about hip height while the standing leg gives a little bend, then the legs swap.",
+    "instructions": [
+      "Stand tall with your feet hip-width apart and your arms bent in front of your chest.",
+      "Lift one knee up to about hip height while the standing knee bends slightly.",
+      "Put the foot back down and lift the other knee the same way.",
+      "Keep alternating at a steady pace, chest up and core braced.",
+      "Repeat for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3222",
+    "name": "semi squat jump (male)",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "A shallow squat followed by a jump, with the arms swinging for momentum. It trains the leg power and gets the heart rate up.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart.",
+      "Bend your knees and lower your body into a squat position.",
+      "Jump explosively, extending your hips and knees while swinging your arms for momentum.",
+      "Land softly on the balls of your feet and immediately go into the next repetition.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3269",
+    "name": "run and hop",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Run in place and add a hop to lift the heart rate and wake up the legs.",
+    "instructions": [
+      "Stand tall with feet under your hips.",
+      "Run on the spot at a steady pace, pumping your arms.",
+      "Every few steps, hop off one foot and land softly.",
+      "Stay light on the balls of your feet.",
+      "Keep going for 30-60 seconds at a pace you can hold."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3270",
+    "name": "run and jack jump",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "front delts",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Run in place and throw in a jumping jack every few steps for a full-body cardio burst.",
+    "instructions": [
+      "Stand tall and start jogging on the spot.",
+      "After a few steps, jump your feet wide while raising your arms overhead.",
+      "Jump your feet back together and lower the arms.",
+      "Resume running and repeat the pattern.",
+      "Keep your landings soft and keep going for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3271",
+    "name": "run and half knee bend",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Alternate running in place with a shallow knee bend to keep the heart rate up while the legs work.",
+    "instructions": [
+      "Stand tall with feet hip-width apart.",
+      "Jog on the spot for a few steps.",
+      "Pause into a shallow knee bend, hips back and chest up.",
+      "Stand tall and go straight back into running.",
+      "Repeat for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3272",
+    "name": "run and semi squat jump",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Combine running in place with a half squat jump for a cardio drill that also trains the legs.",
+    "instructions": [
+      "Stand tall and run on the spot for a few steps.",
+      "Drop into a half squat with your chest up.",
+      "Jump up, swinging your arms.",
+      "Land softly with bent knees and go back to running.",
+      "Repeat for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3318",
+    "name": "swing 360",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A rotating movement that swings the arms and torso in a full circle. It gets the heart rate up and loosens the trunk.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and knees slightly bent.",
+      "Hold your arms straight out in front of you, parallel to the ground.",
+      "Engage your core and swing your arms in a circular motion, rotating your torso as you do so.",
+      "Continue the circular motion, swinging your arms and rotating your torso for the desired number of repetitions.",
+      "Remember to breathe throughout the exercise."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3360",
+    "name": "bear crawl",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "core",
+      "front delts",
+      "triceps"
+    ],
+    "category": "calisthenics",
+    "description": "A crawl on hands and feet with the knees hovering off the floor. It works the shoulders, core and legs together.",
+    "instructions": [
+      "Start on all fours with your hands directly under your shoulders and your knees directly under your hips.",
+      "Lift your knees slightly off the ground, keeping your back flat and your core engaged.",
+      "Move your right hand and left foot forward simultaneously, followed by your left hand and right foot.",
+      "Continue crawling forward, alternating your hand and foot movements.",
+      "Maintain a steady pace and keep your core tight throughout the exercise.",
+      "Continue for the desired distance or time."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3361",
+    "name": "skater hops",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "A side-to-side hop that mimics a speed skater, landing on one foot at a time. It builds leg power and balance.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart.",
+      "Bend your knees slightly and jump to the right, landing on your right foot.",
+      "As you land, swing your left leg behind your right leg and tap the ground with your left toes.",
+      "Immediately jump to the left, landing on your left foot.",
+      "As you land, swing your right leg behind your left leg and tap the ground with your right toes.",
+      "Continue alternating sides, jumping and tapping the ground with each leg.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3380",
+    "name": "battling ropes low waves",
+    "bodyPart": "cardio",
+    "equipment": "rope",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "core",
+      "forearms",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Alternating or double low waves with heavy ropes that spike your heart rate and work the shoulders, arms and core.",
+    "instructions": [
+      "Hold one rope end in each hand and stand in a quarter squat.",
+      "Brace your core and keep your chest up.",
+      "Whip the ropes down and up so waves travel low along the floor.",
+      "Keep the waves even and your hips stable.",
+      "Work for 20-30 seconds at a hard pace.",
+      "Rest, then repeat for several rounds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3384",
+    "name": "battling ropes power slam",
+    "bodyPart": "cardio",
+    "equipment": "rope",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "core",
+      "lats",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "An explosive overhead rope slam that builds conditioning and power through the whole body.",
+    "instructions": [
+      "Hold a rope end in each hand and stand in an athletic stance.",
+      "Raise both ropes overhead while rising onto your toes.",
+      "Slam them down hard while dropping into a squat.",
+      "Keep your back flat and your core braced.",
+      "Reset and repeat at a steady, powerful pace.",
+      "Work in bursts of 15-30 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3531",
+    "name": "alternate punching",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "triceps",
+      "core",
+      "obliques"
+    ],
+    "category": "cardio",
+    "description": "Alternating punches at a steady pace to raise the heart rate.",
+    "instructions": [
+      "Stand with a staggered stance and fists up.",
+      "Punch forward with one arm, rotating your torso slightly.",
+      "Pull it back as you punch with the other.",
+      "Keep your core tight.",
+      "Keep a steady rhythm for 30-60 seconds.",
+      "Rest briefly and repeat."
+    ],
+    "femaleVariant": "3802",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3532",
+    "name": "boxer shuffle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "core",
+      "front delts"
+    ],
+    "category": "cardio",
+    "description": "A light-footed shuffle used by boxers to keep the heart rate up.",
+    "instructions": [
+      "Stand with feet shoulder-width apart, knees soft.",
+      "Shift your weight from foot to foot.",
+      "Stay on the balls of your feet.",
+      "Keep your hands up like a guard.",
+      "Keep it light and quick for 30-60 seconds.",
+      "Rest briefly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3551",
+    "name": "side shuttle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves",
+      "adductors"
+    ],
+    "category": "cardio",
+    "description": "A lateral shuttle run at speed to raise the heart rate.",
+    "instructions": [
+      "Stand with knees bent in an athletic stance.",
+      "Shuffle to one side in quick steps.",
+      "Touch the floor or change direction.",
+      "Shuffle back the other way.",
+      "Keep your chest up.",
+      "Keep up the pace for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3556",
+    "name": "high knee run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hip flexors",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A running-in-place move with high knees. It raises the heart rate.",
+    "instructions": [
+      "Stand tall with feet hip-width apart.",
+      "Run in place, driving your knees up toward waist height.",
+      "Pump your arms in rhythm.",
+      "Land softly on the balls of your feet.",
+      "Keep your chest tall.",
+      "Continue for 30-60 seconds."
+    ],
+    "femaleVariant": "3817",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3589",
+    "name": "quickly trot in place",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "hip flexors"
+    ],
+    "category": "cardio",
+    "description": "Trot in place at a quick pace to warm up and get your heart rate up.",
+    "instructions": [
+      "Stand tall with arms bent at your sides.",
+      "Lift your knees and run lightly on the spot.",
+      "Land softly on the balls of your feet.",
+      "Pump your arms with each step.",
+      "Keep the pace for 30-60 seconds or longer."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3624",
+    "variantOf": "2141"
+  },
+  {
+    "id": "3625",
+    "variantOf": "2140"
+  },
+  {
+    "id": "3636",
+    "name": "high knee against wall",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A high-knee run in place with the hands on a wall for support. It raises the heart rate and trains the hip flexors.",
+    "instructions": [
+      "Stand facing a wall with your feet hip-width apart.",
+      "Place your hands on the wall for support.",
+      "Engage your core and lift your right knee up towards your chest, while keeping your left foot on the ground.",
+      "Quickly switch legs, bringing your left knee up towards your chest and lowering your right foot back down.",
+      "Continue alternating legs in a running motion, bringing your knees up as high as possible.",
+      "Maintain a fast pace and keep your upper body stable throughout the exercise.",
+      "Repeat for the desired duration or number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3637",
+    "name": "wheel run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A fast running motion while holding on to a wheel. It raises your heart rate and challenges the core and shoulders.",
+    "instructions": [
+      "Start in a plank position with your hands on the wheel and your body straight.",
+      "Engage your core and start rolling the wheel forward by extending your arms.",
+      "Continue rolling until your body is fully extended and your arms are overhead.",
+      "Reverse the movement by pulling the wheel back towards your body, using your core and arms.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3638",
+    "name": "push to run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A push-up that flows into fast alternating knee drives in the plank position. It raises the heart rate and trains the chest and core.",
+    "instructions": [
+      "Start in a push-up position with your hands shoulder-width apart and your body in a straight line.",
+      "Lower your chest towards the ground by bending your elbows, keeping your body straight.",
+      "Push through your hands to extend your arms and return to the starting position.",
+      "Quickly bring one knee towards your chest, then quickly switch and bring the other knee towards your chest.",
+      "Continue alternating knees as fast as you can while maintaining good form.",
+      "Continue for the desired duration or number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3653",
+    "name": "band assisted sprinter run",
+    "bodyPart": "cardio",
+    "equipment": "band",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "A sprinting drill with band assistance to practice fast leg turnover.",
+    "instructions": [
+      "Anchor a band behind you and loop it around your waist.",
+      "Lean forward into a sprint position.",
+      "Drive your knees and pump your arms.",
+      "Stay light on your feet.",
+      "Repeat for short bursts."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3655",
+    "name": "walking high knees lunge",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A walking lunge with a high knee between each step. It raises your heart rate and trains the legs.",
+    "instructions": [
+      "Stand with your feet hip-width apart.",
+      "Lift your right knee up towards your chest as high as you can while balancing on your left leg.",
+      "Step forward with your right foot and lower your body into a lunge position, bending both knees to a 90-degree angle.",
+      "Push off with your right foot and bring your left knee up towards your chest.",
+      "Step forward with your left foot and lower your body into a lunge position.",
+      "Continue alternating legs and lunging forward, keeping your core engaged and maintaining a steady pace.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3656",
+    "name": "short stride run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A run with short, quick strides. It raises the heart rate and builds foot speed.",
+    "instructions": [
+      "Find an open space or a treadmill to perform the exercise.",
+      "Stand tall with your feet hip-width apart.",
+      "Start jogging in place, lifting your knees high and pumping your arms.",
+      "After a few seconds, start taking short strides forward, maintaining a quick pace.",
+      "Continue running with short strides for the desired duration or distance."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3666",
+    "name": "walking on incline treadmill",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A walk on a treadmill with an incline, which makes the glutes and calves work harder. A steady, low impact cardio option.",
+    "instructions": [
+      "Adjust the incline level on the treadmill to your desired intensity.",
+      "Stand on the treadmill with your feet shoulder-width apart.",
+      "Start walking at a comfortable pace, ensuring that you maintain proper form.",
+      "Engage your core muscles and keep your back straight throughout the exercise.",
+      "Continue walking on the incline treadmill for the desired duration of your cardio workout.",
+      "Gradually decrease the incline and speed of the treadmill to cool down before stopping."
+    ],
+    "femaleVariant": "5209",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3671",
+    "name": "ski step",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A side-to-side hopping drill that imitates a skier. It raises the heart rate and builds leg stamina.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart.",
+      "Bend your knees slightly and keep your back straight.",
+      "Jump to the right, landing on your right foot while swinging your left leg behind your right leg.",
+      "Immediately jump to the left, landing on your left foot while swinging your right leg behind your left leg.",
+      "Continue alternating jumps from side to side, mimicking a skiing motion.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3672",
+    "name": "back and forth step",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A stepping drill moving forward and back with the legs alternating. It raises the heart rate and warms up the legs.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart.",
+      "Step forward with your right foot, bending your knee and lowering your body into a lunge position.",
+      "Push off with your right foot and step back to the starting position.",
+      "Repeat the movement with your left foot, alternating legs with each step.",
+      "Continue stepping back and forth, maintaining a steady pace.",
+      "Repeat for the desired duration or number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3701",
+    "name": "high knee sprints",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Running in place at full speed with your knees driving high. A quick way to raise your heart rate and warm up your legs.",
+    "instructions": [
+      "Stand tall with your arms bent at your sides.",
+      "Start running in place, driving each knee up to hip height.",
+      "Pump your arms in rhythm with your legs.",
+      "Stay on the balls of your feet and keep your chest up.",
+      "Go hard for 20 to 30 seconds, then rest."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3708",
+    "name": "cardio lunge",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Lunges done at a brisk pace to lift your heart rate while working the legs.",
+    "instructions": [
+      "Stand tall with your hands on your hips or swinging with the movement.",
+      "Step forward and lower into a lunge.",
+      "Push off the front foot and return to standing.",
+      "Switch legs and keep a quick rhythm.",
+      "Keep your torso upright throughout."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3765",
+    "name": "jump step up",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves",
+      "hamstrings"
+    ],
+    "category": "plyometrics",
+    "description": "A step up with an explosive jump at the top, which builds leg power and raises your heart rate.",
+    "instructions": [
+      "Stand facing a sturdy box or step.",
+      "Place one foot on top.",
+      "Drive through it and jump up into the air.",
+      "Land softly on the box and step back down.",
+      "Switch legs and keep a steady rhythm."
+    ],
+    "femaleVariant": "0515",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3802",
+    "variantOf": "3531"
+  },
+  {
+    "id": "3817",
+    "variantOf": "3556"
+  },
+  {
+    "id": "3893",
+    "name": "assault bike run",
+    "bodyPart": "cardio",
+    "equipment": "stationary bike",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hamstrings",
+      "front delts",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A hard-effort ride on an air bike that gets your heart rate up and trains the legs and arms.",
+    "instructions": [
+      "Adjust the seat height and sit on the bike.",
+      "Grip the handles and push and pull with your arms.",
+      "Pedal at a steady, strong pace.",
+      "Increase the effort for intervals.",
+      "Keep your breathing controlled.",
+      "Ride for a set time or distance."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3952",
+    "name": "high knees lunge",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hip flexors"
+    ],
+    "category": "cardio",
+    "description": "Step into a lunge and drive the knee high to raise the heart rate.",
+    "instructions": [
+      "Stand tall.",
+      "Step forward into a lunge.",
+      "Push off and drive the back knee up high.",
+      "Step back and repeat on the other side.",
+      "Keep your pace steady for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4004",
+    "name": "place jog",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "hip flexors"
+    ],
+    "category": "cardio",
+    "description": "Jogging on the spot as a warm-up or light cardio. It raises your heart rate without equipment.",
+    "instructions": [
+      "Stand tall with your arms bent.",
+      "Jog in place, lifting your knees.",
+      "Land softly on the balls of your feet.",
+      "Keep a steady pace.",
+      "Continue for 1-5 minutes."
+    ],
+    "femaleVariant": "0644",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4052",
+    "name": "battling ropes half kneeling",
+    "bodyPart": "cardio",
+    "equipment": "rope",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "core",
+      "forearms",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Rope waves from a half kneeling stance. It raises the heart rate and burns the shoulders and arms.",
+    "instructions": [
+      "Kneel on one knee with the other foot forward and hold a rope end in each hand.",
+      "Brace your core and keep your chest up.",
+      "Make fast alternating waves with your arms.",
+      "Keep the rhythm steady for a set time.",
+      "Switch the front leg for the next set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4112",
+    "name": "battling ropes seated",
+    "bodyPart": "cardio",
+    "equipment": "rope",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "front delts",
+      "core",
+      "forearms",
+      "upper back"
+    ],
+    "category": "cardio",
+    "description": "Seated battle rope waves that raise your heart rate while working the arms and core.",
+    "instructions": [
+      "Sit tall on the floor or a bench holding the ends of the ropes.",
+      "Brace your core.",
+      "Whip the ropes up and down in alternating waves.",
+      "Keep a steady fast rhythm for 20-30 seconds.",
+      "Rest, then repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4229",
+    "name": "assault run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "A run on a self-powered curved treadmill where your effort sets the speed. It is a hard cardio workout for the legs and lungs.",
+    "instructions": [
+      "Step onto the curved treadmill and hold the handles.",
+      "Lean slightly forward and begin to run.",
+      "Drive your knees and push the belt back with each stride.",
+      "Keep a steady rhythm, or alternate sprints and rest.",
+      "Land on the balls of your feet.",
+      "Slow down gradually to finish."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4257",
+    "name": "shuffle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "glutes",
+      "quadriceps",
+      "calves",
+      "adductors"
+    ],
+    "category": "plyometrics",
+    "description": "Quick lateral steps in an athletic stance. It builds agility, coordination and leg endurance.",
+    "instructions": [
+      "Stand with your feet slightly wider than your shoulders and knees bent.",
+      "Keep your chest up and your weight on your toes.",
+      "Step sideways without crossing your feet.",
+      "Move quickly for a few steps.",
+      "Change direction and shuffle back.",
+      "Stay low throughout."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4258",
+    "name": "backwards run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Running backwards at a comfortable pace. It raises your heart rate and strengthens the quads and calves.",
+    "instructions": [
+      "Find a clear, flat area or treadmill at a low speed.",
+      "Stand tall with your arms bent.",
+      "Run backwards, landing on the balls of your feet.",
+      "Glance over your shoulder from time to time.",
+      "Keep a steady, controlled pace.",
+      "Slow down gradually to finish."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4259",
+    "name": "walking on elliptical machine v. 7",
+    "bodyPart": "cardio",
+    "equipment": "elliptical machine",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hamstrings",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "Steady walking motion on an elliptical trainer. It is a low-impact way to raise your heart rate and build endurance.",
+    "instructions": [
+      "Step onto the pedals and hold the handles lightly.",
+      "Start moving in a smooth, walking-style stride.",
+      "Stand tall with your shoulders relaxed and core braced.",
+      "Choose a moderate resistance and keep a steady pace.",
+      "Continue for 10 to 30 minutes, depending on your fitness, then cool down slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4420",
+    "name": "marching on spot",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "A low-impact cardio move where you march in place to raise your heart rate and warm up the legs.",
+    "instructions": [
+      "Stand tall with your arms bent at your sides.",
+      "Lift one knee up toward hip height.",
+      "Lower it and lift the other knee.",
+      "Swing your arms in rhythm with your steps.",
+      "Keep a steady pace for 1-3 minutes."
+    ],
+    "femaleVariant": "5690",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4634",
+    "name": "high knee to butt kick",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "hip flexors",
+      "calves"
+    ],
+    "category": "cardio",
+    "description": "A running-in-place drill that alternates a high knee with a heel kick to raise your heart rate.",
+    "instructions": [
+      "Stand tall with feet hip-width apart.",
+      "Drive one knee up to hip height.",
+      "Lower it and kick the same heel toward your glutes.",
+      "Alternate sides at a steady, light pace.",
+      "Keep your core braced and stay on the balls of your feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4645",
+    "variantOf": "0630"
+  },
+  {
+    "id": "4898",
+    "name": "kick side jump",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves",
+      "core"
+    ],
+    "category": "plyometrics",
+    "description": "A lively jump that ends with a kick out to the side. It lifts your heart rate and trains leg power.",
+    "instructions": [
+      "Stand tall with your knees slightly bent.",
+      "Jump up off both feet.",
+      "Kick one leg out to the side at the top.",
+      "Land softly on both feet with soft knees.",
+      "Repeat, alternating the kicking leg.",
+      "Keep a controlled, bouncy rhythm."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4918",
+    "name": "alternate high hop",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "glutes"
+    ],
+    "category": "plyometrics",
+    "description": "Springy hops from one foot to the other with a high knee. It raises your heart rate and trains leg power.",
+    "instructions": [
+      "Stand tall with your arms ready to swing.",
+      "Hop off one foot and drive the opposite knee up.",
+      "Land softly on the ball of your foot.",
+      "Switch legs on the next hop.",
+      "Swing your arms in rhythm with your legs.",
+      "Keep a quick, bouncy pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4976",
+    "name": "mountain climber jump",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "core",
+      "quadriceps",
+      "rear delts",
+      "hip flexors"
+    ],
+    "category": "plyometrics",
+    "description": "A mountain climber with a jump between the feet. It raises your heart rate and works the core.",
+    "instructions": [
+      "Start in a high plank.",
+      "Drive one knee toward your chest.",
+      "Switch legs with a small jump.",
+      "Keep your hips low.",
+      "Maintain a fast, steady pace.",
+      "Rest when your form slips."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5209",
+    "variantOf": "3666"
+  },
+  {
+    "id": "5214",
+    "name": "riding outdoor bicycle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Cycling outdoors at an easy to moderate pace. It is a low-impact way to build endurance.",
+    "instructions": [
+      "Adjust your saddle so your leg is almost straight at the bottom of the pedal stroke.",
+      "Wear a helmet and check your brakes.",
+      "Start at an easy pace to warm up.",
+      "Pedal smoothly at a steady, comfortable rhythm for 20-60 minutes.",
+      "Cool down with a few minutes of easy pedalling."
+    ],
+    "femaleVariant": "5215",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5215",
+    "variantOf": "5214"
+  },
+  {
+    "id": "5216",
+    "name": "sprint",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes",
+      "quadriceps",
+      "calves"
+    ],
+    "category": "cardio",
+    "track": "distance",
+    "description": "Short, all-out running efforts. It builds speed and conditioning.",
+    "instructions": [
+      "Warm up well with jogging and dynamic stretches.",
+      "Start in a staggered stance and lean slightly forward.",
+      "Drive your arms and knees as you accelerate.",
+      "Run at maximum effort for 10-30 seconds.",
+      "Slow down gradually and rest fully before the next sprint."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5537",
+    "name": "high knee tap",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "core",
+      "quadriceps"
+    ],
+    "category": "cardio",
+    "description": "Fast knee-drive drill where you tap your knees to your hands, great for warming up and raising the heart rate.",
+    "instructions": [
+      "Stand tall with hands out in front at waist height.",
+      "Drive one knee up to tap your hand.",
+      "Lower it and switch quickly to the other knee.",
+      "Stay light on the balls of your feet.",
+      "Keep a fast, steady pace for time."
+    ],
+    "femaleVariant": "6095",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5690",
+    "variantOf": "4420"
+  },
+  {
+    "id": "6095",
+    "variantOf": "5537"
+  },
+  {
+    "id": "6102",
+    "variantOf": "3196"
+  },
+  {
+    "id": "7154",
+    "name": "side shuffle high knee",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hip flexors",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "A lateral shuffle where each step brings the knee high. It raises your heart rate and builds agility.",
+    "instructions": [
+      "Stand with feet hip-width apart and knees slightly bent.",
+      "Shuffle sideways for a few steps.",
+      "Lift your knees high with each step.",
+      "Stay light on your feet and pump your arms.",
+      "Change direction and continue for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7175",
+    "name": "inline skating",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "hamstrings",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Gliding on inline skates for steady cardio that also works the legs and balance.",
+    "instructions": [
+      "Put on skates, helmet and pads, and stand with your knees slightly bent.",
+      "Push one skate out to the side and glide on the other.",
+      "Alternate pushes with a relaxed arm swing.",
+      "Keep your chest up and your weight over the skates.",
+      "Skate at a steady pace for 10-30 minutes.",
+      "Slow down gradually to stop."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9040",
+    "name": "sprint against wall",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "Leaning into a wall, you drive your knees in a fast running pattern. It practises sprint posture and builds speed.",
+    "instructions": [
+      "Place your hands on a wall and lean forward with a straight body line.",
+      "Brace your core.",
+      "Drive one knee up while the other leg stays extended.",
+      "Switch legs quickly in a running rhythm.",
+      "Keep your hips level.",
+      "Go hard for 10-20 seconds, then rest."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9248",
+    "name": "forward backward shuffle",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves"
+    ],
+    "category": "plyometrics",
+    "description": "Quick shuffling steps forward and back build footwork and conditioning. It keeps your heart rate up.",
+    "instructions": [
+      "Stand in an athletic stance with soft knees.",
+      "Shuffle forward a few steps on the balls of your feet.",
+      "Shuffle back to the start without crossing your feet.",
+      "Keep your hips low and your chest up.",
+      "Move quickly but stay balanced.",
+      "Repeat for a set time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9408",
+    "name": "repeated small jumps",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "calves",
+      "quadriceps",
+      "ankles"
+    ],
+    "category": "plyometrics",
+    "description": "Quick, low hops on the spot that keep your feet barely off the floor. They warm up the calves and ankles and build bouncy reactive strength.",
+    "instructions": [
+      "Stand tall with feet hip-width apart and arms relaxed at your sides.",
+      "Hop up a few centimetres by pushing through the balls of your feet.",
+      "Land softly on the balls of your feet and rebound straight away.",
+      "Keep your knees almost straight and your chest tall.",
+      "Continue for 20-30 seconds at a quick, steady rhythm."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9608",
+    "name": "walking backward on a treadmill",
+    "bodyPart": "cardio",
+    "equipment": "leverage machine",
+    "machineKind": "cardio",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "glutes"
+    ],
+    "category": "cardio",
+    "description": "Walking backwards at a gentle pace on a treadmill. It works the quads and gets your heart rate up in a joint-friendly way.",
+    "instructions": [
+      "Set the treadmill to a very slow speed and hold the handrails.",
+      "Turn to face away from the direction of the belt.",
+      "Step back gently, landing on the toes first.",
+      "Keep your chest tall and take small steps.",
+      "Continue for several minutes at a comfortable pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9679",
+    "name": "hopping high knee tap",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hip flexors",
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "plyometrics",
+    "description": "A hopping drill where you drive a knee up and tap it with your hand. It raises the heart rate and builds coordination.",
+    "instructions": [
+      "Stand tall with one hand held out in front at waist height.",
+      "Hop on one leg while driving the opposite knee up to tap your hand.",
+      "Land softly and quickly switch legs.",
+      "Keep your chest upright.",
+      "Continue at a lively pace for 20-30 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10677",
+    "name": "weighted backpack running",
+    "bodyPart": "cardio",
+    "equipment": "weighted",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Running with a loaded backpack to raise the effort. It builds endurance and leg strength.",
+    "instructions": [
+      "Strap a snug backpack with a modest load on your back.",
+      "Start with an easy jog on flat ground.",
+      "Keep your torso tall and your steps light.",
+      "Maintain a pace where you can breathe steadily.",
+      "Cut back the load if your form suffers.",
+      "Run for 10-20 minutes."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10729",
+    "name": "aquabike",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Pedal your legs in the water as if cycling. It raises your heart rate with low impact.",
+    "instructions": [
+      "Stand in chest-deep water, holding the pool edge.",
+      "Lift your knees alternately.",
+      "Pedal at a steady rhythm.",
+      "Keep your core tight.",
+      "Continue for several minutes."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10747",
+    "name": "quick feet in out run",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "core"
+    ],
+    "category": "cardio",
+    "description": "Run in place with feet moving in and out quickly. It boosts your heart rate.",
+    "instructions": [
+      "Stand tall with feet together.",
+      "Jog in place.",
+      "Quickly move your feet in and out.",
+      "Stay light on your toes.",
+      "Continue for the set time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10749",
+    "name": "walk leg kick",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps",
+      "hip flexors"
+    ],
+    "category": "cardio",
+    "description": "Walk while kicking each leg up. It warms the legs.",
+    "instructions": [
+      "Stand tall.",
+      "Step forward and kick the opposite leg up.",
+      "Alternate legs.",
+      "Swing your arms.",
+      "Continue for the set time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11656",
+    "name": "hydrotherapy walking on spot",
+    "bodyPart": "cardio",
+    "equipment": "body weight",
+    "target": "cardiovascular system",
+    "secondaryMuscles": [
+      "quadriceps",
+      "calves",
+      "hip flexors",
+      "core"
+    ],
+    "category": "rehab",
+    "description": "Gentle walking in place in chest-deep water, a low-impact way to move the legs and raise your heart rate.",
+    "instructions": [
+      "Stand in waist-to-chest-deep water with your feet hip width apart.",
+      "Lift one knee up in front of you, then lower it and lift the other.",
+      "Swing your arms naturally and keep your posture tall.",
+      "Walk at a relaxed, steady pace without leaning forward.",
+      "Continue for 2-5 minutes at an easy to moderate effort."
+    ],
+    "textSource": "opengym"
+  }
+]

@@ -1,0 +1,1511 @@
+[
+  {
+    "id": "0250",
+    "name": "ceiling look stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle neck stretch where you tilt the head back to look at the ceiling. It opens the front of the neck.",
+    "instructions": [
+      "Sit or stand tall with relaxed shoulders.",
+      "Slowly tilt your head back to look at the ceiling.",
+      "Open your mouth slightly to relax the jaw.",
+      "Feel the stretch along the front of your neck.",
+      "Hold for 15-20 seconds.",
+      "Return to neutral slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0252",
+    "variantOf": "4509"
+  },
+  {
+    "id": "0462",
+    "name": "front and back neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle neck stretch where you tip your head forward and then back to loosen the front and back of the neck.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Slowly lower your chin toward your chest until you feel a stretch at the back of the neck.",
+      "Hold for 20-30 seconds.",
+      "Raise your head and slowly tip it back to look up.",
+      "Hold for 20-30 seconds, staying comfortable.",
+      "Move slowly and keep your breathing relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0633",
+    "name": "neck bridge prone",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back",
+      "sternocleidomastoid"
+    ],
+    "category": "calisthenics",
+    "description": "A face-down neck bridge that strengthens the muscles at the back of the neck. Start gently and keep the load light.",
+    "instructions": [
+      "Kneel on a mat and lean forward so the top of your head rests lightly on the floor.",
+      "Place your hands on the floor for support.",
+      "Take some weight through your neck by rocking forward and back slowly.",
+      "Keep your movements small and controlled.",
+      "Return to the start and rest between sets.",
+      "Never bounce and keep most weight on your hands at first."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0713",
+    "name": "side neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A simple side-bend stretch for the muscles along the side of your neck and top of the shoulders.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Tilt your head so your ear moves toward one shoulder.",
+      "Keep the opposite shoulder pressed down.",
+      "Hold for 20-30 seconds.",
+      "Return to centre and repeat on the other side.",
+      "Don't pull hard on your head, a light weight of the hand is enough."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0716",
+    "name": "side push neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilting your head to one side, you add gentle pressure with your hand. Stretches the side of the neck.",
+    "instructions": [
+      "Stand or sit up straight with your shoulders relaxed.",
+      "Tilt your head to the right, bringing your right ear towards your right shoulder.",
+      "Place your right hand on the left side of your head and gently apply pressure to increase the stretch.",
+      "Hold the stretch for 15-30 seconds.",
+      "Repeat on the other side, tilting your head to the left and applying pressure with your left hand.",
+      "Repeat the stretch 2-3 times on each side."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0838",
+    "name": "weighted lying side lifting head (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "A side-lying neck raise using a head harness with a weight. It builds strength in the muscles at the side of the neck.",
+    "instructions": [
+      "Lie on your side on a bench with your head just past the edge, wearing a head harness with a light weight.",
+      "Let your head hang slightly toward the floor.",
+      "Lift your head up toward the ceiling, moving only your neck.",
+      "Pause briefly at the top.",
+      "Lower slowly and repeat, then switch sides.",
+      "Use a light weight and a controlled pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0848",
+    "name": "weighted seated neck extension (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back",
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "description": "A seated neck extension with a weighted head harness, working the muscles at the back of the neck.",
+    "instructions": [
+      "Sit on a bench wearing a head harness with a light weight hanging in front.",
+      "Lean slightly forward and rest your hands on your thighs.",
+      "Let your chin drop toward your chest in a controlled way.",
+      "Raise your head back up until your neck is neutral.",
+      "Repeat slowly for the set.",
+      "Keep your back straight and use a light load."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1042",
+    "name": "weighted lying neck extension",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "traps",
+      "upper back",
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "Lying face down, you lift your head against a light load. It strengthens the muscles at the back of the neck.",
+    "instructions": [
+      "Lie face down on a bench with your head past the edge and a light weight on the back of your head.",
+      "Start with your chin tucked toward your chest.",
+      "Slowly lift your head until your neck is in line with your torso.",
+      "Pause briefly, then lower with control.",
+      "Keep the load light and the motion smooth."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1043",
+    "name": "weighted lying neck flexion",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "traps",
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "Lying on your back, you lift your head against a light load. It strengthens the muscles at the front of the neck.",
+    "instructions": [
+      "Lie on your back on a bench with your head past the edge and a light weight on your forehead.",
+      "Hold the weight with a hand for control.",
+      "Slowly curl your head up, tucking your chin.",
+      "Pause briefly, then lower with control.",
+      "Keep the load light and avoid jerking."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1403",
+    "name": "neck side stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Gently tilt your head sideways to stretch the side of your neck. It eases tension in the neck and upper shoulder.",
+    "instructions": [
+      "Stand or sit up straight with your shoulders relaxed.",
+      "Tilt your head to one side, bringing your ear towards your shoulder.",
+      "Hold the stretch for 15-30 seconds.",
+      "Repeat on the other side.",
+      "Perform 2-4 sets on each side."
+    ],
+    "femaleVariant": "4289",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1791",
+    "name": "trap and neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "traps",
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilting your head to the side while anchoring the opposite shoulder stretches the upper traps and the side of the neck.",
+    "instructions": [
+      "Sit or stand tall and hold the edge of the seat or a hand behind your back to anchor one shoulder down.",
+      "Tilt your head toward the opposite shoulder until you feel a stretch along your neck.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1831",
+    "name": "rotating neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Turning your head slowly from side to side stretches the muscles around the neck. It is a gentle way to ease stiffness.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Slowly turn your head to one side, then to the other, as far as is comfortable.",
+      "Keep your chin level and avoid pushing into any pain.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1832",
+    "name": "diagonal flexion neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilting your head diagonally forward stretches the back and side of the neck. It targets the muscle running from the neck to the shoulder blade.",
+    "instructions": [
+      "Sit tall and gently turn your head about 45 degrees to one side.",
+      "Drop your chin diagonally toward your chest, using your hand for light added pressure.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1833",
+    "name": "neck extension stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilting your head back stretches the front of the neck. Go slowly and stay within a comfortable range.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Slowly tilt your head back to look up at the ceiling, keeping your jaw relaxed.",
+      "Keep your shoulders relaxed and your breathing slow and steady.",
+      "Hold for 20-30 seconds without bouncing.",
+      "Release gently and repeat, switching sides if the stretch is one-sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1834",
+    "name": "neck protraction stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle stretch that glides the head forward to open the back of the neck and the base of the skull.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Keep your eyes level and slide your chin and head straight forward.",
+      "Stop when you feel a stretch at the back of the neck.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Draw your head back to neutral and relax."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1835",
+    "name": "sitting neck flexion stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated chin-to-chest stretch for the muscles along the back of the neck.",
+    "instructions": [
+      "Sit tall on a chair with your hands resting in your lap.",
+      "Slowly lower your chin toward your chest.",
+      "Let the weight of your head do the work, without forcing it.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Lift your head back to neutral slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1836",
+    "name": "forward flexion neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Bends the neck forward to lengthen the muscles at the back of the neck and upper shoulders.",
+    "instructions": [
+      "Stand or sit tall with your shoulders down.",
+      "Place both hands lightly behind your head.",
+      "Let your elbows drop forward and ease your head toward your chest.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Release your hands and return to neutral."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1837",
+    "name": "neck extensor stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Lengthens the extensor muscles at the back of the neck by tucking the chin down.",
+    "instructions": [
+      "Sit tall with your back straight.",
+      "Tuck your chin toward your chest.",
+      "Rest one hand on the back of your head and add very light pressure down.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Remove your hand and lift your head slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1838",
+    "name": "neck extensor and rotational stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Combines forward bending with a turn of the head to stretch the back and side of the neck.",
+    "instructions": [
+      "Sit tall with your shoulders relaxed.",
+      "Turn your head about 45 degrees to one side.",
+      "Rest a hand on the back of your head and ease your nose toward your armpit.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1839",
+    "name": "neck flexor stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilts the head back to stretch the muscles at the front of the neck.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Lift your chin and slowly tilt your head back.",
+      "Keep the movement small and comfortable.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Return your head to neutral."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1840",
+    "name": "neck flexor and rotational stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stretches the front and side of the neck by combining a head tilt back with a turn.",
+    "instructions": [
+      "Sit or stand tall with your shoulders down.",
+      "Turn your head slightly to one side.",
+      "Tilt your chin up and back until you feel a stretch along the front of your neck.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1841",
+    "name": "lying neck extensor stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Lets gravity help stretch the back of the neck while you lie on your back.",
+    "instructions": [
+      "Lie on your back with your knees bent.",
+      "Clasp your hands behind your head.",
+      "Gently lift your head and ease your chin toward your chest.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Lower your head back down slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1842",
+    "name": "lying neck extension stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stretches the front of the neck by letting the head drop back from the edge of a bench or bed.",
+    "instructions": [
+      "Lie on your back with your head near the edge of a bench or bed, shoulders supported.",
+      "Slowly let your head relax backward past the edge.",
+      "Support it with your hands if it feels heavy.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Use your hands to lift your head back up carefully."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1843",
+    "name": "assisted rotating neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A hand-assisted head turn that stretches the muscles at the side of the neck.",
+    "instructions": [
+      "Sit tall with your shoulders relaxed.",
+      "Turn your head to one side as far as is comfortable.",
+      "Place one hand on your chin and the other on the back of your head.",
+      "Add light pressure to deepen the turn.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1844",
+    "name": "extension and inclination neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Tilts the head back and to the side to stretch the front and side of the neck.",
+    "instructions": [
+      "Sit or stand tall with your shoulders down.",
+      "Tilt your head back slightly.",
+      "Lower one ear toward the same shoulder.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2282",
+    "name": "lever neck extension (plate loaded)",
+    "bodyPart": "neck",
+    "equipment": "leverage machine",
+    "machineKind": "other",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "description": "A plate-loaded machine movement that strengthens the muscles at the back of the neck.",
+    "instructions": [
+      "Set the weight light and adjust the pad to rest on the back of your head.",
+      "Sit tall and bring your chin slightly down.",
+      "Press your head back against the pad slowly.",
+      "Move only through a comfortable range.",
+      "Return slowly to the start.",
+      "Repeat for the planned reps with control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2283",
+    "name": "lever neck left side flexion (plate loaded)",
+    "bodyPart": "neck",
+    "equipment": "leverage machine",
+    "machineKind": "other",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "description": "A plate-loaded neck exercise that bends the head sideways to the left to strengthen the side neck muscles.",
+    "instructions": [
+      "Set the weight light and position the pad against the left side of your head.",
+      "Sit tall with your shoulders relaxed.",
+      "Tilt your head to the left against the resistance.",
+      "Keep the movement small and smooth.",
+      "Return slowly to the centre.",
+      "Repeat for the planned reps with control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2284",
+    "name": "lever neck right side flexion (plate loaded)",
+    "bodyPart": "neck",
+    "equipment": "leverage machine",
+    "machineKind": "other",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "description": "A plate-loaded neck exercise that bends the head sideways to the right to strengthen the side neck muscles.",
+    "instructions": [
+      "Set the weight light and position the pad against the right side of your head.",
+      "Sit tall with your shoulders relaxed.",
+      "Tilt your head to the right against the resistance.",
+      "Keep the movement small and smooth.",
+      "Return slowly to the centre.",
+      "Repeat for the planned reps with control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2408",
+    "name": "weighted lying neck extension (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "Lying face down with a harness on your head, you lift against added weight to strengthen the muscles at the back of the neck.",
+    "instructions": [
+      "Lie face down on a bench with your head past the edge and the weighted harness fitted.",
+      "Start with your chin tucked toward your chest.",
+      "Raise your head slowly until your face looks forward.",
+      "Pause, then lower back under control.",
+      "Use a light weight and smooth reps, never jerking the neck."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2409",
+    "name": "weighted lying neck flexion (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "needs": [
+      "bench"
+    ],
+    "description": "Lying on your back with a weighted head harness, you lift your chin toward your chest to train the neck flexors.",
+    "instructions": [
+      "Lie on your back on a bench with your head past the edge and the harness fitted.",
+      "Let your head hang back slightly in a comfortable range.",
+      "Curl your chin toward your chest slowly.",
+      "Pause briefly at the top.",
+      "Lower under control and keep the weight light with smooth reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2410",
+    "name": "weighted standing neck extension (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "Standing and bent forward with a weighted harness, you raise your head against the load to build the back of the neck.",
+    "instructions": [
+      "Fit the head harness with a light weight hanging in front.",
+      "Stand and hinge forward, resting your hands on your thighs.",
+      "Let your chin drop toward your chest.",
+      "Lift your head until your gaze is forward.",
+      "Lower slowly and keep the movement small and controlled."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2411",
+    "name": "cable seated neck extension (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "cable",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "Seated with a harness attached to a cable, you pull your head back against steady resistance to train the neck extensors.",
+    "instructions": [
+      "Fit the head harness and sit facing the cable with it attached at head height.",
+      "Start with your head tipped slightly forward.",
+      "Pull your head back until it is upright.",
+      "Pause, then return slowly against the cable.",
+      "Keep the load light and your shoulders relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2412",
+    "name": "cable seated neck flexion (with head harness)",
+    "bodyPart": "neck",
+    "equipment": "cable",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "Seated with a harness attached to a cable behind you, you tuck your chin forward to train the neck flexors.",
+    "instructions": [
+      "Fit the head harness and sit facing away from the cable, attached at head height.",
+      "Start with your head tilted slightly back.",
+      "Bring your chin toward your chest.",
+      "Pause, then return slowly in control.",
+      "Keep the load light and your shoulders relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3149",
+    "name": "chin tuck",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Drawing your chin straight back to line up your head over your shoulders. It's a simple neck posture exercise.",
+    "instructions": [
+      "Sit or stand tall with your eyes level.",
+      "Place a finger on your chin if it helps.",
+      "Draw your chin straight back as if making a double chin.",
+      "Keep your head level without tilting.",
+      "Hold for 3-5 seconds.",
+      "Release and repeat 8-10 times."
+    ],
+    "femaleVariant": "3151",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3150",
+    "name": "assisted chin tuck",
+    "bodyPart": "neck",
+    "equipment": "assisted",
+    "machineKind": "none",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "A chin tuck with light help from your hand to guide the movement and feel the right position.",
+    "instructions": [
+      "Sit or stand tall with your eyes level.",
+      "Place two fingers on your chin.",
+      "Gently guide your chin straight back.",
+      "Keep your head level and your shoulders relaxed.",
+      "Hold for 3-5 seconds.",
+      "Release and repeat 8-10 times."
+    ],
+    "femaleVariant": "3152",
+    "textSource": "opengym"
+  },
+  {
+    "id": "3151",
+    "variantOf": "3149"
+  },
+  {
+    "id": "3152",
+    "variantOf": "3150"
+  },
+  {
+    "id": "3441",
+    "name": "seated flexion and extension neck",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "A seated neck mobility drill moving the head forward and back.",
+    "instructions": [
+      "Sit tall with your shoulders relaxed.",
+      "Lower your chin gently toward your chest.",
+      "Hold for a moment.",
+      "Slowly lift your head and look up slightly.",
+      "Move through a comfortable range only.",
+      "Repeat 8-10 times smoothly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3994",
+    "name": "neck circle stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "description": "Gentle circles of the head to loosen the neck. It eases stiffness in the neck muscles.",
+    "instructions": [
+      "Stand or sit tall with relaxed shoulders.",
+      "Drop your chin toward your chest.",
+      "Slowly roll your head to one side.",
+      "Continue in a smooth circle.",
+      "Do 5 circles, then reverse."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4222",
+    "name": "tiger tail neck",
+    "bodyPart": "neck",
+    "equipment": "roller",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "mobility",
+    "description": "Gently rolling a handheld roller along the back and sides of the neck. It helps loosen stiff neck and upper trap muscles.",
+    "instructions": [
+      "Sit or stand tall with relaxed shoulders.",
+      "Hold the roller by both handles behind your neck.",
+      "Roll gently up and down along one side with light pressure.",
+      "Avoid pressing on the spine itself.",
+      "Repeat on the other side.",
+      "Roll for 30-60 seconds and stop if it hurts."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4289",
+    "variantOf": "1403"
+  },
+  {
+    "id": "4429",
+    "name": "weighted lying side neck raise",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "A gentle neck exercise lying on your side and lifting the head against light resistance to strengthen the side neck muscles.",
+    "instructions": [
+      "Lie on your side with your head supported at the edge of the bench.",
+      "Place a light weight or plate on the side of your head, held steady.",
+      "Lift your head slowly toward the ceiling.",
+      "Pause, then lower under control.",
+      "Complete your reps, then switch sides. Use light weight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4430",
+    "name": "weighted side lying side neck raise",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "A gentle neck exercise lying on your side and lifting the head against light resistance to strengthen the side neck muscles.",
+    "instructions": [
+      "Lie on your side with your head supported at the edge of the bench.",
+      "Place a light weight or plate on the side of your head, held steady.",
+      "Lift your head slowly toward the ceiling.",
+      "Pause, then lower under control.",
+      "Complete your reps, then switch sides. Use light weight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4431",
+    "name": "weighted lying neck side to side",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "A lying neck exercise moving the head side to side against light resistance to strengthen the neck.",
+    "instructions": [
+      "Lie face up with a light weight on your forehead.",
+      "Keep your shoulders relaxed.",
+      "Slowly turn your head toward one side.",
+      "Return to the middle and turn the other way.",
+      "Use light weight and smooth movement."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4432",
+    "name": "weighted lying neck head twist",
+    "bodyPart": "neck",
+    "equipment": "weighted",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "A lying neck twist with light resistance to work the muscles that rotate the head.",
+    "instructions": [
+      "Lie face up with a light weight resting on your forehead.",
+      "Keep your chin slightly tucked.",
+      "Rotate your head slowly to one side.",
+      "Return to the middle and rotate to the other side.",
+      "Keep the movement small and controlled."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4509",
+    "name": "chin to chest stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle neck stretch that lengthens the muscles at the back of the neck. Useful after long periods of sitting.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Slowly lower your chin toward your chest.",
+      "Place your hands lightly on the back of your head if you want a deeper stretch.",
+      "Keep your shoulders down away from your ears.",
+      "Hold for 20-30 seconds.",
+      "Return slowly to neutral."
+    ],
+    "femaleVariant": "0252",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4947",
+    "variantOf": "5081"
+  },
+  {
+    "id": "5058",
+    "name": "kneeling neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Kneeling side neck stretch. It releases tension in the sides and back of the neck.",
+    "instructions": [
+      "Kneel tall with your back straight.",
+      "Tilt your head to one side, ear toward shoulder.",
+      "Place a hand lightly on your head for a gentle pull.",
+      "Keep the opposite shoulder low.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5060",
+    "name": "prone cervical extension",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back",
+      "sternocleidomastoid"
+    ],
+    "category": "mobility",
+    "description": "Lying face down, you gently lift your head. It trains the muscles at the back of the neck.",
+    "instructions": [
+      "Lie face down with your forehead on the floor or a towel.",
+      "Keep your arms by your sides.",
+      "Slowly lift your head a few inches, keeping your chin tucked.",
+      "Pause briefly.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5061",
+    "name": "prone cervical extension isometric hold",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "upper back",
+      "sternocleidomastoid"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "Hold your head lifted while lying face down. It builds endurance in the neck extensors.",
+    "instructions": [
+      "Lie face down with your arms by your sides.",
+      "Tuck your chin slightly.",
+      "Lift your head a few inches off the floor.",
+      "Hold steady while breathing normally.",
+      "Hold for 10-20 seconds, then lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5062",
+    "name": "lying chin tucks",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "rehab",
+    "description": "A small nodding motion lying on your back. It trains the deep neck muscles and improves head posture.",
+    "instructions": [
+      "Lie on your back with your head resting on the floor and knees bent.",
+      "Gently draw your chin toward your throat.",
+      "Press the back of your head lightly into the floor.",
+      "Hold for 3-5 seconds.",
+      "Release and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5063",
+    "name": "seated chin tuck",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "mobility",
+    "description": "Gently glide your chin straight back while seated to wake up the deep neck flexors and ease a forward head posture.",
+    "instructions": [
+      "Sit tall on a chair with your shoulders relaxed and eyes forward.",
+      "Keep your chin level, not tilted up or down.",
+      "Slide your head straight back as if making a double chin.",
+      "Hold for 2-3 seconds without tensing your jaw.",
+      "Return slowly to the start and repeat for 10-12 reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5081",
+    "name": "seated sky look",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Sit upright and slowly tip your head back to look up. It stretches the front of the neck.",
+    "instructions": [
+      "Sit tall with your shoulders relaxed.",
+      "Slowly tip your head back to look up at the ceiling.",
+      "Keep your mouth closed and move only as far as feels comfortable.",
+      "Hold for 15-20 seconds.",
+      "Return your head to neutral slowly."
+    ],
+    "femaleVariant": "4947",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5131",
+    "name": "seated neck tap",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "mobility",
+    "description": "A seated move tapping toward your neck area. It gently mobilises the neck and shoulders.",
+    "instructions": [
+      "Sit tall with your shoulders relaxed.",
+      "Bring one hand up toward the side of your neck.",
+      "Tap lightly.",
+      "Switch to the other hand.",
+      "Keep your head level.",
+      "Continue at a gentle pace."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5145",
+    "name": "posterior neck isometric",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "Press the back of your head into your hands without moving. It strengthens the muscles at the back of the neck.",
+    "instructions": [
+      "Sit or stand tall with your hands clasped behind your head.",
+      "Keep your chin level.",
+      "Press your head back into your hands without letting it move.",
+      "Hold for 5-10 seconds.",
+      "Relax and repeat a few times."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5162",
+    "name": "seated neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle seated stretch for the back of the neck. It helps ease tension from desk time.",
+    "instructions": [
+      "Sit tall on a chair with your shoulders relaxed.",
+      "Place one hand on the back of your head.",
+      "Gently guide your chin toward your chest until you feel a stretch.",
+      "Hold for 20-30 seconds while breathing slowly.",
+      "Release slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5195",
+    "name": "seated neck side stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated lateral neck stretch. It loosens the side of the neck and upper traps.",
+    "instructions": [
+      "Sit tall and relax your shoulders.",
+      "Tilt your ear toward one shoulder.",
+      "Rest your hand lightly on your head for a gentle added stretch.",
+      "Hold for 20-30 seconds.",
+      "Return to centre and switch sides."
+    ],
+    "femaleVariant": "7824",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5371",
+    "name": "roll neck rotation lying on floor",
+    "bodyPart": "neck",
+    "equipment": "roller",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the neck. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Lie on your back with the roller under the base of your skull.",
+      "Place the roller under the neck and let your body weight settle onto it.",
+      "Gently turn your head slowly from side to side.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5410",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5372",
+    "name": "roll neck decompress lying on floor",
+    "bodyPart": "neck",
+    "equipment": "roller",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the neck. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Lie on your back with the roller under the base of your skull.",
+      "Place the roller under the neck and let your body weight settle onto it.",
+      "Gently nod your chin and let your head relax into the roller.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5411",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5410",
+    "variantOf": "5371"
+  },
+  {
+    "id": "5411",
+    "variantOf": "5372"
+  },
+  {
+    "id": "6753",
+    "name": "lying scalene muscles activation",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back"
+    ],
+    "category": "mobility",
+    "description": "A gentle lying exercise that wakes up the scalene muscles at the side of the neck. It supports neck control.",
+    "instructions": [
+      "Lie on your back with your head resting on the floor.",
+      "Relax your shoulders away from your ears.",
+      "Gently tilt your head to one side without lifting your shoulder.",
+      "Feel a light engagement along the side of your neck.",
+      "Return to the middle slowly.",
+      "Alternate sides for several reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6765",
+    "name": "neck stretch with hand assisted",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A neck stretch where your hand adds gentle pressure. It eases the side and back of the neck.",
+    "instructions": [
+      "Sit or stand tall with your shoulders relaxed.",
+      "Place one hand on the side of your head.",
+      "Gently tilt your head toward the shoulder, using light pressure.",
+      "Keep the opposite shoulder down.",
+      "Hold for 20-30 seconds, breathing calmly.",
+      "Release slowly and switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6767",
+    "name": "roll ball side lying scalene muscles activation",
+    "bodyPart": "neck",
+    "equipment": "massage ball",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Lying on your side with a ball at the neck to ease the scalene muscles. Use light pressure.",
+    "instructions": [
+      "Lie on your side with a small ball under the side of your neck.",
+      "Support your head with a pillow or your hand.",
+      "Relax your shoulder.",
+      "Gently press or nod to roll over the ball.",
+      "Keep the pressure light.",
+      "Do 30-60 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6768",
+    "name": "roll ball side lying scalene muscles activation (side pov)",
+    "bodyPart": "neck",
+    "equipment": "massage ball",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "The same side-lying scalene release as seen from the side. A ball at the neck eases the muscles with light pressure.",
+    "instructions": [
+      "Lie on your side with a small ball under the side of your neck.",
+      "Support your head so your neck stays neutral.",
+      "Relax your shoulder.",
+      "Gently move your head to roll over the ball.",
+      "Keep the pressure light.",
+      "Do 30-60 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6769",
+    "name": "roll ball lying semispinalis capitis muscle activation",
+    "bodyPart": "neck",
+    "equipment": "massage ball",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Lying on your back with a ball under the base of the skull. It releases the deep muscles at the back of the neck.",
+    "instructions": [
+      "Lie on your back with knees bent and a small ball under the base of your skull.",
+      "Relax your head onto the ball.",
+      "Make small nods or turns to roll over the muscle.",
+      "Keep the pressure gentle.",
+      "Breathe slowly.",
+      "Continue for 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7306",
+    "name": "standing side neck stretch",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "trapezius",
+      "sternocleidomastoid"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle side stretch for the neck and upper traps, useful after desk work.",
+    "instructions": [
+      "Stand tall with your shoulders relaxed.",
+      "Tilt your head toward one shoulder.",
+      "Rest a hand lightly on your head for slight pressure.",
+      "Keep the opposite shoulder low.",
+      "Hold for 20-30 seconds, breathing calmly.",
+      "Switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7824",
+    "variantOf": "5195"
+  },
+  {
+    "id": "10555",
+    "name": "seated neck flexion to extension on chair",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Seated, you slowly nod your head forward and back. It loosens the neck.",
+    "instructions": [
+      "Sit tall on a chair with your shoulders relaxed.",
+      "Slowly lower your chin toward your chest.",
+      "Gently lift your head and look slightly upward.",
+      "Keep the motion smooth and pain free.",
+      "Repeat for several slow reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10556",
+    "name": "seated side to side neck twist on chair",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Seated, you turn your head from side to side. It restores easy neck rotation.",
+    "instructions": [
+      "Sit tall on a chair with your shoulders relaxed.",
+      "Slowly turn your head to look over one shoulder.",
+      "Return to the centre.",
+      "Turn to the other side.",
+      "Repeat for several slow reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10557",
+    "name": "seated side to side neck bend on chair",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid",
+      "upper back",
+      "trapezius"
+    ],
+    "category": "mobility",
+    "description": "Seated, you tilt your ear toward each shoulder. It eases side neck tightness.",
+    "instructions": [
+      "Sit tall on a chair with your shoulders relaxed.",
+      "Slowly tilt your head so your ear moves toward one shoulder.",
+      "Return to the centre.",
+      "Tilt toward the other shoulder.",
+      "Repeat for several slow reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10780",
+    "name": "lying neck flexion",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "sternocleidomastoid"
+    ],
+    "category": "strength",
+    "description": "Gentle chin tuck while lying on your back. It strengthens the front neck muscles.",
+    "instructions": [
+      "Lie on your back with your knees bent.",
+      "Relax your shoulders.",
+      "Tuck your chin and lift your head slightly off the floor.",
+      "Hold for a second.",
+      "Lower slowly.",
+      "Keep the motion small and smooth."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10781",
+    "name": "lying neck extension",
+    "bodyPart": "neck",
+    "equipment": "body weight",
+    "target": "levator scapulae",
+    "secondaryMuscles": [
+      "upper back",
+      "trapezius"
+    ],
+    "category": "strength",
+    "description": "Lying face down, you lift the head slightly to train the back of the neck.",
+    "instructions": [
+      "Lie face down with your forehead hanging near the edge of a bench or resting just off the floor.",
+      "Keep your shoulders relaxed.",
+      "Lift your head a few centimeters, keeping your chin slightly tucked.",
+      "Pause briefly.",
+      "Lower slowly.",
+      "Use small, controlled reps."
+    ],
+    "textSource": "opengym"
+  }
+]

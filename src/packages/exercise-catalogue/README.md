@@ -2,7 +2,7 @@
 
 The exercise catalogue the app, the API and the MCP server run on (#252), with its data version.
 
-- **Edit** exercises in `catalogue/exercises/` (see `catalogue/README.md`), then run
+- **Edit** exercises in `catalogue/exercises/`, one JSON file per body part (see `catalogue/README.md`), then run
   `node scripts/catalogue/build.mjs`. It writes `data.js`, `texts/` and `version.json` here; never
   edit those by hand.
 - **Version.** `version.json` has a `serial` that the build raises by one whenever the content's
