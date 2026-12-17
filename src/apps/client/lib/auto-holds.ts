@@ -180,7 +180,7 @@ export function forecastHolds(
   const out: ForecastHold[] = []
   let i = from.i
   for (let k = 0; k < max; k++) {
-    const hold = holdAfter(S, entries, from.idx, i, switchSec)
+    const hold = holdAfter(S, entries, e, from.idx, i, switchSec)
     if (!hold) break
     out.push(hold)
     i = hold.i
@@ -196,11 +196,11 @@ const sideOf = (r: SetRow | undefined) => (r && !isWarmupRow(r) ? r.side : null)
 function holdAfter(
   S: NonNullable<Profile>,
   entries: Entry[],
+  e: Entry,
   idx: number,
   i: number,
   switchSec: number
 ): ForecastHold | null {
-  const e = entries[idx]!
   const rows = e.sets
   const j = rows.findIndex((r, n) => n > i && r && !r.done)
   if (j < 0) return null

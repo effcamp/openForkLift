@@ -318,7 +318,9 @@ export function bodyCSV(S: CsvState, { from = null, to = null }: CsvRange = {}):
   ]
   const rows: Cell[][] = []
   for (const d of [...days.keys()].sort()) {
-    const { rs, m } = days.get(d)!
+    const day = days.get(d)
+    if (!day) continue
+    const { rs, m } = day
     const meas = [
       ...fields.map(f => (m && m[f.key] != null ? n(m[f.key]) : '')),
       ...[...custom].map(([id, c]) => {

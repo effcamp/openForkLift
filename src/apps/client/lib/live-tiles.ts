@@ -194,7 +194,7 @@ export function setValues(
   const cfg = { ...(e.target || {}), id: e.id }
   const c: SetCtx = {
     S,
-    A: A as Active, // it holds entry `e`
+    A,
     e,
     s,
     cfg,
@@ -207,7 +207,7 @@ export function setValues(
   for (const k of keys as readonly string[]) {
     if (!TILES[k]?.set) continue
     try {
-      const v = Object.hasOwn(SET_TILES, k) ? SET_TILES[k]!(c) : undefined
+      const v = Object.hasOwn(SET_TILES, k) ? SET_TILES[k]?.(c) : undefined
       if (v === undefined) continue
       const text = clip(v, k === 'notes' ? NOTE_MAX : TEXT_MAX)
       if (text) out[k] = text
@@ -320,7 +320,7 @@ export function sessionValues(
   const c: SessionCtx = { S, A, now, heart: () => (hr === undefined ? (hr = heartNow(A, ctx.live)) : hr) }
   for (const k of keys as readonly string[]) {
     try {
-      const v = Object.hasOwn(SESSION_TILES, k) ? SESSION_TILES[k]!(c) : undefined
+      const v = Object.hasOwn(SESSION_TILES, k) ? SESSION_TILES[k]?.(c) : undefined
       if (v !== undefined) put(k, v)
     } catch {
       /* as above */

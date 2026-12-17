@@ -566,7 +566,7 @@ function clocksOf(
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
   // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
   const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || autoAfterRest(timer, hold))
-  return { rest, clock: ci || wk || null, holdKind: ci ? 'countin' : wk ? 'hold' : null, auto }
+  return { rest, clock: ci || wk, holdKind: ci ? 'countin' : wk ? 'hold' : null, auto }
 }
 
 // The rest timer while it counts down a rest (a side switch is not one).
@@ -874,9 +874,10 @@ export function applyLiveEvents(events: unknown, getState: GetState): string[] {
     if (ours) {
       // A tap the workout screen acts on waits, unapplied, until the screen is there.
       const onScreen = Object.hasOwn(SCREEN_EVENTS, ev.type) ? SCREEN_EVENTS[ev.type] : undefined
-      if (onScreen && !handlers) break
-      if (onScreen) onScreen(ev, A, handlers!)
-      else if (ev.type === 'adjust' || ev.type === 'warm') adjustFromEvent(ev, A, getState)
+      if (onScreen) {
+        if (!handlers) break
+        onScreen(ev, A, handlers)
+      } else if (ev.type === 'adjust' || ev.type === 'warm') adjustFromEvent(ev, A, getState)
     }
     // Applied, or meaningless now (another workout, a set that is gone or already ticked).
     applied.push(ev.id)
