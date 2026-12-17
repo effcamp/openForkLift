@@ -1034,7 +1034,7 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-dynamic-delete)": 7,
    "typescript(no-floating-promises)": 1,
-   "typescript(no-non-null-assertion)": 138,
+   "typescript(no-non-null-assertion)": 137,
    "typescript(no-unnecessary-type-conversion)": 6,
    "typescript(no-unsafe-member-access)": 3,
    "typescript(prefer-nullish-coalescing)": 57,
