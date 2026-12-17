@@ -911,6 +911,33 @@ function rankByRelevance<E extends Exercise>(found: E[], tokens: string[]): E[] 
 // the words found with more typos than the exact search allows, or the name of something
 // similar. For the "Similar exercises" section under the results, so a search almost never ends
 // on "No match". `exclude` holds what the exact search already listed. Best first, at most `limit`.
+// How well an exercise's words match the query's: the sum of each word's best score, and how many
+// words matched at all. One more typo than the exact search allows counts, on name words only.
+function looseScore(
+  entry: ReturnType<typeof corpusOf>,
+  tokens: string[],
+  ctx: ReturnType<typeof queryContext>
+): { score: number; found: number } {
+  let score = 0,
+    found = 0
+  for (const tok of tokens) {
+    let best = tokenScore(entry, tok, ctx)
+    if (
+      !best &&
+      formsOf(tok).some(f => {
+        const c = ctx.get(f)
+        return c && entry.nameWords.some(w => c.extra.has(w))
+      })
+    )
+      best = 25
+    if (best) {
+      found++
+      score += best
+    }
+  }
+  return { score, found }
+}
+
 export function similarExercises<E extends Exercise>(
   list: E[],
   query: string | null | undefined,
@@ -933,24 +960,7 @@ export function similarExercises<E extends Exercise>(
     const e = list[i] as E
     if (skip.has(e)) continue
     const entry = corpusOf(e)
-    let score = 0,
-      found = 0
-    for (const tok of tokens) {
-      let best = tokenScore(entry, tok, ctx)
-      // One more typo than the exact search allows, name words only.
-      if (
-        !best &&
-        formsOf(tok).some(f => {
-          const c = ctx.get(f)
-          return c && entry.nameWords.some(w => c.extra.has(w))
-        })
-      )
-        best = 25
-      if (best) {
-        found++
-        score += best
-      }
-    }
+    const { score, found } = looseScore(entry, tokens, ctx)
     // Half the words at least (one of one, one of two, two of three...), and for a one-word query
     // a hit in the name, not just a shared body part.
     if (found * 2 < tokens.length || !found || (tokens.length === 1 && score < 25)) continue

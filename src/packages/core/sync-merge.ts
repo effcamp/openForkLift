@@ -382,7 +382,13 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
     if (!Array.isArray(win[f]) && !Array.isArray(other[f])) continue
     out[f] = clone(unionInTime(win[f], other[f], coachKey[f] ?? (() => null)))
   }
-  // Snapshots an Undo on either side already used.
+  dropUsedSnapshots(out)
+  capCoach(out)
+  return out
+}
+
+// Snapshots an Undo on either side already used.
+function dropUsedSnapshots(out: Rec) {
   const used = new Set(),
     byProposal: Rec[] = []
   for (const e of list(out.log)) {
@@ -390,18 +396,21 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
     if (e.snap != null) used.add(String(e.snap))
     else if (e.proposalId != null) byProposal.push(e)
   }
-  if (out.snapshots) {
-    out.snapshots = (out.snapshots as Rec[]).filter(
-      x =>
-        !used.has(snapshotKey(x)) &&
-        !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0))
-    )
-  }
+  if (!out.snapshots) return
+  out.snapshots = (out.snapshots as Rec[]).filter(
+    x =>
+      !used.has(snapshotKey(x)) &&
+      !byProposal.some(e => x?.proposalId === e.proposalId && (Number(x?.at) || 0) <= (Number(e.at) || 0))
+  )
+}
+
+// Each list at its cap, then the namespace's own size guard (lib/coach.js trim), the same
+// oldest-first order.
+function capCoach(out: Rec) {
   for (const [f, max] of Object.entries(COACH_CAPS)) {
     const xs = out[f]
     if (Array.isArray(xs) && xs.length > max) out[f] = xs.slice(-max)
   }
-  // The namespace's own size guard (lib/coach.js trim), the same oldest-first order.
   let guard = 0
   while (JSON.stringify(out).length > COACH_NAMESPACE_MAX && guard++ < 60) {
     if (list(out.chat).length > 8) (out.chat as unknown[]).shift()
@@ -409,7 +418,6 @@ export function mergeCoach(win: unknown, other: unknown): unknown {
     else if (list(out.log).length > 1) (out.log as unknown[]).shift()
     else break
   }
-  return out
 }
 
 // ---- Entries merged field by field ----------------------------------------------------------
@@ -543,6 +551,20 @@ export function stampEntry<T extends Rec | null | undefined>(old: Rec | null | u
   return x
 }
 
+// Each field's stamp, the later of the two sides'.
+function fieldStamps(n: Rec, o: Rec): Record<string, number> {
+  const f: Record<string, number> = { ...(isMap(o._f) ? o._f : {}) }
+  for (const [k, v] of Object.entries(isMap(n._f) ? n._f : {})) if (!((Number(f[k]) || 0) > (Number(v) || 0))) f[k] = v
+  return f
+}
+
+// The Undo marker that still describes the kept value of field `k`.
+function keptUndo(side: 'x' | 'y' | '', n: Rec, o: Rec, k: string, at: number) {
+  if (side === 'y') return undoOf(o._u, k, at)
+  if (side === 'x') return undoOf(n._u, k, at)
+  return undoOf(n._u, k, at) || undoOf(o._u, k, at)
+}
+
 /**
  * Two versions of one entry: the version edited last (`_ts`; `a` on a tie), with every field the
  * other side changed later (`_f`) taken from that side, removal included. Returns a new object.
@@ -550,8 +572,7 @@ export function stampEntry<T extends Rec | null | undefined>(old: Rec | null | u
 export function mergeEntry<T extends Rec>(a: T, b: T): T {
   const [n, o] = (Number(b?._ts) || 0) > (Number(a?._ts) || 0) ? [b, a] : [a, b]
   const out: Rec = clone(n)
-  const f: Record<string, number> = { ...(isMap(o._f) ? o._f : {}) }
-  for (const [k, v] of Object.entries(isMap(n._f) ? n._f : {})) if (!((Number(f[k]) || 0) > (Number(v) || 0))) f[k] = v
+  const f = fieldStamps(n, o)
   const u: Record<string, UndoMark> = {}
   let bumped = 0
   for (const k of new Set([...Object.keys(n), ...Object.keys(o), ...Object.keys(f)])) {
@@ -567,12 +588,7 @@ export function mergeEntry<T extends Rec>(a: T, b: T): T {
       f[k] = at
       bumped = Math.max(bumped, at)
     }
-    const kept =
-      side === 'y'
-        ? undoOf(o._u, k, at)
-        : side === 'x'
-          ? undoOf(n._u, k, at)
-          : undoOf(n._u, k, at) || undoOf(o._u, k, at)
+    const kept = keptUndo(side, n, o, k, at)
     if (kept) u[k] = clone(kept)
   }
   if (Object.keys(f).length) out._f = f
@@ -980,6 +996,47 @@ const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y)
  * Stamps in `next.edited` every field (and every day of the plan, note, bar weight) that differs
  * from `prev`, at `now`. Mutates and returns `next`.
  */
+// Every setting, and every key of a per-key map, that differs between the two copies gets `now`
+// in `ed`. True when one did.
+function stampSettings(prev: Doc | null | undefined, next: Doc, ed: Record<string, number>, now: number) {
+  let touched = false
+  for (const k of new Set([...Object.keys(prev || {}), ...Object.keys(next)])) {
+    if (OWN_MERGE.has(k)) continue
+    const p = prev?.[k],
+      n = next[k]
+    if (PER_KEY.has(k)) {
+      if (p !== n && stampKeys(k, p, n, ed, now)) touched = true
+    } else if (p !== n && !same(p, n)) {
+      ed[k] = now
+      touched = true
+    }
+  }
+  return touched
+}
+
+function stampKeys(k: string, p: unknown, n: unknown, ed: Record<string, number>, now: number) {
+  const pm: Rec = isMap(p) ? p : {},
+    nm: Rec = isMap(n) ? n : {}
+  let touched = false
+  for (const s of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
+    if (s in pm !== s in nm || !same(pm[s], nm[s])) {
+      ed[`${k}.${s}`] = now
+      touched = true
+    }
+  }
+  return touched
+}
+
+// The stamp of a map key that is gone, once it is old enough that no copy still needs it.
+function dropOldKeyStamps(next: Doc, ed: Record<string, number>, now: number) {
+  for (const [k, at] of Object.entries(ed)) {
+    const dot = k.indexOf('.')
+    if (dot < 0 || now - at < EDIT_KEEP_MS) continue
+    const m = next[k.slice(0, dot)]
+    if (!isMap(m) || !(k.slice(dot + 1) in m)) delete ed[k]
+  }
+}
+
 export function stampEdits<T extends Doc | null | undefined>(
   prev: Doc | null | undefined,
   next: T,
@@ -987,26 +1044,7 @@ export function stampEdits<T extends Doc | null | undefined>(
 ): T {
   if (!next || typeof next !== 'object') return next
   const ed = (isMap(next.edited) ? next.edited : {}) as Record<string, number>
-  let touched = false
-  for (const k of new Set([...Object.keys(prev || {}), ...Object.keys(next)])) {
-    if (OWN_MERGE.has(k)) continue
-    const p = prev?.[k],
-      n = next[k]
-    if (PER_KEY.has(k)) {
-      const pm: Rec = isMap(p) ? p : {},
-        nm: Rec = isMap(n) ? n : {}
-      if (p === n) continue
-      for (const s of new Set([...Object.keys(pm), ...Object.keys(nm)])) {
-        if (s in pm !== s in nm || !same(pm[s], nm[s])) {
-          ed[`${k}.${s}`] = now
-          touched = true
-        }
-      }
-    } else if (p !== n && !same(p, n)) {
-      ed[k] = now
-      touched = true
-    }
-  }
+  let touched = stampSettings(prev, next, ed, now)
   if (prev && prev.routines !== next.routines && orderMoved(prev.routines, next.routines)) {
     ed[ORDER_KEY] = now
     touched = true
@@ -1019,12 +1057,7 @@ export function stampEdits<T extends Doc | null | undefined>(
     ed.accentCustom = now
   }
   if (touched) {
-    for (const [k, at] of Object.entries(ed)) {
-      const dot = k.indexOf('.')
-      if (dot < 0 || now - at < EDIT_KEEP_MS) continue
-      const m = next[k.slice(0, dot)]
-      if (!isMap(m) || !(k.slice(dot + 1) in m)) delete ed[k]
-    }
+    dropOldKeyStamps(next, ed, now)
     next.edited = ed
   }
   // An Undo's markers (see "Undo" above): completed with this change's stamp, or dropped once
@@ -1085,21 +1118,22 @@ function applyEdits(out: Doc, n: Doc, o: Doc): Record<string, number> {
   return bumps
 }
 
-// `prefer` names the side whose settings, plan and per-exercise config win regardless of `_ts`:
-// on sign-in the server's profile is the truth and the device only contributes the entries it
-// logged while signed out. Without it the newer copy decides, as for a conflict between devices.
-export function mergeStates<T extends Doc | null | undefined>(
-  a0: T,
-  b0: T,
-  { prefer }: { prefer?: 'a' | 'b' | null } = {}
-): T {
-  if (!a0) return b0 ? clone(b0) : b0
-  if (!b0) return clone(a0)
+type Prefer = 'a' | 'b' | null | undefined
+/** The two copies of a merge as they stand after a reset and a unit change were settled. */
+interface Sides {
+  a: Doc
+  b: Doc
+  side: 'a' | 'b'
+  resetAt: number
+  resetIds: unknown
+}
+
+// A reset seen by one copy only: the other keeps what was made after it, and the reset copy
+// decides the rest (the file's header).
+function settleReset(a0: Doc, b0: Doc, prefer: Prefer): Sides {
   let a: Doc = a0,
     b: Doc = b0
-  // A reset seen by one copy only: the other keeps what was made after it, and the reset copy
-  // decides the rest (the file's header).
-  let side = prefer === 'a' || prefer === 'b' ? prefer : newerOf(a, b) === a ? 'a' : 'b'
+  let side: 'a' | 'b' = prefer === 'a' || prefer === 'b' ? prefer : newerOf(a, b) === a ? 'a' : 'b'
   const ra = Number(a.resetAt) || 0,
     rb = Number(b.resetAt) || 0
   if (!prefer) {
@@ -1117,82 +1151,92 @@ export function mergeStates<T extends Doc | null | undefined>(
   // its unsent settings and plan as if the account had been reset (a backup import keeps the
   // stamp of the copy it replaces on its own, keepReset).
   const resetAt = prefer ? (prefer === 'a' ? ra : rb) : Math.max(ra, rb)
-  const resetIds = prefer
-    ? (prefer === 'a' ? a0 : b0).resetIds || null
-    : ra === rb
-      ? a0.resetIds || b0.resetIds
-        ? mergeResetIds(a0.resetIds as Rec | null | undefined, b0.resetIds as Rec | null | undefined)
-        : null
-      : (ra > rb ? a0 : b0).resetIds || null
-  // One unit before anything is compared.
-  let lead: Doc | null = null
-  if (unitOf(a) !== unitOf(b)) {
-    lead = prefer || unitStamp(a) === unitStamp(b) ? (side === 'a' ? a : b) : unitStamp(a) > unitStamp(b) ? a : b
-    if (lead === a) b = inUnitOf(b, a)
-    else a = inUnitOf(a, b)
+  return { a, b, side, resetAt, resetIds: mergedResetIds(a0, b0, ra, rb, prefer) }
+}
+
+function mergedResetIds(a0: Doc, b0: Doc, ra: number, rb: number, prefer: Prefer) {
+  if (prefer) return (prefer === 'a' ? a0 : b0).resetIds || null
+  if (ra !== rb) return (ra > rb ? a0 : b0).resetIds || null
+  return a0.resetIds || b0.resetIds
+    ? mergeResetIds(a0.resetIds as Rec | null | undefined, b0.resetIds as Rec | null | undefined)
+    : null
+}
+
+// One unit before anything is compared: the copy that chose its unit last leads. Null when both
+// already had the same unit.
+function settleUnit(s: Sides, prefer: Prefer): Doc | null {
+  const { a, b } = s
+  if (unitOf(a) === unitOf(b)) return null
+  const lead = prefer || unitStamp(a) === unitStamp(b) ? (s.side === 'a' ? a : b) : unitStamp(a) > unitStamp(b) ? a : b
+  if (lead === a) s.b = inUnitOf(b, a)
+  else s.a = inUnitOf(a, b)
+  return lead
+}
+
+/** Per exercise, the kept loads (exWeights) of the copies whose edits of its sets went through. */
+type EditedBy = Map<string, Set<unknown>>
+
+function noteEditedBy(editedBy: EditedBy, entries: unknown[], sources: unknown[]) {
+  for (const e of entries as (Doc | null | undefined)[]) {
+    if (e?.id == null) continue
+    const id = e.id as string
+    if (!editedBy.has(id)) editedBy.set(id, new Set())
+    for (const src of sources) editedBy.get(id)?.add(src)
   }
-  const n = side === 'a' ? a : b
-  const o = n === a ? b : a
-  const out = clone(n)
-  // The unit is the lead's by now; so is the record of choosing it.
-  const unitBy = lead || (unitStamp(a) >= unitStamp(b) ? a : b)
-  if (unitBy.unitSet) out.unitSet = clone(unitBy.unitSet)
-  out.workouts = unionById(n.workouts, o.workouts, workoutKey).map(clone)
-  // A workout edited after it was logged keeps the version edited last, whichever copy is newer
-  // as a whole — the same rule as a routine's. `editedBy` notes, per exercise, the copies whose
-  // edit of its sets was kept, for the kept loads below. `prefer` (sign-in) keeps the preferred
-  // side's version as it is.
-  // Per exercise, the kept loads (exWeights) of the copies whose edits it went through.
-  const editedBy = new Map<string, Set<unknown>>()
-  if (!prefer) {
-    const mine = new Set(list(n.workouts).map(workoutKey))
-    const other = new Map(list(o.workouts).map(w => [workoutKey(w), w]))
-    out.workouts = list(out.workouts).map(w => {
-      const key = workoutKey(w)
-      const alt = mine.has(key) ? other.get(key) : null
-      if (!alt) return w
-      // Field by field (mergeEntry): the sets from the side that edited them last, the note from
-      // the side that edited it last.
-      const kept = mergeEntry(w, alt)
-      const [last, first, byLast, byFirst] = (alt._ts || 0) > (w._ts || 0) ? [alt, w, o, n] : [w, alt, n, o]
-      if ((last._ts || 0) !== (first._ts || 0) && JSON.stringify(last.entries) !== JSON.stringify(first.entries)) {
-        const by = JSON.stringify(kept.entries) === JSON.stringify(first.entries) ? byFirst : byLast
-        for (const e of [...list(kept.entries), ...list(w.entries), ...list(alt.entries)]) {
-          if (e?.id == null) continue
-          const id = e.id as string
-          if (!editedBy.has(id)) editedBy.set(id, new Set())
-          editedBy.get(id)?.add(by.exWeights)
-        }
-      }
-      return kept
-    })
-  }
-  // Of a workout both copies have, the kept version's media list gains the other's extras — with
-  // `prefer` too: signing in must not drop a photo added while signed out any more than a
-  // conflict may.
-  {
-    const nBy = new Map(list(n.workouts).map(w => [workoutKey(w), w]))
-    const oBy = new Map(list(o.workouts).map(w => [workoutKey(w), w]))
-    for (const w of list(out.workouts)) {
-      const key = workoutKey(w)
-      const x = nBy.get(key),
-        y = oBy.get(key)
-      if (x && y) {
-        mergeWorkoutMedia(w, x)
-        mergeWorkoutMedia(w, y)
-      }
+}
+
+// A workout edited after it was logged keeps the version edited last, whichever copy is newer
+// as a whole — the same rule as a routine's. Field by field (mergeEntry): the sets from the side
+// that edited them last, the note from the side that edited it last. `editedBy` notes, per
+// exercise, the copies whose edit of its sets was kept, for the kept loads.
+function mergeEditedWorkouts(out: Doc, n: Doc, o: Doc, editedBy: EditedBy) {
+  const mine = new Set(list(n.workouts).map(workoutKey))
+  const other = new Map(list(o.workouts).map(w => [workoutKey(w), w]))
+  out.workouts = list(out.workouts).map(w => {
+    const key = workoutKey(w)
+    const alt = mine.has(key) ? other.get(key) : null
+    if (!alt) return w
+    const kept = mergeEntry(w, alt)
+    const [last, first, byLast, byFirst] = (alt._ts || 0) > (w._ts || 0) ? [alt, w, o, n] : [w, alt, n, o]
+    if ((last._ts || 0) !== (first._ts || 0) && JSON.stringify(last.entries) !== JSON.stringify(first.entries)) {
+      const by = JSON.stringify(kept.entries) === JSON.stringify(first.entries) ? byFirst : byLast
+      noteEditedBy(editedBy, [...list(kept.entries), ...list(w.entries), ...list(alt.entries)], [by.exWeights])
+    }
+    return kept
+  })
+}
+
+// Of a workout both copies have, the kept version's media list gains the other's extras — with
+// `prefer` too: signing in must not drop a photo added while signed out any more than a
+// conflict may.
+function mergeAllWorkoutMedia(out: Doc, n: Doc, o: Doc) {
+  const nBy = new Map(list(n.workouts).map(w => [workoutKey(w), w]))
+  const oBy = new Map(list(o.workouts).map(w => [workoutKey(w), w]))
+  for (const w of list(out.workouts)) {
+    const key = workoutKey(w)
+    const x = nBy.get(key),
+      y = oBy.get(key)
+    if (x && y) {
+      mergeWorkoutMedia(w, x)
+      mergeWorkoutMedia(w, y)
     }
   }
-  list(out.workouts).sort(byDayStart)
-  for (const f of ['routines', 'customEx', 'equipProfiles', 'gymCards']) {
+}
+
+const ENTRY_LISTS = ['routines', 'customEx', 'equipProfiles', 'gymCards']
+
+// The routines, custom exercises, equipment profiles and gym cards of both copies.
+function mergeEntryLists(out: Doc, n: Doc, o: Doc, prefer: Prefer) {
+  for (const f of ENTRY_LISTS) {
     if (list(n[f]).length || list(o[f]).length)
       out[f] = (f === 'routines' ? unionByNeighbours : unionById)(n[f], o[f]).map(clone)
   }
+  if (prefer) return
   // The routines in the order chosen last (`edited.routineOrder`), the newer copy's without a
   // stamp to tell; one only the other copy has still goes next to its neighbour there. Each entry
   // is still the newer copy's version here, merged with the other's below.
   const editedOf = (S: Doc): Rec | undefined => (isMap(S.edited) ? S.edited : undefined)
-  if (!prefer && out.routines && (Number(editedOf(o)?.[ORDER_KEY]) || 0) > (Number(editedOf(n)?.[ORDER_KEY]) || 0)) {
+  if (out.routines && (Number(editedOf(o)?.[ORDER_KEY]) || 0) > (Number(editedOf(n)?.[ORDER_KEY]) || 0)) {
     const mine = new Map(
       list(n.routines)
         .filter(r => r?.id != null)
@@ -1209,31 +1253,35 @@ export function mergeStates<T extends Doc | null | undefined>(
   // Field by field (mergeEntry): a routine's sets changed on one device and its name on the other
   // are both kept. The same for a custom exercise (a photo added on one device survives a rename
   // on the other), an equipment profile and a gym card.
-  if (!prefer) {
-    for (const f of ['routines', 'customEx', 'equipProfiles', 'gymCards']) {
-      if (!out[f]) continue
-      const other = new Map(
-        list(o[f])
-          .filter(x => x?.id != null)
-          .map(x => [x.id, x])
-      )
-      out[f] = list(out[f]).map(x => {
-        const alt = x?.id != null && other.get(x.id)
-        return alt ? mergeEntry(x, alt) : x
-      })
-    }
+  for (const f of ENTRY_LISTS) {
+    if (!out[f]) continue
+    const other = new Map(
+      list(o[f])
+        .filter(x => x?.id != null)
+        .map(x => [x.id, x])
+    )
+    out[f] = list(out[f]).map(x => {
+      const alt = x?.id != null && other.get(x.id)
+      return alt ? mergeEntry(x, alt) : x
+    })
   }
+}
+
+function mergeBody(out: Doc, n: Doc, o: Doc) {
   out.bodyweight = mergeBodyweight(n.bodyweight, o.bodyweight, dailyModeOf(out as WeighInState)).map(clone)
   // A day's body measurements are one check-in, kept and merged the way a weigh-in is.
   if (list(n.measurements).length || list(o.measurements).length)
     out.measurements = mergeBodyweight(n.measurements, o.measurements).map(clone)
   if (list(n.favEx).length || list(o.favEx).length) out.favEx = [...new Set([...list(n.favEx), ...list(o.favEx)])]
-  // What either device removed stays removed (the `deleted` section above). A workout taken out
-  // this way leaves its exercises' kept loads to be read again, as an edit of it would: from the
-  // merged history and from the deleting copy's own, which already let go of what it held.
-  // With `prefer` only the preferred side's removals count: a guest's are about the guest's own
-  // entries, and keyed by day (weigh-ins) or exercise (favourites) they also named the account's
-  // weigh-in of that day and its favourite, which the guest never had.
+}
+
+// What either device removed stays removed (the `deleted` section above). A workout taken out
+// this way leaves its exercises' kept loads to be read again, as an edit of it would: from the
+// merged history and from the deleting copy's own, which already let go of what it held.
+// With `prefer` only the preferred side's removals count: a guest's are about the guest's own
+// entries, and keyed by day (weigh-ins) or exercise (favourites) they also named the account's
+// weigh-in of that day and its favourite, which the guest never had.
+function mergeRemovals(out: Doc, { a, b }: Sides, n: Doc, o: Doc, prefer: Prefer, editedBy: EditedBy) {
   const deleted = prefer
     ? mergeDeletions((prefer === 'a' ? a.deleted : b.deleted) as Rec, null)
     : mergeDeletions(a.deleted as Rec, b.deleted as Rec)
@@ -1242,13 +1290,12 @@ export function mergeStates<T extends Doc | null | undefined>(
     const by = [n, o]
       .filter(S => Number((S.deleted as Record<string, Rec | undefined> | undefined)?.workouts?.[k]) > 0)
       .map(S => S.exWeights)
-    for (const e of list(w.entries)) {
-      if (e?.id == null) continue
-      const id = e.id as string
-      if (!editedBy.has(id)) editedBy.set(id, new Set())
-      for (const src of by) editedBy.get(id)?.add(src)
-    }
+    noteEditedBy(editedBy, list(w.entries), by)
   }
+  return deleted
+}
+
+function mergeLoads(out: Doc, n: Doc, o: Doc, editedBy: EditedBy) {
   const exWeights = clone(mergeExWeights(n.exWeights as ExWeights, o.exWeights as ExWeights))
   out.exWeights = exWeights
   for (const [id, sources] of editedBy) {
@@ -1256,6 +1303,9 @@ export function mergeStates<T extends Doc | null | undefined>(
     if (kept) exWeights[id] = clone(kept)
     else delete exWeights[id]
   }
+}
+
+function mergeMaps(out: Doc, n: Doc, o: Doc, prefer: Prefer) {
   for (const f of ['exNotes', 'barWeights', 'exAliases', 'exShownName', 'programmes', 'modules']) {
     if (n[f] || o[f]) out[f] = clone({ ...((o[f] || {}) as Rec), ...((n[f] || {}) as Rec) })
   }
@@ -1265,34 +1315,39 @@ export function mergeStates<T extends Doc | null | undefined>(
   for (const f of STAMPED_MAPS) {
     if (n[f] || o[f]) out[f] = clone(mergeStampedMap(n[f], o[f], prefer))
   }
-  // Each stamped setting and plan day from the copy that changed it last (the `edited` section
-  // above). `prefer` (sign-in) keeps the preferred side's, stamps and all.
-  if (!prefer) {
-    const bumps = applyEdits(out, n, o)
-    const edited = mergeEdits(n.edited, o.edited)
-    if (edited) {
-      Object.assign(edited, bumps)
-      out.edited = edited
-    } else delete out.edited
-    // An Undo's markers that still describe the merged stamp of their setting.
-    const undone: Record<string, UndoMark> = {}
-    for (const k of new Set([
-      ...Object.keys(isMap(n.undone) ? n.undone : {}),
-      ...Object.keys(isMap(o.undone) ? o.undone : {})
-    ])) {
-      const at = Number(edited?.[k]) || 0
-      const m = undoOf(n.undone, k, at) || undoOf(o.undone, k, at)
-      if (m && !(k in bumps)) undone[k] = clone(m)
-    }
-    if (Object.keys(undone).length) out.undone = undone
-    else delete out.undone
-    // The Coach's conversation, log and Undo snapshots from both copies (mergeCoach), whichever
-    // changed `coach` last.
-    if (isMap(out.coach)) {
-      const other = sameJSON(out.coach, n.coach) ? o.coach : n.coach
-      if (isMap(other)) out.coach = mergeCoach(out.coach, other)
-    }
+}
+
+// Each stamped setting and plan day from the copy that changed it last (the `edited` section
+// above). Only without `prefer`: sign-in keeps the preferred side's, stamps and all.
+function mergeStamped(out: Doc, n: Doc, o: Doc) {
+  const bumps = applyEdits(out, n, o)
+  const edited = mergeEdits(n.edited, o.edited)
+  if (edited) {
+    Object.assign(edited, bumps)
+    out.edited = edited
+  } else delete out.edited
+  // An Undo's markers that still describe the merged stamp of their setting.
+  const undone: Record<string, UndoMark> = {}
+  for (const k of new Set([
+    ...Object.keys(isMap(n.undone) ? n.undone : {}),
+    ...Object.keys(isMap(o.undone) ? o.undone : {})
+  ])) {
+    const at = Number(edited?.[k]) || 0
+    const m = undoOf(n.undone, k, at) || undoOf(o.undone, k, at)
+    if (m && !(k in bumps)) undone[k] = clone(m)
   }
+  if (Object.keys(undone).length) out.undone = undone
+  else delete out.undone
+  // The Coach's conversation, log and Undo snapshots from both copies (mergeCoach), whichever
+  // changed `coach` last.
+  if (isMap(out.coach)) {
+    const other = sameJSON(out.coach, n.coach) ? o.coach : n.coach
+    if (isMap(other)) out.coach = mergeCoach(out.coach, other)
+  }
+}
+
+// The merged copy's bookkeeping, and the clean-ups every copy gets.
+function finishMerge(out: Doc, { a, b, resetAt, resetIds }: Sides, deleted: unknown) {
   if (deleted) out.deleted = deleted
   else delete out.deleted
   out._ts = Math.max(a._ts || 0, b._ts || 0)
@@ -1312,6 +1367,40 @@ export function mergeStates<T extends Doc | null | undefined>(
   // An exercise merged into another on either copy (#656, exercise-merge.ts exMerged): what
   // the other copy still logged against it moves over too.
   applyExerciseMerges(out)
+}
+
+// `prefer` names the side whose settings, plan and per-exercise config win regardless of `_ts`:
+// on sign-in the server's profile is the truth and the device only contributes the entries it
+// logged while signed out. Without it the newer copy decides, as for a conflict between devices.
+export function mergeStates<T extends Doc | null | undefined>(
+  a0: T,
+  b0: T,
+  { prefer }: { prefer?: 'a' | 'b' | null } = {}
+): T {
+  if (!a0) return b0 ? clone(b0) : b0
+  if (!b0) return clone(a0)
+  const sides = settleReset(a0, b0, prefer)
+  const lead = settleUnit(sides, prefer)
+  const { a, b } = sides
+  const n = sides.side === 'a' ? a : b
+  const o = n === a ? b : a
+  const out = clone(n)
+  // The unit is the lead's by now; so is the record of choosing it.
+  const unitBy = lead || (unitStamp(a) >= unitStamp(b) ? a : b)
+  if (unitBy.unitSet) out.unitSet = clone(unitBy.unitSet)
+  out.workouts = unionById(n.workouts, o.workouts, workoutKey).map(clone)
+  const editedBy: EditedBy = new Map()
+  // `prefer` (sign-in) keeps the preferred side's version of a workout as it is.
+  if (!prefer) mergeEditedWorkouts(out, n, o, editedBy)
+  mergeAllWorkoutMedia(out, n, o)
+  list(out.workouts).sort(byDayStart)
+  mergeEntryLists(out, n, o, prefer)
+  mergeBody(out, n, o)
+  const deleted = mergeRemovals(out, sides, n, o, prefer, editedBy)
+  mergeLoads(out, n, o, editedBy)
+  mergeMaps(out, n, o, prefer)
+  if (!prefer) mergeStamped(out, n, o)
+  finishMerge(out, sides, deleted)
   return out as T
 }
 
@@ -1346,12 +1435,8 @@ export function keepReset<T extends Doc | null | undefined>(cur: Doc | null | un
 // stamps its settings, plan days and plans as changed at `now`, and keeps the record of removals.
 
 /** Stamps `next`, a restored backup, as described above. Mutates and returns `next`. */
-export function stampRestore<T extends Doc | null | undefined>(
-  next: T,
-  others: readonly (Doc | null | undefined)[] = [],
-  now: number = Date.now()
-): T {
-  if (!next || typeof next !== 'object') return next
+// Every entry the backup holds whose removal is on record (here or in `others`): added back at `now`.
+function restoreRemoved(next: Doc, others: readonly (Doc | null | undefined)[], now: number) {
   let del = mergeDeletions(next.deleted as Rec | undefined, null)
   for (const o of others) del = mergeDeletions(del, o?.deleted as Rec | undefined)
   del = del || {}
@@ -1366,6 +1451,15 @@ export function stampRestore<T extends Doc | null | undefined>(
   }
   if (Object.keys(del).length) next.deleted = del
   else delete next.deleted
+}
+
+export function stampRestore<T extends Doc | null | undefined>(
+  next: T,
+  others: readonly (Doc | null | undefined)[] = [],
+  now: number = Date.now()
+): T {
+  if (!next || typeof next !== 'object') return next
+  restoreRemoved(next, others, now)
   const ed: Rec = isMap(next.edited) ? { ...next.edited } : {}
   for (const k of Object.keys(next)) if (!OWN_MERGE.has(k) && !PER_KEY.has(k)) ed[k] = now
   for (const f of PER_KEY) {
@@ -1401,44 +1495,52 @@ export function stampReplace<T extends Doc | null | undefined>(
   for (const f of Object.keys(DEL_LISTS)) known[f] = others.flatMap(o => list(o?.[f])).filter(x => x != null)
   stampDeletions(known, next, now)
   for (const f of ['workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards']) {
-    const versions = new Map<unknown, Rec[]>()
-    for (const o of others)
-      for (const x of list(o?.[f]))
-        if (x && typeof x === 'object' && x.id != null) versions.set(x.id, [...(versions.get(x.id) || []), x])
-    for (const x of list(next[f])) {
-      if (!x || typeof x !== 'object' || x.id == null || !versions.has(x.id)) continue
-      const fields: Record<string, number> = isMap(x._f) ? { ...x._f } : {}
-      let moved = false
-      for (const old of versions.get(x.id) ?? []) {
-        for (const k of new Set([...Object.keys(old), ...Object.keys(x)])) {
-          if (ENTRY_META.has(k)) continue
-          if (k in old !== k in x || !sameJSON(old[k], x[k])) {
-            fields[k] = now
-            moved = true
-          }
-        }
-      }
-      if (!moved) continue
-      x._f = fields
-      delete x._u
-      x._ts = Math.max(Number(x._ts) || 0, now)
-    }
+    const versions = versionsById(others, f)
+    for (const x of list(next[f]))
+      if (x && typeof x === 'object' && x.id != null && versions.has(x.id))
+        stampReplacedEntry(x, versions.get(x.id) ?? [], now)
   }
-  for (const f of STAMPED_MAPS) {
-    const m = next[f]
-    if (!isMap(m)) continue
-    for (const [k, v] of Object.entries(m)) {
-      if (!isMap(v)) continue
-      if (
-        others.some(o => {
-          const om = o?.[f]
-          return isMap(om) && k in om && !sameJSON({ ...(om[k] as Rec), _ts: 0 }, { ...v, _ts: 0 })
-        })
-      )
-        v._ts = Math.max(stampOf(v), now)
-    }
-  }
+  for (const f of STAMPED_MAPS) stampReplacedMap(next[f], others, f, now)
   return next
+}
+
+// Every version the other copies hold of each entry of list `f`, by id.
+function versionsById(others: readonly (Doc | null | undefined)[], f: string) {
+  const versions = new Map<unknown, Rec[]>()
+  for (const o of others)
+    for (const x of list(o?.[f]))
+      if (x && typeof x === 'object' && x.id != null) versions.set(x.id, [...(versions.get(x.id) || []), x])
+  return versions
+}
+
+// An entry the replace changed from what another copy holds: every field that differs takes `now`.
+function stampReplacedEntry(x: Rec, versions: Rec[], now: number) {
+  const fields: Record<string, number> = isMap(x._f) ? { ...x._f } : {}
+  let moved = false
+  for (const old of versions) {
+    for (const k of new Set([...Object.keys(old), ...Object.keys(x)])) {
+      if (ENTRY_META.has(k)) continue
+      if (k in old !== k in x || !sameJSON(old[k], x[k])) {
+        fields[k] = now
+        moved = true
+      }
+    }
+  }
+  if (!moved) return
+  x._f = fields
+  delete x._u
+  x._ts = Math.max(Number(x._ts) || 0, now)
+}
+
+// A stamped map's entry that differs from another copy's: stamped `now`.
+function stampReplacedMap(m: unknown, others: readonly (Doc | null | undefined)[], f: string, now: number) {
+  if (!isMap(m)) return
+  const differs = (k: string, v: Rec) =>
+    others.some(o => {
+      const om = o?.[f]
+      return isMap(om) && k in om && !sameJSON({ ...(om[k] as Rec), _ts: 0 }, { ...v, _ts: 0 })
+    })
+  for (const [k, v] of Object.entries(m)) if (isMap(v) && differs(k, v)) v._ts = Math.max(stampOf(v), now)
 }
 
 // ---- One causal time per change ---------------------------------------------------------------
@@ -1463,6 +1565,12 @@ export function highestStamp(S: Doc | null | undefined): number {
   see(S.resetAt)
   if (isMap(S.edited)) for (const v of Object.values(S.edited)) see(v)
   if (isMap(S.deleted)) for (const f of Object.values(S.deleted)) if (isMap(f)) for (const v of Object.values(f)) see(v)
+  entryStamps(S, see)
+  return m
+}
+
+// The stamps of the entries, the stamped maps and the weigh-ins, each given to `see`.
+function entryStamps(S: Doc, see: (v: unknown) => void) {
   for (const f of ['workouts', 'routines', 'customEx', 'equipProfiles', 'gymCards']) {
     for (const x of list(S[f])) {
       if (!x || typeof x !== 'object') continue
@@ -1475,22 +1583,10 @@ export function highestStamp(S: Doc | null | undefined): number {
     if (isMap(sm)) for (const v of Object.values(sm)) see(stampOf(v))
   }
   for (const e of [...list(S.bodyweight), ...list(S.measurements)]) if (e && typeof e === 'object') see(e.t)
-  return m
 }
 
-/**
- * Stamps everything the change from `prev` to `next` touched, at one time that comes after every
- * stamp `prev` carries (and `wall`, this device's clock): routines, custom exercises, workouts a
- * screen re-stamped (stampWorkout), removals, settings and plan days. Mutates `next`; returns
- * the time used, for the copy's own `_ts`.
- */
-export function stampChange(
-  prev: Doc | null | undefined,
-  next: Doc | null | undefined,
-  wall: number = Date.now()
-): number {
-  const now = Math.max(Number(wall) || 0, highestStamp(prev) + 1)
-  if (!next || typeof next !== 'object') return now
+// Each workout the change edited takes its time, field by field (stampEntry).
+function stampEditedWorkouts(prev: Doc | null | undefined, next: Doc, now: number) {
   const before = new Map(
     list(prev?.workouts)
       .filter(w => w && w.id != null)
@@ -1511,8 +1607,11 @@ export function stampChange(
     }
     stampEntry(old, w, now)
   }
-  // Settings maps whose entries carry their own stamp (mergeStampedMap): an entry the change
-  // re-stamped takes the change's time.
+}
+
+// Settings maps whose entries carry their own stamp (mergeStampedMap): an entry the change
+// re-stamped takes the change's time.
+function stampMapEntries(prev: Doc | null | undefined, next: Doc, now: number) {
   for (const f of STAMPED_MAPS) {
     const pf = prev?.[f],
       nf = next[f]
@@ -1521,40 +1620,62 @@ export function stampChange(
     if (!n) continue
     for (const [k, v] of Object.entries(n)) if (isMap(v) && v._ts != null && stampOf(v) !== stampOf(p[k])) v._ts = now
   }
-  // A weigh-in the change logged or corrected (its `t` moved): the newer entry of a day wins the
-  // merge (mergeBodyweight), so it takes the change's time like any other stamp. One whose weight
-  // only a unit switch converted keeps its own.
-  for (const f of ['bodyweight', 'measurements']) {
-    const before = new Map(
-      list(prev?.[f])
-        .filter(e => e && e.d != null)
-        .map(e => [e.d, e])
-    )
-    for (const e of list(next[f])) {
-      if (!e || typeof e !== 'object' || e.d == null || e.t == null) continue
-      const old = before.get(e.d)
-      if (old && old.t === e.t) continue
-      const was = Number(e.t) || 0
-      e.t = Math.max(was, now)
-      // A day with several weigh-ins (weigh-ins.ts): the readings and removals this change
-      // made take the same time, so the day's `t` stays the one its readings explain (an older
-      // app's edit is told apart by exactly that, absorbLegacyEdit).
-      if (f !== 'bodyweight' || !Array.isArray(e.ins) || e.t === was) continue
-      const prior = new Map(
-        list(old?.ins)
-          .filter(r => r && r.id != null)
-          .map(r => [String(r.id), r])
-      )
-      for (const r of list(e.ins)) {
-        const p = r && prior.get(String(r.id))
-        if (r && (!p || p.t !== r.t || p.w !== r.w || p.at !== r.at)) r.t = e.t
-      }
-      const eg = e.gone,
-        og = old?.gone
-      if (isMap(eg))
-        for (const k of Object.keys(eg)) if (Number(eg[k]) !== Number(isMap(og) ? og[k] : undefined)) eg[k] = e.t
-    }
+}
+
+// A weigh-in the change logged or corrected (its `t` moved): the newer entry of a day wins the
+// merge (mergeBodyweight), so it takes the change's time like any other stamp. One whose weight
+// only a unit switch converted keeps its own.
+function stampWeighIns(prev: Doc | null | undefined, next: Doc, f: string, now: number) {
+  const before = new Map(
+    list(prev?.[f])
+      .filter(e => e && e.d != null)
+      .map(e => [e.d, e])
+  )
+  for (const e of list(next[f])) {
+    if (!e || typeof e !== 'object' || e.d == null || e.t == null) continue
+    const old = before.get(e.d)
+    if (old && old.t === e.t) continue
+    const was = Number(e.t) || 0
+    e.t = Math.max(was, now)
+    if (f === 'bodyweight' && Array.isArray(e.ins) && e.t !== was) stampReadings(e, old)
   }
+}
+
+// A day with several weigh-ins (weigh-ins.ts): the readings and removals this change made take
+// the same time, so the day's `t` stays the one its readings explain (an older app's edit is
+// told apart by exactly that, absorbLegacyEdit).
+function stampReadings(e: Rec, old: Rec | undefined) {
+  const prior = new Map(
+    list(old?.ins)
+      .filter(r => r && r.id != null)
+      .map(r => [String(r.id), r])
+  )
+  for (const r of list(e.ins)) {
+    const p = r && prior.get(String(r.id))
+    if (r && (!p || p.t !== r.t || p.w !== r.w || p.at !== r.at)) r.t = e.t
+  }
+  const eg = e.gone,
+    og = old?.gone
+  if (isMap(eg))
+    for (const k of Object.keys(eg)) if (Number(eg[k]) !== Number(isMap(og) ? og[k] : undefined)) eg[k] = e.t
+}
+
+/**
+ * Stamps everything the change from `prev` to `next` touched, at one time that comes after every
+ * stamp `prev` carries (and `wall`, this device's clock): routines, custom exercises, workouts a
+ * screen re-stamped (stampWorkout), removals, settings and plan days. Mutates `next`; returns
+ * the time used, for the copy's own `_ts`.
+ */
+export function stampChange(
+  prev: Doc | null | undefined,
+  next: Doc | null | undefined,
+  wall: number = Date.now()
+): number {
+  const now = Math.max(Number(wall) || 0, highestStamp(prev) + 1)
+  if (!next || typeof next !== 'object') return now
+  stampEditedWorkouts(prev, next, now)
+  stampMapEntries(prev, next, now)
+  for (const f of ['bodyweight', 'measurements']) stampWeighIns(prev, next, f, now)
   // A routine put back by an Undo keeps the edit time it had: what puts it back is the add-back
   // on record (stampDeletions), not an edit of it. Stamped as edited now, it was the newer version
   // to an older app's merge (v1.3.9 keeps a routine whole, by `_ts`), and a rename made there

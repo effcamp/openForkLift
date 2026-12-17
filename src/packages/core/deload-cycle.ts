@@ -275,7 +275,8 @@ const e1rmOf = (entry: Entry | null | undefined): number => {
  * both windows (nothing to say yet).
  */
 export const MIN_COMPARE = 2
-export function performanceTrend(S: Profile, today: string = todayISO()): PerfTrend {
+// The best estimated 1RM per exercise in the last fortnight and in the one before.
+function bestByFortnight(S: Profile, today: string) {
   const t0 = ms(today)
   const recent = new Map<string, number>(),
     before = new Map<string, number>()
@@ -290,6 +291,11 @@ export function performanceTrend(S: Profile, today: string = todayISO()): PerfTr
       if (v > (into.get(e.id) || 0)) into.set(e.id, v)
     }
   }
+  return { recent, before }
+}
+
+export function performanceTrend(S: Profile, today: string = todayISO()): PerfTrend {
+  const { recent, before } = bestByFortnight(S, today)
   let down = 0,
     up = 0,
     compared = 0

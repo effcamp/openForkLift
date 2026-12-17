@@ -221,16 +221,9 @@ const num = (v: unknown): number => (typeof v === 'number' ? v : Number(v) || 0)
 // "87.5 kg × 8", so a copied or printed set cannot be read with the weight and the reps swapped.
 // Without it a set reads as the screens show it, "87.5×8".
 const EXPLICIT_MODES = new Set<unknown>(['reps', 'time', 'cardio', 'distance'])
-export function setLabel(
-  id: Maybe<string>,
-  s: Row,
-  cfg?: Maybe<Cfg>,
-  speedUnit?: Maybe<string>,
-  wUnit?: Maybe<string>
-): string {
-  // The id is the caller's when the config does not carry one: a freestyle target is built
-  // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
-  const c: Cfg = cfg ? { ...cfg, id: cfg.id ?? id ?? undefined } : { id: id ?? undefined }
+
+// What a set was, as far as its target and its own fields tell.
+function labelMode(c: Cfg, s: Row, cfg: Maybe<Cfg>): SetMode {
   let mode: SetMode = modeOf(c)
   // A set saved by an older build carries no target with it; the set's own fields still say what
   // it was — seconds for a timed set, minutes for cardio — so those are not read back as "0 reps".
@@ -239,68 +232,59 @@ export function setLabel(
     else if (num(s.sec) > 0) mode = 'time'
     else if (num(s.m) > 0) mode = 'distance'
   }
+  const explicit = EXPLICIT_MODES.has(cfg?.mode)
   // A target with no mode of its own takes it from the exercise, and an exercise can change: a
   // custom one moved to Cardio after months of rep sets read them all as "0 min @ 0 km/h", next
   // to the volume those same sets still count. A set with reps and nothing cardio was a rep set.
-  if (
-    !EXPLICIT_MODES.has(cfg?.mode) &&
-    mode !== 'reps' &&
-    num(s.r) > 0 &&
-    !(num(s.min) > 0 || num(s.speed) > 0 || num(s.sec) > 0)
-  )
+  if (!explicit && mode !== 'reps' && num(s.r) > 0 && !(num(s.min) > 0 || num(s.speed) > 0 || num(s.sec) > 0))
     mode = 'reps'
   // A set logged in metres reads as one even where the target says nothing of it.
-  if (!EXPLICIT_MODES.has(cfg?.mode) && Number(s.m) > 0 && !(num(s.r) > 0) && !(num(s.sec) > 0)) mode = 'distance'
-  // A treadmill grade rides along when the set has one (incline.ts); a flat set reads as it did.
-  // A set logged by its distance (#887, distance.ts) reads as the distance and the pace.
-  if (mode === 'cardio' && Number(s.km) > 0) {
+  if (!explicit && Number(s.m) > 0 && !(num(s.r) > 0) && !(num(s.sec) > 0)) mode = 'distance'
+  return mode
+}
+
+// A cardio set. A treadmill grade rides along when the set has one (incline.ts); a flat set reads
+// as it did. A set logged by its distance (#887, distance.ts) reads as the distance and the pace.
+function cardioLabel(s: Row, speedUnit: Maybe<string>): string {
+  const tail =
+    (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') +
+    (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
+  if (Number(s.km) > 0) {
     const du = speedUnit === 'mph' ? 'mi' : 'km'
-    return (
-      [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') +
-      (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') +
-      (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
-    )
+    return [`${s.min || 0} min`, fmtDist(s.km, du), fmtPace(s, du)].filter(Boolean).join(' · ') + tail
   }
-  if (mode === 'cardio')
-    return (
-      `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` +
-      (hasIncline(s) ? ' · ' + t('{0}% incline', fmtNum(Number(s.incline))) : '') +
-      (hasLevel(s) ? ' · ' + t('Level {0}', fmtNum(Number(s.level))) : '')
-    )
-  // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
-  // the history, the text export and the set menu all read it from here.
-  const fail = isFailureSet(s) ? ' ' + t('F') : ''
+  return `${s.min || 0} min @ ${fmtSpeed(s.speed || 0, speedUnit)}` + tail
+}
+
+// "weight × reps" in the shape this exercise's load reads as: bodyweight "12" or "+10 × 12", a
+// dumbbell weight that says what it means (dumbbells.ts, issue #474), "20 each × 8" or "40 total ×
+// 8", spaced like the added weight since the number is no longer the whole load on its own. As
+// entered, and a one-arm exercise (one bell, so both meanings are the same number), read as they
+// always did.
+function loadLabel(c: Cfg, wUnit: Maybe<string>) {
   const amount = (w: Maybe<number>) => fmtNum(w) + (wUnit ? ' ' + wUnit : '')
-  if (mode === 'time') return fmtSec(s.sec) + (num(s.w) > 0 ? ` · ${amount(s.w)}` : '') + fail
-  // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
-  if (mode === 'distance') return fmtMetres(s.m) + (num(s.w) > 0 ? ` · ${amount(s.w)}` : '') + fail
   const bw = isBw(c)
-  // A dumbbell weight that says what it means (dumbbells.ts, issue #474) says it here too:
-  // "20 each × 8" is one 20 in each hand, "40 total × 8" both together. Spaced like the "+10 × 12"
-  // of added weight, since the number is no longer the whole load on its own. As entered, and a
-  // one-arm exercise (one bell, so both meanings are the same number), read as they always did.
   const meaning = !bw && bellsIn(c) === 2 ? dbLoadOf(c.dbLoad) : null
-  const load = (w: Maybe<number>, reps: number | string) =>
-    bw
-      ? (num(w) > 0 ? `+${amount(w)} × ` : '') + reps
-      : meaning === 'each'
-        ? `${t('{0} each', amount(w || 0))} × ${reps}`
-        : meaning === 'total'
-          ? `${t('{0} total', amount(w || 0))} × ${reps}`
-          : wUnit
-            ? `${amount(w || 0)} × ${reps}`
-            : `${fmtNum(w || 0)}×${reps}`
-  // A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
-  // down. The row's own `r` is the total either way; a planned set's bursts already add up to it
-  // (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
-  // then whatever the total leaves over. Bursts that do not fit the total are not shown.
-  // A planned set has no activation set in front of its bursts, so when its total was raised by
-  // hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody did. Which burst
-  // the extra reps belong to is not known, so such a set reads as its plain total. The target
-  // says whether the exercise plans rest-pause; a row added to it and given bursts live can only
-  // be told apart by that, and reads as its plain total too, which is still what was lifted.
+  return (w: Maybe<number>, reps: number | string): string => {
+    if (bw) return (num(w) > 0 ? `+${amount(w)} × ` : '') + reps
+    if (meaning === 'each') return `${t('{0} each', amount(w || 0))} × ${reps}`
+    if (meaning === 'total') return `${t('{0} total', amount(w || 0))} × ${reps}`
+    return wUnit ? `${amount(w || 0)} × ${reps}` : `${fmtNum(w || 0)}×${reps}`
+  }
+}
+
+// A rest-pause set's reps read as its bursts, "60×10+4+2", the way the protocol is written
+// down. The row's own `r` is the total either way; a planned set's bursts already add up to it
+// (applyIntensifierPlan), while bursts added live sit on top of the activation set, which is
+// then whatever the total leaves over. Bursts that do not fit the total are not shown.
+// A planned set has no activation set in front of its bursts, so when its total was raised by
+// hand the leftover is not one: "60×2+6+3+2+1" read as a two-rep set nobody did. Which burst
+// the extra reps belong to is not known, so such a set reads as its plain total. The target
+// says whether the exercise plans rest-pause; a row added to it and given bursts live can only
+// be told apart by that, and reads as its plain total too, which is still what was lifted.
+function repsLabel(c: Cfg) {
   const planned = c.intensifier?.type === 'restpause' || c.intensifier?.type === 'cluster'
-  const repsOf = (side: Row): number | string => {
+  return (side: Row): number | string => {
     const reps = side.r || 0
     const bursts = clustersOf(side)
       .map(b => Number(b?.r) || 0)
@@ -311,6 +295,29 @@ export function setLabel(
     if (!bursts.length || sum > reps || (planned && side.act !== true && sum !== reps)) return reps
     return (reps > sum ? [reps - sum, ...bursts] : bursts).join('+')
   }
+}
+
+export function setLabel(
+  id: Maybe<string>,
+  s: Row,
+  cfg?: Maybe<Cfg>,
+  speedUnit?: Maybe<string>,
+  wUnit?: Maybe<string>
+): string {
+  // The id is the caller's when the config does not carry one: a freestyle target is built
+  // without it, and modeOf would then fall back to 'reps' and print a run as "0×0".
+  const c: Cfg = cfg ? { ...cfg, id: cfg.id ?? id ?? undefined } : { id: id ?? undefined }
+  const mode = labelMode(c, s, cfg)
+  if (mode === 'cardio') return cardioLabel(s, speedUnit)
+  // A set taken to failure carries its "F" behind the numbers, the mark lifting logs use for it;
+  // the history, the text export and the set menu all read it from here.
+  const fail = isFailureSet(s) ? ' ' + t('F') : ''
+  const amount = (w: Maybe<number>) => fmtNum(w) + (wUnit ? ' ' + wUnit : '')
+  if (mode === 'time') return fmtSec(s.sec) + (num(s.w) > 0 ? ` · ${amount(s.w)}` : '') + fail
+  // A carry or a sled (Reddit, #1011): the distance, then the load, "40 m · 32".
+  if (mode === 'distance') return fmtMetres(s.m) + (num(s.w) > 0 ? ` · ${amount(s.w)}` : '') + fail
+  const load = loadLabel(c, wUnit)
+  const repsOf = repsLabel(c)
   // One side's "weight×reps" (or bodyweight "reps" / "+belt × reps"), the same shape a whole
   // straight set reads as — reused for each side of a unilateral set below. A drop-set's drops
   // follow it ("100×8 ↘ 80×6"): the volume of the workout counts them, so the list has to show
@@ -319,28 +326,22 @@ export function setLabel(
     const drops = dropsOf(side).filter(d => (Number(d?.r) || 0) > 0)
     return load(side.w, repsOf(side)) + drops.map(d => ' ↘ ' + load(Number(d.w) || 0, Number(d.r))).join('')
   }
+  const bands = setBandsOf(s)
   // A unilateral set logged per side (issue #60) reads "L 15×8 · R 15×7" — the asymmetry is the
   // whole point, so both sides are shown rather than a single combined total.
   if (isSideSet(s)) {
     const partial = s.sides.L.done !== s.sides.R.done
-    return (
-      (['L', 'R'] as const)
-        .map(key => {
-          const side = s.sides[key]
-          return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
-        })
-        .join(' · ') +
-      (setBandsOf(s).length ? ' · ' + bandText(setBandsOf(s)) : '') +
-      fail
-    )
+    const sides = (['L', 'R'] as const).map(key => {
+      const side = s.sides[key]
+      return `${t(key)} ${partial && !side.done ? '–' : oneSide(side) + effortTail(side)}`
+    })
+    return sides.join(' · ') + (bands.length ? ' · ' + bandText(bands) : '') + fail
   }
   // Bands (bands.ts, Reddit): "15 × Red + Yellow", or "20×15 + Red" with a weight as well.
-  const bands = setBandsOf(s)
-  if (bands.length && !isSideSet(s)) {
+  if (bands.length) {
     const names = bandText(bands)
-    return (
-      (Number(s.w) > 0 && !bw ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s)
-    )
+    const withWeight = Number(s.w) > 0 && !isBw(c)
+    return (withWeight ? `${load(s.w, repsOf(s))} + ${names}` : `${repsOf(s)} × ${names}`) + fail + effortTail(s)
   }
   // Bodyweight reads as what you did — "12", or "+10 × 12" once there is a belt involved —
   // rather than "0×12", which says a set was performed with no weight and means nothing.
@@ -927,6 +928,16 @@ export const MAX_PLANNED_WARMUPS = 5
  */
 export const barFloor = (S: Maybe<State>, exId: Maybe<string>): number => barWeightFor(S, exId) || 0
 
+/** What every way of seeding a row reads: last time's rows and whether the plan owns the reps. */
+interface Seeding {
+  n: number
+  lastRows: Row[]
+  prevAt: (i: number) => Row | null
+  preferLast: boolean
+  useTarget: boolean
+  planReps: boolean
+}
+
 function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): Row[] {
   const preferLast = !!options.preferLast
   const useTarget = !!options.useTarget
@@ -935,9 +946,6 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
   // *counting* session without this function pre-filtering the history itself. `options.rid`
   // is the routine the rows are for: its own last session of the exercise comes first (#216).
   const last = lastEntryFor(S, cfg.id, options.rid)
-  const n = Math.max(1, cfg.sets || 1)
-  const mode = modeOf(cfg)
-  const sets: Row[] = []
   // A deload routine must use its own prescription instead of carrying regular-session values
   // into the workout. Other planned sessions read the weight from history (and the reps too,
   // unless the plan owns them — see planReps below).
@@ -951,96 +959,126 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
   // once — kept opening at 15 while the routine still read "2 × 10" (#275). Freestyle has no
   // plan to own anything and keeps reproducing what you did (preferLast).
   const planReps = !!options.planReps && !preferLast && num(cfg.reps) > 0
+  const seeding: Seeding = { n: Math.max(1, cfg.sets || 1), lastRows, prevAt, preferLast, useTarget, planReps }
+  const mode = modeOf(cfg)
+  if (mode === 'cardio') return cardioRows(cfg, seeding)
+  if (mode === 'distance') return distanceRows(cfg, seeding)
+  if (mode === 'time') return timeRows(cfg, seeding)
+  return repRows(S, cfg, seeding)
+}
 
-  if (mode === 'cardio') {
-    for (let i = 0; i < n; i++) {
-      const prev = prevAt(i)
-      // The grade is last time's when it had one, else the routine's own (set in the exercise's
-      // settings, Discord "can not set incline"): a flat walk last time never hides it.
-      sets.push({
-        min: prev ? prev.min : cfg.min || 20,
-        speed: prev ? prev.speed : cfg.speed || 8,
-        ...inclineFrom(hasIncline(prev) ? prev : cfg),
-        ...levelFrom(hasLevel(prev) ? prev : cfg),
-        done: false
-      })
-    }
-    return sets
+function cardioRows(cfg: PlannedCfg, { n, prevAt }: Seeding): Row[] {
+  const sets: Row[] = []
+  for (let i = 0; i < n; i++) {
+    const prev = prevAt(i)
+    // The grade is last time's when it had one, else the routine's own (set in the exercise's
+    // settings, Discord "can not set incline"): a flat walk last time never hides it.
+    sets.push({
+      min: prev ? prev.min : cfg.min || 20,
+      speed: prev ? prev.speed : cfg.speed || 8,
+      ...inclineFrom(hasIncline(prev) ? prev : cfg),
+      ...levelFrom(hasLevel(prev) ? prev : cfg),
+      done: false
+    })
   }
-  if (mode === 'distance') {
-    // A carry or a sled (Reddit, #1011): a load over a distance. Last time's metres and load
-    // carry over when that was a distance set, else the plan's; no progression of its own yet.
-    for (let i = 0; i < n; i++) {
-      const prev = prevAt(i)
-      const carried = prev && num(prev.m) > 0 ? prev : null
-      sets.push({ m: carried ? carried.m : cfg.m || 20, w: carried ? carried.w || 0 : cfg.weight || 0, done: false })
-    }
-    return sets
+  return sets
+}
+
+// A carry or a sled (Reddit, #1011): a load over a distance. Last time's metres and load
+// carry over when that was a distance set, else the plan's; no progression of its own yet.
+function distanceRows(cfg: PlannedCfg, { n, prevAt }: Seeding): Row[] {
+  const sets: Row[] = []
+  for (let i = 0; i < n; i++) {
+    const prev = prevAt(i)
+    const carried = prev && num(prev.m) > 0 ? prev : null
+    sets.push({ m: carried ? carried.m : cfg.m || 20, w: carried ? carried.w || 0 : cfg.weight || 0, done: false })
   }
-  if (mode === 'time') {
-    // A timed hold has no rep count to split in half, so "per side" here means the whole hold
-    // happens once per side rather than once total: the planned sets double (2 sets of 30s
-    // becomes 2 left + 2 right, each still 30s) instead of the duration being divided. Plain
-    // rows tagged with `side`, not the L/R sub-row pair reps uses (isSideSet) — there is only
-    // one duration to log per row, not two independent values to track side by side.
-    const count = isPerSide(cfg) ? n * 2 : n
-    for (let i = 0; i < count; i++) {
-      // Only carry a previous value over when it came from a timed set — switching an
-      // exercise from reps to time must not seed the duration from a rep count.
-      const prev = prevAt(i)
-      const carried = prev && num(prev.sec) > 0 ? prev : null
-      const row: Row = {
-        sec: carried ? carried.sec : cfg.sec || 45,
-        w: carried ? carried.w || 0 : cfg.weight || 0,
-        done: false
-      }
-      if (isPerSide(cfg)) row.side = i % 2 === 0 ? 'L' : 'R'
-      sets.push(row)
+  return sets
+}
+
+// A timed hold has no rep count to split in half, so "per side" here means the whole hold
+// happens once per side rather than once total: the planned sets double (2 sets of 30s
+// becomes 2 left + 2 right, each still 30s) instead of the duration being divided. Plain
+// rows tagged with `side`, not the L/R sub-row pair reps uses (isSideSet) — there is only
+// one duration to log per row, not two independent values to track side by side.
+function timeRows(cfg: PlannedCfg, { n, prevAt }: Seeding): Row[] {
+  const sets: Row[] = []
+  const count = isPerSide(cfg) ? n * 2 : n
+  for (let i = 0; i < count; i++) {
+    // Only carry a previous value over when it came from a timed set — switching an
+    // exercise from reps to time must not seed the duration from a rep count.
+    const prev = prevAt(i)
+    const carried = prev && num(prev.sec) > 0 ? prev : null
+    const row: Row = {
+      sec: carried ? carried.sec : cfg.sec || 45,
+      w: carried ? carried.w || 0 : cfg.weight || 0,
+      done: false
     }
-    return sets
+    if (isPerSide(cfg)) row.side = i % 2 === 0 ? 'L' : 'R'
+    sets.push(row)
   }
+  return sets
+}
+
+// The weight comes from the last session this routine trained (or any, for a routine that
+// never has). The confirmed working weight is keyed by exercise alone, so it is only the
+// fallback once there is no session to read: taken first, it handed a light day the heavy
+// day's number (#216). A progression policy overwrites this anyway (applyPrescription).
+// A deload uses the routine's target weight; a routine that never set one (weight 0) falls
+// back to the last regular load rather than prescribing an empty bar.
+function openingWeight(
+  cfg: PlannedCfg,
+  conf: Maybe<Row>,
+  usable: Row | null,
+  lastRegular: Row | null,
+  useTarget: boolean
+) {
+  if (useTarget) {
+    if (num(cfg.weight) > 0) return cfg.weight
+    return lastRegular && num(lastRegular.r) > 0 ? lastRegular.w : cfg.weight
+  }
+  if (usable) return usable.w
+  return conf && num(conf.w) > 0 ? conf.w : cfg.weight
+}
+
+// Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
+// in that same set last time, so the number to beat is already there.
+function pyramidRow(
+  row: Row,
+  cfg: PlannedCfg,
+  i: number,
+  usable: Row | null,
+  lastRegular: Row | null,
+  { preferLast, useTarget }: Seeding
+) {
+  const target = pyramidTargetAt(cfg.pyramid ?? [], i)
+  // A pyramid is never progressed, so a planned session builds it with `useTarget` and
+  // `usable` is null there: the max set reads the same set last time directly.
+  const seed = usable || (lastRegular && num(lastRegular.r) > 0 ? lastRegular : null)
+  if (target === PYRAMID_MAX) {
+    row.r = seed ? seed.r : 0
+    row.max = true
+  } else row.r = Number(target)
+  // Each set's weight is the plan's own for that set, else what that same set lifted last
+  // time. The flat `weight` is no pyramid field the editor shows, so it is only the first
+  // session's fallback — ahead of history it handed every set one hidden number (#445).
+  // Freestyle keeps reproducing what you did (preferLast) once there is something to copy.
+  const planned = pyramidWeightAt(cfg, i)
+  if (planned > 0 && !(preferLast && usable)) row.w = planned
+  else if (useTarget && seed) row.w = seed.w
+}
+
+function repRows(S: State, cfg: PlannedCfg, seeding: Seeding): Row[] {
+  const { n, lastRows, prevAt, useTarget, planReps } = seeding
+  const sets: Row[] = []
   const conf = (S.exWeights || {})[cfg.id]
   for (let i = 0; i < n; i++) {
     const prev = prevAt(i)
     const usable = prev && num(prev.r) > 0 ? prev : null
-    // The weight comes from the last session this routine trained (or any, for a routine that
-    // never has). The confirmed working weight is keyed by exercise alone, so it is only the
-    // fallback once there is no session to read: taken first, it handed a light day the heavy
-    // day's number (#216). A progression policy overwrites this anyway (applyPrescription).
-    // A deload uses the routine's target weight; a routine that never set one (weight 0) falls
-    // back to the last regular load rather than prescribing an empty bar.
     const lastRegular = lastRows[i] ?? lastRows.at(-1) ?? null
-    const w = useTarget
-      ? num(cfg.weight) > 0
-        ? cfg.weight
-        : lastRegular && num(lastRegular.r) > 0
-          ? lastRegular.w
-          : cfg.weight
-      : usable
-        ? usable.w
-        : conf && num(conf.w) > 0
-          ? conf.w
-          : cfg.weight
+    const w = openingWeight(cfg, conf, usable, lastRegular, useTarget)
     const row: Row = { w, r: planReps || !usable ? cfg.reps : usable.r, done: false }
-    // Pyramid sets: the plan owns each set's own target; a max set opens at what you managed
-    // in that same set last time, so the number to beat is already there.
-    if (isPyramid(cfg)) {
-      const target = pyramidTargetAt(cfg.pyramid, i)
-      // A pyramid is never progressed, so a planned session builds it with `useTarget` and
-      // `usable` is null there: the max set reads the same set last time directly.
-      const seed = usable || (lastRegular && num(lastRegular.r) > 0 ? lastRegular : null)
-      if (target === PYRAMID_MAX) {
-        row.r = seed ? seed.r : 0
-        row.max = true
-      } else row.r = Number(target)
-      // Each set's weight is the plan's own for that set, else what that same set lifted last
-      // time. The flat `weight` is no pyramid field the editor shows, so it is only the first
-      // session's fallback — ahead of history it handed every set one hidden number (#445).
-      // Freestyle keeps reproducing what you did (preferLast) once there is something to copy.
-      const planned = pyramidWeightAt(cfg, i)
-      if (planned > 0 && !(preferLast && usable)) row.w = planned
-      else if (useTarget && seed) row.w = seed.w
-    }
+    if (isPyramid(cfg)) pyramidRow(row, cfg, i, usable, lastRegular, seeding)
     // A unilateral exercise logs each side on its own (issue #60): the row splits into L/R,
     // each seeded with half the total reps at the same weight. When "last time" was itself a
     // per-side set, carry its two sides over so an asymmetry you logged persists — both sides'
@@ -1514,6 +1552,12 @@ export function cascadeWeight(
     const nextSide = setWeight(current)
     return syncSideAggregate({ ...row, sides: { ...row.sides, [key]: nextSide } })
   }
+  // A plain row below follows unless it is done, was typed in, or holds a weight of its own.
+  const follows = (row: Row) =>
+    !isSideSet(row) &&
+    !row.done &&
+    row.weightOrigin !== WEIGHT_ORIGIN_MANUAL &&
+    (inherits(row.w) || (row.rpeFrom != null && inherits(row.rpeFrom)))
   for (let j = from + 1; j < next.length; j++) {
     const row = next[j]
     // Back-off sets after a top set follow it at their own distance (effort-target.ts followTopSet).
@@ -1522,16 +1566,8 @@ export function cascadeWeight(
     // between still holds its place in the sequence.
     k++
     if (sides) {
-      if (!isSideSet(row)) continue
-      next[j] = left(row)
-    } else if (
-      !isSideSet(row) &&
-      !row.done &&
-      row.weightOrigin !== WEIGHT_ORIGIN_MANUAL &&
-      (inherits(row.w) || (row.rpeFrom != null && inherits(row.rpeFrom)))
-    ) {
-      next[j] = setWeight(row)
-    }
+      if (isSideSet(row)) next[j] = left(row)
+    } else if (follows(row)) next[j] = setWeight(row)
   }
   return next
 }
@@ -1641,6 +1677,28 @@ export const liveReramp = (rows: Row[], step?: Step, floor: number = 0, assisted
   rerampWarmups(rows, step, floor, assisted, row => row.done || hasCompletedWork(row) || row.edited === true)
 
 /** `step`: the load step, or the weights the profile owns (#376). */
+// What a new warm-up row holds before it is marked as one: the one above it, else the first work
+// set, else the plan, with the load ramped toward the work weight.
+function warmupFields(
+  mode: string,
+  prev: Row | null | undefined,
+  work: Row | null | undefined,
+  target: Cfg,
+  rampTo: (to: number) => number
+): Row {
+  const workW = () => rampTo(work ? work.w || 0 : target.weight || 0)
+  if (mode === 'cardio')
+    return {
+      min: prev ? prev.min : work ? work.min : target.min || 20,
+      speed: prev ? prev.speed : work ? work.speed : target.speed || 8,
+      ...inclineFrom(prev || work),
+      ...levelFrom(prev || work)
+    }
+  if (mode === 'distance') return { m: prev ? prev.m : work ? work.m : target.m || 20, w: workW() }
+  if (mode === 'time') return { sec: prev ? prev.sec : work ? work.sec : target.sec || 45, w: workW() }
+  return { w: workW(), r: work ? work.r : prev ? prev.r : target.reps }
+}
+
 export function insertWarmupRow(rows: Row[], mode: string, target: Cfg, step: Step = 2.5, floor: number = 0): Row[] {
   const firstWork = rows.findIndex(x => !isWarmupRow(x))
   const at = firstWork === -1 ? rows.length : firstWork
@@ -1660,40 +1718,7 @@ export function insertWarmupRow(rows: Row[], mode: string, target: Cfg, step: St
     // under `floor` (barFloor), and never over the work weight even when the bar is heavier.
     return Math.min(to, Math.max(0, floor, rungDown(from + (to - from) / 2, step)))
   }
-  const warm: Row =
-    mode === 'cardio'
-      ? {
-          min: prev ? prev.min : work ? work.min : target.min || 20,
-          speed: prev ? prev.speed : work ? work.speed : target.speed || 8,
-          ...inclineFrom(prev || work),
-          ...levelFrom(prev || work),
-          done: false,
-          phase: 'warmup',
-          warmup: true
-        }
-      : mode === 'distance'
-        ? {
-            m: prev ? prev.m : work ? work.m : target.m || 20,
-            w: rampTo(work ? work.w || 0 : target.weight || 0),
-            done: false,
-            phase: 'warmup',
-            warmup: true
-          }
-        : mode === 'time'
-          ? {
-              sec: prev ? prev.sec : work ? work.sec : target.sec || 45,
-              w: rampTo(work ? work.w || 0 : target.weight || 0),
-              done: false,
-              phase: 'warmup',
-              warmup: true
-            }
-          : {
-              w: rampTo(work ? work.w || 0 : target.weight || 0),
-              r: work ? work.r : prev ? prev.r : target.reps,
-              done: false,
-              phase: 'warmup',
-              warmup: true
-            }
+  const warm: Row = { ...warmupFields(mode, prev, work, target, rampTo), done: false, phase: 'warmup', warmup: true }
   // A unilateral exercise warms up per side too (issue #60): the warm-up row splits into L/R
   // like the work sets it ramps toward, each side logged and ticked on its own with its own
   // reps and effort. The reps `r` above is the combined total (the work set's, or the plan's

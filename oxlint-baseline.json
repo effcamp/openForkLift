@@ -2010,7 +2010,7 @@
   "src/packages/core/log-workout.ts": {
    "typescript(no-base-to-string)": 2,
    "typescript(no-non-null-assertion)": 11,
-   "typescript(no-unnecessary-type-conversion)": 6,
+   "typescript(no-unnecessary-type-conversion)": 5,
    "typescript(prefer-nullish-coalescing)": 13,
    "typescript(prefer-optional-chain)": 2
   },
@@ -2840,59 +2840,6 @@
   },
   "src/apps/client/views/Tools.tsx": {
    "eslint(complexity)": "32"
-  },
-  "src/packages/core/bodyweight.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/packages/core/checkin-reminder.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/packages/core/deload-cycle.ts": {
-   "eslint(complexity)": "25"
-  },
-  "src/packages/core/demoSeed.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/packages/core/exercise-merge.ts": {
-   "eslint(complexity)": "41 28"
-  },
-  "src/packages/core/exercises.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/packages/core/history.ts": {
-   "eslint(complexity)": "66 50 36 22"
-  },
-  "src/packages/core/log-workout.ts": {
-   "eslint(complexity)": "55 42 35",
-   "eslint(max-lines-per-function)": "254"
-  },
-  "src/packages/core/media-refs.ts": {
-   "eslint(complexity)": "25 24"
-  },
-  "src/packages/core/muscles.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/packages/core/onerm.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/packages/core/programmes.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/packages/core/rotation.ts": {
-   "eslint(complexity)": "24 22"
-  },
-  "src/packages/core/routine-write.ts": {
-   "eslint(complexity)": "133 34 26",
-   "eslint(max-lines-per-function)": "230"
-  },
-  "src/packages/core/routines.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/packages/core/session-start.ts": {
-   "eslint(complexity)": "78"
-  },
-  "src/packages/core/sync-merge.ts": {
-   "eslint(complexity)": "94 57 33 33 28 27 22 22"
   },
   "src/packages/db/records.ts": {
    "eslint(complexity)": "28"

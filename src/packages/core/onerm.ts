@@ -107,6 +107,14 @@ export function weightedEstimate(w: number, effectiveReps: number): number {
 // missing/zero/negative load, no reps, non-finite input, or more reps than the cap.
 // A single rep to failure is not an estimate — it is the measurement — and comes back
 // unchanged.
+// The weighted formula counts the reps left in reserve as reps done.
+function weighted1RM(weight: number, effectiveReps: number): number | null {
+  if (effectiveReps > WEIGHTED_REP_CAP) return null
+  const est = weightedEstimate(weight, effectiveReps)
+  if (!isFinite(est) || est <= 0) return null
+  return Math.round(est * 10) / 10
+}
+
 export function estimate1RM(
   w: unknown,
   r: unknown,
@@ -125,13 +133,7 @@ export function estimate1RM(
     return Math.round(weight * 10) / 10
   }
 
-  if (formula === 'weighted') {
-    const effectiveReps = validRir ? reps + Number(rir) : reps
-    if (effectiveReps > WEIGHTED_REP_CAP) return null
-    const est = weightedEstimate(weight, effectiveReps)
-    if (!isFinite(est) || est <= 0) return null
-    return Math.round(est * 10) / 10
-  }
+  if (formula === 'weighted') return weighted1RM(weight, validRir ? reps + Number(rir) : reps)
 
   if (reps > REP_CAP) return null
   const fn = isFormula(formula) ? FORMULAS[formula] : FORMULAS[EPLEY]
