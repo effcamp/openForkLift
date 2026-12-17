@@ -26,7 +26,7 @@ Every Monday, for each ecosystem:
 | npm (the one pnpm workspace, catalog included) | `/` | one PR for all minor and patch updates; each major alone |
 | Gradle | `src/apps/android` | one PR for minor and patch; each major alone |
 | Docker base images | `deploy/docker` | one PR for minor and patch; each major alone |
-| Docker Compose images (Postgres only; our own images are ignored) | `deploy` (and its copy in `apps/gym`, docs/UPGRADING.md) | one PR for minor and patch; a Postgres major alone |
+| Docker Compose images (Postgres only; our own images are ignored) | `deploy` | one PR for minor and patch; a Postgres major alone |
 | GitHub Actions (pinned to commit SHAs) | `/` | one PR for minor and patch; each major alone |
 
 PR titles start with `chore(deps)`, so the squash-merged commit follows Conventional Commits. A
@@ -45,8 +45,7 @@ Not covered, so check these by hand when you bump the matching thing:
   `glob` and `esbuild` versions with open advisories, and have no newer release. Two more `overrides`
   give them patched ones; the comments there say when to drop each.
 
-The folders under `apps/` move as the rewrite deletes upstream code: keep the directories in
-`dependabot.yml` in step.
+When a folder in the table moves, change it in `dependabot.yml` too.
 
 ## Base images in CI
 

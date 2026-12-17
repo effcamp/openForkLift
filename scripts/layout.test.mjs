@@ -69,16 +69,6 @@ void test('core needs nothing but itself and the exercise catalogue', () => {
   assert.deepEqual(bad, [])
 })
 
-// Servers download the compose file by its path on the release branch, so the old path keeps a copy for
-// a release after the move (docs/UPGRADING.md). Delete this test with the copy.
-void test('the compose file at its old path is the one in deploy/, but for its header and build: folder', () => {
-  const now = readFileSync(join(repoRoot, 'deploy/docker-compose.yml'), 'utf8')
-  const copy = readFileSync(join(repoRoot, 'apps/gym/docker-compose.yml'), 'utf8')
-  const header = copy.slice(0, copy.indexOf('# openForkLift: images are ours'))
-  assert.match(header, /moved to deploy\/docker-compose\.yml/)
-  assert.equal(copy.slice(header.length).replaceAll('context: ../..\n', 'context: ..\n'), now)
-})
-
 // GitHub's anchor for a heading.
 const anchor = h => h.trim().toLowerCase().replace(/`|\*|\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/[^\p{L}\p{N}\s_-]/gu, '').replace(/\s/g, '-')
 
