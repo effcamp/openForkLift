@@ -1,9 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { readFileSync } from 'node:fs'
+import { readdirSync, readFileSync } from 'node:fs'
 import { bestWeightForEntry, metricModeForEntry, metricRowsForEntry } from '@forklift/core/history'
 
 // Whitespace-normalised: the formatter wraps the TypeScript source freely.
-const source = readFileSync(new URL('./Stats.tsx', import.meta.url), 'utf8').replace(/\s+/g, ' ')
+const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+const cards = readdirSync(new URL('./stats', import.meta.url), { recursive: true }).filter(f => /\.tsx?$/.test(f))
+const source = [read('./Stats.tsx'), ...cards.map(f => read('./stats/' + f))].join(' ').replace(/\s+/g, ' ')
 const uiSource = readFileSync(new URL('../components/ui.tsx', import.meta.url), 'utf8')
 const cssSource = readFileSync(new URL('../index.css', import.meta.url), 'utf8')
 

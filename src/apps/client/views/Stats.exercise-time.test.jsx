@@ -15,7 +15,7 @@ vi.mock('../components/Heatmap.tsx', () => ({ default: () => React.createElement
 vi.mock('../components/LineChart.tsx', () => ({ default: () => React.createElement('div') }))
 vi.mock('../components/BodyMap.tsx', () => ({ default: () => React.createElement('div'), BodyMapLegend: () => null }))
 
-import { ExerciseTimeCard } from './Stats.tsx'
+import { ExerciseTimeCard } from './stats/ExerciseTimeCard.tsx'
 
 const MIN = 60000
 const DAY = 86400000
