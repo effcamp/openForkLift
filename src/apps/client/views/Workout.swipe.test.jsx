@@ -3,7 +3,9 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import Workout, { deleteActiveSet, undoDeleteSet, copyActiveSet, removeActiveExercise, _resetHintQuiet, HINT_QUIET_MS } from './Workout.tsx'
+import Workout from './Workout.tsx'
+import { deleteActiveSet, undoDeleteSet, copyActiveSet, removeActiveExercise } from './workout/screen/rows.ts'
+import { _resetHintQuiet, HINT_QUIET_MS } from './workout/screen/use-swipe-hint.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { closeOpenRow } from '../lib/use-swipe-row.ts'
@@ -194,6 +196,15 @@ describe('a hold running while rows move', () => {
     expect(sets()[2].sec).toBeLessThanOrEqual(50)
     expect(sets()[0].done).toBe(false)
     expect(sets()[1].done).toBe(false)
+  })
+
+  it('writes to the row it was started on when a set above it was only copied', () => {
+    setActive([timed([30, 40, 50])])
+    render()
+    act(() => [...container.querySelectorAll('button[aria-label*=": Start set"]')][1].click()) // the 40 s row
+    act(() => { copyActiveSet(0, 0) })       // rows: 30 30 40 50
+    act(() => useUI.getState().finishWorkEarly())
+    expect(sets().map(s => s.done)).toEqual([false, false, true, false])
   })
 
   it('stops when its own row is removed, and logs nothing anywhere', () => {

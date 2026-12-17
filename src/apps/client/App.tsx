@@ -311,7 +311,7 @@ function Shell() {
     returning.current = null
     // A fresh load arrives as a POP with nothing remembered. It goes to the top like any new
     // route — now, not a frame later: that frame landed on top of a scroll a view made on mount
-    // (the superset card centring its row, views/Workout.tsx), and a smooth scroll cut off by a
+    // (the superset card centring its row, views/workout/screen/use-list-scroll.ts), and a smooth scroll cut off by a
     // scrollTo is simply gone.
     // Remembered as the top too. When the window is at the top already no scroll event comes, and
     // a back to this page would land where an earlier visit had left it.

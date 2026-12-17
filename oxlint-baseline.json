@@ -1732,26 +1732,7 @@
    "unicorn(prefer-string-starts-ends-with)": 1
   },
   "src/apps/client/views/Workout.tsx": {
-   "jsx-a11y(click-events-have-key-events)": 2,
-   "jsx-a11y(no-static-element-interactions)": 2,
-   "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(exhaustive-effect-dependencies)": 16,
-   "react(immutability)": 4,
-   "react(purity)": 1,
-   "react(refs)": 7,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 9,
-   "typescript(consistent-return)": 4,
-   "typescript(no-dynamic-delete)": 1,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 69,
-   "typescript(no-unsafe-argument)": 2,
-   "typescript(no-unsafe-assignment)": 5,
-   "typescript(no-unsafe-call)": 4,
-   "typescript(no-unsafe-member-access)": 6,
-   "typescript(prefer-nullish-coalescing)": 11,
-   "typescript(prefer-optional-chain)": 10
+   "react(exhaustive-effect-dependencies)": 1
   },
   "src/apps/client/views/Workout.typo.test.jsx": {
    "typescript(no-floating-promises)": 5
@@ -1818,6 +1799,104 @@
   },
   "src/apps/client/views/week-start.test.jsx": {
    "typescript(no-floating-promises)": 11
+  },
+  "src/apps/client/views/workout/screen/ActiveWorkout.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react(immutability)": 2,
+   "typescript(no-misused-promises)": 2,
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/views/workout/screen/SessionNotices.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/apps/client/views/workout/screen/StartChooser.tsx": {
+   "jsx-a11y(click-events-have-key-events)": 1,
+   "jsx-a11y(no-static-element-interactions)": 1,
+   "react(purity)": 1,
+   "typescript(no-misused-promises)": 1
+  },
+  "src/apps/client/views/workout/screen/UnitCard.tsx": {
+   "typescript(no-non-null-assertion)": 13
+  },
+  "src/apps/client/views/workout/screen/WorkoutHeader.tsx": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/workout/screen/add-exercise.ts": {
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/workout/screen/after-tick.ts": {
+   "typescript(no-non-null-assertion)": 6
+  },
+  "src/apps/client/views/workout/screen/block-props.ts": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/workout/screen/entry-edits.ts": {
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 15,
+   "typescript(prefer-nullish-coalescing)": 2
+  },
+  "src/apps/client/views/workout/screen/entry-settings.ts": {
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/workout/screen/flow.ts": {
+   "react(exhaustive-effect-dependencies)": 2,
+   "react-hooks(exhaustive-deps)": 3,
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/views/workout/screen/holds.ts": {
+   "typescript(no-non-null-assertion)": 8,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/workout/screen/keep-in-routine.ts": {
+   "typescript(no-non-null-assertion)": 3
+  },
+  "src/apps/client/views/workout/screen/live.ts": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/workout/screen/remove-exercise.tsx": {
+   "jsx-a11y(click-events-have-key-events)": 1,
+   "jsx-a11y(no-static-element-interactions)": 1,
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/views/workout/screen/rows.ts": {
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/workout/screen/session-menu.ts": {
+   "typescript(no-non-null-assertion)": 1
+  },
+  "src/apps/client/views/workout/screen/session.ts": {
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(no-unsafe-assignment)": 1
+  },
+  "src/apps/client/views/workout/screen/tick.ts": {
+   "typescript(no-non-null-assertion)": 7,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/views/workout/screen/use-keys.ts": {
+   "react(refs)": 1
+  },
+  "src/apps/client/views/workout/screen/use-list-scroll.ts": {
+   "react(exhaustive-effect-dependencies)": 5,
+   "react(immutability)": 3,
+   "react(refs)": 1,
+   "react(set-state-in-effect)": 1,
+   "react-hooks(exhaustive-deps)": 5,
+   "typescript(consistent-return)": 2,
+   "typescript(no-non-null-assertion)": 4,
+   "typescript(prefer-nullish-coalescing)": 2
+  },
+  "src/apps/client/views/workout/screen/use-live-actions.ts": {
+   "react(refs)": 1
+  },
+  "src/apps/client/views/workout/screen/use-presence.ts": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(consistent-return)": 1
+  },
+  "src/apps/client/views/workout/screen/use-swipe-hint.ts": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "typescript(consistent-return)": 1
   },
   "src/apps/client/vite.config.js": {
    "typescript(consistent-return)": 1
@@ -2724,10 +2803,6 @@
   },
   "src/apps/client/views/Tools.tsx": {
    "eslint(complexity)": "32"
-  },
-  "src/apps/client/views/Workout.tsx": {
-   "eslint(complexity)": "78 49 27 23 21 21 21",
-   "eslint(max-lines-per-function)": "1784"
   },
   "src/packages/core/bodyweight.ts": {
    "eslint(complexity)": "22"
