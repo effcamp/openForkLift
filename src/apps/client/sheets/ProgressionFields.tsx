@@ -31,7 +31,7 @@ import {
   rpeTargetOf
 } from '@forklift/core/effort-target'
 import type { BackoffSets, ExCfg, Exercise, Routine } from '@forklift/core/model'
-import { PLAN_MAX_SETS } from './ExConfigSheet.tsx'
+import { PLAN_MAX_SETS } from './ex-config/limits.ts'
 
 /* ============================ exercise config ============================ */
 // Progression settings for one exercise (issue #17). Shown inside the config sheet because
