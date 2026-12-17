@@ -308,7 +308,7 @@ export interface State {
   showWater?: boolean
   /** "What fits now" at the end of today's diary (Settings → Food, or its ×); false hides it. */
   showFits?: boolean
-  /** Earlier meals fold to one line on the diary (Settings → Food); false keeps every meal open. */
+  /** Every meal on the diary starts as one line (Settings → Food); false starts them open. */
   foldMeals?: boolean
   /** The week and month recap card (Settings → Look & Home); false switches it off. */
   recap?: boolean

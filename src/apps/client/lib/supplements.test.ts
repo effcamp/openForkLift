@@ -1,20 +1,23 @@
 import { describe, expect, it } from 'vitest'
 import {
-  addTime,
+  addsToTotals,
   doseCount,
   dosesByTime,
   dueDoses,
   elementalPreview,
   emptySupplementForm,
+  extraIntakes,
   formFromSupplement,
   formProblem,
   lineMeaning,
   nextTake,
+  nextTime,
   scheduleFrom,
   supplementBody,
-  toggleDay
+  toggleDay,
+  type Dose
 } from './supplements.ts'
-import type { StackItem, SupplementIngredient } from '@forklift/contract/food/types'
+import type { Intake, StackItem, SupplementIngredient } from '@forklift/contract/food/types'
 
 function item(name: string, doses: { time: string; taken: boolean }[], servings = 1): StackItem {
   return {
@@ -108,13 +111,34 @@ describe('a schedule from the form', () => {
   it('toggles a day, and the seventh means every day', () => {
     expect(toggleDay([1, 2], 2)).toEqual([1])
     expect(toggleDay([0, 1, 2, 3, 4, 5], 6)).toEqual([])
-    expect(addTime(['20:00'], '08:00')).toEqual(['08:00', '20:00'])
-    expect(addTime(['08:00'], '08:00')).toEqual(['08:00'])
-    expect(addTime(['08:00'], '')).toEqual(['08:00'])
+  })
+  it('offers the next usual time that is not in the list', () => {
+    expect(nextTime([])).toBe('08:00')
+    expect(nextTime(['08:00', '18:00'])).toBe('12:00')
+    expect(nextTime(['08:00', '12:00', '18:00', '21:00'])).toBe('')
+  })
+})
+
+describe('what was taken outside the schedule', () => {
+  const doses = [{ item: { supplementId: 'a' }, time: '08:00', servings: 1, taken: true }] as Dose[]
+  const took = (id: string, supplementId: string, scheduledTime: string | null, at: string) =>
+    ({ id, supplementId, scheduledTime, takenAt: `2026-12-16T${at}:00Z` }) as Intake
+  it('is every intake no dose of the day shows, oldest first', () => {
+    const list = [
+      took('late', 'b', null, '20:00'),
+      took('dose', 'a', '08:00', '08:05'),
+      // its time has left the schedule since
+      took('moved', 'a', '07:00', '07:00')
+    ]
+    expect(extraIntakes(list, doses).map(i => i.id)).toEqual(['moved', 'late'])
   })
 })
 
 describe('what a label line means', () => {
+  it('adds to the totals only with a nutrient whose amount is known', () => {
+    expect(addsToTotals({ ingredients: [ing({ nutrientCode: null, elementalAmount: null })] })).toBe(false)
+    expect(addsToTotals({ ingredients: [ing({ nutrientCode: 'protein', elementalAmount: 7 })] })).toBe(true)
+  })
   it('counts a declared or exactly calculated nutrient', () => {
     expect(lineMeaning(ing({ nutrientCode: 'magnesium', elementalAmount: 200, elementalSource: 'declared' }))).toBe(
       'declared'

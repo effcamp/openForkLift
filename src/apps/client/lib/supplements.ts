@@ -5,6 +5,7 @@
 // is the server's answer (GET /stack?date=); this only orders and groups it.
 import type {
   Compound,
+  Intake,
   StackItem,
   StackSchedule,
   SupplementBody,
@@ -87,11 +88,22 @@ export function toggleDay(days: number[], d: number): number[] {
   return next.length === 7 ? [] : next
 }
 
-/** A time added to the list: once, in order. */
-export function addTime(times: string[], time: string): string[] {
-  if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(time) || times.includes(time)) return times
-  return [...times, time].sort()
+/** What "Add time" starts from: the first usual time of day the list does not have yet. */
+export function nextTime(times: string[]): string {
+  return ['08:00', '12:00', '18:00', '21:00'].find(t => !times.includes(t)) ?? ''
 }
+
+/** What was taken outside the schedule, oldest first: no row of the day's doses shows these. */
+export function extraIntakes(intakes: Intake[], doses: Dose[]): Intake[] {
+  const shown = new Set(doses.filter(d => d.taken).map(d => `${d.item.supplementId} ${d.time}`))
+  return intakes
+    .filter(i => !i.scheduledTime || !shown.has(`${i.supplementId} ${i.scheduledTime}`))
+    .sort((a, b) => a.takenAt.localeCompare(b.takenAt))
+}
+
+/** Whether taking it adds anything to the day's totals: an amount of a nutrient the server can count. */
+export const addsToTotals = (s: { ingredients: SupplementIngredient[] }): boolean =>
+  s.ingredients.some(i => i.nutrientCode && i.elementalAmount != null)
 
 /**
  * What the amount of a label line means for the day's totals:

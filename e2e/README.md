@@ -50,6 +50,8 @@ So Docker must be running. The API seeds the food catalogue on its first start
   Typing is free, every tap counts. A change that adds a tap to one of these fails here.
 - `tests/label-scan.spec.ts`: a photographed nutrition label (drawn by the test, read by the real
   text models) fills in a new food, which is then logged.
+- `tests/meal-fold.spec.ts`: the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.
+- `tests/supplements.spec.ts`: a supplement's time is kept, and one taken shows on the diary.
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.

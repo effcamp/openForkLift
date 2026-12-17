@@ -14,6 +14,10 @@ const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.
 export const useStack = (date: string) =>
   useQuery(trpc.food.stack.list.queryOptions({ date }, { select: r => r.items }))
 
+/** What was taken on `date`, scheduled or not. */
+export const useIntakes = (date: string) =>
+  useQuery(trpc.food.intakes.list.queryOptions({ from: date, to: date }, { select: r => r.items }))
+
 /** The stack changed (added, removed, a new schedule), or a product in it. */
 export async function stackChanged(): Promise<void> {
   void queryClient.invalidateQueries(trpc.food.supplements.search.pathFilter())

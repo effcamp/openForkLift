@@ -1,4 +1,5 @@
-// An earlier meal of the diary folds to one line once a later one has food (Settings → Food).
+// Every meal of the diary starts as one line, or open with the switch off (Settings → Food). Its
+// arrow stays in one place, open or closed (issue #364).
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
 
@@ -8,7 +9,7 @@ const PASSWORD = 'correct horse battery staple'
 // a day of its own, far from what the other specs look at
 const DAY = '2026-04-07'
 
-test('an earlier meal folds, opens on a tap, and stays open with the setting off', async ({ page, baseURL }) => {
+test('meals start collapsed, open on a tap, and start open with the setting off', async ({ page, baseURL }) => {
   const headers = { Origin: baseURL ?? '', 'Sec-Fetch-Site': 'same-origin' }
   await expect(async () => {
     const made = await page.request.post('/api/register/password', {
@@ -41,18 +42,38 @@ test('an earlier meal folds, opens on a tap, and stays open with the setting off
   await log('lunch', 'Fold soup', { energy: 400, protein: 20, carbohydrate: 40, fat: 15 })
 
   const breakfast = page.getByRole('region', { name: 'Breakfast' })
+  const lunch = page.getByRole('region', { name: 'Lunch' })
+  const soup = lunch.getByRole('button', { name: /^Fold soup/ })
   const oats = breakfast.getByRole('button', { name: /^Fold oats/ })
-  await openApp(page, `/#/food?date=${DAY}`, page.getByRole('button', { name: /^Fold soup/ }))
+  await openApp(page, `/#/food?date=${DAY}`, lunch.getByText('1 food', { exact: true }))
   await expect(oats).toHaveCount(0)
+  await expect(soup).toHaveCount(0)
   for (const part of ['2 foods', 'Protein 22 g', 'Carbs 51 g', 'Fat 16 g']) await expect(breakfast).toContainText(part)
   await expect(breakfast).toContainText('450 kcal')
 
+  // every meal, an empty one too, and the arrow does not move
+  const arrow = (name: string) => page.getByRole('region', { name }).locator('.food-mealcard-c')
+  // where it is on its card: a tap may scroll the page first
+  const spot = async (name: string) => {
+    const [card, at] = [await page.getByRole('region', { name }).boundingBox(), await arrow(name).boundingBox()]
+    return card && at && { x: at.x - card.x, y: Math.round(at.y - card.y) }
+  }
+  for (const name of ['Breakfast', 'Lunch', 'Dinner', 'Snacks']) {
+    const before = await spot(name)
+    await page.getByRole('region', { name }).getByRole('button', { expanded: false }).click()
+    await expect(page.getByRole('button', { name: `Collapse ${name}` })).toBeVisible()
+    expect(await spot(name)).toEqual(before)
+    await arrow(name).click()
+    await expect(page.getByRole('button', { name: `Collapse ${name}` })).toHaveCount(0)
+    expect(await spot(name)).toEqual(before)
+  }
+  // one opened does not close another
   await breakfast.getByRole('button').click()
+  await lunch.getByRole('button').click()
   await expect(oats).toBeVisible()
-  await breakfast.getByRole('button', { name: 'Collapse Breakfast' }).click()
-  await expect(oats).toHaveCount(0)
+  await expect(soup).toBeVisible()
 
-  const setting = page.getByRole('switch', { name: 'Collapse earlier meals' })
+  const setting = page.getByRole('switch', { name: 'Start with meals collapsed' })
   // the server has the change before the page goes: a setting left unsent would be lost with it
   const toggle = async () => {
     await openApp(page, '/#/settings/food', setting)
@@ -64,7 +85,8 @@ test('an earlier meal folds, opens on a tap, and stays open with the setting off
   }
   await toggle()
   await openApp(page, `/#/food?date=${DAY}`, oats)
-  await expect(breakfast.getByRole('button', { name: 'Collapse Breakfast' })).toHaveCount(0)
+  await breakfast.getByRole('button', { name: 'Collapse Breakfast' }).click()
+  await expect(oats).toHaveCount(0)
 
   // as it was, for the other specs
   await toggle()

@@ -43,8 +43,12 @@ const SERVING_WORDS: [RegExp, string][] = [
   [/gumm(?:y|ies)/i, 'gummy']
 ]
 
+/** What is left as a "name" of a line that only says the serving: "per2 scoops (8.6 g)", "per (5 g)" (#363). */
+const ONLY_SERVING =
+  /^(?:(?:serving(?: size)?|portion|per|pour|par|each|chaque|about|approx\w*|environ)[\W\d]*)*(?:v-?caps|caps?ules?|g[ée]lules?|softgels?|tablets?|caplets?|comprim[ée]s?|(?:level )?scoops?|mesures?|gumm(?:y|ies))?$/i
+
 function servingIn(text: string): SupplementReading['serving'] {
-  const start = /(serving size|size|portion|per|each|chaque|par)\b\W*(.*)$/i.exec(text)
+  const start = /(serving size|size|portion|per|each|chaque|par)(?![a-z])\W*(.*)$/i.exec(text)
   if (!start || /servings? per/i.test(text)) return null
   const rest = start[2]!
   const weight = /(\d+(?:[.,]\d+)?)\s*g(?![a-z])/i.exec(rest)
@@ -121,7 +125,7 @@ export function parseSupplement(boxes: readonly TextBox[]): SupplementReading | 
       from = m.index + m[0].length
       const amount = num(m[1]!.replace(/[.,]$/, ''))
       const unit = UNITS[m[2]!.toLowerCase()]
-      if (!unit || !Number.isFinite(amount)) continue
+      if (!unit || !Number.isFinite(amount) || (name && ONLY_SERVING.test(name))) continue
       if (name.length > 1) lines.push({ name, amount, unit })
       else {
         // the same amount said twice, "1000 IU (25 mcg)": the weight is the exact one

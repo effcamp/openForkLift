@@ -5,7 +5,7 @@
 // nutrients (components/FoodMealInfo.tsx).
 // Logging again (area 2): an empty day offers to repeat the day before and an empty meal the same
 // meal of the day before; ⋯ on a meal copies, saves or plans it (components/FoodMealMenu.tsx); under a meal, the foods that usually come with what is in it, one tap each.
-// Once a later meal has food, the ones before it fold to one line (components/FoodMealFolded.tsx).
+// Each meal is one line until it is tapped (components/FoodMealCard.tsx, #364).
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
@@ -19,24 +19,14 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import {
-  drinkText,
-  energyNum,
-  energyText,
-  energyUnitLabel,
-  foodsCount,
-  macroLabel,
-  mealLabel,
-  measureText
-} from '../lib/food-labels.ts'
+import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel, measureText } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet, menuPopover } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
 import { drinksInfoSheet, mealInfoSheet } from '../components/FoodMealInfo.tsx'
 import FoodDayBar from '../components/FoodDayBar.tsx'
 import { useDaySwipe } from '../lib/use-day-swipe.ts'
-import FoodMealFolded from '../components/FoodMealFolded.tsx'
-import { foldedMeals } from '../lib/food-fold.ts'
+import FoodMealCard from '../components/FoodMealCard.tsx'
 import { mealMenu } from '../components/FoodMealMenu.tsx'
 import FoodMacros from '../components/FoodMacros.tsx'
 import FoodTop from '../components/FoodTop.tsx'
@@ -284,18 +274,6 @@ function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: str
   )
 }
 
-/** A meal's name, which opens what the meal adds up to. */
-function MealName({ name, open }: { name: string; open: () => void }) {
-  return (
-    <h2 className="sect-t">
-      <button type="button" className="food-meal-n" aria-haspopup="dialog" onClick={open}>
-        {name}
-        <Icon name="info" />
-      </button>
-    </h2>
-  )
-}
-
 function Meals({
   day,
   date,
@@ -311,104 +289,71 @@ function Meals({
 }) {
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
   const prev = shiftDay(date, -1)
-  // the meals that fold by themselves, less the ones opened by hand until the day or the page is left
-  const fold = useStore(s => s.S.foldMeals !== false)
-  const foldable = foldedMeals(fold ? day.meals : [], id => !!planned[id]?.length)
-  const [opened, setOpened] = useState<readonly string[]>([])
+  // every meal starts as one line (Settings → Food); the ones tapped are the other way until the day or the page is left
+  const folded = useStore(s => s.S.foldMeals !== false)
+  const [tapped, setTapped] = useState<readonly string[]>([])
+  const fold = (id: string) => ({
+    open: folded === tapped.includes(id),
+    toggle: () => setTapped(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]))
+  })
   const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
   return (
-    <>
+    <div className="food-meals">
       {day.meals.map(m => {
-        const kcal = kcalOf(m.subtotal.totals)
         const was = mealBefore(m, before)
         const wasKcal = was ? kcalOf(was.subtotal.totals) : null
-        const usual = comp[m.id] ?? []
         const plan = planned[m.id] ?? []
-        if (foldable.has(m.id) && !opened.includes(m.id))
-          return <FoodMealFolded key={m.id} meal={m} open={() => setOpened(o => [...o, m.id])} />
+        const copyBefore = () => void copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })
         return (
-          <section key={m.id} className="sect food-meal" aria-label={mealLabel(m)}>
-            <div className="food-meal-h">
-              <MealName name={mealLabel(m)} open={() => mealInfoSheet(date, m.id)} />
-              {m.entries.length > 0 && (
-                <span className="muted small">
-                  {(m.subtotal.flags.energy === 'partial' ? '≥ ' : '') + (kcal == null ? '–' : energyNum(kcal))}{' '}
-                  {energyUnitLabel()}
+          <FoodMealCard
+            key={m.id}
+            name={mealLabel(m)}
+            entries={m.entries}
+            subtotal={m.subtotal}
+            planned={plan.length}
+            info={() => mealInfoSheet(date, m.id)}
+            more={button => mealMenu(button, m, date, copyBefore)}
+            {...fold(m.id)}
+          >
+            {plan.map(x => (
+              <PlannedRow key={x.p.id} p={x.p} meal={x.meal} date={date} />
+            ))}
+            {was && !plan.length && (
+              <button type="button" className="lrow tap food-entry food-offer" onClick={copyBefore}>
+                <span className="food-offer-i" aria-hidden="true">
+                  <Icon name="repeat" />
                 </span>
-              )}
-              {foldable.has(m.id) && (
-                <button
-                  type="button"
-                  className="iconbtn"
-                  aria-label={t('Collapse {0}', mealLabel(m))}
-                  onClick={() => setOpened(o => o.filter(id => id !== m.id))}
-                >
-                  <Icon name="chevronUp" />
-                </button>
-              )}
-              <button
-                type="button"
-                className="iconbtn"
-                aria-label={t('More for {0}', mealLabel(m))}
-                aria-haspopup="dialog"
-                onClick={e =>
-                  mealMenu(
-                    e.currentTarget,
-                    m,
-                    date,
-                    () => void copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })
-                  )
-                }
-              >
-                <Icon name="more" />
+                <span className="lrow-m">
+                  <span className="lrow-t">{again}</span>
+                  <span className="lrow-s">{shortNames(was.entries)}</span>
+                </span>
+                <span className="lrow-v muted">{wasKcal == null ? '' : energyNum(wasKcal)}</span>
               </button>
-            </div>
-            {(m.entries.length > 0 || was || usual.length > 0 || plan.length > 0) && (
-              <div className="sect-b">
-                {plan.map(x => (
-                  <PlannedRow key={x.p.id} p={x.p} meal={x.meal} date={date} />
-                ))}
-                {was && !plan.length && (
-                  <button
-                    type="button"
-                    className="lrow tap food-entry food-offer"
-                    onClick={() => copyInto({ fromDate: prev, toDate: date, fromMeal: m.id, toMeal: m.id })}
-                  >
-                    <span className="food-offer-i" aria-hidden="true">
-                      <Icon name="repeat" />
-                    </span>
-                    <span className="lrow-m">
-                      <span className="lrow-t">{again}</span>
-                      <span className="lrow-s">{shortNames(was.entries)}</span>
-                    </span>
-                    <span className="lrow-v muted">{wasKcal == null ? '' : energyNum(wasKcal)}</span>
-                  </button>
-                )}
-                {m.entries.map(e => (
-                  <EntryRow key={e.id} e={e} meals={meals} />
-                ))}
-                {usual.map(c => (
-                  <CompanionRow key={c.foodId} c={c} date={date} meal={m.id} />
-                ))}
-              </div>
             )}
-          </section>
+            {m.entries.map(e => (
+              <EntryRow key={e.id} e={e} meals={meals} />
+            ))}
+            {(comp[m.id] ?? []).map(c => (
+              <CompanionRow key={c.foodId} c={c} date={date} meal={m.id} />
+            ))}
+          </FoodMealCard>
         )
       })}
       {day.drinks.entries.length > 0 && (
-        <section className="sect food-meal" aria-label={t('Drinks')}>
-          <div className="food-meal-h">
-            <MealName name={t('Drinks')} open={() => drinksInfoSheet(date)} />
-            <span className="muted small">{drinkText(day.drinks.ml)}</span>
-          </div>
-          <div className="sect-b">
-            {day.drinks.entries.map(e => (
-              <EntryRow key={e.id} e={e} meals={meals} />
-            ))}
-          </div>
-        </section>
+        <FoodMealCard
+          name={t('Drinks')}
+          entries={day.drinks.entries}
+          subtotal={day.drinks.subtotal}
+          value={drinkText(day.drinks.ml)}
+          info={() => drinksInfoSheet(date)}
+          {...fold('drinks:')}
+        >
+          {day.drinks.entries.map(e => (
+            <EntryRow key={e.id} e={e} meals={meals} />
+          ))}
+        </FoodMealCard>
       )}
-    </>
+    </div>
   )
 }
 
