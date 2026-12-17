@@ -2580,9 +2580,6 @@
   "src/apps/client/lib/export-csv.ts": {
    "eslint(complexity)": "33 31"
   },
-  "src/apps/client/lib/finish-compare.ts": {
-   "eslint(complexity)": "107"
-  },
   "src/apps/client/lib/food-amount.ts": {
    "eslint(complexity)": "31 21"
   },
@@ -2605,7 +2602,7 @@
    "eslint(complexity)": "23"
   },
   "src/apps/client/lib/health-sync.ts": {
-   "eslint(complexity)": "81 25 21"
+   "eslint(complexity)": "24"
   },
   "src/apps/client/lib/journal.ts": {
    "eslint(complexity)": "44"
@@ -2670,7 +2667,7 @@
    "eslint(complexity)": "24 21"
   },
   "src/apps/client/lib/session-builder.ts": {
-   "eslint(complexity)": "86"
+   "eslint(complexity)": "23"
   },
   "src/apps/client/lib/session-routines.ts": {
    "eslint(complexity)": "60"
