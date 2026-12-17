@@ -55,7 +55,8 @@ describe('answerOf', () => {
     expect(answerOf({ ...none, missing: { completeDays: 7, weighIns: 3 } }, 'kg').text).not.toContain('{0}')
     expect(answerOf(ready, 'kg').title).toBe('You burn about 2,400 kcal a day')
     expect(answerOf(ready, 'kg').text).toContain('in about 5 weeks')
-    expect(answerOf({ ...ready, wait: { reason: 'gaps', weeks: null } }, 'kg').text).not.toContain('about')
+    expect(answerOf({ ...ready, wait: { reason: 'gaps', weeks: null } }, 'kg').text).toMatch(/^Too few .* scale\.$/)
+    expect(answerOf({ ...ready, wait: { reason: 'settling', weeks: 1 } }, 'kg').text).toContain('in about 1 week.')
     expect(answerOf({ ...ready, verdict }, 'kg').text).toContain('by −0.3 kg a week, and it changed by −0.3 kg.')
   })
 

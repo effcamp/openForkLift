@@ -12,7 +12,7 @@ import { fmtDate, fmtNum } from '@forklift/core/format'
 import { energyIn, foodToday } from '@forklift/core/food-prefs'
 import { instantAt } from '@forklift/core/time'
 import { answerOf, changeText, fatText, leftOut, leftOutText, weekNote } from '../lib/food-weight.ts'
-import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
+import { LB_PER_KG, kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { energyText } from '../lib/food-labels.ts'
 import { foodWeightQuery } from '../lib/food-queries.ts'
 import EnergyWeeks from '../components/EnergyWeeks.tsx'
@@ -46,7 +46,9 @@ function WeightCard({ days, unit, goal }: { days: FoodWeightDay[]; unit: WeightU
     const inside = (p: ChartPoint) => p.t >= (weighed[0]?.t ?? 0) && p.t <= (weighed.at(-1)?.t ?? 0)
     return {
       weighed,
-      trend: pointsOf(days, d => kg(d.trendKg)).filter(inside),
+      trend: pointsOf(days, d =>
+        d.trendKg === null ? null : unit === 'lb' ? d.trendKg * LB_PER_KG : d.trendKg
+      ).filter(inside),
       fat: pointsOf(days, d => d.fatTrendPct).filter(inside)
     }
   }, [days, unit])
@@ -87,7 +89,12 @@ function FoodCard({ weeks }: { weeks: PairWeek[] }) {
       <h2>{t('Food a day')}</h2>
       <div className="chart">
         <EnergyWeeks
-          weeks={weeks.map(w => ({ from: w.from, eaten: energy(w.eaten), burn: energy(w.burn), weak: !w.counts }))}
+          weeks={weeks.map(w => ({
+            from: w.from,
+            eaten: energy(w.eaten),
+            burn: energy(w.burn),
+            weak: w.done && !w.counts
+          }))}
           ariaLabel={t(
             'Food a day, week by week. In the week of {0}: {1}',
             fmtDate(last.from, true),
@@ -99,7 +106,9 @@ function FoodCard({ weeks }: { weeks: PairWeek[] }) {
         items={[
           { color: 'var(--acc)', label: t('Eaten, on full days') },
           ...(weeks.some(w => w.burn !== null) ? [{ color: 'var(--orange)', label: t('Burned') }] : []),
-          ...(weeks.some(w => !w.counts) ? [{ color: 'var(--acc)', opacity: 0.3, label: t('Too little logged') }] : [])
+          ...(weeks.some(w => w.done && !w.counts)
+            ? [{ color: 'var(--acc)', opacity: 0.3, label: t('Not compared') }]
+            : [])
         ]}
       />
     </div>
@@ -220,7 +229,7 @@ export default function FoodWeight() {
               'A week is compared with four full days and two weigh-ins. Expected is what you ate against what you burned, as known before that week.'
             )}
           >
-            {weeks.toReversed().map(w => (
+            {[...weeks].reverse().map(w => (
               <WeekRow key={w.from} w={w} unit={unit} />
             ))}
           </More>

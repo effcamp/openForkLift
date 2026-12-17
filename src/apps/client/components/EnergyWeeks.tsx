@@ -1,5 +1,5 @@
 // What was eaten a day in each week, as bars, with what is burned as a line over them. A week with too
-// little logged to compare is faint. The numbers are in the list under it, so the chart has no tooltip.
+// little in it to compare is faint. The numbers are in the list under it, so the chart has no tooltip.
 import { fmtDate, fmtNum } from '@forklift/core/format'
 import { axisValues } from './LineChart.tsx'
 
@@ -53,7 +53,7 @@ export default function EnergyWeeks({ weeks, ariaLabel }: { weeks: EnergyWeek[];
           )}
           {i % every === 0 && (
             <text x={mid(i)} y={H - 7} textAnchor="middle" fontSize="9.5" fill="var(--label-2)">
-              {fmtDate(w.from, true)}
+              {fmtDate(w.from)}
             </text>
           )}
         </g>

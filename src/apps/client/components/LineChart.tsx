@@ -63,6 +63,10 @@ interface HoverPoint {
   right?: { v: number; y: number }
 }
 
+/** A worked-out value as it is written; the line itself is drawn unrounded, or it would climb in steps. */
+const tenth = (v: number) => Math.round(v * 10) / 10
+const written = (ps: ChartPoint[]) => ps.map(p => ({ ...p, y: tenth(p.y) }))
+
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
 
 /** The lowest and highest value with a little room around them, never an empty range. `least` is
@@ -375,9 +379,9 @@ export default function LineChart({
     !right || !firstR
       ? ''
       : sameDays
-        ? valueRun(rightPts, right.label, right.unit)
-        : right.label + ' ' + lineRun(rightPts, right.unit)
-  const spokenTrend = smooth ? valueRun(smooth, t('Trend')) : ''
+        ? valueRun(written(rightPts), right.label, right.unit)
+        : right.label + ' ' + lineRun(written(rightPts), right.unit)
+  const spokenTrend = smooth ? valueRun(written(smooth), t('Trend')) : ''
   const said = [
     spoken,
     spokenTrend,
@@ -595,11 +599,11 @@ export default function LineChart({
             <>
               {fmtDate(hover.iso, true, showYear)}
               {hover.v != null && ' · ' + withUnit(hover.v)}
-              {hover.trend != null && ' · ' + t('Trend') + ' ' + withUnit(hover.trend)}
+              {hover.trend != null && ' · ' + t('Trend') + ' ' + withUnit(tenth(hover.trend))}
               {hover.note ? ' · ' + hover.note : ''}
             </>
           )}
-          {right && hover.right && ' · ' + right.label + ' ' + withUnit(hover.right.v, right.unit)}
+          {right && hover.right && ' · ' + right.label + ' ' + withUnit(tenth(hover.right.v), right.unit)}
         </div>
       )}
     </div>

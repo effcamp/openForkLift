@@ -7,7 +7,7 @@ import { body } from '@/modules/body/source'
 import type { User } from '@/server/user'
 import { burnOf, READY } from './service'
 
-const round1 = (v: number) => Math.round(v * 10) / 10
+const round2 = (v: number) => Math.round(v * 100) / 100
 
 /** `from`: the first day to answer; the verdict and the trends read the whole history either way. */
 export async function foodWeight(db: Db, owner: User, today: string, from?: string): Promise<FoodWeight> {
@@ -41,7 +41,7 @@ export async function foodWeight(db: Db, owner: User, today: string, from?: stri
           weightKg: d.weightKg ?? null,
           fatPct: d.fatPct ?? null,
           trendKg: p.trendKg,
-          fatTrendPct: pct === null ? null : round1(pct),
+          fatTrendPct: pct === null ? null : round2(pct),
           kcal: ate ? Math.round(ate.kcal) : null,
           full: d.intake !== undefined,
           open: ate?.open.map((id) => mealName.get(id) ?? id) ?? [],

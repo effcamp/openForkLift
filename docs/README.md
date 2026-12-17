@@ -48,6 +48,7 @@ Why a feature works the way it does.
 | [DELOAD_WEEKS](design/DELOAD_WEEKS.md) | Deload weeks without a programme |
 | [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |
 | [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
+| [FOOD_AND_WEIGHT](design/FOOD_AND_WEIGHT.md) | How the app tells whether the food log explains the scale |
 | [FOOD_SEARCH_SCRIPTS](design/FOOD_SEARCH_SCRIPTS.md) | Searching foods named in Chinese, and adding another script |
 | [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |
 | [APP_UPDATES](design/APP_UPDATES.md) | How the Android app updates itself, and when |

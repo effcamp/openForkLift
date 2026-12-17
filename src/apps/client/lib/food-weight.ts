@@ -47,15 +47,22 @@ function verdictText(v: Verdict, unit: WeightUnit): string {
 }
 
 function waitText(d: FoodWeight): string {
-  const w = d.wait
-  const start =
-    w?.reason === 'gaps'
-      ? t('Too few of the last four weeks have enough full days and weigh-ins to compare.')
-      : w?.reason === 'settling'
-        ? t('You changed how much you eat, and that moves water before it moves anything else.')
-        : t('Whether your food matches your scale takes four more weeks on top of that.')
-  if (!w?.weeks) return start
-  return `${start} ${tn('Keep logging and weighing in, and you can compare in about {0} week.', 'Keep logging and weighing in, and you can compare in about {0} weeks.', w.weeks)}`
+  const { reason, weeks } = d.wait ?? { reason: 'early', weeks: null }
+  if (reason === 'early')
+    return weeks
+      ? tn(
+          'Keep logging and weighing in, and in about {0} week this also says whether your food matches your scale.',
+          'Keep logging and weighing in, and in about {0} weeks this also says whether your food matches your scale.',
+          weeks
+        )
+      : t('Keep logging and weighing in, and later this also says whether your food matches your scale.')
+  const why =
+    reason === 'gaps'
+      ? t('Too few of the last four weeks have enough full days and weigh-ins to compare with your scale.')
+      : t('You changed how much you eat, and that moves water first, so your scale says little for now.')
+  return weeks
+    ? `${why} ${tn('It can compare again in about {0} week.', 'It can compare again in about {0} weeks.', weeks)}`
+    : why
 }
 
 /** Does my food match my scale? Or what is missing to tell. */
