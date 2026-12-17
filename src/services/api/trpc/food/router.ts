@@ -8,6 +8,7 @@
 import { router, sessionProcedure } from '../init.ts'
 import {
   addEntryInput,
+  answerGapInput,
   barcodeInput,
   contributionSchema,
   copyInput,
@@ -106,6 +107,14 @@ export const foodRouter = router({
       .meta({ description: 'Per day of a range, which meals have something logged, and the first day ever logged.' })
       .input(rangeSchema)
       .query(({ ctx, input }) => ctx.food('diary.logged', input)),
+    gaps: food
+      .meta({ description: 'Main meals with nothing in them, on days that have something, not explained yet.' })
+      .input(rangeSchema)
+      .query(({ ctx, input }) => ctx.food('diary.gaps', input)),
+    answerGap: food
+      .meta({ description: 'Says whether a meal with nothing in it was skipped or is no longer known.' })
+      .input(answerGapInput)
+      .mutation(({ ctx, input }) => ctx.food('diary.answerGap', input)),
     shopping: food
       .meta({ description: 'Every food of the planned days in a range, added up by weight or volume.' })
       .input(daysInput)

@@ -37,6 +37,7 @@ import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { mealBefore, repeatCount, shortNames } from '../lib/food-copy.ts'
+import { FoodMealGap } from '../components/FoodMealGap.tsx'
 import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
 import { Bar, ProteinMeals, TrainingChips } from '../components/FoodTraining.tsx'
@@ -469,6 +470,7 @@ export default function Food() {
           <TrainingChips date={date} />
           {date > today && <PlannedDay />}
           {date === today && <CheckInDue />}
+          <FoodMealGap date={date} today={today} go={go} />
           {error && <div className="muted small food-note">{error}</div>}
           <Waiting />
           {repeat > 0 && (

@@ -68,6 +68,16 @@ describe('adaptive expenditure', () => {
     const noWeight = simulate({ days: 30, trueTdee: 2600, eat: 2000, startKg: 85, logShare: 1, weighShare: 0, noiseKg: 0, seed: 3 })
     expect(estimateExpenditure(noWeight, 2300).tdee).toBe(2300)
   })
+  it('is less sure after a gap, and starts counting on the old number again from there', () => {
+    const good = simulate({ days: 42, trueTdee: 2500, eat: 2300, startKg: 80, logShare: 1, weighShare: 1, noiseKg: 0.4, seed: 5 })
+    const gap = simulate({ days: 30, trueTdee: 2500, eat: 2300, startKg: 79, logShare: 0, weighShare: 0, noiseKg: 0, seed: 5 })
+    const before = estimateExpenditure(good, 2400)
+    const after = estimateExpenditure([...good, ...gap], 2400)
+    expect(before.confidence).toBeGreaterThan(0.9)
+    expect(after.confidence).toBeLessThan(0.5)
+    // a week off hardly matters
+    expect(estimateExpenditure([...good, ...gap.slice(0, 7)], 2400).confidence).toBeGreaterThan(0.8)
+  })
   it('walks consecutive days from a sparse map', () => {
     const d = consecutiveDays('2026-02-27', '2026-03-02', new Map([['2026-03-01', { weightKg: 80 }]]))
     expect(d.map((x) => x.date)).toEqual(['2026-02-27', '2026-02-28', '2026-03-01', '2026-03-02'])

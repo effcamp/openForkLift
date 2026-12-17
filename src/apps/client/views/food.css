@@ -122,6 +122,9 @@ h2.lrow-m{margin:0;font:inherit}
 .food-notargets{display:flex;align-items:center;justify-content:space-between;gap:10px}
 .food-checkin{display:flex;align-items:center;gap:12px;width:100%;text-align:start;margin-top:12px}
 .food-checkin .lrow-m{display:flex;flex-direction:column;flex:1}
+.food-gap{margin-top:12px}
+.food-gap p{margin:4px 0 10px}
+.food-gap-btns{display:flex;flex-wrap:wrap;gap:8px}
 .food-big{font-size:var(--fs-title1, 28px);margin:2px 0 4px}
 .food-big b{font-variant-numeric:tabular-nums}
 .food-up{color:var(--green)}

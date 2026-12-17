@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
-import { loggedDay, mealsToLog } from './food-calendar.ts'
+import { mealsToLog } from '@forklift/core/food-prefs'
+import { loggedDay } from './food-calendar.ts'
 
 const slots = ['Breakfast', 'Lunch', 'Dinner', 'Snacks'].map(name => ({ id: name.toLowerCase(), name }))
 const meals = mealsToLog(slots)

@@ -420,6 +420,14 @@ export interface CheckInRow {
   previous: Macros
 }
 
+/** A main meal with nothing logged in it, on a day that has something. */
+export interface MealGap {
+  date: ISODate
+  mealSlot: string
+  /** the meal's name in the settings */
+  name: string
+}
+
 export interface LiftTrend {
   id: string
   /** a short name nutrition knows ('bench'), or null for an own exercise */
@@ -461,7 +469,8 @@ export interface CheckInState {
   pace: { kgPerWeek: number; reached: boolean; pctPerWeek?: number; taper?: number; fullKgPerWeek?: number }
   current: Macros
   proposal: { energy: number; protein: number; carbohydrate: number; fat: number; raw: number; steady: boolean } | null
-  missing: { completeDays: number; weighIns: number } | null
+  /** `days`: how many more of logging everything and weighing in, when that can be told */
+  missing: { completeDays: number; weighIns: number; days?: number } | null
   last: CheckInRow | null
   history: CheckInRow[]
 }
