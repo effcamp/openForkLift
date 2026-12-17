@@ -15,6 +15,7 @@
      keeps the records in step with a save of the document (an app that still syncs the document,
      an API token's write).
    - `writeProfile` writes a whole profile document as records, changing only what differs. */
+import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'
 import type { Kind, ProfileRecord } from './records.ts'
@@ -275,7 +276,7 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
 /** Writes one record of the new document unless it is what the writer saw (`prev`) and keeps its
     place, or what the table already holds. Returns whether it wrote. */
 async function writeChanged(
-  sql: AnySql,
+  sql: TransactionSql,
   r: ProfileRecord,
   prev: ProfileRecord | undefined,
   place: number | undefined,

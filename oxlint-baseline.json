@@ -2141,7 +2141,7 @@
   },
   "src/packages/db/records.ts": {
    "typescript(no-base-to-string)": 1,
-   "typescript(no-dynamic-delete)": 3,
+   "typescript(no-dynamic-delete)": 1,
    "typescript(no-non-null-assertion)": 6,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
@@ -2496,15 +2496,6 @@
   }
  },
  "functions": {
-  "scripts/catalogue/validate.mjs": {
-   "eslint(complexity)": "72"
-  },
-  "scripts/contract-diff.mjs": {
-   "eslint(complexity)": "46 29 23"
-  },
-  "scripts/contract.mjs": {
-   "eslint(complexity)": "23"
-  },
   "src/apps/client/App.tsx": {
    "eslint(complexity)": "28",
    "eslint(max-lines-per-function)": "244"
@@ -2840,12 +2831,6 @@
   },
   "src/apps/client/views/Tools.tsx": {
    "eslint(complexity)": "32"
-  },
-  "src/packages/db/records.ts": {
-   "eslint(complexity)": "28"
-  },
-  "src/packages/db/sync.ts": {
-   "eslint(complexity)": "27"
   },
   "src/services/api/auth.ts": {
    "eslint(max-lines-per-function)": "255"
