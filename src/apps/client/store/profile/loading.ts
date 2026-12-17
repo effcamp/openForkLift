@@ -1,0 +1,93 @@
+import { knownAfterMending, patchRecords, sentBeforeMending } from '../../lib/record-sync.ts'
+import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
+import { saveUnsaved, setAside, setAsideText } from '../../lib/set-aside.ts'
+import { stateJson } from '../../lib/state-json.ts'
+import { parseAs, readStored } from '../../lib/stored.ts'
+import { DEF, asState, clone, freshState } from './defaults.ts'
+import { KEY, RECORDS_KEY, SYNC_KEY, ownerNow, recsShape } from './storage.ts'
+import { type Recs } from './types.ts'
+import { sanitizeAccent } from '@forklift/core/accent'
+import { type State } from '@forklift/core/model'
+
+// How many pieces the start set aside, said once the app is up (tellSetAside).
+let asideAtStart = 0
+export function takeAsideAtStart(): number {
+  const n = asideAtStart
+  asideAtStart = 0
+  return n
+}
+
+// The saved copy as this device can read it (lib/saved-data.ts): a record that cannot be read is
+// mended or left out, and kept as it was (lib/set-aside.ts).
+export function loadState(): State {
+  let raw: string | null
+  try {
+    raw = localStorage.getItem(KEY)
+  } catch {
+    return freshState()
+  }
+  let saved: unknown = null
+  try {
+    saved = JSON.parse(raw ?? 'null')
+  } catch {
+    /* cut short, or not ours: kept as text below */
+  }
+  if (!saved || typeof saved !== 'object' || Array.isArray(saved)) {
+    if (raw && raw !== 'null' && setAsideText(raw, ownerNow(), KEY)) asideAtStart++
+    forgetRecords()
+    return freshState()
+  }
+  const { state, broken } = checkProfile(saved as Record<string, unknown>)
+  const s = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  if (broken.length) asideAtStart += setAside(broken, 'device', ownerNow())
+  return mendRecords(s, broken)
+}
+
+// With no copy to go by, what the server was known to hold says nothing about this one: compared
+// with an empty copy, every record of it would go out as a deletion. Without it the next sync is a
+// first pull, the server's records winning. A batch on its way may be the last of its edits.
+export function forgetRecords() {
+  try {
+    const sent = (readStored(recsShape, RECORDS_KEY) as Recs | null)?.inflight?.filter(c => !c.deleted) ?? []
+    const lost = sent.map(c => ({ key: c.kind + ':' + c.id, data: c.data, why: 'not sent', lost: true, gone: true }))
+    if (lost.length) asideAtStart += setAside(lost, 'device', ownerNow())
+    localStorage.removeItem(RECORDS_KEY)
+    localStorage.removeItem(SYNC_KEY)
+  } catch {
+    /* storage blocked: nothing syncs from it either */
+  }
+}
+
+// The saved copy and what the sync knows, in step with the copy as it was mended. The records go
+// first: stopped in between, the next start mends the same copy again and deletes nothing. The
+// whole profile is pulled once, so that a record the server has in order comes back from there; and
+// on every start while there is one this app could not read, since an update may have learned to.
+export function mendRecords(mended: State, broken: Broken[]): State {
+  let S = mended
+  try {
+    const held = localStorage.getItem(RECORDS_KEY)
+    const r = parseAs(recsShape, held) as Recs | null
+    if (held && !r) forgetRecords()
+    else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
+      const sent = sentBeforeMending(broken, r.inflight).filter(
+        c =>
+          !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }])
+            .broken.length
+      )
+      if (sent.length) S = asState(patchRecords(S, sent, r.known))
+      const restored = new Set(sent.map(c => c.kind + ':' + c.id))
+      const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
+      localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, cursor: 0 }))
+    }
+    if (broken.length) {
+      const was = localStorage.getItem(KEY)
+      localStorage.setItem(KEY, stateJson(S))
+      // A smaller copy may have made the room. If not, the copy as it was is the only place the
+      // originals are kept: it stays there until the next change is saved (tellSetAside says so).
+      if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
+    }
+  } catch {
+    /* storage refused: the copy in memory is the mended one, and the next save tries again */
+  }
+  return S
+}

@@ -57,7 +57,8 @@ same answer from the same function.
 
 - `store/useStore.ts` holds everything the profile owns (`S`): routines, workouts, weigh-ins, settings.
   It is kept in `localStorage`, mirrored to a file on the phone (a WebView's storage can be evicted), and
-  synced when signed in. `store/useUI.ts` is what should not survive a reload.
+  synced when signed in. Its parts are in `store/profile/`, one file per job
+  ([design/SYNC.md](design/SYNC.md#where-the-code-is) has the map). `store/useUI.ts` is what should not survive a reload.
 - Screens read gym records with the hooks of `store/gym-records.ts`: TanStack Query over the store,
   which stays the truth and works offline.
 - What the server answers (food, tokens, settings of the server) is read with TanStack Query through the

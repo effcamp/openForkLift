@@ -1,0 +1,167 @@
+import {
+  applyPulled,
+  clockOffset,
+  fromRecords,
+  knownAfterConversion,
+  type Known,
+  type SyncedRecord
+} from '../../lib/record-sync.ts'
+import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
+import { reached } from './connection.ts'
+import { type Ctx } from './context.ts'
+import { DEF, asState, clone } from './defaults.ts'
+import { carryActive } from './merging.ts'
+import { persist } from './saving.ts'
+import { isCurrent, serverBase } from './session.ts'
+import { readableRecords } from './set-aside.ts'
+import { CLOCK_KEY, RECORDS_KEY, parseStored } from './storage.ts'
+import { type Recs, type ServerDoc, type Session } from './types.ts'
+import { type State } from '@forklift/core/model'
+import { refillIfComplete } from '@forklift/core/rotation'
+import { highestStamp, type Doc } from '@forklift/core/sync-merge'
+import { convertStateUnit } from '@forklift/core/units'
+
+export function serverNow(ctx: Ctx) {
+  return Date.now() + ctx.clockSkew
+}
+
+// One call of the sync (lib/sync-transport.ts), and the server's clock read off its answer.
+export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => Promise<T>): Promise<T> {
+  const sent = Date.now()
+  const res = await call()
+  const off = clockOffset(res?.now, sent, Date.now())
+  if (off !== null) {
+    ctx.clockSkew = off
+    try {
+      localStorage.setItem(CLOCK_KEY, String(off))
+    } catch {
+      /* kept for this run only */
+    }
+  }
+  return res
+}
+
+export function loadRecs(ctx: Ctx): Recs {
+  const owner = ctx.get().user?.id || null,
+    server = serverBase(ctx) || ''
+  const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && r.server === server && !!r.known
+  if (ctx.recsUnsaved && mine(ctx.recs)) return ctx.recs
+  let saved: Recs | null = null
+  try {
+    saved = parseStored<Recs>(RECORDS_KEY)
+  } catch {
+    /* none */
+  }
+  const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null }
+  // The same object while the account and server stay: a push or pull holding it sees what the
+  // others it runs into (takeRecords, a count) read and write.
+  if (ctx.recs && ctx.recs.owner === owner && ctx.recs.server === server) {
+    const r = ctx.recs as unknown as Record<string, unknown>
+    for (const k of Object.keys(r)) delete r[k]
+    Object.assign(ctx.recs, next)
+  } else ctx.recs = next
+  return ctx.recs
+}
+
+// Never ahead of the saved copy: with the copy's last save refused (storage full), a restart
+// would load the older copy as agreeing with records it never took in, and push their deletion.
+// Without the marker a restart starts over as a first pull, the server's records winning.
+export function saveRecs(ctx: Ctx) {
+  try {
+    if (ctx.storeLag) {
+      localStorage.removeItem(RECORDS_KEY)
+      ctx.recsUnsaved = true
+      return
+    }
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(ctx.recs))
+    ctx.recsUnsaved = false
+  } catch {
+    ctx.recsUnsaved = true /* kept in memory; the next save tries again */
+  }
+}
+
+export function newOpId() {
+  return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
+}
+
+export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; changed: boolean }) {
+  ctx.recs!.known = out.known
+  if (!out.changed) return
+  const next = asState(Object.assign(clone(DEF), out.S))
+  next.active = carryActive(ctx.get().S, next)
+  // A pass of this app's rotation that the records coming in left complete (each device finished
+  // a session of it) starts its next pass here, as the finish that completed it would have
+  // (core/rotation.ts), and that goes to the server like any change.
+  const refill = refillIfComplete(next)
+  if (refill) next.edited = { ...(next.edited || {}), queue: Math.max(Date.now(), highestStamp(next) + 1) }
+  persist(ctx, next, refill, refill)
+}
+
+// A unit switch that converts, made on another device: this copy's numbers go over to the new
+// unit before the records are taken in, so what it logged in the old unit is not read under the
+// new label (55 kg shown as 55 lb). The records that converts differ from the server's and go up.
+export function inPulledUnit(S: State, got: SyncedRecord[]): State {
+  const last = (id: string) => {
+    let x: SyncedRecord | null = null
+    for (const r of got) if (r.kind === 'setting' && r.id === id && !r.deleted) x = r
+    return x
+  }
+  const to = last('unit')?.data as 'kg' | 'lb' | undefined
+  const set = last('unitSet')?.data as { convert?: boolean; at?: number } | undefined
+  if (!to || to === (S.unit || 'kg') || !set?.convert || (set.at || 0) <= (S.unitSet?.at || 0)) return S
+  return convertStateUnit(S, to)
+}
+
+// Records written on the server since the last pull, taken into this copy. False when the answer
+// came for an account or a server this device has left.
+export async function pullRecords(ctx: Ctx, tok: Session) {
+  const r = loadRecs(ctx)
+  // The first pull on this device for this account: the server's records win, and what only
+  // this copy has goes up after.
+  const adopt = !r.cursor && !Object.keys(r.known).length
+  const got: SyncedRecord[] = []
+  let since = r.cursor,
+    res: PullAnswer
+  do {
+    res = await timed(ctx, () => pullPage(since))
+    if (!isCurrent(ctx, tok)) return false
+    got.push(...(res.records || []))
+    since = res.cursor
+  } while (res.more)
+  ctx.lastCheck = Date.now()
+  reached(ctx)
+  if (got.length) {
+    const S = ctx.get().S
+    const base = inPulledUnit(S, got)
+    const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got)
+    const out = applyPulled(base, known, readableRecords(ctx, got), { adopt, defaults: DEF })
+    takeRecords(ctx, base === S ? out : { ...out, changed: true })
+  }
+  r.cursor = since
+  saveRecs(ctx)
+  return true
+}
+
+// The server's whole profile, from every record it holds: { state (null when it has none),
+// rev (the cursor), known, take }. take() makes it what this device last agreed with the
+// server, so the next push sends exactly how this copy differs from it (deletions included).
+// null when the answer came for an account or a server this device has left.
+export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
+  const got: SyncedRecord[] = []
+  let since = 0,
+    res: PullAnswer
+  do {
+    res = await timed(ctx, () => pullPage(since))
+    if (!isCurrent(ctx, tok)) return null
+    got.push(...(res.records || []))
+    since = res.cursor
+  } while (res.more)
+  const { S, known } = fromRecords(readableRecords(ctx, got))
+  const take = () => {
+    const r = loadRecs(ctx)
+    r.known = known
+    r.cursor = since
+    saveRecs(ctx)
+  }
+  return { state: S, rev: since, known, take }
+}

@@ -25,7 +25,7 @@ const exportBackup = S => JSON.stringify(S, null, 2)
 const importBackup = json => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(json)))
 // src/services/api/server.ts `PUT /api/data` stores the blob verbatim, minus the in-progress workout.
 const pushToServer = S => { const b = clone(S); delete b.active; return JSON.stringify({ state: b }) }
-// useStore.ts `pullState` → persist, same overlay-then-normalize as the import path.
+// profile/push-pull.ts `pullState` → persist, same overlay-then-normalize as the import path.
 const pullFromServer = wire => normalizeMeasurementsState(Object.assign(clone(DEF), JSON.parse(wire).state))
 
 // A profile that uses all three keys: a non-default field set, a custom field, two check-ins,
