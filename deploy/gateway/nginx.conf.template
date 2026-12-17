@@ -246,17 +246,43 @@ map $http_cf_connecting_ip $public_client {
     "" $remote_addr;
     default $http_cf_connecting_ip;
 }
+# Who a limit counts: an IPv4 address, or an IPv6 network. One household or one rented server holds
+# a whole /64, so counting single IPv6 addresses would hand it endless fresh starts. A zero run
+# (::) inside the first four groups ends the match early, which only counts a wider network as one.
+map $public_client $public_caller {
+    "~*^(?<public_net>[0-9a-f]+:[0-9a-f]+:[0-9a-f]+:[0-9a-f]+):" $public_net;
+    "~*^(?<public_net_short>[0-9a-f]+(:[0-9a-f]+)*)::" $public_net_short;
+    default $public_client;
+}
+# Requests per caller on the public door, before any reaches the mcp or api container: 2 a second
+# over time, with 100 at once for a chat that calls many tools side by side (each call is a few
+# requests). Claude calls from addresses many people share, so this is kept well above what one
+# conversation needs; the tighter budgets per token and for refused sign-ins are the API's own.
+limit_req_zone $public_caller zone=public_door:2m rate=2r/s;
+# The caller, not the tunnel, and no query string: somebody may put a secret in one.
+log_format public_door '$public_client [$time_local] "$request_method $uri" $status $body_bytes_sent "$http_user_agent"';
 
 server {
     listen ${MCP_PUBLIC_PORT};
     server_tokens off;
+    access_log /var/log/nginx/access.log public_door;
+    limit_req zone=public_door burst=100 nodelay;
+    limit_req_status 429;
+    limit_req_log_level warn;
+    error_page 405 = @public_post_only;
+    error_page 429 = @public_busy;
+    # A token must not travel in the clear. Cloudflare answers plain http too unless the zone says
+    # otherwise ("Always Use HTTPS"), and names the scheme the caller used.
+    if ($http_x_forwarded_proto = "http") {
+        return 403 '{"error":"https only"}';
+    }
     absolute_redirect off;
     default_type application/json;
     add_header X-Content-Type-Options "nosniff" always;
     add_header Cache-Control "no-store" always;
 
     location = ${BASE_PATH}/mcp {
-        limit_except POST { deny all; }
+        if ($request_method != POST) { return 405; }
         client_max_body_size 1m;
         resolver ${RESOLVER} valid=10s ipv6=off;
         set $mcp_upstream http://${MCP_BACKEND}:${MCP_PORT};
@@ -267,6 +293,9 @@ server {
         proxy_set_header X-Forwarded-For $public_client;
         proxy_set_header X-Forwarded-Proto https;
         proxy_read_timeout 120s;
+        # An error_page here replaces the server's own, so those two are repeated.
+        error_page 405 = @public_post_only;
+        error_page 429 = @public_busy;
         error_page 502 504 = @public_mcp_off;
     }
     location ~ ^(\Q${BASE_PATH}\E)?/\.well-known/(oauth-authorization-server|oauth-protected-resource|openid-configuration)(\Q${BASE_PATH}\E)?(/mcp)?$ {
@@ -282,7 +311,7 @@ server {
         proxy_set_header CF-Connecting-IP $public_client;
     }
     location ~ ^\Q${BASE_PATH}\E/api/oauth/(token|revoke|register)$ {
-        limit_except POST { deny all; }
+        if ($request_method != POST) { return 405; }
         client_max_body_size 16k;
         resolver ${RESOLVER} valid=10s ipv6=off;
         set $api_upstream http://${BACKEND}:${PORT};
@@ -296,6 +325,19 @@ server {
     }
     location @public_mcp_off {
         return 503 '{"jsonrpc":"2.0","error":{"code":-32000,"message":"MCP is not running on this ForkLift server"},"id":null}';
+    }
+    # An MCP client asks with GET whether there is a stream; 405 is the spec's "no".
+    location @public_post_only {
+        add_header Allow "POST" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-store" always;
+        return 405 '{"error":"POST only"}';
+    }
+    location @public_busy {
+        add_header Retry-After "10" always;
+        add_header X-Content-Type-Options "nosniff" always;
+        add_header Cache-Control "no-store" always;
+        return 429 '{"error":"too many requests, try again later"}';
     }
     location / {
         return 404 '{"error":"not found"}';

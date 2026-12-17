@@ -102,7 +102,7 @@ export function createMcpHandler({
   const unauthorized = (res: ServerResponse, why: string) =>
     rpcError(res, 401, why, {
       'WWW-Authenticate':
-        'Bearer realm="openGym", error="invalid_token", error_description="sign in with openGym, or make a token in Settings, API tokens"' +
+        'Bearer realm="ForkLift", error="invalid_token", error_description="sign in with ForkLift, or make a token in Settings, API tokens"' +
         (publicOrigin
           ? `, resource_metadata="${publicOrigin}${basePath}/.well-known/oauth-protected-resource/mcp", scope="${DEFAULT_SCOPE}"`
           : '')
@@ -178,7 +178,7 @@ export function createMcpHandler({
         res,
         token
           ? 'that is not a ForkLift API token (ogt_…) or connector token; a paired session is not taken here'
-          : 'an openGym API token is needed (Authorization: Bearer ogt_…)'
+          : 'a ForkLift API token is needed (Authorization: Bearer ogt_…)'
       )
     }
 
@@ -201,11 +201,11 @@ export function createMcpHandler({
           return rpcError(res, 429, 'too many refused requests, try again later', { 'Retry-After': String(wait) })
         return unauthorized(
           res,
-          'openGym did not accept this token: revoked, expired, or the profile signed out everywhere'
+          'ForkLift did not accept this token: revoked, expired, or the profile signed out everywhere'
         )
       }
       if (fieldOf(e, 'code') === 'ERATE') return rpcError(res, 429, fieldOf(e, 'message'), { 'Retry-After': '60' })
-      return rpcError(res, 502, 'openGym could not be reached from the MCP server')
+      return rpcError(res, 502, 'ForkLift could not be reached from the MCP server')
     }
 
     const server = buildServer({

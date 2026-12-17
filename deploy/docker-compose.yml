@@ -6,6 +6,12 @@
 # (docs/UPGRADING.md), or keep COMPOSE_PROJECT_NAME=opengym in .env to stay where you are.
 name: forklift
 
+# These containers log requests, and the tunnel lets the internet make some: at most three files of
+# 10 MB each, so nobody can fill the disk by asking.
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 10m, max-file: "3" }
+
 services:
   # The one Postgres (docs/ARCHITECTURE.md): the profile as records, food, sign-ins. The api
   # migrates it when it starts.
@@ -35,6 +41,7 @@ services:
       context: ..
       dockerfile: deploy/docker/api.Dockerfile
     restart: unless-stopped
+    logging: *logging
     # FORKLIFT_ENV_FILE: set by scripts/compose.mjs for local dev; a deployment uses the .env here.
     env_file: ${FORKLIFT_ENV_FILE:-.env}
     environment:
@@ -65,9 +72,11 @@ services:
       context: ..
       dockerfile: deploy/docker/web.Dockerfile
     restart: unless-stopped
+    logging: *logging
     depends_on:
       api:
         condition: service_started
+    networks: [default, tunnel]
     ports:
       - "${PUBLISH_HOST:+${PUBLISH_HOST}:}${WEB_PORT:-8080}:${NGINX_PORT:-80}"
     # nginx renders its config at start-up from these (deploy/gateway/nginx.conf.template),
@@ -110,6 +119,7 @@ services:
       context: ..
       dockerfile: deploy/docker/mcp.Dockerfile
     restart: unless-stopped
+    logging: *logging
     depends_on:
       api:
         condition: service_started
@@ -122,6 +132,10 @@ services:
       - BASE_PATH=${BASE_PATH:-}
       # The address Claude reaches /mcp at through the tunnel, when it is not ORIGIN.
       - MCP_PUBLIC_URL=${MCP_PUBLIC_URL:-}
+    # It answers requests from the internet when the tunnel runs, and writes nothing.
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    read_only: true
 
   # Optional: a Cloudflare Tunnel, so Claude on the web can reach /mcp while the app and its
   # sign-in stay on your VPN (docs/MCP_REMOTE.md). It connects out to Cloudflare, opens no port,
@@ -132,6 +146,10 @@ services:
     profiles: [tunnel]
     image: cloudflare/cloudflared:2026.12.0
     restart: unless-stopped
+    logging: *logging
+    # Only web is on this network with it: where the tunnel leads is set in the Cloudflare dashboard,
+    # and from here that cannot be the database or the api.
+    networks: [tunnel]
     command: tunnel --no-autoupdate run
     environment:
       - TUNNEL_TOKEN=${TUNNEL_TOKEN:-}   # required for the tunnel profile; cloudflared stops without it
@@ -144,3 +162,6 @@ services:
 
 volumes:
   pgdata:
+
+networks:
+  tunnel:

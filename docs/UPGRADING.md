@@ -3,6 +3,13 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
+## After 0.40.2: a new compose file for the public MCP address
+
+Optional, and only worth it with the `tunnel` profile. The images bring the rate limit by themselves;
+[`deploy/docker-compose.yml`](../deploy/docker-compose.yml) adds a network of its own for the tunnel (so it
+reaches the web container, not the database or the api), a locked-down mcp container and a size limit on the
+logs. Replace the file, then `docker compose up -d`. Your `.env` and data stay as they are.
+
 ## After 0.6.0: make API tokens again, and connect Claude again
 
 Scoped API tokens and assistant connections moved to Better Auth (#240). The old ones do not carry
