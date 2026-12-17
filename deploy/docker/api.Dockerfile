@@ -40,6 +40,8 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 # (seeded on first start) and nutrition's one-off jobs (tools/). Build tools stay here.
 FROM pnpm AS nutrition
 COPY src/packages/contract/package.json ./src/packages/contract/
+COPY src/packages/core/package.json ./src/packages/core/
+COPY src/packages/exercise-catalogue/package.json ./src/packages/exercise-catalogue/
 COPY src/packages/env/package.json ./src/packages/env/
 COPY src/packages/food/package.json ./src/packages/food/
 RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
@@ -47,6 +49,7 @@ RUN --mount=type=cache,target=/root/.local/share/pnpm/store \
 COPY src/packages/food ./src/packages/food
 COPY catalogue/foods ./catalogue/foods
 COPY src/packages/contract ./src/packages/contract
+COPY src/packages/core ./src/packages/core
 COPY src/packages/env ./src/packages/env
 COPY tsconfig.base.json ./
 RUN node src/packages/food/build.mjs --out /out/nutrition

@@ -21,6 +21,7 @@ import type {
   FoodUser,
   HistoryDay,
   Intake,
+  MealGap,
   MyServing,
   NutrientMap,
   NutrientReport,
@@ -70,6 +71,9 @@ export interface FoodOps {
   'diary.companions': Op<Parsed<'dayInput'>, { meals: Record<string, Companion[]> }>
   /** `days`: the meals with something in them, per day that has any; `first`: the first day ever logged. */
   'diary.logged': Op<Parsed<'rangeSchema'>, { first: string | null; days: Record<string, string[]> }>
+  /** The main meals with nothing in them, on days with something logged, that the person has not explained. */
+  'diary.gaps': Op<Parsed<'rangeSchema'>, { items: MealGap[] }>
+  'diary.answerGap': Op<Parsed<'answerGapInput'>, Ok>
   'diary.shopping': Op<Parsed<'daysInput'>, { from: string; to: string; items: ShoppingItem[] }>
   'diary.add': Op<Parsed<'addEntryInput'>, { entry: DiaryEntry }>
   'diary.update': Op<Parsed<'updateEntryInput'>, { entry: DiaryEntry }>

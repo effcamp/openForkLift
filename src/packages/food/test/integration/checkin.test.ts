@@ -22,7 +22,7 @@ describe('weekly check-in', () => {
   it('waits for data and says what is missing', async () => {
     const r = await run(alice, 'checkIn.get', { date: TODAY })
     expect(r.status).toBe(200)
-    expect(r.json).toMatchObject({ ready: false, due: false, proposal: null, missing: { completeDays: 7, weighIns: 3 } })
+    expect(r.json).toMatchObject({ ready: false, due: false, proposal: null, missing: { completeDays: 7, weighIns: 3, days: 17 } })
   })
 
   it('finds a higher burn than the guess when eating 2000 kcal still loses 0.7 kg a week, and proposes more food', async () => {

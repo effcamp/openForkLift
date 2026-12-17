@@ -378,6 +378,22 @@ export const diaryEntries = nutrition.table(
   (t) => [index('diary_user_date_idx').on(t.userId, t.date), index('diary_user_food_idx').on(t.userId, t.foodId)],
 )
 
+/**
+ * What the person said about a main meal with nothing in it: not eaten (`skipped`), or eaten and no
+ * longer known (`unknown`). Only a skipped one leaves the day fully logged (lib/full-days.ts).
+ */
+export const mealGaps = nutrition.table(
+  'meal_gaps',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    date: date('date', { mode: 'string' }).notNull(),
+    mealSlot: text('meal_slot').notNull(),
+    answer: text('answer', { enum: ['skipped', 'unknown'] }).notNull(),
+    createdAt: createdAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.date, t.mealSlot] })],
+)
+
 export interface SavedMealItem {
   foodId: string | null
   recipeId: string | null
