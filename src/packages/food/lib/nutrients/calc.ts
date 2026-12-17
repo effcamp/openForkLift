@@ -63,7 +63,11 @@ export function resolveToBasis(food: NutritionBasis, q: QuantityInput): number {
   if (isMassUnit(unit)) grams = q.amount * MASS_UNITS[unit]
   else if (isVolumeUnit(unit)) ml = q.amount * VOLUME_UNITS[unit]
   else throw new ConversionError(`Unknown unit "${unit}"`, 'unknown_unit')
+  return measuredToBasis(food, grams, ml)
+}
 
+// A weight or a volume in the food's basis unit, through its density or a serving that states one.
+function measuredToBasis(food: NutritionBasis, grams: number | null, ml: number | null): number {
   const d = food.density && food.density > 0 ? food.density : null
   if (food.basisUnit === 'g') {
     if (grams !== null) return grams

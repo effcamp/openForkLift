@@ -49,6 +49,25 @@ export function toCanonical(code: NutrientCode, amount: number, unitRaw: string)
   return null
 }
 
+// A compound's elemental amount: as the label declares it, else worked out from the compound's mass.
+function compoundElemental(
+  i: IngredientInput,
+  compound: (typeof COMPOUND_BY_ID)[string] | undefined,
+  nutrientCode: NutrientCode | null,
+): { elementalAmount: number; elementalSource: 'declared' | 'calculated' } | null {
+  if (nutrientCode && i.declaredElemental) {
+    const c = toCanonical(nutrientCode, i.declaredElemental.amount, i.declaredElemental.unit)
+    return c ? { elementalAmount: c.value, elementalSource: 'declared' } : null
+  }
+  if (!compound || i.amount === null || !i.unit) return null
+  const u = parseNutrientUnit(i.unit)
+  if (u !== 'g' && u !== 'mg' && u !== 'µg') return null
+  const el = elementalFromCompound(compound.id, i.amount)
+  const target = NUTRIENT_BY_CODE[compound.nutrient].unit
+  if (el === null || target === 'kcal') return null
+  return { elementalAmount: convertNutrientMass(el, u, target), elementalSource: 'calculated' }
+}
+
 export function normalizeIngredient(i: IngredientInput): NormalizedIngredient {
   const code = i.nutrientCode && isNutrientCode(i.nutrientCode) ? i.nutrientCode : null
   let elementalAmount: number | null = null
@@ -64,23 +83,8 @@ export function normalizeIngredient(i: IngredientInput): NormalizedIngredient {
   } else if (i.amountBasis === 'compound') {
     const compound = i.compoundId ? COMPOUND_BY_ID[i.compoundId] : undefined
     if (compound) nutrientCode = compound.nutrient
-    if (nutrientCode && i.declaredElemental) {
-      const c = toCanonical(nutrientCode, i.declaredElemental.amount, i.declaredElemental.unit)
-      if (c) {
-        elementalAmount = c.value
-        elementalSource = 'declared'
-      }
-    } else if (compound && i.amount !== null && i.unit) {
-      const u = parseNutrientUnit(i.unit)
-      if (u === 'g' || u === 'mg' || u === 'µg') {
-        const el = elementalFromCompound(compound.id, i.amount)
-        const target = NUTRIENT_BY_CODE[compound.nutrient].unit
-        if (el !== null && target !== 'kcal') {
-          elementalAmount = convertNutrientMass(el, u, target)
-          elementalSource = 'calculated'
-        }
-      }
-    }
+    const el = compoundElemental(i, compound, nutrientCode)
+    if (el) ({ elementalAmount, elementalSource } = el)
   }
   return {
     name: i.name.trim().slice(0, 160),

@@ -62,11 +62,8 @@ const millilitres = (label: string): number | null => Number(/^(\d+)\s*ml$/i.exe
 // what people pick first: a piece ("1 slice"), then a cup, then the rest as listed
 const rank = (label: string) => (/^1 (?!food guide)/i.test(label) ? 0 : /^250 ml/i.test(label) ? 1 : /food guide/i.test(label) ? 3 : 2)
 
-export function readCnf(t: CnfTables): CnfFood[] {
-  const groups = new Map(table(t.groups).map((r) => [r.CNF_Food_Group_Code, r.CNF_Food_Group_Description_EN]))
-  const units = new Map(table(t.nutrientNames).map((r) => [r.Nutrient_Code, UNITS[r.Nutrient_Unit?.toLowerCase()]]))
-  const labels = new Map(table(t.measureNames).map((r) => [r.Measure_Code, r.Measure_Description_and_Unit_EN]))
-
+// Each food's nutrients, in the units ForkLift keeps them in.
+function cnfNutrients(t: CnfTables, units: Map<string, (typeof UNITS)[string] | undefined>) {
   const nutrients = new Map<string, NutrientMap>()
   for (const r of table(t.amounts)) {
     const code = CNF_MAP[r.Nutrient_Code]
@@ -80,25 +77,43 @@ export function readCnf(t: CnfTables): CnfFood[] {
     map[code] = value
     nutrients.set(r.Food_Code, map)
   }
+  return nutrients
+}
 
+// Each food's household measures. Type 6 is a measure; the others are waste and cooking yield.
+// A measure in grams adds nothing.
+function cnfServings(t: CnfTables, labels: Map<string, string>) {
   const servings = new Map<string, (Serving & { label: string })[]>()
   for (const r of table(t.measures)) {
     const label = labels.get(r.Measure_Code)
     const grams = number(r.Measure_Weight_Conversion)
-    // type 6 is a measure; the others are waste and cooking yield. A measure in grams adds nothing.
     if (r.Measure_Type_Code !== '6' || !label || !grams || /^\d+(\.\d+)?\s*g$/i.test(label)) continue
     const list = servings.get(r.Food_Code) ?? []
     list.push({ id: `m${r.Measure_Code}`, label: label.slice(0, 80), quantity: grams, unit: 'g' })
     servings.set(r.Food_Code, list)
   }
+  return servings
+}
 
+// g per ml from the first serving measured by volume, when it is plausible
+function cnfDensity(own: Serving[]): number | null {
+  const density = own.map((s) => s.quantity / (millilitres(s.label) ?? 0)).find(Number.isFinite) ?? null
+  return density && density > 0.2 && density < 2.5 ? Math.round(density * 1000) / 1000 : null
+}
+
+export function readCnf(t: CnfTables): CnfFood[] {
+  const groups = new Map(table(t.groups).map((r) => [r.CNF_Food_Group_Code, r.CNF_Food_Group_Description_EN]))
+  const units = new Map(table(t.nutrientNames).map((r) => [r.Nutrient_Code, UNITS[r.Nutrient_Unit?.toLowerCase()]]))
+  const labels = new Map(table(t.measureNames).map((r) => [r.Measure_Code, r.Measure_Description_and_Unit_EN]))
+
+  const nutrients = cnfNutrients(t, units)
+  const servings = cnfServings(t, labels)
   const out: CnfFood[] = []
   for (const r of table(t.foods)) {
     const name = r.Food_Description_EN
     if (!r.Food_Code || !name) continue
     const n = nutrients.get(r.Food_Code) ?? {}
     const own = (servings.get(r.Food_Code) ?? []).toSorted((a, b) => rank(a.label) - rank(b.label))
-    const density = own.map((s) => s.quantity / (millilitres(s.label) ?? 0)).find(Number.isFinite) ?? null
     const quality: string[] = []
     if (Object.keys(n).length === 0) quality.push('no_nutrition_data')
     if (energyLooksInconsistent(n)) quality.push('energy_inconsistent')
@@ -115,7 +130,7 @@ export function readCnf(t: CnfTables): CnfFood[] {
         basisUnit: 'g',
         nutrients: n,
         nutrientFlags: {},
-        density: density && density > 0.2 && density < 2.5 ? Math.round(density * 1000) / 1000 : null,
+        density: cnfDensity(own),
         servings: own,
         defaultServingId: own[0]?.id ?? null,
         packageQuantity: null,

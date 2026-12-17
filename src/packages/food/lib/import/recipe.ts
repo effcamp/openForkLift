@@ -131,7 +131,14 @@ function unitInfo(word: string): { unit: string; factor: number } | null {
 }
 const NOISE = /\b(to taste|nach belieben|optional|for serving|zum servieren|finely|fein|chopped|gehackt|diced|gewürfelt|sliced|geschnitten|minced|fresh|frisch|large|gross|small|klein|medium|mittel|about|etwa|ca\.?|of)\b/gi
 
-export function parseIngredientLine(line: string): ParsedLine {
+interface Parsing {
+  s: string
+  amount: number | null
+  unit: string | null
+}
+
+// The line with spacing, brackets, fractions and number words made plain, and notes dropped.
+function plainLine(line: string): string {
   // whitespace folded first: a long run of it cannot make the patterns below backtrack for long
   let s = line
     .replace(/\s+/g, ' ')
@@ -150,73 +157,89 @@ export function parseIngredientLine(line: string): ParsedLine {
     const n: Record<string, number> = { a: 1, an: 1, one: 1, ein: 1, eine: 1, einen: 1, two: 2, zwei: 2, three: 3, drei: 3, four: 4, vier: 4, five: 5, fünf: 5, half: 0.5, halb: 0.5, halbe: 0.5, halben: 0.5, un: 1, une: 1, deux: 2, trois: 3, uno: 1, una: 1, due: 2, tre: 3, dos: 2, tres: 3, três: 3, um: 1, uma: 1, dois: 2, duas: 2, mezzo: 0.5, mezza: 0.5, medio: 0.5, media: 0.5, meio: 0.5, meia: 0.5, demi: 0.5, demie: 0.5, một: 1, hai: 2, nửa: 0.5 }
     s = `${n[words[1].toLowerCase()] ?? 1} ${s.slice(words[0].length)}`
   }
-  let amount: number | null = null
-  let unit: string | null = null
-  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?(?:\s+(\d+)\/(\d+))?|^(\d+)\/(\d+)/.exec(s)
-  if (m) {
-    if (m[4]) amount = Number(m[4]) / Number(m[5])
-    else {
-      amount = Number(m[1].replace(',', '.'))
-      if (m[2]) amount += Number(m[2]) / Number(m[3])
-    }
-    s = s.slice(m[0].length).trim()
+  return s
+}
+
+// The amount at the start of the line: "200", "1-2", "1 1/2" or "3/4".
+function leadingAmount(p: Parsing) {
+  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?(?:\s+(\d+)\/(\d+))?|^(\d+)\/(\d+)/.exec(p.s)
+  if (!m) return
+  if (m[4]) p.amount = Number(m[4]) / Number(m[5])
+  else {
+    p.amount = Number(m[1].replace(',', '.'))
+    if (m[2]) p.amount += Number(m[2]) / Number(m[3])
   }
-  // "鸡胸肉 200克", "鸡蛋 2个": the amount can follow the food too.
-  let tailUnit = false
-  if (amount === null) {
-    // only the end of the line can hold a trailing amount: looking there keeps a long line linear
-    const from = Math.max(0, s.length - 48)
-    const t = ZH_TAIL.exec(s.slice(from))
-    if (t) {
-      amount = Number(t[1].replace(',', '.'))
-      const info = unitInfo(t[2])
-      if (info) {
-        unit = info.unit
-        amount *= info.factor
+  p.s = p.s.slice(m[0].length).trim()
+}
+
+// "鸡胸肉 200克", "鸡蛋 2个": the amount can follow the food too. True when it did.
+function tailAmount(p: Parsing): boolean {
+  // only the end of the line can hold a trailing amount: looking there keeps a long line linear
+  const from = Math.max(0, p.s.length - 48)
+  const t = ZH_TAIL.exec(p.s.slice(from))
+  if (!t) return false
+  p.amount = Number(t[1].replace(',', '.'))
+  const info = unitInfo(t[2])
+  if (info) {
+    p.unit = info.unit
+    p.amount *= info.factor
+  }
+  p.s = p.s.slice(0, from + t.index).trim()
+  return true
+}
+
+// A Chinese unit or classifier after a counted amount, with "一个半"'s half added.
+function zhUnit(p: Parsing & { amount: number }, tailUnit: boolean) {
+  p.s = p.s.replace(VI_CLASSIFIER, '')
+  let zhUnitUsed = tailUnit
+  const namePrefix = ZH_NAME_PREFIX.test(p.s)
+  if (!zhUnitUsed && !namePrefix) {
+    const zhUnit = ZH_UNITS.find(([re]) => re.test(p.s))
+    if (zhUnit) {
+      p.unit = zhUnit[1]
+      p.s = p.s.replace(zhUnit[0], '')
+      if (ZH_HALF_AFTER.test(p.s)) {
+        p.amount += 0.5
+        p.s = p.s.replace(ZH_HALF_AFTER, '')
       }
-      s = s.slice(0, from + t.index).trim()
-      tailUnit = true
+      p.amount *= zhUnit[2]
+      zhUnitUsed = true
     }
   }
-  const vi = amount !== null && !tailUnit ? VI_UNITS.find(([re]) => re.test(s)) : undefined
-  if (vi) {
-    unit = vi[1]
-    s = s.replace(vi[0], '')
+  if (!zhUnitUsed && !namePrefix) {
+    const counted = p.s.replace(ZH_CLASSIFIER, '')
+    if (counted !== p.s && ZH_HALF_AFTER.test(counted)) {
+      p.amount += 0.5
+      p.s = counted.replace(ZH_HALF_AFTER, '')
+    } else p.s = counted
   }
-  if (amount !== null) {
-    s = s.replace(VI_CLASSIFIER, '')
-    let zhUnitUsed = tailUnit
-    const namePrefix = ZH_NAME_PREFIX.test(s)
-    if (!zhUnitUsed && !namePrefix) {
-      const zhUnit = ZH_UNITS.find(([re]) => re.test(s))
-      if (zhUnit) {
-        unit = zhUnit[1]
-        s = s.replace(zhUnit[0], '')
-        if (ZH_HALF_AFTER.test(s)) {
-          amount += 0.5
-          s = s.replace(ZH_HALF_AFTER, '')
-        }
-        amount *= zhUnit[2]
-        zhUnitUsed = true
-      }
-    }
-    if (!zhUnitUsed && !namePrefix) {
-      const counted = s.replace(ZH_CLASSIFIER, '')
-      if (counted !== s && ZH_HALF_AFTER.test(counted)) {
-        amount += 0.5
-        s = counted.replace(ZH_HALF_AFTER, '')
-      } else s = counted
-    }
-    s = s.replace(/^(?:左右|上下)\s*/, '')
-  }
-  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=\s|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(s)
+  p.s = p.s.replace(/^(?:左右|上下)\s*/, '')
+}
+
+// A unit glued to the number or the food ("200g", "2tbsp"), when none was found yet.
+function gluedUnit(p: Parsing) {
+  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=\s|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(p.s)
   const word = glued ? glued[2] : ''
-  const hit = unit ? undefined : UNITS.find(([re]) => re.test(word))
-  if (hit && amount !== null && glued![3].trim()) {
-    unit = hit[1]
-    amount *= hit[2]
-    s = glued![3]
+  const hit = p.unit ? undefined : UNITS.find(([re]) => re.test(word))
+  if (hit && p.amount !== null && glued![3].trim()) {
+    p.unit = hit[1]
+    p.amount *= hit[2]
+    p.s = glued![3]
   }
-  const food = s.replace(NOISE, ' ').replace(ZH_NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
+}
+
+export function parseIngredientLine(line: string): ParsedLine {
+  const p: Parsing = { s: plainLine(line), amount: null, unit: null }
+  leadingAmount(p)
+  const tailUnit = p.amount === null && tailAmount(p)
+  const vi = p.amount !== null && !tailUnit ? VI_UNITS.find(([re]) => re.test(p.s)) : undefined
+  if (vi) {
+    p.unit = vi[1]
+    p.s = p.s.replace(vi[0], '')
+  }
+  if (p.amount !== null) zhUnit(p as Parsing & { amount: number }, tailUnit)
+  gluedUnit(p)
+  const food = p.s.replace(NOISE, ' ').replace(ZH_NOISE, ' ').replace(/[^\p{L}\p{N}\s-]/gu, ' ').replace(/\s+/g, ' ').trim()
+  const { amount, unit } = p
   return { line, amount: amount === null ? null : Math.round(amount * 100) / 100, unit, food }
 }
