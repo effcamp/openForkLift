@@ -15,7 +15,7 @@ import { deleteRoutine } from './routines.ts'
 import { exerciseOf, isCardio } from './exercises.ts'
 import { fromSpeed, speedUnitOf } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
-import { POLICIES_FOR, policyFor, profileRule } from './progression.ts'
+import { POLICIES, POLICIES_FOR, policyFor, profileRule, ruleOf } from './progression.ts'
 import { normalizeRepRange } from './rep-range.ts'
 import { bandsOf, usesBands, MAX_SET_BANDS } from './bands.ts'
 import {
@@ -99,8 +99,8 @@ const NEEDS_LOAD =
   'only for straight sets of reps with a weight (not bodyweight, a pyramid, rest-pause or an assistance machine)'
 
 // The rules whose reps climb a range (`repsMin` .. `reps`), the ones the editor shows "Reps from"
-// and "Reps up to" for (sheets/ProgressionFields.tsx climbsRange).
-export const RANGE_POLICIES: readonly string[] = ['double', 'steady', 'triple']
+// and "Reps up to" for.
+export const RANGE_POLICIES: readonly string[] = POLICIES.filter(id => ruleOf(id)?.climbsRange)
 // A rule given as `policy`: one of the app's, or 'default' to take the override away (the slot
 // follows its routine, the routine follows the profile).
 export const POLICY_INPUTS = [...POLICIES_FOR.reps, 'time', 'default']

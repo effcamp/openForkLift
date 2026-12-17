@@ -3,5 +3,5 @@
   // No DOM and no Node types: this code runs in the browser, in the phone app and in Node, so it may
   // use nothing that only one of them has.
   "compilerOptions": { "types": [], "allowJs": true, "checkJs": false },
-  "include": ["*.ts"]
+  "include": ["*.ts", "progression/**/*.ts"]
 }

@@ -1861,11 +1861,8 @@
    "unicorn(no-useless-spread)": 1
   },
   "src/packages/core/progression.ts": {
-   "typescript(no-unnecessary-type-conversion)": 2,
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-return)": 1,
-   "typescript(prefer-nullish-coalescing)": 13,
-   "typescript(prefer-optional-chain)": 14
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 2
   },
   "src/packages/core/rotation.ts": {
    "typescript(no-dynamic-delete)": 1
@@ -2716,10 +2713,6 @@
   },
   "src/packages/core/programmes.ts": {
    "eslint(complexity)": "21"
-  },
-  "src/packages/core/progression.ts": {
-   "eslint(complexity)": "182 57 26 23 21",
-   "eslint(max-lines-per-function)": "532"
   },
   "src/packages/core/rotation.ts": {
    "eslint(complexity)": "24 22"
