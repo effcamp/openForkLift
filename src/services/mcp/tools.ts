@@ -768,7 +768,7 @@ export const muscleBalance = defineTool({
     // `historical` branch resolve it. Only a *found* custom: exOr's miss placeholder carries
     // no muscle metadata and no muscleSnapshot, so attaching that would displace the entry
     // and silently zero a *deleted* custom, whose snapshot loadOf reads off the entry
-    // (muscles.js:245 → metadataOf, snapshot written at sheets.tsx:421-426).
+    // (muscles.js:245 → metadataOf, snapshot written at sheets/CustomExerciseSheet.tsx deleteCustomEx).
     const load: Record<string, number | undefined> = loadOfWorkouts(
       workouts.map(w => ({
         ...w,
@@ -884,7 +884,7 @@ export const previewSession = defineTool({
     }
 
     const unit = S.unit || 'kg'
-    // The same builder the app starts a session with (sheets.tsx beginWorkout → session-start.ts):
+    // The same builder the app starts a session with (sheets/StartWorkout.tsx beginWorkout → session-start.ts):
     // prescription, step, progression-off targets, deload routines and warm-up ramps all come from
     // there, so the preview cannot drift from what the screen shows.
     const routine = r

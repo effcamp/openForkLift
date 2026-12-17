@@ -91,6 +91,7 @@ e2e/            browser tests
 | You are adding… | It goes in |
 |---|---|
 | a screen, or part of one | `src/apps/client/views`, `components` |
+| a pop-up (a bottom sheet, a menu, a question) | its own file in `src/apps/client/sheets`, exported through `sheets.tsx` for the screens |
 | a colour | `src/packages/theme` (then `pnpm theme`); the app's CSS and code only use its roles |
 | code that talks to the phone, the browser or the server | `src/apps/client/lib` |
 | a rule about training (what to lift next, a record, a total) | `src/packages/core` |

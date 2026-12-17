@@ -1,6 +1,6 @@
 // The daily-form check-in before a workout (lib/daily-form.ts): four quick 1-to-5 answers, all
 // optional, then Start. On a rough day it offers to go lighter, never picks it for you. Opened by
-// sheets.tsx startFlow; switched in Settings → Workout → Before and during.
+// sheets/StartWorkout.tsx startFlow; switched in Settings → Workout → Before and during.
 import { useEffect, useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { Button, Segmented } from './ui.tsx'
