@@ -32,7 +32,8 @@ import { workoutControls } from '../lib/workout-controls.ts'
 import { copyRoutine, deleteRoutine, replaceSlotExercise } from '@forklift/core/routines'
 import { markEntryUndone } from '@forklift/core/sync-merge'
 import { speedUnitOf } from '@forklift/core/speed'
-import { POLICIES_FOR, POLICY_NAME, POLICY_DESC, profileRule } from '@forklift/core/progression'
+import { POLICY_DESC, profileRule } from '@forklift/core/progression'
+import { ruleOptions } from '../components/ProgressionRules.tsx'
 import BodyMap from '../components/BodyMap.tsx'
 import { loadOfRoutine, rankOf, MUSCLE_NAME } from '@forklift/core/muscles'
 import { viewTarget, exUnitOf } from '@forklift/core/ex-unit'
@@ -713,6 +714,8 @@ export default function RoutineEdit() {
       single: u.length < 2
     })
   }
+  // What its exercises progress by, unless one says otherwise.
+  const rule = r.prog || profileRule(S)
   // Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
   // run/walk program. Every exercise joins one group; Regular takes the clock off again.
   const allCircuit = rex.length > 0 && units.length === 1 ? circuitOf(rex, units[0]) : null
@@ -836,17 +839,13 @@ export default function RoutineEdit() {
           icon="chartLine"
           title={t('Progression')}
           sheetTitle={t('Progression')}
-          value={r.prog || profileRule(S)}
+          value={rule}
           onChange={(v: string) =>
             editGymRecords((s: State) => {
               routineIn(s).prog = v
             })
           }
-          options={POLICIES_FOR.reps.map(p => ({
-            value: p,
-            label: t(POLICY_NAME[p]),
-            subtitle: t(POLICY_DESC[p] ?? '')
-          }))}
+          options={ruleOptions(S, rule)}
         />
         {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
         <RoutineFolderRow r={r} />
@@ -891,7 +890,7 @@ export default function RoutineEdit() {
           ? t('A deload routine opens at the numbers set here, so the progression above does not apply to it.') +
             ' ' +
             t('The next regular target continues from the last included workout.')
-          : t(POLICY_DESC[r.prog || profileRule(S)] || POLICY_DESC.linear) +
+          : t(POLICY_DESC[rule] || POLICY_DESC.linear) +
             ' ' +
             t('Applies to every exercise in this routine that does not set its own rule.')}
       </div>

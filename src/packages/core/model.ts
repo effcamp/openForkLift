@@ -376,6 +376,8 @@ export interface State {
   lastFrom?: string
   /** The progression rule for a reps exercise whose routine sets none (progression.ts profileRule). */
   progDefault?: string
+  /** The progression rules switched off in Settings: not offered any more (progression.ts offeredRules). */
+  rulesOff?: string[] | null
   /** The default rest between sets, in seconds: accessories', and main lifts' (rest-defaults.ts). */
   restSec?: number
   compoundRestSec?: number

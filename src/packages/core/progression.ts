@@ -27,7 +27,7 @@ import { isPyramid } from './pyramid.ts'
 import { prescribe } from './progression/next.ts'
 import { RULES, ruleOf } from './progression/rules/index.ts'
 import { countStalls, isNewPlan } from './progression/sessions.ts'
-import type { ExCfg, SetMode } from './model.ts'
+import type { ExCfg, Routine, SetMode, State } from './model.ts'
 import type { Maybe, Planned, Prescription, ProgState, RoutineRef, SessionRead } from './progression/types.ts'
 
 export type {
@@ -107,6 +107,29 @@ export function policyFor(
   const pick = (cfg && cfg.prog) || (routine && routine.prog) || (m === 'reps' ? fallback || 'linear' : 'off')
   return typeof pick === 'string' && allowed.includes(pick) ? pick : 'off'
 }
+
+/** The rules that can be switched off in Settings: every one for reps but Off itself. */
+export const SWITCHABLE_RULES: readonly string[] = POLICIES_FOR.reps.filter(id => id !== 'off')
+
+export const isRuleOff = (S: Maybe<Pick<State, 'rulesOff'>>, id: string): boolean => !!S?.rulesOff?.includes(id)
+
+/**
+ * The rules to choose from for exercises of `mode`, without the ones switched off. `current`, the one
+ * chosen now, stays in the list. Switching a rule off is about what is offered and nothing else: a
+ * routine that uses it goes on as before, so nobody's progression stops because of a setting.
+ */
+export const offeredRules = (S: Maybe<Pick<State, 'rulesOff'>>, mode: string, current?: string | null): string[] =>
+  (POLICIES_FOR[mode] ?? ['off']).filter(id => id === current || !isRuleOff(S, id))
+
+/** Switch a rule off, or on again. Rules this version does not know stay as another device left them. */
+export function switchRule(S: Pick<State, 'rulesOff'>, id: string, on: boolean): void {
+  const others = (S.rulesOff ?? []).filter(x => x !== id)
+  S.rulesOff = on ? others : [...others, id]
+}
+
+/** The routines with an exercise that progresses by this rule, its own or its routine's. */
+export const routinesOnRule = (S: Pick<State, 'routines' | 'progDefault'>, id: string): Routine[] =>
+  (S.routines ?? []).filter(r => r.ex.some(x => policyFor(x, r, modeOf(x), profileRule(S)) === id))
 
 /** Did the routine's sets or reps change since the session that stamped `planned`? `policy`, when given, is the one the exercise progresses by: under double or steady progression a change of sets alone is not a change. */
 export const planChanged = (planned: Maybe<Record<string, unknown>>, cfg: Maybe<ExCfg>, policy?: string): boolean =>
