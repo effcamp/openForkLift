@@ -41,6 +41,7 @@ import { MOBILE } from './lib/mobile.ts'
 import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
+import { RunningBar, StartFab, mock } from './components/LiftHistoryMock.tsx'
 import TabBar from './components/TabBar.tsx'
 import { startOrPreview, startPickerSheet } from './components/StartSheets.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
@@ -449,6 +450,8 @@ function Shell() {
       {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
       {/* The diary's +, on the diary alone (issue #336). */}
       {!noTabs && authed && loc.pathname === FOOD_TABS.diary && <FoodFab />}
+      {!noTabs && authed && mock().includes('fab') && <StartFab />}
+      {!noTabs && authed && mock().includes('fab') && <RunningBar />}
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />

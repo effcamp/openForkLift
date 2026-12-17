@@ -17,6 +17,7 @@ import {
 import { t } from '@forklift/core/i18n'
 import { nameIn, said } from '../lib/a11y-name.ts'
 import { dayAssignSheet, confirmSheet, menuPopover, menuSheet } from '../sheets.tsx'
+import { LiftHistory, mock } from '../components/LiftHistoryMock.tsx'
 import Icon from '../components/Icon.tsx'
 import EmptyState from '../components/EmptyState.tsx'
 import { Button, Row, Section, Segmented } from '../components/ui.tsx'
@@ -479,6 +480,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
 
   return (
     <>
+      {mock().includes('cal') && <LiftHistory />}
       {!routines.length && (
         <EmptyState className="plan-empty" icon="clipboard" title={t('No routines yet.')}>
           <Button variant="tinted" icon="plus" onClick={() => newRoutine(nav)}>

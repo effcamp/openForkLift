@@ -160,7 +160,7 @@ export default function TabBar({
           A live session you stepped away from shows its running time instead of a word, the
           button still named Resume; a past workout being edited or logged after the fact has no
           clock to run. */}
-      <button
+      {!localStorage.getItem('mock')?.includes('fab') && <button
         data-tour="start"
         className={'start' + (S.active ? ' rec' : '') + (S.active && cur === 'workout' ? ' on' : '')}
         onClick={startWorkout}
@@ -191,7 +191,7 @@ export default function TabBar({
               : t('Start')}
           </span>
         )}
-      </button>
+      </button>}
       <Tab active={on('food')} icon="apple" label={t('Food')} onClick={() => switchTab('/food')} tour="tab-food" />
       <Tab active={on('stats')} icon="chart" label={t('Stats')} onClick={() => switchTab('/stats')} tour="tab-stats" />
     </nav>
