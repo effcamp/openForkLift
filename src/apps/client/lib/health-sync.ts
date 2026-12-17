@@ -248,6 +248,33 @@ async function kcalAllowed(p: { HC: HealthPlugin }, h: HealthFile): Promise<{ kc
   return { kcal: res?.calories === true, h: out }
 }
 
+// What a failed call to Health Connect is remembered as.
+function errorOf(err: unknown): HealthError {
+  const e = err as CodedError
+  return e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
+}
+
+// Nothing to write, but the last attempt failed: clear it once Health Connect says yes again.
+async function clearError(p: HealthPluginOf, h: HealthFile): Promise<HealthFile> {
+  const st = await p.HC.status().catch(() => null)
+  if (!(st?.status === 'available' && st.granted)) return h
+  const out = { ...h, error: null }
+  await saveHealth(out)
+  told(out)
+  return out
+}
+
+// Each record is written on its own (v1.4.5): one the store refused (`failed`) or the native
+// side found invalid (`skipped`) never fails the rest, and is kept as written like them, so
+// it is not tried again at every sync and every launch; it is once it changes in the log
+// (a new fingerprint). Remembered, the last few, for a bug report.
+function refusedIds(res: Maybe<{ skipped?: unknown; failed?: unknown }>): string[] {
+  return [
+    ...(Array.isArray(res?.skipped) ? (res.skipped as unknown[]) : []),
+    ...(Array.isArray(res?.failed) ? (res.failed as unknown[]) : [])
+  ].filter((id): id is string => typeof id === 'string' && !!id)
+}
+
 async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
   const p = await plugin()
   if (!p) return h
@@ -260,28 +287,12 @@ async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
   )
   const nothing =
     !plan.sessions.length && !plan.weights.length && !plan.remove.sessions.length && !plan.remove.weights.length
-  if (nothing) {
-    if (!h.error) return h
-    // Nothing to write, but the last attempt failed: clear it once Health Connect says yes again.
-    const st = await p.HC.status().catch(() => null)
-    if (!(st?.status === 'available' && st.granted)) return h
-    const out = { ...h, error: null }
-    await saveHealth(out)
-    told(out)
-    return out
-  }
+  if (nothing) return h.error ? clearError(p, h) : h
   let out: HealthFile = { ...h }
   try {
     if (plan.sessions.length || plan.weights.length) {
       const res = await p.HC.write({ sessions: plan.sessions, weights: plan.weights })
-      // Each record is written on its own (v1.4.5): one the store refused (`failed`) or the native
-      // side found invalid (`skipped`) never fails the rest, and is kept as written like them, so
-      // it is not tried again at every sync and every launch; it is once it changes in the log
-      // (a new fingerprint). Remembered, the last few, for a bug report.
-      const refused = [
-        ...(Array.isArray(res?.skipped) ? (res.skipped as unknown[]) : []),
-        ...(Array.isArray(res?.failed) ? (res.failed as unknown[]) : [])
-      ].filter((id): id is string => typeof id === 'string' && !!id)
+      const refused = refusedIds(res)
       if (refused.length)
         out.refused = [...new Set([...(Array.isArray(h.refused) ? h.refused : []), ...refused])].slice(-REFUSED_MAX)
       // Written but not yet removed: kept as written, so a failed remove is tried again.
@@ -293,8 +304,7 @@ async function syncOnce(S: State, h: HealthFile): Promise<HealthFile> {
     if (plan.remove.sessions.length || plan.remove.weights.length) await p.HC.remove(plan.remove)
     out = { ...out, written, at: Date.now(), error: null }
   } catch (err) {
-    const e = err as CodedError
-    out.error = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
+    out.error = errorOf(err)
   }
   await saveHealth(out)
   told(out)
@@ -430,6 +440,15 @@ const anyRead = (h: Maybe<HealthFile>) =>
  * Turns one of the reads on (`kind`: 'hr' | 'weight' | 'body' | 'vitals' | 'sport'): asks for that read permission
  * only, then reads once. Resolves with { ok, reason }; reason 'denied' when it was not granted.
  */
+// The permission each kind of read asks for, and the reads it needs when more than that one.
+const PERM_OF: Record<string, string | undefined> = {
+  hr: 'heartRate',
+  body: 'body',
+  vitals: 'vitals',
+  sport: 'exercise'
+}
+const READS_OF: Record<string, string[] | undefined> = { body: BODY_READS, vitals: VITAL_READS, sport: SPORT_READS }
+
 export async function enableRead(
   kind: string,
   getState: GetState | null | undefined,
@@ -439,28 +458,10 @@ export async function enableRead(
   if (!p) return { ok: false, reason: 'unsupported' }
   const st: HubStatus = await p.HC.status().catch(() => ({ status: 'unsupported' }))
   if (st.status !== 'available') return { ok: false, reason: st.status }
-  const perm =
-    kind === 'hr'
-      ? 'heartRate'
-      : kind === 'body'
-        ? 'body'
-        : kind === 'vitals'
-          ? 'vitals'
-          : kind === 'sport'
-            ? 'exercise'
-            : 'weight'
+  const perm = PERM_OF[kind] ?? 'weight'
   // The history permission only where this Health Connect has it (status says so).
   const history = kind === 'weight' && st.history === true
-  const read =
-    kind === 'body'
-      ? BODY_READS
-      : kind === 'vitals'
-        ? VITAL_READS
-        : kind === 'sport'
-          ? SPORT_READS
-          : history
-            ? [perm, 'history']
-            : [perm]
+  const read = READS_OF[kind] ?? (history ? [perm, 'history'] : [perm])
   const res = await p.HC.requestPermissions({ read, write: [] }).catch(() => null)
   const ok = res && res.read?.[perm] !== false // body composition: any one of them
   if (!ok) return { ok: false, reason: 'denied' }
@@ -503,6 +504,26 @@ export function readHealth(
   return readRunning
 }
 
+type HealthPluginOf = NonNullable<Awaited<ReturnType<typeof plugin>>>
+
+/** One read pass's working state: the file being filled in, and the first error. */
+interface ReadPass {
+  p: HealthPluginOf
+  h: HealthFile
+  now: number
+  force: boolean
+  every: number
+  getState: GetState
+  applyFn: Apply | null
+  error: HealthError | null
+  /** `decide` runs on a copy first: an update that changes nothing would still stamp and push. */
+  apply: (decide: (s: State) => unknown, fn?: (s: State) => unknown) => boolean
+  fail: (err: unknown) => void
+}
+
+// Whether a read of this kind is due: READ_EVERY_MS apart, RESUME_EVERY_MS after coming back (`force`).
+const due = (r: ReadPass, last: number) => (r.force ? r.now - last >= RESUME_EVERY_MS : r.now - last >= READ_EVERY_MS)
+
 async function readOnce(
   getState: GetState,
   force: boolean,
@@ -511,165 +532,37 @@ async function readOnce(
 ): Promise<HealthFile | null> {
   const p = await plugin()
   if (!p) return cached
-  const every = force ? RESUME_EVERY_MS : READ_EVERY_MS
   const was = await loadHealth()
-  const h: HealthFile = { ...was }
-  let error: HealthError | null = null
-  // `decide` runs on a copy first: an update that changes nothing would still stamp and push.
-  const apply = (decide: (s: State) => unknown, fn: (s: State) => unknown = decide) => {
-    const probe = JSON.parse(JSON.stringify(getState() || {})) as State
-    if (!decide(probe)) return false
-    if (applyFn)
-      applyFn(s => {
-        fn(s)
-      })
-    return true
-  }
-  const fail = (err: unknown) => {
-    const e = err as CodedError
-    error = e?.code === 'permission' ? 'permission' : e?.code === 'unavailable' ? 'unavailable' : 'failed'
-  }
-
-  if (h.readHr) {
-    const S = getState()
-    const tried: Record<string, number | undefined> = {}
-    for (const [wid, at] of Object.entries(h.hrTried || {})) if (now - Number(at) < HR_WINDOW_MS * 2) tried[wid] = at
-    for (const w of S?.workouts || []) {
-      const end = Number(w?.end),
-        start = Number(w?.start)
-      if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) continue
-      if (!lacksHeartRate(w) && (w.hr as Maybe<{ src?: string }>)?.src !== src) continue
-      if (tried[w.id] && now - Number(tried[w.id]) < every) continue
-      try {
-        const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
-        tried[w.id] = now
-        const samples = Array.isArray(res?.samples) ? res.samples : []
-        if (samples.length) apply(s => mergeHeartRate(s, w.id, samples, src, now))
-      } catch (e) {
-        fail(e)
-        break
-      }
-    }
-    h.hrTried = tried
-  }
-
-  if (h.readWeight && (force ? now - lastWeightRead >= RESUME_EVERY_MS : now - lastWeightRead >= READ_EVERY_MS)) {
-    const sinceFor = (back: number) => (h.wCursor > 0 ? Math.max(h.wCursor - WEIGHT_MARGIN_MS, now - back) : now - back)
-    try {
-      let res
-      try {
-        res = await p.HC.readWeights({ since: sinceFor(h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS) })
-      } catch (e) {
-        // The history permission taken back in Health Connect's settings: the 30 days still read.
-        if (!(h.wHistory && (e as CodedError)?.code === 'permission')) throw e
-        h.wHistory = false
-        res = await p.HC.readWeights({ since: sinceFor(WEIGHT_FIRST_MS) })
-      }
-      lastWeightRead = now
-      const records: unknown[] = Array.isArray(res?.records) ? res.records : []
-      // The memo is filled in on the copy that decides; the store's update replays the same merge.
-      const seen = { ...(h.seen || {}) }
-      const before = { ...seen }
-      if (records.length)
-        apply(
-          probe => mergeWeighIns(probe, records, { src, seen }).length > 0,
-          s => {
-            mergeWeighIns(s, records, { src, seen: { ...before } })
-          }
-        )
-      for (const [d, v] of Object.entries(seen)) if (now - Number(v?.t) > SEEN_KEEP_MS) delete seen[d]
-      h.seen = seen
-      const newest = records.reduce<number>((m, r) => Math.max(m, Number((r as Maybe<{ t?: unknown }>)?.t) || 0), 0)
-      if (newest > h.wCursor) h.wCursor = newest
-    } catch (e) {
-      fail(e)
+  const r: ReadPass = {
+    p,
+    h: { ...was },
+    now,
+    force,
+    every: force ? RESUME_EVERY_MS : READ_EVERY_MS,
+    getState,
+    applyFn,
+    error: null,
+    apply: (decide, fn = decide) => {
+      const probe = JSON.parse(JSON.stringify(getState() || {})) as State
+      if (!decide(probe)) return false
+      if (applyFn)
+        applyFn(s => {
+          fn(s)
+        })
+      return true
+    },
+    fail: err => {
+      r.error = errorOf(err)
     }
   }
-
-  // Body composition: into the profile (S.bodyComp, lib/health-read.ts addBodyComp), so it syncs.
-  // From the newest reading seen, with the same margin as weigh-ins; the first read as far back as
-  // they go. What an older version kept in this phone's file moves into the profile once.
-  if (h.body && applyFn) {
-    const old = bodyCompRecords(h.body)
-    if (old.length)
-      apply(
-        probe => addBodyComp(probe, old, { src, now }).length > 0,
-        s => {
-          addBodyComp(s, old, { src, now })
-          dateBodyComp(s, now)
-        }
-      )
-    // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
-    const S = getState()
-    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)) as State, old, { src, now }).length) h.body = undefined // seen as a change below; dropped when the file is written
-  }
-  // Readings an older version kept without their day get it once.
-  if (applyFn) apply(s => dateBodyComp(s, now) > 0)
-  if (h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
-    try {
-      const since =
-        h.bCursor > 0
-          ? Math.max(h.bCursor - WEIGHT_MARGIN_MS, now - WEIGHT_HISTORY_MS)
-          : now - (h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS)
-      const res = await p.HC.readBody({ since })
-      lastBodyRead = now
-      const records: unknown[] = Array.isArray(res?.records) ? res.records : []
-      if (records.length)
-        apply(
-          probe => addBodyComp(probe, records, { src, now }).length > 0,
-          s => {
-            addBodyComp(s, records, { src, now })
-            dateBodyComp(s, now)
-          }
-        )
-      const newest = records.reduce<number>((m, r) => Math.max(m, Number((r as Maybe<{ t?: unknown }>)?.t) || 0), 0)
-      if (newest > h.bCursor) h.bCursor = newest
-    } catch (e) {
-      if (!error) fail(e)
-    }
-  }
-
-  // Vitals: the last two days again (today's steps are still growing, last night's sleep may have
-  // synced late from a watch), the month before the first time. Into this phone's file only.
-  if (h.readVitals && (force ? now - lastVitalsRead >= RESUME_EVERY_MS : now - lastVitalsRead >= READ_EVERY_MS)) {
-    try {
-      const known = Object.keys(h.vitals?.days || {}).length > 0
-      const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))
-      const res = await p.HC.readVitals({ from })
-      lastVitalsRead = now
-      h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
-    } catch (e) {
-      if (!error) fail(e)
-    }
-  }
-
-  // Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
-  // the last 30 days the first time. Into the log as activities (lib/activities.ts), so they sync,
-  // count for the streak when asked and show in the calendar; ForkLift's own are skipped there.
-  if (h.readSport && (force ? now - lastSportRead >= RESUME_EVERY_MS : now - lastSportRead >= READ_EVERY_MS)) {
-    try {
-      const since =
-        h.sCursor > 0 ? Math.max(h.sCursor - WEIGHT_MARGIN_MS, now - WEIGHT_FIRST_MS) : now - WEIGHT_FIRST_MS
-      const res = await p.HC.readWorkouts({ since })
-      lastSportRead = now
-      const records: unknown[] = Array.isArray(res?.records) ? res.records : []
-      if (records.length)
-        apply(
-          probe => mergeHealthActivities(probe, records, { src, now }).length > 0,
-          s => {
-            mergeHealthActivities(s, records, { src, now })
-          }
-        )
-      const newest = records.reduce<number>(
-        (m, r) => Math.max(m, Number((r as Maybe<{ start?: unknown }>)?.start) || 0),
-        0
-      )
-      if (newest > h.sCursor) h.sCursor = newest
-    } catch (e) {
-      if (!error) fail(e)
-    }
-  }
-
+  const h = r.h
+  if (h.readHr) await readHeartRates(r)
+  if (h.readWeight && due(r, lastWeightRead)) await readWeighIns(r)
+  moveBodyComp(r)
+  if (h.readBody && due(r, lastBodyRead)) await readBodyComp(r)
+  if (h.readVitals && due(r, lastVitalsRead)) await readVitalsDays(r)
+  if (h.readSport && due(r, lastSportRead)) await readSport(r)
+  const error = r.error
   h.readError = error
   // A pass runs on every save, a set tick included: one that found nothing new writes no file.
   if (Object.keys(h).some(k => h[k] !== was[k] && JSON.stringify(h[k]) !== JSON.stringify(was[k]))) {
@@ -677,4 +570,155 @@ async function readOnce(
     told(h)
   }
   return h
+}
+
+// The heart rate of every workout finished in the last day that still lacks some.
+async function readHeartRates(r: ReadPass) {
+  const { h, now, p } = r
+  const S = r.getState()
+  const tried: Record<string, number | undefined> = {}
+  for (const [wid, at] of Object.entries(h.hrTried || {})) if (now - Number(at) < HR_WINDOW_MS * 2) tried[wid] = at
+  for (const w of S?.workouts || []) {
+    const end = Number(w?.end),
+      start = Number(w?.start)
+    if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) continue
+    if (!lacksHeartRate(w) && (w.hr as Maybe<{ src?: string }>)?.src !== src) continue
+    if (tried[w.id] && now - Number(tried[w.id]) < r.every) continue
+    try {
+      const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
+      tried[w.id] = now
+      const samples = Array.isArray(res?.samples) ? res.samples : []
+      if (samples.length) r.apply(s => mergeHeartRate(s, w.id, samples, src, now))
+    } catch (e) {
+      r.fail(e)
+      break
+    }
+  }
+  h.hrTried = tried
+}
+
+const newestOf = (records: unknown[], key: 't' | 'start') =>
+  records.reduce<number>((m, rec) => Math.max(m, Number((rec as Maybe<Record<string, unknown>>)?.[key]) || 0), 0)
+
+// The weigh-ins since the last read.
+async function readWeighIns(r: ReadPass) {
+  const { h, now, p } = r
+  const sinceFor = (back: number) => (h.wCursor > 0 ? Math.max(h.wCursor - WEIGHT_MARGIN_MS, now - back) : now - back)
+  try {
+    let res
+    try {
+      res = await p.HC.readWeights({ since: sinceFor(h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS) })
+    } catch (e) {
+      // The history permission taken back in Health Connect's settings: the 30 days still read.
+      if (!(h.wHistory && (e as CodedError)?.code === 'permission')) throw e
+      h.wHistory = false
+      res = await p.HC.readWeights({ since: sinceFor(WEIGHT_FIRST_MS) })
+    }
+    lastWeightRead = now
+    const records: unknown[] = Array.isArray(res?.records) ? res.records : []
+    // The memo is filled in on the copy that decides; the store's update replays the same merge.
+    const seen = { ...(h.seen || {}) }
+    const before = { ...seen }
+    if (records.length)
+      r.apply(
+        probe => mergeWeighIns(probe, records, { src, seen }).length > 0,
+        s => {
+          mergeWeighIns(s, records, { src, seen: { ...before } })
+        }
+      )
+    for (const [d, v] of Object.entries(seen)) if (now - Number(v?.t) > SEEN_KEEP_MS) delete seen[d]
+    h.seen = seen
+    const newest = newestOf(records, 't')
+    if (newest > h.wCursor) h.wCursor = newest
+  } catch (e) {
+    r.fail(e)
+  }
+}
+
+// Body composition goes into the profile (S.bodyComp, lib/health-read.ts addBodyComp), so it syncs.
+// What an older version kept in this phone's file moves into the profile once, and readings an
+// older version kept without their day get it once.
+function moveBodyComp(r: ReadPass) {
+  const { h, now, applyFn } = r
+  if (h.body && applyFn) {
+    const old = bodyCompRecords(h.body)
+    if (old.length)
+      r.apply(
+        probe => addBodyComp(probe, old, { src, now }).length > 0,
+        s => {
+          addBodyComp(s, old, { src, now })
+          dateBodyComp(s, now)
+        }
+      )
+    // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
+    const S = r.getState()
+    if (S && !addBodyComp(JSON.parse(JSON.stringify(S)) as State, old, { src, now }).length) h.body = undefined // seen as a change below; dropped when the file is written
+  }
+  if (applyFn) r.apply(s => dateBodyComp(s, now) > 0)
+}
+
+// From the newest reading seen, with the same margin as weigh-ins; the first read as far back as
+// they go.
+async function readBodyComp(r: ReadPass) {
+  const { h, now, p } = r
+  try {
+    const since =
+      h.bCursor > 0
+        ? Math.max(h.bCursor - WEIGHT_MARGIN_MS, now - WEIGHT_HISTORY_MS)
+        : now - (h.wHistory ? WEIGHT_HISTORY_MS : WEIGHT_FIRST_MS)
+    const res = await p.HC.readBody({ since })
+    lastBodyRead = now
+    const records: unknown[] = Array.isArray(res?.records) ? res.records : []
+    if (records.length)
+      r.apply(
+        probe => addBodyComp(probe, records, { src, now }).length > 0,
+        s => {
+          addBodyComp(s, records, { src, now })
+          dateBodyComp(s, now)
+        }
+      )
+    const newest = newestOf(records, 't')
+    if (newest > h.bCursor) h.bCursor = newest
+  } catch (e) {
+    if (!r.error) r.fail(e)
+  }
+}
+
+// Vitals: the last two days again (today's steps are still growing, last night's sleep may have
+// synced late from a watch), the month before the first time. Into this phone's file only.
+async function readVitalsDays(r: ReadPass) {
+  const { h, now, p } = r
+  try {
+    const known = Object.keys(h.vitals?.days || {}).length > 0
+    const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))
+    const res = await p.HC.readVitals({ from })
+    lastVitalsRead = now
+    h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+  } catch (e) {
+    if (!r.error) r.fail(e)
+  }
+}
+
+// Sport: other apps' workouts since the newest seen (minus a margin for a watch that syncs late),
+// the last 30 days the first time. Into the log as activities (lib/activities.ts), so they sync,
+// count for the streak when asked and show in the calendar; ForkLift's own are skipped there.
+async function readSport(r: ReadPass) {
+  const { h, now, p } = r
+  try {
+    const since = h.sCursor > 0 ? Math.max(h.sCursor - WEIGHT_MARGIN_MS, now - WEIGHT_FIRST_MS) : now - WEIGHT_FIRST_MS
+    const res = await p.HC.readWorkouts({ since })
+    lastSportRead = now
+    const records: unknown[] = Array.isArray(res?.records) ? res.records : []
+    if (records.length)
+      r.apply(
+        probe => mergeHealthActivities(probe, records, { src, now }).length > 0,
+        s => {
+          mergeHealthActivities(s, records, { src, now })
+        }
+      )
+    const newest = newestOf(records, 'start')
+    if (newest > h.sCursor) h.sCursor = newest
+  } catch (e) {
+    if (!r.error) r.fail(e)
+  }
 }
