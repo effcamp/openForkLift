@@ -269,6 +269,32 @@ const inside = (issues: readonly Issue[]): Issue[] =>
 const at = (v: unknown, path: Path): unknown => path.reduce<unknown>((o, k) => (o as Obj | null)?.[k as string], v)
 const asNumber = (v: unknown) => (typeof v === 'string' && v.trim() ? Number(v) : NaN)
 
+const GONE = Symbol('gone')
+
+// One problem mended in `v`: a number written as text becomes the number, anything else broken
+// is taken out (`out.lost`). The value again (a new one when the whole of it was the number), or
+// GONE when the whole of it has to go.
+function fixIssue(v: unknown, issue: Issue, out: Mended): unknown {
+  let path: Path = issue.path
+  const bad = at(v, path)
+  const n = issue.code === 'invalid_type' && issue.expected === 'number' ? asNumber(bad) : NaN
+  // Asked for and not there: a list starts empty, anything else takes what holds it along.
+  const missing = path.length > 0 && bad === undefined
+  if (missing && !(issue.code === 'invalid_type' && issue.expected === 'array')) path = path.slice(0, -1)
+  if (!path.length) return Number.isFinite(n) ? n : GONE
+  const parent = at(v, path.slice(0, -1)) as Obj | unknown[] | undefined
+  const key = path.at(-1) as string
+  if (!parent) return v // went with an earlier one
+  if (Number.isFinite(n)) (parent as Obj)[key] = n
+  else {
+    out.lost = true
+    if (Array.isArray(parent)) parent.splice(Number(key), 1)
+    else if (missing && path === issue.path) parent[key] = []
+    else Reflect.deleteProperty(parent, key)
+  }
+  return v
+}
+
 /** `value` made to fit `schema`, one problem at a time; the caller's object is never changed. */
 function mend(schema: Schema, value: unknown): Mended {
   let found = z.safeParse(schema, value)
@@ -282,27 +308,9 @@ function mend(schema: Schema, value: unknown): Mended {
   while (!found.success) {
     // Rows taken out of a list move the ones after them, so the last problem goes first.
     for (const issue of inside(found.error.issues).reverse()) {
-      let path: Path = issue.path
-      const bad = at(v, path)
-      const n = issue.code === 'invalid_type' && issue.expected === 'number' ? asNumber(bad) : NaN
-      // Asked for and not there: a list starts empty, anything else takes what holds it along.
-      const missing = path.length > 0 && bad === undefined
-      if (missing && !(issue.code === 'invalid_type' && issue.expected === 'array')) path = path.slice(0, -1)
-      if (!path.length && Number.isFinite(n)) {
-        v = n
-        continue
-      }
-      if (!path.length) return { ...out, value: undefined, lost: true, gone: true }
-      const parent = at(v, path.slice(0, -1)) as Obj | unknown[] | undefined
-      const key = path.at(-1) as string
-      if (!parent) continue // went with an earlier one
-      if (Number.isFinite(n)) (parent as Obj)[key] = n
-      else {
-        out.lost = true
-        if (Array.isArray(parent)) parent.splice(Number(key), 1)
-        else if (missing && path === issue.path) parent[key] = []
-        else Reflect.deleteProperty(parent, key)
-      }
+      const fixed = fixIssue(v, issue, out)
+      if (fixed === GONE) return { ...out, value: undefined, lost: true, gone: true }
+      v = fixed
     }
     found = z.safeParse(schema, v)
   }
@@ -334,6 +342,53 @@ const mapKeys = new Map<string, string>([
   ...ENTRY_MAPS.map((field): [string, string] => [field, 'map_entry:' + field + ':'])
 ])
 
+// A top-level setting, mended or taken out.
+function checkSetting(field: string, value: unknown, out: Obj, broken: Broken[]): void {
+  const schema = Object.hasOwn(SETTINGS, field) ? SETTINGS[field] : undefined
+  const m = schema && mend(schema, value)
+  if (!m?.changed) return
+  if (m.gone) Reflect.deleteProperty(out, field)
+  else out[field] = m.value
+  broken.push({ key: 'setting:' + field, data: value, why: m.why, lost: m.lost, gone: m.gone })
+}
+
+// A list of records, each row mended or taken out.
+function checkList(field: string, value: unknown[], prefix: string, out: Obj, broken: Broken[]): void {
+  const schema = LISTS[field] ?? obj
+  const all = value.map(x => mend(schema, x))
+  if (!all.some(m => m.changed)) return
+  const ids = listIds(value)
+  all.forEach((m, i) => {
+    if (m.changed) broken.push({ key: prefix + (ids[i] ?? ''), data: value[i], why: m.why, lost: m.lost, gone: m.gone })
+  })
+  const left = all.flatMap((m, i) => (m.gone ? [] : [{ value: m.value, id: ids[i] ?? '' }]))
+  const list = left.map(x => x.value)
+  out[field] = list
+  // Some rows are named by their place, or by how many came before of the same day (listIds). One
+  // left out gives those after it another name: as far as the sync goes, both names are mended.
+  listIds(list).forEach((now, i) => {
+    const was = left[i]
+    if (!was || was.id === now) return
+    for (const name of [was.id, now])
+      broken.push({ key: prefix + name, data: was.value, why: 'renamed', lost: false, gone: true })
+  })
+}
+
+// A keyed map of records, each value mended or taken out; copied only when one is.
+function checkMap(field: string, value: Obj, prefix: string, out: Obj, broken: Broken[]): void {
+  const schema = MAP_VALUES[field] ?? stamped
+  let copy: Obj | null = null
+  for (const [key, v] of Object.entries(value)) {
+    const m = mend(schema, v)
+    if (!m.changed) continue
+    copy ??= { ...value }
+    if (m.gone) Reflect.deleteProperty(copy, key)
+    else copy[key] = m.value
+    broken.push({ key: prefix + key, data: v, why: m.why, lost: m.lost, gone: m.gone })
+  }
+  if (copy) out[field] = copy
+}
+
 /** A copy of the profile with every record the app cannot read mended or left out. The very same
     object when all of it fits. A field left out is the caller's to fill (the store's DEF). */
 export function checkProfile<S extends object>(doc: S): { state: S; broken: Broken[] } {
@@ -342,55 +397,14 @@ export function checkProfile<S extends object>(doc: S): { state: S; broken: Brok
   for (const [field, value] of Object.entries(doc)) {
     const kind = listKind.get(field)
     const prefix = kind === undefined ? mapKeys.get(field) : kind + ':'
-    if (prefix === undefined) {
-      const schema = Object.hasOwn(SETTINGS, field) ? SETTINGS[field] : undefined
-      const m = schema && mend(schema, value)
-      if (!m?.changed) continue
-      if (m.gone) Reflect.deleteProperty(out, field)
-      else out[field] = m.value
-      broken.push({ key: 'setting:' + field, data: value, why: m.why, lost: m.lost, gone: m.gone })
-      continue
-    }
-    if (value === undefined) continue
-    if (kind !== undefined ? !Array.isArray(value) : !isObj(value)) {
+    if (prefix === undefined) checkSetting(field, value, out, broken)
+    else if (value === undefined) continue
+    else if (kind !== undefined ? !Array.isArray(value) : !isObj(value)) {
       out[field] = kind !== undefined ? [] : {}
       const why = kind !== undefined ? 'value: array' : 'value: object'
       broken.push({ key: prefix, whole: true, data: value, why, lost: value !== null, gone: true })
-      continue
-    }
-    if (Array.isArray(value)) {
-      const schema = LISTS[field] ?? obj
-      const all = value.map(x => mend(schema, x))
-      if (!all.some(m => m.changed)) continue
-      const ids = listIds(value)
-      all.forEach((m, i) => {
-        if (m.changed)
-          broken.push({ key: prefix + (ids[i] ?? ''), data: value[i], why: m.why, lost: m.lost, gone: m.gone })
-      })
-      const left = all.flatMap((m, i) => (m.gone ? [] : [{ value: m.value, id: ids[i] ?? '' }]))
-      const list = left.map(x => x.value)
-      out[field] = list
-      // Some rows are named by their place, or by how many came before of the same day (listIds). One
-      // left out gives those after it another name: as far as the sync goes, both names are mended.
-      listIds(list).forEach((now, i) => {
-        const was = left[i]
-        if (!was || was.id === now) return
-        for (const name of [was.id, now])
-          broken.push({ key: prefix + name, data: was.value, why: 'renamed', lost: false, gone: true })
-      })
-      continue
-    }
-    const schema = MAP_VALUES[field] ?? stamped
-    let copy: Obj | null = null
-    for (const [key, v] of Object.entries(value as Obj)) {
-      const m = mend(schema, v)
-      if (!m.changed) continue
-      copy ??= { ...(value as Obj) }
-      if (m.gone) Reflect.deleteProperty(copy, key)
-      else copy[key] = m.value
-      broken.push({ key: prefix + key, data: v, why: m.why, lost: m.lost, gone: m.gone })
-    }
-    if (copy) out[field] = copy
+    } else if (Array.isArray(value)) checkList(field, value, prefix, out, broken)
+    else checkMap(field, value as Obj, prefix, out, broken)
   }
   return broken.length ? { state: out as S, broken } : { state: doc, broken }
 }

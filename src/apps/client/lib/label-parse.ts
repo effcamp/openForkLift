@@ -280,7 +280,6 @@ function oddOnes(v: LabelReading['values'], serving: LabelReading['serving']): L
   return odd
 }
 
-
 // The serving size in box `b` (and the boxes to its right when it says "size" or starts with a
 // number), if it beats the one found so far. Of two columns ("1 cup (72 g)", "1/2 cup (36 g)")
 // the left one, whose amounts are read.
