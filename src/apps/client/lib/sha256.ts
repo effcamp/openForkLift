@@ -24,6 +24,46 @@ export interface Sha256 {
   update(bytes: Uint8Array | ArrayBuffer): Sha256
   hex(): string
 }
+// Typed-array reads are in range throughout; `?? 0` only tells the compiler so.
+
+// The 64 words of one block's message schedule, from the 64 bytes at `o`.
+function schedule(W: Uint32Array, b: Uint8Array, o: number): void {
+  for (let i = 0; i < 16; i++) {
+    const p = o + i * 4
+    W[i] = ((b[p] ?? 0) << 24) | ((b[p + 1] ?? 0) << 16) | ((b[p + 2] ?? 0) << 8) | (b[p + 3] ?? 0)
+  }
+  for (let i = 16; i < 64; i++) {
+    const x = W[i - 15] ?? 0,
+      y = W[i - 2] ?? 0
+    const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)
+    const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10)
+    W[i] = ((W[i - 16] ?? 0) + s0 + (W[i - 7] ?? 0) + s1) | 0
+  }
+}
+
+// The 64 rounds over one block's schedule, added into the hash state `H`.
+function compress(H: Uint32Array | Int32Array | number[], W: Uint32Array): void {
+  let [a = 0, b1 = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = H
+  for (let i = 0; i < 64; i++) {
+    const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
+    const ch = (e & f) ^ (~e & g)
+    const t1 = (h + S1 + ch + (K[i] ?? 0) + (W[i] ?? 0)) | 0
+    const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
+    const maj = (a & b1) ^ (a & c) ^ (b1 & c)
+    const t2 = (S0 + maj) | 0
+    h = g
+    g = f
+    f = e
+    e = (d + t1) | 0
+    d = c
+    c = b1
+    b1 = a
+    a = (t1 + t2) | 0
+  }
+  const add = [a, b1, c, d, e, f, g, h]
+  for (let i = 0; i < 8; i++) H[i] = (H[i] ?? 0) + (add[i] ?? 0)
+}
+
 export function createSha256(): Sha256 {
   const H = new Uint32Array([
     0x6a09e667, 0xbb67ae85, 0x3c6ef372, 0xa54ff53a, 0x510e527f, 0x9b05688c, 0x1f83d9ab, 0x5be0cd19
@@ -33,38 +73,9 @@ export function createSha256(): Sha256 {
   let bufLen = 0
   let total = 0
 
-  // Typed-array reads are in range throughout; `?? 0` only tells the compiler so.
   const block = (b: Uint8Array, o: number): void => {
-    for (let i = 0; i < 16; i++) {
-      const p = o + i * 4
-      W[i] = ((b[p] ?? 0) << 24) | ((b[p + 1] ?? 0) << 16) | ((b[p + 2] ?? 0) << 8) | (b[p + 3] ?? 0)
-    }
-    for (let i = 16; i < 64; i++) {
-      const x = W[i - 15] ?? 0,
-        y = W[i - 2] ?? 0
-      const s0 = ((x >>> 7) | (x << 25)) ^ ((x >>> 18) | (x << 14)) ^ (x >>> 3)
-      const s1 = ((y >>> 17) | (y << 15)) ^ ((y >>> 19) | (y << 13)) ^ (y >>> 10)
-      W[i] = ((W[i - 16] ?? 0) + s0 + (W[i - 7] ?? 0) + s1) | 0
-    }
-    let [a = 0, b1 = 0, c = 0, d = 0, e = 0, f = 0, g = 0, h = 0] = H
-    for (let i = 0; i < 64; i++) {
-      const S1 = ((e >>> 6) | (e << 26)) ^ ((e >>> 11) | (e << 21)) ^ ((e >>> 25) | (e << 7))
-      const ch = (e & f) ^ (~e & g)
-      const t1 = (h + S1 + ch + (K[i] ?? 0) + (W[i] ?? 0)) | 0
-      const S0 = ((a >>> 2) | (a << 30)) ^ ((a >>> 13) | (a << 19)) ^ ((a >>> 22) | (a << 10))
-      const maj = (a & b1) ^ (a & c) ^ (b1 & c)
-      const t2 = (S0 + maj) | 0
-      h = g
-      g = f
-      f = e
-      e = (d + t1) | 0
-      d = c
-      c = b1
-      b1 = a
-      a = (t1 + t2) | 0
-    }
-    const add = [a, b1, c, d, e, f, g, h]
-    for (let i = 0; i < 8; i++) H[i] = (H[i] ?? 0) + (add[i] ?? 0)
+    schedule(W, b, o)
+    compress(H, W)
   }
   return {
     update(bytes: Uint8Array | ArrayBuffer): Sha256 {

@@ -30,6 +30,11 @@ const OWNS_KEYS =
 const CONTROL =
   'button,a[href],summary,[role="button"],[role="checkbox"],[role="switch"],[role="menuitem"],[role="tab"],[role="option"]'
 
+// A key another handler took, one held down, one of a composition, or one with a modifier.
+const handledElsewhere = (event: KeyLike): boolean =>
+  !!(event.defaultPrevented || event.repeat || event.isComposing) ||
+  !!(event.altKey || event.ctrlKey || event.metaKey || event.shiftKey)
+
 /**
  * What a key press means on the workout screen: 'tick', 'prev', 'next', or null when it is not
  * one of these keys, or not the workout's to take.
@@ -44,8 +49,7 @@ export function workoutKeyAction(
   event: KeyLike | null | undefined,
   { tabbed = false }: { tabbed?: boolean } = {}
 ): KeyAction | null {
-  if (!event || event.defaultPrevented || event.repeat || event.isComposing) return null
-  if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return null
+  if (!event || handledElsewhere(event)) return null
   const target = event.target && typeof event.target === 'object' ? (event.target as Closest) : null
   const within = (selector: string): boolean => {
     const closest = target?.closest

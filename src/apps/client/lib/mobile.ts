@@ -21,7 +21,7 @@ import {
   CHECKIN_WINDOW_DAYS,
   CHECKIN_ID_BASE
 } from '@forklift/core/checkin-reminder'
-import type { State } from '@forklift/core/model'
+import type { Routine, State } from '@forklift/core/model'
 import type * as Fs from '@capacitor/filesystem'
 
 /** The profile as these reminders read it: S.reminder is the workout reminder's settings. */
@@ -190,6 +190,21 @@ const LEGACY_REMINDER_IDS = Array.from({ length: 7 }, (_, d) => ({ id: 100 + d }
 
 // Pure date expansion for the native reminder. `now` is injectable so the calendar boundary,
 // completed-day suppression, and today's past-time rule stay deterministic in tests.
+// The day's routines by name, or a count past two; null on a day with none.
+function routinesLabel(
+  state: Parameters<typeof effectiveRoutineIds>[0],
+  routines: Routine[],
+  iso: string
+): string | null {
+  const dayRoutines = effectiveRoutineIds(state, iso, iso)
+    .map(id => routines.find(x => x.id === id))
+    .filter(x => !!x)
+  if (!dayRoutines.length) return null
+  return dayRoutines.length <= 2
+    ? dayRoutines.map(r => r.name).join(' + ')
+    : tn('{0} routine', '{0} routines', dayRoutines.length)
+}
+
 export function buildReminderNotifications(S: Profile | null | undefined, now: Date = new Date()): DayNotification[] {
   const r = S?.reminder
   if (!S || !r?.on) return []
@@ -209,14 +224,8 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
     // asked as if it were today: a coach week's next session is due every day until it is done,
     // so it is reminded every day (the app re-syncs these after every workout and on open).
-    const dayRoutines = effectiveRoutineIds(state, iso, iso)
-      .map(id => routines.find(x => x.id === id))
-      .filter(x => !!x)
-    if (!dayRoutines.length) continue
-    const label =
-      dayRoutines.length <= 2
-        ? dayRoutines.map(r => r.name).join(' + ')
-        : tn('{0} routine', '{0} routines', dayRoutines.length)
+    const label = routinesLabel(state, routines, iso)
+    if (label == null) continue
     const at = new Date(day)
     at.setHours(hour, minute, 0, 0)
     if (at <= now) continue

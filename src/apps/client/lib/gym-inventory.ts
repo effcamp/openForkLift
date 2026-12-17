@@ -120,6 +120,40 @@ function load(S: GymState, p: EquipProfile, now: number): void {
 // States already settled, so the next change can skip the work when it touched none of this.
 const settled = new WeakSet<object>()
 
+// Nothing an inventory hangs on changed since `prev`, which was settled already.
+const quietSince = (S: GymState, prev: GymState | null): boolean =>
+  !!prev &&
+  settled.has(prev) &&
+  S.equipProfiles === prev.equipProfiles &&
+  S.activeEquipId === prev.activeEquipId &&
+  S.invGym === prev.invGym &&
+  INV_KEYS.every(k => S[k] === prev[k])
+
+// Each gym gets its lists, and the top-level lists become the active gym's: loaded when the
+// active gym changed, settled back into it when they were edited.
+function syncGyms(S: GymState, prev: GymState | null, now: number): void {
+  const before = S.equipProfiles
+  const gyms = clone(list(before))
+  const real = gyms.filter(isGym)
+  // The migration copies the lists as they were before this change: one made in it (the first
+  // edit after the update) is the active gym's alone, and settle hands it over below.
+  const base = prev && typeof prev === 'object' ? prev : S
+  for (const p of real) for (const k of INV_KEYS) if (!(k in p)) p[k] = clone(topOf(base, k))
+  const A = real.find(p => p.id === S.activeEquipId) || null
+  const owner = S.invGym != null ? real.find(p => p.id === S.invGym) || null : null
+  if (A && S.invGym != null && S.invGym !== A.id) {
+    if (owner) settle(S, owner, null)
+    load(S, A, now)
+    S.invGym = A.id
+  } else if (A) {
+    if (S.invGym !== A.id) S.invGym = A.id
+    settle(S, A, prev)
+  } else if (owner) {
+    settle(S, owner, prev)
+  }
+  if (!same(gyms, before)) S.equipProfiles = gyms as EquipProfile[]
+}
+
 /**
  * Keeps the top-level inventories and the gyms' copies in step (see the top of this file), and
  * records on a running session which gym it is done at. Mutates `S`, a draft whose untouched fields
@@ -131,35 +165,7 @@ export function syncGymInventory<T extends GymState | null | undefined>(
   now: number = Date.now()
 ): T {
   if (!S || typeof S !== 'object') return S
-  const quiet =
-    prev &&
-    settled.has(prev) &&
-    S.equipProfiles === prev.equipProfiles &&
-    S.activeEquipId === prev.activeEquipId &&
-    S.invGym === prev.invGym &&
-    INV_KEYS.every(k => S[k] === prev[k])
-  if (!quiet && gymsOf(S).length) {
-    const before = S.equipProfiles
-    const gyms = clone(list(before))
-    const real = gyms.filter(isGym)
-    // The migration copies the lists as they were before this change: one made in it (the first
-    // edit after the update) is the active gym's alone, and settle hands it over below.
-    const base = prev && typeof prev === 'object' ? prev : S
-    for (const p of real) for (const k of INV_KEYS) if (!(k in p)) p[k] = clone(topOf(base, k))
-    const A = real.find(p => p.id === S.activeEquipId) || null
-    const owner = S.invGym != null ? real.find(p => p.id === S.invGym) || null : null
-    if (A && S.invGym != null && S.invGym !== A.id) {
-      if (owner) settle(S, owner, null)
-      load(S, A, now)
-      S.invGym = A.id
-    } else if (A) {
-      if (S.invGym !== A.id) S.invGym = A.id
-      settle(S, A, prev)
-    } else if (owner) {
-      settle(S, owner, prev)
-    }
-    if (!same(gyms, before)) S.equipProfiles = gyms as EquipProfile[]
-  }
+  if (!quietSince(S, prev) && gymsOf(S).length) syncGyms(S, prev, now)
   tagSession(S)
   settled.add(S)
   return S

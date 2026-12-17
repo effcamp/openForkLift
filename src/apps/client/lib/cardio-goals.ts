@@ -164,7 +164,15 @@ export function cardioWeekTotals(
   { weeks = 8, today = todayISO() }: { weeks?: number; today?: string } = {}
 ): CardioWeek[] {
   const ws = weekStartOf(S)
-  const now = weekKey(today, ws)
+  const keys = weekKeysTo(weekKey(today, ws), weeks)
+  const per = new Map<string, CardioWeek['by']>(keys.map(k => [k, {}]))
+  addWorkoutCardio(S, per, ws)
+  addActivities(S, per, ws)
+  return keys.map(week => ({ week, by: per.get(week) ?? {} }))
+}
+
+// The first days of the `weeks` weeks up to the one starting `now`, oldest first.
+function weekKeysTo(now: string, weeks: number): string[] {
   const d = new Date(now + 'T12:00:00')
   const keys: string[] = []
   for (let i = weeks - 1; i >= 0; i--) {
@@ -172,13 +180,18 @@ export function cardioWeekTotals(
     x.setDate(d.getDate() - i * 7)
     keys.push(isoOf(x))
   }
-  const per = new Map<string, CardioWeek['by']>(keys.map(k => [k, {}]))
-  const add = (by: CardioWeek['by'], kind: string, min: number, km: number, n: number) => {
-    const o = by[kind] || (by[kind] = blank())
-    o.min += min
-    o.km += km
-    o.n += n
-  }
+  return keys
+}
+
+const addTo = (by: CardioWeek['by'], kind: string, min: number, km: number, n: number) => {
+  const o = by[kind] || (by[kind] = blank())
+  o.min += min
+  o.km += km
+  o.n += n
+}
+
+// The cardio logged in workouts: under 'any' and its own kind, each kind counted once a workout.
+function addWorkoutCardio(S: Profile, per: Map<string, CardioWeek['by']>, ws: ReturnType<typeof weekStartOf>): void {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const day = workoutDay(w)
     const by = day && per.get(weekKey(day, ws))
@@ -189,19 +202,22 @@ export function cardioWeekTotals(
       if (!(min > 0) && !(km > 0)) continue
       for (const kind of ['any', kindOfEntry(e, S)]) {
         if (!kind) continue
-        add(by, kind, min, km, seen.has(kind) ? 0 : 1)
+        addTo(by, kind, min, km, seen.has(kind) ? 0 : 1)
         seen.add(kind)
       }
     }
   }
+}
+
+// Other apps' workouts (lib/activities.ts) of a cardio sport.
+function addActivities(S: Profile, per: Map<string, CardioWeek['by']>, ws: ReturnType<typeof weekStartOf>): void {
   for (const a of activitiesOf(S)) {
     const kind = kindOfSport(a.sport)
     const by = kind && per.get(weekKey(a.d, ws))
     if (!by) continue
-    add(by, 'any', a.min, a.km || 0, 1)
-    if (kind !== 'any') add(by, kind, a.min, a.km || 0, 1)
+    addTo(by, 'any', a.min, a.km || 0, 1)
+    if (kind !== 'any') addTo(by, kind, a.min, a.km || 0, 1)
   }
-  return keys.map(week => ({ week, by: per.get(week) ?? {} }))
 }
 
 /** What a goal has reached in one week of cardioWeekTotals. */

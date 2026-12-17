@@ -62,20 +62,28 @@ export function basisOf(f: Food | EntrySnapshot): NutritionBasis {
 /** The amount in the food's basis unit (g, ml or servings), or null when it cannot be worked out. */
 export function toBasis(b: NutritionBasis, amount: number, unit: string): number | null {
   if (!Number.isFinite(amount) || amount <= 0) return null
-  if (unit === 'serving' || unit.startsWith('serving:')) {
-    const list = b.servings ?? []
-    const id = unit.includes(':') ? unit.slice(8) : null
-    const s = id ? list.find(x => x.id === id) : (list.find(x => x.id === b.defaultServingId) ?? list[0])
-    if (!s) return null
-    if (s.unit === 'serving') return b.basisUnit === 'serving' ? amount * s.quantity : null
-    const one = toBasis(b, s.quantity, s.unit)
-    return one == null ? null : amount * one
-  }
+  if (unit === 'serving' || unit.startsWith('serving:')) return servingsToBasis(b, amount, unit)
   if (unit === 'package') {
     if (!b.packageQuantity) return null
     const one = toBasis(b, b.packageQuantity.quantity, b.packageQuantity.unit)
     return one == null ? null : amount * one
   }
+  return measureToBasis(b, amount, unit)
+}
+
+// So many of a portion, `serving` for the default one or `serving:<id>`.
+function servingsToBasis(b: NutritionBasis, amount: number, unit: string): number | null {
+  const list = b.servings ?? []
+  const id = unit.includes(':') ? unit.slice(8) : null
+  const s = id ? list.find(x => x.id === id) : (list.find(x => x.id === b.defaultServingId) ?? list[0])
+  if (!s) return null
+  if (s.unit === 'serving') return b.basisUnit === 'serving' ? amount * s.quantity : null
+  const one = toBasis(b, s.quantity, s.unit)
+  return one == null ? null : amount * one
+}
+
+// A weight or a volume, through the density or a portion that states one where the basis differs.
+function measureToBasis(b: NutritionBasis, amount: number, unit: string): number | null {
   const grams = MASS[unit] ? amount * MASS[unit] : null
   const ml = VOL[unit] ? amount * VOL[unit] : null
   if (grams == null && ml == null) return null
@@ -109,6 +117,13 @@ function portionLabel(label: string, quantity: number, unit: string): string {
   return `${label} (${round1(quantity)} ${unit})`
 }
 
+// Whether an amount in `unit` (g or ml) works out for this food: its own basis, the other one
+// through its density, or a portion that states one.
+const measurable = (b: NutritionBasis, unit: 'g' | 'ml', other: 'g' | 'ml'): boolean =>
+  b.basisUnit === unit ||
+  (b.basisUnit === other && !!b.density) ||
+  (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === unit))
+
 /** The units to offer for a food: its own portions, the package, then weight and volume where they work. */
 export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()): UnitOption[] {
   const own: UnitOption[] = (b.servings ?? []).map(s => ({
@@ -120,14 +135,8 @@ export function unitOptions(b: NutritionBasis, imperial: boolean = imperialNow()
       value: 'package',
       label: `${t('package')} (${round1(b.packageQuantity.quantity)} ${b.packageQuantity.unit})`
     })
-  const mass =
-    b.basisUnit === 'g' ||
-    (b.basisUnit === 'ml' && !!b.density) ||
-    (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'g'))
-  const vol =
-    b.basisUnit === 'ml' ||
-    (b.basisUnit === 'g' && !!b.density) ||
-    (b.basisUnit === 'serving' && (b.servings ?? []).some(s => s.unit === 'ml'))
+  const mass = measurable(b, 'g', 'ml')
+  const vol = measurable(b, 'ml', 'g')
   const measures: UnitOption[] = []
   // metric stays with grams and litres; imperial puts ounces, cups and spoons first and keeps g and ml
   const massUnits = (imperial ? ['oz', 'lb', 'g'] : ['g', 'kg']).map(u => ({ value: u, label: unitName(u) }))

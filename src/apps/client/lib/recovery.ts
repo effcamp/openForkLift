@@ -543,10 +543,20 @@ function fatigueStimuli(
       })
     }
   }
-  // Sport outside the gym (lib/activities.ts activityStimuli: a run, a football match), already in
-  // hard-set equivalents per muscle. No acute:chronic gain (there is no lifting history to adapt
-  // against), the same per-session cap as a workout, the same causal window.
-  for (const a of opts.activities || []) {
+  activityStimuliInto(byMuscle, opts.activities || [], scanCutoff, current)
+  return byMuscle
+}
+
+// Sport outside the gym (lib/activities.ts activityStimuli: a run, a football match), already in
+// hard-set equivalents per muscle. No acute:chronic gain (there is no lifting history to adapt
+// against), the same per-session cap as a workout, the same causal window.
+function activityStimuliInto(
+  byMuscle: Record<string, Stimulus[]>,
+  activities: NonNullable<RecoveryOpts['activities']>,
+  scanCutoff: number,
+  current: number
+): void {
+  for (const a of activities) {
     const ts = Number(a?.timestamp)
     const own = a?.sets
     if (!(ts > scanCutoff) || ts > current || !own) continue
@@ -559,7 +569,6 @@ function fatigueStimuli(
       })
     }
   }
-  return byMuscle
 }
 
 const MUSCLES_BY_SLUG = Object.fromEntries(MUSCLES.map(slug => [slug, true]))

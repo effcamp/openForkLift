@@ -177,29 +177,46 @@ export function forecastHolds(
   const units = supersetUnits(entries)
   const unit = units.find(u => u.includes(from.idx))
   if (!unit || unit.length > 1) return []
-  const rows = e.sets
   const out: ForecastHold[] = []
   let i = from.i
   for (let k = 0; k < max; k++) {
-    const j = rows.findIndex((r, n) => n > i && r && !r.done)
-    if (j < 0) break
-    const row = rows[i],
-      next = rows[j]!
-    if (next.sides) break
-    const side = (r: SetRow | undefined) => (r && !isWarmupRow(r) ? r.side : null)
-    const pair = side(row) === 'L' && side(next) === 'R' && j === i + 1
-    const restAfter = restAfterRow(S, entries, from.idx, i)
-    let restBefore = restAfter,
-      kind: ForecastHold['kind'] = null
-    if (pair) {
-      const pause = sideRestFor(e.target, { timed: true, restAfter, switchSec, ownSec: ownSetRest(row) })
-      restBefore = pause != null && pause > 0 ? pause : 0
-      kind = 'switch'
-    }
-    out.push({ i: j, restBefore: Math.max(0, Math.round(restBefore || 0)), plan: holdPlanSec(next), kind })
-    i = j
+    const hold = holdAfter(S, entries, e, from.idx, i, switchSec)
+    if (!hold) break
+    out.push(hold)
+    i = hold.i
   }
   return out
+}
+
+const sideOf = (r: SetRow | undefined) => (r && !isWarmupRow(r) ? r.side : null)
+
+// The hold that follows row `i` of entry `idx`, with the rest before it: a side switch between
+// the two sides of a per-side hold, else the rest after the row. Null at the end or at a set
+// logged with both sides on one row.
+function holdAfter(
+  S: NonNullable<Profile>,
+  entries: Entry[],
+  e: Entry,
+  idx: number,
+  i: number,
+  switchSec: number
+): ForecastHold | null {
+  const rows = e.sets
+  const j = rows.findIndex((r, n) => n > i && r && !r.done)
+  if (j < 0) return null
+  const row = rows[i],
+    next = rows[j]!
+  if (next.sides) return null
+  const pair = sideOf(row) === 'L' && sideOf(next) === 'R' && j === i + 1
+  const restAfter = restAfterRow(S, entries, idx, i)
+  let restBefore = restAfter,
+    kind: ForecastHold['kind'] = null
+  if (pair) {
+    const pause = sideRestFor(e.target, { timed: true, restAfter, switchSec, ownSec: ownSetRest(row) })
+    restBefore = pause != null && pause > 0 ? pause : 0
+    kind = 'switch'
+  }
+  return { i: j, restBefore: Math.max(0, Math.round(restBefore || 0)), plan: holdPlanSec(next), kind }
 }
 
 /**

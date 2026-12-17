@@ -29,7 +29,7 @@ import type { UpcomingSet } from './live-activity.ts'
 import type { Glance } from './live-glance.ts'
 import type { StoreApi } from 'zustand'
 import type { StoreState } from '../store/useStore.ts'
-import type { Entry, ExCfg, State, Workout } from '@forklift/core/model'
+import type { Entry, ExCfg, SetRow, State, Workout } from '@forklift/core/model'
 export { weightLadder }
 
 /** A list the widget's − and + walk through: the values, their labels, and where it starts. */
@@ -95,6 +95,13 @@ const APPLIED_MAX = 300
 
 const num = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
 
+// "Set 2 of 4", or "Warm-up 1".
+function setLine(sets: SetRow[], s: SetRow): string {
+  const work = sets.filter(x => !isWarmupRow(x))
+  if (isWarmupRow(s)) return t('Warm-up') + ' ' + (sets.filter(isWarmupRow).indexOf(s) + 1)
+  return t('Set {0} of {1}', work.indexOf(s) + 1, work.length)
+}
+
 /** One set as the widget shows and steps it, or null for one it cannot log (cardio). */
 export function loggerSet(
   S: State,
@@ -108,16 +115,13 @@ export function loggerSet(
   const mode = modeOf(cfg)
   if (mode === 'cardio') return null
   const unit = exUnitOf(S, e.id)
-  const warm = !!isWarmupRow(s)
-  const work = (e.sets || []).filter(x => !isWarmupRow(x))
-  const n = warm ? (e.sets || []).filter(isWarmupRow).indexOf(s) + 1 : work.indexOf(s) + 1
   const out: LoggerSet = {
     k: `${A.id || ''}:${entryIdx}:${setIdx}`,
     exId: String(e.id),
     entryIdx,
     setIdx,
     name: EXIDX[e.id] ? exerciseNameText(EXIDX[e.id]) : String(cfg.name || e.name || e.id),
-    line: warm ? t('Warm-up') + ' ' + n : t('Set {0} of {1}', n, work.length),
+    line: setLine(e.sets || [], s),
     mode
   }
   // A timed hold's optional weight is left alone: it logs the seconds.
@@ -238,6 +242,34 @@ export function applyWidgetSet(s: State | null | undefined, ev: WidgetEvent): bo
   return true
 }
 
+// One set ticked on the widget, onto the workout it was ticked in, when that set is still open.
+function applyEvent(ev: WidgetEvent, st: ReturnType<GetState>): void {
+  const A = st?.S?.active
+  if (!st || ev.type !== 'setDone' || !A || !Array.isArray(A.entries) || A.editingWorkoutId) return
+  if (ev.wid && ev.wid !== String(A.id)) return
+  const idx = entryIndexOf(A, ev)
+  const set = idx >= 0 ? A.entries[idx]?.sets?.[ev.setIdx] : null
+  if (!set || set.done) return
+  if (!handlers) {
+    st.update(s => {
+      applyWidgetSet(s, ev)
+    })
+    return
+  }
+  // The numbers first, then the screen's own tick (rest timer, the end-of-workout sheet).
+  st.update(s => {
+    const a = s.active!
+    const nums = { w: num(ev.w), r: num(ev.r), sec: num(ev.sec) }
+    s.active = {
+      ...a,
+      entries: a.entries.map((x, k) =>
+        k === idx ? { ...x, sets: x.sets.map((y, i) => (i === ev.setIdx ? withNumbers(y, nums) : y)) } : x
+      )
+    }
+  })
+  handlers.setDone(idx, ev.setIdx, { at: num(ev.at) })
+}
+
 /**
  * Applies the events not applied yet, in order, and returns the ids done with: applied now,
  * applied before, or about a workout that is not running any more.
@@ -252,39 +284,7 @@ export function applyWidgetEvents(events: unknown, getState: GetState): string[]
       done.push(ev.id)
       continue
     }
-    const st = getState()
-    const A = st?.S?.active
-    if (
-      st &&
-      ev.type === 'setDone' &&
-      A &&
-      Array.isArray(A.entries) &&
-      !A.editingWorkoutId &&
-      (!ev.wid || ev.wid === String(A.id))
-    ) {
-      const idx = entryIndexOf(A, ev)
-      const set = idx >= 0 ? A.entries[idx]?.sets?.[ev.setIdx] : null
-      if (set && !set.done) {
-        if (handlers) {
-          // The numbers first, then the screen's own tick (rest timer, the end-of-workout sheet).
-          st.update(s => {
-            const a = s.active!
-            const nums = { w: num(ev.w), r: num(ev.r), sec: num(ev.sec) }
-            s.active = {
-              ...a,
-              entries: a.entries.map((x, k) =>
-                k === idx ? { ...x, sets: x.sets.map((y, i) => (i === ev.setIdx ? withNumbers(y, nums) : y)) } : x
-              )
-            }
-          })
-          handlers.setDone(idx, ev.setIdx, { at: num(ev.at) })
-        } else {
-          st.update(s => {
-            applyWidgetSet(s, ev)
-          })
-        }
-      }
-    }
+    applyEvent(ev, getState())
     applied.push(ev.id)
     done.push(ev.id)
   }
