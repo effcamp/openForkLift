@@ -271,8 +271,7 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
         if (MOBILE) disarmRestAlert()
         // The station the clock caught you in: its reps are asked for before the result is kept.
         const p = run.partial
-        if (p && run.stations[p.m]?.mode === 'reps' && (run.cfg.mode === 'amrap' || end.reason === 'stopped'))
-          set({ ask: { m: p.m } })
+        if (p && run.stations[p.m]?.mode === 'reps') set({ ask: { m: p.m } })
         else get().finish()
       }
     }
@@ -379,10 +378,7 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
       // The run/walk ladder moves up after its finished sessions, in the routine it came from,
       // but only once the workout is saved (sheets/FinishWorkout.tsx doFinishWorkout, applyProgramAdvances):
       // here the step is only noted, so a workout discarded after the run does not count it.
-      const rid =
-        (run.cfg as { program?: string }).program === 'runwalk'
-          ? A.entries[run.unit[0]!]?.rid || A.routineId || (A.routineIds || [])[0]
-          : null
+      const rid = A.entries[run.unit[0]!]?.rid || A.routineId || (A.routineIds || [])[0]
       const r = rid != null ? (s.routines || []).find(x => x.id === rid) : null
       const advance = r ? programAdvance(run.cfg, result, rid) : null
       A.circuits = [

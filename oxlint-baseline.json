@@ -2329,7 +2329,7 @@
    "eslint(complexity)": "25"
   },
   "src/apps/client/components/CircuitPlayer.tsx": {
-   "eslint(complexity)": "59 25"
+   "eslint(complexity)": "59 22"
   },
   "src/apps/client/components/CustomMedia.tsx": {
    "eslint(complexity)": "27"
@@ -2401,9 +2401,6 @@
   },
   "src/apps/client/lib/cardio-goals.ts": {
    "eslint(complexity)": "23"
-  },
-  "src/apps/client/lib/circuit.ts": {
-   "eslint(complexity)": "27 21 21"
   },
   "src/apps/client/lib/export-csv.ts": {
    "eslint(complexity)": "33 31"
@@ -2652,7 +2649,7 @@
   },
   "src/apps/client/views/RoutineEdit.tsx": {
    "eslint(complexity)": "45 24 23",
-   "eslint(max-lines-per-function)": "609 321 260"
+   "eslint(max-lines-per-function)": "607 321 260"
   },
   "src/apps/client/views/Settings.tsx": {
    "eslint(complexity)": "38 21",
