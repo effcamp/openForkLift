@@ -13,7 +13,6 @@ const started = vi.hoisted(() => [])
 const menus = vi.hoisted(() => [])
 vi.mock('../sheets.tsx', () => ({ startFlow: (ids, opts) => started.push(opts?.lead ? { ids, lead: opts.lead.ex.map(x => x.id) } : ids), menuSheet: m => menus.push(m) }))
 import { startPickerSheet, startOrPreview, previewSheet } from './StartSheets.tsx'
-import TabBar, { START_HOLD_MS } from './TabBar.tsx'
 
 vi.mock('react-router-dom', () => ({ useNavigate: () => () => {}, useLocation: () => ({ pathname: '/home' }) }))
 
@@ -50,26 +49,6 @@ describe('the start picker (#930)', () => {
     click('Morning mobility')
     expect(started).toEqual([['mob']])
     expect(useUI.getState().sheets).toHaveLength(0)
-  })
-  it('the Start tab: a tap starts today, a long press opens the picker, "Let me pick" asks every time', () => {
-    vi.useFakeTimers()
-    try {
-      const onStart = vi.fn(), onPick = vi.fn()
-      const btn = () => host.querySelector('[data-tour="start"]')
-      act(() => root.render(<TabBar onStart={onStart} onPick={onPick} />))
-      act(() => btn().click())
-      expect(onStart).toHaveBeenCalledWith(['push'])
-      act(() => btn().dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })))
-      act(() => vi.advanceTimersByTime(START_HOLD_MS + 10))
-      expect(onPick).toHaveBeenCalledTimes(1)
-      act(() => btn().dispatchEvent(new PointerEvent('pointerup', { bubbles: true })))
-      act(() => btn().click())   // the release of the hold starts nothing
-      expect(onStart).toHaveBeenCalledTimes(1)
-      act(() => useStore.getState().update(s => { s.startPick = 'ask' }))
-      act(() => btn().click())
-      expect(onPick).toHaveBeenCalledTimes(2)
-      expect(onStart).toHaveBeenCalledTimes(1)
-    } finally { vi.useRealTimers() }
   })
 })
 

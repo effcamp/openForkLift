@@ -3,7 +3,7 @@
 // Plan (S.weekApart[weekday] = true) keeps each routine its own session instead: a run in the
 // morning and ankle work in the evening, each with its own Start, each done on its own.
 //
-// Pure, read from S: Home's today rows, the Start button and the start picker all use it.
+// Pure, read from S: Home's today rows, Lift's + and the start picker all use it.
 import { effectiveRoutineIds } from '@forklift/core/history'
 import { queueOf } from '@forklift/core/queue'
 import { todayISO } from '@forklift/core/format'
@@ -64,7 +64,7 @@ export function daySessionsStatus(S: State, iso: string = todayISO()): DaySessio
   })
 }
 
-/** The session the Start button begins today: the first one not done yet with exercises in it, else null. */
+/** The session Lift's + starts today: the first one not done yet with exercises in it, else null. */
 export function nextSessionIds(S: State, iso: string = todayISO()): string[] | null {
   const s = daySessionsStatus(S, iso).find(x => !x.done && x.routines.some(r => (r.ex || []).length))
   return s ? s.ids : null

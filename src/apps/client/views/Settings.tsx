@@ -827,29 +827,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
           )}
         </Section>
         <Section title={t('Before and during')}>
-          {/* #930: the Start button starts today's plan in one tap (the default), or asks which
-            workout every time. A long press on it always asks. */}
-          <Row
-            icon="play"
-            iconTint="var(--green)"
-            title={t('Start button')}
-            subtitle={t('A long press on Start always lets you pick.')}
-          >
-            <Segmented
-              className="seg-inline"
-              options={[
-                { value: 'today', label: t('Today’s plan') },
-                { value: 'ask', label: t('Let me pick') }
-              ]}
-              value={S.startPick === 'ask' ? 'ask' : 'today'}
-              onChange={v =>
-                update((s: State) => {
-                  if (v === 'ask') s.startPick = 'ask'
-                  else delete s.startPick
-                })
-              }
-            />
-          </Row>
           {/* #976: a planned session opens on what it holds, with Start at its foot. */}
           <Row
             icon="list"

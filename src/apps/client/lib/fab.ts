@@ -1,4 +1,4 @@
-// When a floating button shows (components/FoodFab.tsx): it steps aside while you read down the page
+// When a floating button shows (components/Fab.tsx): it steps aside while you read down the page
 // and is back as soon as you go up, at the top, and at the very end, where the page has room for it.
 const NUDGE = 6
 const NEAR_TOP = 40

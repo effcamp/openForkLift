@@ -79,8 +79,7 @@ function askLeftovers(left: Leftovers, ids: string[]) {
 }
 
 /* ---------- the start picker (#930) ---------- */
-// Which workout to start, straight from the Start button (a long press, or every tap with
-// Settings → Workout → Start button → "Lets you pick"), and from Home's "Choose a different
+// Which workout to start: from Lift's + (components/LiftFab.tsx) and Home's "Choose a different
 // workout": today's plan on top, every other routine below it (scheduled on another day or on
 // none), and a freestyle session last. One tap starts it, or opens its preview.
 function StartPicker({ close }: { close: () => void }) {
