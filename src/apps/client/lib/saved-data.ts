@@ -224,6 +224,7 @@ const SETTINGS: Record<string, Schema> = {
   dayPlan: map,
   weekApart: map,
   favEx: texts,
+  rulesOff: texts,
   measurementEnabled: texts,
   customMeasurements,
   rotation,

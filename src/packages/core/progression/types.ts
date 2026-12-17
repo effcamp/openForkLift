@@ -108,6 +108,12 @@ export interface ProgressionRule {
   deloadPercent?: boolean
   /** A different number of sets alone is not a new plan (sessions.ts samePlan). */
   ignoresSets?: boolean
+  /** A setting only this rule has, asked for in the exercise's settings: the most sets, or the shortest rest. */
+  setting?: 'setsMax' | 'restMin'
+  /** What the exercise's settings fill in once this rule applies; `chosen` when it was picked itself and not inherited. */
+  opensWith?: (cfg: ExCfg, chosen: boolean) => ExCfg
+  /** A line under the rule's settings, from the plan as typed. */
+  preview?: (cfg: ExCfg) => Why
   /** Answers before any shared step, or null to go on with them. */
   before?: (lift: Lift) => Prescription | null
   /** The very first session; left out, the plan stands as it is. */

@@ -13,12 +13,13 @@ import { nextStep } from '../lib/weight-step.ts'
 import {
   policyFor,
   defaultIncrement,
-  POLICIES_FOR,
+  climbsRange,
+  offeredRules,
+  ruleOf,
   POLICY_NAME,
   POLICY_DESC,
   MAX_TRIPLE_SETS,
-  DENSITY_FLOOR,
-  dupReps
+  DENSITY_FLOOR
 } from '@forklift/core/progression'
 import { normalizeRepRange } from '@forklift/core/rep-range'
 import { backoffWeights } from '@forklift/core/backoff'
@@ -60,9 +61,6 @@ const RPE_TARGETS = [6, 7, 7.5, 8, 8.5, 9, 9.5, 10]
 export const aimOffered = (c: ExCfg, mode: string, ex: Exercise, weightless: boolean) =>
   !weightless && backoffOffered(c, mode, ex, false)
 
-// Double and triple progression both climb a rep range (`repsMin`.`reps`), so the sheet keeps it
-// normalised for either.
-export const climbsRange = (policy: string) => policy === 'double' || policy === 'steady' || policy === 'triple'
 // Triple progression's set ceiling while it is being edited: never below the starting sets.
 export const setsMaxOf = (c: ExCfg) =>
   Math.max(Math.max(1, Math.round(c.sets!) || 1), Math.min(MAX_TRIPLE_SETS, Math.round(c.setsMax!) || 0))
@@ -92,13 +90,11 @@ export function ProgressionFields({
 }) {
   const profile = useStore(s => s.S)
   const view = exView(profile, ex.id)
-  // Triple progression adds sets and then load. Bodyweight work with nothing added already climbs
-  // reps and then sets on its own (the rep ceiling below), and has no load to finish the cycle
-  // with, so it is not offered there.
-  // Undulating days and shorter rests move a load too, so the same holds for them.
-  const LOADED_ONLY = ['triple', 'undulating', 'density']
-  const options = (POLICIES_FOR[mode] || ['off']).filter(
-    p => !LOADED_ONLY.includes(p) || !bw || c.weight! > 0 || c.prog === p
+  // Bodyweight work with nothing added already climbs reps and then sets on its own (the rep ceiling
+  // below), so a rule that moves a load (`needsLoad`) is not offered there. Nor is one switched off
+  // in Settings, unless this exercise is on it.
+  const options = offeredRules(profile, mode, c.prog).filter(
+    p => !ruleOf(p)?.needsLoad || !bw || c.weight! > 0 || c.prog === p
   )
   if (options.length < 2) return null
   const inherited = policyFor({ id: ex.id }, routine, mode, fallback)
@@ -149,8 +145,9 @@ export function ProgressionFields({
         unit
       : ''
   const stride = mode === 'reps' && perSide ? 2 : 1
+  const rule = ruleOf(active)
   const range = climbsRange(active) ? normalizeRepRange(c.reps, c.repsMin, stride) : null
-  const epleyEligible = mode === 'reps' && !isBw({ ...c, id: ex.id }) && (active === 'linear' || climbsRange(active))
+  const epleyEligible = rule?.deloadPercent === true && !isBw({ ...c, id: ex.id })
   // What is typed is shown as typed, 0 for an emptied field included: shown as the default 90
   // instead, the field could not be emptied to type a new percentage.
   const deloadPercent = Math.round(
@@ -158,15 +155,10 @@ export function ProgressionFields({
   )
   const setRule = (v: string) =>
     setC(x => {
-      const next: ExCfg = { ...x, prog: v || undefined }
-      // Greyskull's final set is taken to failure by design, so choosing it here switches "Last set
-      // to failure" on too, unless it was already decided. Only the sheet's draft: nothing is
-      // written until Save, and a plan saved before stays what it was.
-      if (v === 'greyskull' && next.lastToFailure == null) next.lastToFailure = true
-      const picked = policyFor({ ...next, id: ex.id }, routine, mode, fallback)
-      // Triple progression opens with room for two more sets, the usual 3 to 5.
-      if (picked === 'triple' && !(next.setsMax! > 0))
-        next.setsMax = Math.min(MAX_TRIPLE_SETS, Math.max(1, Math.round(next.sets!) || 1) + 2)
+      // Only the sheet's draft: nothing is written until Save.
+      const draft: ExCfg = { ...x, prog: v || undefined }
+      const picked = policyFor({ ...draft, id: ex.id }, routine, mode, fallback)
+      const next = ruleOf(picked)?.opensWith?.(draft, picked === v) ?? draft
       return climbsRange(picked) ? { ...next, ...normalizeRepRange(next.reps, next.repsMin, stride) } : next
     })
   return (
@@ -209,9 +201,9 @@ export function ProgressionFields({
           {t('Nothing to add in weight here: it goes up in reps, then sets.')}
         </div>
       )}
-      {(active !== 'off' || backoff) && (!weightless || climbsRange(active) || active === 'triple') && (
+      {(active !== 'off' || backoff) && (!weightless || climbsRange(active)) && (
         <div
-          className={'row cfgrow' + ((active === 'double' && epleyEligible) || active === 'triple' ? ' cfgrow-4' : '')}
+          className={'row cfgrow' + (range && (epleyEligible || rule?.setting) ? ' cfgrow-4' : '')}
           style={{ marginBottom: 18 }}
         >
           {!weightless && (
@@ -247,7 +239,7 @@ export function ProgressionFields({
             </>
           )}
           {/* Where triple progression stops adding sets; the Sets above are where it starts. */}
-          {active === 'triple' && (
+          {rule?.setting === 'setsMax' && (
             <Stepper
               label={t('Sets up to')}
               value={c.setsMax ?? setsMaxOf(c)}
@@ -268,7 +260,7 @@ export function ProgressionFields({
             />
           )}
           {/* Shorter rests stop at this floor; the start is the exercise's own rest (or the default). */}
-          {active === 'density' && (
+          {rule?.setting === 'restMin' && (
             <Stepper
               label={t('Rest down to (s)')}
               value={c.restMin ?? DENSITY_FLOOR}
@@ -282,14 +274,9 @@ export function ProgressionFields({
         </div>
       )}
       {/* What the three undulating days ask for, from the reps above. */}
-      {active === 'undulating' && mode === 'reps' && (
+      {rule?.preview && (
         <div className="small dim" style={{ marginTop: -8, marginBottom: 18 }}>
-          {t(
-            'Medium {0} reps · heavy {1} · light {2}',
-            dupReps({ ...c, id: ex.id }, 'medium'),
-            dupReps({ ...c, id: ex.id }, 'heavy'),
-            dupReps({ ...c, id: ex.id }, 'light')
-          )}
+          {t(...rule.preview({ ...c, id: ex.id }))}
         </div>
       )}
       {invalid && (

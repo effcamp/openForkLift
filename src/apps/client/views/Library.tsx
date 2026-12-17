@@ -1,4 +1,4 @@
-import { laddersSheet } from '../components/Ladders.tsx'
+import { LaddersButton } from '../components/Ladders.tsx'
 import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { useNavigate } from 'react-router-dom'
@@ -274,10 +274,8 @@ export default function Library({ embedded = false }: { embedded?: boolean } = {
           <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
             {t('By muscle')}
           </Button>
-          {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx). */}
-          <Button size="sm" variant="tinted" icon="stairs" onClick={laddersSheet} data-ladders>
-            {t('Ladders')}
-          </Button>
+          {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx), unless their rule is switched off. */}
+          <LaddersButton />
         </div>
         {!embedded && <div className="sub lib-count">{libraryCountText(S)}</div>}
       </div>

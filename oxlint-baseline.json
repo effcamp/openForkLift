@@ -1163,9 +1163,8 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/sheets/ProgressionFields.tsx": {
-   "typescript(no-non-null-assertion)": 12,
-   "typescript(no-unnecessary-type-conversion)": 3,
-   "typescript(prefer-nullish-coalescing)": 1
+   "typescript(no-non-null-assertion)": 10,
+   "typescript(no-unnecessary-type-conversion)": 3
   },
   "src/apps/client/sheets/RenameWorkoutSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1,
@@ -2564,7 +2563,7 @@
    "eslint(complexity)": "27"
   },
   "src/apps/client/sheets/ExConfigSheet.tsx": {
-   "eslint(complexity)": "155 88",
+   "eslint(complexity)": "155 87",
    "eslint(max-lines-per-function)": "1146"
   },
   "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
@@ -2579,7 +2578,7 @@
   },
   "src/apps/client/sheets/ProgressionFields.tsx": {
    "eslint(complexity)": "68",
-   "eslint(max-lines-per-function)": "323"
+   "eslint(max-lines-per-function)": "316"
   },
   "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
    "eslint(max-lines-per-function)": "366"
@@ -2637,7 +2636,7 @@
   },
   "src/apps/client/views/Library.tsx": {
    "eslint(complexity)": "47",
-   "eslint(max-lines-per-function)": "388"
+   "eslint(max-lines-per-function)": "386"
   },
   "src/apps/client/views/Measurements.tsx": {
    "eslint(complexity)": "36 33",
@@ -2652,12 +2651,12 @@
    "eslint(max-lines-per-function)": "348"
   },
   "src/apps/client/views/RoutineEdit.tsx": {
-   "eslint(complexity)": "45 24 23 21",
-   "eslint(max-lines-per-function)": "612 321 260"
+   "eslint(complexity)": "45 24 23",
+   "eslint(max-lines-per-function)": "609 321 260"
   },
   "src/apps/client/views/Settings.tsx": {
    "eslint(complexity)": "38 21",
-   "eslint(max-lines-per-function)": "1770 315 231 213"
+   "eslint(max-lines-per-function)": "1754 315 231 213"
   },
   "src/apps/client/views/Stats.tsx": {
    "eslint(complexity)": "149 57 24",

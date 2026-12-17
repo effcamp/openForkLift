@@ -31,5 +31,13 @@ Epley deload and the effort target.
    edited plan.
 
 That is all, unless the rule has a setting of its own (triple progression's most sets, the shortest rest).
-Then the setting also needs a field in `model.ts` and an input in the exercise settings. Never rename or
-reuse an `id`: saved routines hold it, and an id the app does not know reads as no progression.
+Then it also needs a field in `model.ts`, a value for `setting` in `types.ts` and its input in
+`src/apps/client/sheets/ProgressionFields.tsx`. Never rename or reuse an `id`: saved routines hold it, and
+an id the app does not know reads as no progression.
+
+## Switching rules off
+
+Settings → Workout → Fine-tuning → Progression rules has a switch per rule. The profile keeps the ones
+switched **off** (`rulesOff`), so a new rule is offered until someone says otherwise. `offeredRules`
+leaves them out of every picker, and the Ladders button goes with the Skill ladder. It decides only what is
+offered: a routine that already uses a rule goes on as before, and its picker still shows it.

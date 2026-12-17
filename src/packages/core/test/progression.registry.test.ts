@@ -46,3 +46,18 @@ describe('the list of progression rules', () => {
     }
   })
 })
+
+describe('what a rule fills in when it is picked', () => {
+  const cfg = { id: '0025', sets: 3, reps: 8 }
+  it('Greyskull takes the last set to failure, but only when chosen itself and not decided yet', () => {
+    const open = ruleOf('greyskull')?.opensWith
+    expect(open?.(cfg, true)).toEqual({ ...cfg, lastToFailure: true })
+    expect(open?.(cfg, false)).toEqual(cfg)
+    expect(open?.({ ...cfg, lastToFailure: false }, true)).toEqual({ ...cfg, lastToFailure: false })
+  })
+  it('triple progression makes room for two more sets, and keeps a ceiling that is there', () => {
+    const open = ruleOf('triple')?.opensWith
+    expect(open?.(cfg, false)).toEqual({ ...cfg, setsMax: 5 })
+    expect(open?.({ ...cfg, setsMax: 4 }, true)).toEqual({ ...cfg, setsMax: 4 })
+  })
+})

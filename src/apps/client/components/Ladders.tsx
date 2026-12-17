@@ -7,7 +7,7 @@ import { nameIn, said } from '../lib/a11y-name.ts'
 import { uid, exerciseNameText } from '@forklift/core/format'
 import { exOr } from '@forklift/core/exercises'
 import { allLadders, reachedRung, saveLadder, deleteLadder, STEPS_MAX, NAME_MAX } from '@forklift/core/ladders'
-import { LADDER_TOP, LADDER_BOTTOM } from '@forklift/core/progression'
+import { isRuleOff, LADDER_TOP, LADDER_BOTTOM } from '@forklift/core/progression'
 import { exerciseDetailSheet, exercisePicker, confirmSheet } from '../sheets.tsx'
 import { useListReorder, moved } from '../lib/use-list-reorder.ts'
 import { DEFAULT_GLYPH, glyphOf } from '../lib/glyphs.ts'
@@ -329,3 +329,14 @@ export function LaddersSheet() {
 }
 
 export const laddersSheet = () => useUI.getState().openSheet(() => <LaddersSheet />)
+
+/** The way in from Exercises, gone while the Skill ladder rule is switched off (ProgressionRules.tsx). */
+export function LaddersButton() {
+  const off = useStore(s => isRuleOff(s.S, 'ladder'))
+  if (off) return null
+  return (
+    <Button size="sm" variant="tinted" icon="stairs" onClick={laddersSheet} data-ladders>
+      {t('Ladders')}
+    </Button>
+  )
+}
