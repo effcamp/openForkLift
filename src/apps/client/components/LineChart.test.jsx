@@ -345,6 +345,17 @@ describe('LineChart right axis', () => {
   })
 })
 
+describe('a trend through jumpy readings', () => {
+  it('draws the trend as the line and the readings as dots, and says both', () => {
+    const trend = [{ ...firstPoints[0], y: 80 }, { ...firstPoints[1], y: 80.5 }]
+    act(() => root.render(<LineChart points={firstPoints} trend={trend} unit="kg" ariaLabel="Body weight" />))
+    expect(container.querySelectorAll('.cdot')).toHaveLength(2)
+    expect(container.querySelector('svg').getAttribute('aria-label')).toContain('Trend 80 kg to 80.5 kg')
+    act(() => root.render(<LineChart points={firstPoints} unit="kg" ariaLabel="Body weight" />))
+    expect(container.querySelectorAll('.cdot')).toHaveLength(0)
+  })
+})
+
 // Every chart on screen has to carry a name; a new call site that forgets one is what this stops.
 // Walked from the tree rather than a list of files, so a chart added in a new file cannot slip in
 // unnamed the way four view files here did (sheets.tsx and five Stats branches were among them).

@@ -63,6 +63,7 @@ export const PAGES: Record<Page, PageCard[]> = {
     { id: 'cardio', label: 'Cardio', group: 'overview' },
     { id: 'activity', label: 'Activity', group: 'overview' },
     { id: 'recent', label: 'Recent workouts', group: 'overview' },
+    { id: 'foodweight', label: 'Food and weight', group: 'body', needs: 'body' },
     { id: 'bodyweight', label: 'Body weight', group: 'body', needs: 'body' },
     { id: 'progress', label: 'Exercise progress', group: 'lifts' },
     { id: 'muscles', label: 'Sets per muscle', group: 'lifts' },
@@ -160,11 +161,14 @@ export function arrange(S: S, page: string, ids: Iterable<string>): string[] {
     .filter(id => have.has(id) && !hidden.includes(id))
 }
 
-/** True when every card of this part of the page is hidden: the part and its index entry go too. */
-export function groupHidden(S: S, page: string, group: string): boolean {
+/**
+ * True when every card of this part of the page is hidden, or `empty` for now: the part and its index
+ * entry go too.
+ */
+export function groupHidden(S: S, page: string, group: string, empty: readonly string[] = []): boolean {
   const { hidden } = layoutOf(S, page)
   const mine = cardsOf(page).filter(c => groupOf(c, S) === group)
-  return mine.length > 0 && mine.every(c => hidden.includes(c.id))
+  return mine.length > 0 && mine.every(c => hidden.includes(c.id) || empty.includes(c.id))
 }
 
 /** True when the person changed anything on this page. */
