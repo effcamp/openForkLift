@@ -318,6 +318,91 @@ export const getFoodCheckIn = defineTool({
   }
 })
 
+export const getFoodAndWeight = defineTool({
+  name: 'get_food_and_weight',
+  description:
+    'Show whether the food the user logs explains what their scale does, week by week (Monday to Sunday): the average energy of the fully logged days, what they burn, the change of weight that should give and the change of the trend weight, and over the last four finished weeks whether the two agree. `gap_kcal_a_day` above 0 means the scale says more was eaten, or less burned, than the log does. Weeks with `compared: false` had too little logged, are still running, or came right after eating changed a lot, when water moves first. Weight comes only when the user lets you see body weight, the body fat of their scale only with measurements; a scale reads body fat roughly, so speak of its direction, not of one value. Read only.',
+  schema: {
+    weeks: z
+      .number()
+      .int()
+      .min(1)
+      .max(104)
+      .optional()
+      .describe('How many weeks back, this one included. 12 when left out.')
+  },
+  handler: async ({ weeks = 12 }) => {
+    const now = await foodToday()
+    const f = await call('foodWeight', { date: now, from: addDays(startOfWeek(now), -7 * (weeks - 1)) })
+    const some = (o: Record<string, number | null | undefined>) =>
+      Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number'))
+    return {
+      burn_known: f.ready,
+      ...(f.ready ? { burn_kcal_a_day: round(f.burn) } : {}),
+      ...(f.missingDays === null ? {} : { days_of_logging_and_weighing_in_to_go: f.missingDays }),
+      ...(f.verdict
+        ? {
+            verdict: {
+              food_and_scale: { agree: 'agree', roughly: 'roughly agree', apart: 'do not agree' }[f.verdict.kind],
+              from: f.verdict.from,
+              to: f.verdict.to,
+              weeks_compared: f.verdict.weeks,
+              eaten_kcal_a_day: f.verdict.eaten,
+              burn_kcal_a_day: f.verdict.burn,
+              expected_change_kg_a_week: f.verdict.expectedKg,
+              change_kg_a_week: f.verdict.changeKg,
+              gap_kcal_a_day: f.verdict.gapKcal
+            }
+          }
+        : f.wait
+          ? {
+              no_verdict_yet: {
+                because: {
+                  early: 'the burn was not known well enough before the last four weeks',
+                  gaps: 'too many of the last four weeks lack full days or weigh-ins',
+                  settling: 'eating changed a lot, and water moves first'
+                }[f.wait.reason],
+                ...(f.wait.weeks === null ? {} : { about_weeks_to_go: f.wait.weeks })
+              }
+            }
+          : {}),
+      ...(f.fat
+        ? {
+            scale_body_fat: {
+              direction: f.fat.direction,
+              trend_pct: f.fat.nowPct,
+              change_points_28_days: f.fat.changePct,
+              ...some({
+                about_fat_kg: f.mass?.fatKg,
+                about_lean_kg: f.mass?.leanKg,
+                fat_change_kg_28_days: f.mass?.fatChangeKg,
+                lean_change_kg_28_days: f.mass?.leanChangeKg
+              })
+            }
+          }
+        : {}),
+      weeks: f.weeks.map(w => ({
+        from: w.from,
+        to: w.to,
+        ...(w.done ? {} : { in_progress: true }),
+        compared: w.done && w.counts && !w.settling && w.burn !== null,
+        full_days: w.fullDays,
+        ...some({
+          weigh_ins: w.weighIns,
+          eaten_kcal_a_day: w.eaten,
+          burn_kcal_a_day: w.burn,
+          expected_change_kg: w.expectedKg,
+          change_kg: w.changeKg,
+          trend_kg: w.trendKg,
+          scale_body_fat_pct: w.fatPct
+        }),
+        ...(w.estimated ? { guessed_pct: Math.round(w.estimated * 100) } : {})
+      })),
+      days_left_out: f.leftOut.map(d => ({ date: d.date, ...(d.open.length ? { nothing_logged_in: d.open } : {}) }))
+    }
+  }
+})
+
 export const getNutrients = defineTool({
   name: 'get_nutrients',
   description:
@@ -428,6 +513,7 @@ export const FOOD_TOOLS = [
   getFoodHistory,
   getNutritionTargets,
   getFoodCheckIn,
+  getFoodAndWeight,
   getNutrients,
   searchFoods,
   matchMeal
