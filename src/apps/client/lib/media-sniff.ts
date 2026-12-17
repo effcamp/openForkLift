@@ -110,6 +110,29 @@ export interface Sniffed {
   /** Read here but never stored or uploaded as it is. */
   input?: true
 }
+const heif = (brand: string): Sniffed => ({
+  mime: brand.startsWith('avi') ? 'image/avif' : 'image/heic',
+  kind: 'image',
+  category: 'still',
+  input: true
+})
+
+// An ISO media file (an `ftyp` box first): QuickTime, MP4, or a HEIF/AVIF still.
+function isoKind(b: Bytes): Sniffed | null {
+  const brand = ascii(b, 8, 4)
+  if (brand === 'qt  ') return { mime: 'video/quicktime', kind: 'video', category: 'video' }
+  if (MP4_BRANDS.has(brand)) return { mime: 'video/mp4', kind: 'video', category: 'video' }
+  if (HEIF_BRANDS.has(brand)) return heif(brand)
+  // The major brand can be one nobody lists (a newer camera's own); the compatible brands after
+  // it still say what the file is (ISO/IEC 14496-12 4.3). Only HEIF/AVIF are taken that way (#1268).
+  const size = u32be(b, 0)
+  for (let i = 16; i + 4 <= Math.min(size, b.length, 64); i += 4) {
+    const c = ascii(b, i, 4)
+    if (HEIF_BRANDS.has(c)) return heif(c)
+  }
+  return null
+}
+
 export function sniffKind(bytes: BytesIn): Sniffed | null {
   const b = bytesOf(bytes)
   if (at(b, 0, [0xff, 0xd8, 0xff])) return { mime: 'image/jpeg', kind: 'image', category: 'still' }
@@ -124,32 +147,7 @@ export function sniffKind(bytes: BytesIn): Sniffed | null {
     return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (byte(b, 20) | (byte(b, 21) << 8)) === 1
       ? { mime: 'audio/wav', kind: 'audio', category: 'audio' }
       : null
-  if (ascii(b, 4, 4) === 'ftyp') {
-    const brand = ascii(b, 8, 4)
-    if (brand === 'qt  ') return { mime: 'video/quicktime', kind: 'video', category: 'video' }
-    if (MP4_BRANDS.has(brand)) return { mime: 'video/mp4', kind: 'video', category: 'video' }
-    if (HEIF_BRANDS.has(brand))
-      return {
-        mime: brand.startsWith('avi') ? 'image/avif' : 'image/heic',
-        kind: 'image',
-        category: 'still',
-        input: true
-      }
-    // The major brand can be one nobody lists (a newer camera's own); the compatible brands after
-    // it still say what the file is (ISO/IEC 14496-12 4.3). Only HEIF/AVIF are taken that way (#1268).
-    const size = u32be(b, 0)
-    for (let i = 16; i + 4 <= Math.min(size, b.length, 64); i += 4) {
-      const c = ascii(b, i, 4)
-      if (HEIF_BRANDS.has(c))
-        return {
-          mime: c.startsWith('avi') ? 'image/avif' : 'image/heic',
-          kind: 'image',
-          category: 'still',
-          input: true
-        }
-    }
-    return null
-  }
+  if (ascii(b, 4, 4) === 'ftyp') return isoKind(b)
   if (at(b, 0, [0x1a, 0x45, 0xdf, 0xa3])) {
     return ebmlDocType(b) === 'webm' ? { mime: 'video/webm', kind: 'video', category: 'video' } : null
   }
@@ -172,43 +170,48 @@ export function imageDims(bytes: BytesIn): { width: number; height: number } | n
     return dims(u32be(b, 16), u32be(b, 20))
   }
   if (s.mime === 'image/gif') return b.length >= 10 ? dims(u16le(b, 6), u16le(b, 8)) : null
-  if (s.mime === 'image/webp') {
-    const chunk = ascii(b, 12, 4)
-    if (chunk === 'VP8 ' && b.length >= 30) return dims(u16le(b, 26) & 0x3fff, u16le(b, 28) & 0x3fff)
-    if (chunk === 'VP8L' && b.length >= 25 && byte(b, 20) === 0x2f) {
-      const bits = byte(b, 21) | (byte(b, 22) << 8) | (byte(b, 23) << 16) | (byte(b, 24) << 24)
-      return dims((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1)
-    }
-    if (chunk === 'VP8X' && b.length >= 30) return dims(u24le(b, 24) + 1, u24le(b, 27) + 1)
-    return null
+  if (s.mime === 'image/webp') return webpDims(b)
+  if (s.mime === 'image/jpeg') return jpegDims(b)
+  return null
+}
+
+// A WebP's size from its first chunk: lossy (VP8), lossless (VP8L) or extended (VP8X).
+function webpDims(b: Bytes): { width: number; height: number } | null {
+  const chunk = ascii(b, 12, 4)
+  if (chunk === 'VP8 ' && b.length >= 30) return dims(u16le(b, 26) & 0x3fff, u16le(b, 28) & 0x3fff)
+  if (chunk === 'VP8L' && b.length >= 25 && byte(b, 20) === 0x2f) {
+    const bits = byte(b, 21) | (byte(b, 22) << 8) | (byte(b, 23) << 16) | (byte(b, 24) << 24)
+    return dims((bits & 0x3fff) + 1, ((bits >>> 14) & 0x3fff) + 1)
   }
-  if (s.mime === 'image/jpeg') {
-    let i = 2
-    while (i + 4 <= b.length) {
-      if (byte(b, i) !== 0xff) return null
-      const m = byte(b, i + 1)
-      if (m === 0xff) {
-        i++
-        continue
-      } // fill byte
-      if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
-        i += 2
-        continue
-      } // no length
-      if (m === 0xd9 || m === 0xda) return null // end, or image data before any frame header
-      const len = u16be(b, i + 2)
-      if (len < 2) return null
-      // SOF0..SOF15, minus DHT (C4), JPG (C8) and DAC (CC), which share the range.
-      if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) {
-        if (i + 9 > b.length) return null
-        return dims(u16be(b, i + 7), u16be(b, i + 5))
-      }
-      i += 2 + len
-    }
-    return null
+  if (chunk === 'VP8X' && b.length >= 30) return dims(u24le(b, 24) + 1, u24le(b, 27) + 1)
+  return null
+}
+
+// A JPEG's size from its first frame header (SOFn), walking the markers before it.
+function jpegDims(b: Bytes): { width: number; height: number } | null {
+  let i = 2
+  while (i + 4 <= b.length) {
+    if (byte(b, i) !== 0xff) return null
+    const m = byte(b, i + 1)
+    if (m === 0xff) {
+      i++
+      continue
+    } // fill byte
+    if (m === 0xd8 || m === 0x01 || (m >= 0xd0 && m <= 0xd7)) {
+      i += 2
+      continue
+    } // no length
+    if (m === 0xd9 || m === 0xda) return null // end, or image data before any frame header
+    const len = u16be(b, i + 2)
+    if (len < 2) return null
+    if (isFrameHeader(m)) return i + 9 > b.length ? null : dims(u16be(b, i + 7), u16be(b, i + 5))
+    i += 2 + len
   }
   return null
 }
+
+// SOF0..SOF15, minus DHT (C4), JPG (C8) and DAC (CC), which share the range.
+const isFrameHeader = (m: number): boolean => m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc
 const dims = (width: number, height: number): { width: number; height: number } | null =>
   width > 0 && height > 0 ? { width, height } : null
 
@@ -571,6 +574,38 @@ const MAX_SAMPLES = 5_000_000
 
 // [offset, size] of every sample of a trak, from its sample table (stsz + stsc + stco/co64).
 // Throws on a table that is malformed or points outside the file.
+// The chunk offset table (stco, or co64 for a file past 4 GB).
+function chunkTable(b: Bytes, stco: Box): { nChunks: number; chunkAt: (i: number) => number } {
+  const wide = stco.type === 'co64'
+  const nChunks = u32be(b, stco.body + 4)
+  if (stco.body + 8 + nChunks * (wide ? 8 : 4) > stco.end) throw new Error('mp4: chunk table')
+  return {
+    nChunks,
+    chunkAt: (i: number): number => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
+  }
+}
+
+// The sample size table (stsz): one size for every sample, or one each.
+function sizeTable(b: Bytes, stsz: Box): { nSamples: number; sizeOf: (i: number) => number } {
+  const fixed = u32be(b, stsz.body + 4)
+  const nSamples = u32be(b, stsz.body + 8)
+  if (nSamples > MAX_SAMPLES) throw new Error('mp4: too many samples')
+  if (!fixed && stsz.body + 12 + nSamples * 4 > stsz.end) throw new Error('mp4: size table')
+  return { nSamples, sizeOf: (i: number): number => fixed || u32be(b, stsz.body + 12 + i * 4) }
+}
+
+// The sample-to-chunk runs (stsc): from which chunk on, how many samples each holds.
+function chunkRuns(b: Bytes, stsc: Box): { first: number; per: number }[] {
+  const nRuns = u32be(b, stsc.body + 4)
+  if (stsc.body + 8 + nRuns * 12 > stsc.end) throw new Error('mp4: chunk runs')
+  const runs: { first: number; per: number }[] = []
+  for (let r = 0; r < nRuns; r++) {
+    const o = stsc.body + 8 + r * 12
+    runs.push({ first: u32be(b, o), per: u32be(b, o + 4) })
+  }
+  return runs
+}
+
 function sampleRanges(b: Bytes, stbl: Box): [number, number][] {
   const stsz = child(b, stbl, 'stsz')
   const stsc = child(b, stbl, 'stsc')
@@ -580,22 +615,9 @@ function sampleRanges(b: Bytes, stbl: Box): [number, number][] {
     if (!stsz && !stsc && !stco) return []
     throw new Error('mp4: incomplete sample table')
   }
-  const wide = stco.type === 'co64'
-  const nChunks = u32be(b, stco.body + 4)
-  if (stco.body + 8 + nChunks * (wide ? 8 : 4) > stco.end) throw new Error('mp4: chunk table')
-  const chunkAt = (i: number): number => (wide ? u64be(b, stco.body + 8 + i * 8) : u32be(b, stco.body + 8 + i * 4))
-  const fixed = u32be(b, stsz.body + 4)
-  const nSamples = u32be(b, stsz.body + 8)
-  if (nSamples > MAX_SAMPLES) throw new Error('mp4: too many samples')
-  if (!fixed && stsz.body + 12 + nSamples * 4 > stsz.end) throw new Error('mp4: size table')
-  const sizeOf = (i: number): number => fixed || u32be(b, stsz.body + 12 + i * 4)
-  const nRuns = u32be(b, stsc.body + 4)
-  if (stsc.body + 8 + nRuns * 12 > stsc.end) throw new Error('mp4: chunk runs')
-  const runs: { first: number; per: number }[] = []
-  for (let r = 0; r < nRuns; r++) {
-    const o = stsc.body + 8 + r * 12
-    runs.push({ first: u32be(b, o), per: u32be(b, o + 4) })
-  }
+  const { nChunks, chunkAt } = chunkTable(b, stco)
+  const { nSamples, sizeOf } = sizeTable(b, stsz)
+  const runs = chunkRuns(b, stsc)
   const out: [number, number][] = []
   let s = 0
   for (let r = 0; r < runs.length && s < nSamples; r++) {
@@ -736,6 +758,21 @@ export function inspectWebm(bytes: BytesIn): WebmInfo | null {
   }
   // Masters worth descending into: Segment, Info, Tracks, TrackEntry, Video.
   const MASTER = new Set([0x18538067, 0x1549a966, 0x1654ae6b, 0xae, 0xe0])
+  // Only the video track has a V_ codec and a PixelWidth, so audio tracks pass by.
+  const leaf = (id: number, body: number, size: number): void => {
+    if (id === 0x2ad7b1)
+      scale = readUint(body, size) // TimecodeScale
+    else if (id === 0x4489)
+      dur = readFloat(body, size) // Duration
+    else if (id === 0x86) {
+      // CodecID
+      const c = ascii(b, body, size).replace(/\0+$/, '')
+      if (c.startsWith('V_') && !out.codec)
+        out.codec = c === 'V_VP8' ? 'vp8' : c === 'V_VP9' ? 'vp9' : c === 'V_AV1' ? 'av01' : 'other'
+    } else if (id === 0xb0 && !out.width)
+      out.width = readUint(body, size) // PixelWidth
+    else if (id === 0xba && !out.height) out.height = readUint(body, size) // PixelHeight
+  }
   const walk = (start: number, end: number, depth: number): void => {
     let i = start
     while (i < end && i < limit) {
@@ -747,21 +784,7 @@ export function inspectWebm(bytes: BytesIn): WebmInfo | null {
       if (id.value === 0x1f43b675) return // the first Cluster: every header is behind us
       if (MASTER.has(id.value) && depth < 6) {
         walk(body, stop, depth + 1)
-      } else if (body + sz.value <= b.length) {
-        // Only the video track has a V_ codec and a PixelWidth, so audio tracks pass by.
-        if (id.value === 0x2ad7b1)
-          scale = readUint(body, sz.value) // TimecodeScale
-        else if (id.value === 0x4489)
-          dur = readFloat(body, sz.value) // Duration
-        else if (id.value === 0x86) {
-          // CodecID
-          const c = ascii(b, body, sz.value).replace(/\0+$/, '')
-          if (c.startsWith('V_') && !out.codec)
-            out.codec = c === 'V_VP8' ? 'vp8' : c === 'V_VP9' ? 'vp9' : c === 'V_AV1' ? 'av01' : 'other'
-        } else if (id.value === 0xb0 && !out.width)
-          out.width = readUint(body, sz.value) // PixelWidth
-        else if (id.value === 0xba && !out.height) out.height = readUint(body, sz.value) // PixelHeight
-      }
+      } else if (body + sz.value <= b.length) leaf(id.value, body, sz.value)
       if (sz.unknown) return
       i = body + sz.value
     }
