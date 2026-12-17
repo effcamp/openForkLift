@@ -143,15 +143,8 @@ export interface StoreState {
   boot: () => Promise<void>
 }
 
-/** Where a copy stands with the server: the revision it descends from, and whether it owes a change. */
-export interface SyncBase {
-  rev: number
-  ts: number
-  wid?: string
-}
-
+/** Whether a copy owes the server a change. */
 export interface Meta {
-  base: SyncBase | null
   owed: boolean
 }
 

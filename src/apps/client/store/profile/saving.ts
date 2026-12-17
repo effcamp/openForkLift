@@ -3,13 +3,13 @@ import { stateJson } from '../../lib/state-json.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
 import { keepAside } from './kept.ts'
-import { metaOf, saveMarker, saveOwed } from './owed.ts'
+import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
 import { serverNow } from './records.ts'
 import { say } from './say.ts'
-import { KEY, SYNC_KEY, WID_KEY, WID_OWNER_KEY, readOwner, storedOwed } from './storage.ts'
+import { KEY, WID_KEY, WID_OWNER_KEY, readOwner, storedOwed } from './storage.ts'
 import { joinSaved, takeSaved } from './tabs.ts'
-import type { SyncBase, Timer } from './types.ts'
+import type { Timer } from './types.ts'
 import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 import { healCustomEx, registerCustom } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
@@ -52,29 +52,26 @@ export function refuseStale(ctx: Ctx, S: State) {
 // `_ts` is when this device last changed the data; the entry stamps the merges of two copies
 // read (core/sync-merge.ts) build on it. A copy merely adopted from the server or the file mirror
 // keeps the stamp it came with: re-stamping a read would make an unchanged copy look newer than
-// a real change made on another device. A change is never stamped
-// before the revision it builds on: that stamp came from the clock of whichever device wrote
-// it, and with this clock behind, the change looked older than its own base — unchanged — and
-// a pull replaced it with the server's copy.
+// a real change made on another device. A change is never stamped before the copy it builds on.
 export function persist(ctx: Ctx, S: State, push = true, stamp = true) {
   if (ctx.sandbox) {
     ctx.set({ S })
     return
   }
   if (refuseStale(ctx, S)) return
-  const { base, owed } = metaOf(ctx) // the copy being replaced; the new one stands where it stood
+  const { owed } = metaOf(ctx) // the copy being replaced; the new one owes what it owed
   const joined = joinSaved(ctx, S, ctx.get()?.S)
   if (joined) S = joined
   // A join holds another tab's changes, which this copy then owes the server too.
-  if (stamp || joined) S._ts = Math.max(Date.now(), (base?.ts || 0) + 1, Number(S._ts) || 0)
+  if (stamp || joined) S._ts = Math.max(Date.now(), Number(S._ts) || 0)
   // Every copy that enters the store — an edit, a pull, an adoption, a restored backup — has its
   // custom exercises marked as such (#378): one stored without the flag by an older plan import
   // goes out with it on the next push, without a stamp of its own (healCustomEx).
   S.customEx = healCustomEx(S.customEx)
   registerCustom(S.customEx)
   registerExerciseAliases(S.exAliases, S.exShownName)
-  const saved = writeCopy(ctx, S, base)
-  ctx.meta.set(S, { base, owed: owed || !saved || (!!joined && storedOwed()) })
+  const saved = writeCopy(ctx, S)
+  ctx.meta.set(S, { owed: owed || !saved || (!!joined && storedOwed()) })
   if (!saved) saveOwed(ctx, true)
   const moved = workoutMoved(ctx, S)
   ctx.set({ S })
@@ -99,11 +96,8 @@ function workoutMoved(ctx: Ctx, S: State) {
 // and marked as owed to the server (persist), so a signed-in device still gets it there; and it is
 // said out loud once, because a change that is not on the device is the one thing the screen cannot
 // show on its own. False when it was refused.
-function writeCopy(ctx: Ctx, S: State, base: SyncBase | null): boolean {
+function writeCopy(ctx: Ctx, S: State): boolean {
   try {
-    // The marker goes first: a tab that loads the copy in between gets an older base than the
-    // copy's, which costs one merge at worst — never a newer one, which would lose data.
-    saveMarker(ctx, base)
     localStorage.setItem(KEY, stateJson(S))
     localStorage.setItem(WID_OWNER_KEY, ctx.seenOwner || '')
     const wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
@@ -111,18 +105,10 @@ function writeCopy(ctx: Ctx, S: State, base: SyncBase | null): boolean {
     ctx.seenWid = wid
     ctx.seenOwner = readOwner()
     ctx.toldNoRoom = false
-    if (ctx.storeLag) {
-      ctx.storeLag = false // the saved copy is this one again
-      saveMarker(ctx, base)
-    }
+    ctx.storeLag = false // the saved copy is this one again
     return true
   } catch {
     ctx.storeLag = true
-    try {
-      localStorage.removeItem(SYNC_KEY)
-    } catch {
-      /* nothing to take back */
-    }
     if (!ctx.toldNoRoom) {
       ctx.toldNoRoom = true
       say(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.'))
@@ -132,7 +118,7 @@ function writeCopy(ctx: Ctx, S: State, base: SyncBase | null): boolean {
 }
 
 // A change on its way to the server. Before boot has pulled, the copy in hand may be older than the
-// server's: a push now would carry it with a stale (or no) baseRev. It waits for finishBoot.
+// server's: a push now would send changes on records it has not seen. It waits for finishBoot.
 function sendEdit(ctx: Ctx) {
   ctx.lastEditAt = serverNow(ctx)
   if (!ctx.get().user) return

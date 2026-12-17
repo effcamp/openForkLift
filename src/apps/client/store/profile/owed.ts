@@ -3,31 +3,17 @@ import { countPending } from '../../lib/record-sync.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
 import { loadRecs } from './records.ts'
-import { DIRTY_KEY, SYNC_KEY, readStoredSync, storedOwed } from './storage.ts'
-import { type Meta, type Recs, type SyncBase } from './types.ts'
+import { DIRTY_KEY, storedOwed } from './storage.ts'
+import { type Meta, type Recs } from './types.ts'
 import { type State } from '@forklift/core/model'
 
 export function metaOf(ctx: Ctx, S: State = ctx.get().S): Meta {
   let m = ctx.meta.get(S)
   if (!m) {
-    m = { base: readStoredSync(), owed: storedOwed() }
+    m = { owed: storedOwed() }
     ctx.meta.set(S, m)
   }
   return m
-}
-
-export function saveMarker(ctx: Ctx, base: SyncBase | null) {
-  try {
-    if (!base || ctx.storeLag) {
-      localStorage.removeItem(SYNC_KEY)
-      return
-    }
-    const v = JSON.stringify(base)
-    // Unchanged, it is not written again: other tabs react to this key moving (see below).
-    if (localStorage.getItem(SYNC_KEY) !== v) localStorage.setItem(SYNC_KEY, v)
-  } catch {
-    /* storage refused — the copy in memory still knows */
-  }
 }
 
 export function saveOwed(ctx: Ctx, owed: boolean) {
@@ -35,27 +21,8 @@ export function saveOwed(ctx: Ctx, owed: boolean) {
     if (owed || ctx.storeLag) localStorage.setItem(DIRTY_KEY, '1')
     else localStorage.removeItem(DIRTY_KEY)
   } catch {
-    /* as above */
+    /* storage refused: the copy in memory still knows */
   }
-}
-
-// `wid`: the write id of the server's document at that revision (src/services/api/server.ts PUT /api/data):
-// the same `rev` after the server went back in time names a different document.
-export function writeSync(ctx: Ctx, rev: number, ts: number | undefined, wid?: unknown) {
-  const base: SyncBase = { rev, ts: ts || 0, ...(typeof wid === 'string' ? { wid } : {}) }
-  ctx.meta.set(ctx.get().S, { ...metaOf(ctx), base })
-  saveMarker(ctx, base)
-}
-
-export function dropSync(ctx: Ctx) {
-  ctx.meta.set(ctx.get().S, { ...metaOf(ctx), base: null })
-  saveMarker(ctx, null)
-}
-
-/** Where the copy stands after a merge: at the revision merged with, or nowhere when the server named none. */
-export function standAt(ctx: Ctx, rev: number | null | undefined, ts: number, wid?: unknown) {
-  if (rev == null) dropSync(ctx)
-  else writeSync(ctx, rev, ts, wid)
 }
 
 export function markOwed(ctx: Ctx, owed: boolean) {

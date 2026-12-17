@@ -1,5 +1,5 @@
 import { readStored } from '../../lib/stored.ts'
-import { type AdoptMark, type SyncBase } from './types.ts'
+import { type AdoptMark } from './types.ts'
 import * as z from 'zod/mini'
 
 /** A key's JSON (null when it is missing; throws on what is not JSON). */
@@ -12,8 +12,6 @@ export const userShape = z.looseObject({ id: z.string() })
 
 export const adoptShape = z.looseObject({ uid: z.string() })
 
-export const syncShape = z.looseObject({ rev: z.number() })
-
 export const recsShape = z.looseObject({
   server: z.string(),
   cursor: z.number(),
@@ -25,13 +23,9 @@ export const stashShape = z.looseObject({ uid: z.string(), state: z.looseObject(
 
 export const KEY = 'gym_state_v1'
 
-// Where the saved copy stands with the server: the revision it descends from, and its own `_ts`
-// at that moment. `rev` goes back to the server as `baseRev` on every push, so a write over a
-// document this device never saw is refused (409) instead of dropping another device's work;
-// `ts` tells a pull whether anything changed here since. Each tab keeps its own in memory (`meta`
-// in the store); this marker is written beside the saved copy for whichever tab loads it next.
-// See pushState/pullState.
-export const SYNC_KEY = 'gym_sync'
+// Where the saved copy stood with the server under the whole-document sync, which is gone (records
+// replaced it). Nothing reads it; it is only removed, so a device that still has one sheds it.
+export const OLD_SYNC_KEY = 'gym_sync'
 
 export const RECORDS_KEY = 'gym_records' // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
 
@@ -101,14 +95,6 @@ export function writeAdopt(v: AdoptMark | null) {
     else localStorage.removeItem(ADOPT_KEY)
   } catch {
     /* the hold in memory still stands */
-  }
-}
-
-export function readStoredSync() {
-  try {
-    return readStored(syncShape, SYNC_KEY) as SyncBase | null
-  } catch {
-    return null
   }
 }
 
