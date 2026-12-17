@@ -307,12 +307,12 @@ export default function FoodSettings() {
 
       <Section
         footer={t(
-          'Once you log a later meal, the ones before it collapse to one line on the diary, with the number of foods, the macros and the energy. Tap one to open it.'
+          'Every meal on the diary starts as one line, with the number of foods, the macros and the energy. Tap one to open it. Off, they start open.'
         )}
       >
-        <Row icon="list" iconTint="var(--orange)" title={t('Collapse earlier meals')}>
+        <Row icon="list" iconTint="var(--orange)" title={t('Start with meals collapsed')}>
           <Switch
-            aria-label={t('Collapse earlier meals')}
+            aria-label={t('Start with meals collapsed')}
             checked={foldMeals}
             onChange={v =>
               useStore.getState().update((s: State) => {

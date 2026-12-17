@@ -4,6 +4,7 @@
 // one after the other, and two files at once overwrote each other's plan.
 import { expect, test } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { openMeal } from '../open-meal.ts'
 
 test.use({ viewport: { width: 360, height: 780 }, hasTouch: true })
 
@@ -41,7 +42,11 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
 
   const waiting = page.getByRole('button', { name: 'Eaten: log Smoothie lunch' })
   const skip = page.getByRole('button', { name: 'Skip Smoothie lunch on this day' })
-  await openApp(page, '/#/food', waiting)
+  const lunch = page.getByRole('region', { name: 'Lunch' })
+  // the closed meal says that something waits in it
+  await openApp(page, '/#/food', lunch.getByText(/1 planned$/))
+  await openMeal(page, 'Lunch')
+  await expect(waiting).toBeVisible()
   await skip.click()
   await expect(waiting).toHaveCount(0)
   await page.getByRole('button', { name: 'Undo' }).click()
@@ -50,18 +55,23 @@ test('skip a planned meal on one day, and none wait on days gone by', async ({ p
   await expect(waiting).toHaveCount(0)
 
   // only that day: tomorrow still has it, and yesterday never shows it
+  const shown = page.locator('.food-daybar-d')
   await page.getByRole('button', { name: 'Next day' }).click()
+  await expect(shown).toHaveText(/Tomorrow/)
+  await openMeal(page, 'Lunch')
   await expect(waiting).toBeVisible()
   await page.getByRole('button', { name: 'Previous day' }).click()
-  await expect(page.getByRole('region', { name: 'Lunch' })).toBeVisible()
+  await expect(shown).toHaveText(/Today/)
+  await openMeal(page, 'Lunch')
   await expect(waiting).toHaveCount(0)
   await page.getByRole('button', { name: 'Previous day' }).click()
   await expect(page.locator('.food-daybar-d')).toHaveText(/Yesterday/)
-  await expect(page.getByRole('region', { name: 'Lunch' })).toBeVisible()
+  await openMeal(page, 'Lunch')
   await expect(waiting).toHaveCount(0)
 
   // kept on the server, not only on this screen
-  await openApp(page, '/#/food', page.getByRole('region', { name: 'Lunch' }))
+  await openApp(page, '/#/food', lunch)
+  await openMeal(page, 'Lunch')
   await expect(waiting).toHaveCount(0)
 
   await call('food.savedMeals.remove', { id: mealId })
@@ -107,7 +117,8 @@ test("a meal's menu copies, saves and plans it", async ({ page, baseURL }) => {
   const more = page.getByRole('button', { name: 'More for Lunch', exact: true })
   const menu = page.getByRole('dialog', { name: 'More for Lunch' })
   const stew = page.getByRole('region', { name: 'Lunch' }).getByRole('button', { name: /^Menu stew/ })
-  await openApp(page, '/#/food?date=2026-03-03', more)
+  await openApp(page, '/#/food?date=2026-03-03', page.getByRole('region', { name: 'Lunch' }))
+  await openMeal(page, 'Lunch')
 
   // an empty meal can only be copied into, in one tap
   await more.click()

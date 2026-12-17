@@ -1,12 +1,14 @@
 // The day's supplements on the diary day (nutrition's Today card): the doses the stack's schedule
-// has due, by time of day, each taken with one tap, a time's open doses all at once. The stack
+// has due, by time of day, each taken with one tap, a time's open doses all at once, and what was
+// taken without a time. What was taken says what it adds to the day (#363). The stack
 // itself is on its own screen (views/Supplements.tsx).
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { takeDose, takeDoses, untake, useStack } from '../lib/supplement-data.ts'
+import { takeDose, takeDoses, untake, useIntakes, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
-import { doseCount, dosesByTime, dueDoses, type Dose } from '../lib/supplements.ts'
+import { doseCount, dosesByTime, dueDoses, extraIntakes, type Dose } from '../lib/supplements.ts'
+import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -17,6 +19,28 @@ const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) =
 /** "2 × 1 capsule", "1 × 5 g". */
 export function doseText(servings: number, s: Pick<Supplement, 'servingQuantity' | 'servingUnit'>): string {
   return `${fmtNum(servings)} × ${fmtNum(s.servingQuantity)} ${servingUnitLabel(s.servingUnit, s.servingQuantity)}`
+}
+
+/** "20:01": when it was taken, on this phone's clock. */
+export function clockOf(iso: string): string {
+  const d = new Date(iso)
+  return Number.isNaN(d.getTime())
+    ? ''
+    : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+
+/** What one taken adds to the day: "Protein 7 g, 30 kcal", or that nothing of it counts and why. */
+export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): string | null {
+  if (!i.countsTowardTotals) return t('Not counted in the totals')
+  if (!i.nutrients) return null // a server that does not say
+  if (!Object.keys(i.nutrients).length) return t('Its label has nothing to add to the totals')
+  const { energy } = i.nutrients
+  const parts = ['protein', 'carbohydrate', 'fat'].flatMap(code => {
+    const v = i.nutrients?.[code]
+    return v ? [`${macroLabel(code)} ${measureText(v, 'g')}`] : []
+  })
+  if (energy) parts.push(energyText(energy))
+  return parts.length ? '+ ' + parts.join(', ') : null
 }
 
 /** Says a dose was taken, with Undo; a dose taken already says so. */
@@ -34,19 +58,37 @@ export async function takeWithToast(run: () => Promise<Intake>): Promise<void> {
   }
 }
 
-function DoseRow({ d, date }: { d: Dose; date: string }) {
+const Taken = () => (
+  <span className="food-taken">
+    <Icon name="check" />
+    {t('Dose taken')}
+  </span>
+)
+
+function ExtraRow({ i }: { i: Intake }) {
+  return (
+    <div className="lrow food-dose">
+      <span className="lrow-m">
+        <span className="lrow-t">{i.snapshot.name}</span>
+        <span className="lrow-s">{`${clockOf(i.takenAt)} · ${doseText(i.servings, i.snapshot)}`}</span>
+        <span className="lrow-s">{addsText(i)}</span>
+      </span>
+      <Taken />
+    </div>
+  )
+}
+
+function DoseRow({ d, date, intake }: { d: Dose; date: string; intake?: Intake }) {
   const take = () => takeWithToast(() => takeDose(d.item, date, d.time, d.servings))
   return (
     <div className="lrow food-dose">
       <span className="lrow-m">
         <span className="lrow-t">{d.item.supplement.name}</span>
-        <span className="lrow-s">{doseText(d.servings, d.item.supplement)}</span>
+        <span className="lrow-s">{doseText(intake?.servings ?? d.servings, d.item.supplement)}</span>
+        {intake && <span className="lrow-s">{addsText(intake)}</span>}
       </span>
       {d.taken ? (
-        <span className="food-taken">
-          <Icon name="check" />
-          {t('Dose taken')}
-        </span>
+        <Taken />
       ) : (
         <Button size="xs" variant="tinted" onClick={take}>
           {t('Take')}
@@ -59,10 +101,13 @@ function DoseRow({ d, date }: { d: Dose; date: string }) {
 export function SupplementsToday({ date }: { date: string }) {
   const nav = useNavigate()
   const items = useStack(date).data
+  const intakes = useIntakes(date).data ?? []
   if (!items) return null
   const open = () => nav(`/food/supplements?date=${date}`)
 
-  if (!items.length)
+  const doses = dueDoses(items)
+  const extra = extraIntakes(intakes, doses)
+  if (!items.length && !extra.length)
     return (
       <button type="button" className="card lrow tap food-supp-empty" onClick={open}>
         <Icon name="pill" />
@@ -74,7 +119,7 @@ export function SupplementsToday({ date }: { date: string }) {
       </button>
     )
 
-  const groups = dosesByTime(dueDoses(items))
+  const groups = dosesByTime(doses)
   const count = doseCount(items)
   const takeAll = async (list: Dose[]) => {
     try {
@@ -95,7 +140,9 @@ export function SupplementsToday({ date }: { date: string }) {
           <Icon name="chevronRight" />
         </button>
       </div>
-      {!groups.length && <div className="muted small food-note">{t('Nothing scheduled for this day.')}</div>}
+      {!groups.length && !extra.length && (
+        <div className="muted small food-note">{t('Nothing scheduled for this day.')}</div>
+      )}
       {groups.map(g => (
         <div key={g.time} className="food-dose-group">
           <div className="food-dose-h">
@@ -108,11 +155,23 @@ export function SupplementsToday({ date }: { date: string }) {
           </div>
           <div className="sect-b">
             {g.doses.map(d => (
-              <DoseRow key={d.item.id + d.time} d={d} date={date} />
+              <DoseRow
+                key={d.item.id + d.time}
+                d={d}
+                date={date}
+                intake={intakes.find(i => i.supplementId === d.item.supplementId && i.scheduledTime === d.time)}
+              />
             ))}
           </div>
         </div>
       ))}
+      {extra.length > 0 && (
+        <div className="sect-b food-dose-group">
+          {extra.map(i => (
+            <ExtraRow key={i.id} i={i} />
+          ))}
+        </div>
+      )}
     </section>
   )
 }

@@ -273,6 +273,8 @@ export interface Intake {
   servings: number
   countsTowardTotals: boolean
   snapshot: { name: string; brand: string | null; servingQuantity: number; servingUnit: string }
+  /** what these servings add to the day, by nutrient code; empty when the label has nothing that counts */
+  nutrients?: NutrientMap
 }
 
 /** A chemical form the server can turn into an elemental amount (GET /supplements/compounds). */

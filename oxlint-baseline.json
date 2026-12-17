@@ -1234,7 +1234,7 @@
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/Food.tsx": {
-   "typescript(no-misused-promises)": 5,
+   "typescript(no-misused-promises)": 4,
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/views/FoodAdd.tsx": {

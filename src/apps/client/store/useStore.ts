@@ -500,9 +500,8 @@ export const DEF = {
   // "What fits now" at the end of today's diary. Its × and Settings → Food switch it off. Defaults
   // on; an older profile without the key reads as on (`!== false`).
   showFits: true,
-  // On the diary, a meal folds to one line once a later one has food (lib/food-fold.ts). A trial,
-  // switched off in Settings → Food. Defaults on; an older profile without the key reads as on
-  // (`!== false`).
+  // On the diary every meal starts as one line (components/FoodMealCard.tsx); off, they start open
+  // (Settings → Food). Defaults on; an older profile without the key reads as on (`!== false`).
   foldMeals: true,
   // The connection banner at the top (components/SyncBanner.tsx, #369/#330). Off hides it; a
   // stuck sync then shows as a dot on Home instead. Defaults on; an older profile without the
