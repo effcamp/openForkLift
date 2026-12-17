@@ -45,6 +45,7 @@ Why a feature works the way it does.
 | [LIST_VIEW](design/LIST_VIEW.md) | The workout screen: one list, and how its exercises fold |
 | [COMBINE_ROUTINES](design/COMBINE_ROUTINES.md) | More than one routine in a session |
 | [SESSION_TARGETS](design/SESSION_TARGETS.md) | Exact rows for one planned workout, written from outside |
+| [PROGRESSION_RULES](design/PROGRESSION_RULES.md) | How the app decides what to lift next, and how to add a rule |
 | [DELOAD_WEEKS](design/DELOAD_WEEKS.md) | Deload weeks without a programme |
 | [FATIGUE_SETS_MODEL](design/FATIGUE_SETS_MODEL.md) | How hard sets feed the recovery map |
 | [NUTRITION_TARGETS](design/NUTRITION_TARGETS.md) | How calorie and macro targets are worked out |
