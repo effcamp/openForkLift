@@ -57,6 +57,82 @@ export function toBase64(u8: Uint8Array): string {
 const fileName = (hash: string, mime: string | undefined): string =>
   hash + '.' + (MEDIA_MIMES[mime ?? '']?.playExt || 'bin')
 
+type Opts = (path: string) => { path: string; directory: CapFilesystem.Directory }
+type Recs = Record<string, MediaMeta | null | undefined>
+
+// The saved index, or an empty one when it is missing or not an object.
+async function readIndex(FS: FsModule['Filesystem'], opts: Opts, Encoding: FsModule['Encoding']): Promise<Recs> {
+  try {
+    const r = await FS.readFile({ ...opts(INDEX), encoding: Encoding.UTF8 })
+    const parsed: unknown = JSON.parse(r.data as string)
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as Recs) : {}
+  } catch {
+    return {}
+  }
+}
+
+// The names in the media folder; older plugin versions listed bare names.
+async function listNames(FS: FsModule['Filesystem'], opts: Opts): Promise<string[]> {
+  try {
+    const r = await FS.readdir(opts(DIR))
+    return ((r.files || []) as unknown as (string | { name?: string } | null)[])
+      .map(f => (typeof f === 'string' ? f : f?.name))
+      .filter((n): n is string => !!n)
+  } catch {
+    return []
+  }
+}
+
+// Drops entries whose file is gone: the file was never renamed into place, or was deleted.
+function dropMissing(recs: Recs, present: Set<string>): boolean {
+  let changed = false
+  for (const [h, r] of Object.entries(recs)) {
+    if (!r || !MEDIA_MIMES[r.mime ?? ''] || !present.has(fileName(h, r.mime))) {
+      delete recs[h]
+      changed = true
+    }
+  }
+  return changed
+}
+
+interface AdoptDeps {
+  readFileBlob: (name: string) => Promise<Blob>
+  hash: (blob: Blob) => Promise<string>
+  del: (name: string) => Promise<unknown>
+}
+// One file found at start: a leftover .part goes, an unlisted file whose bytes match its name is
+// listed as pending. True when the index changed.
+async function adoptFile(name: string, recs: Recs, { readFileBlob, hash, del }: AdoptDeps): Promise<boolean> {
+  if (name.endsWith('.part')) {
+    del(name).catch(() => {})
+    return false
+  }
+  const m = FILE_RE.exec(name)
+  const h = m?.[1]
+  if (!h || recs[h]) return false
+  // A file the index never got to list (the app died within the debounce). Its name is
+  // its hash; one whose bytes do not match is half a write and goes.
+  try {
+    const blob = await readFileBlob(name)
+    const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
+    const sniffed = sniffKind(head)
+    if ((await hash(blob)) !== h || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
+    recs[h] = {
+      hash: h,
+      mime: sniffed.mime,
+      size: blob.size,
+      putAt: Date.now(),
+      shownAt: 0,
+      pending: true,
+      rejected: false
+    }
+    return true
+  } catch {
+    del(name).catch(() => {})
+    return false
+  }
+}
+
 export function fsBackend({
   load = () => import('@capacitor/filesystem'),
   core = () => import('@capacitor/core'),
@@ -138,60 +214,12 @@ export function fsBackend({
       } catch {
         /* already there */
       }
-      try {
-        const r = await FS.readFile({ ...opts(INDEX), encoding: Encoding.UTF8 })
-        const parsed: unknown = JSON.parse(r.data as string)
-        recs = parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? (parsed as typeof recs) : {}
-      } catch {
-        recs = {}
-      }
-      let names: string[] = []
-      try {
-        const r = await FS.readdir(opts(DIR))
-        // Older plugin versions listed bare names.
-        names = ((r.files || []) as unknown as (string | { name?: string } | null)[])
-          .map(f => (typeof f === 'string' ? f : f?.name))
-          .filter((n): n is string => !!n)
-      } catch {
-        names = []
-      }
-      const present = new Set(names)
-      let changed = false
-      // Entries whose file is gone: the file was never renamed into place, or was deleted.
-      for (const [h, r] of Object.entries(recs)) {
-        if (!r || !MEDIA_MIMES[r.mime ?? ''] || !present.has(fileName(h, r.mime))) {
-          delete recs[h]
-          changed = true
-        }
-      }
+      recs = await readIndex(FS, opts, Encoding)
+      const names = await listNames(FS, opts)
+      let changed = dropMissing(recs, new Set(names))
       for (const name of names) {
-        if (name.endsWith('.part')) {
-          FS.deleteFile(opts(DIR + '/' + name)).catch(() => {})
-          continue
-        }
-        const m = FILE_RE.exec(name)
-        const h = m?.[1]
-        if (!h || recs[h]) continue
-        // A file the index never got to list (the app died within the debounce). Its name is
-        // its hash; one whose bytes do not match is half a write and goes.
-        try {
-          const blob = await readFileBlob(name)
-          const head = new Uint8Array(await blob.slice(0, 64).arrayBuffer())
-          const sniffed = sniffKind(head)
-          if ((await hash(blob)) !== h || !sniffed || !MEDIA_MIMES[sniffed.mime]) throw new Error('mismatch')
-          recs[h] = {
-            hash: h,
-            mime: sniffed.mime,
-            size: blob.size,
-            putAt: Date.now(),
-            shownAt: 0,
-            pending: true,
-            rejected: false
-          }
+        if (await adoptFile(name, recs, { readFileBlob, hash, del: n => FS.deleteFile(opts(DIR + '/' + n)) }))
           changed = true
-        } catch {
-          FS.deleteFile(opts(DIR + '/' + name)).catch(() => {})
-        }
       }
       if (changed) await saveIndex()
       app()
