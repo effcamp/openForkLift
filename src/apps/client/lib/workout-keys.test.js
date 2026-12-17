@@ -92,9 +92,14 @@ describe('nextOpenSet', () => {
     expect(nextOpenSet(entries, 1)).toEqual({ idx: 0, i: 1, current: true })
   })
 
-  it('a unilateral set is ticked a side at a time, left first', () => {
+  it('a unilateral set is ticked whole (#390)', () => {
+    const entries = [{ id: 'x', sets: [makeSideSet({ w: 20, r: 20 })] }]
+    expect(nextOpenSet(entries, 0)).toEqual({ idx: 0, i: 0, current: true })
+  })
+
+  it('a side at a time, left first, with a break between the sides', () => {
     const row = makeSideSet({ w: 20, r: 20 })
-    const entries = [{ id: 'x', sets: [row] }]
+    const entries = [{ id: 'x', target: { sideRestSec: 30 }, sets: [row] }]
     expect(nextOpenSet(entries, 0)).toEqual({ idx: 0, i: 0, side: 'L', current: true })
     row.sides.L.done = true
     expect(nextOpenSet(entries, 0)).toEqual({ idx: 0, i: 0, side: 'R', current: true })

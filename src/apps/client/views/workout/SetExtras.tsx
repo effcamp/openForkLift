@@ -2,12 +2,13 @@
 // planned exercise arrives with them filled in (applyIntensifierPlan), and every value can be edited.
 import { Fragment } from 'react'
 import { t } from '@forklift/core/i18n'
-import { clustersOf, dropsOf, isClusterSet, isDropSet, isRestPauseSet, type Side } from '@forklift/core/workout-model'
+import { clustersOf, dropsOf, isClusterSet, isDropSet, isRestPauseSet } from '@forklift/core/workout-model'
 import Icon from '../../components/Icon.tsx'
 import { nameIn } from '../../lib/a11y-name.ts'
 import { PlateLine } from './PlateLine.tsx'
 import { StepCell, stepFrom } from './SetCells.tsx'
 import type { SetRow } from '@forklift/core/model'
+import { sideKey, type Sides } from './types.ts'
 import type { Block } from './block.ts'
 
 function RemoveExtra({ label, onClick }: { label: string; onClick: () => void }) {
@@ -18,10 +19,10 @@ function RemoveExtra({ label, onClick }: { label: string; onClick: () => void })
   )
 }
 
-/** The drops and bursts of a row, or of one `side` of it: the intensifier is logged per limb (issue #60). */
-export function SetExtras({ b, s, i, side }: { b: Block; s: SetRow; i: number; side?: Side }) {
+/** The drops and bursts of a row, or of one `side` of it (or of both at once): the intensifier is logged per limb (issue #60). */
+export function SetExtras({ b, s, i, side }: { b: Block; s: SetRow; i: number; side?: Sides }) {
   const { names, edit, columns, loading } = b
-  const row: SetRow = side ? (s.sides?.[side] ?? {}) : s
+  const row: SetRow = side && s.sides ? (s.sides[sideKey(side)] ?? {}) : s
   const cls = 'subrow' + (row.done ? ' done' : '')
   const say = (name: string, heading: string) => (what?: string) => names.inSub(s, i, name, nameIn(heading, what), side)
   return (
@@ -51,7 +52,7 @@ export function SetExtras({ b, s, i, side }: { b: Block; s: SetRow; i: number; s
               />
               <RemoveExtra label={names.inSub(s, i, name, t('Remove'), side)} onClick={() => edit.removeDrop(i, di)} />
             </div>
-            {!side && <PlateLine loading={loading} at={`${i}:d${di}`} />}
+            {(!side || side === 'both') && <PlateLine loading={loading} at={`${i}:d${di}`} />}
           </Fragment>
         )
       })}

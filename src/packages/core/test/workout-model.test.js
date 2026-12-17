@@ -5,7 +5,7 @@ import {
   setType, isDropSet, isRestPauseSet, dropsOf, clustersOf, extraVolumeOf,
   addDrop, addCluster, removeDropAt, removeClusterAt, setDropAt, setClusterAt,
   nextDropWeight, nextBurstReps, splitBurstReps,
-  isSideSet, makeSideSet, syncSideAggregate, setSideField, toggleSide, WEIGHT_ORIGIN_MANUAL, markWarmupEdited,
+  isSideSet, makeSideSet, syncSideAggregate, setSideField, toggleSide, toggleBothSides, sidesAgree, sidesApart, WEIGHT_ORIGIN_MANUAL, markWarmupEdited,
   addSideDrop, removeSideDropAt, setSideDropAt, addSideCluster, removeSideClusterAt, setSideClusterAt,
 } from '../workout-model.ts'
 
@@ -413,5 +413,32 @@ describe('cluster sets (1.4.5)', () => {
     const row = syncSides({ w: 20, r: 12, type: 'restpause', cluster: true, sides: { L: side, R: side } })
     expect(row.sides.L.cluster).toBe(true)
     expect(isClusterSet(row)).toBe(true)
+  })
+})
+
+describe('both sides as one set (#390)', () => {
+  const row = () => makeSideSet({ w: 25, r: 30 })
+  it('ticks whatever is open, and unticks both from a done set', () => {
+    const half = toggleSide(row(), 'L')
+    const done = toggleBothSides(half)
+    expect([done.done, done.sides.L.done, done.sides.R.done]).toEqual([true, true, true])
+    const open = toggleBothSides(done)
+    expect([open.done, open.sides.L.done, open.sides.R.done]).toEqual([false, false, false])
+  })
+  it('agrees only on the same numbers, rating and tick', () => {
+    expect(sidesAgree(row())).toBe(true)
+    expect(sidesAgree({ w: 25, r: 30 })).toBe(true)
+    expect(sidesAgree(setSideField(row(), 'R', 'r', 14))).toBe(false)
+    expect(sidesAgree(setSideField(row(), 'L', 'rpe', 8))).toBe(false)
+    expect(sidesAgree(toggleSide(row(), 'L'))).toBe(false)
+    expect(sidesAgree(setSideDropAt(addSideDrop(row()), 'L', 0, { r: 3 }))).toBe(false)
+  })
+  it('comes apart on a difference, a break between the sides, or by choice', () => {
+    const sets = [row(), row()]
+    expect(sidesApart({ sets })).toBe(false)
+    expect(sidesApart({ sets }, true)).toBe(true)
+    expect(sidesApart({ sets, target: { sideRestSec: 20 } })).toBe(true)
+    expect(sidesApart({ sets, target: { sideRestSec: 20 } }, false)).toBe(false)
+    expect(sidesApart({ sets: [row(), toggleSide(row(), 'R')] }, false)).toBe(true)
   })
 })

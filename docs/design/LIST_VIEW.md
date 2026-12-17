@@ -42,6 +42,18 @@ the rows slide to their places (`lib/use-list-reorder.ts`).
 A new field goes in `columns.ts`, a new way to change a set in `edits.ts`, and a new menu line in the menu
 files; none of them needs the others.
 
+## Left and right on one row (#390)
+
+A per-side exercise logged in reps is one row a set: the numbers are each side's ("Reps / side") and the
+tick takes both, as the sides are done back to back. The set still stores `sides: { L, R }`. The exercise
+shows an L and an R row, each with its tick, when (`sidesApart` in `packages/core/workout-model.ts`):
+
+- the sides have different numbers, or only one of them is ticked;
+- the exercise has a break of its own between its sides, which the first side's tick starts;
+- **Log left and right separately** is on in its ⋯ menu. That choice is the screen's own memory.
+
+A per-side hold keeps two rows, since its timer runs a side at a time.
+
 ## Controls
 
 Settings → Fine-tuning (`S.wc`) decides whether Move / Swap / Remove, the pair buttons, the drop and burst

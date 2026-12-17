@@ -2583,7 +2583,8 @@ describe('per-side effort completion', () => {
     await mount([exercise('plain-bench', [false], {
       target: { mode: 'reps', side: true, reps: 16, weight: 20, bodyweight: false },
       sets: [
-        { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
+        // Sides that differ show as two rows.
+        { w: 20, r: 15, done: false, sides: { L: side(), R: { ...side(), r: 7 } } },
         { w: 20, r: 16, done: false, sides: { L: side(), R: side() } },
       ],
     })], 0, { effort: scale })
@@ -2717,7 +2718,7 @@ describe('set-row column header', () => {
       exercise('plain-bench', [false]),
       exercise('side-curl', [false], {
         target: { mode: 'reps', side: true, reps: 16, weight: 20, bodyweight: false },
-        sets: [{ w: 20, r: 16, done: false, sides: { L: side(), R: side() } }],
+        sets: [{ w: 20, r: 15, done: false, sides: { L: side(), R: { ...side(), r: 7 } } }],
       }),
     ], 0, { active: { workoutView: 'list' } })
     const heads = container.querySelectorAll('.sethead')
@@ -2739,7 +2740,7 @@ describe('set-row column header', () => {
           // a per-side warm-up (half the reps on each side) ...
           { w: 10, r: 16, phase: 'warmup', warmup: true, done: false, sides: { L: side(8), R: side(8) } },
           // ... and a per-side work set
-          { w: 20, r: 16, done: false, sides: { L: side(8), R: side(8) } },
+          { w: 20, r: 15, done: false, sides: { L: side(8), R: side(7) } },
         ],
       }),
     ])

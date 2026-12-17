@@ -125,6 +125,7 @@ import {
   isWarmupRow,
   isSideSet,
   makeSideSet,
+  toggleBothSides,
   toggleSide,
   WEIGHT_ORIGIN_MANUAL,
   markWarmupEdited
@@ -1706,7 +1707,9 @@ function ActiveWorkout() {
       const e = s.active.entries[idx]!
       // A per-side tick flips just that side; the row's own `done` (both sides) is then
       // recomputed by toggleSide, so every completion check below still reads a single boolean.
+      // The whole row of one (its one tick, the notification's Log set) takes both sides with it.
       if (side) e.sets[i] = toggleSide(e.sets[i]!, side)
+      else if (isSideSet(e.sets[i])) e.sets[i] = toggleBothSides(e.sets[i])
       else e.sets[i]!.done = !e.sets[i]!.done
       checked = !!e.sets[i]!.done
       // When the work happened, for the session's end (core/finish-workout.ts sessionEnd).
@@ -1888,13 +1891,16 @@ function ActiveWorkout() {
     const live = useStore.getState().S
     const st = exView(live, live.active?.entries?.[idx]?.id)
     const e = st.active?.entries?.[idx]
-    const row = side ? e?.sets?.[i]?.sides?.[side] : e?.sets?.[i]
+    // A row of two sides ticked as one: either side's numbers, not the total of the two.
+    const set = e?.sets?.[i]
+    const part = side ?? (isSideSet(set) ? 'L' : undefined)
+    const row = part ? set?.sides?.[part] : set
     if (editing || !e || !row || row.done || modeAt(idx) !== 'reps') return toggle(idx, i, side, opts)
     const last = lastEntryFor(st, e.id, e.rid)
     const odd = oddValues(row, bestsFor(st.workouts, e.id), {
       unit: st.unit,
       assisted: isAssisted(e.id),
-      last: lastRowFor(last?.sets, e.sets, i, side)
+      last: lastRowFor(last?.sets, e.sets, i, part)
     })
     if (!odd.length) return toggle(idx, i, side, opts)
     const kg = (v: unknown) => fmtNum(Number(v)) + ' ' + st.unit
@@ -1921,15 +1927,10 @@ function ActiveWorkout() {
   const liveToggleRef = useRef(toggle)
   liveToggleRef.current = toggle
   // Log set from the notification, the Lock Screen or the Home Screen widget names a row, not a
-  // side. On a per-side row that tick has to be its open sides' own ticks: a bare toggle marked the
-  // row done with R still open, so the screen showed R unticked while the notification moved on
-  // to the next set (QA66).
+  // side: on a per-side row it ticks whichever sides are open (toggle, above).
   const tickRowRef = useRef<((idx: number, i: number, opts?: { quiet?: boolean }) => void) | null>(null)
   tickRowRef.current = (idx: number, i: number, opts?: { quiet?: boolean }) => {
-    const row = useStore.getState().S.active?.entries?.[idx]?.sets?.[i]
-    const open = row && isSideSet(row) ? (['L', 'R'] as const).filter(k => !row.sides?.[k]?.done) : []
-    if (open.length) open.forEach(k => liveToggleRef.current(idx, i, k, opts))
-    else liveToggleRef.current(idx, i, null, opts)
+    liveToggleRef.current(idx, i, null, opts)
   }
   // − and + from a live widget on a plain set: this screen's own setter (cascade, warm-up ramp),
   // in the exercise's unit; a per-side set is left to lib/live-activity.ts applyAdjust.

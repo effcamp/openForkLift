@@ -1155,10 +1155,14 @@ body.chips-dragging *{cursor:inherit}
 }
 .chk .icn{font-size:var(--fs-callout);--icon-stroke:2.6}
 /* 30px is the right look next to a stepper but a poor target: extend the tap area to 44px
-   without painting it; the left side stays shorter so a neighbouring button keeps its edge
-   (set rows have an 8px gap, so they take the full 7px) */
-.chk::before{content:'';position:absolute;inset:-7px -7px -7px -4px}
-.setrow .chk::before{inset:-7px}
+   without painting it; the left side stays shorter so a neighbouring button keeps its edge */
+.chk::before{content:'';position:absolute;inset:-7px;inset-inline-start:-4px}
+/* In a set row the tick stands clear of the + before it, and none of its tap area reaches that way: its 7px
+   went over the 4 to 6px gap and onto the +, so a tap for one more logged the set (#389). */
+.setrow .chk::before{inset-inline-start:0}
+.setrow>.chk,.sethead>.ck-sp:last-child{margin-inline-start:8px}
+/* a hold has its play button between the two already, and no width to spare */
+.setrow.timed>.chk,.sethead.timed>.ck-sp:last-child{margin-inline-start:0}
 .chk.on{background:var(--acc);box-shadow:none;color:var(--on-acc)}
 .chk:active{transform:scale(var(--press-scale-sm))}
 
@@ -1492,6 +1496,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    "10.5" needs more than a reps count, at 360 px it read "10.!" (full QA 146). The incline beside
    it gives the width back. */
 .setrow.eff3 .stp.r.dec,.sethead.eff3 .r-sp.dec{--num:calc(36px * var(--num-k))}
+/* Three steppers in one row: minutes are a reps-sized number, and what that leaves goes to the − and +. */
+.setrow.eff3:has(>.stp.inc) .stp.w,.sethead.eff3:has(>.inc-sp) .w-sp{--num:calc(32px * var(--num-k));flex:1.1}
 .setrow.eff3 .effcell-stp>button:not(.val){width:22px}
 .setrow.eff3 .effcell-stp .val{font-size:.875rem}
 /* effort quick picker sheet: colour-coded preset buttons, hardest (purple) first */
@@ -1622,7 +1628,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    carries meaning: the rating stays a 28 px tap target, the weight and reps columns keep their
    numbers, their buttons and their floors, and the header keeps its single line ("WEIGHT (KG)"
    has 1.5 px to spare in a 77 px column and would wrap if the weight column paid instead).
-   An L/R row in a superset in the list view has no −/+ to shrink below 430 px; the rule for it
+   An L/R row in a superset in the list view has no −/+ to shrink below 450 px; the rule for it
    below is more specific and keeps the cell at 34 px. */
 @media (min-width:360px) and (max-width:365px){
   .setrow.side .effcell,.setrow.side .effcell-stp,.sethead.per-side .eff-sp{min-width:56px}
@@ -1635,7 +1641,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    instead. The effort cell reserves its 28 px value plus two 12 px button floors (≈54 px); the
    weight column gives up the matching width (a per-side weight is one limb's load, so its 48 px
    reserve was generous), so the row's total is unchanged and everything still fits at 412 px. */
-@media (max-width:429px){
+@media (max-width:449px){
+  /* the room the tick's distance takes comes out of the gaps between the cells */
+  .setrow.eff3,.sethead.eff3{gap:4px}
   .wl-unit .ss-card .setrow.side .effcell-stp>button:not(.val){min-width:12px}
   .wl-unit .ss-card .setrow.side .effcell,.wl-unit .ss-card .setrow.side .effcell-stp,.wl-unit .ss-card .sethead.per-side .eff-sp{min-width:54px}
   /* reclaim the +/-'s room from the weight column: a slimmer number reserve and tighter button
