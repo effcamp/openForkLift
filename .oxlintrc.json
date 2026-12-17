@@ -14,7 +14,7 @@
   },
   "env": { "browser": true, "node": true, "es2026": true },
   "settings": { "react": { "version": "19.3" } },
-  "ignorePatterns": ["**/dist/**", "**/android/**", "**/ios/**", "**/coverage/**", "**/migrations/meta/**"],
+  "ignorePatterns": ["**/dist/**", "**/android/**", "**/coverage/**", "**/migrations/meta/**"],
   "rules": {
     // Off: the automatic JSX runtime needs no React in scope.
     "react/react-in-jsx-scope": "off",

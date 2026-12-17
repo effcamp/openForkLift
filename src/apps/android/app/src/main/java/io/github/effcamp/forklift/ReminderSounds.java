@@ -1,9 +1,8 @@
 package io.github.effcamp.forklift;
 
 /**
- * A sound for each kind of reminder (v1.4.5, lib/reminder-sounds.js): the workout day and the
- * missed-day nudge, the check-in (weigh-in, measurements, progress photo) and the gym reminder can
- * each ring with a sound of their own. On Android 8 and up the sound belongs to the notification
+ * A sound for each kind of reminder (v1.4.5, lib/reminder-sounds.ts): the workout day and the
+ * missed-day nudge and the check-in (weigh-in, measurements) can each ring with a sound of their own. On Android 8 and up the sound belongs to the notification
  * channel and a channel cannot change it once made, so each choice gets its own channel, named
  * after its kind and the choice: "reminder-workout-1a2b3c4d". Picking another sound makes a new
  * channel and deletes the old one of that kind (ReminderSoundPlugin).
@@ -12,7 +11,7 @@ package io.github.effcamp.forklift;
  */
 final class ReminderSounds {
     static final String PREFIX = "reminder-";
-    /** lib/reminder-sounds.js REMINDER_KINDS. */
+    /** lib/reminder-sounds.ts REMINDER_KINDS. */
     static final String[] KINDS = {"workout", "checkin"};
 
     private ReminderSounds() {}
@@ -23,10 +22,8 @@ final class ReminderSounds {
     }
 
     /**
-     * The channel for `kind` ringing `tone` ("none", a built-in tone such as "chime", "u:<sha-256>"
-     * for a sound of one's own, "sys" for one of the phone's, with its `uri`). The same choice
-     * always gives the same id; `version` changes it when the same choice must be made anew
-     * (a sound of one's own whose file changed has another hash anyway).
+     * The channel for `kind` ringing `tone` ("none", a built-in tone such as "chime", "sys"
+     * for one of the phone's, with its `uri`). The same choice always gives the same id.
      */
     static String channelId(String kind, String tone, String uri) {
         String key = (tone == null ? "" : tone) + "|" + ("sys".equals(tone) && uri != null ? uri : "");
@@ -38,11 +35,9 @@ final class ReminderSounds {
         return id != null && id.startsWith(PREFIX + kind + "-");
     }
 
-    /** The file name a tone is written to for a channel: built-in and own ones, never the phone's. */
+    /** The file name a tone is written to for a channel: the built-in ones, never the phone's. */
     static String fileName(String tone) {
         if (tone == null) return null;
-        String hash = RestTone.userHash(tone);
-        if (hash != null) return "u-" + hash + ".wav";
         for (String k : RestTone.KINDS) if (k.equals(tone)) return "tone-" + k + ".wav";
         return null;
     }

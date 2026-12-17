@@ -1,4 +1,4 @@
-// The profile read through the api (remote.js, #880), against a stand-in api: the routes a token
+// The profile read through the api (remote.ts, #880), against a stand-in api: the routes a token
 // reads, that the document is fetched again only when the
 // revision moved, and that two profiles read at once stay apart (withProfile).
 import { describe, test, expect, afterEach } from 'vitest'

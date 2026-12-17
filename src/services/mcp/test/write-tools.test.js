@@ -306,7 +306,7 @@ describe('configuration', () => {
   })
 })
 
-// Last: seeding gives state.js a profile of its own for the rest of this file.
+// Last: seeding gives state.ts a profile of its own for the rest of this file.
 describe('the token has to belong to the profile being read', () => {
   test('a token for another profile is refused before anything is read or written', async () => {
     api = await stubApi(DOC(), { uid: 'someone-else' })

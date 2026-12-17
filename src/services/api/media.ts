@@ -101,7 +101,7 @@ export const MEDIA_TYPES: Record<string, MediaType> = {
   'video/quicktime': { kind: 'video', category: 'video', ext: 'mov' },
   'video/webm': { kind: 'video', category: 'video', ext: 'webm' },
   // A sound of the user's own for the rest timer (v1.4.5): always the 16-bit PCM WAV the app wrote
-  // from what was picked (frontend lib/sound-ingest.js), at most 30 s.
+  // from what was picked, at most 30 s. Cut since; older profiles may still hold some.
   'audio/wav': { kind: 'audio', category: 'audio', ext: 'wav' }
 }
 const EXT_MIME: Record<string, string> = Object.fromEntries(
@@ -437,12 +437,12 @@ export function referencedHashes(input: unknown): Set<string> {
       for (const st of e.sets) if (isObj(st) && Array.isArray(st.media)) for (const m of st.media) if (isObj(m)) ref(m)
     }
   }
-  // Progress photos filed under a day rather than a workout (frontend lib/day-photos.js):
+  // Progress photos filed under a day rather than a workout (older data only):
   // dayPhotos[<hash>] = { d, m, _ts }, a cleared one only { _ts }.
   if (isObj(state.dayPhotos)) for (const e of Object.values(state.dayPhotos)) if (isObj(e) && isObj(e.m)) ref(e.m)
-  // Sounds of one's own (frontend lib/user-sounds.ts): sounds[] = { id, name, m, _ts }.
+  // Sounds of one's own (older data only): sounds[] = { id, name, m, _ts }.
   for (const e of Array.isArray(state.sounds) ? state.sounds : []) if (isObj(e) && isObj(e.m)) ref(e.m)
-  // Your own photo or video on a built-in exercise (frontend lib/ex-media.js, v1.4.5):
+  // Your own photo or video on a built-in exercise (older data only):
   // exMedia[<exercise id>] = { m, show, _ts }, a removed one only { _ts }.
   if (isObj(state.exMedia)) for (const e of Object.values(state.exMedia)) if (isObj(e) && isObj(e.m)) ref(e.m)
   // The profile picture (frontend lib/avatar.ts): avatar = { m }, a 256 px square.

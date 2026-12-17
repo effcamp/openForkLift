@@ -284,7 +284,7 @@ describe('picker preset labels', () => {
 })
 
 describe('estimated fallback resolver', () => {
-  // Built the way Stats.jsx builds it: 90-day anchors, logged first, estimate second.
+  // Built the way Stats.tsx builds it: 90-day anchors, logged first, estimate second.
   const resolving = st => {
     const anchors = anchorsByWorkout(st.workouts, {})
     return (s, w, e) => resolveSetRir(s, s, e, w, anchors.get(w), {})

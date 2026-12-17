@@ -476,7 +476,7 @@ describe('an assistance machine counts the help against the lifter', () => {
 
 describe('rep-count on a unilateral set', () => {
   it('reads the better side, not the both-sides total', () => {
-    // workout-model.js keeps `r` as L.r + R.r on a per-side row; a "10 reps" target is per limb.
+    // workout-model.ts keeps `r` as L.r + R.r on a per-side row; a "10 reps" target is per limb.
     const S = { unit: 'kg', workouts: [workoutAt('0652', NOW, [
       { done: true, w: 0, r: 12, sides: { L: { r: 5, done: true }, R: { r: 7, done: true } } },
     ])] }

@@ -10,7 +10,7 @@ import { plateStack, plateDelta, rowLoad, PLATE_SIZES } from '../plates.ts'
 
 const RUNS = { numRuns: Number(process.env.PROPERTY_RUNS) || 300 }
 const sum = a => a.reduce((s, x) => s + x, 0)
-const Q = 4 // quarter-units, as plates.js counts
+const Q = 4 // quarter-units, as plates.ts counts
 const close = (a, b) => Math.abs(a - b) < 1e-9
 
 // An inventory: some of the real sizes, a few pairs of each, heaviest first like inventoryFor's.
@@ -36,7 +36,7 @@ function reachable(inv) {
   return best
 }
 
-// What plates.js tries first: heaviest first, as many of each as fit. True when that lands exactly.
+// What plates.ts tries first: heaviest first, as many of each as fit. True when that lands exactly.
 function greedyExact(target, inv) {
   let left = target
   for (const { w, n } of [...inv].sort((a, b) => b.w - a.w)) {

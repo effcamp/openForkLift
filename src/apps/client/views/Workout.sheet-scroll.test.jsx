@@ -28,7 +28,7 @@ let host, root, originalS, scrolls, rafs
 const row = () => ({ w: 60, r: 5, done: false })
 const entry = (id, sg) => ({ id, sg, target: { mode: 'reps', sets: 2, reps: 5, weight: 60, bodyweight: false }, sets: [row(), row()] })
 
-// The restore window is module state in Modals.jsx, kept as a time. Each test's fake clock starts
+// The restore window is module state in Modals.tsx, kept as a time. Each test's fake clock starts
 // a minute past the previous one's, so a sheet an earlier test closed is long done.
 let clock = Date.now()
 

@@ -6,7 +6,7 @@
 // mutated, and degenerate moves (in place, out of range, past the ends) are safe no-ops, so a
 // button at either end of the rail is simply inert.
 //
-// moveGymCard itself is pure, but importing CheckIn.jsx loads the store (which registers a
+// moveGymCard itself is pure, but importing CheckIn.tsx loads the store (which registers a
 // visibilitychange listener at module load) and the scanner/sheet modules, so the file runs under
 // happy-dom with those heavy imports stubbed. The function under test touches none of them.
 

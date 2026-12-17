@@ -142,7 +142,7 @@ export function entryView(
   speedUnit: string = speedUnitOf(S)
 ) {
   const ex = exerciseOf(e.id, S)
-  // Spread id into the cfg the way every call site in the app does (Workout.jsx, Stats.jsx,
+  // Spread id into the cfg the way every call site in the app does (Workout.tsx, Stats.tsx,
   // progression.ts) — the sheet saves a cardio target as {sets, min, speed} with no id and no
   // mode, so modeOf needs the id to fall through to isCardio(id).
   const cfg = { ...e.target, id: e.id }
@@ -768,7 +768,7 @@ export const muscleBalance = defineTool({
     // `historical` branch resolve it. Only a *found* custom: exOr's miss placeholder carries
     // no muscle metadata and no muscleSnapshot, so attaching that would displace the entry
     // and silently zero a *deleted* custom, whose snapshot loadOf reads off the entry
-    // (muscles.js:245 → metadataOf, snapshot written at sheets/CustomExerciseSheet.tsx deleteCustomEx).
+    // (muscles.ts:245 → metadataOf, snapshot written at sheets/CustomExerciseSheet.tsx deleteCustomEx).
     const load: Record<string, number | undefined> = loadOfWorkouts(
       workouts.map(w => ({
         ...w,
@@ -1082,7 +1082,7 @@ const BODY_PARTS = [
 export const searchExercises = defineTool({
   name: 'search_exercises',
   description: [
-    'Search openGym\'s exercise library (the built-in catalogue plus the user\'s own exercises) by name, muscle or equipment, e.g. "romanian deadlift", "rear delt dumbbell", "pull-up bar".',
+    'Search ForkLift\'s exercise library (the built-in catalogue plus the user\'s own exercises) by name, muscle or equipment, e.g. "romanian deadlift", "rear delt dumbbell", "pull-up bar".',
     'Returns ids with name, body part, target muscle, equipment and category, best match first.',
     'Use it before create_routine, update_routine or log_workout whenever a name could mean several exercises (there are many curls and presses): pass the id you picked as `exercise`, and the save cannot land on the wrong one.',
     'Filter with body_part, equipment (as the results spell it: "barbell", "dumbbell", "body weight", "cable", "leverage machine", "band"...) or category to build a plan from what the user owns.',

@@ -326,7 +326,7 @@ describe('deleted custom exercises', () => {
   })
 })
 
-// muscles.js counts completed work, so its warm-up boundary has to agree with the one the
+// muscles.ts counts completed work, so its warm-up boundary has to agree with the one the
 // session runtime uses — including the legacy spellings phaseForSet normalises.
 describe('warm-up boundary', () => {
   it('excludes every phase spelling the workout model treats as a warm-up', () => {

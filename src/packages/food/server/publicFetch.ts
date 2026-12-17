@@ -79,7 +79,7 @@ function checkUrl(raw: string | URL): URL {
 function getOnce(url: URL, maxBytes: number, signal: AbortSignal): Promise<{ status: number; location: string | null; body: string }> {
   return new Promise((resolve, reject) => {
     const mod = url.protocol === 'https:' ? https : http
-    const req = mod.get(url, { lookup: safeLookup, signal, headers: { 'user-agent': 'openNutrition recipe import (self-hosted)', accept: 'text/html,application/xhtml+xml' } }, (res) => {
+    const req = mod.get(url, { lookup: safeLookup, signal, headers: { 'user-agent': 'ForkLift recipe import (self-hosted)', accept: 'text/html,application/xhtml+xml' } }, (res) => {
       const status = res.statusCode ?? 0
       if (status >= 300 && status < 400) {
         res.resume()

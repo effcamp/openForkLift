@@ -417,7 +417,7 @@ export async function printHtml(html: string, name: string, { paper = 'a4' }: { 
   await Print.printHtml({ html, name, paper })
 }
 
-// "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/openGym/ —
+// "Auto-backup on changes" (Settings): a dated snapshot dropped into Documents/ForkLift/ —
 // visible in a file manager, unlike the private mirror nativeSave keeps
 // — so whatever the user points at that folder (a sync app, a manual copy) always has something
 // recent. One file per day; later triggers the same day just overwrite it.
@@ -568,7 +568,7 @@ export async function chooseBackupFolder(): Promise<BackupFolderState | null> {
   return next
 }
 
-/** Back to Documents/openGym; also how the warning about a lost folder is put away. */
+/** Back to Documents/ForkLift; also how the warning about a lost folder is put away. */
 export async function resetBackupFolder(): Promise<BackupFolderState | null> {
   const before = await backupFolder()
   if (before.uri) await releaseFolder(before.uri)

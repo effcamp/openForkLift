@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The phone's side of Forgotten workouts (lib/forgotten-phone.ts): the card, the finish nobody
-// answered, Keep going, a gym leave from the native side and its notification's answer.
+// answered, Keep going and its notification's answer.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ln = vi.hoisted(() => ({ scheduled: [], pending: [], cancelled: 0, listeners: {}, granted: true, types: null }))
@@ -13,8 +13,8 @@ const fakeNotifications = {
     addListener: async (name, fn) => { ln.listeners[name] = fn; return { remove () {} } },
 }
 
-import { startForgotten, checkForgotten, keepGoing, noteLeftGym, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.ts'
-import { readForgottenState, writeForgottenPrefs, FORGOTTEN_STATE_KEY } from './forgotten-workout.ts'
+import { startForgotten, checkForgotten, keepGoing, _resetForgottenPhone, forgottenCopy } from './forgotten-phone.ts'
+import { readForgottenState, FORGOTTEN_STATE_KEY } from './forgotten-workout.ts'
 
 const MIN = 60000
 const T0 = Date.UTC(2026, 10, 7, 17, 0)
@@ -48,15 +48,11 @@ afterEach(() => { stop(); _resetForgottenPhone(); vi.useRealTimers() })
 
 function start (A = workout()) {
   const st = makeStores(A)
-  const calls = { finish: [], prompts: [], closed: 0, discard: 0 }
+  const calls = { finish: [], prompts: [], closed: 0 }
   stop = startForgotten({
     ...st,
     finish: o => { calls.finish.push(o); st.useStore.set({ ...st.useStore.getState().S, active: null }) },
-    discard: () => { calls.discard++ },
     openPrompt: p => { calls.prompts.push(p); return { close: () => { calls.closed++ } } },
-    gymOn: () => true,
-    readLeft: async () => null,
-    onLeft: () => () => {},
     notifications: fakeNotifications,
   })
   return { st, calls }
@@ -69,7 +65,7 @@ describe('forgotten workouts on the phone', () => {
     await vi.waitFor(() => expect(ln.scheduled).toHaveLength(1))
     expect(ln.scheduled[0].schedule.at.getTime()).toBe(last + 45 * MIN)
     expect(ln.scheduled[0].actionTypeId).toBe('og-forgotten')
-    expect(ln.types.map(x => x.id)).toEqual(['og-forgotten', 'og-left'])
+    expect(ln.types.map(x => x.id)).toEqual(['og-forgotten'])
     expect(readForgottenState('w1').notifyAt).toBe(last + 45 * MIN)
     // Android 14 without "Alarms & reminders": inexact, so the plugin opens no settings screen (QA66).
     expect(ln.scheduled[0].isExactNotification).toBe(false)
@@ -154,31 +150,6 @@ describe('forgotten workouts on the phone', () => {
     expect(calls.finish).toEqual([])
   })
 
-  it('leaving the gym asks at once; the notification button finishes it', () => {
-    vi.setSystemTime(last + 3 * MIN)
-    const { calls } = start()
-    noteLeftGym(last + 2 * MIN)
-    expect(calls.prompts.at(-1).state).toBe('left')
-    expect(calls.prompts.at(-1).deadline).toBe(last + 7 * MIN)
-    noteLeftGym(last + 2 * MIN, 'finish')
-    expect(calls.finish).toEqual([undefined])
-  })
-
-  it('a leave from before the workout or before Keep going is old news', () => {
-    vi.setSystemTime(last + 3 * MIN)
-    const { calls } = start()
-    noteLeftGym(T0 - MIN)
-    expect(calls.prompts).toHaveLength(0)
-  })
-
-  it('with the gym switch off a leave changes nothing', () => {
-    writeForgottenPrefs({ leaveGym: false })
-    vi.setSystemTime(last + 3 * MIN)
-    const { calls } = start()
-    noteLeftGym(last + 2 * MIN)
-    expect(calls.prompts).toHaveLength(0)
-  })
-
   it('a set logged moves the question and takes the card away', () => {
     vi.setSystemTime(last + 46 * MIN)
     ln.granted = false
@@ -207,7 +178,6 @@ describe('forgotten workouts on the phone', () => {
     const c = forgottenCopy({ askMin: 60, graceMin: 10 })
     expect(c.askBody).toContain('60')
     expect(c.askBody).toContain('10')
-    expect(c.leftBody).toContain('10')
   })
 
   // The watch's last set and its Finish land back to back: the notification is not left planned

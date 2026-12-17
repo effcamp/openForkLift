@@ -58,7 +58,7 @@ describe('% of 1RM and RPE', () => {
     expect(rows[0]).toMatchObject({ pct: 100, w: 140, reps: 1 })
     expect(rows.find(r => r.pct === 85)).toMatchObject({ raw: 119, w: 117.5, reps: 5 })
     expect(rows.find(r => r.pct === 40).reps).toBeNull()
-    // A function grid is the gym's own plates (plates.js dropGrid).
+    // A function grid is the gym's own plates (plates.ts dropGrid).
     expect(percentTable(100, { grid: x => Math.floor(x / 5) * 5 }).find(r => r.pct === 85).w).toBe(85)
     expect(percentTable(0)).toEqual([])
   })

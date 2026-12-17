@@ -160,7 +160,7 @@ export function registerCustom(list: unknown): void {
 }
 
 // A built-in catalogue entry itself (never a copy, a snapshot or a custom one). Those objects never
-// change while the app runs, so what is derived from them alone can be remembered (muscles.js).
+// change while the app runs, so what is derived from them alone can be remembered (muscles.ts).
 export const isBuiltinEx = (ex: unknown): boolean => BUILTIN.has(ex)
 
 // Whether an exercise is one of the user's own (#378, #358). Where it lives decides, not the

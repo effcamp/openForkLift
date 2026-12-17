@@ -1,4 +1,4 @@
-/* opengym-mcp state: the profile a tool call reads. It always comes from the openGym api
+/* opengym-mcp state: the profile a tool call reads. It always comes from the ForkLift api
    (remote.ts), read with a scoped token: the server keeps the profile as records in Postgres, so
    there is no file to read here any more. withProfile() runs a tool call against the profile of
    the request in hand; two requests at once never see each other's (AsyncLocalStorage follows

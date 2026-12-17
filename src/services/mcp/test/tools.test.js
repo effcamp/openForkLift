@@ -178,7 +178,7 @@ describe('get_routine', () => {
     delete S.routines[0].prog
     delete S.routines[0].ex[0].prog
 
-    // policyFor defaults reps to linear (progression.ts:73) and RoutineEdit.jsx:59 shows
+    // policyFor defaults reps to linear (progression.ts:73) and RoutineEdit.tsx:59 shows
     // that same default, so reporting 'off' here would misdescribe every untouched routine.
     const r = call('get_routine', { routine_id: S.routines[0].id })
     expect(r.policy).toBe('linear')
@@ -1045,7 +1045,7 @@ describe('preview_session', () => {
   }
 
   // The session builder reads equipment and body part from the global exercise index, which holds
-  // no custom exercises here (see customOf in tools.js). A custom leg lift then ramped on the small
+  // no custom exercises here (see customOf in tools.ts). A custom leg lift then ramped on the small
   // load step, where the app, which registers its customs, takes the larger one for legs.
   test('a custom leg lift ramps on the same load step as in the app, and the index is left as it was', () => {
     const custom = { id: 'c-hack', n: 'Hack Squat (mine)', bp: 'upper legs', eq: 'barbell', tg: 'quads', sm: [], custom: true }

@@ -9,7 +9,6 @@
       "**/*.cts",
       "!**/dist",
       "!**/android",
-      "!**/ios",
       "!**/coverage",
       "!src/packages/food",
       "!src/apps/client/lib/brand-glyph.ts"

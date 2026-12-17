@@ -1,7 +1,7 @@
 /* Where this copy of the app is served from, e.g. "/" or "/myGym/" (issue #238).
  *
  * The app routes behind the hash and its assets are relative (vite `base: './'`), so the only
- * thing that assumed the site root was the API call. A reverse proxy that puts openGym under a
+ * thing that assumed the site root was the API call. A reverse proxy that puts ForkLift under a
  * subpath — and strips that prefix before the container sees it, which is what Caddy's
  * `handle_path` and its equivalents do — got `/api/...` at the proxy's own root, where there is
  * nothing to answer it.
@@ -20,8 +20,8 @@
  * origin. The URL parser gets the last word all the same: a base it would still read as another
  * host is refused rather than used.
  *
- * Its own module, not api.js, because the store needs it too (the server a signed-in browser
- * syncs with) and many tests replace api.js wholesale.
+ * Its own module, not api.ts, because the store needs it too (the server a signed-in browser
+ * syncs with) and many tests replace api.ts wholesale.
  */
 const PROBE = 'http://base.invalid'
 export function appBase(

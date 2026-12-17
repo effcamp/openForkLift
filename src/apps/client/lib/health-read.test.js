@@ -1,6 +1,6 @@
-// v1.4.3 (#544, #127): what openGym takes back from Health Connect / Apple Health. Heart rate only
+// v1.4.3 (#544, #127): what ForkLift takes back from Health Connect / Apple Health. Heart rate only
 // fills what is missing (the Apple Watch's own reading is never replaced), weigh-ins typed into
-// openGym always win, openGym's own records are never read back, nothing imported is written back.
+// ForkLift always win, ForkLift's own records are never read back, nothing imported is written back.
 import { describe, expect, it } from 'vitest'
 import { isOwnRecord, mergeHeartRate, mergeWeighIns, lacksHeartRate, hubReadingId } from './health-read.ts'
 import { removeWeighIn } from '@forklift/core/weigh-ins'

@@ -3,8 +3,8 @@
 //
 // WHAT COUNTS. This calendar week's working sets (the profile's week start), ticked, warm-ups
 // left out, through the same muscle weights every muscle map and the fatigue model use
-// (muscles.js musclesOf → loadOfWorkouts): a set credits each primary muscle with 1.0 and each
-// supporting muscle with 0.4 (muscles.js SECONDARY). So 3 sets of bench press are 3 chest sets
+// (muscles.ts musclesOf → loadOfWorkouts): a set credits each primary muscle with 1.0 and each
+// supporting muscle with 0.4 (muscles.ts SECONDARY). So 3 sets of bench press are 3 chest sets
 // and 1.2 triceps and shoulder sets. A per-side set is one set, a timed hold counts like a rep set,
 // cardio counts towards no main muscle.
 //

@@ -135,7 +135,7 @@ describe('the superset card after a rating', () => {
     await press(container.querySelector('.setrow:not(.done) .effcell.is-empty'))
     const [pickedKind, , pick] = effortPickerSheet.mock.calls.at(-1)
     expect(pickedKind).toBe(kind)
-    // The picker closes in this same commit: Modals.jsx hands the page back later.
+    // The picker closes in this same commit: Modals.tsx hands the page back later.
     const queued = []
     mocks.afterScrollRestore.mockImplementationOnce(fn => { queued.push(fn); return () => {} })
     const rating = kind === 'rpe' ? 8 : 2

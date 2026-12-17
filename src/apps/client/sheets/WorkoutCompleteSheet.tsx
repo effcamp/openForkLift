@@ -5,7 +5,7 @@ import { Button } from '../components/ui.tsx'
 import { finishWorkout } from './FinishWorkout.tsx'
 import { ui } from './shared.ts'
 
-/* Drop-set drops and rest-pause bursts are edited inline on the set row itself (Workout.jsx) —
+/* Drop-set drops and rest-pause bursts are edited inline on the set row itself (Workout.tsx) —
    no sheet, no timer. A planned exercise (see the "Intensifier" config below) arrives with them
    already computed via applyIntensifierPlan; an unplanned straight set can still grow one live
    by tapping "+ Drop"/"+ Burst", which appends with the same suggested-next-value math. */

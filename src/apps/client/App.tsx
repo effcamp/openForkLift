@@ -7,7 +7,6 @@ import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from '@forklift/core/format'
 import { applyLook } from './lib/look.ts'
-import { t } from '@forklift/core/i18n'
 import { setPlayOnSilent, setVibrate, setAlarmBuzzer } from './lib/sound.ts'
 import { setKnownBands } from '@forklift/core/bands'
 import { buzzAsAlarm } from './lib/rest-alert.ts'
@@ -39,7 +38,7 @@ import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE } from './lib/mobile.ts'
 import { isOn } from '@forklift/core/modules'
-import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow, confirmSheet } from './sheets.tsx'
+import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
 import TabBar from './components/TabBar.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
@@ -217,7 +216,7 @@ function Shell() {
     mql.addEventListener('change', apply)
     return () => mql.removeEventListener('change', apply)
   }, [S.theme, S.themeBackground, S.themeAccent])
-  // Settings → Icons: openGym's own or the emoji (components/Glyph.tsx, index.css .glyph).
+  // Settings → Icons: ForkLift's own or the emoji (components/Glyph.tsx, index.css .glyph).
   useEffect(() => {
     document.documentElement.dataset.icons = S.icons === 'emoji' ? 'emoji' : 'opengym'
   }, [S.icons])
@@ -321,7 +320,7 @@ function Shell() {
       return
     }
     // A POP that stays on the route we are on is not a back-navigation: it is the history
-    // entry a sheet pushed (Modals.jsx, #63) being unwound as the sheet closes. Nothing new
+    // entry a sheet pushed (Modals.tsx, #63) being unwound as the sheet closes. Nothing new
     // mounted, Modals puts the page back where it was itself, and a view that scrolled on
     // purpose because the sheet closed — the workout list going to the current exercise after
     // ⋯ → Layout → List (#224) — must not be dragged back to a position recorded before that
@@ -410,9 +409,9 @@ function Shell() {
         <Route path="/tools" element={<Tools />} />
         <Route path="/journal" element={<Journal />} />
         {isOn(S, 'body') && <Route path="/measurements" element={<Measurements />} />}
-        {/* The MCP connector's consent screen (api/oauth.js): an assistant sent the browser here. */}
+        {/* The MCP connector's consent screen (services/api/grants.ts): an assistant sent the browser here. */}
         <Route path="/connect/:id" element={<Connect />} />
-        {/* Use your subscription: openGym as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
+        {/* Use your subscription: ForkLift as a connector in Claude, ChatGPT or Gemini (sub-connect-146). */}
         <Route path="/assistants" element={<Assistants />} />
         <Route path="/settings" element={<SettingsRoute />} />
         <Route path="/settings/:page" element={<SettingsRoute />} />
@@ -561,29 +560,13 @@ export default function App() {
   // iOS: swipe from the left edge for the page's own back button (lib/edge-swipe-back.ts)
   useEffect(() => installEdgeSwipeBack(), [])
   // Settings → Workout → Forgotten workouts (lib/forgotten-phone.ts): "Still training?" after a
-  // quiet spell, "Looks like you left the gym" from the gym reminder, and the finish nobody answered.
+  // quiet spell, and the finish nobody answered.
   useEffect(() => {
     if (!ready) return
     return startForgotten({
       useStore,
       useUI,
       finish: opts => finishWorkoutNow(opts),
-      // Discard from the card asks once more, as the workout screen's Discard does.
-      discard: () =>
-        confirmSheet({
-          title: t('Discard workout?'),
-          message: t('The sets you logged in this session will be lost.'),
-          confirmText: t('Discard'),
-          danger: true,
-          onConfirm: () => {
-            useStore.getState().update(s => {
-              s.active = null
-            })
-            useUI.getState().stopRest()
-            useUI.getState().stopWork()
-            nav('/home')
-          }
-        }),
       openPrompt: openForgottenPrompt(useUI)
     })
   }, [ready])

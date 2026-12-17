@@ -52,9 +52,8 @@ export async function nativeFetch(url: string, init: RequestInit = {}): Promise<
     method: init.method || 'GET',
     headers,
     data,
-    // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf),
-    // and coach-local.js derives it from the provider. This only has to be longer than any
-    // job may legitimately run, so a local model on a laptop is never cut off by the transport.
+    // The read timeout is not the job timeout: that is the AbortSignal's job (see abortOf).
+    // This only has to be longer than any job may legitimately run.
     responseType: 'text',
     // A dead connection fails quickly, whatever the answer may take.
     connectTimeout: 30000,

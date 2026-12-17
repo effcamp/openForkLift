@@ -1,7 +1,7 @@
 import { memo } from 'react'
 import type { JSX, SVGProps } from 'react'
 
-// openGym icon set — hand-drawn on a 24×24 grid, stroke-based, single weight.
+// ForkLift icon set — hand-drawn on a 24×24 grid, stroke-based, single weight.
 //
 // Everything is one <svg> primitive with `currentColor`, so an icon inherits the
 // text colour and optical size of whatever it sits in. No emoji anywhere in the
@@ -143,10 +143,6 @@ const P: Record<string, JSX.Element> = {
     </>
   ),
   bolt: <path d="M13.4 3.4 5.6 13.6h5.2l-.2 7 7.8-10.2h-5.2Z" />,
-  // A bed seen from the side.
-  bed: (
-    <path d="M3.4 18.6V6.4M3.4 14.2h17.2v4.4M3.4 11.4h5.2a2 2 0 0 1 2 2v.8M10.6 10.4h7.4a2.6 2.6 0 0 1 2.6 2.6v1.2" />
-  ),
   // Steps going up: a skill ladder's next rung (core/ladders.ts).
   stairs: <path d="M3.6 19.4h4.6v-4.6h4.6v-4.6h4.6V5.6h3" />,
   // A half-full battery on its side: a deload week, recharging (components/DeloadCard.tsx).
@@ -315,29 +311,9 @@ const P: Record<string, JSX.Element> = {
       <path d="M4 4l16 16" />
     </>
   ),
-  help: (
-    <>
-      <circle cx="12" cy="12" r="8.2" />
-      <path d="M9.8 9.6a2.3 2.3 0 0 1 4.4.9c0 1.5-2.2 1.7-2.2 3.2" />
-      <circle cx="12" cy="16.6" r=".9" fill="currentColor" stroke="none" />
-    </>
-  ),
   bars: <path d="M6 17.6v-2.4M10 17.6v-5M14 17.6v-7.6M18 17.6V6.4" />,
-  linkDashed: (
-    <>
-      <path d="M10.2 13.8a3.6 3.6 0 0 0 5.4.4l2.6-2.6a3.6 3.6 0 0 0-5.1-5.1l-1.5 1.5" strokeDasharray="2.2 2.2" />
-      <path d="M13.8 10.2a3.6 3.6 0 0 0-5.4-.4l-2.6 2.6a3.6 3.6 0 0 0 5.1 5.1l1.5-1.5" strokeDasharray="2.2 2.2" />
-    </>
-  ),
   play: <path d="M8.4 5.6 18 12l-9.6 6.4Z" />,
   pause: <path d="M9.4 5.8v12.4M14.6 5.8v12.4" />,
-  // Settings → Timer alerts → Voice: recording a clip of your own, and stopping it.
-  mic: (
-    <>
-      <rect x="9" y="3.6" width="6" height="10.4" rx="3" />
-      <path d="M5.8 11.2a6.2 6.2 0 0 0 12.4 0M12 17.4v3" />
-    </>
-  ),
   stop: <rect x="6.6" y="6.6" width="10.8" height="10.8" rx="2" />,
   skipForward: (
     <>
@@ -455,12 +431,6 @@ const P: Record<string, JSX.Element> = {
       <path d="M8.4 10.4V7.8a3.6 3.6 0 0 1 7.2 0v2.6" />
     </>
   ),
-  envelope: (
-    <>
-      <rect x="3.5" y="5.5" width="17" height="13" rx="2.5" />
-      <path d="m4.5 7 7.5 6 7.5-6" />
-    </>
-  ),
   // the connection to the server (components/SyncBanner.tsx): there, and not there
   cloud: <path d="M7 18.2h10.2a3.6 3.6 0 0 0 .1-7.2 5.4 5.4 0 0 0-10.4.6A3.3 3.3 0 0 0 7 18.2Z" />,
   cloudSlash: (
@@ -560,13 +530,6 @@ const P: Record<string, JSX.Element> = {
   // A product barcode in scan corners: the food barcode scanner (views/FoodAdd.tsx, FoodBarcode.tsx).
   barcode: (
     <path d="M3.6 7.4V5a1.4 1.4 0 0 1 1.4-1.4h2.4M16.6 3.6H19A1.4 1.4 0 0 1 20.4 5v2.4M20.4 16.6V19a1.4 1.4 0 0 1-1.4 1.4h-2.4M7.4 20.4H5A1.4 1.4 0 0 1 3.6 19v-2.4M7.5 8v8M10 8v8M12.5 8v8M16.5 8v8M14.5 8v5" />
-  ),
-  // NFC sticker: a rounded tag with the contactless waves
-  nfc: (
-    <>
-      <rect x="3.6" y="3.6" width="16.8" height="16.8" rx="3.4" />
-      <path d="M9 9.2a4 4 0 0 1 0 5.6M11.8 7.4a6.6 6.6 0 0 1 0 9.2M14.6 5.8a9 9 0 0 1 0 12.4" />
-    </>
   ),
   camera: (
     <>
@@ -719,8 +682,6 @@ const P: Record<string, JSX.Element> = {
       <circle cx="12" cy="10" r="2.4" />
     </>
   ),
-  // The gym map (1.4.4): "I'm here right now" (a location arrow) and "Open in Google Maps".
-  location: <path d="M19.8 4.2 4.6 10.5l6.5 2.4 2.4 6.5 6.3-15.2Z" />,
   map: <path d="M3.8 6.5 9 4.6l6 2.2 5.2-1.9v12.6L15 19.4l-6-2.2-5.2 1.9V6.5ZM9 4.6v12.6M15 6.8v12.6" />,
   // copy to the clipboard: two overlapping sheets
   copy: (

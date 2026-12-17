@@ -1566,7 +1566,7 @@ export function cascadeWeight(
 // A warm-up rung rounded down to something loadable: the step's grid, or — when `step` is the
 // list of dumbbells the profile owns (dumbbells.ts ownedWeightsFor, issue #376) — the
 // heaviest bell at or under it.
-// A function is the gym's own plates (plates.js dropGrid), the heaviest load at or under `x`.
+// A function is the gym's own plates (plates.ts dropGrid), the heaviest load at or under `x`.
 // 1e-9 and the rounding: with a 0.1 step, 52.3 / 0.1 is 522.999… and 3 × 0.1 is 0.30000000000000004.
 const isList = (step: Step): step is readonly number[] => Array.isArray(step)
 const rungDown = (x: number, step: Step): number =>
@@ -1576,7 +1576,7 @@ const rungDown = (x: number, step: Step): number =>
       ? ownedFloor(step, x)
       : Math.round(Math.floor(x / step + 1e-9) * step * 1000) / 1000
 
-// An assistance machine (exercises.js isAssisted) ramps from the other side: the stack carries
+// An assistance machine (exercises.ts isAssisted) ramps from the other side: the stack carries
 // part of your body weight, so less load is harder, and halving it made the warm-up harder than
 // the work sets. Its warm-ups give MORE help instead: the first at 1.5× the work weight, each
 // next one halving what is left down to it, rounded UP to the step (a notch more help is still a
@@ -1710,7 +1710,7 @@ export function insertWarmupRow(rows: Row[], mode: string, target: Cfg, step: St
 // warm-up (its weight, reps and tick kept; drops, bursts, sides and effort dropped, since a
 // warm-up has none) and moves to the end of the warm-ups, so it is numbered, rested and left out
 // of progression and records like any other warm-up. A row that is one already is left alone.
-// It is a warm-up you chose, so it is marked `edited` (workout-model.js markWarmupEdited).
+// It is a warm-up you chose, so it is marked `edited` (workout-model.ts markWarmupEdited).
 // Only a straight set: a warm-up is one weight times one rep count, so a drop set would lose its
 // drops and a rest-pause row would add its bursts into one inflated rep count. A per-side row
 // (#575) stays per side, the way insertWarmupRow adds a warm-up to a unilateral exercise: each

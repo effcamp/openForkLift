@@ -10,9 +10,9 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Settings → Workout → Screen orientation (#821): openGym follows the phone, or stays upright or
+ * Settings → Workout → Screen orientation (#821): ForkLift follows the phone, or stays upright or
  * sideways whatever the phone does, without touching the system's own auto-rotate. The page
- * (lib/orientation.js) calls lock() with its choice; the choice is also kept in the app's
+ * (lib/orientation.ts) calls lock() with its choice; the choice is also kept in the app's
  * preferences, and MainActivity applies it in onCreate, so the app opens the right way up before
  * the page has loaded.
  *

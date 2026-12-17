@@ -8,7 +8,7 @@
  *   mergeScoped(cur, sent, scopes) → the stored document with the token's write in it,
  *                                    or a ScopeError naming the first key it may not write
  *
- * Scopes use the categories of trainer sharing (trainers/scopes.js), each `off`, `view` or `apply`
+ * Scopes go by category (@forklift/contract/tokens), each `off`, `view` or `apply`
  * (no `suggest`: a program has nobody to ask). What a category covers in the document is
  * KEY_CATEGORY below; a key no category names is a setting, readable by any token that reads
  * anything and writable by none, and the keys in NEVER are not handed to any token at all. */

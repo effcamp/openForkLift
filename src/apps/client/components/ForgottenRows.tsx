@@ -1,26 +1,18 @@
 // Settings → Workout → Forgotten workouts (lib/forgotten-workout.ts), this device only.
 import { useState } from 'react'
 import { t } from '@forklift/core/i18n'
-import {
-  readForgottenPrefs,
-  writeForgottenPrefs,
-  leaveGymOn,
-  ASK_CHOICES,
-  GRACE_CHOICES,
-  gymReminderOn
-} from '../lib/forgotten-workout.ts'
-import { Row, Section, SelectRow, Switch } from './ui.tsx'
+import { readForgottenPrefs, writeForgottenPrefs, ASK_CHOICES, GRACE_CHOICES } from '../lib/forgotten-workout.ts'
+import { Section, SelectRow } from './ui.tsx'
 
-export const askLabel = (m: number): string => (m ? t('{0} min', m) : t('Off'))
+const askLabel = (m: number): string => (m ? t('{0} min', m) : t('Off'))
 
 type ForgottenPrefs = ReturnType<typeof readForgottenPrefs>
 
-export default function ForgottenRows({ mobile = true }: { mobile?: boolean }) {
+export default function ForgottenRows() {
   const [p, setP] = useState<ForgottenPrefs>(() => readForgottenPrefs())
   const set = (patch: Partial<ForgottenPrefs>) => {
     setP(writeForgottenPrefs(patch))
   }
-  const gym = gymReminderOn()
   return (
     <Section
       title={t('Forgotten workouts')}
@@ -46,25 +38,6 @@ export default function ForgottenRows({ mobile = true }: { mobile?: boolean }) {
                 : undefined
         }))}
       />
-      {mobile && (
-        <Row
-          icon="mapPin"
-          iconTint="var(--green)"
-          title={t('End by itself when I leave the gym')}
-          subtitle={
-            gym
-              ? t('Asks the moment your phone walks out of your gym, then wraps up.')
-              : t('Needs the gym reminder: {0}.', [t('Settings'), t('Reminders'), t('Gym reminder')].join(' › '))
-          }
-        >
-          <Switch
-            aria-label={t('End by itself when I leave the gym')}
-            checked={leaveGymOn(p, gym)}
-            disabled={!gym}
-            onChange={v => set({ leaveGym: v })}
-          />
-        </Row>
-      )}
       <SelectRow
         icon="timer"
         iconTint="var(--yellow)"

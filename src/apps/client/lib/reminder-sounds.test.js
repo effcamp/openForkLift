@@ -29,15 +29,14 @@ describe('reminder sounds', () => {
     const s = structuredClone(S0)
     expect(m.reminderSoundOf(s, 'workout')).toBe(null)
     m.setReminderSound(s, 'workout', { tone: 'bell' })
-    m.setReminderSound(s, 'checkin', { tone: 'u:s1' })
-    m.setReminderSound(s, 'gym', { tone: 'sys', uri: 'content://media/1', name: 'Ping' })
+    m.setReminderSound(s, 'checkin', { tone: 'sys', uri: 'content://media/1', name: 'Ping' })
     m.setReminderSound(s, 'rest', { tone: 'bell' })
-    expect(Object.keys(s.reminderSounds)).toEqual(['workout', 'checkin', 'gym'])
-    expect(m.reminderSoundOf(s, 'gym')).toEqual({ tone: 'sys', uri: 'content://media/1', name: 'Ping' })
+    expect(Object.keys(s.reminderSounds)).toEqual(['workout', 'checkin'])
+    expect(m.reminderSoundOf(s, 'checkin')).toEqual({ tone: 'sys', uri: 'content://media/1', name: 'Ping' })
     expect(m.reminderSoundOf({ reminderSounds: { workout: { tone: 'u:gone' } } }, 'workout')).toBe(null)
     expect(m.reminderSoundOf({ reminderSounds: { workout: { tone: 'sys', uri: 'javascript:1' } } }, 'workout')).toBe(null)
     expect(m.reminderSoundOf({ reminderSounds: { workout: { tone: 'kazoo' } } }, 'workout')).toBe(null)
-    m.setReminderSound(s, 'workout', null); m.setReminderSound(s, 'checkin', null); m.setReminderSound(s, 'gym', null)
+    m.setReminderSound(s, 'workout', null); m.setReminderSound(s, 'checkin', null)
     expect(s.reminderSounds).toBeUndefined()
   })
 
@@ -45,7 +44,6 @@ describe('reminder sounds', () => {
     const s = { ...structuredClone(S0), reminderSounds: { checkin: { tone: 'u:s1' }, workout: { tone: 'none' } } }
     expect(m.channelSpec(s, 'checkin')).toBe(null)
     expect(m.channelSpec(s, 'workout')).toMatchObject({ kind: 'workout', tone: 'none', name: 'Workout reminders' })
-    expect(m.channelSpec(s, 'gym')).toBe(null)
   })
 
   it('makes a channel once per choice and resets a kind that went back to default', async () => {

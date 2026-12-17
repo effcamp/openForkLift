@@ -1,6 +1,6 @@
-// Settings → About & updates → Network log (phone app): what this copy of openGym sent where since
+// Settings → About & updates → Network log (phone app): what this copy of ForkLift sent where since
 // it started (lib/net-log.ts). A phone kept on its own should read "0 requests this session", and
-// anyone can check that here instead of taking our word for it. openGym Offline adds why it can
+// anyone can check that here instead of taking our word for it. ForkLift Offline adds why it can
 // only ever be 0: Android does not give it the internet permission.
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'

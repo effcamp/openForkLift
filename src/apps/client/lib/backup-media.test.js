@@ -108,7 +108,7 @@ describe('import', () => {
     await expect(readBackupFile(new File([zip], 'x.zip'))).rejects.toThrow()
   })
 
-  // German QA: 'Import fehlgeschlagen: not-zip', '... not an openGym backup', 'Unexpected token ...'.
+  // German QA: 'Import fehlgeschlagen: not-zip', '... not a ForkLift backup', 'Unexpected token ...'.
   it('says why an import failed in words, never the thrown developer text', async () => {
     const why = async (content, name) => { try { await readBackupFile(new File([content], name)) } catch (e) { return backupImportError(e) } }
     const notOurs = 'That file isn’t a ForkLift backup.'

@@ -73,7 +73,7 @@ export const users = core.table('users', {
   updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
 })
 
-/** Every browser and device signed in (src/services/api/sessions.js): only the token's hash. */
+/** Every browser and device signed in before Better Auth (issue 240, step 5 drops it): only the token's hash. */
 export const sessions = core.table(
   'sessions',
   {

@@ -24,7 +24,7 @@ import type { Session } from './session.ts'
 
 // "Don't count for progression" from an exercise's ⋯ menu (Discord, asierlama: an injury day).
 // It stamps the entry's `noProg`, the flag a deload routine freezes onto its entries: the saved
-// workout keeps it (finish-workout.js), and the next prescription and "last time" read past
+// workout keeps it (finish-workout.ts), and the next prescription and "last time" read past
 // this entry (history.ts entryExcluded). This exercise, this session; the routine is untouched.
 // Unlike a deload's, its rows keep the prescription through any rebuild (builtOutOfProgression),
 // so switching it off again leaves the numbers this session should count at. Counting one

@@ -93,8 +93,8 @@ export const CARDS: Card[] = [
 ]
 export const CARD: Record<string, Card> = Object.fromEntries(CARDS.map(c => [c.id, c]))
 
-// Apps people asked about that reach openGym through the phone's health store. `reads` is what
-// openGym gets from them that way: heart rate, weigh-ins or both. No fake Connect buttons.
+// Apps people asked about that reach ForkLift through the phone's health store. `reads` is what
+// ForkLift gets from them that way: heart rate, weigh-ins or both. No fake Connect buttons.
 export const WORKS_WITH: { name: string; glyph: string; reads: 'hr' | 'weight' | 'both' }[] = [
   { name: 'Garmin', glyph: 'watch', reads: 'hr' },
   { name: 'COROS', glyph: 'watch', reads: 'hr' },
