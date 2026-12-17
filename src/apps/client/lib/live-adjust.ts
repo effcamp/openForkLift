@@ -75,6 +75,23 @@ export function effortLadder(S: State, cur: unknown): (Ladder & { f: string }) |
   return { v, t: v.map(x => (x === NO_EFFORT ? sc.hd + ' –' : `${sc.hd} ${fmtNum(x)}`)), i: at, f: sc.f }
 }
 
+const safeModeOf = (cfg: ExCfg): string => {
+  try {
+    return modeOf(cfg)
+  } catch {
+    return 'reps'
+  }
+}
+
+// The reps around the row's (else the target's), `steps` either way in the exercise's step.
+function repsLadder(cfg: ExCfg, reps: unknown, steps: number): NonNullable<Adjust['r']> {
+  const step = repStep(cfg)
+  const r = Math.max(0, Math.round(num(Number(reps)) ?? num(Number(cfg.reps)) ?? 0))
+  const v: number[] = []
+  for (let x = r - steps * step; x <= r + steps * step; x += step) if (x >= 0) v.push(x)
+  return { v, t: v.map(x => fmtNum(x)), i: v.indexOf(r) }
+}
+
 /**
  * The lists for set `setIdx` of entry `entryIdx`, only the `fields` asked for ('w', 'r', 'e');
  * `steps` how many either side. A cardio set gets none, a hold no reps or weight.
@@ -92,12 +109,7 @@ export function adjustFor(
   const out: Adjust = {}
   if (!e || !s || !Array.isArray(fields) || !fields.length) return out
   const cfg: ExCfg = { ...(e.target || {}), id: e.id }
-  let mode: string = 'reps'
-  try {
-    mode = modeOf(cfg)
-  } catch {
-    mode = 'reps'
-  }
+  const mode = safeModeOf(cfg)
   if (mode === 'cardio') return out
   const row = rowOf(s)
   const unit = exUnitOf(S, e.id)
@@ -106,13 +118,7 @@ export function adjustFor(
       const lad = weightLadder(S, cfg, row.w, steps)
       out.w = { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, e.id, x))} ${unit}`), i: lad.i }
     }
-    if (fields.includes('r') && mode === 'reps') {
-      const step = repStep(cfg)
-      const r = Math.max(0, Math.round(num(Number(row.r)) ?? num(Number(cfg.reps)) ?? 0))
-      const v: number[] = []
-      for (let x = r - steps * step; x <= r + steps * step; x += step) if (x >= 0) v.push(x)
-      out.r = { v, t: v.map(x => fmtNum(x)), i: v.indexOf(r) }
-    }
+    if (fields.includes('r') && mode === 'reps') out.r = repsLadder(cfg, row.r, steps)
     if (fields.includes('e')) {
       const lad = effortLadder(S, s.rir ?? s.rpe ?? null)
       if (lad) out.e = { v: lad.v, t: lad.t, i: lad.i }

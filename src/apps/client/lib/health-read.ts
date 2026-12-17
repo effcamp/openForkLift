@@ -52,6 +52,36 @@ export function isOwnRecord(rec: HubRecord | null | undefined): boolean {
   return OWN.test(String(rec.origin || ''))
 }
 
+type HrResult = ReturnType<typeof hrFromSamples>
+
+// Each set's heart rate and the rest's after it, where the set has none of its own yet.
+function setsHeartRate(w: Workout, sets: HrResult['sets']): boolean {
+  let changed = false
+  for (const [key, got] of sets) {
+    const [ei = NaN, si = NaN] = key.split(':').map(Number)
+    const set = w.entries?.[ei]?.sets?.[si]
+    if (!set) continue
+    if (got.hr && !sanitizeHr(set.hr)) {
+      set.hr = got.hr
+      changed = true
+    }
+    if (got.restHr && !sanitizeHr(set.restHr)) {
+      set.restHr = got.restHr
+      changed = true
+    }
+  }
+  return changed
+}
+
+// The session's heart rate, unless a watch gave it or an earlier read of ours had as many samples.
+function sessionHeartRate(w: Workout, res: HrResult, src: string): boolean {
+  const cur = (w.hr && typeof w.hr === 'object' ? w.hr : null) as { src?: unknown; n?: unknown } | null
+  const fuller = !cur || (cur.src === src && res.n > (Number(cur.n) || 0))
+  if (!fuller || cur?.src === 'watch') return false
+  w.hr = { ...res.session, src, n: res.n }
+  return true
+}
+
 /**
  * The heart rate read for workout `wid` (`samples`: [ms, bpm] from the hub) put into the log `S`
  * (mutated). Only sets without a reading get one; the session's reading is set when the workout
@@ -69,28 +99,8 @@ export function mergeHeartRate(
   const w = (S?.workouts || []).find(x => x && x.id === wid)
   if (!w) return false
   const res = hrFromSamples(w, samples)
-  let changed = false
-  for (const [key, got] of res.sets) {
-    const [ei = NaN, si = NaN] = key.split(':').map(Number)
-    const set = w.entries?.[ei]?.sets?.[si]
-    if (!set) continue
-    if (got.hr && !sanitizeHr(set.hr)) {
-      set.hr = got.hr
-      changed = true
-    }
-    if (got.restHr && !sanitizeHr(set.restHr)) {
-      set.restHr = got.restHr
-      changed = true
-    }
-  }
-  if (res.session) {
-    const cur = (w.hr && typeof w.hr === 'object' ? w.hr : null) as { src?: unknown; n?: unknown } | null
-    const fuller = !cur || (cur.src === src && res.n > (Number(cur.n) || 0))
-    if (fuller && cur?.src !== 'watch') {
-      w.hr = { ...res.session, src, n: res.n }
-      changed = true
-    }
-  }
+  let changed = setsHeartRate(w, res.sets)
+  if (res.session && sessionHeartRate(w, res, src)) changed = true
   if (changed) stampWorkout(w, now)
   return changed
 }
@@ -105,6 +115,25 @@ export function lacksHeartRate(w: Partial<Workout> | null | undefined): boolean 
 /** The id a hub sample gets among a day's weigh-ins: the same on every phone that reads it. */
 export function hubReadingId(r: HubRecord | null | undefined): string {
   return 'h' + hashId(String(r?.id || r?.t || ''))
+}
+
+// Other apps' weigh-ins with a time and a plausible weight, oldest first.
+function weighInsOf(records: unknown): { t: number; kg: number; id: string | null }[] {
+  const fresh: { t: number; kg: number; id: string | null }[] = []
+  for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
+    if (!r || isOwnRecord(r)) continue
+    const t = Number(r.t),
+      kg = Number(r.kg)
+    if (!(t > 0) || !(kg >= KG_MIN && kg <= KG_MAX)) continue
+    fresh.push({ t, kg, id: r.id || null })
+  }
+  return fresh
+}
+
+// A reading the day already has (by its id or its time), or one removed from it in ForkLift.
+function known(day: WeighInDay, rid: string, at: string | null | undefined): boolean {
+  const removed = Number((day.gone as Record<string, unknown> | undefined)?.[rid]) > 0
+  return removed || readingsOf(day).some(x => x.id === rid || (x.at && x.at === at))
 }
 
 /**
@@ -123,14 +152,7 @@ export function mergeWeighIns(
   { src, seen = {} }: { src?: string | null; seen?: Record<string, { id?: string | null; t: number } | undefined> } = {}
 ): string[] {
   const unit = S?.unit === 'lb' ? 'lb' : 'kg'
-  const fresh: { t: number; kg: number; id: string | null }[] = []
-  for (const r of (Array.isArray(records) ? records : []) as (HubRecord | null)[]) {
-    if (!r || isOwnRecord(r)) continue
-    const t = Number(r.t),
-      kg = Number(r.kg)
-    if (!(t > 0) || !(kg >= KG_MIN && kg <= KG_MAX)) continue
-    fresh.push({ t, kg, id: r.id || null })
-  }
+  const fresh = weighInsOf(records)
   if (!fresh.length) return []
   fresh.sort((a, b) => a.t - b.t)
   if (!Array.isArray(S.bodyweight)) S.bodyweight = []
@@ -144,13 +166,9 @@ export function mergeWeighIns(
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
     if (!day && Number(deleted[d]) > r.t) continue // the day was removed in ForkLift after it was taken
-    if (day) {
-      const rs = readingsOf(day)
-      const removed = Number((day.gone as Record<string, unknown> | undefined)?.[rid]) > 0
-      if (removed || rs.some(x => x.id === rid || (x.at && x.at === at))) {
-        seen[rid] = { id: r.id, t: r.t }
-        continue
-      }
+    if (day && known(day, rid, at)) {
+      seen[rid] = { id: r.id, t: r.t }
+      continue
     }
     const w = Math.round((unit === 'lb' ? r.kg * LB_PER_KG : r.kg) * 10) / 10
     addWeighIn(S, { d, at, w, t: r.t, id: rid, src, sid: r.id })

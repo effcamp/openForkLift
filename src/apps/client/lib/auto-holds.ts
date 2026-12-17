@@ -193,7 +193,13 @@ const sideOf = (r: SetRow | undefined) => (r && !isWarmupRow(r) ? r.side : null)
 // The hold that follows row `i` of entry `idx`, with the rest before it: a side switch between
 // the two sides of a per-side hold, else the rest after the row. Null at the end or at a set
 // logged with both sides on one row.
-function holdAfter(S: NonNullable<Profile>, entries: Entry[], idx: number, i: number, switchSec: number): ForecastHold | null {
+function holdAfter(
+  S: NonNullable<Profile>,
+  entries: Entry[],
+  idx: number,
+  i: number,
+  switchSec: number
+): ForecastHold | null {
   const e = entries[idx]!
   const rows = e.sets
   const j = rows.findIndex((r, n) => n > i && r && !r.done)

@@ -26,6 +26,15 @@ export const brandKey = (s: unknown): string =>
 // Built once per S.exGym and workouts list: the search asks on every keystroke.
 let memo: { exGym: Obj | null; workouts: unknown[] | null; index: Map<string, string[]> } | null = null
 
+// One more brand for the exercise, once whatever its case or spacing.
+function addBrand(index: Map<string, string[]>, id: string, raw: unknown): void {
+  const b = cleanBrand(raw)
+  if (!brandKey(b)) return
+  const list = index.get(id) ?? []
+  if (!list.some(x => brandKey(x) === brandKey(b))) list.push(b)
+  index.set(id, list)
+}
+
 /** Map(exId -> [brand, ...]) for the exercises kept per gym: the brands set now and the ones logged. */
 export function brandIndex(S: BrandState | null | undefined): Map<string, string[]> {
   const exGym = isMap(S?.exGym) ? S.exGym : null
@@ -37,13 +46,7 @@ export function brandIndex(S: BrandState | null | undefined): Map<string, string
     return isMap(g) ? g : null
   }
   const split = (id: string): boolean => gymOf(id)?.split === true
-  const add = (id: string, raw: unknown) => {
-    const b = cleanBrand(raw)
-    if (!brandKey(b)) return
-    const list = index.get(id) ?? []
-    if (!list.some(x => brandKey(x) === brandKey(b))) list.push(b)
-    index.set(id, list)
-  }
+  const add = (id: string, raw: unknown) => addBrand(index, id, raw)
   for (const id of Object.keys(exGym ?? {})) {
     const brands = gymOf(id)?.brands
     if (split(id) && isMap(brands)) for (const b of Object.values(brands)) add(id, b)

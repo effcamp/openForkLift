@@ -177,6 +177,18 @@ function sessionNotes(w: Workout, opts: Pick<RecordOpts, 'unit' | 'nameOf' | 'sp
   return clip(blocks.join('\n\n'))
 }
 
+// A start and an end Health Connect takes, the end after the start, no longer than a session can be.
+const sessionSpan = (start: number, end: number, now: number): boolean =>
+  healthTime(start, now) && healthTime(end, now) && end > start && end - start <= MAX_SESSION_MS
+
+// The active calories, with `kg` the body weight; null without one. Those an old Wear OS watch
+// measured (`w.kcal`, #724) are Health Services' total, so the resting burn comes off (1 kcal per
+// kg per hour, the 1 MET the estimate leaves out too); none left, the estimate (lib/active-energy.ts).
+function kcalOf(w: Workout, kg: number | null, span: number): number | null {
+  const measured = Math.round(Number(w.kcal) - ((kg ?? 0) * span) / 3600e3)
+  return kg == null || !(kg > 0) ? null : measured > 0 ? measured : activeKcal(w, kg)
+}
+
 /**
  * One exercise session per finished workout. A workout with no start or end (or an end not after
  * its start) is left out rather than given made-up times: Health Connect needs both. So is one the
@@ -188,8 +200,7 @@ export function sessionRecord(
 ): SessionRecord | null {
   const start = Number(w?.start),
     end = Number(w?.end)
-  if (!w?.id || !healthTime(start, now) || !healthTime(end, now) || !(end > start) || end - start > MAX_SESSION_MS)
-    return null
+  if (!w?.id || !sessionSpan(start, end, now)) return null
   const long = end - start > ENERGY_SPAN_MS
   const rec: SessionRecord = {
     id: 'opengym-w-' + w.id,
@@ -199,12 +210,9 @@ export function sessionRecord(
     title: clip(String(w.name || '').trim()),
     notes: sessionNotes(w, { unit, nameOf, speedUnit })
   }
-  // The active calories, only when the hub lets openGym write them: `kg` is then the body weight.
-  // Those an old Wear OS watch measured (`w.kcal`, #724) are Health Services' total, so the resting burn comes off
-  // (1 kcal per kg per hour, the 1 MET the estimate leaves out too); none left, the estimate
-  // (lib/active-energy.ts). A workout longer than a day: no calories (nor segments), see ENERGY_SPAN_MS.
-  const measured = Math.round(Number(w.kcal) - ((kg ?? 0) * (end - start)) / 3600e3)
-  const kcal = kg == null || !(kg > 0) || long ? null : measured > 0 ? measured : activeKcal(w, kg)
+  // The active calories, only when the hub lets openGym write them (kcalOf). A workout longer
+  // than a day: no calories (nor segments), see ENERGY_SPAN_MS.
+  const kcal = long ? null : kcalOf(w, kg, end - start)
   if (kcal != null && Number.isFinite(kcal) && kcal > 0 && kcal <= MAX_KCAL) rec.kcal = kcal
   // The sets as segments of a strength session (lib/health-segments.ts).
   if (segments && !long && rec.type === 'strength_training') {
@@ -298,6 +306,20 @@ function keptSession(S: Profile, w: Workout, o: KeptBy, now: number): SessionRec
 // fingerprint per record stays small next to a history of hundreds of workouts with their notes.
 export const recordKey = (rec: unknown): string => importId('', JSON.stringify(rec))
 
+// A removed day takes all its weigh-ins with it (planSync matches the `*`); one weigh-in
+// removed from a day that keeps others is on record in that day's `gone`.
+function goneWeighIns(S: Profile, del: Record<string, Record<string, unknown> | undefined>, out: Set<string>): void {
+  for (const [k, at] of Object.entries(del.bodyweight || {}))
+    if (Number(at) > 0) {
+      out.add('opengym-bw-' + k)
+      out.add('opengym-bw-' + k + '-*')
+    }
+  for (const b of (S?.bodyweight || []) as ({ d?: string; gone?: unknown } | null)[]) {
+    if (!b?.d || !b.gone || typeof b.gone !== 'object') continue
+    for (const [rid, at] of Object.entries(b.gone)) if (Number(at) > 0) out.add(weightRecordId(b.d, rid))
+  }
+}
+
 /**
  * The record ids openGym has on record as deleted: a workout or a weigh-in day removed on this
  * device or on another one whose removal synced in (S.deleted, core/sync-merge.ts stampDeletions;
@@ -315,17 +337,7 @@ export function goneIds(S: Profile): Set<string> {
   // The copies of imported workouts written before #881: openGym's own, so they go again (the
   // other app's copy, the original, stays).
   for (const w of S?.workouts || []) if (isImportedWorkout(w)) out.add('opengym-w-' + w.id)
-  // A removed day takes all its weigh-ins with it (planSync matches the `*`); one weigh-in
-  // removed from a day that keeps others is on record in that day's `gone`.
-  for (const [k, at] of Object.entries(del.bodyweight || {}))
-    if (Number(at) > 0) {
-      out.add('opengym-bw-' + k)
-      out.add('opengym-bw-' + k + '-*')
-    }
-  for (const b of (S?.bodyweight || []) as ({ d?: string; gone?: unknown } | null)[]) {
-    if (!b?.d || !b.gone || typeof b.gone !== 'object') continue
-    for (const [rid, at] of Object.entries(b.gone)) if (Number(at) > 0) out.add(weightRecordId(b.d, rid))
-  }
+  goneWeighIns(S, del, out)
   const reset = (S?.resetIds && typeof S.resetIds === 'object' ? S.resetIds : {}) as Record<string, unknown>
   for (const k of Array.isArray(reset.workouts) ? reset.workouts : []) out.add('opengym-w-' + k)
   // A weigh-in is named by its day and time there ("2026-09-17|1758…"); Health knows it by day.
