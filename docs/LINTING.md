@@ -52,6 +52,23 @@ stops when they differ, and Dependabot proposes them in one group.
 code other than 0 or 1, or anything on stderr, say a tsgolint crash), since missing diagnostics would
 look like fixes.
 
+## Function size
+
+A function that does too much is hard to change safely, so two rules limit it: at most **20 branches**
+(`eslint/complexity`: each `if`, `?:`, `&&`, `||`, `??` and loop counts) and **200 lines**
+(`eslint/max-lines-per-function`, blank lines and comments left out). Tests are exempt.
+
+The functions that were already bigger are in `oxlint-baseline.json` under `functions`, as their sizes
+per file, largest first. `pnpm lint` then fails when
+
+- a new function is over a limit, or
+- an old one has more branches than its baseline, or more than 10 lines above it.
+
+When you make one smaller, run `pnpm lint --prune` and commit the baseline: nothing fails without it, but
+the function could grow back. When a change has to go into a large function, take a part of it out
+first; a helper, a hook or a component of its own with its test. Moving a large function to another file
+needs `pnpm lint --update-baseline`; check that only the move shows in the diff.
+
 ## Format: Biome, TypeScript first
 
 `biome.json` formats `.ts`, `.tsx`, `.mts` and `.cts` files: two spaces, single quotes, no
