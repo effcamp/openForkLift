@@ -586,477 +586,569 @@ function endTone(enabled: unknown, kind: string | boolean, at = 0) {
   })
 }
 
-export const useUI = create<UIState>()((set, get) => ({
-  sheets: [], // open sheets, the top one last (Sheet above)
-  toastMsg: '',
-  toastAction: null, // while the toast offers an action (Undo)
-  swipeHint: null, // the set row showing the one-time swipe hint (use-swipe-hint.ts)
-  setFlash: null, // the set row a copy or an undo just brought, flashed once
-  timer: null, // the rest countdown between sets (RestTimer above)
-  work: null, // the countdown during a timed set, issue #16 (WorkTimer above)
-  countIn: null, // the 3-2-1 before a hold that starts by itself (CountIn above)
-  autoSay: '', // what the count-in last said, for a screen reader (components/RestTimer.tsx, a polite live region)
-  timerFlashId: 0, // changing the id retriggers the theme-blink visual alert
-  bindAuto(h) {
-    return bindAuto(h)
-  }, // the workout screen's hooks for holds that run themselves
+// The sheets, the toast and the flags the screens read.
+function uiBasics(
+  set: Set,
+  get: Get
+): Pick<
+  UIState,
+  | 'sheets'
+  | 'toastMsg'
+  | 'toastAction'
+  | 'swipeHint'
+  | 'setFlash'
+  | 'timer'
+  | 'work'
+  | 'countIn'
+  | 'autoSay'
+  | 'timerFlashId'
+  | 'bindAuto'
+  | 'flashTimer'
+  | 'openSheet'
+  | 'closeSheet'
+  | 'closeAll'
+  | 'toast'
+  | 'runToastAction'
+  | 'dismissToast'
+  | 'pauseToast'
+  | 'resumeToast'
+> {
+  return {
+    sheets: [], // open sheets, the top one last (Sheet above)
+    toastMsg: '',
+    toastAction: null, // while the toast offers an action (Undo)
+    swipeHint: null, // the set row showing the one-time swipe hint (use-swipe-hint.ts)
+    setFlash: null, // the set row a copy or an undo just brought, flashed once
+    timer: null, // the rest countdown between sets (RestTimer above)
+    work: null, // the countdown during a timed set, issue #16 (WorkTimer above)
+    countIn: null, // the 3-2-1 before a hold that starts by itself (CountIn above)
+    autoSay: '', // what the count-in last said, for a screen reader (components/RestTimer.tsx, a polite live region)
+    timerFlashId: 0, // changing the id retriggers the theme-blink visual alert
+    bindAuto(h) {
+      return bindAuto(h)
+    }, // the workout screen's hooks for holds that run themselves
 
-  flashTimer() {
-    if (!useStore.getState().S.timerFlash) return
-    set(s => ({ timerFlashId: s.timerFlashId + 1 }))
-  },
+    flashTimer() {
+      if (!useStore.getState().S.timerFlash) return
+      set(s => ({ timerFlashId: s.timerFlashId + 1 }))
+    },
 
-  openSheet(render, { kind = 'sheet', locked = false, wide = false, anchor, label } = {}) {
-    const id = uid()
-    set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, anchor, label }] }))
-    const close = () => get().closeSheet(id)
-    return { id, close, lock: v => set(s => ({ sheets: s.sheets.map(x => (x.id === id ? { ...x, locked: v } : x)) })) }
-  },
-  closeSheet(id) {
-    set(s => ({ sheets: s.sheets.filter(x => x.id !== id) }))
-  },
-  closeAll() {
-    set({ sheets: [] })
-  },
-
-  // A toast is 2.2 s of text. With an action (`{ action: 'Undo', onAction }`) it stays 5 s, shows
-  // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
-  // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
-  // undone stays done. The action runs once at most, and the toast goes with it.
-  toast(msg, { action, icon, top, onAction, ms } = {}) {
-    const withAction = !!(action && typeof onAction === 'function')
-    clearTimeout(toastTm)
-    toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
-    toastSeq += 1
-    set({ toastMsg: msg, toastAction: withAction ? { label: action, icon, top, run: onAction, id: toastSeq } : null })
-    runToast(set)
-  },
-  runToastAction() {
-    const act = get().toastAction
-    if (!act) return
-    clearTimeout(toastTm)
-    set({ toastMsg: '', toastAction: null })
-    act.run()
-  },
-  // The toast's ×: gone now, its action with it (what it would have undone stays done).
-  dismissToast() {
-    clearTimeout(toastTm)
-    toastPaused = false
-    set({ toastMsg: '', toastAction: null })
-  },
-  pauseToast() {
-    if (!get().toastAction || toastPaused) return
-    toastPaused = true
-    clearTimeout(toastTm)
-    toastLeft = Math.max(400, toastLeft - (Date.now() - toastT0))
-  },
-  resumeToast() {
-    if (!toastPaused) return
-    toastPaused = false
-    if (get().toastMsg) runToast(set)
-  },
-
-  // `rest`: what kind of rest this is (#165: 'warmup' | 'work' | 'superset' | 'exercise', from
-  // core/supersetFlow.ts restKindAfter), kept on the timer as `rk` for the sound at its end.
-  startRest(sec, forIdx, { kind, forSet, rest } = {}) {
-    get().stopRest()
-    // Rest timer set to Off. Stopping and returning rather than starting a zero-length timer
-    // keeps every caller honest: the four places that start a rest do not each need to know.
-    if (!(sec > 0)) return
-    // And the hold, the other way round from startWork: the two must never run together (see the
-    // work timer below). A set ticked by hand while its hold ran used to leave both going — the
-    // rest bar with its Skip and ±15 s hidden behind the hold bar, and then the hold reaching
-    // zero under a rest that was still counting down, beeping its own end and logging the full
-    // target for a set nobody was holding any more. Below the guard, not above it: a rest that
-    // does not start has nothing to run alongside the hold, and taking the hold down for it
-    // would throw away a plank in progress for nothing. What it held is kept either way —
-    // abandonWork, not stopWork.
-    get().abandonWork()
-    // Nothing clears pageHiddenAt but a tick, so an app switch with no timer running left it set
-    // for good. The next timer's first tick then read it as "this countdown ran out while the app
-    // was away" and finished in silence — a one-second rest, started on screen, over on screen,
-    // with no beep, no vibration and no flash. Each timer starts from where the page is now.
-    pageHiddenAt = document.hidden ? Date.now() : null
-    const endsAt = Date.now() + sec * 1000
-    // `autoNext`: the hold that counts in once this rest is over (lib/auto-holds.ts), for the bar.
-    const next = get().countIn ? null : autoPeek()
-    get().stopCountIn()
-    set({
-      timer: {
-        left: sec,
-        total: sec,
-        endsAt,
-        forIdx,
-        ...(forSet != null ? { forSet } : {}),
-        ...(kind === 'switch' ? { kind } : {}),
-        ...(kind !== 'switch' && rest !== undefined && REST_KINDS.includes(rest) ? { rk: rest } : {}),
-        ...(next ? { autoNext: next.label } : {})
+    openSheet(render, { kind = 'sheet', locked = false, wide = false, anchor, label } = {}) {
+      const id = uid()
+      set(s => ({ sheets: [...s.sheets, { id, render, kind, locked, wide, anchor, label }] }))
+      const close = () => get().closeSheet(id)
+      return {
+        id,
+        close,
+        lock: v => set(s => ({ sheets: s.sheets.map(x => (x.id === id ? { ...x, locked: v } : x)) }))
       }
-    })
-    bookRestEnd(endsAt, sec, kind)
-    runRest(set, get)
-  },
-  // Holding the rest where it is — a longer break than planned, a machine to wait for, a phone
-  // call (#193). Paused time does not count: the countdown stops, and so does everything that
-  // would announce its end — the server's push and the alert this tab shows are cancelled, not
-  // left to fire at the old time, and the Android notification stops its clock at the same time
-  // with its alarm called off. The timed hold is a different timer and is not touched.
-  pauseRest() {
-    const tm = get().timer
-    if (!tm || tm.ready || tm.paused) return
-    stopRestTicking()
-    cancelPushRestTimer()
-    const left = Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000))
-    holdRestAlert(left, tm.total)
-    set({ timer: { ...tm, left, paused: true } })
-  },
-  // Carrying on from where the pause held it: the end moves out by however long the pause was,
-  // and the push that announces it is booked again for the new time.
-  resumeRest() {
-    const tm = get().timer
-    if (!tm?.paused) return
-    const { paused, ...rest } = tm
-    // As in startRest: the page may have been hidden and shown while paused, and that is no
-    // catch-up of a countdown that was not running.
-    pageHiddenAt = document.hidden ? Date.now() : null
-    const endsAt = Date.now() + tm.left * 1000
-    set({ timer: { ...rest, endsAt } })
-    bookRestEnd(endsAt, tm.total, tm.kind)
-    runRest(set, get)
-  },
-  addRest(sec) {
-    const tm = get().timer
-    if (!tm) return
-    if (tm.ready) {
-      if (sec > 0) get().startRest(Math.min(sec, REST_MAX), tm.forIdx, { forSet: tm.forSet, rest: tm.rk })
-      else get().stopRest()
-      return
-    }
-    // +15 s stops where the picker does (15:00), so the two never disagree about a rest's length.
-    if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - tm.left))
-    if (!sec) return
-    const left = tm.left + sec
-    // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
-    // negative duration out of both the progress bar and the server-side push schedule
-    if (left <= 0) {
-      get().skipRest()
-      return
-    }
-    const total = Math.max(tm.total || left, left)
-    // Paused, there is no end to move and nothing booked on the server: the time is simply held,
-    // and the notification holds the new figure.
-    if (tm.paused) {
-      set({ timer: { ...tm, left, total } })
-      holdRestAlert(left, total)
-      return
-    }
-    const endsAt = tm.endsAt + sec * 1000
-    set({ timer: { ...tm, left, total, endsAt } })
-    bookRestEnd(endsAt, total, tm.kind)
-  },
-  // The active list changed shape (an exercise removed or inserted at `at`): keep the rest
-  // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.
-  shiftRestOwner(at, delta) {
-    const tm = get().timer
-    if (!tm || tm.forIdx == null || !(tm.forIdx >= at)) return
-    set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
-  },
-  // Android: the rest notification's own Pause, −15 s and +15 s (#296) change the countdown there
-  // first, and this brings the bar in the app to the same place — a pause stops the ticking here
-  // too, a resume starts it again from the notification's end, and +15 s on a rest the app had
-  // already called Ready opens it again. Nothing is sent back: the notification already shows it.
-  followNativeRest({ endsAt, left, total, paused }) {
-    const tm = get().timer
-    const forIdx = tm?.forIdx
-    const kind = {
-      ...(tm?.kind === 'switch' ? { kind: 'switch' as const } : {}),
-      ...(tm?.forSet != null ? { forSet: tm.forSet } : {}),
-      ...(tm?.autoNext ? { autoNext: tm.autoNext } : {})
-    }
-    if (paused) {
-      stopRestTicking()
-      set({ timer: { left, total, endsAt, forIdx, ...kind, paused: true } })
-      return
-    }
-    const ticking = !!timerInt && !!tm && !tm.paused && !tm.ready
-    set({ timer: { left, total, endsAt, forIdx, ...kind } })
-    if (ticking) return
-    // As in resumeRest: a hide from while it was held or over is no catch-up of this countdown.
-    pageHiddenAt = document.hidden ? Date.now() : null
-    runRest(set, get)
-  },
-  // The rest a hold's tick just started began when the hold ended, which a phone that was locked
-  // hears of late: its end moves back by that much, and one that is over already ends now.
-  backdateRest(startedAt) {
-    const tm = get().timer
-    if (!tm || tm.ready || tm.paused || !(startedAt > 0)) return
-    const endsAt = startedAt + tm.total * 1000
-    if (endsAt >= tm.endsAt) return
-    set({ timer: { ...tm, endsAt } })
-    if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
-    timerTick?.()
-  },
-  stopRest() {
-    stopRestTicking()
-    // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and
-    // its notifications down with it, or the alert fires after the user already moved on.
-    disarmRestAlert()
-    if (get().timer) cancelPushRestTimer()
-    set({ timer: null })
-  },
+    },
+    closeSheet(id) {
+      set(s => ({ sheets: s.sheets.filter(x => x.id !== id) }))
+    },
+    closeAll() {
+      set({ sheets: [] })
+    },
 
-  /* ---- work timer (issue #16) ----
-     Times the set itself, not the recovery after it. Kept separate from the rest timer on
-     purpose: the two mean opposite things, they must never run together, and a work set is
-     something you are watching — so it gets no server push (that endpoint says "rest over",
-     and a plank does not need a notification you are staring at anyway).
-     `onDone(elapsedSec, { chimed, abandoned })` is called both when the countdown reaches zero and
-     on an early finish; the elapsed time is what actually gets logged, so stopping at 0:38 of a
-     0:45 hold records 0:38 rather than crediting the full target. `chimed` is true when the
-     countdown ran out in front of you and the end chime and buzz have just played; `abandoned`
-     when a rest displaced the hold (abandonWork).
-     `owner` ({ idx, i, id }: the active entry and set being held) lets a hold outlive a reload or
-     the app being killed (restoreWork below). onDone is a closure and cannot be kept, so the owner
-     says where the time goes, and the workout screen binds its handler again (bindWork). */
-  // `startedAt`: a hold the chain starts (lib/auto-holds.ts) begins when its count-in ended, which
-  // a phone that was locked hears of late; its first tick then catches up from there. `auto`: the
-  // hold is one that runs itself, so its bar offers the chain's controls.
-  startWork(sec, label, onDone, owner = null, { startedAt = null, auto = false } = {}) {
-    get().abandonWork() // a hold this one replaces keeps what it held, same as a rest replacing one
-    get().stopRest()
-    get().stopCountIn()
-    const total = Math.max(1, Math.round(sec) || 1)
-    const from = startedAt && startedAt < Date.now() ? startedAt : Date.now()
-    const endsAt = from + total * 1000
-    workDone = onDone
-    pageHiddenAt = document.hidden ? Date.now() : null // see startRest: a stale hide is not a catch-up
-    set({
-      work: {
-        left: total,
-        total,
-        endsAt,
-        label,
-        overtime: useStore.getState().S.timedSetOvertime === true,
-        ...(owner ? { owner } : {}),
-        ...(auto ? { auto: true } : {})
-      }
-    })
-    if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
-    runWork(set, get)
-    // Started late (the phone was locked through the count-in): caught up now, not in a second.
-    if (from < Date.now() - 1000) workTick?.()
-  },
-  // The workout screen, back on a hold restored after a reload: `make(work)` gives it the handler
-  // its own start would have. Nothing to do for a hold that has one, or whose set is gone.
-  bindWork(make) {
-    const wk = get().work
-    const owner = wk?.owner
-    if (!wk || !owner || workDone || !ownerSet(owner)) return
-    workDone = make({ ...wk, owner })
-  },
-  // Ended the hold early — log what was actually held.
-  // `at`: when Done was tapped, for a tap the page hears of late (the Lock Screen's Log set).
-  finishWorkEarly(at = Date.now()) {
-    const wk = get().work
-    if (!wk) return
-    // Paused time is not held time: the end moved out by it, and a paused hold holds its seconds.
-    const elapsed = heldSec(wk, Math.min(at, Date.now()), {
-      early: true,
-      overtimeMax: wk.overtime ? MAX_WORK_OVERTIME_SEC : 0
-    })
-    const done = workDone || ownerDone(wk)
-    vibrate(30)
-    get().stopWork()
-    if (done) done(elapsed)
-  },
-  // A rest is starting while a hold runs that is not the one being ticked — a set finished on
-  // another row, or on another exercise, which the List layout puts one tap away. The hold cannot
-  // survive (the two must never run together) but the time it held is real, so it is handed back
-  // before it goes and its own row keeps it. The `abandoned` flag tells the owner this was not a
-  // finish: the row is not ticked off and earns no rest of its own, since the rest that displaced
-  // the hold is the one now running.
-  abandonWork() {
-    const wk = get().work
-    if (!wk) {
-      get().stopWork()
-      return
+    // A toast is 2.2 s of text. With an action (`{ action: 'Undo', onAction }`) it stays 5 s, shows
+    // the action as a button at its end and holds still while a finger rests on it (pauseToast). A
+    // new toast replaces the one showing, action and all: the old Undo is gone, what it would have
+    // undone stays done. The action runs once at most, and the toast goes with it.
+    toast(msg, { action, icon, top, onAction, ms } = {}) {
+      const withAction = !!(action && typeof onAction === 'function')
+      clearTimeout(toastTm)
+      toastLeft = ms || (withAction ? TOAST_ACTION_MS : TOAST_MS)
+      toastSeq += 1
+      set({ toastMsg: msg, toastAction: withAction ? { label: action, icon, top, run: onAction, id: toastSeq } : null })
+      runToast(set)
+    },
+    runToastAction() {
+      const act = get().toastAction
+      if (!act) return
+      clearTimeout(toastTm)
+      set({ toastMsg: '', toastAction: null })
+      act.run()
+    },
+    // The toast's ×: gone now, its action with it (what it would have undone stays done).
+    dismissToast() {
+      clearTimeout(toastTm)
+      toastPaused = false
+      set({ toastMsg: '', toastAction: null })
+    },
+    pauseToast() {
+      if (!get().toastAction || toastPaused) return
+      toastPaused = true
+      clearTimeout(toastTm)
+      toastLeft = Math.max(400, toastLeft - (Date.now() - toastT0))
+    },
+    resumeToast() {
+      if (!toastPaused) return
+      toastPaused = false
+      if (get().toastMsg) runToast(set)
     }
-    const elapsed = wk.total - wk.left
-    const done = workDone || ownerDone(wk)
-    get().stopWork()
-    // Under two seconds there is nothing to keep: that is a play button tapped by accident, or
-    // tapped and thought better of, and rounding it up to one second the way an early finish does
-    // would write a one-second plank over a real plan. (finishWorkEarly's Math.max(1, …) is right
-    // for what it is: you pressed Done, so you held it, however briefly.)
-    if (done && elapsed >= 2) done(elapsed, { abandoned: true })
-  },
-  // Abandon without logging anything.
-  stopWork() {
-    const wk = get().work
-    stopWorkTicking()
-    workDone = null
-    set({ work: null })
-    // The chain's alerts for this hold (its end, the ones after it) go with it.
-    if (wk?.auto && MOBILE) disarmRestAlert()
-  },
-  // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
-  // the alerts booked for its end. Resume carries on from the seconds it held.
-  pauseWork() {
-    const wk = get().work
-    if (!wk || wk.paused) return
-    stopWorkTicking()
-    const left = Math.max(1, Math.ceil((wk.endsAt - Date.now()) / 1000))
-    set({ work: { ...wk, left, paused: true } })
-    if (MOBILE) disarmRestAlert()
-  },
-  resumeWork() {
-    const wk = get().work
-    if (!wk?.paused) return
-    const { paused, ...rest } = wk
-    pageHiddenAt = document.hidden ? Date.now() : null
-    const endsAt = resumedEnd(wk)
-    set({ work: { ...rest, endsAt } })
-    if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
-    runWork(set, get)
-  },
+  }
+}
 
-  /* ---- holds that start by themselves (lib/auto-holds.ts) ----
-     The count-in is a third clock beside the rest and the hold, never running with either: the
-     rest ended to start it, and it ends by starting the hold. Like them it runs from its end time,
-     so a phone that was locked through it starts the hold from when it ended. */
-  startCountIn(owner, { from = Date.now() } = {}) {
-    if (!owner) return
-    stopCountInTicking()
-    try {
-      autoHooks?.focus?.(owner)
-    } catch {
-      /* the marker just stays */
-    }
-    const endsAt = from + COUNT_IN_SEC * 1000
-    // Typing in a sheet, or any sheet on top: held at 3 until it closes (autoResumeWhenFree).
-    if (autoMustWait() && endsAt > Date.now()) {
+// The rest countdown between sets.
+function restSlice(
+  set: Set,
+  get: Get
+): Pick<
+  UIState,
+  | 'startRest'
+  | 'pauseRest'
+  | 'resumeRest'
+  | 'addRest'
+  | 'shiftRestOwner'
+  | 'followNativeRest'
+  | 'backdateRest'
+  | 'stopRest'
+> {
+  return {
+    // `rest`: what kind of rest this is (#165: 'warmup' | 'work' | 'superset' | 'exercise', from
+    // core/supersetFlow.ts restKindAfter), kept on the timer as `rk` for the sound at its end.
+    startRest(sec, forIdx, { kind, forSet, rest } = {}) {
+      get().stopRest()
+      // Rest timer set to Off. Stopping and returning rather than starting a zero-length timer
+      // keeps every caller honest: the four places that start a rest do not each need to know.
+      if (!(sec > 0)) return
+      // And the hold, the other way round from startWork: the two must never run together (see the
+      // work timer below). A set ticked by hand while its hold ran used to leave both going — the
+      // rest bar with its Skip and ±15 s hidden behind the hold bar, and then the hold reaching
+      // zero under a rest that was still counting down, beeping its own end and logging the full
+      // target for a set nobody was holding any more. Below the guard, not above it: a rest that
+      // does not start has nothing to run alongside the hold, and taking the hold down for it
+      // would throw away a plank in progress for nothing. What it held is kept either way —
+      // abandonWork, not stopWork.
+      get().abandonWork()
+      // Nothing clears pageHiddenAt but a tick, so an app switch with no timer running left it set
+      // for good. The next timer's first tick then read it as "this countdown ran out while the app
+      // was away" and finished in silence — a one-second rest, started on screen, over on screen,
+      // with no beep, no vibration and no flash. Each timer starts from where the page is now.
+      pageHiddenAt = document.hidden ? Date.now() : null
+      const endsAt = Date.now() + sec * 1000
+      // `autoNext`: the hold that counts in once this rest is over (lib/auto-holds.ts), for the bar.
+      const next = get().countIn ? null : autoPeek()
+      get().stopCountIn()
       set({
-        countIn: { owner, total: COUNT_IN_SEC, left: COUNT_IN_SEC, endsAt, paused: true, waiting: true },
-        autoSay: ''
+        timer: {
+          left: sec,
+          total: sec,
+          endsAt,
+          forIdx,
+          ...(forSet != null ? { forSet } : {}),
+          ...(kind === 'switch' ? { kind } : {}),
+          ...(kind !== 'switch' && rest !== undefined && REST_KINDS.includes(rest) ? { rk: rest } : {}),
+          ...(next ? { autoNext: next.label } : {})
+        }
       })
-      if (MOBILE) disarmRestAlert()
-      return
-    }
-    set({ countIn: { owner, total: COUNT_IN_SEC, left: null, endsAt }, autoSay: '' })
-    bookAutoChain('countin', endsAt, owner)
-    runCountIn(set, get)
-  },
-  stopCountIn() {
-    stopCountInTicking()
-    if (get().countIn) set({ countIn: null })
-  },
-  pauseCountIn() {
-    const ci = get().countIn
-    if (!ci || ci.paused) return
-    stopCountInTicking()
-    set({ countIn: { ...ci, left: Math.max(1, phaseLeft(ci)), paused: true } })
-    if (MOBILE) disarmRestAlert()
-  },
-  resumeCountIn() {
-    const ci = get().countIn
-    if (!ci?.paused) return
-    const endsAt = resumedEnd(ci)
-    set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt } })
-    bookAutoChain('countin', endsAt, ci.owner)
-    runCountIn(set, get)
-  },
-  // No count-in left to sit through: the hold starts now.
-  goNow() {
-    const ci = get().countIn
-    if (!ci) return
-    stopCountInTicking()
-    set({ countIn: null, autoSay: t('Go!') })
-    try {
-      autoHooks?.startHold?.(ci.owner, Date.now())
-    } catch {
-      /* the play button still works */
-    }
-  },
-  // The rest is over (it ran out, or was skipped at `at`): the next hold counts in, when there is
-  // one that starts by itself. True when it did, for the rest to end without its Ready.
-  autoAfterRest(at = Date.now()) {
-    if (get().work || get().countIn) return false
-    const owner = autoPeek()
-    if (!owner) return false
-    stopRestTicking()
-    if (get().timer) {
+      bookRestEnd(endsAt, sec, kind)
+      runRest(set, get)
+    },
+    // Holding the rest where it is — a longer break than planned, a machine to wait for, a phone
+    // call (#193). Paused time does not count: the countdown stops, and so does everything that
+    // would announce its end — the server's push and the alert this tab shows are cancelled, not
+    // left to fire at the old time, and the Android notification stops its clock at the same time
+    // with its alarm called off. The timed hold is a different timer and is not touched.
+    pauseRest() {
+      const tm = get().timer
+      if (!tm || tm.ready || tm.paused) return
+      stopRestTicking()
       cancelPushRestTimer()
+      const left = Math.max(1, Math.round((tm.endsAt - Date.now()) / 1000))
+      holdRestAlert(left, tm.total)
+      set({ timer: { ...tm, left, paused: true } })
+    },
+    // Carrying on from where the pause held it: the end moves out by however long the pause was,
+    // and the push that announces it is booked again for the new time.
+    resumeRest() {
+      const tm = get().timer
+      if (!tm?.paused) return
+      const { paused, ...rest } = tm
+      // As in startRest: the page may have been hidden and shown while paused, and that is no
+      // catch-up of a countdown that was not running.
+      pageHiddenAt = document.hidden ? Date.now() : null
+      const endsAt = Date.now() + tm.left * 1000
+      set({ timer: { ...rest, endsAt } })
+      bookRestEnd(endsAt, tm.total, tm.kind)
+      runRest(set, get)
+    },
+    addRest(sec) {
+      const tm = get().timer
+      if (!tm) return
+      if (tm.ready) {
+        if (sec > 0) get().startRest(Math.min(sec, REST_MAX), tm.forIdx, { forSet: tm.forSet, rest: tm.rk })
+        else get().stopRest()
+        return
+      }
+      // +15 s stops where the picker does (15:00), so the two never disagree about a rest's length.
+      if (sec > 0) sec = Math.min(sec, Math.max(0, REST_MAX - tm.left))
+      if (!sec) return
+      const left = tm.left + sec
+      // taking off more than is left means "I'm ready now" — same as skipping, and it keeps a
+      // negative duration out of both the progress bar and the server-side push schedule
+      if (left <= 0) {
+        get().skipRest()
+        return
+      }
+      const total = Math.max(tm.total || left, left)
+      // Paused, there is no end to move and nothing booked on the server: the time is simply held,
+      // and the notification holds the new figure.
+      if (tm.paused) {
+        set({ timer: { ...tm, left, total } })
+        holdRestAlert(left, total)
+        return
+      }
+      const endsAt = tm.endsAt + sec * 1000
+      set({ timer: { ...tm, left, total, endsAt } })
+      bookRestEnd(endsAt, total, tm.kind)
+    },
+    // The active list changed shape (an exercise removed or inserted at `at`): keep the rest
+    // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.
+    shiftRestOwner(at, delta) {
+      const tm = get().timer
+      if (!tm || tm.forIdx == null || !(tm.forIdx >= at)) return
+      set({ timer: { ...tm, forIdx: tm.forIdx + delta } })
+    },
+    // Android: the rest notification's own Pause, −15 s and +15 s (#296) change the countdown there
+    // first, and this brings the bar in the app to the same place — a pause stops the ticking here
+    // too, a resume starts it again from the notification's end, and +15 s on a rest the app had
+    // already called Ready opens it again. Nothing is sent back: the notification already shows it.
+    followNativeRest({ endsAt, left, total, paused }) {
+      const tm = get().timer
+      const forIdx = tm?.forIdx
+      const kind = {
+        ...(tm?.kind === 'switch' ? { kind: 'switch' as const } : {}),
+        ...(tm?.forSet != null ? { forSet: tm.forSet } : {}),
+        ...(tm?.autoNext ? { autoNext: tm.autoNext } : {})
+      }
+      if (paused) {
+        stopRestTicking()
+        set({ timer: { left, total, endsAt, forIdx, ...kind, paused: true } })
+        return
+      }
+      const ticking = !!timerInt && !!tm && !tm.paused && !tm.ready
+      set({ timer: { left, total, endsAt, forIdx, ...kind } })
+      if (ticking) return
+      // As in resumeRest: a hide from while it was held or over is no catch-up of this countdown.
+      pageHiddenAt = document.hidden ? Date.now() : null
+      runRest(set, get)
+    },
+    // The rest a hold's tick just started began when the hold ended, which a phone that was locked
+    // hears of late: its end moves back by that much, and one that is over already ends now.
+    backdateRest(startedAt) {
+      const tm = get().timer
+      if (!tm || tm.ready || tm.paused || !(startedAt > 0)) return
+      const endsAt = startedAt + tm.total * 1000
+      if (endsAt >= tm.endsAt) return
+      set({ timer: { ...tm, endsAt } })
+      if (endsAt > Date.now()) bookRestEnd(endsAt, tm.total, tm.kind)
+      timerTick?.()
+    },
+    stopRest() {
+      stopRestTicking()
+      // Skip, Dismiss, a rest replacing this one and "rest off" all take the native alarm and
+      // its notifications down with it, or the alert fires after the user already moved on.
+      disarmRestAlert()
+      if (get().timer) cancelPushRestTimer()
       set({ timer: null })
     }
-    get().startCountIn(owner, { from: Math.min(at, Date.now()) })
-    return true
-  },
-  // A hold's set was ticked and no rest followed (the rest timer is off): straight to the next count-in.
-  autoAfterHold(at = Date.now()) {
-    const tm = get().timer
-    if (tm && !tm.ready) return false
-    return get().autoAfterRest(at)
-  },
-  // The rest's Skip (the bar, the phone's notification, the Lock Screen): the rest ends, and the
-  // next hold counts in when it starts by itself.
-  skipRest(at = Date.now()) {
-    const tm = get().timer
-    get().stopRest()
-    if (tm && !tm.ready) get().autoAfterRest(at)
-  },
-  // One button for whichever clock of the chain is running.
-  pauseAuto() {
-    const s = get()
-    if (s.countIn) s.pauseCountIn()
-    else if (s.work) s.pauseWork()
-    else if (s.timer) s.pauseRest()
-  },
-  resumeAuto() {
-    const s = get()
-    if (s.countIn) s.resumeCountIn()
-    else if (s.work) s.resumeWork()
-    else if (s.timer) s.resumeRest()
-  },
-  // Start this hold over: back to its count-in, nothing logged for the try that is dropped.
-  restartHold() {
-    const s = get()
-    if (s.countIn) {
-      s.startCountIn(s.countIn.owner)
-      return
-    }
-    const wk = s.work
-    if (!wk?.owner) return
-    const owner = { idx: wk.owner.idx, i: wk.owner.i, id: wk.owner.id, plan: wk.total, label: wk.label }
-    s.stopWork()
-    get().startCountIn(owner)
-  },
-  // "Stop auto": the chain ends here, and the rest of this workout runs as it always did. A hold
-  // already running finishes as a hold started by hand would; a rest keeps counting.
-  stopAuto() {
-    try {
-      autoHooks?.stop?.()
-    } catch {
-      /* the session flag is all it is */
-    }
-    const s = get()
-    if (s.countIn) {
-      stopCountInTicking()
-      set({ countIn: null })
-      if (MOBILE) disarmRestAlert()
-    }
-    if (s.work?.auto) {
-      set({ work: { ...s.work, auto: false } })
-      if (MOBILE) disarmRestAlert()
-    }
-    const tm = get().timer
-    if (tm?.autoNext) {
-      const { autoNext, ...rest } = tm
-      set({ timer: rest })
-    }
-    if (tm && !tm.ready && !tm.paused) bookRestEnd(tm.endsAt, tm.total, tm.kind)
-    set({ autoSay: '' })
-    get().toast(t('Auto holds off for this workout'))
+
+    /* ---- work timer (issue #16) ----
+       Times the set itself, not the recovery after it. Kept separate from the rest timer on
+       purpose: the two mean opposite things, they must never run together, and a work set is
+       something you are watching — so it gets no server push (that endpoint says "rest over",
+       and a plank does not need a notification you are staring at anyway).
+       `onDone(elapsedSec, { chimed, abandoned })` is called both when the countdown reaches zero and
+       on an early finish; the elapsed time is what actually gets logged, so stopping at 0:38 of a
+       0:45 hold records 0:38 rather than crediting the full target. `chimed` is true when the
+       countdown ran out in front of you and the end chime and buzz have just played; `abandoned`
+       when a rest displaced the hold (abandonWork).
+       `owner` ({ idx, i, id }: the active entry and set being held) lets a hold outlive a reload or
+       the app being killed (restoreWork below). onDone is a closure and cannot be kept, so the owner
+       says where the time goes, and the workout screen binds its handler again (bindWork). */
   }
+}
+
+// The countdown during a timed set.
+function workSlice(
+  set: Set,
+  get: Get
+): Pick<
+  UIState,
+  'startWork' | 'bindWork' | 'finishWorkEarly' | 'abandonWork' | 'stopWork' | 'pauseWork' | 'resumeWork'
+> {
+  return {
+    // `startedAt`: a hold the chain starts (lib/auto-holds.ts) begins when its count-in ended, which
+    // a phone that was locked hears of late; its first tick then catches up from there. `auto`: the
+    // hold is one that runs itself, so its bar offers the chain's controls.
+    startWork(sec, label, onDone, owner = null, { startedAt = null, auto = false } = {}) {
+      get().abandonWork() // a hold this one replaces keeps what it held, same as a rest replacing one
+      get().stopRest()
+      get().stopCountIn()
+      const total = Math.max(1, Math.round(sec) || 1)
+      const from = startedAt && startedAt < Date.now() ? startedAt : Date.now()
+      const endsAt = from + total * 1000
+      workDone = onDone
+      pageHiddenAt = document.hidden ? Date.now() : null // see startRest: a stale hide is not a catch-up
+      set({
+        work: {
+          left: total,
+          total,
+          endsAt,
+          label,
+          overtime: useStore.getState().S.timedSetOvertime === true,
+          ...(owner ? { owner } : {}),
+          ...(auto ? { auto: true } : {})
+        }
+      })
+      if (auto && owner) bookAutoChain('hold', endsAt, { ...owner, label, plan: total })
+      runWork(set, get)
+      // Started late (the phone was locked through the count-in): caught up now, not in a second.
+      if (from < Date.now() - 1000) workTick?.()
+    },
+    // The workout screen, back on a hold restored after a reload: `make(work)` gives it the handler
+    // its own start would have. Nothing to do for a hold that has one, or whose set is gone.
+    bindWork(make) {
+      const wk = get().work
+      const owner = wk?.owner
+      if (!wk || !owner || workDone || !ownerSet(owner)) return
+      workDone = make({ ...wk, owner })
+    },
+    // Ended the hold early — log what was actually held.
+    // `at`: when Done was tapped, for a tap the page hears of late (the Lock Screen's Log set).
+    finishWorkEarly(at = Date.now()) {
+      const wk = get().work
+      if (!wk) return
+      // Paused time is not held time: the end moved out by it, and a paused hold holds its seconds.
+      const elapsed = heldSec(wk, Math.min(at, Date.now()), {
+        early: true,
+        overtimeMax: wk.overtime ? MAX_WORK_OVERTIME_SEC : 0
+      })
+      const done = workDone || ownerDone(wk)
+      vibrate(30)
+      get().stopWork()
+      if (done) done(elapsed)
+    },
+    // A rest is starting while a hold runs that is not the one being ticked — a set finished on
+    // another row, or on another exercise, which the List layout puts one tap away. The hold cannot
+    // survive (the two must never run together) but the time it held is real, so it is handed back
+    // before it goes and its own row keeps it. The `abandoned` flag tells the owner this was not a
+    // finish: the row is not ticked off and earns no rest of its own, since the rest that displaced
+    // the hold is the one now running.
+    abandonWork() {
+      const wk = get().work
+      if (!wk) {
+        get().stopWork()
+        return
+      }
+      const elapsed = wk.total - wk.left
+      const done = workDone || ownerDone(wk)
+      get().stopWork()
+      // Under two seconds there is nothing to keep: that is a play button tapped by accident, or
+      // tapped and thought better of, and rounding it up to one second the way an early finish does
+      // would write a one-second plank over a real plan. (finishWorkEarly's Math.max(1, …) is right
+      // for what it is: you pressed Done, so you held it, however briefly.)
+      if (done && elapsed >= 2) done(elapsed, { abandoned: true })
+    },
+    // Abandon without logging anything.
+    stopWork() {
+      const wk = get().work
+      stopWorkTicking()
+      workDone = null
+      set({ work: null })
+      // The chain's alerts for this hold (its end, the ones after it) go with it.
+      if (wk?.auto && MOBILE) disarmRestAlert()
+    },
+    // Holding a hold where it is (a hold that runs itself, from its bar): the clock stops, and so do
+    // the alerts booked for its end. Resume carries on from the seconds it held.
+    pauseWork() {
+      const wk = get().work
+      if (!wk || wk.paused) return
+      stopWorkTicking()
+      const left = Math.max(1, Math.ceil((wk.endsAt - Date.now()) / 1000))
+      set({ work: { ...wk, left, paused: true } })
+      if (MOBILE) disarmRestAlert()
+    },
+    resumeWork() {
+      const wk = get().work
+      if (!wk?.paused) return
+      const { paused, ...rest } = wk
+      pageHiddenAt = document.hidden ? Date.now() : null
+      const endsAt = resumedEnd(wk)
+      set({ work: { ...rest, endsAt } })
+      if (wk.auto && wk.owner) bookAutoChain('hold', endsAt, { ...wk.owner, label: wk.label, plan: wk.total })
+      runWork(set, get)
+    }
+
+    /* ---- holds that start by themselves (lib/auto-holds.ts) ----
+       The count-in is a third clock beside the rest and the hold, never running with either: the
+       rest ended to start it, and it ends by starting the hold. Like them it runs from its end time,
+       so a phone that was locked through it starts the hold from when it ended. */
+  }
+}
+
+// Holds that start by themselves: the count-in and what follows a rest or a hold.
+function autoSlice(
+  set: Set,
+  get: Get
+): Pick<
+  UIState,
+  | 'startCountIn'
+  | 'stopCountIn'
+  | 'pauseCountIn'
+  | 'resumeCountIn'
+  | 'goNow'
+  | 'autoAfterRest'
+  | 'autoAfterHold'
+  | 'skipRest'
+  | 'pauseAuto'
+  | 'resumeAuto'
+  | 'restartHold'
+  | 'stopAuto'
+> {
+  return {
+    startCountIn(owner, { from = Date.now() } = {}) {
+      if (!owner) return
+      stopCountInTicking()
+      try {
+        autoHooks?.focus?.(owner)
+      } catch {
+        /* the marker just stays */
+      }
+      const endsAt = from + COUNT_IN_SEC * 1000
+      // Typing in a sheet, or any sheet on top: held at 3 until it closes (autoResumeWhenFree).
+      if (autoMustWait() && endsAt > Date.now()) {
+        set({
+          countIn: { owner, total: COUNT_IN_SEC, left: COUNT_IN_SEC, endsAt, paused: true, waiting: true },
+          autoSay: ''
+        })
+        if (MOBILE) disarmRestAlert()
+        return
+      }
+      set({ countIn: { owner, total: COUNT_IN_SEC, left: null, endsAt }, autoSay: '' })
+      bookAutoChain('countin', endsAt, owner)
+      runCountIn(set, get)
+    },
+    stopCountIn() {
+      stopCountInTicking()
+      if (get().countIn) set({ countIn: null })
+    },
+    pauseCountIn() {
+      const ci = get().countIn
+      if (!ci || ci.paused) return
+      stopCountInTicking()
+      set({ countIn: { ...ci, left: Math.max(1, phaseLeft(ci)), paused: true } })
+      if (MOBILE) disarmRestAlert()
+    },
+    resumeCountIn() {
+      const ci = get().countIn
+      if (!ci?.paused) return
+      const endsAt = resumedEnd(ci)
+      set({ countIn: { owner: ci.owner, total: ci.total, left: null, endsAt } })
+      bookAutoChain('countin', endsAt, ci.owner)
+      runCountIn(set, get)
+    },
+    // No count-in left to sit through: the hold starts now.
+    goNow() {
+      const ci = get().countIn
+      if (!ci) return
+      stopCountInTicking()
+      set({ countIn: null, autoSay: t('Go!') })
+      try {
+        autoHooks?.startHold?.(ci.owner, Date.now())
+      } catch {
+        /* the play button still works */
+      }
+    },
+    // The rest is over (it ran out, or was skipped at `at`): the next hold counts in, when there is
+    // one that starts by itself. True when it did, for the rest to end without its Ready.
+    autoAfterRest(at = Date.now()) {
+      if (get().work || get().countIn) return false
+      const owner = autoPeek()
+      if (!owner) return false
+      stopRestTicking()
+      if (get().timer) {
+        cancelPushRestTimer()
+        set({ timer: null })
+      }
+      get().startCountIn(owner, { from: Math.min(at, Date.now()) })
+      return true
+    },
+    // A hold's set was ticked and no rest followed (the rest timer is off): straight to the next count-in.
+    autoAfterHold(at = Date.now()) {
+      const tm = get().timer
+      if (tm && !tm.ready) return false
+      return get().autoAfterRest(at)
+    },
+    // The rest's Skip (the bar, the phone's notification, the Lock Screen): the rest ends, and the
+    // next hold counts in when it starts by itself.
+    skipRest(at = Date.now()) {
+      const tm = get().timer
+      get().stopRest()
+      if (tm && !tm.ready) get().autoAfterRest(at)
+    },
+    // One button for whichever clock of the chain is running.
+    pauseAuto() {
+      const s = get()
+      if (s.countIn) s.pauseCountIn()
+      else if (s.work) s.pauseWork()
+      else if (s.timer) s.pauseRest()
+    },
+    resumeAuto() {
+      const s = get()
+      if (s.countIn) s.resumeCountIn()
+      else if (s.work) s.resumeWork()
+      else if (s.timer) s.resumeRest()
+    },
+    // Start this hold over: back to its count-in, nothing logged for the try that is dropped.
+    restartHold() {
+      const s = get()
+      if (s.countIn) {
+        s.startCountIn(s.countIn.owner)
+        return
+      }
+      const wk = s.work
+      if (!wk?.owner) return
+      const owner = { idx: wk.owner.idx, i: wk.owner.i, id: wk.owner.id, plan: wk.total, label: wk.label }
+      s.stopWork()
+      get().startCountIn(owner)
+    },
+    // "Stop auto": the chain ends here, and the rest of this workout runs as it always did. A hold
+    // already running finishes as a hold started by hand would; a rest keeps counting.
+    stopAuto() {
+      try {
+        autoHooks?.stop?.()
+      } catch {
+        /* the session flag is all it is */
+      }
+      const s = get()
+      if (s.countIn) {
+        stopCountInTicking()
+        set({ countIn: null })
+        if (MOBILE) disarmRestAlert()
+      }
+      if (s.work?.auto) {
+        set({ work: { ...s.work, auto: false } })
+        if (MOBILE) disarmRestAlert()
+      }
+      const tm = get().timer
+      if (tm?.autoNext) {
+        const { autoNext, ...rest } = tm
+        set({ timer: rest })
+      }
+      if (tm && !tm.ready && !tm.paused) bookRestEnd(tm.endsAt, tm.total, tm.kind)
+      set({ autoSay: '' })
+      get().toast(t('Auto holds off for this workout'))
+    }
+  }
+}
+
+export const useUI = create<UIState>()((set, get) => ({
+  ...uiBasics(set, get),
+  ...restSlice(set, get),
+  ...workSlice(set, get),
+  ...autoSlice(set, get)
 }))
 
 // The count-in's tick: 3, 2, 1 with a beep and a short buzz each (the Timer alerts' sound and
@@ -1202,6 +1294,16 @@ interface SavedWork {
   left: number
   auto?: boolean
 }
+// What a saved rest keeps whether it was paused or running.
+function restBase(saved: SavedRest, total: number) {
+  return {
+    total,
+    forIdx: saved.forIdx ?? undefined,
+    ...(saved.forSet != null ? { forSet: saved.forSet } : {}),
+    ...(saved.kind === 'switch' ? { kind: 'switch' as const } : {}),
+    ...(saved.rk !== undefined && REST_KINDS.includes(saved.rk) ? { rk: saved.rk } : {})
+  }
+}
 export function restoreRest(now: number = Date.now()): boolean {
   const ss = restStore()
   const saved = parseAs(restShape, ss?.getItem(REST_KEY)) as SavedRest | null
@@ -1216,13 +1318,7 @@ export function restoreRest(now: number = Date.now()): boolean {
     }
     return false
   }
-  const base = {
-    total,
-    forIdx: saved.forIdx ?? undefined,
-    ...(saved.forSet != null ? { forSet: saved.forSet } : {}),
-    ...(saved.kind === 'switch' ? { kind: 'switch' as const } : {}),
-    ...(saved.rk !== undefined && REST_KINDS.includes(saved.rk) ? { rk: saved.rk } : {})
-  }
+  const base = restBase(saved, total)
   if (saved.paused) {
     useUI.setState({ timer: { ...base, left: Math.round(saved.left), endsAt: saved.endsAt, paused: true } })
     if (MOBILE) holdRestAlert(Math.round(saved.left), total)
