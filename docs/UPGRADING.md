@@ -32,14 +32,15 @@ where it downloads the file from:
 curl -fsSLO https://raw.githubusercontent.com/effcamp/openForkLift/release/deploy/docker-compose.yml
 ```
 
-For now the old path has a copy, so a script that still downloads it keeps working. The copy goes in a
-later release.
+The old path kept a copy for a while; releases after 0.45.5 no longer have it, so a script that still
+downloads from there fails until its URL is changed.
 
 **A server that runs inside a git checkout** has its `.env` and `data/` in `apps/gym/`. Move both, or
 the new file starts without them:
 
 ```sh
-cd apps/gym && docker compose down
+docker compose -p forklift down             # by name: the old file is gone after a git pull
+cd apps/gym
 mv .env data ../../deploy/                  # and your docker-compose.override.yml, if you have one
 cd ../../deploy && docker compose up -d
 ```

@@ -33,6 +33,3 @@ src/apps/client/pdf-samples/
 # a deployment's own data and settings beside the compose file
 /deploy/.env
 /deploy/data/
-# where they were before the compose file moved (docs/UPGRADING.md)
-/apps/gym/.env
-/apps/gym/data/

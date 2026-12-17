@@ -301,7 +301,7 @@ Each phase ends with something working. Tick items off here as they're done.
 
 ### Phase 4: monorepo restructure
 - [x] Move to `src/apps`, `src/services`, `src/packages` and `deploy/` (#213, 2026-12-15)
-- [ ] Remove the copies at the old paths in `apps/gym`, a release after the move
+- [x] Remove the copies at the old paths in `apps/gym`, a release after the move (#213, 2026-12-17)
 - [x] One address and one docker compose for the whole stack (#110)
 - [x] One device token for everything (#68)
 

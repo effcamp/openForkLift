@@ -69,8 +69,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: docker-compose
-    # Both copies in one PR: the one in apps/gym goes a release after the move (docs/UPGRADING.md).
-    directories: [/deploy, /apps/gym]
+    directory: /deploy
     schedule:
       interval: weekly
       day: monday
