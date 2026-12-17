@@ -57,6 +57,7 @@ Twenty-one read-only tools, and eight that write:
 | `get_food_history` | How did I eat over a range? Each logged day beside its targets, and weekly averages (weeks only for a range over two months). |
 | `get_nutrition_targets` | What are my targets now, and how have they changed? |
 | `get_food_check_in` | What does the weekly check-in make of it: the energy I burn, how sure it is, and the targets it proposes. |
+| `get_food_and_weight` | Does what I log explain what my scale does? Week by week, with the verdict over the last four weeks. Weight only with *Body weight*, body fat only with *Measurements*. |
 | `get_nutrients` | Which vitamins and minerals run low or high, from which foods, and for how much of my food that is known at all? |
 | `search_foods` | Foods on my server with their portions, and my saved meals and recipes; without a query, what I logged lately. |
 | `match_meal` | "2 eggs and 200 g skyr" as foods and amounts. It logs nothing. |
