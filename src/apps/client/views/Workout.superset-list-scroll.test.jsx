@@ -3,7 +3,7 @@ import { createRoot } from 'react-dom/client'
 import { parseHTML } from 'linkedom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
-import { makeSideSet } from '@forklift/core/workout-model'
+import { makeSideSet, setSideField } from '@forklift/core/workout-model'
 
 // In list and compact view a superset is one `.wl-unit`, so moving the marker from one member to
 // the next does not change which unit is "current": scrolling to `.wl-unit.cur` is a no-op. The
@@ -66,7 +66,8 @@ const normal = (id, sg) => ({
 const oneSided = (id, sg) => ({
   id, sg,
   target: { mode: 'reps', side: true, sets: 2, reps: 16, weight: 20, restSec: 60 },
-  sets: Array.from({ length: 2 }, () => makeSideSet({ r: 16, w: 20 })),
+  // Sides that differ are logged one at a time.
+  sets: Array.from({ length: 2 }, () => setSideField(makeSideSet({ r: 16, w: 20 }), 'R', 'r', 7)),
 })
 
 function installDom() {

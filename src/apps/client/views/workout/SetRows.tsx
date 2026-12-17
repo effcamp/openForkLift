@@ -2,7 +2,7 @@
 import type { CSSProperties } from 'react'
 import { t } from '@forklift/core/i18n'
 import { setTagName, setTagOf } from '@forklift/core/set-tags'
-import { isFailureSet, type Side } from '@forklift/core/workout-model'
+import { isFailureSet, isSideSet, type Side } from '@forklift/core/workout-model'
 import Icon from '../../components/Icon.tsx'
 import { Check } from '../../components/ui.tsx'
 import { trendGlyph, trendLabel } from '../../lib/set-trend.ts'
@@ -140,9 +140,29 @@ function SideRow({ b, s, i, side }: { b: Block; s: SetRow; i: number; side: Side
   )
 }
 
-/** A unilateral set: the number beside a two-row L/R stack, each side logged and ticked on its own
+/** A unilateral set on one row (#390): the numbers are each side's, and the tick takes both. */
+function JoinedRow(row: RowProps) {
+  const { b, s, i } = row
+  const { first, second, third } = b.columns
+  const each: SetRow = s.sides?.L ?? {}
+  return (
+    <div
+      ref={el => b.props.onSetRowRef?.(i, el)}
+      data-tour="set"
+      className={'setrow' + (s.done ? ' done' : '') + (third ? ' eff3' : '')}
+    >
+      <SetNumber {...row} />
+      <SideCell b={b} s={s} sd={each} i={i} side="both" col={first} cls="w" />
+      <SideCell b={b} s={s} sd={each} i={i} side="both" col={second} cls="r" />
+      {third && <EffortCell b={b} s={s} i={i} col={third} side="both" />}
+      <Check checked={!!s.done} tour="tick" label={b.names.done(s, i)} onChange={() => b.props.onToggle(i)} />
+    </div>
+  )
+}
+
+/** A unilateral set with its sides apart: the number beside a two-row L/R stack, each side logged and ticked on its own
  *  (issue #60). Warm-ups split the same way as the work sets they ramp toward (#388). */
-export function SidesRow(row: RowProps) {
+function SidesRow(row: RowProps) {
   const { b, s, i } = row
   return (
     <div ref={el => b.props.onSetRowRef?.(i, el)} className={'setrow-side' + (s.done ? ' done' : '')}>
@@ -155,4 +175,10 @@ export function SidesRow(row: RowProps) {
       </div>
     </div>
   )
+}
+
+/** A set's row, whichever of the three it is. */
+export function AnyRow(row: RowProps) {
+  if (!row.b.perSide || !isSideSet(row.s)) return <PlainRow {...row} />
+  return row.b.joined ? <JoinedRow {...row} /> : <SidesRow {...row} />
 }

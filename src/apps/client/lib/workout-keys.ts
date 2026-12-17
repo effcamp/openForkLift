@@ -4,7 +4,7 @@
 // or next exercise. Only the decisions live here; views/Workout.tsx listens and acts on them.
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import { nextUnfinishedUnit } from '@forklift/core/supersetFlow'
-import { isSideSet } from '@forklift/core/workout-model'
+import { isSideSet, sidesApart } from '@forklift/core/workout-model'
 import type { Entry } from '@forklift/core/model'
 
 /** The parts of a KeyboardEvent read here (tests pass plain objects). */
@@ -68,13 +68,14 @@ export function workoutKeyAction(
 
 /**
  * The set a 'tick' is for: `{ idx, i, side?, current }` (entry index, set index, 'L' or 'R' for
- * a unilateral row, and whether it belongs to the exercise marked current), or null when
+ * a unilateral row logged a side at a time, and whether it belongs to the exercise marked current), or null when
  * nothing is left to tick.
  *
  * The exercise marked current comes first. In a superset that is the member whose turn it is,
  * followed by the rest of its group. After that comes the next exercise with work left, the
  * same one the superset and finish flow would reach (nextUnfinishedUnit, which wraps round to
- * one skipped earlier). A unilateral set is ticked a side at a time, left first.
+ * one skipped earlier). A unilateral set is ticked whole, or a side
+ * at a time, left first, where its sides are logged apart (core sidesApart).
  */
 export function nextOpenSet(
   entries: readonly (Entry | null)[] | null | undefined,
@@ -94,7 +95,9 @@ export function nextOpenSet(
     const set = list[i]
 
     const current = unit.includes(idx)
-    return isSideSet(set) ? { idx, i, side: set.sides.L.done ? 'R' : 'L', current } : { idx, i, current }
+    return isSideSet(set) && sidesApart(entries[idx] as Entry | null)
+      ? { idx, i, side: set.sides.L.done ? 'R' : 'L', current }
+      : { idx, i, current }
   }
   return null
 }
