@@ -251,16 +251,72 @@ const bare = (name: string): string =>
 const SALT =
   /^(magnesium|zinc|calcium|iron|ferrous|potassium|sodium|creatine)\b.*\b(oxide|citrate|malate|(bis)?glycinate|chloride|carbonate|gluconate|picolinate|sulfate|sulphate|fumarate|phosphate|threonate|taurate|lactate|monohydrate|hydrochloride|hcl)\b/
 
+/** The nutrient a label calls by this name, if the app knows it. */
+export function nutrientNamed(label: string): string | null {
+  const name = bare(label)
+  const known = NUTRIENT_NAMES.find(([re]) => re.test(name))
+  if (!known) return null
+  return known[1] === '' ? name : known[1] === 'vitamin_' ? 'vitamin_' + name.split(' ')[1] : known[1]
+}
+
+/** The energy and macros, which have fields of their own on the form whatever the label was read as (#363). */
+export const MACROS = [
+  { code: 'energy', unit: 'kcal', name: 'Calories' },
+  { code: 'protein', unit: 'g', name: 'Protein' },
+  { code: 'carbohydrate', unit: 'g', name: 'Carbohydrate' },
+  { code: 'fat', unit: 'g', name: 'Fat' }
+] as const
+export type MacroCode = (typeof MACROS)[number]['code']
+
+const GRAMS: Record<string, number> = { g: 1, mg: 1e-3, µg: 1e-6 }
+/** A macro's amount on this line, in its own unit. Null when the line is something else. */
+function macroOn(r: IngredientRow, code: MacroCode): number | null {
+  if (r.amountBasis !== 'nutrient' || r.nutrientCode !== code || r.amount == null) return null
+  if (code === 'energy') return r.unit === 'kcal' ? r.amount : null
+  const k = GRAMS[r.unit]
+  return k === undefined ? null : Math.round(r.amount * k * 1000) / 1000
+}
+const MACRO_CODES = new Set<string>(MACROS.map(m => m.code))
+/** Whether a line is shown by one of the macro fields instead of in the list. */
+export const isMacroLine = (r: IngredientRow): boolean =>
+  MACRO_CODES.has(r.nutrientCode) && macroOn(r, r.nutrientCode as MacroCode) != null
+
+/** A macro as its field shows it. Of two lines for it the larger one, as the server counts it. */
+export function macroOf(rows: IngredientRow[], code: MacroCode): number | null {
+  const all = rows.map(r => macroOn(r, code)).filter(v => v != null)
+  return all.length ? Math.max(...all) : null
+}
+
+/** The lines with a macro set from its field, or without it when the field is emptied. */
+export function withMacro(rows: IngredientRow[], code: MacroCode, amount: number | null): IngredientRow[] {
+  const i = MACROS.findIndex(m => m.code === code)
+  const macro = MACROS[i] ?? MACROS[0]
+  const others = rows.filter(r => macroOn(r, code) == null)
+  if (amount == null) return others
+  const was = rows.find(r => macroOn(r, code) != null)
+  const row = { ...(was ?? { ...blankRow(), name: macro.name }), amount, unit: macro.unit, nutrientCode: code }
+  // macros first, in the order labels have them
+  const at = others.filter(r => isMacroLine(r) && MACROS.findIndex(m => m.code === r.nutrientCode) < i).length
+  const macros = others.filter(isMacroLine)
+  return [...macros.slice(0, at), row, ...macros.slice(at), ...others.filter(r => !isMacroLine(r))]
+}
+
+/** A line renamed: the nutrient follows the name until one is picked that the name does not say. */
+export function renamed(r: IngredientRow, name: string): Partial<IngredientRow> {
+  const follows = r.amountBasis === 'nutrient' && (r.nutrientCode === '' || r.nutrientCode === nutrientNamed(r.name))
+  const code = follows ? nutrientNamed(name) : null
+  // the macros have their own fields, and a line must not leave the list while it is typed in
+  return follows ? { name, nutrientCode: code && !MACRO_CODES.has(code) ? code : '' } : { name }
+}
+
 /** A line read off a label as a row of the form: what its amount is goes by its name alone. */
 function rowFromLabel(l: SupplementLine, compounds: Compound[]): IngredientRow {
   const name = bare(l.name)
   const row = { ...blankRow(), name: l.name.slice(0, 160), amount: l.amount, unit: l.unit }
   const compound = compounds.find(c => bare(c.name) === name)
   if (compound || SALT.test(name)) return { ...row, amountBasis: 'compound', compoundId: compound?.id ?? '' }
-  const known = NUTRIENT_NAMES.find(([re]) => re.test(name))
-  if (!known) return { ...row, amountBasis: 'ingredient' }
-  const code = known[1] === '' ? name : known[1] === 'vitamin_' ? 'vitamin_' + name.split(' ')[1] : known[1]
-  return { ...row, nutrientCode: code }
+  const code = nutrientNamed(l.name)
+  return code ? { ...row, nutrientCode: code } : { ...row, amountBasis: 'ingredient' }
 }
 
 const SERVED_AS: Record<string, SupplementForm> = {

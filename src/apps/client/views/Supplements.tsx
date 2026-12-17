@@ -86,7 +86,7 @@ function Label({ s }: { s: Supplement }) {
         <p className="muted small food-note">
           {s.source === 'user'
             ? t(
-                'Nothing on this label counts in the totals. If the product has protein or calories, add a line for each with Edit product.'
+                'Nothing on this label counts in the totals. If the product has protein or calories, fill them in with Edit product.'
               )
             : t('Nothing on this label counts in the totals.')}
         </p>

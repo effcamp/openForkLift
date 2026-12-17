@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   addsToTotals,
+  blankRow,
   doseCount,
   dosesByTime,
   dueDoses,
@@ -9,12 +10,16 @@ import {
   extraIntakes,
   formFromSupplement,
   formProblem,
+  isMacroLine,
   lineMeaning,
+  macroOf,
   nextTake,
   nextTime,
+  renamed,
   scheduleFrom,
   supplementBody,
   toggleDay,
+  withMacro,
   type Dose
 } from './supplements.ts'
 import type { Intake, StackItem, SupplementIngredient } from '@forklift/contract/food/types'
@@ -163,6 +168,44 @@ describe('what a label line means', () => {
     expect(elementalPreview(500, 'IU', c)).toBeNull()
     expect(elementalPreview(null, 'mg', c)).toBeNull()
     expect(elementalPreview(500, 'mg', undefined)).toBeNull()
+  })
+})
+
+describe("the macros' own fields", () => {
+  const row = (p: object) => ({ ...blankRow(), ...p })
+  const scanned = [row({ name: 'per2 scoops', amount: 8.6, unit: 'g', amountBasis: 'ingredient' })]
+  it('adds protein to a product whose label was read wrong, and takes it away again (#363)', () => {
+    expect(macroOf(scanned, 'protein')).toBeNull()
+    const some = withMacro(withMacro(scanned, 'protein', 7), 'energy', 30)
+    expect(some.map(r => r.name)).toEqual(['Calories', 'Protein', 'per2 scoops'])
+    expect(supplementBody({ ...emptySupplementForm('C'), ingredients: some }).ingredients[1]).toEqual({
+      name: 'Protein',
+      amount: 7,
+      unit: 'g',
+      amountBasis: 'nutrient',
+      nutrientCode: 'protein',
+      compoundId: null
+    })
+    expect(withMacro(some, 'protein', null).map(r => r.name)).toEqual(['Calories', 'per2 scoops'])
+  })
+  it('shows a line in mg in grams, and the larger of two', () => {
+    const rows = [
+      row({ name: 'Protein', amount: 500, unit: 'mg', nutrientCode: 'protein' }),
+      row({ name: 'Total protein', amount: 2, unit: 'g', nutrientCode: 'protein' })
+    ]
+    expect(macroOf(rows, 'protein')).toBe(2)
+    expect(macroOf(rows.slice(0, 1), 'protein')).toBe(0.5)
+    expect(withMacro(rows, 'protein', 3)).toHaveLength(1)
+    // without an amount it stays a line, so it can be seen and deleted
+    expect(isMacroLine(row({ name: 'Fat', nutrientCode: 'fat' }))).toBe(false)
+  })
+  it('finds the nutrient from the name while it is typed, and leaves one that was picked', () => {
+    expect(renamed(row({}), 'Vitamin B1').nutrientCode).toBe('vitamin_b1')
+    expect(renamed(row({ name: 'Vitamin B1', nutrientCode: 'vitamin_b1' }), 'Vitamin B12').nutrientCode).toBe(
+      'vitamin_b12'
+    )
+    expect(renamed(row({ name: 'Mag', nutrientCode: 'magnesium' }), 'Zinc')).toEqual({ name: 'Zinc' })
+    expect(renamed(row({}), 'Protein').nutrientCode).toBe('')
   })
 })
 

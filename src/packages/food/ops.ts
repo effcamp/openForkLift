@@ -194,7 +194,7 @@ export const ops = {
   'supplements.search': async ({ db, user }: OpCtx, input: In<'supplements.search'>) => searchSupplements(db, user.id, input),
   'supplements.get': async ({ db, user }: OpCtx, { id }: In<'supplements.get'>) => fullSupplement(await getSupplement(db, user.id, id)),
   'supplements.create': async ({ db, user }: OpCtx, input: In<'supplements.create'>) => fullSupplement(await createUserSupplement(db, user, input)),
-  'supplements.update': async ({ db, user }: OpCtx, { id, ...input }: In<'supplements.update'>) => fullSupplement(await updateUserSupplement(db, user, id, input)),
+  'supplements.update': async ({ db, user }: OpCtx, { id, correctTaken, ...input }: In<'supplements.update'>) => fullSupplement(await updateUserSupplement(db, user, id, input, correctTaken)),
   'supplements.remove': async ({ db, user }: OpCtx, { id }: In<'supplements.remove'>) => {
     await deleteUserSupplement(db, user, id)
     return { ok: true }
