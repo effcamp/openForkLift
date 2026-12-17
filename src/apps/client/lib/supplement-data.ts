@@ -5,7 +5,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
 import { trpcClient } from './trpc.ts'
-import { diaryChanged } from './food-queries.ts'
+import { daysChanged, diaryChanged } from './food-queries.ts'
 import type { Intake, StackItem } from '@forklift/contract/food/types'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -22,6 +22,11 @@ export const useIntakes = (date: string) =>
 export async function stackChanged(): Promise<void> {
   void queryClient.invalidateQueries(trpc.food.supplements.search.pathFilter())
   await queryClient.invalidateQueries(trpc.food.stack.pathFilter())
+}
+/** A label was corrected, for the doses already taken too: they can be on any day. */
+export async function takenCorrected(): Promise<void> {
+  void queryClient.invalidateQueries(trpc.food.analytics.pathFilter())
+  await Promise.all([queryClient.invalidateQueries(trpc.food.intakes.pathFilter()), daysChanged()])
 }
 async function dosesChanged(date: string): Promise<void> {
   await Promise.all([

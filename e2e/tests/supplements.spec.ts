@@ -93,6 +93,22 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
   await expect(row(herb)).toContainText('Its label has nothing to add to the totals')
   await expect(page.locator('.food-totals')).toContainText(/Protein\s*7/)
 
+  // a label read wrong: its protein is filled in afterwards, and counts for what was taken too
+  await openApp(page, `/#/food/supplements?date=${DAY}`, product(herb))
+  await product(herb).click()
+  await sheet.getByRole('button', { name: 'Edit product' }).click()
+  const protein = page.getByLabel('Protein', { exact: true })
+  await expect(protein).toHaveValue('')
+  await protein.fill('5')
+  await page.getByLabel('Energy', { exact: true }).fill('30')
+  await expect(page.getByRole('textbox', { name: 'Ingredient' })).toHaveValue('Ashwagandha')
+  await expect(page.getByRole('switch', { name: 'Correct past doses' })).toBeChecked()
+  await page.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(sheet.getByText('5 g', { exact: true })).toBeVisible()
+  await openApp(page, `/#/food?date=${DAY}`, row(herb))
+  await expect(row(herb)).toContainText('+ Protein 5 g, 30 kcal')
+  await expect(page.locator('.food-totals')).toContainText(/Protein\s*12/)
+
   // as it was: deleting a product keeps what was taken, so that goes first
   await clear()
   for (const id of ids)
