@@ -4,7 +4,7 @@ import { type Pairing } from '../../lib/remote.ts'
 import { setAsideText } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone } from './defaults.ts'
-import { dropSync, markOwed } from './owed.ts'
+import { markOwed } from './owed.ts'
 import { live, persist, stopTimer } from './saving.ts'
 import { readable, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner } from './storage.ts'
@@ -81,7 +81,6 @@ export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undef
   }
   ctx.seenOwner = readOwner()
   takeMirror(ctx, saved)
-  dropSync(ctx)
   markOwed(ctx, true)
 }
 

@@ -4,7 +4,7 @@ import { saveUnsaved, setAside, setAsideText } from '../../lib/set-aside.ts'
 import { stateJson } from '../../lib/state-json.ts'
 import { parseAs, readStored } from '../../lib/stored.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
-import { KEY, RECORDS_KEY, SYNC_KEY, ownerNow, recsShape } from './storage.ts'
+import { KEY, RECORDS_KEY, OLD_SYNC_KEY, ownerNow, recsShape } from './storage.ts'
 import { type Recs } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -52,7 +52,7 @@ export function forgetRecords() {
     const lost = sent.map(c => ({ key: c.kind + ':' + c.id, data: c.data, why: 'not sent', lost: true, gone: true }))
     if (lost.length) asideAtStart += setAside(lost, 'device', ownerNow())
     localStorage.removeItem(RECORDS_KEY)
-    localStorage.removeItem(SYNC_KEY)
+    localStorage.removeItem(OLD_SYNC_KEY)
   } catch {
     /* storage blocked: nothing syncs from it either */
   }

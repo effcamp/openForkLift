@@ -12,7 +12,7 @@ import { owedResult, readStashes, stashActive, stashOwed } from './kept.ts'
 import { nativePersist } from './phone-file.ts'
 import { persist } from './saving.ts'
 import { setPairedBase } from './session.ts'
-import { DIRTY_KEY, KEY, RECORDS_KEY, SYNCED_AT_KEY, SYNC_KEY, logoutOwed } from './storage.ts'
+import { DIRTY_KEY, KEY, RECORDS_KEY, SYNCED_AT_KEY, OLD_SYNC_KEY, logoutOwed } from './storage.ts'
 import { syncFromSaved } from './tabs.ts'
 import { keptHashes } from '@forklift/core/media-refs'
 
@@ -36,12 +36,12 @@ export async function settle(ctx: Ctx) {
 }
 
 // Forget where this device stood with the server — a different account, a sign-out. The copy
-// that replaces it descends from no revision and owes nothing.
+// that replaces it owes nothing.
 export function forgetSync(ctx: Ctx) {
-  ctx.meta.set(ctx.get().S, { base: null, owed: false })
+  ctx.meta.set(ctx.get().S, { owed: false })
   ctx.offlineChanges = false // a push the previous account owed is not this one's to announce
   try {
-    for (const k of [SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, RECORDS_KEY]) localStorage.removeItem(k)
+    for (const k of [OLD_SYNC_KEY, DIRTY_KEY, SYNCED_AT_KEY, RECORDS_KEY]) localStorage.removeItem(k)
   } catch {
     /* nothing to keep */
   }
