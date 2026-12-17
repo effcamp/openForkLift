@@ -92,7 +92,7 @@ describe('Undo of an exercise swiped out of a routine', () => {
   })
 })
 
-describe('Undo of a routine swiped out of the loop', () => {
+describe('Undo of a routine taken out of the loop', () => {
   const loop = s => s.queue?.ids?.join(',')
   const setSeq = ids => useStore.getState().update(s => { saveRotation(s, ids, 'Loop') })
   const reorder = s => { const ids = ['c', 'a', 'b']; s.rotation = { ...s.rotation, sequence: ids }; s.queue = { ...s.queue, ids } }

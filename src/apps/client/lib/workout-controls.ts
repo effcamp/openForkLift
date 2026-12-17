@@ -13,7 +13,7 @@ export const WC_DEFAULT = Object.freeze({
   muscleMap: true, // the tiny body in the workout header that fills in as sets are ticked (#670);
   // no taller than the header's buttons, so it costs no height
   swipeSets: true // swipe actions: a set row (start deletes with Undo, end copies) and, despite the
-  // name, Plan's routines, loop and routine exercises too (Settings: "Swipe actions")
+  // name, Plan's routines and routine exercises too (Settings: "Swipe actions")
 })
 
 /** The workout screen's optional control groups, by name. */
