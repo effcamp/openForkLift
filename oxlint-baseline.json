@@ -2831,37 +2831,6 @@
   },
   "src/apps/client/views/Tools.tsx": {
    "eslint(complexity)": "32"
-  },
-  "src/services/api/auth.ts": {
-   "eslint(max-lines-per-function)": "255"
-  },
-  "src/services/api/grants.ts": {
-   "eslint(max-lines-per-function)": "322"
-  },
-  "src/services/api/media.ts": {
-   "eslint(complexity)": "39 38 36",
-   "eslint(max-lines-per-function)": "498"
-  },
-  "src/services/api/net-guard.ts": {
-   "eslint(complexity)": "39"
-  },
-  "src/services/api/server.ts": {
-   "eslint(complexity)": "40 28 28"
-  },
-  "src/services/mcp/api-client.ts": {
-   "eslint(complexity)": "30"
-  },
-  "src/services/mcp/http.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/services/mcp/routine-tools.ts": {
-   "eslint(complexity)": "26"
-  },
-  "src/services/mcp/tools.ts": {
-   "eslint(complexity)": "55 42 38 28 22 21"
-  },
-  "src/services/mcp/write-tools.ts": {
-   "eslint(complexity)": "35"
   }
  }
 }
