@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bodyFatBeside } from './body-fat.ts'
+import { bodyFatBeside, dateBodyComp } from './body-fat.ts'
 import { instantAt } from '@forklift/core/time'
 
 const at = (d, clock = '07:30') => instantAt(d, clock)
@@ -52,5 +52,26 @@ describe('bodyFatBeside', () => {
     expect(bodyFatBeside([], [], scale(['2026-03-05', '07:30', 20]))).toEqual([])
     expect(bodyFatBeside(days, undefined, undefined)).toEqual([])
     expect(bodyFatBeside(days, [], scale(['2026-03-05', '07:30', 62, 'lean']))).toEqual([])
+  })
+})
+
+describe('dateBodyComp', () => {
+  it('gives each reading its day once: the weigh-in from the same step, else the day here', () => {
+    const t = at('2026-03-06', '04:30')
+    const had = { k: 'fat', t, v: 20, d: '2026-03-01', _ts: 1 }
+    const S = {
+      bodyweight: [{ d: '2026-03-05', w: 80, t, ins: [{ id: 'a', w: 80, t, src: 'hc' }] }],
+      bodyComp: { a: { k: 'fat', t: t + 2000, v: 20, _ts: 1 }, b: { k: 'fat', t: at('2026-03-09'), v: 19, _ts: 1 }, c: had, d: null, e: { k: 'fat', t: 1e18, v: 20 } }
+    }
+    expect(dateBodyComp(S, 7)).toBe(2)
+    expect(S.bodyComp.a).toEqual({ k: 'fat', t: t + 2000, v: 20, d: '2026-03-05', _ts: 7 })
+    expect(S.bodyComp.b.d).toBe('2026-03-09')
+    expect(S.bodyComp.c).toBe(had)
+    expect(dateBodyComp(S, 8)).toBe(0)
+    expect(dateBodyComp({}, 8)).toBe(0)
+  })
+
+  it('is the day the chart then uses', () => {
+    expect(bodyFatBeside(days, [], { a: { k: 'fat', t: at('2026-03-06', '04:30'), v: 20, d: '2026-03-05' } }).map(p => p.d)).toEqual(['2026-03-05'])
   })
 })

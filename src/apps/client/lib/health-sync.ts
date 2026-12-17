@@ -26,6 +26,7 @@ import type { SessionRecord, Written } from './health-connect.ts'
 import type { BodyStore } from './health-read.ts'
 import type { VitalsRead, VitalsStore } from './vitals.ts'
 import type { Exercise, State } from '@forklift/core/model'
+import { dateBodyComp } from './body-fat.ts'
 
 type Maybe<T> = T | null | undefined
 type GetState = () => Maybe<State>
@@ -595,12 +596,15 @@ async function readOnce(
         probe => addBodyComp(probe, old, { src, now }).length > 0,
         s => {
           addBodyComp(s, old, { src, now })
+          dateBodyComp(s, now)
         }
       )
     // Only once the profile holds every one of them: a profile not loaded yet keeps the file's copy.
     const S = getState()
     if (S && !addBodyComp(JSON.parse(JSON.stringify(S)) as State, old, { src, now }).length) h.body = undefined // seen as a change below; dropped when the file is written
   }
+  // Readings an older version kept without their day get it once.
+  if (applyFn) apply(s => dateBodyComp(s, now) > 0)
   if (h.readBody && (force ? now - lastBodyRead >= RESUME_EVERY_MS : now - lastBodyRead >= READ_EVERY_MS)) {
     try {
       const since =
@@ -615,6 +619,7 @@ async function readOnce(
           probe => addBodyComp(probe, records, { src, now }).length > 0,
           s => {
             addBodyComp(s, records, { src, now })
+            dateBodyComp(s, now)
           }
         )
       const newest = records.reduce<number>((m, r) => Math.max(m, Number((r as Maybe<{ t?: unknown }>)?.t) || 0), 0)
