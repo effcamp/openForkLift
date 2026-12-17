@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useWorkouts } from '../store/gym-records.ts'
 import { t, tn } from '@forklift/core/i18n'
@@ -50,6 +51,8 @@ export const HISTORY_PAGE = 60
 let grownTo = HISTORY_PAGE
 
 export default function History() {
+  // Opened from Lift's calendar, back goes there (components/LiftCalendar.tsx).
+  const fromLift = (useLocation().state as { from?: string } | null)?.from === '/plan'
   const S = useStore(s => s.S)
   const workouts = useWorkouts()
   const rows = historyRows(S)
@@ -79,9 +82,9 @@ export default function History() {
   return (
     <>
       <PageHeader
-        back="/stats"
+        back={fromLift ? '/plan' : '/stats'}
         tour="history-back"
-        from={t('Stats')}
+        from={fromLift ? t('Lift') : t('Stats')}
         title={t('History')}
         sub={tn('{0} workout', '{0} workouts', workouts.length)}
       />

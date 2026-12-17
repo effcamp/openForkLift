@@ -6913,6 +6913,31 @@ export const workoutDetailSheet = (w: Workout, { again }: { again?: () => void }
   ui().openSheet(close => <WorkoutDetail w={w} close={close} again={again} />)
 
 /* ============================ calendar ============================ */
+/** What was trained on a day: the workout, or the list to pick from when there were several. */
+export function dayWorkoutsSheet(iso: string, list: Workout[]) {
+  const [only, second] = list
+  if (only && !second) {
+    workoutDetailSheet(only)
+    return
+  }
+  ui().openSheet(close => (
+    <>
+      <h3>{fmtDate(iso, true)}</h3>
+      <div className="list">
+        {list.map(w => (
+          <WorkoutRow
+            key={w.id}
+            w={w}
+            onClick={() => {
+              close()
+              workoutDetailSheet(w)
+            }}
+          />
+        ))}
+      </div>
+    </>
+  ))
+}
 function Calendar({ start, close }: { start?: string | null; close: () => void }) {
   const st = useStore(s => s.S)
   // Days with a run or a match (lib/activities.ts): a blue dot of their own.
@@ -6990,29 +7015,8 @@ function Calendar({ start, close }: { start?: string | null; close: () => void }
             dayOverrideSheet(iso)
             return
           }
-          if (ws.length === 1) {
-            close()
-            workoutDetailSheet(ws[0]!)
-            return
-          }
           close()
-          ui().openSheet(c2 => (
-            <>
-              <h3>{fmtDate(iso, true)}</h3>
-              <div className="list">
-                {ws.map(w => (
-                  <WorkoutRow
-                    key={w.id}
-                    w={w}
-                    onClick={() => {
-                      c2()
-                      workoutDetailSheet(w)
-                    }}
-                  />
-                ))}
-              </div>
-            </>
-          ))
+          dayWorkoutsSheet(iso, ws)
         }}
       >
         <span>{d}</span>
