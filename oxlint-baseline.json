@@ -600,7 +600,7 @@
    "typescript(no-non-null-assertion)": 18,
    "typescript(no-unnecessary-type-conversion)": 6,
    "typescript(prefer-nullish-coalescing)": 13,
-   "typescript(prefer-optional-chain)": 12,
+   "typescript(prefer-optional-chain)": 11,
    "unicorn(no-useless-fallback-in-spread)": 2,
    "unicorn(no-useless-spread)": 1,
    "unicorn(prefer-string-starts-ends-with)": 1
@@ -795,7 +795,7 @@
   "src/apps/client/lib/rest-alert.ts": {
    "promise(always-return)": 1,
    "typescript(no-base-to-string)": 1,
-   "typescript(no-unnecessary-boolean-literal-compare)": 3,
+   "typescript(no-unnecessary-boolean-literal-compare)": 2,
    "typescript(no-unnecessary-type-conversion)": 4,
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -970,7 +970,7 @@
   "src/apps/client/lib/widget-logger.ts": {
    "typescript(no-base-to-string)": 1,
    "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-conversion)": 8,
+   "typescript(no-unnecessary-type-conversion)": 7,
    "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 1
   },
@@ -2559,69 +2559,6 @@
   "src/apps/client/components/WorkoutMedia.tsx": {
    "eslint(complexity)": "22 21"
   },
-  "src/apps/client/lib/active-exercise-swap.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/api.ts": {
-   "eslint(complexity)": "30"
-  },
-  "src/apps/client/lib/auto-holds.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/avatar.ts": {
-   "eslint(complexity)": "26"
-  },
-  "src/apps/client/lib/brand-search.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/lib/cardio-goals.ts": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/lib/export-csv.ts": {
-   "eslint(complexity)": "33 31"
-  },
-  "src/apps/client/lib/food-amount.ts": {
-   "eslint(complexity)": "31 21"
-  },
-  "src/apps/client/lib/forgotten-workout.ts": {
-   "eslint(complexity)": "25"
-  },
-  "src/apps/client/lib/form-insights.ts": {
-   "eslint(complexity)": "21 21"
-  },
-  "src/apps/client/lib/gym-inventory.ts": {
-   "eslint(complexity)": "28"
-  },
-  "src/apps/client/lib/health-connect.ts": {
-   "eslint(complexity)": "30 27"
-  },
-  "src/apps/client/lib/health-read.ts": {
-   "eslint(complexity)": "27 26"
-  },
-  "src/apps/client/lib/health-segments.ts": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/lib/health-sync.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/lib/journal.ts": {
-   "eslint(complexity)": "44"
-  },
-  "src/apps/client/lib/label-parse.ts": {
-   "eslint(complexity)": "28 26"
-  },
-  "src/apps/client/lib/live-activity.ts": {
-   "eslint(complexity)": "73 58 56 24"
-  },
-  "src/apps/client/lib/live-adjust.ts": {
-   "eslint(complexity)": "26"
-  },
-  "src/apps/client/lib/live-glance.ts": {
-   "eslint(complexity)": "56 28"
-  },
-  "src/apps/client/lib/live-tiles.ts": {
-   "eslint(complexity)": "67 31"
-  },
   "src/apps/client/lib/media-ingest.ts": {
    "eslint(complexity)": "32"
   },
@@ -2639,60 +2576,6 @@
    "eslint(complexity)": "80 27 23",
    "eslint(max-lines-per-function)": "505"
   },
-  "src/apps/client/lib/mobile.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/native-keyboard.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/lib/record-sync.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/lib/recovery-hint.ts": {
-   "eslint(complexity)": "33"
-  },
-  "src/apps/client/lib/recovery.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/relative-strength.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/rest-alert.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/apps/client/lib/rest-next.ts": {
-   "eslint(complexity)": "31"
-  },
-  "src/apps/client/lib/saved-data.ts": {
-   "eslint(complexity)": "24 21"
-  },
-  "src/apps/client/lib/session-builder.ts": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/lib/session-routines.ts": {
-   "eslint(complexity)": "60"
-  },
-  "src/apps/client/lib/set-records.ts": {
-   "eslint(complexity)": "29"
-  },
-  "src/apps/client/lib/set-trend.ts": {
-   "eslint(complexity)": "32"
-  },
-  "src/apps/client/lib/sha256.ts": {
-   "eslint(complexity)": "25"
-  },
-  "src/apps/client/lib/strength-level.ts": {
-   "eslint(complexity)": "28"
-  },
-  "src/apps/client/lib/supplement-parse.ts": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/lib/typed-workout.ts": {
-   "eslint(complexity)": "76 26 25 22"
-  },
-  "src/apps/client/lib/typo-check.ts": {
-   "eslint(complexity)": "28"
-  },
   "src/apps/client/lib/use-list-reorder.ts": {
    "eslint(max-lines-per-function)": "284"
   },
@@ -2702,15 +2585,6 @@
   },
   "src/apps/client/lib/video-shrink.ts": {
    "eslint(complexity)": "32"
-  },
-  "src/apps/client/lib/widget-logger.ts": {
-   "eslint(complexity)": "21 21"
-  },
-  "src/apps/client/lib/workout-keys.ts": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/lib/zip.ts": {
-   "eslint(complexity)": "26"
   },
   "src/apps/client/scripts/app-icons.mjs": {
    "eslint(complexity)": "24"
