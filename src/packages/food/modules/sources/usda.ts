@@ -117,7 +117,7 @@ export function mapFdcNutrients(food: any): { nutrients: NutrientMap; flags: Nut
 }
 
 function fdcCategory(food: any): string | null {
-  return food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null
+  return (food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null) as string | null
 }
 
 // A measured portion as a serving, or null when it is none anybody picks.
@@ -150,7 +150,7 @@ function fdcServings(food: any, portions: Portion[], su: string, liquid: boolean
   return servings
 }
 
-const fdcBrand = (food: any): string | null => (food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null
+const fdcBrand = (food: any): string | null => ((food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null) as string | null
 
 const fdcIngredients = (food: any): string | null => (food.ingredients ? String(food.ingredients).slice(0, 4000) : null)
 

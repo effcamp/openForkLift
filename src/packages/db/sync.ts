@@ -17,7 +17,7 @@
    - `writeProfile` writes a whole profile document as records, changing only what differs. */
 import type { Db } from './index.ts'
 import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'
-import type { Kind } from './records.ts'
+import type { Kind, ProfileRecord } from './records.ts'
 
 export const TABLE_NAMES: Record<Kind, string> = {
   workout: 'gym.workouts',
@@ -256,6 +256,41 @@ export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date
   })
 }
 
+/** Whether an item stands where it stood: the same item before it, or after it, as in the
+    document it was in (`was`). */
+function notMoved(ids: string[], was: string[]): (id: string) => boolean {
+  const oldIdx = new Map<string, number>()
+  was.forEach((id, i) => oldIdx.set(id, i))
+  const idx = new Map(ids.map((id, i) => [id, i]))
+  return (id: string) => {
+    const i = idx.get(id)!,
+      j = oldIdx.get(id)
+    if (j === undefined) return false
+    const pred = i === 0 ? j === 0 : oldIdx.get(ids[i - 1]!) === j - 1
+    const succ = i === ids.length - 1 ? j === was.length - 1 : oldIdx.get(ids[i + 1]!) === j + 1
+    return pred || succ
+  }
+}
+
+/** Writes one record of the new document unless it is what the writer saw (`prev`) and keeps its
+    place, or what the table already holds. Returns whether it wrote. */
+async function writeChanged(
+  sql: AnySql,
+  r: ProfileRecord,
+  prev: ProfileRecord | undefined,
+  place: number | undefined,
+  at: number
+): Promise<boolean> {
+  if (prev && place === undefined && same(prev.data, r.data)) return false
+  const [cur = null] = await sql<
+    Row[]
+  >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
+  const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
+  if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) return false
+  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, data: r.data }, cur)
+  return true
+}
+
 /** Writes what a writer of the document changed: the records that differ between `before` (the
     document as it was) and `after`, edited at `at`. Only those: a record a device wrote meanwhile
     and the writer never saw stays as it is. A list item that moved, or is new, takes a place
@@ -282,19 +317,7 @@ export async function writeDiff(
       const have = new Map(rows.map(r => [r.id, r.ord]))
       const ids = listIds(list)
       // An item the writer did not move keeps its place; one it moved is placed again.
-      const oldIdx = new Map<string, number>()
-      const was = Array.isArray(before[field]) ? listIds(before[field] as unknown[]) : []
-      was.forEach((id, i) => oldIdx.set(id, i))
-      const idx = new Map(ids.map((id, i) => [id, i]))
-      // Not moved: the same item before it, or after it, as in the document it was in.
-      const stay = (id: string) => {
-        const i = idx.get(id)!,
-          j = oldIdx.get(id)
-        if (j === undefined) return false
-        const pred = i === 0 ? j === 0 : oldIdx.get(ids[i - 1]!) === j - 1
-        const succ = i === ids.length - 1 ? j === was.length - 1 : oldIdx.get(ids[i + 1]!) === j + 1
-        return pred || succ
-      }
+      const stay = notMoved(ids, Array.isArray(before[field]) ? listIds(before[field] as unknown[]) : [])
       places.set(
         kind,
         placeList(ids, id => (stay(id) ? have.get(id) : undefined))
@@ -302,17 +325,8 @@ export async function writeDiff(
     }
     let n = 0
     for (const r of now) {
-      const key = r.kind + '\u0000' + r.id
-      const prev = old.get(key)
-      const place = places.get(r.kind)?.get(r.id)
-      if (prev && place === undefined && same(prev.data, r.data)) continue
-      const [cur = null] = await sql<
-        Row[]
-      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
-      const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
-      if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) continue
-      await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, data: r.data }, cur)
-      n++
+      const prev = old.get(r.kind + '\u0000' + r.id)
+      if (await writeChanged(sql, r, prev, places.get(r.kind)?.get(r.id), at)) n++
     }
     for (const [key, r] of old) {
       if (nowKeys.has(key)) continue

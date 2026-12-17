@@ -2243,8 +2243,8 @@
   "src/packages/food/modules/sources/off.ts": {
    "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(no-unsafe-argument)": 4,
-   "typescript(no-unsafe-assignment)": 13,
+   "typescript(no-unsafe-argument)": 3,
+   "typescript(no-unsafe-assignment)": 12,
    "typescript(no-unsafe-call)": 5,
    "typescript(no-unsafe-member-access)": 53,
    "typescript(no-unsafe-return)": 1,
@@ -2255,7 +2255,7 @@
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-assignment)": 13,
+   "typescript(no-unsafe-assignment)": 12,
    "typescript(no-unsafe-call)": 3,
    "typescript(no-unsafe-member-access)": 45,
    "typescript(no-unsafe-return)": 1
@@ -2846,48 +2846,6 @@
   },
   "src/packages/db/sync.ts": {
    "eslint(complexity)": "27"
-  },
-  "src/packages/food/lib/food-weight.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/packages/food/lib/import/recipe.ts": {
-   "eslint(complexity)": "29"
-  },
-  "src/packages/food/lib/nutrients/calc.ts": {
-   "eslint(complexity)": "23"
-  },
-  "src/packages/food/modules/analytics/service.ts": {
-   "eslint(complexity)": "22 21"
-  },
-  "src/packages/food/modules/checkin/service.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/packages/food/modules/diary/companions.ts": {
-   "eslint(complexity)": "22"
-  },
-  "src/packages/food/modules/diary/service.ts": {
-   "eslint(complexity)": "24"
-  },
-  "src/packages/food/modules/sources/cnf.ts": {
-   "eslint(complexity)": "37"
-  },
-  "src/packages/food/modules/sources/csv.ts": {
-   "eslint(complexity)": "43"
-  },
-  "src/packages/food/modules/sources/dsld.ts": {
-   "eslint(complexity)": "41"
-  },
-  "src/packages/food/modules/sources/off.ts": {
-   "eslint(complexity)": "55 23"
-  },
-  "src/packages/food/modules/sources/usda.ts": {
-   "eslint(complexity)": "57 27"
-  },
-  "src/packages/food/modules/supplements/normalize.ts": {
-   "eslint(complexity)": "29"
-  },
-  "src/packages/food/modules/training/summary.ts": {
-   "eslint(complexity)": "59"
   },
   "src/services/api/auth.ts": {
    "eslint(max-lines-per-function)": "255"

@@ -179,7 +179,7 @@ function checkEditable(e: DiaryEntry, input: z.infer<typeof updateEntrySchema>) 
 
 async function updatedSnapshot(db: Db, user: User, e: DiaryEntry, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry['snapshot']> {
   if (input.custom) return quickSnapshot(input.custom)
-  if (input.recipe) return await snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId }, input.recipe)
+  if (input.recipe) return snapshotFromMade(db, user.id, { name: e.name, recipeId: e.recipeId }, input.recipe)
   return e.snapshot
 }
 
