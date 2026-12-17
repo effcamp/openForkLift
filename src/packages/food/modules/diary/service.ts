@@ -158,7 +158,6 @@ export async function addEntry(db: Db, user: User, input: AddEntryInput): Promis
       ...computed,
       snapshot,
       estimated: input.estimated || input.sourceKind === 'ai_photo',
-      aiAnalysisId: input.aiAnalysisId ?? null,
       note: input.note ?? null,
     })
     .returning()

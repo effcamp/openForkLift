@@ -204,6 +204,13 @@
       "when": 1797523380565,
       "tag": "0028_meal_gaps",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797528321671,
+      "tag": "0029_drop_retired_tables",
+      "breakpoints": true
     }
   ]
 }
