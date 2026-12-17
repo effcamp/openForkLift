@@ -296,56 +296,78 @@ function setsReps(a: NumTok, b: NumTok): [number, number] {
   return [a.v, b.v]
 }
 
-// The patterns, tried at token `i`, longest first; each says how many tokens it took. `ctx`
-// carries what the line said earlier: a weight given on its own ("12 kg: 12, 12, 10"), and
-// whether the line reads as several "weight x reps" sets ("60x8, 60x8, 62.5x6").
-function readAt(k: Tok[], i: number, ctx: Ctx): Hit | null {
-  const [a, b, c, d, e] = [k[i], k[i + 1], k[i + 2], k[i + 3], k[i + 4]]
-  const x = (t: T) => t?.t === 'x'
-  // 60x8x3, 50kg x 12 x 3: weight x reps x sets. 3x8x60kg: sets x reps x weight.
-  if (isLoad(a) && x(b) && isCount(c) && x(d) && e) {
-    if (isPlain(a) && Number.isInteger(a.v) && (isUnitLoad(e) || (isPlain(e) && a.v <= 10 && e.v > 10)))
-      return { n: 5, sets: times(a.v, { ...loadOf(e), reps: c.v }) }
-    if (isCount(e)) return { n: 5, sets: times(e.v, { ...loadOf(a), reps: c.v }) }
+// The tokens from `i` on, as each pattern reads them.
+interface Win {
+  k: Tok[]
+  i: number
+  a: T
+  b: T
+  c: T
+  d: T
+  e: T
+}
+type Pattern = (w: Win, ctx: Ctx) => Hit | null
+const isX = (t: T) => t?.t === 'x'
+
+// 60x8x3, 50kg x 12 x 3: weight x reps x sets. 3x8x60kg: sets x reps x weight.
+const weightRepsSets: Pattern = ({ a, b, c, d, e }) => {
+  if (!(isLoad(a) && isX(b) && isCount(c) && isX(d) && e)) return null
+  if (isPlain(a) && Number.isInteger(a.v) && (isUnitLoad(e) || (isPlain(e) && a.v <= 10 && e.v > 10)))
+    return { n: 5, sets: times(a.v, { ...loadOf(e), reps: c.v }) }
+  if (isCount(e)) return { n: 5, sets: times(e.v, { ...loadOf(a), reps: c.v }) }
+  return null
+}
+
+// 3x8 @ 60, 3x8 60kg, 3 x 10 bw: sets x reps at a weight
+const setsRepsAt: Pattern = ({ k, i, a, b, c, d, e }, ctx) => {
+  if (!(isCount(a) && isX(b) && isCount(c))) return null
+  if (d?.t === '@' && isLoad(e)) {
+    const [s, r] = setsReps(a, c)
+    return { n: 5, sets: times(s, { ...loadOf(e), reps: r }) }
   }
-  // 3x8 @ 60, 3x8 60kg, 3 x 10 bw: sets x reps at a weight
-  if (isCount(a) && x(b) && isCount(c)) {
-    if (d?.t === '@' && isLoad(e)) {
-      const [s, r] = setsReps(a, c)
-      return { n: 5, sets: times(s, { ...loadOf(e), reps: r }) }
-    }
-    // A plain number with no number after it is the weight too: "Squat 5x5 100 felt heavy".
-    if (isUnitLoad(d) || (isPlain(d) && !ctx.list && !k.slice(i + 4).some(t => t.t === 'num' || t.t === 'x'))) {
-      const [s, r] = setsReps(a, c)
-      return { n: 4, sets: times(s, { ...loadOf(d), reps: r }) }
-    }
+  // A plain number with no number after it is the weight too: "Squat 5x5 100 felt heavy".
+  if (isUnitLoad(d) || (isPlain(d) && !ctx.list && !k.slice(i + 4).some(t => t.t === 'num' || t.t === 'x'))) {
+    const [s, r] = setsReps(a, c)
+    return { n: 4, sets: times(s, { ...loadOf(d), reps: r }) }
   }
-  // 100kg 5x5, 100 5x5, bw 3x10: a weight, then sets x reps
-  if (isLoad(a) && isCount(b) && x(c) && isCount(d) && !x(e) && !isUnitLoad(e)) {
-    const [s, r] = setsReps(b, d)
-    return { n: 4, sets: times(s, { ...loadOf(a), reps: r }) }
+  return null
+}
+
+// 100kg 5x5, 100 5x5, bw 3x10: a weight, then sets x reps
+const weightThenSetsReps: Pattern = ({ a, b, c, d, e }) => {
+  if (!(isLoad(a) && isCount(b) && isX(c) && isCount(d) && !isX(e) && !isUnitLoad(e))) return null
+  const [s, r] = setsReps(b, d)
+  return { n: 4, sets: times(s, { ...loadOf(a), reps: r }) }
+}
+
+// 3x60s, 3 x 1:30, 60s x 3, 3x2min: timed sets
+const timedSets: Pattern = ({ a, b, c }) => {
+  if (isCount(a) && isX(b) && isTime(c)) return { n: 3, sets: times(a.v, timeOf(c)) }
+  if (isTime(a) && isX(b) && isCount(c)) return { n: 3, sets: times(c.v, timeOf(a)) }
+  return null
+}
+
+// "A x B" with a count after the x: a weight and its reps, or sets x reps.
+const timesCount: Pattern = ({ a, b, c }, ctx) => {
+  if (!(isX(b) && isCount(c))) return null
+  // 60kg x 8, bw x 12; 60kg x 3 sets says the sets and leaves the reps out
+  if (isUnitLoad(a))
+    return { n: 3, sets: c.u === 'sets' ? times(c.v, { ...loadOf(a), reps: null }) : [{ ...loadOf(a), reps: c.v }] }
+  if (!isNum(a, null, 'reps', 'sets')) return null
+  // Marked ("3 sets x 10"), or a weight said earlier on the line ("100kg: 5x5"): sets x reps.
+  if (Number.isInteger(a.v) && (a.u || c.u || ctx.carry)) {
+    const [s, r] = setsReps(a, c)
+    ctx.carryUsed = true
+    return { n: 3, sets: times(s, { ...(ctx.carry || {}), reps: r }) }
   }
-  // 3x60s, 3 x 1:30, 60s x 3, 3x2min: timed sets
-  if (isCount(a) && x(b) && isTime(c)) return { n: 3, sets: times(a.v, timeOf(c)) }
-  if (isTime(a) && x(b) && isCount(c)) return { n: 3, sets: times(c.v, timeOf(a)) }
-  if (x(b) && isCount(c)) {
-    // 60kg x 8, bw x 12; 60kg x 3 sets says the sets and leaves the reps out
-    if (isUnitLoad(a))
-      return { n: 3, sets: c.u === 'sets' ? times(c.v, { ...loadOf(a), reps: null }) : [{ ...loadOf(a), reps: c.v }] }
-    if (isNum(a, null, 'reps', 'sets')) {
-      // Marked ("3 sets x 10"), or a weight said earlier on the line ("100kg: 5x5"): sets x reps.
-      if (Number.isInteger(a.v) && (a.u || c.u || ctx.carry)) {
-        const [s, r] = setsReps(a, c)
-        ctx.carryUsed = true
-        return { n: 3, sets: times(s, { ...(ctx.carry || {}), reps: r }) }
-      }
-      // Bare: 5x5 and 3x12 on their own are sets x reps (a body-weight lift, or the weight is
-      // somewhere else on the line); 60x8 and 12.5x10, or any "AxB" in a list of them, a weight
-      // and its reps. A set count is a whole number of ten or less.
-      const sets = Number.isInteger(a.v) && a.v <= 10 && !ctx.list
-      return { n: 3, sets: sets ? times(a.v, { reps: c.v }) : [{ w: a.v, u: null, reps: c.v }] }
-    }
-  }
+  // Bare: 5x5 and 3x12 on their own are sets x reps (a body-weight lift, or the weight is
+  // somewhere else on the line); 60x8 and 12.5x10, or any "AxB" in a list of them, a weight
+  // and its reps. A set count is a whole number of ten or less.
+  const sets = Number.isInteger(a.v) && a.v <= 10 && !ctx.list
+  return { n: 3, sets: sets ? times(a.v, { reps: c.v }) : [{ w: a.v, u: null, reps: c.v }] }
+}
+
+const atWeight: Pattern = ({ a, b, c }, ctx) => {
   // 8 @ 60: one set at a weight
   if (isCount(a) && b?.t === '@' && isLoad(c)) return { n: 3, sets: [{ ...loadOf(c), reps: a.v, at: true }] }
   // @ 60 on its own: the weight of the line's sets that have none
@@ -353,11 +375,17 @@ function readAt(k: Tok[], i: number, ctx: Ctx): Hit | null {
     ctx.at = loadOf(b)
     return { n: 2, sets: [] }
   }
+  return null
+}
+
+const setsOfReps: Pattern = ({ a, b }, ctx) => {
   // 3 sets of 10, 3 sets 10 reps
-  if (isNum(a, 'sets') && Number.isInteger(a.v) && isNum(b, null, 'reps') && Number.isInteger(b.v)) {
-    ctx.carryUsed = true
-    return { n: 2, sets: times(a.v, { ...(ctx.carry || {}), reps: b.v }) }
-  }
+  if (!(isNum(a, 'sets') && Number.isInteger(a.v) && isNum(b, null, 'reps') && Number.isInteger(b.v))) return null
+  ctx.carryUsed = true
+  return { n: 2, sets: times(a.v, { ...(ctx.carry || {}), reps: b.v }) }
+}
+
+const effortOrCardio: Pattern = ({ a, b }) => {
   // rpe 8, rir 2: the effort of the sets just read
   if (a?.t === 'effort' && isPlain(b)) return { n: 2, sets: [], effort: { [a.k]: b.v } }
   // 20 min 3 km, 3 km 20 min, 25:00 5 km: a stretch of cardio
@@ -365,6 +393,10 @@ function readAt(k: Tok[], i: number, ctx: Ctx): Hit | null {
   if (isNum(a, 'km', 'mi') && isTime(b)) return { n: 2, sets: [{ ...timeOf(b), dist: a.v, du: a.u }] }
   if (isNum(a, 'km', 'mi')) return { n: 1, sets: [{ dist: a.v, du: a.u }] }
   if (isTime(a)) return { n: 1, sets: [timeOf(a)] }
+  return null
+}
+
+const oneNumber: Pattern = ({ a }, ctx) => {
   // 60kg or bw on its own: the weight of the reps that follow
   if (isUnitLoad(a)) {
     const left = unusedCarry(ctx)
@@ -385,12 +417,52 @@ function readAt(k: Tok[], i: number, ctx: Ctx): Hit | null {
   return null
 }
 
+// The patterns, tried at token `i`, longest first; each says how many tokens it took. `ctx`
+// carries what the line said earlier: a weight given on its own ("12 kg: 12, 12, 10"), and
+// whether the line reads as several "weight x reps" sets ("60x8, 60x8, 62.5x6").
+const PATTERNS: Pattern[] = [
+  weightRepsSets,
+  setsRepsAt,
+  weightThenSetsReps,
+  timedSets,
+  timesCount,
+  atWeight,
+  setsOfReps,
+  effortOrCardio,
+  oneNumber
+]
+
+function readAt(k: Tok[], i: number, ctx: Ctx): Hit | null {
+  const w: Win = { k, i, a: k[i], b: k[i + 1], c: k[i + 2], d: k[i + 3], e: k[i + 4] }
+  for (const p of PATTERNS) {
+    const hit = p(w, ctx)
+    if (hit) return hit
+  }
+  return null
+}
+
 // A weight no reps took ("bench 60kg x 8, 80kg") is a set still missing its reps, so the sheet
 // asks for them instead of the weight vanishing.
 function unusedCarry(ctx: Ctx): ReadSet[] {
   const left = ctx.carry && !ctx.carryUsed ? [{ ...ctx.carry, reps: null }] : []
   ctx.carryUsed = true
   return left
+}
+
+// What an unread token said, for the line's list of what it could not place.
+const tokText = (tok: Tok): string =>
+  tok.t === 'sym' ? tok.c : tok.t === 'num' ? String(tok.v) : tok.t === 'effort' ? tok.k : tok.t
+
+// "8, 8, 6 @ 60": a weight given with "@" covers the sets before it that have none, and an
+// "@ 60" on its own (`at`) every set of the line that has none.
+function spreadAt(sets: ReadSet[], at: ReadSet | null): void {
+  for (let j = sets.length - 1; j >= 0; j--) {
+    const s = sets[j]!
+    if (s.at) {
+      at = { w: s.w, u: s.u, ...(s.bw ? { bw: true } : {}) }
+      delete s.at
+    } else if (s.w == null && s.dist == null && at) Object.assign(s, at)
+  }
 }
 
 /** One typed line as { line, name, sets, words, unread }. */
@@ -418,7 +490,7 @@ export function readTypedLine(line: string): TypedLine {
     const hit = readAt(k, i, ctx)
     if (!hit) {
       if (tok.t === 'word') words.push(tok.w)
-      else unread.push(tok.t === 'sym' ? tok.c : tok.t === 'num' ? String(tok.v) : tok.t === 'effort' ? tok.k : tok.t)
+      else unread.push(tokText(tok))
       i++
       continue
     }
@@ -431,16 +503,7 @@ export function readTypedLine(line: string): TypedLine {
     i += hit.n
   }
   sets.push(...unusedCarry(ctx))
-  // "8, 8, 6 @ 60": a weight given with "@" covers the sets before it that have none, and an
-  // "@ 60" on its own every set of the line that has none.
-  let at: ReadSet | null = ctx.at
-  for (let j = sets.length - 1; j >= 0; j--) {
-    const s = sets[j]!
-    if (s.at) {
-      at = { w: s.w, u: s.u, ...(s.bw ? { bw: true } : {}) }
-      delete s.at
-    } else if (s.w == null && s.dist == null && at) Object.assign(s, at)
-  }
+  spreadAt(sets, ctx.at)
   return { line, name, sets: sets.slice(0, LOG_LIMITS.maxSets + 1), words, unread }
 }
 
@@ -479,24 +542,40 @@ const MATCHES = new WeakMap<object, Map<string, TypedMatch>>()
 export function matchTypedName(S: Profile, name: unknown): TypedMatch {
   const key = nameKey(name)
   if (!key) return { id: null, options: [] }
-  let cache: Map<string, TypedMatch> | null | undefined = S && typeof S === 'object' ? MATCHES.get(S) : null
-  if (S && typeof S === 'object' && !cache) MATCHES.set(S, (cache = new Map<string, TypedMatch>()))
+  const cache = matchCache(S)
   if (cache?.has(key)) return cache.get(key)!
-  const done = (r: TypedMatch) => {
-    cache?.set(key, r)
-    return r
-  }
+  const r = matchName(S, name, key)
+  cache?.set(key, r)
+  return r
+}
+
+// The profile's own answer first: a name it was given before, or one of its own exercises; then
+// the catalogue's.
+function matchName(S: Profile, name: unknown, key: string): TypedMatch {
   const mine = aliasMatches(S).get(key)
-  if (exists(S, mine)) return done({ id: mine, options: [] })
+  if (exists(S, mine)) return { id: mine, options: [] }
   const own = (S?.customEx || []).filter(c => c?.id && nameKey(c.n) === key)
-  if (own.length === 1) return done({ id: own[0]!.id, options: [] })
+  if (own.length === 1) return { id: own[0]!.id, options: [] }
+  return catalogueMatch(S, name)
+}
+
+// The answers already worked out for this profile, by name.
+function matchCache(S: Profile): Map<string, TypedMatch> | null | undefined {
+  if (!(S && typeof S === 'object')) return null
+  let cache = MATCHES.get(S)
+  if (!cache) MATCHES.set(S, (cache = new Map<string, TypedMatch>()))
+  return cache
+}
+
+// A trained exercise among the close matches first, then a sure name, then the everyday one.
+function catalogueMatch(S: Profile, name: unknown): TypedMatch {
   const named = exerciseCandidates(name)
   const found = searchExercises(allExercises(S), name as string)
     .slice(0, 12)
     .map(e => e.id)
   const close = [...(named.id ? [named.id] : []), ...(named.kind === 'none' ? [] : named.candidates || [])]
   const pool = [...new Set([...close, ...found].map(canonicalExId))].filter(id => exists(S, id))
-  if (!pool.length) return done({ id: null, options: (named.candidates || []).filter(id => exists(S, id)).slice(0, 4) })
+  if (!pool.length) return { id: null, options: (named.candidates || []).filter(id => exists(S, id)).slice(0, 4) }
   const trained = new Set((S?.workouts || []).flatMap(w => (w?.entries || []).map(e => e?.id)))
   const everyday = found
     .slice(0, 5)
@@ -510,11 +589,64 @@ export function matchTypedName(S: Profile, name: unknown): TypedMatch {
   // one word missing) does not, the search's everyday hit reads a gym name better.
   const sure = named.kind === 'alias' || named.kind === 'exact' ? named.id : null
   const id = pool.find(p => trained.has(p)) || sure || everyday || named.id || pool[0]!
-  return done({ id, options: pool.filter(p => p !== id).slice(0, 4) })
+  return { id, options: pool.filter(p => p !== id).slice(0, 4) }
 }
 
 const round1 = (v: number) => Math.round(v * 10) / 10
 const round2 = (v: number) => Math.round(v * 100) / 100
+
+// A cardio line: its minutes, distance and effort; no reps or weight.
+function cardioRow(l: TypedLine, row: TypedRow, toDist: (d: number, u: Unit | null | undefined) => number): TypedRow {
+  const fail = (problem: TypedProblem): TypedRow => ({ ...row, problem })
+  if (l.sets.some(s => s.reps !== undefined || s.w != null)) return fail('cardio')
+  if (l.sets.some(s => s.min == null && s.sec == null)) return fail('time')
+  const sets = l.sets.map(s => ({
+    minutes: Math.max(1, Math.round(s.min != null ? s.min : s.sec! / 60)),
+    ...(s.dist != null ? { distance: toDist(s.dist, s.du) } : {}),
+    ...(s.rpe != null ? { rpe: s.rpe } : {})
+  }))
+  if (sets.some(s => s.minutes > LOG_LIMITS.maxCardioMin)) return fail('limit')
+  return { ...row, sets, mode: 'cardio' }
+}
+
+// A lift's line: counted sets, or timed ones (a hold), never both, and no distance.
+function liftRow(
+  l: TypedLine,
+  row: TypedRow,
+  ex: ReturnType<typeof exOf>,
+  toUnit: (w: number, u: Unit | null | undefined) => number,
+  unit: 'kg' | 'lb'
+): TypedRow {
+  const fail = (problem: TypedProblem): TypedRow => ({ ...row, problem })
+  if (l.sets.some(s => s.dist != null)) return fail('mixed')
+  // A hold (a plank) counts seconds: "Plank 3x60" is three minutes of plank, not 60 reps.
+  const hold = isHold(ex) && l.sets.every(s => s.min == null && s.sec == null && s.reps != null)
+  const timed = l.sets.map(s => hold || s.min != null || s.sec != null)
+  if (timed.some(Boolean) && !timed.every(Boolean)) return fail('mixed')
+  if (!timed[0] && l.sets.some(s => s.reps == null)) return fail('reps')
+  const sets = l.sets.map(s => typedSet(s, !!timed[0], hold, toUnit))
+  if (sets.some(s => overLimit(s, unit))) return fail('limit')
+  return { ...row, sets, mode: timed[0] ? 'time' : 'reps' }
+}
+
+function typedSet(
+  s: ReadSet,
+  timed: boolean,
+  hold: boolean,
+  toUnit: (w: number, u: Unit | null | undefined) => number
+): TypedSet {
+  const out: TypedSet = timed ? { seconds: hold ? s.reps : s.sec != null ? s.sec : s.min! * 60 } : { reps: s.reps }
+  if (s.w != null) out.weight = toUnit(s.w, s.u)
+  if (s.rir != null && !timed) out.rir = s.rir
+  else if (s.rpe != null && !timed) out.rpe = s.rpe
+  if (s.bw) out.bw = true
+  return out
+}
+
+const overLimit = (s: TypedSet, unit: 'kg' | 'lb'): boolean =>
+  (s.reps != null && (s.reps < 1 || s.reps > LOG_LIMITS.maxReps)) ||
+  (s.seconds != null && (s.seconds < 1 || s.seconds > LOG_LIMITS.maxSec)) ||
+  (s.weight != null && (unit === 'lb' ? s.weight * LB_TO_KG : s.weight) > LOG_LIMITS.maxKg)
 
 /**
  * The read lines as rows for the sheet and as the input of buildLoggedWorkout, against profile
@@ -568,41 +700,7 @@ export function typedWorkoutInput(
     if (row.unread.length) return fail('unread')
     if (!l.sets.length) return fail('sets')
     const ex = exOf(S, hit.id)
-    if (isCardio(ex)) {
-      if (l.sets.some(s => s.reps !== undefined || s.w != null)) return fail('cardio')
-      if (l.sets.some(s => s.min == null && s.sec == null)) return fail('time')
-      const sets = l.sets.map(s => ({
-        minutes: Math.max(1, Math.round(s.min != null ? s.min : s.sec! / 60)),
-        ...(s.dist != null ? { distance: toDist(s.dist, s.du) } : {}),
-        ...(s.rpe != null ? { rpe: s.rpe } : {})
-      }))
-      if (sets.some(s => s.minutes > LOG_LIMITS.maxCardioMin)) return fail('limit')
-      return { ...row, sets, mode: 'cardio' }
-    }
-    if (l.sets.some(s => s.dist != null)) return fail('mixed')
-    // A hold (a plank) counts seconds: "Plank 3x60" is three minutes of plank, not 60 reps.
-    const hold = isHold(ex) && l.sets.every(s => s.min == null && s.sec == null && s.reps != null)
-    const timed = l.sets.map(s => hold || s.min != null || s.sec != null)
-    if (timed.some(Boolean) && !timed.every(Boolean)) return fail('mixed')
-    if (!timed[0] && l.sets.some(s => s.reps == null)) return fail('reps')
-    const sets = l.sets.map(s => {
-      const out: TypedSet = timed[0]
-        ? { seconds: hold ? s.reps : s.sec != null ? s.sec : s.min! * 60 }
-        : { reps: s.reps }
-      if (s.w != null) out.weight = toUnit(s.w, s.u)
-      if (s.rir != null && !timed[0]) out.rir = s.rir
-      else if (s.rpe != null && !timed[0]) out.rpe = s.rpe
-      if (s.bw) out.bw = true
-      return out
-    })
-    const bad = sets.some(
-      s =>
-        (s.reps != null && (s.reps < 1 || s.reps > LOG_LIMITS.maxReps)) ||
-        (s.seconds != null && (s.seconds < 1 || s.seconds > LOG_LIMITS.maxSec)) ||
-        (s.weight != null && (unit === 'lb' ? s.weight * LB_TO_KG : s.weight) > LOG_LIMITS.maxKg)
-    )
-    if (bad) return fail('limit')
-    return { ...row, sets, mode: timed[0] ? 'time' : 'reps' }
+    return isCardio(ex) ? cardioRow(l, row, toDist) : liftRow(l, row, ex, toUnit, unit)
   })
   const ready = rows.length > 0 && rows.every(r => !r.problem)
   const exercises = rows

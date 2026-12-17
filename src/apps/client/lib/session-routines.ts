@@ -123,7 +123,6 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   // only a fully completed work row may seed the copied target. A partially checked per-side row
   // is still retained by buildCompletedWorkout, but its two-limb state cannot fit a flat routine.
   const done = work.filter(candidate => candidate?.done === true)
-  const row = done.at(-1) || null
   const hasTarget = !!entry?.target && typeof entry.target === 'object'
   const target: ExCfg = hasTarget && entry.target ? structuredClone(entry.target) : {}
   // Copy the mode that was logged, even if the catalogue's default has since changed (#678).
@@ -141,43 +140,8 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   // lastLoggedShape starts an exercise picked from the library. With a setup, its flag decides:
   // a lift switched off per side is stored without it and must not get it back (#736).
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
-  if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
-  else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
-  else if (mode === 'reps') {
-    // A planned session's intensifier comes with its target; the plan owns it (see below).
-    if (!cfg.intensifier && !entry?.planned) {
-      const drop = loggedDropset(done)
-      if (drop) cfg.intensifier = drop
-    }
-    const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
-    if (reps != null) cfg.reps = reps
-    if (row) {
-      const weight = perSideWeight(row)
-      if (weight != null) cfg.weight = weight
-    }
-    if (isPerSide(cfg) && row == null) cfg.reps = evenTotal(cfg.reps) ?? cfg.reps
-  }
-
-  // A planned entry says what its routine asked for (`planned`, session-start.ts), and the plan
-  // owns a planned session's sets and reps. Today's target is the prescription and the rows are
-  // what was done with it: a double-progression aim inside the range, a set the bodyweight
-  // ceiling added, a bonus set, or reps carried over from last time. Copied as the new plan,
-  // each of those reads as an edited plan on the copy's first session (nextPrescription):
-  // "Plan changed", a range narrowed to the reps of one day, the climb started again. The copy
-  // takes the plan's sets and reps instead, so it continues from where the source routine
-  // stands. The weight is still the one lifted — history decides it either way.
-  const planned = entry?.planned && typeof entry.planned === 'object' ? entry.planned : null
-  if (planned) {
-    cfg.sets = Math.max(1, positive(planned.sets) || 1)
-    if (mode === 'reps' && positive(planned.reps) != null) {
-      cfg.reps = planned.reps
-      // A plan with no range has no bottom to keep, whatever the target carried.
-      if (positive(planned.repsMin) != null) cfg.repsMin = planned.repsMin
-      else delete cfg.repsMin
-    }
-    if (mode === 'time' && positive(planned.sec) != null) cfg.sec = planned.sec
-    if (mode === 'distance' && positive(planned.m) != null) cfg.m = planned.m
-  }
+  fromLastRow(cfg, mode, done, entry)
+  fromPlan(cfg, mode, entry)
   // A rule set on the source routine rather than on the exercise decides how the plan is read:
   // a range is a double-progression aim there and a flat target under the default. A copy
   // without it would open 3 × 8–12 at 12. Each exercise keeps its own routine's rule, since a
@@ -194,6 +158,50 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   // another plan or another routine.
   for (const key of SESSION_ONLY) Reflect.deleteProperty(cfg, key)
   return cfg
+}
+
+// The copy's target from the last done work set: its hold, its cardio, or its reps and weight
+// (and a drop-set logged on them).
+function fromLastRow(cfg: RoutineSlot, mode: string, done: SetRow[], entry: Maybe<Entry>): void {
+  const row = done.at(-1) || null
+  if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
+  else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
+  else if (mode === 'reps') {
+    // A planned session's intensifier comes with its target; the plan owns it (see fromPlan).
+    if (!cfg.intensifier && !entry?.planned) {
+      const drop = loggedDropset(done)
+      if (drop) cfg.intensifier = drop
+    }
+    const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
+    if (reps != null) cfg.reps = reps
+    if (row) {
+      const weight = perSideWeight(row)
+      if (weight != null) cfg.weight = weight
+    }
+    if (isPerSide(cfg) && row == null) cfg.reps = evenTotal(cfg.reps) ?? cfg.reps
+  }
+}
+
+// A planned entry says what its routine asked for (`planned`, session-start.ts), and the plan
+// owns a planned session's sets and reps. Today's target is the prescription and the rows are
+// what was done with it: a double-progression aim inside the range, a set the bodyweight
+// ceiling added, a bonus set, or reps carried over from last time. Copied as the new plan,
+// each of those reads as an edited plan on the copy's first session (nextPrescription):
+// "Plan changed", a range narrowed to the reps of one day, the climb started again. The copy
+// takes the plan's sets and reps instead, so it continues from where the source routine
+// stands. The weight is still the one lifted — history decides it either way.
+function fromPlan(cfg: RoutineSlot, mode: string, entry: Maybe<Entry>): void {
+  const planned = entry?.planned && typeof entry.planned === 'object' ? entry.planned : null
+  if (!planned) return
+  cfg.sets = Math.max(1, positive(planned.sets) || 1)
+  if (mode === 'reps' && positive(planned.reps) != null) {
+    cfg.reps = planned.reps
+    // A plan with no range has no bottom to keep, whatever the target carried.
+    if (positive(planned.repsMin) != null) cfg.repsMin = planned.repsMin
+    else delete cfg.repsMin
+  }
+  if (mode === 'time' && positive(planned.sec) != null) cfg.sec = planned.sec
+  if (mode === 'distance' && positive(planned.m) != null) cfg.m = planned.m
 }
 
 // `rowReps` is one session's per-set aim under triple progression (progression.ts), not a plan.
