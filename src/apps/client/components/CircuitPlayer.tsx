@@ -10,7 +10,7 @@ import { EXIDX } from '@forklift/core/exercises'
 import { exerciseNameText, fmtNum } from '@forklift/core/format'
 import { viewRow, exUnitOf } from '@forklift/core/ex-unit'
 import {
-  cleanCircuit,
+  capOf,
   compareResult,
   leftOf,
   nextProgram,
@@ -23,13 +23,15 @@ import {
   stationSuggestions,
   stepAt,
   stepEndsAt,
+  timedModeOf,
   type CircuitCfg,
   type CircuitResult,
   type Run,
   type Station,
   type Step
 } from '../lib/circuit.ts'
-import { circuitLine, roundLabel, resultLine, compareLine, fmtClock } from '../lib/circuit-copy.ts'
+import { circuitLine, roundLabel, resultLine, compareLine } from '../lib/circuit-copy.ts'
+import { fmtClock } from '../lib/duration.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
 import { circuitUnitAt } from '../store/useCircuit.ts'
@@ -114,7 +116,7 @@ function Ready({ S, close }: { S: State; close: () => void }) {
             <span className="cp-st-m">
               <span className="cp-st-n">{nameOf(st.id)}</span>
               <span className="cp-st-s">
-                {st.mode === 'time' && ['intervals', 'emom'].includes(g.cfg.mode) ? '' : targetLine(S, st)}
+                {st.mode === 'time' && !timedModeOf(g.cfg)?.ownTimes ? '' : targetLine(S, st)}
               </span>
             </span>
           </li>
@@ -189,10 +191,9 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
   const hasRoutine = !!(A?.entries?.[run.unit[0] ?? -1]?.rid || A?.routineId || A?.routineIds?.length)
   // A run/walk session that moves the ladder up says so here; the routine itself moves when the
   // workout is saved (lib/circuit.ts applyProgramAdvances), and stays put if it is discarded.
-  const from = run.cfg.mode === 'intervals' && run.cfg.program === 'runwalk' ? cleanCircuit(run.cfg) : null
-  const up = from && hasRoutine ? nextProgram(run.cfg, result) : null
+  const up = hasRoutine ? nextProgram(run.cfg, result) : null
   const upLevel = levelOf(up),
-    fromLevel = levelOf(from)
+    fromLevel = levelOf(run.cfg)
   const nextLevel = upLevel != null && fromLevel != null && upLevel > fromLevel ? upLevel : null
   return (
     <div className="cp-body cp-result">
@@ -282,7 +283,7 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
     end != null && total
       ? (end - (run.paused ?? now)) / (total * 1000)
       : run.capEndsAt
-        ? (run.capEndsAt - (run.paused ?? now)) / ((run.cfg.mode === 'amrap' ? run.cfg.cap : Number.NaN) * 1000)
+        ? (run.capEndsAt - (run.paused ?? now)) / ((capOf(run.cfg) ?? Number.NaN) * 1000)
         : null
   const word =
     phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')
