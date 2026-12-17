@@ -56,6 +56,24 @@ describe('workout detail', () => {
     expect(rows).toEqual(['100×8 ↘ 80×6 ↘ 60×5', '60×10+4+2'])
   })
 
+  it('gives each set a line with its heart rate beside it, and reads equal sides once (#393)', () => {
+    const side = (w, r, more) => ({ w, r, done: true, ...more })
+    const sides = (L, R, hr) => ({ w: 25, r: L.r + R.r, done: true, hr, sides: { L, R } })
+    workoutDetailSheet(workout([
+      { id: lifts[0], target: { mode: 'reps', side: true }, sets: [
+        sides(side(25, 15, { rpe: 9.5 }), side(25, 15, { rpe: 9.5 }), { avg: 124, max: 125 }),
+        sides(side(25, 15), side(25, 12)),
+      ] },
+      { id: lifts[1], target: { mode: 'reps' }, sets: [done(60, 8), done(60, 8)] },
+    ]))
+    const host = mountTopSheet()
+    const lines = [...host.querySelectorAll('.wd-line')].map(el => [...el.children].map(x => x.textContent))
+    expect(lines).toEqual([['L+R 25×15 (RPE 9.5)', '♥ 124/125'], ['L 25×15 · R\u00a025×12']])
+    expect(host.querySelector('.wd-hr').getAttribute('aria-label')).toBe('Heart rate: 124 on average, 125 at most')
+    expect(host.textContent).toContain('average/highest during each set')
+    expect(host.querySelectorAll('.wd-ex .ss')[1].textContent).toBe('60×8  ·  60×8')
+  })
+
   it('keeps a superset together under one label, in a flat and in a combined workout', () => {
     const entries = [
       { id: lifts[0], sg: 'sg1', target: { mode: 'reps' }, sets: [done(40, 10)] },
