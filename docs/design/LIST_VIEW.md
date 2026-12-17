@@ -24,6 +24,24 @@ There is no setting for it; `collapseCompleted` in an older profile is not read.
 when it would stand under the header or low on the screen (`revealCur`), judged by where it will stand, as
 the rows slide to their places (`lib/use-list-reorder.ts`).
 
+## The exercise card
+
+`views/Workout.tsx` holds the screen: the units, folding, ticking and the rest. One exercise's card is
+`views/workout/ExerciseBlock.tsx`, which only puts its parts in order:
+
+| Part | File |
+|---|---|
+| what the parts share about the exercise, worked out once | `block.ts` |
+| name, badges and the plan line | `ExerciseHead.tsx`, `PlanLine.tsx` |
+| notes, last time, what the progression says | `ExerciseNotes.tsx`, `ReferenceLine.tsx`, `ProgressionLines.tsx`, `LadderNext.tsx` |
+| the rows: the list, one row, its fields, drops and bursts, the swipe | `SetList.tsx`, `SetRows.tsx`, `SetCells.tsx`, `SetExtras.tsx`, `SwipeSet.tsx` |
+| which fields a row has (weight, reps, time, distance…) | `columns.ts` |
+| the two ⋯ menus | `exercise-menu.ts`, `set-menu.tsx` |
+| every change to a set | `edits.ts` |
+
+A new field goes in `columns.ts`, a new way to change a set in `edits.ts`, and a new menu line in the menu
+files; none of them needs the others.
+
 ## Controls
 
 Settings → Fine-tuning (`S.wc`) decides whether Move / Swap / Remove, the pair buttons, the drop and burst

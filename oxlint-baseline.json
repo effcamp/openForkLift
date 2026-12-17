@@ -1734,7 +1734,7 @@
   "src/apps/client/views/Workout.tsx": {
    "jsx-a11y(click-events-have-key-events)": 2,
    "jsx-a11y(no-static-element-interactions)": 2,
-   "jsx-a11y(prefer-tag-over-role)": 4,
+   "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 16,
    "react(immutability)": 4,
    "react(purity)": 1,
@@ -1745,13 +1745,13 @@
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 94,
+   "typescript(no-non-null-assertion)": 69,
    "typescript(no-unsafe-argument)": 2,
    "typescript(no-unsafe-assignment)": 5,
    "typescript(no-unsafe-call)": 4,
    "typescript(no-unsafe-member-access)": 6,
-   "typescript(prefer-nullish-coalescing)": 19,
-   "typescript(prefer-optional-chain)": 12
+   "typescript(prefer-nullish-coalescing)": 11,
+   "typescript(prefer-optional-chain)": 10
   },
   "src/apps/client/views/Workout.typo.test.jsx": {
    "typescript(no-floating-promises)": 5
@@ -2726,8 +2726,8 @@
    "eslint(complexity)": "32"
   },
   "src/apps/client/views/Workout.tsx": {
-   "eslint(complexity)": "158 78 49 36 34 27 23 22 21 21 21 21",
-   "eslint(max-lines-per-function)": "1784 1658 212"
+   "eslint(complexity)": "78 49 27 23 21 21 21",
+   "eslint(max-lines-per-function)": "1784"
   },
   "src/packages/core/bodyweight.ts": {
    "eslint(complexity)": "22"

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The plate line under a set row (core/plates.ts via Workout.jsx loadLine): which plates make
+// The plate line under a set row (core/plates.ts via views/workout/plates.ts): which plates make
 // this row's weight, shown where the stack changes and once for a run of equal weights.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

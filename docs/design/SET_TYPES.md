@@ -67,7 +67,7 @@ Pure helpers in `workout-model.ts`, mirroring the existing `phaseForSet`/`isWarm
   planned rest-pause exercise configures directly: you say how many total reps you want out of
   the whole rest-pause portion, not how many separate rests.
 
-In `Workout.tsx`, `addBurstRow`/`removeCluster`/`setClusterField` all adjust the row's own `r` by
+In `views/workout/edits.ts`, `addBurst`/`removeBurst`/`burst` all adjust the row's own `r` by
 the same delta as whatever they just did to `clusters`, so the invariant (`r` == sum of every
 `clustersOf` entry) survives live edits too, not just the initial plan — including the case of
 tapping "+ Burst" cold on a plain straight set, where the set's original reps become the seed a
@@ -117,7 +117,7 @@ rest-pause, `applyIntensifierPlan` discards all of them but the weight).
   over 12 (most of them) never contributes a 1RM estimate or PR. Also not fixed — it falls out
   naturally from an existing, deliberate rule, not a new one, but worth knowing it applies here.
 
-## Guided workout UI (`Workout.tsx`)
+## Guided workout UI (`views/workout/SetExtras.tsx`)
 
 Every non-warm-up reps-mode row renders its drops/clusters as **editable sub-rows** right under
 it (`.subrow`, reusing the same stepper look as the main row, just smaller) — not read-only chips
