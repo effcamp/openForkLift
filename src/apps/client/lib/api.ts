@@ -336,6 +336,80 @@ const mediaHeaders = remoteHeaders
 const notPaired = () => failure(t('This phone is not connected to a server.'), 'not-paired', 0)
 const timedOut = () => failure(t('The server did not answer in time.'), 'timeout')
 
+type IdleWatch = ReturnType<typeof idleWatch>
+
+// A download that stalls: `idleMs` without a byte aborts it. The stall is raced against every
+// await, not left to the abort alone: a WebView whose reader does not settle on abort would
+// otherwise hang the download for good.
+function idleWatch(idleMs: number, ctl: AbortController | null) {
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let idle = false
+  let stalled: (e: unknown) => void = () => {}
+  const stall = new Promise<never>((_, reject) => {
+    stalled = reject
+  })
+  stall.catch(() => {})
+  return {
+    arm: () => {
+      clearTimeout(timer)
+      timer = setTimeout(() => {
+        idle = true
+        ctl?.abort()
+        stalled(timedOut())
+      }, idleMs)
+    },
+    // What loses the race may still reject afterwards, with nobody left listening.
+    orStall: <T>(p: Promise<T>): Promise<T> => {
+      p.catch(() => {})
+      return Promise.race([p, stall])
+    },
+    idle: () => idle,
+    stop: () => clearTimeout(timer)
+  }
+}
+
+// The body read chunk by chunk, refused (`tooBig`) once past `max` bytes.
+async function readCapped(
+  reader: ReadableStreamDefaultReader<Uint8Array<ArrayBuffer>>,
+  max: number,
+  watch: IdleWatch,
+  tooBig: () => Error
+): Promise<Blob> {
+  const parts: Uint8Array<ArrayBuffer>[] = []
+  let n = 0
+  for (;;) {
+    watch.arm()
+    const { done, value } = await watch.orStall(reader.read())
+    if (done) break
+    n += value.length
+    if (n > max) throw tooBig()
+    parts.push(value)
+  }
+  return new Blob(parts)
+}
+
+// A response whose Content-Length is already past `max`.
+const announcedOver = (r: Response, max: number): boolean => {
+  const announced = Number(r.headers?.get?.('content-length'))
+  return Number.isFinite(announced) && announced > max
+}
+
+// The error for a download the server refused, with its JSON body when it sent one.
+async function refusedWith(r: Response): Promise<Error> {
+  let body: ApiBody | null = null
+  try {
+    body = (await r.json()) as ApiBody | null
+  } catch {
+    /* not JSON: a proxy's page */
+  }
+  return Object.assign(new Error(refusal(r.status, body)), {
+    status: r.status,
+    code: (body && body.code) || 'http',
+    // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- any falsy JSON body becomes {}
+    data: body || {}
+  })
+}
+
 /**
  * GET a file as a Blob (lib/media-sync.ts fetchToStore, which checks its hash before keeping it).
  * An answer that announces more than `expectSize` (+1 KB) is refused before a byte is read, and
@@ -355,50 +429,16 @@ export async function apiBlob(
   if (MOBILE && !remoteBase) throw notPaired()
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
-  let timer: ReturnType<typeof setTimeout> | undefined
-  let idle = false
-  // The stall is raced against every await, not left to the abort alone: a WebView whose reader
-  // does not settle on abort would otherwise hang the download for good.
-  let stalled: (e: unknown) => void = () => {}
-  const stall = new Promise<never>((_, reject) => {
-    stalled = reject
-  })
-  stall.catch(() => {})
-  const arm = () => {
-    clearTimeout(timer)
-    timer = setTimeout(() => {
-      idle = true
-      ctl?.abort()
-      stalled(timedOut())
-    }, idleMs)
-  }
+  const watch = idleWatch(idleMs, ctl)
+  const { arm, orStall } = watch
   const tooBig = (status: number): ApiError => failure('HTTP ' + status, 'too-large', status)
-  // What loses the race may still reject afterwards, with nobody left listening.
-  const orStall = <T>(p: Promise<T>): Promise<T> => {
-    p.catch(() => {})
-    return Promise.race([p, stall])
-  }
   arm()
   try {
     const r = await orStall(
       fetchImpl(mediaUrl(path), { headers: mediaHeaders(), cache: 'no-store', ...(ctl ? { signal: ctl.signal } : {}) })
     )
-    if (!r.ok) {
-      let body: ApiBody | null = null
-      try {
-        body = (await r.json()) as ApiBody | null
-      } catch {
-        /* not JSON: a proxy's page */
-      }
-      throw Object.assign(new Error(refusal(r.status, body)), {
-        status: r.status,
-        code: (body && body.code) || 'http',
-        // oxlint-disable-next-line typescript/prefer-nullish-coalescing -- any falsy JSON body becomes {}
-        data: body || {}
-      })
-    }
-    const announced = Number(r.headers?.get?.('content-length'))
-    if (Number.isFinite(announced) && announced > max) {
+    if (!r.ok) throw await refusedWith(r)
+    if (announcedOver(r, max)) {
       ctl?.abort()
       throw tooBig(r.status)
     }
@@ -408,25 +448,15 @@ export async function apiBlob(
       if (b.size > max) throw tooBig(r.status)
       return b
     }
-    const parts: Uint8Array<ArrayBuffer>[] = []
-    let n = 0
-    for (;;) {
-      arm()
-      const { done, value } = await orStall(reader.read())
-      if (done) break
-      n += value.length
-      if (n > max) {
-        ctl?.abort()
-        throw tooBig(r.status)
-      }
-      parts.push(value)
-    }
-    return new Blob(parts)
+    return await readCapped(reader, max, watch, () => {
+      ctl?.abort()
+      return tooBig(r.status)
+    })
   } catch (e) {
-    if (idle) throw timedOut()
+    if (watch.idle()) throw timedOut()
     throw e
   } finally {
-    clearTimeout(timer)
+    watch.stop()
   }
 }
 
