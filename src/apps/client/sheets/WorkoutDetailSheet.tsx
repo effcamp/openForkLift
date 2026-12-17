@@ -33,14 +33,14 @@ import { entryDbLoad } from '@forklift/core/dumbbells'
 import { speedUnitOf } from '@forklift/core/speed'
 import { savedEntryRecords, liveRecordsOn } from '../lib/set-records.ts'
 import { RecordBadge } from '../components/SetRecord.tsx'
-import { isWarmupRow, hasCompletedWork, isSideSet } from '@forklift/core/workout-model'
+import { isWarmupRow, hasCompletedWork, isSideSet, sidesAgree } from '@forklift/core/workout-model'
 import { entryTimes } from '../lib/exercise-time.ts'
 import { saveSessionAsRoutine } from '../lib/session-routines.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { sameWorkout } from '@forklift/core/workout-date'
 import { editCompletedSession } from '../lib/session-edit.ts'
 import { stampWorkout } from '@forklift/core/sync-merge'
-import { hrLabel } from '../lib/heart-rate.ts'
+import { sanitizeHr } from '../lib/heart-rate.ts'
 import { workoutText } from '../lib/workout-text.ts'
 import { copyText } from '../lib/clipboard.ts'
 import type { Entry, SetRow, Workout } from '@forklift/core/model'
@@ -52,6 +52,52 @@ import { menuPopover } from './MenuSheet.tsx'
 import { repeatWorkout } from './StartWorkout.tsx'
 import { workoutDateSheet, workoutDurationSheet } from './WorkoutTimeSheets.tsx'
 import { toast, S, ui } from './shared.ts'
+
+// Both arms or legs the same read as one: "L+R 25×15", not "L 25×15 · R 25×15".
+function setText(e: Entry, s: SetRow, speedUnit: string): string {
+  if (!isSideSet(s)) return setLabel(e.id, s, e.target, speedUnit)
+  // A line that has to break does so between the sides, not after the R.
+  if (!sidesAgree(s)) return setLabel(e.id, s, e.target, speedUnit).replace(' · R ', ' · R\u00a0')
+  const { sides, ...row } = s
+  return t('L+R {0}', setLabel(e.id, { ...row, ...sides.L }, e.target, speedUnit))
+}
+
+/** A set's heart rate, in a column of its own beside the set. */
+function SetHr({ s }: { s: SetRow }) {
+  const hr = sanitizeHr(s.hr)
+  if (!hr) return null
+  return (
+    // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a heart and two numbers, named as one
+    <span className="wd-hr" role="img" aria-label={t('Heart rate: {0} on average, {1} at most', hr.avg, hr.max)}>
+      ♥ {hr.avg}/{hr.max}
+    </span>
+  )
+}
+
+/** A set's own note and colour tag, as marks after it. */
+function SetMarks({ s }: { s: SetRow }) {
+  const note = setNoteOf(s)
+  const tag = setTagOf(s)
+  return (
+    <>
+      {note && (
+        <Icon name="note" className="setnote-mark" role="img" aria-hidden="false" aria-label={t('Note: {0}', note)} />
+      )}
+      {tag && (
+        <span
+          className="settag"
+          role="img"
+          style={{ '--tag': tag.color } as CSSProperties}
+          aria-label={t('Colour tag: {0}', setTagName(tag.id))}
+        >
+          {tag.shape}
+        </span>
+      )}
+    </>
+  )
+}
+
+const hasHr = (e: Entry) => e.sets.some(s => hasCompletedWork(s) && sanitizeHr(s.hr))
 
 function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; again?: (() => void) | null }) {
   const noteRef = useRef<HTMLTextAreaElement>(null)
@@ -115,48 +161,38 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
     const unit = exUnitOf(st, e.id)
     const shown = ve.sets.map((s, j) => [s, j] as const).filter(([s]) => hasCompletedWork(s))
     if (!shown.length) return t('no sets')
+    // With a heart rate each set takes a line, so the readings stand in one column.
+    const lines = hasHr(e)
     return shown.map(([s, j], k) => {
       const trend = trends[j],
         rec = recs[j],
-        side = sideOfHold(s),
-        note = setNoteOf(s),
-        tag = setTagOf(s)
-      return (
+        side = sideOfHold(s)
+      const set = (
+        <span className="wd-set">
+          {(side ? t(side) + ' ' : '') + setText(e, s, speedUnitOf(st))}
+          {trend && (
+            <span
+              className={'settrend inline ' + (trend.dir > 0 ? 'up' : trend.dir < 0 ? 'down' : 'same')}
+              role="img"
+              aria-label={trendLabel(trend, unit)}
+              title={trendLabel(trend, unit)}
+            >
+              {trendGlyph(trend)}
+            </span>
+          )}
+          {rec && rec.length > 0 && <RecordBadge kinds={rec} assisted={isAssisted(e.id)} />}
+          <SetMarks s={s} />
+        </span>
+      )
+      return lines ? (
+        <span key={j} className="wd-line">
+          {set}
+          <SetHr s={s} />
+        </span>
+      ) : (
         <Fragment key={j}>
           {k > 0 && '  ·  '}
-          <span className="wd-set">
-            {(side ? t(side) + ' ' : '') + setLabel(e.id, s, e.target, speedUnitOf(st)) + hrLabel(s)}
-            {trend && (
-              <span
-                className={'settrend inline ' + (trend.dir > 0 ? 'up' : trend.dir < 0 ? 'down' : 'same')}
-                role="img"
-                aria-label={trendLabel(trend, unit)}
-                title={trendLabel(trend, unit)}
-              >
-                {trendGlyph(trend)}
-              </span>
-            )}
-            {rec && rec.length > 0 && <RecordBadge kinds={rec} assisted={isAssisted(e.id)} />}
-            {note && (
-              <Icon
-                name="note"
-                className="setnote-mark"
-                role="img"
-                aria-hidden="false"
-                aria-label={t('Note: {0}', note)}
-              />
-            )}
-            {tag && (
-              <span
-                className="settag"
-                role="img"
-                style={{ '--tag': tag.color } as CSSProperties}
-                aria-label={t('Colour tag: {0}', setTagName(tag.id))}
-              >
-                {tag.shape}
-              </span>
-            )}
-          </span>
+          {set}
         </Fragment>
       )
     })
@@ -213,8 +249,8 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
             {exUnitTag(st, e.id)}
           </span>
           {(times[i] ?? 0) > 0 && (
-            <span className="small dim" style={{ marginTop: 3 }}>
-              <Icon name="timer" style={{ fontSize: 'var(--fs-caption)', marginInlineEnd: 4, verticalAlign: '-1px' }} />
+            <span className="small dim wd-time">
+              <Icon name="timer" />
               {fmtDur(Math.max(times[i]!, 60000))}
             </span>
           )}
@@ -391,6 +427,12 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
             : [])
         ].join(' · ')}
       </div>
+      {/* What the pair of numbers beside a set is (lib/heart-rate.ts hrFromSamples). */}
+      {w.entries.some(hasHr) && (
+        <div className="muted small" style={{ margin: '-6px 0 12px' }}>
+          {t('♥ average/highest during each set')}
+        </div>
+      )}
       {/* Ended by itself (lib/forgotten-workout.ts): said so, with Reopen for 24 hours. */}
       <AutoEndedNote w={w} close={close} />
       {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.ts). */}
