@@ -17,7 +17,7 @@ describe('training-day targets', () => {
     expect(adjustForDay({ protein: 170 }, conf, true, 3).targets).toEqual({ protein: 170 })
     expect(adjustForDay(base, conf, true, 7).delta).toBe(0)
   })
-  it('knows training days by weekday or from openGym (done beats plan, unknown is rest)', () => {
+  it('knows training days by weekday or from ForkLift (done beats plan, unknown is rest)', () => {
     expect(isTrainingDay(conf, '2026-10-19', null)).toBe(true) // a Monday
     expect(isTrainingDay(conf, '2026-10-18', null)).toBe(false)
     const og = { done: new Set(['2026-10-14']), plan: { '2026-10-20': 'Legs', '2026-10-21': 'rest' } }

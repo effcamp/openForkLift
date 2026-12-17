@@ -8,7 +8,7 @@
  * first rows hide under the status bar. It stays like that until something scrolls.
  *
  * The exercise picker is where it bites: search, tap "+", the sheet stays open, the keyboard
- * closes — and the sheet's own restore (Modals.jsx) has not run because nothing closed. So the
+ * closes — and the sheet's own restore (Modals.tsx) has not run because nothing closed. So the
  * correction lives here, on the window, and fires whenever the keyboard has just gone away or
  * a text field lost focus: if the visual viewport is not where the layout viewport is, ask for
  * the scroll position we already have. iOS treats that as a scroll and realigns the viewports;
@@ -53,7 +53,7 @@ export function realign(win: Window = window): boolean {
   // name and invite-code fields threw the keyboard straight back out.
   // Nothing is lost by standing down: the correction still runs on `focusout`, which is when
   // iOS actually needs it, and the two cases the blur was written for let go of the field
-  // themselves — Workout.jsx blurs when a set is ticked, Modals.jsx when a sheet opens.
+  // themselves — Workout.tsx blurs when a set is ticked, Modals.tsx when a sheet opens.
   if (isText(win.document.activeElement)) return false
   if (bodyPinned(win)) return realignPinned(win)
   win.scrollTo(win.scrollX || 0, win.scrollY || 0)
@@ -62,7 +62,7 @@ export function realign(win: Window = window): boolean {
 
 const bodyPinned = (win: Window): boolean => win.document.body?.style?.position === 'fixed'
 
-/** The same correction while Modals.jsx has the body pinned (`position:fixed; top:-y`): the
+/** The same correction while Modals.tsx has the body pinned (`position:fixed; top:-y`): the
  *  document has no scroll range then, so asking for the current position is a no-op and iOS
  *  keeps the offset — the picker sheet left open after the keyboard closed. Let the page scroll
  *  for one call, land it where the pin says it was, and pin it again. */

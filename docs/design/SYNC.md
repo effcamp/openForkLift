@@ -95,7 +95,7 @@ stays where it is and is tried again on the next start.
 
 ## On the device (`src/apps/client/lib/record-sync.ts`)
 
-The store (`useStore.ts`) keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
+The store (`store/profile/records.ts`, `push-pull.ts`) keeps, per account and server (`gym_records` in localStorage), what it last agreed with the server
 about each record (version, a hash of its data, its place), the cursor of the last pull, and a
 batch sent without an answer yet, which goes again as it is so the server answers it once.
 
@@ -110,3 +110,33 @@ batch sent without an answer yet, which goes again as it is so the server answer
 
 List order travels as each item's place (a number, `ord`), so an item can go between two others
 without moving them (`placeList`).
+
+### Where the code is
+
+`store/useStore.ts` is the store the app imports. What its actions do is in `store/profile/`, one file per
+job, as plain functions that take the store's context (`context.ts`: `get`, `set`, and what the store
+remembers between calls, such as the timers and the request in flight).
+
+| Job | File |
+|---|---|
+| The empty profile and its defaults | `defaults.ts` |
+| A change: an edit, the unit, an edited past workout | `edits.ts` (its draft in `draft.ts`) |
+| Saving this copy on the device, and when it is sent | `saving.ts` |
+| What is kept in localStorage, under which key | `storage.ts` |
+| Reading the copy at the start, and data that cannot be read | `loading.ts`, `set-aside.ts` |
+| The phone's file, the copy that survives a cleared WebView | `phone-file.ts` |
+| Several tabs of one browser | `tabs.ts` |
+| Sending and fetching records | `push-pull.ts`, `records.ts` |
+| When to ask the server again | `checks.ts` |
+| What this device still owes the server | `owed.ts` |
+| A merge with another copy | `merging.ts` |
+| What the screens say about the connection | `connection.ts` |
+| The start: a paired phone, an unpaired one, a browser, the demo | `boot.ts`, `start.ts` |
+| Signing in, and what becomes of the data already here | `signing-in.ts`, `adoption.ts`, `adopting.ts` |
+| Signing out, and changes kept for an account that left | `leaving.ts`, `kept.ts` |
+| Backups, importing one, resetting everything | `backups.ts` |
+| The tour's sandbox | `tour.ts` |
+
+Who is signed in on which server is the session (`session.ts`): an answer that arrives for one this device
+has left is dropped. In these files the order of the steps is often the point (the owner is written before
+the copy, the marker before the data), and the comments say why.

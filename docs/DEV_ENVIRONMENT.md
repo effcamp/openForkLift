@@ -65,7 +65,7 @@ root with `pnpm install`; it installs every package under `src/` and `e2e/`.
 A `SCOPE__NAME` variable reaches that one service as `NAME` (see docs/ENV.md), and `.env` derives
 `ORIGIN` from these ports. The main checkout's own defaults for the Compose and e2e ports
 (`WEB_PORT=8081`, `E2E_PORT=8090`) are in `.env`, clear of the dev servers. The gaps (+1, +11, +21 to
-+23) were the nutrition Next.js app's; they stay free so the other offsets don't move.
++23) are free: older services used them, and the other offsets don't move.
 
 The dev, compose and e2e scripts call `ensureWorktreeEnv()` before reading the env files, so a
 worktree made some other way (`git worktree add`, Claude Code's `EnterWorktree`) gets its port block

@@ -527,7 +527,6 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
     newId: () => crypto.randomBytes(18).toString('base64url')
   }
 }
-export type Grants = ReturnType<typeof createGrants>
 
 /** What Better Auth throws for a refusal (its APIError, or better-call's). */
 interface ApiError {

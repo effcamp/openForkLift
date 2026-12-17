@@ -20,24 +20,21 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import java.io.File;
-import java.io.FileInputStream;
 import java.io.FileOutputStream;
-import java.io.InputStream;
 import java.io.OutputStream;
 
 /**
- * The sound of each kind of reminder (v1.4.5, lib/reminder-sounds.js, ReminderSounds):
+ * The sound of each kind of reminder (v1.4.5, lib/reminder-sounds.ts, ReminderSounds):
  *
  *   channel({ kind, tone, uri, name, description })  -> { channelId }
  *       the notification channel that rings with this choice, made the first time it is asked
- *       for. `tone`: "none" (silent), a built-in one ("chime", "bell", ...), "u:<sha-256>" (a sound
- *       of one's own, from the app's media folder) or "sys" (one of the phone's, `uri`). The other
+ *       for. `tone`: "none" (silent), a built-in one ("chime", "bell", ...) or "sys" (one of the phone's, `uri`). The other
  *       channels of the kind go: Android cannot change a channel's sound, so a new choice is a new
  *       channel, and the old one would only sit in the system settings as a stray.
  *   pick({ uri })  -> { uri, title } | { }   the system's sound picker (notification sounds)
  *   preview({ uri })                          plays one of the phone's sounds once; stop() stops it
  *
- * A built-in tone or one of one's own is written as a WAV under files/reminder-sounds/ and handed
+ * A built-in tone is written as a WAV under files/reminder-sounds/ and handed
  * to the system through the FileProvider (file_paths.xml), with read access for the System UI,
  * which is what plays a channel's sound.
  */
@@ -109,7 +106,7 @@ public class ReminderSoundPlugin extends Plugin {
         call.resolve();
     }
 
-    /** The WAV for a built-in tone or one's own, as a content:// address the System UI may read. */
+    /** The WAV for a built-in tone, as a content:// address the System UI may read. */
     private Uri soundFile(Context ctx, String tone) {
         String name = ReminderSounds.fileName(tone);
         if (name == null) return null;
@@ -118,19 +115,8 @@ public class ReminderSoundPlugin extends Plugin {
         File out = new File(dir, name);
         try {
             if (!out.isFile()) {
-                String hash = RestTone.userHash(tone);
-                if (hash != null) {
-                    File src = new File(new File(ctx.getFilesDir(), "opengym-media"), hash + ".wav");
-                    if (!src.isFile() || src.length() > 4L * 1024 * 1024) return null;
-                    try (InputStream in = new FileInputStream(src); OutputStream o = new FileOutputStream(out)) {
-                        byte[] buf = new byte[16384];
-                        int n;
-                        while ((n = in.read(buf)) > 0) o.write(buf, 0, n);
-                    }
-                } else {
-                    try (OutputStream o = new FileOutputStream(out)) {
-                        o.write(ReminderSounds.toWav(RestTone.render(tone), RestTone.RATE));
-                    }
+                try (OutputStream o = new FileOutputStream(out)) {
+                    o.write(ReminderSounds.toWav(RestTone.render(tone), RestTone.RATE));
                 }
             }
             Uri u = FileProvider.getUriForFile(ctx, ctx.getPackageName() + ".fileprovider", out);

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* openGym MCP over HTTPS (#781, #314): the same tools as the stdio server, as a Streamable HTTP
+/* ForkLift MCP over HTTPS (#781, #314): the same tools as the stdio server, as a Streamable HTTP
    endpoint for clients that cannot spawn a local process (hosted assistants, a phone, another
    machine). It runs as the optional `mcp` container (docker-compose.yml, profile `mcp`), and the
    web container proxies /mcp to it, so it lives on the app's own origin behind whatever already

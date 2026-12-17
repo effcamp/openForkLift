@@ -1,6 +1,6 @@
 // Auto-backup into a folder the person chose (#161, Android): the copy goes there through the
 // local BackupFolder plugin and the dated copies are pruned there; a folder that stops taking
-// them sends the copy to Documents/openGym after all and leaves a note for Settings. With no
+// them sends the copy to Documents/ForkLift after all and leaves a note for Settings. With no
 // folder chosen nothing changes. The choice lives in a private file, never in the synced state.
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { todayISO } from '@forklift/core/format'

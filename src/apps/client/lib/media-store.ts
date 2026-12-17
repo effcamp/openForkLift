@@ -6,8 +6,8 @@
  * here, offline included. That one path is also what lets a paired phone show a file at all — an
  * <img src> cannot carry the phone's Authorization header, a fetch can.
  *
- * Backends: IndexedDB in a browser (media-store-idb.js), the app's own folder on a phone
- * (media-store-fs.js), and memory — for the tests, and for display only when IndexedDB is
+ * Backends: IndexedDB in a browser (media-store-idb.ts), the app's own folder on a phone
+ * (media-store-fs.ts), and memory — for the tests, and for display only when IndexedDB is
  * blocked (a private window in some browsers). The store says which through `persistent`: the
  * editor refuses new files when nothing here would outlive the tab.
  *

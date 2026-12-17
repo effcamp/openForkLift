@@ -10,17 +10,16 @@ import org.json.JSONObject;
 
 /**
  * Events waiting for the page (the workout notification's buttons, WorkoutNotification), as pure
- * functions over the queue file's JSON, so they are tested on the JVM (WatchEventQueueTest). The
- * name is from the watch link it was first written for, since removed.
+ * functions over the queue file's JSON, so they are tested on the JVM (EventQueueTest).
  *
  * The queue is a JSON array of { "seq": n, "event": { "id": ..., "type": ..., ... } }, ordered by
  * seq. An event is in it once (by its id), until the page acknowledges it. A queue no page
  * drained for a long time is capped, oldest first.
  */
-public final class WatchEventQueue {
+public final class EventQueue {
     public static final int MAX = 500;
 
-    private WatchEventQueue() {}
+    private EventQueue() {}
 
     /** The queue as stored, or empty for nothing or a broken file. */
     public static JSONArray parse(String text) {
@@ -29,9 +28,8 @@ public final class WatchEventQueue {
     }
 
     /**
-     * The queue with one event from the watch added: `eventJson` is the event as the watch sent it
-     * (the Apple Watch's events: lib/watch-sync.js applyEvents). Null when it is not an event (no
-     * id): nothing to store. Already there (the Data Layer delivered it twice): unchanged.
+     * The queue with one event added. Null when `eventJson` is not an event (no id): nothing to
+     * store. Already there (delivered twice): unchanged.
      */
     public static JSONArray add(JSONArray queue, String eventJson, long seq) {
         JSONObject event;

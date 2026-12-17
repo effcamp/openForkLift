@@ -130,7 +130,7 @@ export async function loadCfAccess({
 }
 
 // Read the token again when the last read failed, or when none is in use though one was saved on
-// this phone: on a return to the app and before "Try again" (store/useStore.ts). Cheap otherwise.
+// this phone: on a return to the app and before "Try again" (store/profile/push-pull.ts). Cheap otherwise.
 export function needsCfAccessReload(): boolean {
   return unreadable || (!accessHeadersActive() && !!mark())
 }

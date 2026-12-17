@@ -26,7 +26,7 @@ export default function ScrollTopButton({ off = false, path }: { off?: boolean; 
       return undefined
     }
     const check = () => {
-      // A sheet pins the body (Modals.jsx): scrollY reads 0 then, not where the page is.
+      // A sheet pins the body (Modals.tsx): scrollY reads 0 then, not where the page is.
       if (document.body.style.position === 'fixed') return
       const y = window.scrollY,
         vh = window.innerHeight || 1

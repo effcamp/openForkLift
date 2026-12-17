@@ -101,19 +101,19 @@ final class WorkoutNotification {
     static void queue(Context ctx, JSONObject event) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(ctx);
-            JSONArray q = WatchEventQueue.add(WatchEventQueue.parse(p.getString(K_EVENTS, null)), event.toString(), System.currentTimeMillis());
+            JSONArray q = EventQueue.add(EventQueue.parse(p.getString(K_EVENTS, null)), event.toString(), System.currentTimeMillis());
             if (q != null) p.edit().putString(K_EVENTS, q.toString()).apply();
         }
     }
 
     static JSONArray events(Context ctx) {
-        return WatchEventQueue.events(WatchEventQueue.parse(prefs(ctx).getString(K_EVENTS, null)));
+        return EventQueue.events(EventQueue.parse(prefs(ctx).getString(K_EVENTS, null)));
     }
 
     static void ack(Context ctx, Collection<String> ids) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(ctx);
-            p.edit().putString(K_EVENTS, WatchEventQueue.ack(WatchEventQueue.parse(p.getString(K_EVENTS, null)), ids).toString()).apply();
+            p.edit().putString(K_EVENTS, EventQueue.ack(EventQueue.parse(p.getString(K_EVENTS, null)), ids).toString()).apply();
         }
     }
 
@@ -147,7 +147,7 @@ final class WorkoutNotification {
         try {
             nm.notify(RestAlert.COUNTDOWN_ID, card(ctx, attrs, state));
         } catch (Exception e) {
-            Log.w("openGym", "workout card not posted", e);
+            Log.w("ForkLift", "workout card not posted", e);
         }
     }
 
@@ -216,7 +216,7 @@ final class WorkoutNotification {
     /** The card between sets (or with a rest the page sent but no countdown service runs). */
     static Notification card(Context ctx, JSONObject attrs, JSONObject state) {
         if (WorkoutCard.glance(state) != null) {
-            try { return glanceCard(ctx, attrs, state); } catch (Exception e) { Log.w("openGym", "live widget card, the classic one instead", e); }
+            try { return glanceCard(ctx, attrs, state); } catch (Exception e) { Log.w("ForkLift", "live widget card, the classic one instead", e); }
         }
         int accent = accentOf(attrs);
         Notification.Builder b = builder(ctx, accent);

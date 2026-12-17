@@ -24,7 +24,7 @@ import { Section, Row, Button } from '../components/ui.tsx'
 import { isOn } from '@forklift/core/modules'
 import { tokensOn } from '../lib/api-tokens.ts'
 
-/* Settings → Integrations (v1.4.4): one directory of what openGym can talk to, grouped, each card
+/* Settings → Integrations (v1.4.4): one directory of what ForkLift can talk to, grouped, each card
    with what it is, whether it is on, and the one thing to do next. The cards are thin on purpose:
    Health Connect keeps its switches on its own page, the imports and the CSV
    export open the sheets Data & backup has always opened. lib/integrations.ts decides which card

@@ -3,8 +3,8 @@
 All the code: the app (`apps/client` in its Android shell `apps/android`), the services (`services/api`,
 `services/mcp`) and what they share (`packages/`). `docs/ARCHITECTURE.md` maps it, and the root CLAUDE.md
 says where a change goes. Paths below that start with `lib/`, `store/`, `views/` or `types/` are in
-`src/apps/client`; those that start with `trpc/` are in `src/services/api`. Upstream names (openGym,
-openNutrition, `gym`) are still in some comments and settings.
+`src/apps/client`; those that start with `trpc/` are in `src/services/api`. The old name `opengym` stays
+where a phone or server has it saved (file names, storage keys, the widget's class): renaming it would lose data.
 
 ## Commands
 

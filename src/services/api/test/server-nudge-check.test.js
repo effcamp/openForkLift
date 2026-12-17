@@ -1,7 +1,7 @@
 /* GET /api/nudge-check: what the phone app's background check asks before a missed-day nudge or
    a workout-day reminder it scheduled on itself fires. Whether that day was trained or excused
    elsewhere, whether the server would still nudge it, and the records' cursor: nothing of the workouts
-   themselves. Real server.ts in a child, the same harness as server-admin-delete.test.js. */
+   themselves. Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';

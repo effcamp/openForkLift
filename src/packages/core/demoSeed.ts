@@ -1,4 +1,4 @@
-// The example profile behind the demo build (see demo.js). Imported dynamically, so it stays
+// The example profile behind the demo build (see demo.ts). Imported dynamically, so it stays
 // out of the bundle self-hosters ship.
 import { isoOf, uid } from './format.ts'
 import { modeOf } from './history.ts'

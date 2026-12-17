@@ -1,4 +1,4 @@
-// The body map's regions as the muscle model draws them (1.4.5, #638): body-paths.js is the
+// The body map's regions as the muscle model draws them (1.4.5, #638): body-paths.ts is the
 // MuscleMap geometry as generated, with one "deltoids" and one "upper-back" per view; this splits
 // them into the shoulder heads and the lats, by path, without touching the generated file.
 //
@@ -13,10 +13,10 @@
 //     MuscleMap's own serratus lists them; the generated file had them under the obliques, so an
 //     oblique exercise lit up the serratus too (#1263). The obliques keep the long lower paths
 //
-// Imported dynamically, like body-paths.js, so its ~90 KB land only where a map is drawn.
+// Imported dynamically, like body-paths.ts, so its ~90 KB land only where a map is drawn.
 import PATHS from './body-paths.ts'
 
-// Indices into body-paths.js, checked by body-geometry.test.js against the paths' own heights.
+// Indices into body-paths.ts, checked by body-geometry.test.js against the paths' own heights.
 /** One side of a body: its paths by region, and the heads that light up with a neighbour. */
 export interface BodyView {
   vb: string

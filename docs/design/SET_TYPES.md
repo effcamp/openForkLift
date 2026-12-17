@@ -132,7 +132,7 @@ this had one, using the work-timer bar) — with the burst rows already pre-fill
 forcing a real-time countdown added friction without adding value; the short rest between bursts
 is self-timed.
 
-## Settings (`useStore.ts` DEF, `Settings.tsx`)
+## Settings (`store/profile/defaults.ts` DEF, `Settings.tsx`)
 
 `S.restPauseSec` (default 15) is the fallback rest used when "+ Burst" is tapped on a set with no
 planned rest-pause of its own. It's a real user-editable default now — **Settings → During a

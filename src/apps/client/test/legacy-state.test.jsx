@@ -5,7 +5,7 @@
  * with no mode, cardio as minutes and speed, `exWeights` as { w, d }. The app overlays that on
  * today's DEF and every reader copes with the old shapes on its own; nothing migrates it in one
  * place. So this file holds a v1.0.0 state built from that release's own writers
- * (sheets.tsx doFinishWorkout, Plan.jsx, RoutineEdit.jsx at the tag) and checks what the user
+ * (sheets.tsx doFinishWorkout, Plan.tsx, RoutineEdit.tsx at the tag) and checks what the user
  * would notice: the history is there and readable, the numbers are the same, the plan still
  * starts the right routine, and the next save, a sync and a backup keep all of it.
  */

@@ -15,7 +15,7 @@ const DEFAULT_FOLDER = 'Documents/ForkLift'
 /** The chosen backup folder (lib/mobile.ts); {} for the default. */
 export type BackupFolder = BackupFolderState
 
-/* Where auto-backup puts its copies on this Android phone (#161): Documents/openGym, or a folder
+/* Where auto-backup puts its copies on this Android phone (#161): Documents/ForkLift, or a folder
    chosen with the system picker — a sync app's, an SD card's. The choice is this phone's alone
    (lib/mobile.ts), so it is read here and not from the synced state. When the chosen folder
    stops taking copies they go to Documents/ForkLift again, and this says so until the folder is

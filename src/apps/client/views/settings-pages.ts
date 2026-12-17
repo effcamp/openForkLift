@@ -35,7 +35,7 @@ export const PAGES: Partial<Record<string, Page>> = {
   // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the
   // day start and the export. They live on the server, so only with one.
   food: { title: 'Food', icon: 'apple', tint: 'var(--green)' },
-  // Settings → Integrations (v1.4.4): the directory of what openGym talks to (views/Integrations.tsx).
+  // Settings → Integrations (v1.4.4): the directory of what ForkLift talks to (views/Integrations.tsx).
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },
   data: { title: 'Data & backup', icon: 'folder', tint: 'var(--blue)' },
   about: { title: 'About & updates', icon: 'info', tint: 'var(--grey)' },
@@ -69,7 +69,7 @@ export const PAGES: Partial<Record<string, Page>> = {
 }
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
-// what openGym talks to, then housekeeping. Whether a row shows is onRoot's call.
+// what ForkLift talks to, then housekeeping. Whether a row shows is onRoot's call.
 export const ROOT_GROUPS: { title?: string; ids: string[] }[] = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
   { title: 'Set once', ids: ['units', 'food', 'equipment', 'look'] },

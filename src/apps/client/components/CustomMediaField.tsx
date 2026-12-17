@@ -83,7 +83,7 @@ const loadShrink = (): Promise<Shrink | null> => import('../lib/video-shrink.ts'
 
 /**
  * The picking half of a media field, shared by the custom-exercise editor and a workout's photos
- * and videos (WorkoutMedia.jsx) so both run the very same ingest and store path. pick(file)
+ * and videos (WorkoutMedia.tsx) so both run the very same ingest and store path. pick(file)
  * turns a picked file into what the state keeps (lib/media-ingest.ts: re-encoded or scrubbed,
  * hashed, with a poster), puts its files into the local store as pending, and resolves the
  * MediaRef — or null after it toasted why not. `note` is the dim line that says where the files

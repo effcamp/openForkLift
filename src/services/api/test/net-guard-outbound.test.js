@@ -1,4 +1,4 @@
-/* The outbound rule (net-guard.js outboundLookup) the MCP connector sign-in uses for a client
+/* The outbound rule (net-guard.ts outboundLookup) the MCP connector sign-in uses for a client
  * metadata document: a name that resolves to a private address is refused (DNS rebinding). */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

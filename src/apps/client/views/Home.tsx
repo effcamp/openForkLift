@@ -133,7 +133,7 @@ export default function Home() {
   // This card shows one thing or the other — QueueRow for a live queue, or Rotation chosen with
   // nothing built yet (S.scheduleMode), in which case there is no queue for QueueRow to render and
   // an empty-state card takes its place. Plan does the same in rotation mode: no weekday grid, only
-  // the days that add a routine the loop does not have (Plan.jsx, "Also on fixed days").
+  // the days that add a routine the loop does not have (Plan.tsx, "Also on fixed days").
   const rotating = scheduleModeOf(S) === 'rotation'
   // A planner-written queue (no rotationId) still names its weekday when it hasn't started yet —
   // that copy predates rotation and stays as it is. Our own rotation has no weekday of its own

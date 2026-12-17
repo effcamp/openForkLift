@@ -1,8 +1,8 @@
 // "Use your subscription" (sub-connect-146): Claude, ChatGPT or Gemini on the plan people
-// already pay for, by adding openGym to that app as a connector (lib/assistants.ts says why it is
+// already pay for, by adding ForkLift to that app as a connector (lib/assistants.ts says why it is
 // this and not a sign-in to the subscription). One screen: the address to paste, three cards with
 // three steps each, a live "Connected via Claude" once the assistant has used its token, and the
-// connected assistants with a way to cut them off. Where no assistant could reach this openGym
+// connected assistants with a way to cut them off. Where no assistant could reach this ForkLift
 // (a phone on its own, connectors off, an address only the home network knows) it says so plainly
 // and points at running a server.
 import { useEffect, useRef, useState } from 'react'

@@ -53,7 +53,7 @@ export interface Cue {
 /** The count-in before a hold that starts by itself, in seconds: 3, 2, 1, go. */
 export const COUNT_IN_SEC = 3
 
-/** A hold with no seconds of its own holds this long (Workout.jsx startTimed does the same). */
+/** A hold with no seconds of its own holds this long (Workout.tsx startTimed does the same). */
 export const DEFAULT_HOLD_SEC = 45
 
 /**

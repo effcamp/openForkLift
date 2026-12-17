@@ -13,7 +13,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    A phone kept local on purpose gets no line at all (#454).
    Never in the public demo, never during the phone's first-launch choice, and a change merely
    waiting for its push does not flash it. The store is a stand-in: its `sync` is what each test
-   sets; ServerSync.jsx (the words and the actions) is the real one. */
+   sets; ServerSync.tsx (the words and the actions) is the real one. */
 const mocks = vi.hoisted(() => {
   const state = { MOBILE: false, DEMO: false, webauthn: true, user: null, guest: false, onboarding: false, sync: null, S: {}, sheets: [], navs: [] }
   state.toast = vi.fn()

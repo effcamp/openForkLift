@@ -1,5 +1,5 @@
 /* Every state, db.json and media write is flushed before its rename and the directory after it
-   (durable.js). Without the fsync the 200 went out while the rename sat in the page cache, and a
+   (durable.ts). Without the fsync the 200 went out while the rename sat in the page cache, and a
    host reset brought the previous file back: the device that had been told "saved" then took the
    older copy and deleted the workout locally too. (QA 2026-10-06: strace of a PUT showed no fsync.) */
 import { test } from 'node:test';

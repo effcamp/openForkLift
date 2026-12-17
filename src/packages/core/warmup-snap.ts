@@ -8,7 +8,7 @@ const tidy = (x: number): number => Math.round(x * 1000) / 1000
 
 /**
  * `x` rounded DOWN to something loadable. `grid` is what the rest of the app snaps to
- * (plates.js dropGrid): a number is the exercise's step, a list is the dumbbells or the machine
+ * (plates.ts dropGrid): a number is the exercise's step, a list is the dumbbells or the machine
  * stack you own, and a function is the gym's own plates (the heaviest load at or under `x`).
  * Down, never up: a rung a notch light costs nothing, a notch heavy is a plate to strip.
  */

@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// The floating way back up (ScrollTopButton.jsx): in from 2.5 screens down, out again under one,
+// The floating way back up (ScrollTopButton.tsx): in from 2.5 screens down, out again under one,
 // out at once when tapped, and a jump instead of a glide with Reduce Motion on.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'

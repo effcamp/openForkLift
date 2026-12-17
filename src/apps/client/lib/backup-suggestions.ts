@@ -1,6 +1,6 @@
 // Backups suggested without any AI (#1003): the routine editor's Backups sheet offers a few in one
-// tap, for anyone, Coach or not. The same substitutes the swap picker suggests (lib/exercise-
-// substitutes.js: the same movement first, then the same muscle and type), from what the active
+// tap, for anyone. The same substitutes the swap picker suggests (lib/exercise-
+// substitutes.ts: the same movement first, then the same muscle and type), from what the active
 // gym has, and on other kit first: a backup is for when this machine or rack is taken, so another
 // one of the same is the least useful thing to offer.
 import { suggestedSubstitutes, relatedSubstitutes, type Substitutable } from './exercise-substitutes.ts'

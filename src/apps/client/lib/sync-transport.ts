@@ -1,5 +1,5 @@
 /* The wire under the per-record sync (root docs/design/SYNC.md): the two calls the engine makes
-   (store/useStore.ts), and nothing of what it decides. What to send, when, and what an answer
+   (store/profile/), and nothing of what it decides. What to send, when, and what an answer
    means stay in the engine and lib/record-sync.ts; how a page or a batch travels is here, so the
    wire can change without touching them. A failure rejects as api() rejects (ApiError): the engine
    tells offline, a refused sign-in and a server error apart by its `status` and `code`.

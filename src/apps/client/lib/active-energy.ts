@@ -1,5 +1,5 @@
 // Active energy for a workout logged on the phone (#724, D#917). Health Connect shows
-// a workout without calories as 0 kcal, and nothing on the phone measures them, so openGym writes
+// a workout without calories as 0 kcal, and nothing on the phone measures them, so ForkLift writes
 // an estimate: MET of what was done × body weight × time.
 //
 // Active energy leaves out what the body burns at rest anyway (the store counts that as resting

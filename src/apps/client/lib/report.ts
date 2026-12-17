@@ -4,8 +4,8 @@
 //
 // The rules are the app's own, read through the same helpers the Stats screen uses:
 //  - volume is sessionVolume (work sets only unless warm-ups are switched in, #719; both sides of a per-side set, both dumbbells when
-//    logged per bell); sets are ticked work sets, a per-side set counting once per side, like the
-//    share card (lib/workout-card.js);
+//    logged per bell); sets are ticked work sets, a per-side set counting once per side, like
+//    the rest of the app;
 //  - muscles are loadOfWorkouts, the Muscle balance card's effective sets;
 //  - the 1RM trend is e1rmSeries, the Exercise progress card's "Est. 1RM";
 //  - new bests are the ones each workout recorded when it was finished (w.prs).

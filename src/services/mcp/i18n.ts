@@ -10,11 +10,11 @@ interface Lists {
 
 const COPY: Record<string, Entry> = {
   tool_list_routines:
-    "List the workout routines saved in the user's openGym profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets. Use this to discover the plan structure before diving into a specific routine or today's workout.",
+    "List the workout routines saved in the user's ForkLift profile (the same list the Plan screen shows). Each routine is a named set of exercises with set/rep targets. Use this to discover the plan structure before diving into a specific routine or today's workout.",
   tool_get_routine:
     "Get the full exercise list for a single routine (the same view the routine editor shows). Returns mode (reps/time/cardio); cardio includes `minutes`, `speed` in `speed_unit` (canonical kmh), and `incline` when set; also set/rep/weight targets (a `pyramid` list of per-set rep targets, 'max' meaning as many reps as possible, when the exercise uses pyramid sets, with `pyramid_rest_sec` and `pyramid_weight` per set where planned, 0 meaning the exercise's rest or last time's weight), superset links, any per-exercise custom increment or Epley deload factor, and each exercise's own rest in seconds (absent means it inherits the global rest timer). Use routine_id from list_routines.",
   tool_get_week_plan:
-    'Show the user\'s training plan. `days` is the authoritative answer to "what is planned when": the next seven dates from today with the routines planned for each (a date can hold several — a combined day) and how each was decided: a coach-week session ("coach"), a session the user pinned to that date ("pinned"), a one-off routine override ("override"), a "rest" override ("rest_override"), the weekday plan ("weekday") or nothing ("rest"). `coach_week` is the current coach week when one is running (a week written by an external planner through the API, never by the app): its sessions are done IN ORDER on whatever days the user trains (no weekday attached), the first undone one is today\'s session, a session can be pinned to a date, and `waiting` means the week starts on `starts_on`. `weekdays` is the user\'s own weekly plan keyed by JS getDay() (Sunday=0 … Saturday=6, the openGym state convention) — in a coach week it holds only the routines the user planned themselves, which ride along beside the coach-week session.',
+    'Show the user\'s training plan. `days` is the authoritative answer to "what is planned when": the next seven dates from today with the routines planned for each (a date can hold several — a combined day) and how each was decided: a coach-week session ("coach"), a session the user pinned to that date ("pinned"), a one-off routine override ("override"), a "rest" override ("rest_override"), the weekday plan ("weekday") or nothing ("rest"). `coach_week` is the current coach week when one is running (a week written by an external planner through the API, never by the app): its sessions are done IN ORDER on whatever days the user trains (no weekday attached), the first undone one is today\'s session, a session can be pinned to a date, and `waiting` means the week starts on `starts_on`. `weekdays` is the user\'s own weekly plan keyed by JS getDay() (Sunday=0 … Saturday=6, the ForkLift state convention) — in a coach week it holds only the routines the user planned themselves, which ride along beside the coach-week session.',
   tool_list_workouts:
     "List recent finished workouts, newest first. Each item summarises the date, exercise count, sets done / planned, total volume (in the user's unit), duration and whether PRs were set. Use this before drilling into a specific date with get_workout.",
   tool_get_workout:
@@ -44,7 +44,7 @@ const COPY: Record<string, Entry> = {
     'Date the session would be started on, YYYY-MM-DD. Affects which routine is scheduled and any one-off day override. Defaults to today.',
   date_format: 'must be YYYY-MM-DD',
   invalid_date: 'not a date the calendar has (YYYY-MM-DD)',
-  no_state: 'no synced state yet: sign in at least once from a device so the openGym server has this profile',
+  no_state: 'no synced state yet: sign in at least once from a device so the ForkLift server has this profile',
   no_routine: 'no routine with id {id}',
   no_workout_id: 'no workout with id {id}',
   no_workout_date: 'no workout on {date}',

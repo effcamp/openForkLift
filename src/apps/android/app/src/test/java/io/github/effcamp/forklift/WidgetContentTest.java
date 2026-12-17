@@ -50,8 +50,8 @@ public class WidgetContentTest {
 
     @Test
     public void noSnapshotAndUnknownKinds() throws Exception {
-        WidgetContent c = WidgetContent.of("weight", null, TODAY, "Open openGym once");
-        assertEquals("Open openGym once", c.caption);
+        WidgetContent c = WidgetContent.of("weight", null, TODAY, "Open ForkLift once");
+        assertEquals("Open ForkLift once", c.caption);
         assertEquals("forklift://home", c.link);
         assertEquals("week", WidgetContent.of("nonsense", snap(), TODAY, "").kind);
         assertEquals("week", WidgetContent.of("streak", snap(), TODAY, "").kind);

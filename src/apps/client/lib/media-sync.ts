@@ -209,7 +209,7 @@ export function createMediaSync(deps: Partial<Deps> = {}) {
       return
     }
     // A set's form video kept on its phone, or any set video on a server that does not keep
-    // them (media.sets), is neither asked about nor sent (media-refs.js uploadableFiles).
+    // them (media.sets), is neither asked about nor sent (media-refs.ts uploadableFiles).
     const files = uploadableFiles(st.S, {
       sets: !!cfg.media.sets,
       sounds: !!cfg.media.sounds,

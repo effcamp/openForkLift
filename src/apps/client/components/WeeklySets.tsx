@@ -1,6 +1,6 @@
 // Weekly sets per muscle against a target range (lib/muscle-targets.ts): the optional Home line
 // and the sheet that sets each muscle's range. On Stats the ranges are drawn in the Muscles card
-// (Stats.jsx MusclesCard), the bars beside the map.
+// (Stats.tsx MusclesCard), the bars beside the map.
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'

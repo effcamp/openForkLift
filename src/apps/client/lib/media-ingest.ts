@@ -427,7 +427,7 @@ export async function ingestMediaFile(
   const lim: MediaLimits = { ...DEFAULT_LIMITS, ...limits }
   const head = new Uint8Array(await file.slice(0, 64).arrayBuffer())
   const sniffed = sniffKind(head)
-  // A sound is not an exercise's picture: it goes through lib/sound-ingest.js, never here.
+  // A sound is not an exercise's picture: refused here.
   if (!sniffed || sniffed.kind === 'audio') throw new MediaError('type')
   const out =
     sniffed.kind === 'video'

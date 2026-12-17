@@ -51,7 +51,7 @@ type Lift = Pick<SetRow, 'w' | 'r'>
 const pos = (n: number | null | undefined): n is number => n != null && n > 0
 const kgOf = (n: unknown, unit: unknown): number => (unit === 'lb' ? Number(n) * LB_TO_KG : Number(n))
 
-// Mirrors the Stats.jsx `MuscleBalance` bodyweight read exactly (sort by date string, `.at(-1)`,
+// Mirrors the Stats.tsx `MuscleBalance` bodyweight read exactly (sort by date string, `.at(-1)`,
 // convert lb -> kg) rather than the unsorted-assuming `lastBW()` in history.ts.
 export function bodyweightKgOf(S: Pick<State, 'bodyweight' | 'unit'>): number | null {
   const entries = S.bodyweight || []
@@ -64,7 +64,7 @@ export function bodyweightKgOf(S: Pick<State, 'bodyweight' | 'unit'>): number | 
   return kgOf(last.w, S.unit)
 }
 
-// An assistance machine (exercises.js isAssisted, issue #232), read the way onerm.ts and
+// An assistance machine (exercises.ts isAssisted, issue #232), read the way onerm.ts and
 // history.ts read a logged entry — by the exercise, so the same machine counts the same way on
 // every screen.
 const isAssistedEntry = (entry: Entry | null | undefined): boolean => isAssisted(entry?.id ? { id: entry.id } : entry)
@@ -147,7 +147,7 @@ function waitsOnBodyweight(
 }
 
 // The lifts one logged row stands for, each as the { w, r } it is read from. A unilateral row's
-// `r` is the both-sides total and its `w` the heavier side (workout-model.js), so it is read as
+// `r` is the both-sides total and its `w` the heavier side (workout-model.ts), so it is read as
 // its two sides instead, the better one counting — as bestRepsOf() does below and progression.ts
 // halves the total for: 20 kg for 6 a leg is 20 kg for 6, not for 12, which would overstate it,
 // and a 15-a-leg step-up would read as 30 reps and fall outside every estimate.
@@ -235,7 +235,7 @@ function bestRepsOf(entry: Entry | null | undefined): { r: number; w: number } |
   let best: { r: number; w: number } | null = null
   for (const set of entry?.sets || []) {
     if (!set.done || isWarmupRow(set)) continue
-    // A unilateral row's `r` is the both-sides total (workout-model.js), but a rep target like
+    // A unilateral row's `r` is the both-sides total (workout-model.ts), but a rep target like
     // "10 pull-ups" is per limb, so the better side is what it should be read against.
     const reps = Math.round(
       isSideSet(set) ? Math.max(Number(set.sides.L?.r) || 0, Number(set.sides.R?.r) || 0) : Number(set.r)

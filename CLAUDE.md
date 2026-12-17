@@ -105,8 +105,8 @@ e2e/            browser tests
 | a guide, or why something works as it does | `docs/`, `docs/design/`, with a line in `docs/README.md` |
 
 A package has no `src/` folder of its own, and tests go in its `test/` folder or beside the file. Apps and
-services import packages by name (`@forklift/core/format`), never each other; `pnpm test:scripts` checks
-it. `apps/gym` only holds copies at old paths for one release (docs/UPGRADING.md): don't add to it.
+services import packages by name (`@forklift/core/format`), never each other (`pnpm test:scripts`
+checks it).
 
 ## Worktrees: every task gets its own
 

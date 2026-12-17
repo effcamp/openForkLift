@@ -289,7 +289,7 @@ export interface Routine {
 /** 0 (Sunday) to 6, as Date#getDay. */
 export type Weekday = 0 | 1 | 2 | 3 | 4 | 5 | 6
 
-/** The profile document (store/useStore.ts DEF overlaid with what was saved). */
+/** The profile document (store/profile/defaults.ts DEF overlaid with what was saved). */
 export interface State {
   unit?: WeightUnit
   /** First day of the week: 1 (Monday, the default) or 0 (Sunday). */
@@ -441,9 +441,9 @@ export interface State {
   hints?: Record<string, boolean | undefined>
   /** The rest between a rest-pause set's bursts, in seconds. */
   restPauseSec?: number
-  /** When this device last changed the copy (store/useStore.ts persist), on the stamps' clock. */
+  /** When this device last changed the copy (store/profile/saving.ts persist), on the stamps' clock. */
   _ts?: Millis
-  /** The server write this copy came from (store/useStore.ts writeSync). */
+  /** The server write this copy came from (store/profile/owed.ts writeSync). */
   _wid?: string
   /** The last unit switch: when, and whether it converted the stored weights (Settings → unit). */
   unitSet?: { at?: Millis; convert?: boolean }

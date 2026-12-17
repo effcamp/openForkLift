@@ -1,5 +1,5 @@
 // Stored photos and videos (progress photos, a workout's photos) and a custom exercise's link,
-// wherever they show. Media.jsx sends every custom exercise here for its link card.
+// wherever they show. Media.tsx sends every custom exercise here for its link card.
 //
 // Nothing here ever loads a file from a server URL. Every file is shown from the local media
 // store (lib/media-store.ts); when it is not there yet and this device is signed in to a server
@@ -209,7 +209,7 @@ export default function CustomMedia({
  * One stored photo, GIF or video on its own, with the same rules as an exercise's: an image
  * shows, a GIF plays and a tap stills it, a short clip loops muted, a long one shows its poster
  * and plays with sound and controls on a tap. What the viewer of a workout's photos and videos
- * shows (WorkoutMedia.jsx). `m` must already have passed normalizeMediaRef.
+ * shows (WorkoutMedia.tsx). `m` must already have passed normalizeMediaRef.
  */
 interface FileProps {
   m: MediaRef

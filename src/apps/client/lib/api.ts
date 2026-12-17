@@ -73,7 +73,7 @@ const failure = (message: string, code: string, status?: number): ApiError =>
 // The message an error answer is shown with. The server's English `error`, except a write the
 // origin check refused: a self-hoster whose ORIGIN is not
 // the address they opened only ever saw "cross-origin request refused", and nobody could tell
-// what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.js).
+// what to change. The answer names ORIGIN, so the sentence can too (api/verify-error.ts).
 function refusal(status: number, body: ApiBody | null): string {
   if (body && body.code === 'origin-mismatch')
     return t(
@@ -204,7 +204,7 @@ export async function gzipInit(init: RequestInit): Promise<RequestInit> {
   }
 }
 
-// An answer from Cloudflare Access rather than from openGym: a 401/403 whose body is not openGym's
+// An answer from Cloudflare Access rather than from ForkLift: a 401/403 whose body is not ForkLift's
 // JSON from a Cloudflare edge (cf-ray) or with Access's own markers, or any answer that ended on
 // Access's sign-in page (the redirect a request without a valid token gets).
 type Answered =
@@ -222,7 +222,7 @@ export function cfAccessRefusal(r: Answered, body: ApiBody | null | undefined): 
   const url = textOf((r && r.url) || '')
   if (/\.cloudflareaccess\.com\//i.test(url) || /\/cdn-cgi\/access\//i.test(url)) return true
   if (!r || (r.status !== 401 && r.status !== 403)) return false
-  if (body && typeof body.error === 'string') return false // openGym's own refusal
+  if (body && typeof body.error === 'string') return false // ForkLift's own refusal
   return !!(
     header(r, 'cf-ray') ||
     header(r, 'cf-access-domain') ||
@@ -246,8 +246,8 @@ async function jsonAnswer(r: FetchLike): Promise<ApiBody> {
   return restAnswer(r, await bodyOf(r))
 }
 function restAnswer(r: FetchLike, body: ApiBody | null): ApiBody {
-  // Cloudflare Access at the edge, not openGym, said no (#1529): it was shown as a plain server
-  // error, or as "not openGym" for its login page. Its own words say what to look at.
+  // Cloudflare Access at the edge, not ForkLift, said no (#1529): it was shown as a plain server
+  // error, or as "not ForkLift" for its login page. Its own words say what to look at.
   if (cfAccessRefusal(r, body)) throw failure(t('Cloudflare Access refused the request'), 'cf-access', r.status)
   // The body rides along on the error: a 409 from /api/data carries the server's document.
   if (!r.ok) {
@@ -527,7 +527,7 @@ export function apiUpload(
 // "Failed to fetch" is all the WebView says when pairing never got an answer (#329), and it says
 // the same for a wrong address and for a reverse proxy that answered the CORS preflight itself
 // without letting the app's origin in (a Traefik `headers` middleware with an allow-list, which
-// never passes the OPTIONS on to openGym). A no-cors request needs no preflight and tells the two
+// never passes the OPTIONS on to ForkLift). A no-cors request needs no preflight and tells the two
 // apart: it settles when the server is there at all. Its answer cannot be read, nor needs to be.
 const PROBE_MS = 5000
 const hostOfBase = (base: string): string => {
@@ -539,9 +539,9 @@ const hostOfBase = (base: string): string => {
   }
 }
 // What /api/health says when it can be read (the app's native fetch reads it past CORS):
-// 'opengym', 'front' when something in front of openGym answered in its place (a redirect, a
+// 'opengym', 'front' when something in front of ForkLift answered in its place (a redirect, a
 // 401/403 or an HTML page: an SSO login, forward-auth, a proxy rule), 'other' for an answer that
-// is just not openGym's (another app's JSON, a proxy's plain "404 page not found"), and null
+// is just not ForkLift's (another app's JSON, a proxy's plain "404 page not found"), and null
 // when nothing readable came back.
 async function healthAnswer(base: string, ms: number): Promise<'opengym' | 'front' | 'other' | null> {
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
@@ -626,9 +626,9 @@ async function whyUnreachable(base: string, ms: number): Promise<ApiError> {
   } finally {
     clearTimeout(timer)
   }
-  // Something answered. Whether it is openGym needs a readable answer: in the app the native
-  // fetch reads /api/health past CORS. A login page or a proxy rule answering in openGym's place
-  // is not a wrong address, and a page that is simply not openGym's is (#329). No readable
+  // Something answered. Whether it is ForkLift needs a readable answer: in the app the native
+  // fetch reads /api/health past CORS. A login page or a proxy rule answering in ForkLift's place
+  // is not a wrong address, and a page that is simply not ForkLift's is (#329). No readable
   // answer at all leaves the CORS explanation.
   const answer = reached ? await healthAnswer(base, ms) : null
   if (answer === 'front') {

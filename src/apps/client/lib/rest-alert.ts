@@ -120,13 +120,7 @@ export function buildRestAlert({
 }: RestAlertOpts & { at?: unknown; now?: number } = {}): RestAlert | null {
   if (typeof at !== 'number' || !(at > now)) return null
   // Settings → Sound (#306): one of lib/sound.ts REST_SOUNDS; without one, `classic` decides, as before.
-  // 'u:<hash>': a sound of one's own (lib/user-sounds.ts), which the native side plays from its file.
-  const kind =
-    tone != null && (Object.hasOwn(REST_SOUNDS, tone) || /^u:[0-9a-f]{64}$/.test(tone || ''))
-      ? tone
-      : classic === true
-        ? 'classic'
-        : 'chime'
+  const kind = tone != null && Object.hasOwn(REST_SOUNDS, tone) ? tone : classic === true ? 'classic' : 'chime'
   const totalMs = Math.max(1000, Math.round((totalSec != null && totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
   const colors = accentColors()
   return {

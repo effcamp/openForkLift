@@ -247,7 +247,7 @@ export function mergeBodyweight(a: unknown = [], b: unknown = [], mode: string =
   for (const e of [...list<WeighInDay>(a), ...list<WeighInDay>(b)]) {
     if (!e || e.d == null) continue
     const cur = byDay.get(e.d)
-    // A weigh-in typed into openGym beats one read from the phone's health hub (`src`, lib/health-read.ts)
+    // A weigh-in typed into ForkLift beats one read from the phone's health hub (`src`, lib/health-read.ts)
     // whichever is newer: the scale's reading is the fallback, never a correction of the user's own.
     if (!cur) byDay.set(e.d, e)
     else {

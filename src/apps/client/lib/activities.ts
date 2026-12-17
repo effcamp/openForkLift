@@ -259,14 +259,14 @@ export function activityStimuli(
 
 // The names the native readWorkouts answer with (HealthConnectPlugin.java
 // sportName): the sports above, plus three that are not activities. 'strength' and 'gym' (an
-// elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where openGym
+// elliptical, a stair machine, a treadmill, a spin bike, HIIT) belong in a workout, where ForkLift
 // logs them itself; 'walk' would bring every stroll a watch noticed.
 export const NOT_ACTIVITY = new Set(['strength', 'gym', 'walk'])
 
-// openGym's own records in the hub: never read back as activities.
+// ForkLift's own records in the hub: never read back as activities.
 const OWN_ORIGIN = /^(io\.github\.effcamp\.forklift|ch\.opengym\.app)(\.|$)/
 
-/** Whether a health-store workout record is one openGym wrote itself. */
+/** Whether a health-store workout record is one ForkLift wrote itself. */
 /** A workout record from the phone's health store. */
 export interface HealthRecord {
   id?: unknown
@@ -285,7 +285,7 @@ export const isOwnRecord = (rec: Maybe<HealthRecord>): boolean =>
 export const healthActivityId = (rec: Maybe<HealthRecord>, src: string | undefined): string =>
   `${src}` + hashId(String(rec?.id || `${String(rec?.start)}|${String(rec?.sport)}`))
 
-// A workout logged in openGym over the same time (a treadmill run the watch also saved as a run).
+// A workout logged in ForkLift over the same time (a treadmill run the watch also saved as a run).
 function overlapsWorkout(S: Maybe<Partial<State>>, start: number, end: number): boolean {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     const ws = Number(w?.start),
@@ -302,7 +302,7 @@ const isoLocal = (t: number): string => {
 
 /**
  * One workout record from the health store (`{ id, sport, start, end, title?, km?, origin?, clientId? }`)
- * as an activity, or null when it is not one: openGym's own, strength or gym cardio, a walk, under
+ * as an activity, or null when it is not one: ForkLift's own, strength or gym cardio, a walk, under
  * five minutes, in the future, or over a workout logged here.
  */
 export function activityFromHealth(

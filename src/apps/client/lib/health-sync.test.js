@@ -134,7 +134,7 @@ describe('keeping in step', () => {
   })
 })
 
-// The owner, TestFlight: a workout or a weigh-in deleted in openGym goes from the health store too,
+// The owner, TestFlight: a workout or a weigh-in deleted in ForkLift goes from the health store too,
 // wherever the deletion was made, and nothing else ever does.
 describe('deleting in ForkLift', () => {
   const bw = (d, w) => ({ d: `2026-09-${d}`, w, t: at(d, 7) })

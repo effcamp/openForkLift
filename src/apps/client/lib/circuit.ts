@@ -16,7 +16,7 @@
 // a phone that was locked for three minutes wakes up exactly where the clock is.
 export type * from './circuit/types.ts'
 export { TIMED_MODES, timedModeById, timedModeOf } from './circuit/modes/index.ts'
-export { RUNWALK, RUNWALK_SESSIONS, RUNWALK_WARM } from './circuit/modes/runwalk.ts'
+export { RUNWALK, RUNWALK_WARM } from './circuit/modes/runwalk.ts'
 export * from './circuit/config.ts'
 export * from './circuit/session.ts'
 export * from './circuit/steps.ts'

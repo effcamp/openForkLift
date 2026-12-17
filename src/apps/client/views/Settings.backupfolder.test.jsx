@@ -103,7 +103,7 @@ describe('the backup folder rows', () => {
   })
 })
 
-// Android QA: the Auto-backup row still said Documents/openGym after another folder was chosen.
+// Android QA: the Auto-backup row still said Documents/ForkLift after another folder was chosen.
 describe('the Auto-backup row', () => {
   const subtitle = () => [...host.querySelectorAll('.lrow')].find(r => r.textContent.includes('Auto-backup on changes'))?.querySelector('.lrow-s')?.textContent
   it('names the chosen folder', async () => {

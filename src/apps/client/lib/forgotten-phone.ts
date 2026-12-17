@@ -1,8 +1,8 @@
 // The phone's side of Forgotten workouts (lib/forgotten-workout.ts decides, this follows): a check
 // every 30 s while a workout runs and whenever the app comes to the front, the in-app card
 // (components/ForgottenPrompt.tsx), a local notification planned for the moment the question is
-// due (Keep going / Finish right on it), the gym leave the native gym reminder noticed, and the
-// finish itself. Phone apps only: a laptop's tab never ends a phone's workout.
+// due (Keep going / Finish right on it), and the finish itself.
+// Phone apps only: a laptop's tab never ends a phone's workout.
 //
 // The page sleeps with the app in the background, so the notification is planned ahead (at
 // askAt) and the finish happens when the app wakes: the end saved is the last set plus its rest
@@ -17,8 +17,7 @@ import {
   readForgottenPrefs,
   readForgottenState,
   writeForgottenState,
-  keepGoingPatch,
-  leaveGymOn
+  keepGoingPatch
 } from './forgotten-workout.ts'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import type { ForgottenDecision, ForgottenPrefs } from './forgotten-workout.ts'
@@ -28,9 +27,7 @@ import type { StoreState } from '../store/useStore.ts'
 import type { RestTimer, UIState, WorkTimer } from '../store/useUI.ts'
 
 export const ASK_NOTIFICATION_ID = 3100
-export const LEFT_NOTIFICATION_ID = 3001 // posted by the native gym reminder (GymReminder.java)
 export const ASK_ACTIONS = 'og-forgotten'
-export const LEFT_ACTIONS = 'og-left'
 const CHECK_MS = 30 * 1000
 
 /** The default rest of the exercise last logged, which the workout's end is counted from. */
@@ -74,24 +71,15 @@ interface Notifications extends ExactAlarmPlugin {
     fn: (e: ActionEvent) => void
   ) => Promise<{ remove?: () => unknown }> | { remove?: () => unknown }
 }
-interface LeftRead {
-  at?: unknown
-  answer?: string
-}
 export interface ForgottenOptions {
   useStore: StoreApi<StoreState>
   useUI: StoreApi<UIState>
-  finish: (opts?: { end?: number | undefined; auto?: 'idle' | 'left' | undefined }) => unknown
-  discard?: () => unknown
+  finish: (opts?: { end?: number | undefined; auto?: 'idle' | undefined }) => unknown
   openPrompt: (props: PromptProps) => PromptHandle | null | undefined
-  gymOn?: () => boolean
-  readLeft?: () => Promise<LeftRead | null | undefined> | LeftRead | null | undefined
-  onLeft?: (cb: (at: number, answer?: string) => void) => (() => void) | null | undefined
   notifications?: Notifications
 }
-type Deps = ForgottenOptions & { gymOn: () => boolean }
 
-let deps: Deps | null = null
+let deps: ForgottenOptions | null = null
 let timer: ReturnType<typeof setTimeout> | undefined
 let shown: { wid: string; state: ForgottenDecision['state']; handle: PromptHandle | null | undefined } | null = null // the card on screen
 let planned: string | null = null // the notification planned last ("wid|at", '' for none, null: not known, as at launch)
@@ -111,7 +99,7 @@ const ln = async (): Promise<{ L: Notifications } | null> => {
   }
 }
 
-/** The texts (also handed to the native gym reminder for its notification). */
+/** The texts. */
 export function forgottenCopy(prefs: ForgottenPrefs = readForgottenPrefs()) {
   return {
     askTitle: t('Still training?'),
@@ -120,12 +108,8 @@ export function forgottenCopy(prefs: ForgottenPrefs = readForgottenPrefs()) {
       prefs.askMin,
       prefs.graceMin
     ),
-    leftTitle: t('Looks like you left the gym'),
-    leftBody: t('Finish the workout now? Otherwise it ends by itself in {0} minutes.', prefs.graceMin),
     keep: t('Keep going'),
-    finish: t('Finish'),
-    finishNow: t('Finish now'),
-    discard: t('Discard')
+    finish: t('Finish')
   }
 }
 
@@ -143,13 +127,6 @@ async function registerActions(L: Notifications): Promise<void> {
           actions: [
             { id: 'keep', title: c.keep, foreground: true },
             { id: 'finish', title: c.finish, foreground: true }
-          ]
-        },
-        {
-          id: LEFT_ACTIONS,
-          actions: [
-            { id: 'finish', title: c.finishNow, foreground: true },
-            { id: 'keep', title: c.keep, foreground: true }
           ]
         }
       ]
@@ -248,8 +225,6 @@ export function checkForgotten(now = Date.now()): ForgottenDecision | null {
     A,
     now,
     prefs,
-    leaveGym: leaveGymOn(prefs, deps.gymOn()),
-    leftAt: st.leftAt,
     askedAt: askedAtOf(st, now),
     snoozeAt: st.snoozeAt,
     activeAt: Math.max(Number(A.reopenedAt) || 0, busyUntil),
@@ -263,7 +238,7 @@ export function checkForgotten(now = Date.now()): ForgottenDecision | null {
     deps.finish({ end: d.endAt, auto: d.reason })
     return d
   }
-  if (d.state === 'ask' || d.state === 'left') {
+  if (d.state === 'ask') {
     if (d.askNow) writeForgottenState(A.id, { askedAt: now })
     show(A.id, d)
     return d
@@ -302,7 +277,7 @@ export function keepGoing(at = Date.now()): void {
   checkForgotten()
 }
 
-/** "Finish" / "Finish now": the ordinary finish, with the summary, ending now. */
+/** "Finish": the ordinary finish, with the summary, ending now. */
 export function finishFromPrompt(): void {
   const A = deps?.useStore.getState().S?.active
   hide()
@@ -311,44 +286,13 @@ export function finishFromPrompt(): void {
   deps?.finish()
 }
 
-/** "Discard" (left the gym only): asked once more by the screen that offers it. */
-export function discardFromPrompt(): void {
-  hide()
-  writeForgottenState(null, {})
-  deps?.discard?.()
-}
-
 /**
- * The native gym reminder saw the phone leave a gym at `at`; `answer`: what was tapped on its
- * notification ('finish', 'keep'), if the app was opened from one of its buttons.
- */
-export function noteLeftGym(at: number, answer = ''): void {
-  const A = deps?.useStore.getState().S?.active
-  if (!A || !(at > 0)) return
-  const st = readForgottenState(A.id)
-  // A leave from before this workout (or before its last Keep going) is old news.
-  if (at <= Math.max(Number(A.start) || 0, st.snoozeAt)) return
-  if (at > st.leftAt) writeForgottenState(A.id, { leftAt: at })
-  if (answer === 'finish') {
-    finishFromPrompt()
-    return
-  }
-  if (answer === 'keep') {
-    keepGoing()
-    return
-  }
-  checkForgotten()
-}
-
-/**
- * Starts looking after forgotten workouts. `opts`: finish(opts?), discard(), openPrompt(props)
- * returning { close }, gymOn() (the gym reminder set up here),
- * readLeft() → the native side's last gym leave { at } or null, onLeft(cb) → stop.
+ * Starts looking after forgotten workouts. `opts`: finish(opts?), openPrompt(props) returning
+ * { close }.
  */
 export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): () => void {
   if (!MOBILE) return () => {}
-  const d: Deps = { useStore, useUI, gymOn: () => false, ...rest }
-  deps = d
+  deps = { useStore, useUI, ...rest }
   let lastId = useStore.getState().S?.active?.id || null
   const tick = () => {
     clearTimeout(timer)
@@ -359,18 +303,10 @@ export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): 
         tick()
       }, CHECK_MS)
   }
-  const readLeft = async () => {
-    try {
-      const r = await d.readLeft?.()
-      if (r?.at) noteLeftGym(Number(r.at), r.answer)
-    } catch {
-      /* no gym reminder here */
-    }
-  }
   const offStore = useStore.subscribe((s, prev) => {
     if (s.S === prev.S) return
     const id = s.S?.active?.id || null
-    // Another workout (or none): this one's question and leave are not its business.
+    // Another workout (or none): this one's question is not its business.
     if (id !== lastId) {
       lastId = id
       hide()
@@ -388,18 +324,11 @@ export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): 
   })
   const onVisible = () => {
     if (document.visibilityState === 'visible') {
-      void readLeft()
       checkForgotten()
       tick()
     }
   }
   document.addEventListener('visibilitychange', onVisible)
-  let offLeft = () => {}
-  try {
-    offLeft = d.onLeft?.((at, answer) => noteLeftGym(at, answer)) || (() => {})
-  } catch {
-    /* none */
-  }
   // The notification's buttons (and a tap on it, which just opens the app on the card).
   let handle: { remove?: () => unknown } | null = null
   let gone = false
@@ -410,7 +339,7 @@ export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): 
         Promise.resolve(
           x.L.addListener('localNotificationActionPerformed', e => {
             const n = e?.notification
-            const ours = n?.id === ASK_NOTIFICATION_ID || n?.id === LEFT_NOTIFICATION_ID || n?.extra?.forgotten
+            const ours = n?.id === ASK_NOTIFICATION_ID || n?.extra?.forgotten
             if (!ours) return
             if (e.actionId === 'keep') keepGoing()
             else if (e.actionId === 'finish') finishFromPrompt()
@@ -422,14 +351,12 @@ export function startForgotten({ useStore, useUI, ...rest }: ForgottenOptions): 
         })
     )
     .catch(() => {})
-  void readLeft()
   checkForgotten()
   tick()
   return () => {
     gone = true
     clearTimeout(timer)
     offStore()
-    offLeft()
     offUI()
     document.removeEventListener('visibilitychange', onVisible)
     try {

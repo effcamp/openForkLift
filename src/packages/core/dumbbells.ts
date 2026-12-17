@@ -30,7 +30,7 @@
 // LifeFitness fly really has (5, 11.3, 18.1 …), as S.stackWeights[exId] = { unit, weights, _ts }.
 // It wins over the rack on that one exercise, since it is what that machine really has.
 //
-// Only exercises.ts is imported, so history.ts, progression.ts and plates.js can all use
+// Only exercises.ts is imported, so history.ts, progression.ts and plates.ts can all use
 // this file without a cycle.
 
 import type { DbLoad, Entry, SetRow, State, WeightUnit, Workout } from './model.ts'

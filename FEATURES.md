@@ -8,7 +8,7 @@ the "ask"._
 Waves 1–3: done (with its PR), in progress, planned, or deferred. The **Call** column here records the
 decision; #57 records whether it has landed.
 
-Sources read: both READMEs, `apps/gym/docs/*`, `apps/nutrition/docs/*`, the CHANGELOGs, openGym's
+Sources read, in the upstream repos: both READMEs, both `docs/` folders, the CHANGELOGs, openGym's
 `frontend/src/views`, `frontend/src/lib`, `api/openapi.yaml`, `mcp/src`, openNutrition's
 `src/app` pages and `/api/v1` routes, and both apps' Android native code.
 

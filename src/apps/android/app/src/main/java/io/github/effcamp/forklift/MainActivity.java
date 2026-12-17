@@ -239,7 +239,7 @@ public class MainActivity extends BridgeActivity {
                 + "})(document.documentElement)";
     }
 
-    /** --native-kb on the page, and an event its sheets listen for (lib/native-keyboard.js). */
+    /** --native-kb on the page, and an event its sheets listen for (lib/native-keyboard.ts). */
     static String keyboardScript(float height) {
         String px = Float.toString(height);
         return "(function(e){if(!e)return;"
