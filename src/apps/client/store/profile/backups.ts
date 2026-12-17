@@ -5,7 +5,7 @@ import { MOBILE, writeAutoBackup } from '../../lib/mobile.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
-import { markOwed, owes, writeSync } from './owed.ts'
+import { markOwed, owes } from './owed.ts'
 import { loadRecs, saveRecs, serverDoc } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
@@ -195,7 +195,6 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
     saveRecs(ctx)
   }
   persist(ctx, merged, true)
-  if (mergeWith.rev != null) writeSync(ctx, mergeWith.rev, 0, server._wid)
 }
 
 // A replace that is meant to reach the server (backup import, reset) is a deliberate

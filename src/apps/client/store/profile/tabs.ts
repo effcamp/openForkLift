@@ -13,7 +13,6 @@ import {
   parseStored,
   readAdopt,
   readOwner,
-  readStoredSync,
   readWid,
   readWidOwner,
   storedOwed,
@@ -93,7 +92,7 @@ export function takeSaved(ctx: Ctx) {
   const S = sanitizeAccent(theirs)
   ctx.seenWid = readWid()
   ctx.handedOver = false
-  ctx.meta.set(S, { base: readStoredSync(), owed: storedOwed() })
+  ctx.meta.set(S, { owed: storedOwed() })
   registerCustom(S.customEx)
   registerExerciseAliases(S.exAliases, S.exShownName)
   ctx.set({ S })
@@ -156,7 +155,7 @@ export function syncFromSaved(ctx: Ctx) {
   if (sameCopy(merged, mine)) return
   if (sameCopy(merged, theirs)) {
     merged._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
-    ctx.meta.set(merged, { base: readStoredSync(), owed: storedOwed() })
+    ctx.meta.set(merged, { owed: storedOwed() })
     registerCustom(merged.customEx)
     registerExerciseAliases(merged.exAliases, merged.exShownName)
     ctx.set({ S: merged })
@@ -188,7 +187,7 @@ export function ownerChanged(ctx: Ctx) {
     say(t('Signed in from another tab. Your workout came along, keep going here.'))
   }
   const S = freshState()
-  ctx.meta.set(S, { base: null, owed: false })
+  ctx.meta.set(S, { owed: false })
   ctx.seenWid = readWid()
   ctx.seenOwner = owner
   ctx.handedOver = true

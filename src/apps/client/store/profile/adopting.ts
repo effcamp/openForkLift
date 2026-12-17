@@ -10,7 +10,7 @@ import type { Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
 import { applyStash, keepDeviceCopy } from './kept.ts'
 import { adopt, carryActive, mergeInto } from './merging.ts'
-import { dropSync, localChanged, markOwed, metaOf, standAt, writeSync } from './owed.ts'
+import { markOwed } from './owed.ts'
 import { recordPull } from './push-pull.ts'
 import { loadRecs, saveRecs, serverDoc } from './records.ts'
 import { persist } from './saving.ts'
@@ -35,7 +35,6 @@ interface Adoption {
   asked: boolean
   /** The server's copy as last read; null when it has none. */
   state: Doc | null
-  rev: number
 }
 
 const gone = (a: Adoption) => !isCurrent(a.ctx, a.tok)
@@ -59,8 +58,7 @@ export async function runAdopt(
     mark,
     sameAccount: mark ? !!mark.rejoined : ctx.rejoined,
     asked: false,
-    state: null,
-    rev: 0
+    state: null
   }
   const known = loadRecs(ctx)
   if (a.sameAccount && (known.cursor || Object.keys(known.known).length)) return rejoin(a)
@@ -108,7 +106,6 @@ async function readServer(a: Adoption): Promise<boolean> {
   }
   if (gone(a) || !res) return false
   a.state = res.state
-  a.rev = res.rev
   res.take()
   reached(ctx)
   return true
@@ -122,7 +119,7 @@ async function askAbout(a: Adoption, extras: LocalExtras): Promise<boolean> {
 }
 
 // The question can stay open for minutes: what is applied is the server's copy once it
-// closes. Unreachable by then, the copy read before it stands — its revision is older than
+// closes. Unreachable by then, the copy read before it stands: its cursor is older than
 // the server's, so the next pull still brings in what changed.
 async function reread(a: Adoption) {
   if (!a.asked) return
@@ -130,7 +127,6 @@ async function reread(a: Adoption) {
     const r = await serverDoc(a.ctx, a.tok)
     if (r?.state) {
       a.state = r.state
-      a.rev = r.rev
       r.take()
     }
   } catch {
@@ -146,30 +142,24 @@ function besideUnread(ctx: Ctx) {
   saveRecs(ctx)
 }
 
-function takeServer({ ctx, state, rev }: Adoption) {
+function takeServer({ ctx, state }: Adoption) {
   const copy = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   copy.active = carryActive(ctx.get().S, copy)
-  if (rev != null) adopt(ctx, copy, rev)
-  else {
-    dropSync(ctx)
-    persist(ctx, copy, false, false)
-    markOwed(ctx, false)
-  }
+  adopt(ctx, copy)
   besideUnread(ctx)
   confirmed(ctx)
 }
 
-// A copy made of both sides, saved against the server's copy it was made with, and sent.
-async function pushMerged({ ctx, state, rev }: Adoption, merged: ReturnType<typeof asState>) {
+// A copy made of both sides, saved and sent as how it differs from the server's records.
+async function pushMerged({ ctx }: Adoption, merged: ReturnType<typeof asState>) {
   persist(ctx, merged, false)
-  standAt(ctx, rev, 0, state?._wid)
   besideUnread(ctx)
   await ctx.get().pushState()
 }
 
 // A profile with no state yet takes this device's data as it is; with `alwaysAsk`, only after asking.
 async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
-  const { ctx, rev } = a
+  const { ctx } = a
   const S0 = ctx.get().S
   const push = hasData(S0) && (!a.alwaysAsk || a.sameAccount || (await askAbout(a, localExtras(S0, null))))
   if (gone(a)) return STALE
@@ -182,7 +172,6 @@ async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
     return { adopted: true, added: false }
   }
   markOwed(ctx, false)
-  if (rev != null) writeSync(ctx, rev, 0)
   if (push) {
     ctx.forceNext = true
     await ctx.get().pushState()
@@ -196,20 +185,19 @@ async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
 // refused, a browser signed in again after its session ended. It may hold days the server
 // never saw — new workouts, but also edits to routines and settings, which the question
 // of askAndTake never covered. Merged like a conflict between two devices (the union of entries,
-// the later edit of each routine, the newer copy's settings) and pushed against the
-// server's revision. Only a copy with nothing of its own since its base takes the
-// server's as it is, so an entry deleted elsewhere meanwhile stays deleted.
+// the later edit of each routine, the newer copy's settings) and pushed. Only a copy with
+// nothing in it takes the server's as it is. (A copy that synced records here rejoins instead;
+// this is one an older version kept, so all it holds counts as its own.)
 async function mergeOwnCopy(a: Adoption, state: Doc): Promise<AdoptResult> {
   const { ctx } = a
   releaseAdopt(ctx)
   const S = ctx.get().S
-  const { base, owed } = metaOf(ctx)
-  if (!hasData(S) || (!owed && base && !localChanged(ctx))) {
+  if (!hasData(S)) {
     takeServer(a)
     await applyStash(ctx)
     return { adopted: true, added: false, merged: false }
   }
-  mergeInto(ctx, S, state, a.rev)
+  mergeInto(ctx, S, state)
   besideUnread(ctx)
   await ctx.get().pushState()
   if (gone(a)) return STALE

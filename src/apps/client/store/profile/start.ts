@@ -12,7 +12,7 @@ import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
 import { loadState } from './loading.ts'
 import { serverBase } from './session.ts'
-import { RECORDS_KEY, SYNCED_AT_KEY, WID_KEY, readAdopt, readStoredSync, storedOwed, userShape } from './storage.ts'
+import { OLD_SYNC_KEY, RECORDS_KEY, SYNCED_AT_KEY, WID_KEY, readAdopt, storedOwed, userShape } from './storage.ts'
 import { followSignIn, ownerChanged, syncFromSaved } from './tabs.ts'
 import type { Sync, SyncStatus } from './types.ts'
 
@@ -72,7 +72,12 @@ export function firstCopy(ctx: Ctx) {
   // Which photos and videos are still waiting for the server, known before the first sign-out
   // check has to ask (lib/media-owed.ts). A copy without any leaves the media store unopened.
   if (keptHashes(S0).size) loadPending()
-  ctx.meta.set(S0, { base: readStoredSync(), owed: storedOwed() })
+  ctx.meta.set(S0, { owed: storedOwed() })
+  try {
+    localStorage.removeItem(OLD_SYNC_KEY) // left by the whole-document sync, which is gone
+  } catch {
+    /* storage blocked: nothing reads it anyway */
+  }
   const user0 = (() => {
     try {
       return readStored(userShape, 'gym_user')
