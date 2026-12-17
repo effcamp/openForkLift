@@ -7,6 +7,7 @@ import { EXIDX } from '@forklift/core/exercises'
 import { exerciseNameText, fmtDate } from '@forklift/core/format'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import { ownExerciseRest } from '@forklift/core/supersetFlow'
+import { sidesAgree } from '@forklift/core/workout-model'
 import {
   barWeightSheet,
   exerciseDetailSheet,
@@ -45,6 +46,20 @@ function backupItems({ entry, props }: Block) {
     }))
 }
 
+// A per-side exercise is one row a set, with one tick (#390); this shows its left and right on their own.
+// Sides that differ have no one row to go back to.
+function sidesItem({ entry, perSide, joined, setApart }: Block) {
+  if (!perSide) return null
+  return {
+    icon: 'sides',
+    label: t('Log left and right separately'),
+    sub: joined || entry.sets.every(sidesAgree) ? undefined : t('The two sides have different numbers'),
+    on: !joined,
+    disabled: !joined && !entry.sets.every(sidesAgree),
+    onClick: () => setApart(joined)
+  }
+}
+
 // The exercise's own rest, or the default it falls back to (core/supersetFlow.ts restSecFor).
 function restText({ S, entry }: Block): string {
   const own = ownExerciseRest(entry.target)
@@ -64,6 +79,7 @@ function gymItems(b: Block, { lastDay }: MenuFacts) {
     },
     onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: props.busy },
     ...backupItems(b),
+    sidesItem(b),
     { icon: 'sunrise', label: t('Add warm-up set'), onClick: props.onAddWarmup },
     // Today's warm-ups as the routine's own from now on (#525, core/warmup-ramp.ts).
     onKeepWarmups && {

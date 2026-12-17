@@ -1,7 +1,9 @@
 // One exercise of the open workout as its parts read it: the rows, the menus, the lines above them.
 // Worked out once per draw by ExerciseBlock, and handed to each part.
+import { t } from '@forklift/core/i18n'
 import { exOr } from '@forklift/core/exercises'
 import { isPerSide, modeOf } from '@forklift/core/history'
+import { sidesApart } from '@forklift/core/workout-model'
 import { exView } from '@forklift/core/ex-unit'
 import { sessionGymView } from '../../lib/gym-inventory.ts'
 import { workoutControls, type WorkoutControls } from '../../lib/workout-controls.ts'
@@ -28,6 +30,10 @@ export interface Block {
   mode: string
   /** Rep work logged per side (issue #60): each row is an L and an R with its own weight, reps and tick. */
   perSide: boolean
+  /** Both sides on one row with one tick (#390): the usual way to log a per-side exercise. */
+  joined: boolean
+  /** Shows the sides as an L and an R row, or as one again. */
+  setApart: (apart: boolean) => void
   /** Which of the optional control groups this profile wants on screen (Settings → Workout controls). */
   controls: WorkoutControls
   columns: Columns
@@ -36,8 +42,14 @@ export interface Block {
   edit: Edits
 }
 
+/** How the screen shows a per-side exercise: `apart` is null until you chose, or the numbers did. */
+export interface SidesView {
+  apart: boolean | null
+  setApart: (apart: boolean) => void
+}
+
 /** Null once the exercise it is for is gone. */
-export function blockOf(live: Live, props: BlockProps): Block | null {
+export function blockOf(live: Live, props: BlockProps, sides: SidesView): Block | null {
   const { entryIdx } = props
   const S = exView(sessionGymView(live), live.active.entries[entryIdx]?.id)
   const entry = S.active.entries[entryIdx]
@@ -46,6 +58,8 @@ export function blockOf(live: Live, props: BlockProps): Block | null {
   const ex = exOr(entry.id)
   const mode = modeOf(cfg)
   const perSide = mode === 'reps' && isPerSide(cfg)
+  const joined = perSide && !sidesApart(entry, sides.apart)
+  const columns = columnsOf({ S, entry, ex, cfg, mode })
   return {
     props,
     entryIdx,
@@ -55,8 +69,11 @@ export function blockOf(live: Live, props: BlockProps): Block | null {
     cfg,
     mode,
     perSide,
+    joined,
+    setApart: sides.setApart,
     controls: workoutControls(S),
-    columns: columnsOf({ S, entry, ex, cfg, mode }),
+    // One row for two sides shows what each does, where the plan above it counts both.
+    columns: joined ? { ...columns, second: { ...columns.second, hd: t('Reps / side') } } : columns,
     loading: loadingOf(S, entry, ex, cfg, { perSide, on: mode === 'reps' && !props.editing }),
     names: rowNames(S.active.entries, entry, entryIdx, !!(props.compact || props.listed)),
     edit: editsFor(S, entry, entryIdx)

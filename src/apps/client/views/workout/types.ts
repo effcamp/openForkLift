@@ -6,6 +6,12 @@ import type { EffortKind } from '@forklift/core/history'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 import type { Side } from '@forklift/core/workout-model'
 
+/** A side of a per-side set, or both at once where one row stands for the two. */
+export type Sides = Side | 'both'
+/** The side a row's numbers are read from: they are the same on both when it stands for the two. */
+export const sideKey = (side: Sides): Side => (side === 'both' ? 'L' : side)
+export const sidesIn = (side: Sides): Side[] => (side === 'both' ? ['L', 'R'] : [side])
+
 /** One exercise of the open workout. */
 export type LiveEntry = Entry & {
   rid?: string

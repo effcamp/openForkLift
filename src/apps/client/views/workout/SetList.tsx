@@ -8,7 +8,7 @@ import { setBandsOf, usesBands } from '@forklift/core/bands'
 import { withCardioBy } from '@forklift/core/distance'
 import { maxRecordAt } from '@forklift/core/pyramid'
 import { setNoteOf } from '@forklift/core/set-notes'
-import { hasCompletedWork, isSideSet, isWarmupRow } from '@forklift/core/workout-model'
+import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
 import { setNoteSheet } from '../../sheets.tsx'
 import { BandChips } from '../../components/Bands.tsx'
 import CardioEffortChip from '../../components/CardioEffortChip.tsx'
@@ -17,7 +17,7 @@ import { RecordHintLine, RecordMark } from '../../components/SetRecord.tsx'
 import { Button } from '../../components/ui.tsx'
 import { PlateLine } from './PlateLine.tsx'
 import { ExtraShortcuts, SetExtras } from './SetExtras.tsx'
-import { PlainRow, SidesRow, type RowProps } from './SetRows.tsx'
+import { AnyRow, PlainRow, type RowProps } from './SetRows.tsx'
 import { SwipeHint, SwipeSet } from './SwipeSet.tsx'
 import { openCardioEffort } from './set-menu.tsx'
 import { useLiveStore } from './types.ts'
@@ -47,7 +47,13 @@ function SecondHeading({ b }: { b: Block }) {
 function Headings({ b }: { b: Block }) {
   const { first, second, third } = b.columns
   const timed = b.mode === 'time'
-  const cls = ['sethead', third && 'eff3', timed && 'timed', b.perSide && 'per-side', !b.controls.steppers && 'plain']
+  const cls = [
+    'sethead',
+    third && 'eff3',
+    timed && 'timed',
+    b.perSide && !b.joined && 'per-side',
+    !b.controls.steppers && 'plain'
+  ]
   return (
     <div className={cls.filter(Boolean).join(' ')}>
       <span className="n-sp" />
@@ -150,7 +156,7 @@ function SetItem({ b, s, i, past, optsId }: Omit<RowProps, 'trends'> & { past: P
       {!drawnBefore && (
         <>
           <SwipeSet b={b} s={s} i={i}>
-            {b.perSide && isSideSet(s) ? <SidesRow {...row} s={s} i={i} /> : <PlainRow {...row} s={s} i={i} />}
+            <AnyRow {...row} s={s} i={i} />
             {second && <PlainRow {...row} s={second} i={i + 1} />}
           </SwipeSet>
           <SetLines b={b} s={s} i={i} past={past} />
@@ -159,7 +165,7 @@ function SetItem({ b, s, i, past, optsId }: Omit<RowProps, 'trends'> & { past: P
       {drawnBefore && <SwipeHint b={b} i={i} />}
       {!warm && mode === 'reps' && (
         <>
-          <SetExtras b={b} s={s} i={i} />
+          <SetExtras b={b} s={s} i={i} side={b.joined ? 'both' : undefined} />
           {b.controls.setShortcuts && <ExtraShortcuts b={b} s={s} i={i} />}
         </>
       )}

@@ -355,6 +355,41 @@ export function toggleSide(row: unknown, side: string): SetRow {
   return syncSideAggregate({ ...base, sides: { ...base.sides, [side]: cur } })
 }
 
+/** Ticks both sides of a set, or unticks both once the whole set is done. */
+export function toggleBothSides(row: unknown): SetRow {
+  const done = !(row as SetRow)?.done
+  return patchBothSides(row, side => ({ ...side, done }))
+}
+
+/**
+ * Whether the two sides were logged, or are planned, with the same numbers: one row can then stand for
+ * both. Only one side ticked counts as different, as that row would have to be ticked and open at once.
+ */
+export function sidesAgree(row: unknown): boolean {
+  if (!isSideSet(row)) return true
+  const { L, R } = row.sides
+  const numbers = (value: SetRow) => {
+    const side = sideOf(value)
+    const drops = dropsOf(side).map(d => [d.w, d.r])
+    const bursts = clustersOf(side).map(c => [c.r, c.restSec])
+    return JSON.stringify([side.w, side.r, side.done, side.rir ?? null, side.rpe ?? null, drops, bursts])
+  }
+  return numbers(L) === numbers(R)
+}
+
+/**
+ * Whether a per-side exercise is logged a side at a time. Both sides are normally one set, done back to back
+ * and ticked together; they come apart where the numbers differ, and where the exercise has a break of its
+ * own between its sides. `choice` is what was picked for it on screen, null for nothing.
+ */
+export function sidesApart(
+  entry: { sets?: readonly unknown[]; target?: { sideRestSec?: unknown } | null } | null | undefined,
+  choice: boolean | null = null
+): boolean {
+  if (!(entry?.sets ?? []).every(sidesAgree)) return true
+  return choice ?? Number(entry?.target?.sideRestSec) > 0
+}
+
 // --- per-side intensifiers (drop-sets / rest-pause) --------------------------------------------
 //
 // On a unilateral set the intensifier is logged per limb too. The structure stays symmetric —

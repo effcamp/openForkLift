@@ -3,14 +3,14 @@ import { t } from '@forklift/core/i18n'
 import { stepEffort, warmupEffortOn } from '@forklift/core/history'
 import { fmtNum } from '@forklift/core/format'
 import { viewEntry } from '@forklift/core/ex-unit'
-import { isWarmupRow, type Side } from '@forklift/core/workout-model'
+import { isWarmupRow } from '@forklift/core/workout-model'
 import { effortPickerSheet } from '../../sheets.tsx'
 import Icon from '../../components/Icon.tsx'
 import { NumberField } from '../../components/ui.tsx'
 import { effortColor } from '../../lib/effort.ts'
 import { nameIn } from '../../lib/a11y-name.ts'
 import { valueOf, viewOf } from './columns.ts'
-import { type Col, useLiveStore } from './types.ts'
+import { type Col, sideKey, type Sides, useLiveStore } from './types.ts'
 import type { SetRow } from '@forklift/core/model'
 import type { Block } from './block.ts'
 
@@ -81,7 +81,7 @@ interface CellProps {
   col: Col
 }
 const labelOf =
-  ({ b, s, i, col }: CellProps, side?: Side): Label =>
+  ({ b, s, i, col }: CellProps, side?: Sides): Label =>
   what =>
     b.names.inSet(s, i, nameIn(col.hd, what), side)
 
@@ -110,11 +110,11 @@ export function ColumnCell({ cls, ...cell }: CellProps & { cls: string }) {
   )
 }
 
-/** One column of one side of a unilateral row (issue #60). */
-export function SideCell({ cls, sd, side, ...cell }: CellProps & { cls: string; sd: SetRow; side: Side }) {
+/** One column of one side of a unilateral row (issue #60), or of both at once. */
+export function SideCell({ cls, sd, side, ...cell }: CellProps & { cls: string; sd: SetRow; side: Sides }) {
   const { b, i, col } = cell
   const step = (dir: number) => {
-    const now = liveRow(b.entryIdx, i)?.sides?.[side]?.[col.f] ?? 0
+    const now = liveRow(b.entryIdx, i)?.sides?.[sideKey(side)]?.[col.f] ?? 0
     if (col.f === 'w') return b.edit.side(i, side, col.f, b.columns.stepLoad(now, col.step ?? 0, dir))
     // Reps step by one per side: the column's step of two keeps the combined total evenly splittable,
     // but here each side is logged directly, so one tap is one rep.
@@ -189,20 +189,20 @@ function Rating({
  * set and starts the rest, sparing a second tap. Clearing one never un-ticks: undoing a set stays a tap on
  * the check. Warm-ups keep an empty slot when they are not rated (#1374), so the columns stay in line.
  */
-export function EffortCell({ side, ...cell }: CellProps & { side?: Side }) {
+export function EffortCell({ side, ...cell }: CellProps & { side?: Sides }) {
   const { b, s, i, col } = cell
   const { onField, onToggle, onToggleSide } = b.props
   if (isWarmupRow(s) && !warmupEffortOn(b.S)) return <span className="effcell effgap" aria-hidden="true" />
-  const row = side ? s.sides?.[side] : s
+  const partOf = (set?: SetRow) => (side ? set?.sides?.[sideKey(side)] : set)
+  const row = partOf(s)
   const rate = (v: number | null, picked: boolean) => {
     if (side) b.edit.side(i, side, col.f, v)
     else onField(i, col.f, v)
     if (!picked || v == null) return
     // From the store: a superset redraw may have left this row behind.
-    const now = liveRow(b.entryIdx, i)
-    const part = side ? now?.sides?.[side] : now
+    const part = partOf(liveRow(b.entryIdx, i))
     if (!part || part.done) return
-    if (side) onToggleSide(i, side)
+    if (side === 'L' || side === 'R') onToggleSide(i, side)
     else onToggle(i)
   }
   return (

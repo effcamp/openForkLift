@@ -28,14 +28,13 @@ import {
   setSideDropAt,
   setSideField,
   toggleFailure,
-  WEIGHT_ORIGIN_MANUAL,
-  type Side
+  WEIGHT_ORIGIN_MANUAL
 } from '@forklift/core/workout-model'
 import { REST_MAX } from '../../lib/duration.ts'
 import { followSet } from '../../lib/live-effort.ts'
 import { normalizeTempo } from '../../lib/tempo.ts'
 import { rerampOpen } from './reramp.ts'
-import { type Live, type LiveEntry, useLiveStore } from './types.ts'
+import { type Live, type LiveEntry, type Sides, sidesIn, useLiveStore } from './types.ts'
 import type { SetRow } from '@forklift/core/model'
 
 const update = (fn: (s: Live) => void) => useLiveStore.getState().update(fn, true)
@@ -112,18 +111,22 @@ function setEdits(entryIdx: number) {
       })
     },
     /**
-     * One side of a unilateral row (issue #60): setSideField keeps the row's own r, w and effort in step,
+     * One side of a unilateral row (issue #60), or both at once (#390): setSideField keeps the row's own r, w and effort in step,
      * so every other reader stays right. The tick goes through onToggleSide, for the rest timer.
      */
-    side: (i: number, side: Side, field: string, v: number | null) => {
-      if (field !== 'w') return change(i, row => markWarmupEdited(setSideField(row, side, field, v), field))
+    side: (i: number, side: Sides, field: string, v: number | null) => {
+      const keys = sidesIn(side)
+      const typed = (row: SetRow) => keys.reduce((out, key) => setSideField(out, key, field, v), row)
+      if (field !== 'w') return change(i, row => markWarmupEdited(typed(row), field))
       update(s =>
         inEntryUnit(s, entryIdx, (e: LiveEntry) => {
-          const prev = e.sets[i]?.sides?.[side]?.w
-          const row = setSideField(e.sets[i], side, field, v)
-          if (row.sides) row.sides[side].weightOrigin = WEIGHT_ORIGIN_MANUAL
+          const was = e.sets[i]
+          if (!was) return
+          const row = typed(was)
+          for (const key of keys) if (row.sides) row.sides[key].weightOrigin = WEIGHT_ORIGIN_MANUAL
           e.sets[i] = markWarmupEdited(row, field)
-          e.sets = cascadeWeight(e.sets, i, v, side, e.target?.backoffStep, { prev })
+          for (const key of keys)
+            e.sets = cascadeWeight(e.sets, i, v, key, e.target?.backoffStep, { prev: was.sides?.[key]?.w })
           rerampOpen(s, e, i)
           followSet(s, e, i, field)
         })
@@ -135,7 +138,7 @@ function setEdits(entryIdx: number) {
 /**
  * Drops and bursts: they extend the row in place, so the card stays the same and no long rest starts. A
  * planned exercise arrives with them filled in (applyIntensifierPlan). On a per-side row each limb has
- * its own, so `side` names the one that is edited.
+ * its own, so `side` names the one that is edited, or both.
  */
 function extraEdits(S: Live, entry: LiveEntry, entryIdx: number) {
   const change = (i: number, fn: (row: SetRow) => SetRow) => changeRow(entryIdx, i, fn)
@@ -152,9 +155,11 @@ function extraEdits(S: Live, entry: LiveEntry, entryIdx: number) {
       }),
     removeDrop: (i: number, di: number) =>
       change(i, row => (isSideSet(row) ? removeSideDropAt(row, di) : removeDropAt(row, di))),
-    drop: (i: number, di: number, field: string, v: number | null, side?: Side) =>
+    drop: (i: number, di: number, field: string, v: number | null, side?: Sides) =>
       change(i, row =>
-        isSideSet(row) && side ? setSideDropAt(row, side, di, { [field]: v }) : setDropAt(row, di, { [field]: v })
+        isSideSet(row) && side
+          ? sidesIn(side).reduce<SetRow>((out, key) => setSideDropAt(out, key, di, { [field]: v }), row)
+          : setDropAt(row, di, { [field]: v })
       ),
     // A rest-pause row's own reps are the total across every burst, and the bursts its breakdown, so
     // adding, removing or editing one moves `r` by as much.
@@ -174,9 +179,10 @@ function extraEdits(S: Live, entry: LiveEntry, entryIdx: number) {
         const removed = clustersOf(row)[ci]?.r || 0
         return { ...removeClusterAt(row, ci), r: Math.max(0, (row.r || 0) - removed) }
       }),
-    burst: (i: number, ci: number, v: number | null, side?: Side) =>
+    burst: (i: number, ci: number, v: number | null, side?: Sides) =>
       change(i, row => {
-        if (isSideSet(row) && side) return setSideClusterAt(row, side, ci, v)
+        if (isSideSet(row) && side)
+          return sidesIn(side).reduce<SetRow>((out, key) => setSideClusterAt(out, key, ci, v), row)
         const delta = (Number(v) || 0) - (clustersOf(row)[ci]?.r || 0)
         return { ...setClusterAt(row, ci, { r: v }), r: Math.max(0, (row.r || 0) + delta) }
       })

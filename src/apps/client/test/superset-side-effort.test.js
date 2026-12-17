@@ -29,7 +29,7 @@ function mediaBody(query) {
 // The block that governs an L/R row in a superset in the list view: wide enough that the row's
 // three insets still leave room to shuffle width between columns (below 360px every row, normal
 // ones included, drops its effort +/- — that is the shared narrow-screen behaviour, not this bug).
-const body = mediaBody('(max-width:429px)')
+const body = mediaBody('(max-width:449px)')
 
 // A declaration block for one of the superset per-side selectors, by the text that targets it.
 const declsFor = needle => {
