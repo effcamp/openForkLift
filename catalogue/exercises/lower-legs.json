@@ -1,0 +1,5669 @@
+[
+  {
+    "id": "0088",
+    "name": "barbell seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "soleus": 0.7,
+      "gastrocnemius": 0.3
+    },
+    "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
+    "description": "Seated calf raise with the bar resting on your thighs. Isolates the soleus and calves.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the floor and a barbell resting on your thighs.",
+      "Place the balls of your feet on a raised platform, such as a block or step.",
+      "Position the barbell across your thighs and hold it securely with your hands.",
+      "Keeping your back straight and your core engaged, lift your heels off the ground by extending your ankles.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2676",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0108",
+    "name": "barbell standing leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise with the barbell on the shoulders. Builds the calves.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and place a barbell across your upper back.",
+      "Raise your heels off the ground as high as possible, using your calves.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0111",
+    "name": "barbell standing rocking leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise in a rocking motion, loading the calf muscles.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and hold a barbell across your upper back.",
+      "Raise your heels off the ground as high as possible, balancing on the balls of your feet.",
+      "Slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0257",
+    "name": "circles knee stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "mobility",
+    "description": "A standing knee circle drill with the heels lifted. It warms up the knees and calves and can ease tight lower legs.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and your hands on your hips.",
+      "Bend your knees slightly and lift your heels off the ground, balancing on the balls of your feet.",
+      "Keeping your knees bent, rotate your knees in a circular motion, first clockwise and then counterclockwise.",
+      "Perform the movement for the desired number of repetitions."
+    ],
+    "femaleVariant": "3932",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0284",
+    "name": "donkey calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "calisthenics",
+    "description": "A donkey calf raise with the toes on a raised surface. You lift and lower the heels through a full range to work the calves.",
+    "instructions": [
+      "Stand with your toes on an elevated surface, such as a step or block.",
+      "Place your hands on a stable support, such as a wall or railing, for balance.",
+      "Raise your heels as high as possible, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2677",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0400",
+    "name": "dumbbell seated one leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "Seated with a dumbbell on one knee, you lift your heel and lower it slowly. It works the calf, especially the deeper soleus.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground and a dumbbell resting on your right thigh.",
+      "Extend your left leg straight out in front of you, keeping your foot flexed.",
+      "Place the ball of your right foot on an elevated surface, such as a step or weight plate.",
+      "Using your calf muscles, raise your right heel as high as possible.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch legs."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0409",
+    "name": "dumbbell single leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "Standing on one leg with a dumbbell, you rise onto your toes and lower slowly. It works the calf and balance.",
+    "instructions": [
+      "Stand on the edge of a step or platform with your heels hanging off and your toes on the step.",
+      "Hold a dumbbell in one hand and place your other hand on a wall or railing for support.",
+      "Raise your heel as high as possible, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heel back down below the step.",
+      "Repeat for the desired number of repetitions, then switch to the other leg."
+    ],
+    "femaleVariant": "2624",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0417",
+    "name": "dumbbell standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "Holding dumbbells, you rise onto your toes and lower slowly. It builds the calf muscles.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart, holding a dumbbell in each hand.",
+      "Raise your heels off the ground as high as possible, using your calves.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2210",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0565",
+    "name": "lateral speed step",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "ankles"
+    ],
+    "category": "plyometrics",
+    "description": "Quick side-to-side steps that build foot speed and agility. It warms up the legs and trains coordination.",
+    "instructions": [
+      "Stand in a slight athletic stance with knees bent.",
+      "Step quickly to one side, pushing off the opposite foot.",
+      "Bring the trailing foot in and step back the other way.",
+      "Stay on the balls of your feet.",
+      "Keep your chest up and arms moving naturally.",
+      "Work at a fast but controlled pace for the set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0594",
+    "name": "lever seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankle stabilizers"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "soleus": 0.7,
+      "gastrocnemius": 0.3
+    },
+    "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
+    "description": "Seated on a machine, you press through the balls of your feet to raise your heels. Isolates the calves, especially the soleus.",
+    "instructions": [
+      "Adjust the seat height so that your knees are slightly bent and your feet are flat on the footplate.",
+      "Place your toes on the footplate with your heels hanging off the edge.",
+      "Grasp the handles or the sides of the seat for stability.",
+      "Push through the balls of your feet to raise your heels as high as possible.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3106",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0605",
+    "name": "lever standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankle stabilizers"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "Standing with pads on your shoulders, you rise onto your toes and lower back down. Isolates the calves.",
+    "instructions": [
+      "Adjust the machine to your height and stand with your feet shoulder-width apart.",
+      "Place your shoulders under the pads and hold onto the handles for stability.",
+      "Raise your heels as high as possible by extending your ankles.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2211",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0693",
+    "name": "seated straight leg calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated with a straight leg, you pull your toes toward you. It stretches the calf muscles.",
+    "instructions": [
+      "Sit on the floor with one leg straight.",
+      "Loop a towel around the ball of your foot, or hold your toes.",
+      "Pull your toes toward you.",
+      "Keep your knee straight.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0727",
+    "name": "single leg calf raise (on a dumbbell)",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Standing on one leg, you rise up onto your toes with the ball of your foot on a dumbbell. Works the calves with extra range.",
+    "instructions": [
+      "Place a dumbbell on the floor next to a support and stand with the ball of one foot on its handle.",
+      "Hold the support with one hand and bend your other leg behind you.",
+      "Lower your heel toward the floor for a stretch.",
+      "Rise as high as you can onto the ball of your foot.",
+      "Lower slowly, finish your reps, then switch legs."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0738",
+    "name": "sled 45° calf press",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.6,
+      "soleus": 0.4
+    },
+    "description": "On a 45 degree sled, you press the platform with your toes. Isolates the calves.",
+    "instructions": [
+      "Adjust the sled machine to a 45-degree angle.",
+      "Place your feet on the sled platform with your toes pointing forward.",
+      "Push the sled platform away from you by extending your ankles and calves.",
+      "Pause for a moment at the top, then slowly lower the sled platform back to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0742",
+    "name": "sled forward angled calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "On a sled, you raise your heels with the machine angled forward. Works the calves.",
+    "instructions": [
+      "Adjust the sled machine to a comfortable weight and position yourself on the machine with your toes on the platform and your heels hanging off.",
+      "Place your hands on the handles or the sides of the machine for support.",
+      "Engage your calves and slowly raise your heels as high as possible, pushing against the resistance of the sled.",
+      "Pause for a moment at the top of the movement, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0763",
+    "name": "smith reverse calf raises",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "A calf raise done with the smith bar for support and the toes on a raised edge. It trains the calves through a full range of motion.",
+    "instructions": [
+      "Adjust the smith machine bar to a height just below your shoulders.",
+      "Stand facing the bar with your feet hip-width apart and toes pointing forward.",
+      "Place the balls of your feet on the edge of a step or platform, with your heels hanging off.",
+      "Hold onto the bar for support, keeping your back straight and core engaged.",
+      "Raise your heels as high as possible, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "femaleVariant": "2667",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0773",
+    "name": "smith standing leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "A standing calf raise with the smith bar resting across the shoulders. It loads the calves for strength and size.",
+    "instructions": [
+      "Adjust the smith machine bar to a height that allows you to stand with your feet flat on the ground and your shoulders under the bar.",
+      "Position yourself under the bar with your feet shoulder-width apart and your toes pointing forward.",
+      "Place your hands on the bar for stability.",
+      "Engage your calves and slowly raise your heels off the ground, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2655",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0833",
+    "name": "weighted donkey calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "weighted",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A donkey calf raise with extra weight, bent at the hips with the toes on a platform. It works the calves through a long range of motion.",
+    "instructions": [
+      "Stand on a raised platform with your toes on the edge and your heels hanging off.",
+      "Hold onto a stable object for support.",
+      "Raise your heels as high as possible by extending your ankles.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "0894",
+    "name": "band calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A calf raise with band resistance. It builds the calves and ankle strength.",
+    "instructions": [
+      "Sit or stand with the band looped under the balls of your feet.",
+      "Hold the ends firmly.",
+      "Press up onto your toes against the band.",
+      "Pause at the top.",
+      "Lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0937",
+    "variantOf": "4510"
+  },
+  {
+    "id": "0973",
+    "name": "band calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Rise onto your toes against band resistance. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Sit or stand with the band looped under the balls of your feet.",
+      "Hold the ends firmly so the band is taut.",
+      "Press up onto your toes as high as you can.",
+      "Pause at the top, then lower slowly.",
+      "Keep your ankles straight and avoid rolling out."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "0999",
+    "name": "band single leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A single-leg calf raise with a band around the foot. It trains the calves.",
+    "instructions": [
+      "Stand with your feet hip-width apart and place the band around the ball of your left foot.",
+      "Hold onto a stable object for balance if needed.",
+      "Slowly raise your left heel off the ground, lifting your body weight onto the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your left heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the right leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1000",
+    "name": "band single leg reverse calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A single-leg calf raise with a band, rising onto the ball of the foot. It trains the calves.",
+    "instructions": [
+      "Stand with your feet hip-width apart and place the band around the ball of your foot.",
+      "Hold onto a stable object for balance.",
+      "Slowly raise your heel off the ground, lifting your body weight onto the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the other leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1050",
+    "name": "smith calf raise (with block)",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise under the Smith bar with the balls of your feet on a block. The block lets you stretch deeper.",
+    "instructions": [
+      "Place a block under the Smith bar and rest the bar on your upper back.",
+      "Stand with the balls of your feet on the block.",
+      "Lower your heels for a full stretch.",
+      "Rise onto your toes as high as you can.",
+      "Pause at the top, then lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1054",
+    "name": "lunging straight leg calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Lunge forward with the back leg straight to stretch the calf. It improves ankle mobility.",
+    "instructions": [
+      "Step into a lunge with hands on a wall or knee.",
+      "Keep the back leg straight with heel down.",
+      "Lean forward until you feel a stretch.",
+      "Keep your foot pointing forward.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1154",
+    "name": "suspender calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "suspension trainer",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Holding the straps for balance, you rise onto your toes to train the calves.",
+    "instructions": [
+      "Hold the handles and stand with feet hip width apart.",
+      "Keep your body upright.",
+      "Rise onto the balls of your feet as high as you can.",
+      "Pause and squeeze the calves.",
+      "Lower the heels slowly below the start if comfortable.",
+      "Use the straps only for balance."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1164",
+    "name": "smith calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "Calf raise under a Smith machine bar, working the calves with a fixed bar path for stable loading.",
+    "instructions": [
+      "Set the bar on your shoulders and stand with the balls of your feet on a step.",
+      "Keep your knees almost straight and your torso upright.",
+      "Lower your heels for a full stretch.",
+      "Rise onto your toes as high as you can.",
+      "Pause at the top, then lower under control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1178",
+    "name": "dumbbell standing single leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise holding a dumbbell for a challenging calf workout.",
+    "instructions": [
+      "Hold a dumbbell in one hand and stand on one foot on a step.",
+      "Hold a wall or rail with your other hand for balance.",
+      "Lower your heel to a full stretch.",
+      "Press up onto your toes as high as possible.",
+      "Complete your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1216",
+    "name": "lever seated one leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A one-leg seated calf raise on a machine. Working each leg alone helps balance strength and targets the soleus.",
+    "instructions": [
+      "Sit on the machine and place the ball of one foot on the platform.",
+      "Set the pad on your thigh and release the safety.",
+      "Lower your heel for a stretch.",
+      "Press up as high as you can onto your toes.",
+      "Pause, lower slowly, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1220",
+    "name": "lever calf raise (bench press machine)",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "chest-press",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A calf raise done on a chest press style lever machine, using the seat and handles to load the calves.",
+    "instructions": [
+      "Sit on the machine and place the balls of your feet on the lower platform or press plate.",
+      "Push to straighten your legs and release the safety.",
+      "Lower your heels as far as is comfortable.",
+      "Rise up onto your toes as high as possible.",
+      "Pause at the top and lower under control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1253",
+    "name": "lever donkey calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.68,
+      "soleus": 0.32
+    },
+    "description": "A donkey calf raise on a lever machine. It trains the calves.",
+    "instructions": [
+      "Adjust the leverage machine to the appropriate height for your body.",
+      "Position yourself facing the machine, with your toes on the foot platform and your heels hanging off the edge.",
+      "Place your hands on the handles or the support bars for stability.",
+      "Engage your calves and lift your heels as high as possible, using the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1368",
+    "name": "ankle circles",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankle stabilizers"
+    ],
+    "category": "mobility",
+    "description": "Sit and move your foot in slow circles from the ankle. It warms up the ankle joint and the muscles around the calf.",
+    "instructions": [
+      "Sit on the ground with your legs extended in front of you.",
+      "Lift one leg off the ground and rotate your ankle in a circular motion.",
+      "Perform the desired number of circles in one direction, then switch to the other direction.",
+      "Repeat with the other leg."
+    ],
+    "femaleVariant": "3931",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1369",
+    "name": "band two legs calf raise - (band under both legs) v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise with a resistance band under both feet. It builds the calves and ankle strength with progressive tension.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and place a resistance band under both feet.",
+      "Hold the ends of the band with your hands for stability.",
+      "Raise your heels off the ground as high as possible, using your calves.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3974",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1370",
+    "name": "barbell floor calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "Stand with a barbell across your back and raise onto your toes from the floor. It works the calves, with the full range limited to flat ground.",
+    "instructions": [
+      "Place a barbell on the floor in front of you.",
+      "Stand with the balls of your feet on the edge of the barbell, with your heels hanging off.",
+      "Hold onto a stable object for balance if needed.",
+      "Raise your heels as high as possible, using your calves to lift your body.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1371",
+    "name": "barbell seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "soleus": 0.7,
+      "gastrocnemius": 0.3
+    },
+    "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
+    "description": "Seated calf raise with a barbell resting on your thighs. The bent knee shifts the work to the soleus muscle under the calf.",
+    "instructions": [
+      "Sit on a bench with your feet flat on the floor and a barbell resting on your thighs.",
+      "Place the balls of your feet on a raised platform, such as a block or step.",
+      "Lower your heels as far as possible, feeling a stretch in your calves.",
+      "Raise your heels as high as possible, contracting your calves.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1372",
+    "name": "barbell standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "Stand with a barbell on your upper back and rise onto your toes. It builds the calves and ankle strength.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart and place a barbell across your upper back.",
+      "Raise your heels off the ground as high as possible, using only your toes.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2668",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1373",
+    "name": "bodyweight standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A standing calf raise using just your body weight. It strengthens the calves and ankles and needs no equipment.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart, toes pointing forward.",
+      "Place your hands on a wall or stable surface for balance.",
+      "Slowly raise your heels off the ground, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1374",
+    "name": "box jump down with one leg stabilization",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "plyometrics",
+    "description": "Step off a box and land on both feet, then hold the landing on one leg. It builds landing control and strengthens the calves and ankle.",
+    "instructions": [
+      "Stand in front of a box or platform with your feet shoulder-width apart.",
+      "Bend your knees and jump onto the box, landing softly with one foot on the box and the other foot hanging off the edge.",
+      "Stabilize yourself on the box with the foot that is on it, while keeping the other foot off the ground.",
+      "Hold this position for a few seconds, engaging your calf muscles to maintain balance.",
+      "Slowly step down with the foot that is on the box, returning to the starting position.",
+      "Repeat the exercise with the other leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1375",
+    "name": "cable standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "cable",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "A standing calf raise using a cable for resistance. It builds the calves with a steady pull through the whole movement.",
+    "instructions": [
+      "Stand facing a cable machine with your feet shoulder-width apart.",
+      "Hold onto the cable machine handles or attach a cable ankle strap to your ankles.",
+      "Raise your heels off the ground by extending your ankles as high as possible.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1376",
+    "name": "cable standing one leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "cable",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A one-leg standing calf raise using a cable for resistance. It trains each calf separately and helps balance.",
+    "instructions": [
+      "Stand facing a cable machine with your feet shoulder-width apart.",
+      "Hold onto the cable machine for support.",
+      "Lift one leg off the ground and balance on the other leg.",
+      "Slowly raise your heel off the ground, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch legs."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1377",
+    "name": "calf stretch with hands against wall",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stand facing a wall and place your hands on it, one foot back with heel down. It stretches the calf of the back leg.",
+    "instructions": [
+      "Stand facing a wall with your feet hip-width apart.",
+      "Place your hands against the wall at shoulder height.",
+      "Step your right foot back, keeping your heel on the ground and your leg straight.",
+      "Bend your left knee and lean forward, keeping your back leg straight and your heel on the ground.",
+      "Hold the stretch for 20-30 seconds.",
+      "Switch legs and repeat the stretch."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1378",
+    "name": "calf stretch with rope",
+    "bodyPart": "lower legs",
+    "equipment": "rope",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf stretch where you use a rope to help pull your toes toward you. It stretches the calf and the back of the lower leg.",
+    "instructions": [
+      "Stand facing a wall or sturdy object with your feet hip-width apart.",
+      "Hold the ends of the rope in each hand and place the middle of the rope around the ball of your right foot.",
+      "Step back with your left foot, keeping your heel on the ground and your leg straight.",
+      "Lean forward, keeping your back straight, and gently pull on the rope to stretch your calf.",
+      "Hold the stretch for 20-30 seconds, then release.",
+      "Repeat on the other leg."
+    ],
+    "femaleVariant": "4277",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1379",
+    "name": "dumbbell seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "soleus": 0.7,
+      "gastrocnemius": 0.3
+    },
+    "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
+    "description": "Seated calf raise with a dumbbell resting on your knees. The bent knee focuses on the soleus beneath the calf.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground and a dumbbell resting on your thighs.",
+      "Place the balls of your feet on a raised surface such as a step or block, with your heels hanging off the edge.",
+      "Hold onto the dumbbell for stability.",
+      "Raise your heels as high as possible, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3082",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1380",
+    "name": "dumbbell seated one leg calf raise - hammer grip",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg seated calf raise with a dumbbell held in a hammer grip. It trains the soleus under the calf one side at a time.",
+    "instructions": [
+      "Sit on a bench or chair with your feet flat on the ground and a dumbbell resting on your thighs.",
+      "Place one foot on a raised surface, such as a step or block, with your heel hanging off the edge.",
+      "Hold the dumbbell with a hammer grip, meaning your palms are facing each other and your fingers are wrapped around the handle.",
+      "Keeping your core engaged and your back straight, slowly raise your heel as high as possible by pushing through the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch to the other leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1381",
+    "name": "dumbbell seated one leg calf raise - palm up",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg seated calf raise with a dumbbell held with your palm up. It works the soleus under the calf one side at a time.",
+    "instructions": [
+      "Sit on a bench or chair with your back straight and your feet flat on the ground.",
+      "Hold a dumbbell in one hand and place it on top of your thigh, palm facing up.",
+      "Lift one leg off the ground and extend it in front of you, keeping your knee slightly bent.",
+      "Raise your heel as high as possible by pushing through the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your heel back down.",
+      "Repeat for the desired number of repetitions, then switch legs and repeat."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1382",
+    "name": "exercise ball on the wall calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "strength",
+    "description": "Calf raises with a stability ball held between your back and a wall. It works the calves while the ball helps you stay balanced.",
+    "instructions": [
+      "Stand with your back against a wall and place an exercise ball between your lower back and the wall.",
+      "Position your feet shoulder-width apart, with your toes pointing forward.",
+      "Hold a dumbbell in each hand, with your arms extended by your sides.",
+      "Raise your heels off the ground, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1383",
+    "name": "hack calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "hack-squat",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.65,
+      "soleus": 0.35
+    },
+    "description": "A calf raise on a hack machine, pushing through the balls of your feet. It builds the calves under a supported load.",
+    "instructions": [
+      "Adjust the sled machine to a comfortable weight.",
+      "Stand on the sled machine with your toes on the platform and your heels hanging off.",
+      "Hold onto the handles for stability.",
+      "Raise your heels as high as possible by pushing through the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1384",
+    "name": "hack one leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "hack-squat",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise on a hack machine. It lets you train each calf on its own under a supported load.",
+    "instructions": [
+      "Adjust the sled machine to an appropriate weight.",
+      "Stand on the sled machine with one foot, keeping the other foot off the ground.",
+      "Hold onto the handles for stability.",
+      "Raise your heel as high as possible, lifting your body up on the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions.",
+      "Switch legs and repeat the exercise."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1385",
+    "name": "lever seated squat calf raise on leg press machine",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "leg-press",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A calf raise performed on a leg press machine by pressing with your toes. It builds the calves with a stable, supported load.",
+    "instructions": [
+      "Adjust the seat of the leg press machine so that your knees are slightly bent when your feet are on the footplate.",
+      "Sit on the machine with your back against the backrest and your feet flat on the footplate, shoulder-width apart.",
+      "Place your toes and the balls of your feet on the footplate, keeping your heels off the edge.",
+      "Release the safety handles and push the footplate away from you by extending your knees.",
+      "Once your knees are fully extended, slowly lower your heels by flexing your calves.",
+      "Pause for a moment at the bottom, then push the footplate back up by extending your calves.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "femaleVariant": "2610",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1386",
+    "name": "one leg donkey calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg donkey calf raise where you bend forward and rise onto your toes. It trains the calf with a deep stretch at the bottom.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart, toes pointing forward.",
+      "Place your hands on a stable surface for support, such as a wall or a bar.",
+      "Lift one leg off the ground, keeping your knee slightly bent.",
+      "Raise your heel as high as possible, using your calf muscles.",
+      "Pause for a moment at the top, then slowly lower your heel back down.",
+      "Repeat for the desired number of repetitions, then switch legs."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1387",
+    "name": "one leg floor calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A one-leg calf raise on the floor with a hand on a wall for balance. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Stand with your feet hip-width apart and place your hands on a wall or sturdy object for balance.",
+      "Lift one foot off the ground and balance on the other foot.",
+      "Slowly raise your heel off the ground, lifting your body up onto the ball of your foot.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch legs and repeat."
+    ],
+    "femaleVariant": "2625",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1388",
+    "name": "peroneals stretch",
+    "bodyPart": "lower legs",
+    "equipment": "rope",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch where you turn your foot to open the outer side of your lower leg. It targets the peroneal muscles beside the calf.",
+    "instructions": [
+      "Sit on the ground with your legs extended in front of you.",
+      "Loop the rope around the ball of your foot and hold the ends of the rope with your hands.",
+      "Gently pull the rope towards you, flexing your foot and stretching your calf muscles.",
+      "Hold the stretch for 15-30 seconds.",
+      "Release the tension on the rope and repeat the stretch on the other leg.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "4325",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1389",
+    "name": "posterior tibialis stretch",
+    "bodyPart": "lower legs",
+    "equipment": "rope",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch that opens the inner side of the lower leg. It targets the posterior tibialis along your shin and ankle.",
+    "instructions": [
+      "Sit on the ground with your legs extended in front of you.",
+      "Loop the rope around the ball of your foot and hold the ends of the rope with your hands.",
+      "Gently pull the rope towards you, flexing your foot and stretching your calf muscles.",
+      "Hold the stretch for 20-30 seconds.",
+      "Release the tension on the rope and relax your foot.",
+      "Repeat the stretch on the other leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1390",
+    "name": "seated calf stretch (male)",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Sit on a chair and reach to pull your toes toward you. It stretches the calf and the back of the lower leg.",
+    "instructions": [
+      "Sit on the edge of a chair or bench with your feet flat on the ground.",
+      "Extend one leg straight out in front of you, keeping your heel on the ground.",
+      "Lean forward slightly, feeling a stretch in your calf muscle.",
+      "Hold the stretch for 20-30 seconds.",
+      "Switch legs and repeat the stretch."
+    ],
+    "femaleVariant": "4304",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1391",
+    "name": "sled calf press on leg press",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "leg-press",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.6,
+      "soleus": 0.4
+    },
+    "description": "A calf press done on a leg press sled using only your toes. It builds the calves under a supported load.",
+    "instructions": [
+      "Adjust the seat of the leg press machine so that your knees are slightly bent when your feet are on the sled.",
+      "Place your feet shoulder-width apart on the sled, with your toes pointing forward.",
+      "Release the safety handles and push the sled away from you by extending your knees and ankles.",
+      "Pause for a moment at the top of the movement, then slowly lower the sled back down by bending your knees and ankles.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2212",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1392",
+    "name": "sled one leg calf press on leg press",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "leg-press",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf press on a leg press sled using only your toes. It trains each calf separately under a supported load.",
+    "instructions": [
+      "Sit in the leg press with your back against the pad.",
+      "Place the ball of one foot on the lower edge of the sled, heel hanging off, and keep the other foot off.",
+      "Release the stops with that knee straight but not locked.",
+      "Push the sled away by pointing your toes as far as you can.",
+      "Lower slowly for a full stretch, finish the reps, then switch legs."
+    ],
+    "muscleMap": {
+      "weights": {
+        "calves": 1,
+        "gluteal": 0.4,
+        "hamstring": 0
+      }
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1393",
+    "name": "smith one leg floor calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise lifting a smith machine bar from the floor. It works each calf on its own under a guided bar path.",
+    "instructions": [
+      "Set the smith bar at shoulder height and step under it so it rests across your upper back.",
+      "Unrack it and stand on one foot, bending the other leg behind you.",
+      "Rise as high as you can onto the ball of your standing foot.",
+      "Pause, then lower your heel back to the floor.",
+      "Finish the reps, then switch legs."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "femaleVariant": "2672",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1394",
+    "name": "smith reverse calf raises",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "A smith machine calf raise done with the bar in front of you. It targets the calves and the muscles around the shin.",
+    "instructions": [
+      "Adjust the smith machine bar to a height just below your shoulders.",
+      "Stand facing the bar with your feet hip-width apart and toes pointing forward.",
+      "Place the balls of your feet on the edge of a step or platform, with your heels hanging off.",
+      "Hold onto the bar for support.",
+      "Raise your heels as high as possible, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1395",
+    "name": "smith seated one leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "A seated one-leg calf raise using a smith machine. The bent knee puts the focus on the soleus under the calf.",
+    "instructions": [
+      "Sit on the machine with your back against the pad and your feet on the footrest.",
+      "Place one leg on the footrest and keep the other leg off the footrest.",
+      "Using your calf muscles, raise your heel as high as possible.",
+      "Pause for a moment at the top, then slowly lower your heel back down to the starting position.",
+      "Repeat for the desired number of repetitions, then switch legs and repeat."
+    ],
+    "muscleMap": {
+      "primaries": [
+        "calves"
+      ],
+      "secondaries": []
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1396",
+    "name": "smith toe raise",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A smith machine toe raise where you rise onto the balls of your feet. It builds the calves and ankle strength.",
+    "instructions": [
+      "Adjust the smith machine bar to a height that allows you to comfortably stand with your feet flat on the ground.",
+      "Position yourself under the bar with your shoulders directly below it and your feet shoulder-width apart.",
+      "Place the balls of your feet on a raised platform or weight plates, with your heels hanging off the edge.",
+      "Grasp the bar with an overhand grip, slightly wider than shoulder-width apart.",
+      "Engage your core and keep your back straight throughout the exercise.",
+      "Slowly raise your heels as high as possible, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3112",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1397",
+    "name": "standing calves",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise where you lift your heels as high as you can. It builds the calf muscles.",
+    "instructions": [
+      "Stand with your feet shoulder-width apart, toes pointing forward.",
+      "Raise your heels off the ground as high as possible, standing on your toes.",
+      "Hold the position for a moment, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1398",
+    "name": "standing calves calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stand facing a wall and step one foot back with the heel down. It stretches the calf of the back leg.",
+    "instructions": [
+      "Stand facing a wall or sturdy object, about an arm's length away.",
+      "Place your hands on the wall or object at shoulder height.",
+      "Step back with one foot, keeping your heel flat on the ground.",
+      "Bend your front knee slightly and lean forward, keeping your back leg straight.",
+      "You should feel a stretch in your calf muscle.",
+      "Hold the stretch for 20-30 seconds.",
+      "Repeat on the other leg."
+    ],
+    "femaleVariant": "4319",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1407",
+    "name": "calf push stretch with hands against wall",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stand facing a wall with your hands on it and push your heel down on the back leg. It stretches the calf of the back leg.",
+    "instructions": [
+      "Stand facing a wall with your feet hip-width apart.",
+      "Place your hands against the wall at shoulder height.",
+      "Step back with one foot, keeping your heel on the ground and your leg straight.",
+      "Bend your front knee slightly and lean forward, feeling a stretch in your calf.",
+      "Hold the stretch for 20-30 seconds.",
+      "Switch legs and repeat the stretch."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1447",
+    "name": "lever calf stretch (plate loaded)",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf stretch on a plate-loaded lever machine, using the platform to push the heel down and lengthen the lower leg.",
+    "instructions": [
+      "Set up on the machine and place the ball of one foot on the platform with the heel free.",
+      "Keep your knee straight and stand tall.",
+      "Let the heel sink down until you feel a stretch in the calf.",
+      "Hold for 20-30 seconds, breathing steadily, then release slowly.",
+      "Switch legs and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1490",
+    "name": "standing calf raise (on a staircase)",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A calf raise with your heels hanging off a stair step for extra range. It trains the calves through a deep stretch.",
+    "instructions": [
+      "Stand on the edge of a step or a sturdy platform with your heels hanging off and your toes on the step.",
+      "Hold onto a railing or wall for balance if needed.",
+      "Slowly raise your heels as high as possible, lifting your body weight onto the balls of your feet.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "2378",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1505",
+    "name": "band calf raise v. 3",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A calf raise using a band for resistance. It builds calf strength and ankle control.",
+    "instructions": [
+      "Secure the band under your feet or around your shoulders as set up.",
+      "Stand tall with your feet hip-width apart.",
+      "Rise onto the balls of your feet as high as you can.",
+      "Pause and squeeze your calves.",
+      "Lower slowly until your heels are back on the floor."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1708",
+    "name": "assisted lying calves stretch",
+    "bodyPart": "lower legs",
+    "equipment": "assisted",
+    "machineKind": "none",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A partner-assisted stretch lying on your back for the calves. It lengthens the lower leg.",
+    "instructions": [
+      "Lie on your back with your legs extended.",
+      "Bend one knee and place your foot flat on the ground.",
+      "Using your hands or a towel, gently pull your toes towards your body, feeling a stretch in your calf.",
+      "Hold the stretch for 20-30 seconds.",
+      "Release the stretch and repeat on the other leg."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "1848",
+    "name": "calves stretch static position",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A static calf stretch that lengthens the lower leg muscles and the Achilles area.",
+    "instructions": [
+      "Stand facing a wall with one foot back and your heel on the floor.",
+      "Keep your back leg straight and lean toward the wall.",
+      "Press your back heel down until you feel a stretch in the calf.",
+      "Keep your hips square and your toes pointing forward.",
+      "Hold for 20-30 seconds, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1885",
+    "name": "standing toe up achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Stretches the calf and Achilles by lifting the toes against a wall.",
+    "instructions": [
+      "Stand facing a wall with one foot forward.",
+      "Place the ball of the forward foot against the wall, heel on the floor.",
+      "Lean your hips toward the wall.",
+      "Feel the stretch in the calf and Achilles.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1886",
+    "name": "single heel drop achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Lets one heel drop off a step to stretch the Achilles and calf.",
+    "instructions": [
+      "Stand on a step with the ball of one foot on the edge.",
+      "Hold a rail for balance.",
+      "Lower your heel slowly below the step.",
+      "Keep the knee straight for the calf, then slightly bent for the soleus.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1887",
+    "name": "standing heel back achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Classic lunge-style calf stretch with the back heel kept down.",
+    "instructions": [
+      "Stand facing a wall and step one foot back.",
+      "Keep the back leg straight and the heel down.",
+      "Bend your front knee and lean forward.",
+      "Feel the stretch in the back calf.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1888",
+    "name": "standing achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Simple standing stretch for the Achilles tendon and calf.",
+    "instructions": [
+      "Stand near a wall or support.",
+      "Step one foot back with the heel down.",
+      "Slightly bend the back knee to target the lower Achilles.",
+      "Keep your back foot pointing forward.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1889",
+    "name": "sitting toe pull achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "shins"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated stretch where you pull the toes toward you.",
+    "instructions": [
+      "Sit on the floor with one leg straight.",
+      "Loop a towel around the ball of your foot or grip your toes.",
+      "Pull your toes toward your shin.",
+      "Keep your knee straight.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1890",
+    "name": "crouching heel back achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Low crouch stretch with one heel pushed back to lengthen the Achilles.",
+    "instructions": [
+      "Crouch down with your hands on the floor for balance.",
+      "Extend one leg back with the heel down.",
+      "Press the heel toward the floor.",
+      "Keep your chest lifted.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1891",
+    "name": "toe squat stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Kneeling on the toes to stretch the feet and front of the ankles.",
+    "instructions": [
+      "Kneel on a mat with your toes tucked under.",
+      "Sit back onto your heels slowly.",
+      "Rest your hands on your thighs.",
+      "Ease off if the stretch is too sharp.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Release and shake out your feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1892",
+    "name": "kneeling heel down achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Kneeling stretch with the heel pressed down to lengthen the Achilles.",
+    "instructions": [
+      "Kneel on one knee with the other foot forward.",
+      "Lean forward, keeping your front heel on the floor.",
+      "Press your front knee over your toes.",
+      "Feel the stretch behind the ankle.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1893",
+    "name": "squatting achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "hip flexors"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Deep squat hold that opens the ankles and calves.",
+    "instructions": [
+      "Stand with your feet shoulder width apart.",
+      "Sink into a deep squat with your heels down.",
+      "Hold on to a support if needed.",
+      "Gently shift your weight forward over your toes.",
+      "Hold for 20-30 seconds, breathing slowly.",
+      "Stand up slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1920",
+    "name": "plantar flexion stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pointing the foot downward to stretch the front of the ankle and shin.",
+    "instructions": [
+      "Sit on a chair or the floor with one leg extended.",
+      "Point your toes away from you as far as is comfortable.",
+      "Gently press the top of the foot with your hand for a little extra stretch.",
+      "Keep the movement slow and avoid forcing the ankle.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1924",
+    "name": "standing toe up calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Standing with the toes lifted against a surface to stretch the calf.",
+    "instructions": [
+      "Stand facing a wall or step and place the ball of one foot against it with the heel on the floor.",
+      "Keep the leg straight.",
+      "Lean your hips gently toward the wall until you feel a stretch in the calf.",
+      "Keep your heel down and your back tall.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1925",
+    "name": "single heel drop calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Dropping one heel off a step to stretch the calf through a full range.",
+    "instructions": [
+      "Stand on the edge of a step with the ball of one foot on it and hold a rail for balance.",
+      "Slowly lower that heel below the step until you feel the calf stretch.",
+      "Keep the knee straight to hit the calf, then bend it slightly to reach deeper into the soleus.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1926",
+    "name": "plantar flexor and foot everter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated ankle stretch that lengthens the calf and the outer side of the lower leg.",
+    "instructions": [
+      "Sit with one leg extended and hold the foot with your hand.",
+      "Point the foot down and turn the sole slightly outward.",
+      "Gently press the foot until you feel a stretch along the front and outer ankle.",
+      "Move slowly and stop at a mild stretch.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1927",
+    "name": "plantar flexor and foot inverter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated ankle stretch that lengthens the front of the lower leg and the inner side of the ankle.",
+    "instructions": [
+      "Sit with one leg extended and hold the foot with your hand.",
+      "Point the foot down and turn the sole slightly inward.",
+      "Gently press the foot until you feel a stretch along the front and inner ankle.",
+      "Move slowly and stop at a mild stretch.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1928",
+    "name": "tibial flexion stretch on wall bar",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A stretch using a wall bar to flex the ankle and lengthen the muscles of the lower leg.",
+    "instructions": [
+      "Stand facing the wall bars and place the front of one foot against a low bar.",
+      "Lean your body forward and press your heel toward the floor until the lower leg stretches.",
+      "Hold the bars with your hands to stay balanced.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1929",
+    "name": "tibial stretch with semi flexed knee",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A bent-knee stretch that targets the lower calf and the muscles around the shin.",
+    "instructions": [
+      "Stand facing a wall with one foot back and the toes pressed against the wall or floor.",
+      "Bend the knee of the stretching leg slightly.",
+      "Shift your weight forward until you feel a stretch low in the calf.",
+      "Keep the heel on the floor.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1930",
+    "name": "crouching heel back calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A deep crouch with the heels pressed back to stretch the calves and Achilles area.",
+    "instructions": [
+      "Crouch down with your feet flat and hands on the floor for balance.",
+      "Shift one heel backward and press it toward the floor.",
+      "Keep the other leg bent and supporting your weight.",
+      "Feel the stretch in the calf of the pressing leg.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1957",
+    "name": "standing shin stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Standing with the top of the foot on the floor to stretch the muscles at the front of the shin.",
+    "instructions": [
+      "Stand tall and hold a wall for balance.",
+      "Place the top of one foot on the floor behind you with the toes curled under.",
+      "Gently press the foot down by bending the standing knee.",
+      "Feel the stretch along the front of the shin and ankle.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1958",
+    "name": "standing toe extensor stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pressing the tops of the toes against the floor to stretch the front of the foot and shin.",
+    "instructions": [
+      "Stand next to a support and place the top of one foot on the floor behind you with the toes curled under.",
+      "Gently bend your standing knee and press the toes down until you feel the stretch on top of the foot and shin.",
+      "Keep the pressure light and controlled.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1959",
+    "name": "raised foot shin stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A stretch with the foot raised on a support, easing the shin and top of the ankle.",
+    "instructions": [
+      "Stand next to a wall and lift one foot behind you onto a low support with the top of the foot down.",
+      "Keep your torso upright and your standing leg soft.",
+      "Press your hips forward gently until you feel the shin stretch.",
+      "Keep the movement slow and controlled.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1960",
+    "name": "double kneeling shin stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Kneeling and sitting back onto your heels to stretch the front of the shins and ankles.",
+    "instructions": [
+      "Kneel on a mat with your feet pointing straight back and the tops of the feet on the floor.",
+      "Slowly sit back toward your heels until you feel the shins and ankles stretch.",
+      "Place your hands on the floor in front of you to control the pressure.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1961",
+    "name": "squatting toe stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles",
+      "shins"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A deep squat on the balls of the feet that stretches the toes and the bottom of the feet.",
+    "instructions": [
+      "Crouch down with your heels lifted and toes tucked under.",
+      "Place your hands on the floor in front of you for support.",
+      "Slowly sit back toward your heels until you feel the toes and soles stretch.",
+      "Ease off if the stretch is too sharp.",
+      "Hold for 20-30 seconds, then release."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1962",
+    "name": "seated toe extensor stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "shins",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch for the muscles that lift the toes, using your hand to point the toes downward.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the top of the foot and toes with your hand.",
+      "Gently curl the toes and foot downward until you feel a stretch on the top.",
+      "Keep the motion gentle.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1963",
+    "name": "seated toe extensor and foot everter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "shins",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated stretch combining pointing the toes down with a turn of the sole outward.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the top of the foot and toes with your hand.",
+      "Curl the toes down and turn the sole gently outward.",
+      "Feel the stretch along the top and outer edge of the foot.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1964",
+    "name": "seated toe extensor and foot inverter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "shins",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated stretch combining pointing the toes down with a turn of the sole inward.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the top of the foot and toes with your hand.",
+      "Curl the toes down and turn the sole gently inward.",
+      "Feel the stretch along the top and inner edge of the foot.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1965",
+    "name": "seated toe flexor stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch pulling the toes back to lengthen the bottom of the foot.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the toes with your hand.",
+      "Gently pull the toes back toward your shin.",
+      "Feel the stretch along the sole of the foot.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1966",
+    "name": "seated toe flexor and foot everter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated stretch pulling the toes back while turning the sole outward.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the toes with your hand.",
+      "Pull the toes back toward your shin and turn the sole gently outward.",
+      "Feel the stretch along the sole and inner edge of the foot.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1967",
+    "name": "seated toe flexor and foot inverter stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Seated stretch pulling the toes back while turning the sole inward.",
+    "instructions": [
+      "Sit and cross one ankle over the opposite knee.",
+      "Hold the toes with your hand.",
+      "Pull the toes back toward your shin and turn the sole gently inward.",
+      "Feel the stretch along the sole and outer edge of the foot.",
+      "Hold for 20-30 seconds, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1968",
+    "name": "standing toe flexor stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "soleus"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pulling the toes back against a wall to stretch the sole of the foot and the calf.",
+    "instructions": [
+      "Stand facing a wall and place the toes of one foot on it with the heel on the floor.",
+      "Lean forward gently until you feel the stretch along the bottom of the foot and into the calf.",
+      "Keep your heel firmly on the floor.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "1969",
+    "name": "mobilization of ankle stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "soleus",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "A gentle rocking stretch that improves ankle movement and loosens the calf.",
+    "instructions": [
+      "Stand facing a wall with one foot forward, toes a few inches from it.",
+      "Keep your front heel on the floor.",
+      "Bend the front knee and glide it toward the wall.",
+      "Return and repeat slowly for 10-15 reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2101",
+    "name": "front cross over shin stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Crossing one foot in front and pressing the toes down to stretch the front of the shin.",
+    "instructions": [
+      "Stand tall and cross one leg in front of the other.",
+      "Point the toes of the back foot against the floor and gently bend the knee until the shin and ankle stretch.",
+      "Hold a wall or chair for balance.",
+      "Hold for 20-30 seconds, feeling a gentle pull rather than pain.",
+      "Release slowly and repeat, switching sides if the stretch is one sided."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2102",
+    "name": "sitting toe pull calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "shins",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pulls the toes back toward the shin while sitting, giving the calf and the back of the lower leg a gentle stretch.",
+    "instructions": [
+      "Sit on the floor with one leg straight out in front of you.",
+      "Reach forward and grab the toes or the ball of the foot of that leg.",
+      "Gently pull the toes toward your shin while keeping the knee straight.",
+      "Sit tall and avoid rounding your back.",
+      "Hold for 20-30 seconds.",
+      "Release and switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2103",
+    "name": "separation between fingers stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Spreads the toes apart to wake up and loosen the small muscles of the foot.",
+    "instructions": [
+      "Sit comfortably and bring one foot up to rest on the opposite knee.",
+      "Hold the foot with your hand.",
+      "Slide your fingers between the toes and gently spread them apart.",
+      "Keep the movement slow and easy.",
+      "Hold the spread for 15-20 seconds.",
+      "Release and switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2104",
+    "name": "leaning heel back achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Targets the lower calf and Achilles tendon area by leaning into a wall with the back heel pressed down and the knee bent.",
+    "instructions": [
+      "Stand facing a wall and place your hands on it at chest height.",
+      "Step one foot back and keep that heel on the floor.",
+      "Bend both knees slightly and lean forward until you feel a pull low in the back calf.",
+      "Keep the back heel flat and the toes pointing forward.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2210",
+    "variantOf": "0417"
+  },
+  {
+    "id": "2211",
+    "variantOf": "0605"
+  },
+  {
+    "id": "2212",
+    "variantOf": "1391"
+  },
+  {
+    "id": "2289",
+    "name": "lever calf press",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "gastrocnemius": 0.6,
+      "soleus": 0.4
+    },
+    "description": "A machine calf press pushing the pad with your toes. Builds the calf muscles.",
+    "instructions": [
+      "Adjust the seat of the leverage machine so that your shoulders are aligned with the lever pad.",
+      "Place your toes on the lever pad, with your heels hanging off the edge.",
+      "Grasp the handles or side supports for stability.",
+      "Push the lever pad down by extending your ankles, contracting your calf muscles.",
+      "Pause for a moment at the bottom of the movement.",
+      "Slowly return to the starting position by allowing your heels to rise back up.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2315",
+    "name": "lever rotary calf",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankle stabilizers"
+    ],
+    "category": "strength",
+    "description": "A seated rotary calf raise on a machine. Builds the calf muscles.",
+    "instructions": [
+      "Adjust the seat height so that your knees are slightly bent and your feet are flat on the footplate.",
+      "Place your toes on the footplate, with your heels hanging off the edge.",
+      "Grasp the handles or the sides of the machine for stability.",
+      "Push through the balls of your feet, raising your heels as high as possible.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "femaleVariant": "3105",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2334",
+    "name": "sled lying calf press",
+    "bodyPart": "lower legs",
+    "equipment": "sled machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A calf press on a sled machine while lying back. Builds the calf muscles.",
+    "instructions": [
+      "Lie on your back on the machine with your head toward the stack end and your feet on the platform.",
+      "Move your feet down so only the balls of your feet are on its lower edge, heels hanging off.",
+      "Keep your knees almost straight and push the platform away by pointing your toes.",
+      "Pause at the top.",
+      "Lower slowly for a full calf stretch."
+    ],
+    "muscleMap": {
+      "weights": {
+        "calves": 1,
+        "gluteal": 0.4,
+        "hamstring": 0
+      }
+    },
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2335",
+    "name": "lever seated calf press",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "A seated machine calf press. Builds the calf muscles.",
+    "instructions": [
+      "Adjust the seat of the machine so that your shoulders are aligned with the lever pad.",
+      "Place your toes on the lower portion of the platform and position your knees under the lever pad.",
+      "Grasp the handles on the sides of the seat for stability.",
+      "Press the lever pad down by extending your ankles, lifting your heels as high as possible.",
+      "Pause for a moment at the top of the movement, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "muscleMap": {
+      "weights": {
+        "calves": 1,
+        "hamstring": 0
+      }
+    },
+    "femaleVariant": "2558",
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "2378",
+    "variantOf": "1490"
+  },
+  {
+    "id": "2425",
+    "name": "resistance band calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A calf raise with a band that builds lower leg strength.",
+    "instructions": [
+      "Sit or stand with the band under the balls of your feet.",
+      "Hold the ends firmly.",
+      "Press up onto your toes against the band.",
+      "Pause at the top and squeeze your calves.",
+      "Lower your heels slowly.",
+      "Repeat for the planned reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2558",
+    "variantOf": "2335"
+  },
+  {
+    "id": "2610",
+    "variantOf": "1385"
+  },
+  {
+    "id": "2624",
+    "variantOf": "0409"
+  },
+  {
+    "id": "2625",
+    "variantOf": "1387"
+  },
+  {
+    "id": "2655",
+    "variantOf": "0773"
+  },
+  {
+    "id": "2666",
+    "name": "lever seated calf raise (plate loaded) v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A seated plate-loaded calf raise that focuses on the soleus under the calf.",
+    "instructions": [
+      "Sit with the balls of your feet on the platform and the pad over your thighs.",
+      "Release the safety and lower your heels for a stretch.",
+      "Press up through the balls of your feet as high as you can.",
+      "Pause and squeeze the calves.",
+      "Lower slowly to full stretch."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2667",
+    "variantOf": "0763"
+  },
+  {
+    "id": "2668",
+    "variantOf": "1372"
+  },
+  {
+    "id": "2672",
+    "variantOf": "1393"
+  },
+  {
+    "id": "2676",
+    "variantOf": "0088"
+  },
+  {
+    "id": "2677",
+    "variantOf": "0284"
+  },
+  {
+    "id": "2761",
+    "name": "ankle dorsal flexion",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Pulling the toes up toward the shin, working the front of the lower leg. A simple way to keep the ankle moving well.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Sit with one leg out and your heel resting on the floor.",
+      "Pull your toes and the top of your foot toward your shin as far as is comfortable.",
+      "Pause briefly, then lower the foot back down slowly.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2762",
+    "name": "ankle plantar flexion",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Pointing the foot away from the shin, engaging the calf. Good for warming up and mobilising the ankle.",
+    "instructions": [
+      "Stand or sit tall with a relaxed posture and the joint in a neutral starting position.",
+      "Sit with one leg out and your foot relaxed.",
+      "Point your toes down and away from you, as if pressing a gas pedal.",
+      "Pause briefly at the end, then return to the neutral position.",
+      "Repeat for 10-15 smooth reps, then switch sides if you are working one side at a time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2936",
+    "name": "rocking ankle stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "shins"
+    ],
+    "category": "stretching",
+    "description": "Rocking forward over a bent knee to open the ankle and calf. It helps ankle mobility for squats and walking.",
+    "instructions": [
+      "Kneel on one knee with the front foot flat on the floor.",
+      "Keep your front heel down.",
+      "Rock your front knee forward over your toes until you feel a stretch.",
+      "Rock back and forth slowly for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2947",
+    "name": "roll anterior calf foam rolling",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Rolling the front of the lower leg on a foam roller. It can loosen the muscles beside your shin.",
+    "instructions": [
+      "Kneel on the floor and place the roller under the front of your shin.",
+      "Support yourself with your hands on the floor.",
+      "Roll slowly up and down the shin muscle.",
+      "Pause on tight spots for a few seconds.",
+      "Switch legs and keep the pressure comfortable."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2990",
+    "name": "barbell walk calves activation",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet",
+      "core"
+    ],
+    "category": "strength",
+    "description": "Walking on the balls of your feet with a barbell on your back to wake up the calves before heavy lower body training.",
+    "instructions": [
+      "Rest a light barbell across your upper back and hold it with both hands.",
+      "Stand tall with your core braced and rise onto the balls of your feet.",
+      "Walk forward in small, controlled steps without letting your heels drop.",
+      "Keep your ankles steady and your hips level.",
+      "Walk 10-15 metres, rest, then repeat for a few rounds.",
+      "Use a light load so you can stay high on your toes."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2992",
+    "name": "calf self massage with barbell",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus"
+    ],
+    "category": "mobility",
+    "description": "A self-massage for the calves using a barbell to roll over tight spots.",
+    "instructions": [
+      "Sit on the floor with one calf resting on a barbell.",
+      "Support yourself with your hands behind you.",
+      "Roll your calf slowly back and forth over the bar.",
+      "Pause on tender spots for a few breaths.",
+      "Switch to the other leg."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2994",
+    "name": "self anterior calf foam rolling",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "shins",
+    "secondaryMuscles": [
+      "soleus"
+    ],
+    "category": "mobility",
+    "description": "A foam roller technique for the front of the lower leg that eases tightness.",
+    "instructions": [
+      "Kneel on a mat with the foam roller under your shins.",
+      "Support yourself with your hands in front.",
+      "Shift your weight to roll along the front of your lower leg.",
+      "Move slowly and pause on tight spots.",
+      "Roll for 30-60 seconds per leg."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2998",
+    "name": "seated ankle stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "shins",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle seated stretch for the front of the ankle and shin that eases stiffness after sitting or training.",
+    "instructions": [
+      "Sit on a chair or the floor with one leg extended.",
+      "Point your toes away from you so the top of the foot lengthens.",
+      "Slowly circle or press the foot until you feel a comfortable stretch.",
+      "Hold for 20-30 seconds without forcing it.",
+      "Release and switch legs.",
+      "Repeat 2-3 times on each side."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "2999",
+    "name": "resistance band standing back achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf and Achilles stretch with a band that gently pulls the toes toward you while the leg is behind you.",
+    "instructions": [
+      "Loop a resistance band around the front of the foot of your back leg.",
+      "Hold the band ends in your hands and stand tall.",
+      "Step that leg back with the heel on the floor.",
+      "Pull the band gently so your toes move toward your shin.",
+      "Hold for 20-30 seconds with your back leg fairly straight.",
+      "Switch sides and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3000",
+    "name": "resistance band standing forward achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing calf stretch with a band around the forward foot, pulling the toes back to lengthen the Achilles area.",
+    "instructions": [
+      "Loop a resistance band around the ball of your front foot.",
+      "Hold the band ends and stand tall.",
+      "Place the front heel on the floor with the toes lifted.",
+      "Pull the band so your toes draw toward you and lean slightly forward.",
+      "Hold for 20-30 seconds with a comfortable stretch.",
+      "Switch feet and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3018",
+    "name": "standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "A bodyweight calf raise that builds lower-leg strength and ankle stability.",
+    "instructions": [
+      "Stand tall with feet hip-width apart.",
+      "Rise up onto the balls of your feet as high as you can.",
+      "Pause at the top for a second.",
+      "Lower your heels slowly back to the floor.",
+      "Hold a wall for balance if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3082",
+    "variantOf": "1379"
+  },
+  {
+    "id": "3105",
+    "variantOf": "2315"
+  },
+  {
+    "id": "3106",
+    "variantOf": "0594"
+  },
+  {
+    "id": "3112",
+    "variantOf": "1396"
+  },
+  {
+    "id": "3120",
+    "name": "standing calf raise with support",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "A calf raise holding on for balance, so you can focus on the calves.",
+    "instructions": [
+      "Stand holding a wall or rail for balance.",
+      "Place your feet hip-width apart.",
+      "Rise up on your toes as high as you can.",
+      "Pause and squeeze your calves.",
+      "Lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3125",
+    "name": "resistance band foot external rotation",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "shins",
+      "feet"
+    ],
+    "category": "rehab",
+    "description": "A seated ankle drill where you turn the foot outward against a band. It strengthens the outer ankle muscles.",
+    "instructions": [
+      "Sit with one leg out and a band looped around the forefoot.",
+      "Anchor the other end to a fixed point on the inside.",
+      "Keep your heel still on the floor.",
+      "Turn your foot outward against the band.",
+      "Return slowly to the start.",
+      "Complete your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3126",
+    "name": "resistance band foot plantar flexion",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "rehab",
+    "description": "Pointing the foot against a band to strengthen the calf and ankle.",
+    "instructions": [
+      "Sit with your leg straight and a band looped around the ball of your foot.",
+      "Hold the band ends in your hands.",
+      "Point your toes away from you against the band.",
+      "Pause at the end of the range.",
+      "Return slowly.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3127",
+    "name": "resistance band foot eversion",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "shins",
+      "feet"
+    ],
+    "category": "rehab",
+    "description": "Turning the sole of the foot outward against a band to train the muscles on the outer side of the ankle.",
+    "instructions": [
+      "Sit with your leg extended and a band around your forefoot.",
+      "Anchor the band on the inside of your foot.",
+      "Keep your leg still.",
+      "Turn the sole of your foot outward against the band.",
+      "Return slowly.",
+      "Complete your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3128",
+    "name": "resistance band foot inversion",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "ankles",
+      "feet"
+    ],
+    "category": "rehab",
+    "description": "Turning the sole of the foot inward against a band to train the muscles on the inner side of the ankle.",
+    "instructions": [
+      "Sit with your leg extended and a band around your forefoot.",
+      "Anchor the band on the outside of your foot.",
+      "Keep your leg still.",
+      "Turn the sole of your foot inward against the band.",
+      "Return slowly.",
+      "Complete your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3240",
+    "name": "exercise ball on the wall calf raise (tennis ball between knees)",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "hamstrings"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise with your back on an exercise ball against a wall, dumbbells in hand, and a ball squeezed between the knees. It trains the calves and inner thighs.",
+    "instructions": [
+      "Stand with your back against a wall and place an exercise ball between your lower back and the wall.",
+      "Position your feet shoulder-width apart and slightly in front of you.",
+      "Hold a dumbbell in each hand, with your arms extended by your sides.",
+      "Place a tennis ball between your knees.",
+      "Raise your heels off the ground, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3241",
+    "name": "exercise ball on the wall calf raise (tennis ball between ankles)",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "hamstrings",
+      "quadriceps"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise with your back on an exercise ball against a wall, dumbbells in hand, and a ball squeezed between the ankles. It trains the calves.",
+    "instructions": [
+      "Stand facing a wall with your feet shoulder-width apart.",
+      "Place an exercise ball between the wall and your lower back.",
+      "Hold a dumbbell in each hand, with your arms extended by your sides.",
+      "Place a tennis ball between your ankles.",
+      "Raise your heels off the ground, lifting your body up onto your toes.",
+      "Pause for a moment at the top, then slowly lower your heels back down to the starting position.",
+      "Repeat for the desired number of repetitions."
+    ],
+    "textSource": "exercisedb"
+  },
+  {
+    "id": "3245",
+    "name": "feet and ankles side to side stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "stretching",
+    "description": "A seated stretch moving the feet side to side to loosen the ankles.",
+    "instructions": [
+      "Sit with your legs extended.",
+      "Keep your heels on the floor.",
+      "Roll your feet slowly to the outside.",
+      "Then roll them inward.",
+      "Continue for 20-30 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3246",
+    "variantOf": "4283"
+  },
+  {
+    "id": "3247",
+    "variantOf": "4282"
+  },
+  {
+    "id": "3390",
+    "name": "calf raise from deficit with chair supported",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A calf raise from a raised step with a chair for balance, giving a deeper stretch and fuller range.",
+    "instructions": [
+      "Stand with the balls of your feet on a step edge, holding a chair for balance.",
+      "Let your heels drop below the step to stretch your calves.",
+      "Rise as high onto your toes as you can.",
+      "Pause for a second at the top.",
+      "Lower slowly into the deep stretch.",
+      "Keep your knees almost straight."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3534",
+    "name": "bodyweight standing pulse calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A standing calf raise with small pulses at the top. It builds calf endurance.",
+    "instructions": [
+      "Stand with feet hip-width apart, holding a support for balance.",
+      "Rise up onto the balls of your feet.",
+      "Pulse up and down in small movements.",
+      "Keep your knees straight.",
+      "Lower fully when you finish.",
+      "Keep the movement controlled."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3712",
+    "name": "standing single leg calf raise with support",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "Raise your heel on one leg while holding a support for balance, building the calf.",
+    "instructions": [
+      "Stand on one foot and hold a wall or rail for balance.",
+      "Rise as high as you can onto the ball of your foot.",
+      "Pause briefly at the top.",
+      "Lower slowly below flat if you can do so comfortably.",
+      "Finish your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3713",
+    "name": "dumbbell standing single leg calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A one-legged calf raise holding a dumbbell for extra load. It builds calf strength and ankle balance.",
+    "instructions": [
+      "Hold a dumbbell in one hand and stand on the opposite leg, lightly touching a wall for balance.",
+      "Rise up onto the ball of your foot as high as you can.",
+      "Pause at the top.",
+      "Lower your heel slowly below the start if possible.",
+      "Finish your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3872",
+    "name": "heel drops",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "mobility",
+    "description": "A controlled drop of the heels off a step that stretches and strengthens the calves and ankles.",
+    "instructions": [
+      "Stand on the edge of a step with the balls of your feet on it.",
+      "Hold a rail for balance.",
+      "Rise onto your toes.",
+      "Slowly lower your heels below the step level.",
+      "Pause and feel the stretch in your calves.",
+      "Raise up and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3931",
+    "variantOf": "1368"
+  },
+  {
+    "id": "3932",
+    "variantOf": "0257"
+  },
+  {
+    "id": "3973",
+    "name": "dumbbell single leg calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise holding a dumbbell for extra load. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Hold a dumbbell in one hand and stand on the ball of the opposite foot, ideally on a step.",
+      "Rest your free hand on a wall or rail for balance.",
+      "Lift your heel as high as you can, squeezing the calf.",
+      "Pause for a moment at the top.",
+      "Lower your heel slowly below the step level, then repeat and switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "3974",
+    "variantOf": "1369"
+  },
+  {
+    "id": "4155",
+    "name": "weighted seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "weighted",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A seated calf raise with weight resting on your thighs. The bent knee focuses the work on the soleus beneath the calf.",
+    "instructions": [
+      "Sit on a bench with feet flat and the weight resting on your thighs.",
+      "Place the balls of your feet on a raised edge if possible.",
+      "Lift your heels as high as you can.",
+      "Pause and squeeze your calves.",
+      "Lower your heels slowly below the edge for a stretch.",
+      "Hold the weight steady throughout."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4160",
+    "name": "squat hold calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "soleus"
+    ],
+    "category": "isometric",
+    "description": "Hold a squat while lifting and lowering your heels. It combines quad endurance with calf work.",
+    "instructions": [
+      "Stand with feet shoulder width apart and lower into a half squat.",
+      "Hold that depth with your chest up.",
+      "Raise your heels as high as you can.",
+      "Lower your heels slowly.",
+      "Repeat while holding the squat position.",
+      "Keep your knees tracking over your toes."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4223",
+    "name": "tiger tail peroneal",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "ankles",
+      "soleus"
+    ],
+    "category": "mobility",
+    "description": "Rolling the outer side of your lower leg with a handheld roller. It eases tension in the muscles along the outside of the calf.",
+    "instructions": [
+      "Sit with your leg bent or extended and the outer shin facing up.",
+      "Hold the roller by the handles on the outside of your lower leg.",
+      "Roll from the ankle to just below the knee.",
+      "Use gentle pressure and avoid the bone.",
+      "Pause on any tight areas.",
+      "Switch legs after 30-60 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4277",
+    "variantOf": "1378"
+  },
+  {
+    "id": "4278",
+    "name": "circles knee stretch v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "hamstrings"
+    ],
+    "category": "mobility",
+    "description": "Gentle knee circles with the leg slightly bent that loosen up the knee area and calves. Handy as a warm-up or a loosening drill.",
+    "instructions": [
+      "Stand with your feet together and bend your knees slightly.",
+      "Place your hands on your knees for support.",
+      "Slowly rotate your knees in a circle in one direction.",
+      "Keep the movement smooth and controlled.",
+      "Switch to the other direction after 8 to 10 circles."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4282",
+    "name": "feet and ankles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A gentle stretch for the feet and ankles. It helps loosen stiff joints and the muscles around them.",
+    "instructions": [
+      "Sit on a chair or the floor with one leg extended.",
+      "Point your toes away from you.",
+      "Hold for 15 seconds.",
+      "Pull your toes back toward your shin.",
+      "Hold for another 15 seconds.",
+      "Switch legs and repeat."
+    ],
+    "femaleVariant": "3247",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4283",
+    "name": "feet and ankles rotation stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Rotating the foot in slow circles to mobilise the ankle. It warms up the joint and relieves stiffness.",
+    "instructions": [
+      "Sit with one leg extended or crossed over your knee.",
+      "Hold your lower leg steady.",
+      "Draw slow circles with your foot.",
+      "Do 10 circles in one direction.",
+      "Switch to the other direction.",
+      "Repeat on the other foot."
+    ],
+    "femaleVariant": "3246",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4304",
+    "variantOf": "1390"
+  },
+  {
+    "id": "4319",
+    "variantOf": "1398"
+  },
+  {
+    "id": "4325",
+    "variantOf": "1388"
+  },
+  {
+    "id": "4370",
+    "name": "smith seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "smith machine",
+    "machineKind": "smith",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "pattern": "calf-raise",
+    "mechanics": "isolation",
+    "muscles": {
+      "soleus": 0.7,
+      "gastrocnemius": 0.3
+    },
+    "emphasis": "With the knees bent the gastrocnemius is slack, so the soleus does most of the work.",
+    "description": "A seated calf raise with a barbell on a Smith machine, working the lower calf muscle.",
+    "instructions": [
+      "Sit on a bench under the bar with the balls of your feet on a raised block.",
+      "Rest the bar across your thighs with a pad.",
+      "Lift your heels as high as possible.",
+      "Pause at the top.",
+      "Lower slowly for a full stretch."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4462",
+    "name": "roll ball foot",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "soleus",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the foot sole. A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your foot sole while seated or standing.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4463",
+    "name": "roll ball peroneus",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the outer lower leg (peroneus muscles). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your outer lower leg (peroneus muscles) while sitting on the floor with your leg extended.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4464",
+    "name": "roll ball tibialis anterior",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the shin (tibialis anterior). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your shin (tibialis anterior) while kneeling or sitting on the floor.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4465",
+    "name": "roll ball calf",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the calf. A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your calf while seated with your leg extended.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4467",
+    "name": "roll ball tibialis posterior",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "soleus",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a small ball to ease tension in the inner calf (tibialis posterior). A simple way to loosen tight spots before or after training.",
+    "instructions": [
+      "Place the ball under your inner calf (tibialis posterior) while sitting on the floor with your leg rotated outward.",
+      "Shift your weight onto the ball until you feel moderate, tolerable pressure.",
+      "Roll slowly back and forth over a short range, about 2-3 cm at a time.",
+      "When you find a tender spot, pause on it and breathe for 20-30 seconds.",
+      "Keep your breathing steady and avoid rolling over bone or joints.",
+      "Repeat on the other side if needed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4510",
+    "name": "calves stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing wall stretch for the calf muscles. Helps with ankle mobility and tight lower legs.",
+    "instructions": [
+      "Stand facing a wall with your hands on it.",
+      "Step one foot back with the heel on the floor.",
+      "Bend your front knee and lean forward.",
+      "Feel the stretch in the back calf.",
+      "Hold for 20-30 seconds.",
+      "Switch legs and repeat."
+    ],
+    "femaleVariant": "0937",
+    "textSource": "opengym"
+  },
+  {
+    "id": "4563",
+    "name": "dumbbell squat hold calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "soleus"
+    ],
+    "category": "strength",
+    "description": "A calf raise done from a held squat position, mixing calf work with leg endurance.",
+    "instructions": [
+      "Hold dumbbells at your sides and sink into a half squat.",
+      "Keep your chest tall and weight over your feet.",
+      "Lift your heels as high as you can.",
+      "Pause briefly at the top.",
+      "Lower your heels slowly without standing up.",
+      "Stay in the squat for the full set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4760",
+    "name": "elevated standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise from a raised platform so your heels drop below the toes. The extra range works the calves hard.",
+    "instructions": [
+      "Stand with the balls of your feet on a step or block, heels hanging off.",
+      "Hold something for balance.",
+      "Lower your heels below the step to stretch your calves.",
+      "Rise up as high as you can on your toes.",
+      "Pause at the top, then lower slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4761",
+    "name": "elevated standing single leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise on a step with a full stretch at the bottom. It builds calf strength and balance.",
+    "instructions": [
+      "Stand on one foot with the ball of that foot on a step, other foot lifted.",
+      "Hold a wall or rail for balance.",
+      "Lower your heel below the step.",
+      "Press up onto your toes as high as you can.",
+      "Lower slowly, finish the reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4796",
+    "name": "standing single leg calf raise balance",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A one-leg calf raise that also challenges balance. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Stand tall on one foot with the other lifted.",
+      "Keep your hands on your hips or lightly on a wall.",
+      "Rise up onto your toes as high as you can.",
+      "Hold briefly at the top, steady.",
+      "Lower slowly, finish the reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4802",
+    "name": "toe walk",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "shins",
+      "feet",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "Walking on the balls of your feet with heels lifted. It works the calves and the small stabilisers of the feet and ankles.",
+    "instructions": [
+      "Stand tall with feet hip-width apart and rise onto the balls of your feet.",
+      "Keep your heels lifted as high as you comfortably can.",
+      "Walk forward with small, controlled steps.",
+      "Keep your core tight and your gaze forward.",
+      "Walk for 20-30 steps, rest, and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4895",
+    "name": "standing calf raise circle",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A calf raise that finishes with a small circle of the heels. It works the calves and the ankle control.",
+    "instructions": [
+      "Stand tall with feet hip width apart and hold a support if needed.",
+      "Rise onto the balls of your feet.",
+      "Trace a small circle with your heels while staying high.",
+      "Lower your heels slowly to the floor.",
+      "Reverse the circle direction on the next rep.",
+      "Keep your knees straight and your balance steady."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4900",
+    "name": "elevated seated calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "A seated calf raise with the balls of the feet on a raised surface for a deeper stretch. It targets the lower calf muscle.",
+    "instructions": [
+      "Sit on a bench with the balls of your feet on a raised step.",
+      "Rest weight or your hands on your thighs.",
+      "Lower your heels as far as you comfortably can.",
+      "Press up onto your toes as high as possible.",
+      "Pause briefly at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4904",
+    "name": "toe jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Quick small hops on the balls of your feet. It trains the calves and ankles and builds a springy stride.",
+    "instructions": [
+      "Stand tall with feet close together and knees slightly bent.",
+      "Rise onto the balls of your feet.",
+      "Hop up quickly using mainly your ankles.",
+      "Land softly on the balls of your feet.",
+      "Keep your hops small and rhythmic.",
+      "Continue for 20-30 seconds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4928",
+    "name": "seated calf stretch v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch for the calves, a second variation. It helps loosen tight lower legs.",
+    "instructions": [
+      "Sit with one leg straight in front of you.",
+      "Loop your hands or a strap around the ball of your foot.",
+      "Gently pull your toes toward you.",
+      "Feel the stretch in the calf.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4929",
+    "name": "lying calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf stretch done lying on your back. It stretches the lower leg with little effort from the rest of your body.",
+    "instructions": [
+      "Lie on your back and lift one leg toward the ceiling.",
+      "Hold behind the thigh or use a strap on your foot.",
+      "Pull your toes toward your shin.",
+      "Keep the knee as straight as you comfortably can.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "4931",
+    "name": "single leg calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf stretch done on one leg at a time. It lengthens the lower leg muscles.",
+    "instructions": [
+      "Stand facing a wall with one foot back and heel on the floor.",
+      "Place your hands on the wall.",
+      "Lean forward with a straight back leg.",
+      "Feel the stretch in the calf.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5003",
+    "name": "standing single leg calf raise (on a staircase)",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "One-legged calf raise from a stair step for a deep stretch. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Stand on the edge of a stair on one foot, holding the rail for balance.",
+      "Let your heel drop below the step.",
+      "Rise up onto your toes as high as you can.",
+      "Pause at the top.",
+      "Lower slowly, then switch legs after your set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5009",
+    "name": "elevated standing calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "Standing calf raise from a raised platform for a full range of motion. It builds the calves.",
+    "instructions": [
+      "Stand with the balls of your feet on a step and your heels hanging off.",
+      "Hold something for balance.",
+      "Rise high onto your toes.",
+      "Pause and squeeze your calves.",
+      "Lower your heels below the step slowly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5052",
+    "name": "single leg calf raise off step",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "One-legged calf raise from the edge of a step. It builds calf strength with a deep stretch.",
+    "instructions": [
+      "Stand on one foot on the edge of a step, holding a rail for balance.",
+      "Let your heel lower below the step.",
+      "Rise as high as possible on your toes.",
+      "Pause briefly.",
+      "Lower slowly, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5059",
+    "name": "heel press",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Pressing the heel down toward the floor to lengthen the calf. It helps ankle flexibility.",
+    "instructions": [
+      "Stand with the ball of one foot on a low step or wall, heel on the floor.",
+      "Hold something for balance.",
+      "Press your heel gently down and back.",
+      "Keep your knee straight for the calf.",
+      "Hold for 20-30 seconds, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5153",
+    "name": "side to side hop",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "ankles"
+    ],
+    "category": "plyometrics",
+    "description": "Hop laterally from one foot to the other. It builds ankle stability, leg power and agility.",
+    "instructions": [
+      "Stand on one foot with a slight knee bend.",
+      "Hop sideways to the other foot.",
+      "Land softly and balance for a second.",
+      "Hop back to the first foot.",
+      "Keep your hips level and repeat for 20-30 hops."
+    ],
+    "femaleVariant": "8186",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5302",
+    "name": "balance board v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "core"
+    ],
+    "category": "rehab",
+    "description": "Standing on a balance board to train stability. It strengthens the ankles and the small stabilisers in the feet.",
+    "instructions": [
+      "Place the board on a flat, non-slip surface.",
+      "Step onto it with your feet shoulder-width apart.",
+      "Keep your knees soft and your core tight.",
+      "Tilt gently without letting the edges touch the floor.",
+      "Balance for 30-60 seconds."
+    ],
+    "femaleVariant": "6694",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5394",
+    "name": "roll tibialis anterior",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the shin. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Kneel on all fours with the roller under your shins.",
+      "Place the roller under the shin and let your body weight settle onto it.",
+      "Roll gently from below the knee to the ankle.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5436",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5395",
+    "name": "roll tibialis anterior (single leg) lying on floor",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the shin. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Rest one shin on the roller, supporting yourself on your hands.",
+      "Place the roller under the shin and let your body weight settle onto it.",
+      "Roll gently from below the knee to the ankle, then switch legs.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5437",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5396",
+    "name": "roll peroneal side lying on floor",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the outer lower leg. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Lie on your side with the roller under your outer lower leg.",
+      "Place the roller under the outer lower leg and let your body weight settle onto it.",
+      "Roll gently from the knee to the ankle.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5440",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5397",
+    "name": "roll peroneal (single leg) side lying on floor",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the outer lower leg. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Lie on your side with the roller under the outer lower leg, other foot behind for support.",
+      "Place the roller under the outer lower leg and let your body weight settle onto it.",
+      "Roll gently from the knee to the ankle, then switch legs.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5441",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5398",
+    "name": "roll foot",
+    "bodyPart": "lower legs",
+    "equipment": "roller",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Self-massage with a foam roller to ease tightness in the sole of the foot. Good before training or on rest days to loosen up.",
+    "instructions": [
+      "Stand or sit with the roller under one foot.",
+      "Place the roller under the sole of the foot and let your body weight settle onto it.",
+      "Roll the sole from heel to toes, then switch feet.",
+      "Pause on tender spots and breathe slowly for 20-30 seconds.",
+      "Keep your core braced and avoid rolling over joints or bone.",
+      "Roll for 30-60 seconds, then switch sides if needed."
+    ],
+    "femaleVariant": "5442",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5436",
+    "variantOf": "5394"
+  },
+  {
+    "id": "5437",
+    "variantOf": "5395"
+  },
+  {
+    "id": "5440",
+    "variantOf": "5396"
+  },
+  {
+    "id": "5441",
+    "variantOf": "5397"
+  },
+  {
+    "id": "5442",
+    "variantOf": "5398"
+  },
+  {
+    "id": "5480",
+    "name": "resistance band seated calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "hamstrings"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A seated stretch where you pull the foot toward you with a band. Lengthens the calf and the back of the leg.",
+    "instructions": [
+      "Sit on the floor with one leg straight and loop the band around the ball of that foot.",
+      "Hold the band ends with both hands and sit tall.",
+      "Gently pull your toes toward you.",
+      "Hold for 20-30 seconds, keeping your knee straight.",
+      "Release and switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5481",
+    "name": "seated foot slide",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Gentle seated mobility drill sliding the foot along the floor to warm up the ankle and calf.",
+    "instructions": [
+      "Sit tall on a chair with your feet flat on the floor.",
+      "Keep your heel down and slide the foot forward along the floor.",
+      "Pull it back, letting the heel lift slightly toward the end.",
+      "Move smoothly through a comfortable range.",
+      "Repeat, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5483",
+    "name": "weighted seated calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "weighted",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus"
+    ],
+    "category": "strength",
+    "description": "Seated calf raise with weight on your thighs that targets the soleus muscle under the calf.",
+    "instructions": [
+      "Sit with the balls of your feet on a raised edge and weight resting on your knees.",
+      "Lower your heels until you feel a calf stretch.",
+      "Press up through the balls of your feet as high as you can.",
+      "Pause at the top, then lower slowly.",
+      "Keep your knees bent throughout."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5484",
+    "name": "weighted seated single calf raise v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "weighted",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "One-leg seated calf raise with weight on the knee, working the soleus with extra focus on each side.",
+    "instructions": [
+      "Sit with one forefoot on a raised edge and weight on that knee.",
+      "Lower the heel for a full stretch.",
+      "Press up onto the ball of your foot as high as possible.",
+      "Pause, then lower under control.",
+      "Finish your reps and switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5698",
+    "name": "dumbbell walking calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "dumbbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Walk forward while rising high onto your toes with each step, holding dumbbells. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Hold a dumbbell in each hand at your sides.",
+      "Stand tall and rise onto the balls of your feet.",
+      "Step forward and stay up on your toes.",
+      "Alternate steps, keeping your heels lifted.",
+      "Walk for the set distance, then lower your heels."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5700",
+    "name": "bodyweight walking calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "Walk forward staying high on your toes with every step. It builds calf endurance and ankle control without any equipment.",
+    "instructions": [
+      "Stand tall with your feet hip-width apart.",
+      "Rise onto the balls of your feet as high as you can.",
+      "Take a step forward, staying on your toes.",
+      "Keep alternating steps without dropping your heels.",
+      "Lower your heels when you reach the end of the set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "5854",
+    "name": "kettlebell standing calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "kettlebell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise holding a kettlebell for resistance. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Hold a kettlebell in one hand and stand on the balls of your feet on a step if you like.",
+      "Keep your knees nearly straight.",
+      "Rise as high as you can on your toes.",
+      "Pause at the top.",
+      "Lower your heels slowly."
+    ],
+    "femaleVariant": "6697",
+    "textSource": "opengym"
+  },
+  {
+    "id": "5969",
+    "name": "dot drill",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "A fast foot drill over a pattern of dots that builds foot speed, ankle stability and coordination.",
+    "instructions": [
+      "Mark five dots on the floor like the five on a die.",
+      "Stand on the balls of your feet next to the pattern.",
+      "Hop quickly from dot to dot in your chosen order.",
+      "Keep your hops small and your knees soft.",
+      "Work for 20-30 seconds, then rest."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6559",
+    "name": "weighted plate tibialis anterior curl",
+    "bodyPart": "lower legs",
+    "equipment": "weight plate",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "Lifting your toes up against the weight of a plate to strengthen the muscle on the front of your shin.",
+    "instructions": [
+      "Sit on a bench and rest a plate on your forefoot.",
+      "Keep your heel on the floor.",
+      "Pull your toes up toward your shin.",
+      "Pause at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6694",
+    "variantOf": "5302"
+  },
+  {
+    "id": "6697",
+    "variantOf": "5854"
+  },
+  {
+    "id": "6745",
+    "name": "cable seated foot eversion",
+    "bodyPart": "lower legs",
+    "equipment": "cable",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "strength",
+    "description": "A seated ankle move turning the foot outward against a cable. It strengthens the outer ankle and lower leg.",
+    "instructions": [
+      "Sit with your leg extended and a cable cuff on your foot.",
+      "Position the cable so it pulls the foot inward.",
+      "Keep your leg still.",
+      "Turn the sole of your foot outward against the cable.",
+      "Pause, then return slowly.",
+      "Finish the reps and switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6746",
+    "name": "cable seated foot inversion",
+    "bodyPart": "lower legs",
+    "equipment": "cable",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "strength",
+    "description": "A seated ankle move turning the foot inward against a cable. It strengthens the inner ankle and lower leg.",
+    "instructions": [
+      "Sit with your leg extended and a cable cuff on your foot.",
+      "Position the cable so it pulls the foot outward.",
+      "Keep your leg still.",
+      "Turn the sole of your foot inward against the cable.",
+      "Pause, then return slowly.",
+      "Finish the reps and switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6759",
+    "name": "seated tibialis anterior press",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A seated press with the front of the foot to train the shin muscle. It helps balance the lower leg.",
+    "instructions": [
+      "Sit tall with your heels on the floor.",
+      "Lift the toes of one foot as high as you can.",
+      "Press them up against light resistance such as the other foot.",
+      "Pause at the top.",
+      "Lower slowly.",
+      "Finish the reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6766",
+    "name": "roll ball posterior tibialis (single leg) side lying on floor",
+    "bodyPart": "lower legs",
+    "equipment": "massage ball",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "shins",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Rolling a ball under the inner lower leg while lying on your side. It releases the deep calf muscle that supports the arch.",
+    "instructions": [
+      "Lie on your side with a small ball under the inside of your lower leg.",
+      "Support yourself with your hands and the other leg.",
+      "Slowly roll the leg along the ball from calf toward ankle.",
+      "Pause on tender spots with light pressure.",
+      "Breathe and relax the leg.",
+      "Roll for 30-60 seconds, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6772",
+    "name": "standing peroneus muscles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing stretch for the muscles on the outside of the lower leg. It helps ankle mobility.",
+    "instructions": [
+      "Stand near a wall for balance.",
+      "Cross one foot behind and turn the sole so the outer edge presses into the floor.",
+      "Gently shift your weight onto that foot.",
+      "Feel the stretch along the outside of the lower leg.",
+      "Hold for 20-30 seconds, breathing calmly.",
+      "Switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6773",
+    "name": "standing tibialis anterior stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing stretch for the muscle at the front of the shin. Useful after running or lots of walking.",
+    "instructions": [
+      "Stand near a wall for balance.",
+      "Place the top of one foot on the floor behind you with toes curled under.",
+      "Gently bend the standing knee to press forward.",
+      "Feel the stretch along the shin.",
+      "Hold for 20-30 seconds, breathing calmly.",
+      "Switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "6775",
+    "name": "standing foot muscles activation",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "A standing drill that wakes up the small muscles of the feet. It builds foot control and balance.",
+    "instructions": [
+      "Stand tall with feet hip-width apart.",
+      "Spread your toes wide and press all of them into the floor.",
+      "Lift your toes while keeping the ball of the foot down.",
+      "Lower them one by one.",
+      "Keep your arch lifted.",
+      "Repeat for 10-15 slow reps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7176",
+    "name": "lever seated calf press v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A seated machine calf press that pushes through the balls of the feet. It builds the calf muscles.",
+    "instructions": [
+      "Sit in the machine and place the balls of your feet on the platform.",
+      "Extend your knees almost fully.",
+      "Press up as high as you can onto your toes.",
+      "Pause at the top.",
+      "Lower your heels slowly for a good stretch."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7177",
+    "name": "lever seated single calf press",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus"
+    ],
+    "category": "strength",
+    "description": "A seated machine press working one calf at a time to build lower leg strength.",
+    "instructions": [
+      "Sit in the machine and place the ball of one foot on the platform.",
+      "Rest the other foot on the floor or the support.",
+      "Press up through your toes as high as you can.",
+      "Pause and squeeze your calf.",
+      "Lower your heel slowly for a full stretch.",
+      "Finish all reps, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "7543",
+    "name": "forward backward hop",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "core"
+    ],
+    "category": "plyometrics",
+    "description": "A light hop forward and back that builds ankle spring and coordination.",
+    "instructions": [
+      "Stand tall with your feet together.",
+      "Hop forward a short distance on the balls of your feet.",
+      "Hop back to the start.",
+      "Land softly with your knees slightly bent.",
+      "Keep a quick tempo.",
+      "Repeat for the planned time."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8186",
+    "variantOf": "5153"
+  },
+  {
+    "id": "8188",
+    "name": "standing ankle circles v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "A standing mobility drill that rotates the ankle through its full range. It warms up the ankle joints.",
+    "instructions": [
+      "Stand tall and hold a wall or chair for balance.",
+      "Lift one foot slightly off the floor.",
+      "Draw slow circles with your toes.",
+      "Do about 10 circles in one direction.",
+      "Switch to the other direction.",
+      "Change feet and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8536",
+    "name": "bodyweight tibialis raise wall supported",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "A wall-supported toe raise that strengthens the muscles at the front of the shins.",
+    "instructions": [
+      "Stand with your back against a wall and your feet a bit in front of you.",
+      "Keep your legs straight.",
+      "Lift your toes toward your shins as high as you can.",
+      "Lower slowly to the floor.",
+      "Keep the movement smooth and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8611",
+    "name": "resistance band seated eversion foot",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "rehab",
+    "description": "A seated ankle drill that works the muscles on the outside of the lower leg.",
+    "instructions": [
+      "Sit with one leg extended and loop the band around the forefoot, anchored on the inside.",
+      "Keep your leg still.",
+      "Turn your foot outward against the band.",
+      "Return slowly.",
+      "Finish the reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "8612",
+    "name": "resistance band seated inversion foot",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "rehab",
+    "description": "A seated ankle drill that works the muscles on the inside of the lower leg.",
+    "instructions": [
+      "Sit with one leg extended and loop the band around the forefoot, anchored on the outside.",
+      "Keep your leg still.",
+      "Turn your foot inward against the band.",
+      "Return slowly.",
+      "Finish the reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9066",
+    "name": "4 way single leg hop",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "ankles"
+    ],
+    "category": "plyometrics",
+    "description": "Hopping on one leg forward, back and side to side trains balance, ankle stability and power.",
+    "instructions": [
+      "Stand on one leg with a soft knee.",
+      "Hop forward and land softly.",
+      "Hop back to the start, then hop to each side.",
+      "Hold each landing for a moment.",
+      "Keep your chest up and your knee over your foot.",
+      "Repeat the pattern, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9070",
+    "name": "pogo jump 2 foot",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "quadriceps"
+    ],
+    "category": "plyometrics",
+    "description": "Small, quick hops off the balls of both feet. It builds calf and ankle stiffness and bounce.",
+    "instructions": [
+      "Stand tall with your knees nearly straight.",
+      "Hop off the balls of your feet.",
+      "Keep your heels off the ground.",
+      "Bounce quickly with minimal knee bend.",
+      "Stay light and quiet on landing.",
+      "Go for a set time or number of hops."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9272",
+    "name": "sitting floor tibialis raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Sitting on the floor, you pull your toes toward your shins to work the muscles at the front of the lower leg.",
+    "instructions": [
+      "Sit on the floor with your legs straight and your hands behind you.",
+      "Keep your heels on the floor.",
+      "Pull your toes up toward your shins.",
+      "Hold for a moment.",
+      "Lower the toes slowly.",
+      "Repeat for the set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9310",
+    "name": "standing isometric hold calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "isometric",
+    "hold": true,
+    "description": "A standing calf raise held at the top. It builds calf endurance.",
+    "instructions": [
+      "Stand tall with your feet hip width apart.",
+      "Rise onto the balls of your feet.",
+      "Hold the top position for 20 to 30 seconds.",
+      "Keep your ankles straight and stable.",
+      "Lower your heels slowly.",
+      "Rest briefly between holds."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9409",
+    "name": "standing bent knee calf raise with a chair support",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A calf raise with the knees slightly bent while holding a chair. It targets the deeper soleus muscle.",
+    "instructions": [
+      "Stand behind a chair and hold it for balance.",
+      "Bend your knees slightly.",
+      "Raise your heels as high as you can.",
+      "Pause at the top.",
+      "Lower your heels slowly.",
+      "Keep your knees bent throughout."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9410",
+    "name": "barbell standing bent knee calf raise from deficit",
+    "bodyPart": "lower legs",
+    "equipment": "barbell",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A standing calf raise with a bent knee and the balls of your feet on a raised edge, which shifts work toward the soleus. The deficit gives a deeper stretch at the bottom.",
+    "instructions": [
+      "Rest a barbell across your upper back and stand with the balls of your feet on a low platform.",
+      "Soften your knees into a slight bend and keep that angle throughout.",
+      "Lower your heels below the platform until you feel a stretch in your calves.",
+      "Press up onto your toes as high as you can.",
+      "Pause briefly at the top, then lower slowly with control."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9411",
+    "name": "standing bent knee alternating calf raise with a chair support",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "An alternating calf raise with the knees bent, using a chair for balance. It works the soleus one side at a time.",
+    "instructions": [
+      "Stand behind a chair and hold it with both hands.",
+      "Bend your knees slightly.",
+      "Raise one heel as high as possible.",
+      "Lower it slowly.",
+      "Raise the other heel.",
+      "Keep alternating without locking your knees."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9509",
+    "name": "lever sitting toe raise",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "calf-raise",
+    "target": "shins",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A seated machine raise where your knees stay bent, which emphasises the soleus under the calf.",
+    "instructions": [
+      "Sit at the machine with the pads over your thighs and balls of your feet on the platform.",
+      "Lower your heels for a calf stretch.",
+      "Press up onto your toes as high as you can.",
+      "Pause briefly at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9803",
+    "name": "standing tibialis raise wall supported",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Leaning against a wall, you lift your toes toward your shins to train the muscle at the front of your lower leg.",
+    "instructions": [
+      "Stand with your back against a wall and feet a little forward.",
+      "Keep your legs straight.",
+      "Lift your toes as high as you can, keeping your heels down.",
+      "Pause at the top.",
+      "Lower slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "9986",
+    "name": "standing towel foot crunch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "shins",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A foot exercise where you scrunch a towel on the floor with your toes. It strengthens the muscles of the foot and arch.",
+    "instructions": [
+      "Stand with one foot flat on a towel laid on a smooth floor.",
+      "Keep your heel down.",
+      "Curl your toes to pull the towel toward you.",
+      "Release and repeat until the towel is bunched under your foot.",
+      "Hold on to a support if you need balance.",
+      "Do your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10003",
+    "name": "resistance band sitting floor ankle dorsi flexion",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "rehab",
+    "description": "Pull your toes toward your shin against a band while seated. It strengthens the muscles at the front of the lower leg.",
+    "instructions": [
+      "Sit on the floor with your legs straight and loop the band around the top of one foot.",
+      "Hold the band ends or anchor them so there is light tension.",
+      "Pull your toes toward your shin.",
+      "Pause, then return slowly.",
+      "Complete all reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10294",
+    "name": "heel walk",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "mobility",
+    "description": "Walking on your heels with the toes lifted, strengthening the shins and loosening the ankles.",
+    "instructions": [
+      "Stand tall with arms relaxed at your sides.",
+      "Lift your toes and forefoot off the floor so you balance on your heels.",
+      "Walk forward with small, controlled steps.",
+      "Keep your toes pulled up the whole time.",
+      "Walk for 20-30 seconds, then rest."
+    ],
+    "femaleVariant": "11539",
+    "textSource": "opengym"
+  },
+  {
+    "id": "10366",
+    "name": "resistance band sitting floor tibialis press",
+    "bodyPart": "lower legs",
+    "equipment": "resistance band",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A seated move that pulls the toes toward the shins against a band to strengthen the front of the lower leg.",
+    "instructions": [
+      "Sit on the floor with your legs out and loop a band around your foot, anchored in front.",
+      "Keep your leg straight and your heel on the floor.",
+      "Pull your toes up toward your shin against the band.",
+      "Hold briefly, then slowly release.",
+      "Do all reps on one foot, then switch."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10367",
+    "name": "kettlebell sitting tibialis press",
+    "bodyPart": "lower legs",
+    "equipment": "kettlebell",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A seated press that lifts a kettlebell on the top of the foot to strengthen the muscles at the front of the shin.",
+    "instructions": [
+      "Sit on a bench or box with a kettlebell hanging from the top of one foot.",
+      "Plant your heel on the floor.",
+      "Lift the toes up toward your shin to raise the kettlebell.",
+      "Pause, then lower slowly.",
+      "Use a light weight. Finish the reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10535",
+    "name": "seated single leg tibialis press",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Press the top of your foot upward against resistance while seated. It strengthens the shin muscle.",
+    "instructions": [
+      "Sit with one foot resting flat and the other leg crossed over it.",
+      "Hook the toes of the lower foot under your other foot for light resistance.",
+      "Lift the toes and forefoot up toward your shin.",
+      "Pause at the top, then lower slowly.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10540",
+    "name": "lying bent knee tibialis press",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "Lying on your back with knees bent, you press your foot toward your shin. It targets the front of the lower leg.",
+    "instructions": [
+      "Lie on your back with your knees bent and feet flat.",
+      "Slide one foot under the other for light resistance.",
+      "Lift the toes of the lower foot toward your shin.",
+      "Pause at the top, then lower slowly.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10547",
+    "name": "standing single leg calf rock",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "mobility",
+    "description": "Balance on one leg and rock between heel and toes. It warms up the calf and ankle.",
+    "instructions": [
+      "Stand on one leg next to a wall for balance.",
+      "Rock your weight back onto your heel, lifting the toes.",
+      "Roll forward onto the ball of your foot.",
+      "Keep the movement smooth and controlled.",
+      "Finish your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10548",
+    "name": "standing single leg concentration calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "calisthenics",
+    "description": "A one-legged calf raise performed slowly with full focus. It builds calf strength and ankle control.",
+    "instructions": [
+      "Stand on one leg and hold a wall or rail lightly.",
+      "Lower your heel slightly for a stretch.",
+      "Rise high onto your toes, squeezing the calf.",
+      "Pause for a second at the top.",
+      "Lower slowly, finish your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10563",
+    "name": "knee to box calf stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "Press one knee forward toward a box with your foot flat to stretch the calf. It improves ankle flexibility.",
+    "instructions": [
+      "Place a foot flat a short distance from a box or step.",
+      "Keep your heel down.",
+      "Push your knee forward to touch the box.",
+      "Hold for 20-30 seconds, feeling a calf stretch.",
+      "Switch legs and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10564",
+    "name": "seated pronation supination foot",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Seated, you roll the foot inward and outward. It mobilizes the ankle and foot.",
+    "instructions": [
+      "Sit on a chair with one foot lifted slightly off the floor.",
+      "Roll the sole of your foot inward.",
+      "Roll it outward as far as is comfortable.",
+      "Keep the lower leg still.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10733",
+    "name": "balance board single leg balance",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "core",
+      "glutes"
+    ],
+    "category": "mobility",
+    "description": "A single-leg stand on a balance board. It trains ankle stability and control.",
+    "instructions": [
+      "Place a balance board on a flat floor next to a wall for safety.",
+      "Step on with one foot and find your centre.",
+      "Lift the other foot off the floor.",
+      "Hold steady for 20-30 seconds.",
+      "Keep your hips level.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10734",
+    "name": "balance pad single leg balance",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "core",
+      "glutes"
+    ],
+    "category": "mobility",
+    "description": "A one-legged stand on a foam balance pad. It improves ankle stability and body control.",
+    "instructions": [
+      "Place the pad on a flat floor.",
+      "Step on with one foot and stand tall.",
+      "Lift the other foot off the floor.",
+      "Hold for 20-30 seconds.",
+      "Keep your eyes on a fixed point.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10751",
+    "name": "calf jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Jump using only your calves. It builds explosive lower legs.",
+    "instructions": [
+      "Stand tall.",
+      "Keep knees nearly straight.",
+      "Jump using your ankles.",
+      "Land softly.",
+      "Repeat quickly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10754",
+    "name": "single leg calf jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Hopping on one leg using mostly the ankles. It builds calf power and springy ankles.",
+    "instructions": [
+      "Stand on one leg with a slight knee bend and arms relaxed.",
+      "Push through the ball of your foot and jump up using mainly your ankles.",
+      "Keep the knee nearly straight in the air.",
+      "Land softly on the ball of the same foot.",
+      "Rebound right away into the next hop.",
+      "Complete your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10755",
+    "name": "single leg calf jump step box supported",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "A single-leg calf hop with a step box nearby for balance. It trains ankle power with extra stability.",
+    "instructions": [
+      "Stand beside a step box and rest a hand lightly on it for balance.",
+      "Lift one foot off the floor.",
+      "Hop up using mostly your ankle and calf.",
+      "Land softly on the ball of your foot.",
+      "Keep the hops small and quick.",
+      "Switch legs after your set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10756",
+    "name": "calf forward jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Small forward hops driven by the calves. They build ankle stiffness and reactive power.",
+    "instructions": [
+      "Stand tall with feet together and knees slightly soft.",
+      "Push off the balls of your feet and hop forward a short distance.",
+      "Keep your knees nearly straight.",
+      "Land softly on the balls of your feet.",
+      "Hop back or turn around and repeat.",
+      "Stay light and quick through the whole set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10757",
+    "name": "calf side to side jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Quick lateral hops powered by the calves. They improve ankle strength and foot speed.",
+    "instructions": [
+      "Stand tall with feet together and knees slightly soft.",
+      "Spring off your toes and hop to one side.",
+      "Land softly on the balls of your feet.",
+      "Immediately hop to the other side.",
+      "Keep your chest up and hips level.",
+      "Continue alternating for the set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10760",
+    "name": "resistance band toe walk",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "strength",
+    "description": "A walk on your toes with a band around your feet. It builds calf and ankle strength.",
+    "instructions": [
+      "Place a band around your forefeet or ankles.",
+      "Rise onto the balls of your feet.",
+      "Walk forward in small controlled steps.",
+      "Stay high on your toes.",
+      "Keep your hips level.",
+      "Walk for 20-30 steps."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10761",
+    "name": "resistance band toe side walk",
+    "bodyPart": "lower legs",
+    "equipment": "band",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "hip flexors",
+      "feet"
+    ],
+    "category": "strength",
+    "description": "A sideways walk on your toes against band tension. It works calves, ankles and outer hips.",
+    "instructions": [
+      "Place a band around your ankles.",
+      "Rise onto your toes with knees slightly bent.",
+      "Step sideways in small steps.",
+      "Keep tension on the band.",
+      "Do not let your heels drop.",
+      "Walk one way, then back."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10762",
+    "name": "toe side walk",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "glutes"
+    ],
+    "category": "strength",
+    "description": "A sideways walk on tiptoe. It builds calf strength and ankle stability.",
+    "instructions": [
+      "Stand tall and rise onto your toes.",
+      "Bend your knees slightly.",
+      "Step sideways with small controlled steps.",
+      "Stay high on your toes.",
+      "Keep your hips level.",
+      "Walk one way, then return."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10819",
+    "name": "split stance single leg calf raise",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "strength",
+    "description": "A calf raise in a split stance, with most work on the front leg. It trains the calf with balance support.",
+    "instructions": [
+      "Stand in a split stance, front foot flat and back toes lightly touching the floor.",
+      "Keep most weight on the front leg.",
+      "Rise onto the ball of the front foot.",
+      "Pause at the top.",
+      "Lower the heel slowly.",
+      "Finish your reps, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10848",
+    "name": "pilates machine lying running",
+    "bodyPart": "lower legs",
+    "equipment": "leverage machine",
+    "machineKind": "pilates",
+    "target": "calves",
+    "secondaryMuscles": [
+      "quadriceps",
+      "glutes",
+      "core"
+    ],
+    "category": "pilates",
+    "description": "Reformer footwork that alternates the legs like running. It trains the calves, quads and glutes.",
+    "instructions": [
+      "Lie on the reformer with the balls of your feet on the bar.",
+      "Straighten both legs.",
+      "Lower one heel while bending the other knee.",
+      "Alternate smoothly.",
+      "Keep your pelvis still.",
+      "Maintain steady breathing."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10859",
+    "name": "standing floor tibialis raise wall supported",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "Standing with your back against a wall, you lift your toes off the floor. It strengthens the muscles on the front of the shin.",
+    "instructions": [
+      "Stand with your back and hips against a wall, feet a little way out in front.",
+      "Keep your legs straight and your heels planted on the floor.",
+      "Pull your toes up toward your shins as high as you can.",
+      "Pause briefly at the top.",
+      "Lower your toes slowly and repeat."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10890",
+    "name": "elastic bed toe jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Toe jumps on an elastic bed. It trains calves and ankle bounce.",
+    "instructions": [
+      "Stand on the elastic bed with feet together.",
+      "Rise onto your toes.",
+      "Jump using your ankles.",
+      "Land softly on the balls of your feet.",
+      "Stay quick and light.",
+      "Continue for the set."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10908",
+    "name": "seated single leg foot circle",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Seated ankle circles on one leg. They loosen the ankle and warm up the lower leg.",
+    "instructions": [
+      "Sit tall on a chair and lift one foot slightly off the floor.",
+      "Keep your lower leg still.",
+      "Draw slow circles with your toes, as wide as is comfortable.",
+      "Do half your reps clockwise, then switch to counterclockwise.",
+      "Repeat on the other foot."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10909",
+    "name": "seated feet circle",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "Circling both feet while seated. A simple way to mobilise the ankles.",
+    "instructions": [
+      "Sit tall on a chair with both feet lifted off the floor.",
+      "Keep your knees still.",
+      "Circle both feet in the same direction, as wide as feels comfortable.",
+      "Reverse the direction after several turns.",
+      "Keep your breathing relaxed."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10910",
+    "name": "seated single leg foot side to side",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "A seated ankle move that sweeps the foot from side to side. It improves ankle mobility.",
+    "instructions": [
+      "Sit tall and lift one foot slightly off the floor.",
+      "Keep your lower leg still.",
+      "Turn your foot inward, then outward, in a smooth motion.",
+      "Move through a comfortable range.",
+      "Repeat for your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10911",
+    "name": "seated squeezing toes",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Curling and squeezing the toes while seated. It wakes up the small muscles of the feet.",
+    "instructions": [
+      "Sit on a chair with both feet flat on the floor.",
+      "Curl all your toes down as if gripping the floor.",
+      "Squeeze for a couple of seconds.",
+      "Relax and spread your toes wide.",
+      "Repeat smoothly."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10912",
+    "name": "seated single leg squeezing toes",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "A one-foot toe curl while seated. It trains the muscles under the foot.",
+    "instructions": [
+      "Sit on a chair and place one foot flat on the floor.",
+      "Curl your toes down and squeeze.",
+      "Hold for a second or two.",
+      "Relax and spread the toes.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10917",
+    "name": "seated single leg tibialis press v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "shins",
+    "secondaryMuscles": [
+      "calves",
+      "ankles"
+    ],
+    "category": "rehab",
+    "description": "A gentle seated press that engages the shin muscle. Useful for ankle control.",
+    "instructions": [
+      "Sit on a chair with one foot flat and the other crossed over it.",
+      "Press the top foot up against the resistance of the bottom foot.",
+      "Feel the front of your shin work.",
+      "Hold for a second.",
+      "Relax and repeat, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10918",
+    "name": "seated single leg squeezing toes v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Another one-foot toe squeeze while seated. It strengthens the small muscles in the foot.",
+    "instructions": [
+      "Sit with one foot flat on the floor.",
+      "Curl your toes down and hold the squeeze.",
+      "Keep your heel planted.",
+      "Release and spread your toes.",
+      "Do all reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10919",
+    "name": "seated single leg foot side to side v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "feet",
+      "shins"
+    ],
+    "category": "mobility",
+    "description": "A second version of the side-to-side seated foot move for ankle mobility.",
+    "instructions": [
+      "Sit tall and lift one foot a little off the floor.",
+      "Keep your leg still.",
+      "Sweep the foot to the inside, then to the outside.",
+      "Keep the motion smooth and pain free.",
+      "Repeat, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10920",
+    "name": "seated single leg toes press",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "feet",
+      "ankles"
+    ],
+    "category": "mobility",
+    "description": "Pressing the toes into the floor while seated. It activates the foot and calf muscles.",
+    "instructions": [
+      "Sit on a chair with one foot on the floor.",
+      "Lift your heel slightly and press your toes into the floor.",
+      "Hold briefly.",
+      "Lower your heel again.",
+      "Finish your reps, then switch feet."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "10922",
+    "name": "standing back achilles stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing stretch for the back of the lower leg and the Achilles area.",
+    "instructions": [
+      "Stand facing a wall and step one foot back.",
+      "Keep the back heel down and the knee slightly bent.",
+      "Lean forward until you feel the stretch low in the calf.",
+      "Hold for 20-30 seconds.",
+      "Switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11289",
+    "name": "standing ankle and hip drill",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "ankles",
+      "hip flexors",
+      "glutes"
+    ],
+    "category": "mobility",
+    "description": "A standing drill that loosens the ankles and hips. It is a good warm-up for squats and lunges.",
+    "instructions": [
+      "Stand tall with your feet hip width.",
+      "Shift your weight onto one foot.",
+      "Rotate your ankle and hip through a smooth circle.",
+      "Keep your upper body steady.",
+      "Do 8-10 slow reps, then switch sides."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11452",
+    "name": "calves stretch v. 2",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A standing calf stretch variation that lengthens the lower leg muscles and helps ankle mobility.",
+    "instructions": [
+      "Stand facing a wall and place your hands on it at chest height.",
+      "Step one foot back with the heel flat on the floor and the toes pointing forward.",
+      "Bend the front knee and lean in until you feel the back calf stretch.",
+      "Keep the back leg straight and the heel down.",
+      "Hold for 20-30 seconds, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11539",
+    "variantOf": "10294"
+  },
+  {
+    "id": "11647",
+    "name": "single leg pogo jump",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles",
+      "quadriceps",
+      "feet"
+    ],
+    "category": "plyometrics",
+    "description": "Small, springy hops on one leg that build calf and ankle stiffness, elasticity and balance.",
+    "instructions": [
+      "Stand on one leg with a soft knee and your arms relaxed at your sides.",
+      "Hop straight up by pushing through the ball of your foot, keeping the knee almost straight.",
+      "Land softly on the ball of the same foot and rebound right away.",
+      "Keep your hops small and quick, with your hips level and your core tight.",
+      "Hop for the planned time or reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11649",
+    "name": "bent knee calves stretch",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "stretching",
+    "hold": true,
+    "description": "A calf stretch with a bent back knee that targets the deeper soleus muscle near the Achilles tendon.",
+    "instructions": [
+      "Stand facing a wall with hands on it and one foot back.",
+      "Bend both knees, keeping the back heel flat on the floor.",
+      "Lean forward until you feel a stretch low in the back calf.",
+      "Keep your hips square and chest up.",
+      "Hold for 20-30 seconds, then switch legs."
+    ],
+    "textSource": "opengym"
+  },
+  {
+    "id": "11650",
+    "name": "seated single leg calf raise on a chair",
+    "bodyPart": "lower legs",
+    "equipment": "body weight",
+    "target": "calves",
+    "secondaryMuscles": [
+      "soleus",
+      "ankles"
+    ],
+    "category": "calisthenics",
+    "description": "A seated one-leg calf raise that mainly hits the soleus using only your body weight.",
+    "instructions": [
+      "Sit on a chair with one foot flat on the floor, knee bent to 90 degrees.",
+      "Lift the other foot off the floor or tuck it behind.",
+      "Press through the ball of the working foot and raise your heel.",
+      "Pause at the top, then lower slowly.",
+      "Complete your reps, then switch legs."
+    ],
+    "textSource": "opengym"
+  }
+]
