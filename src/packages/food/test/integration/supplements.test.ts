@@ -80,6 +80,27 @@ describe("a user's own product: compound weight vs elemental amount", () => {
   })
 })
 
+describe('a label corrected after a dose was taken', () => {
+  it('leaves the dose as it was, or works it out again when asked', async () => {
+    const day = '2026-10-20'
+    const product = (ingredients: object[]) => ({ name: 'Collagen', category: 'other', form: 'powder', servingQuantity: 2, servingUnit: 'scoop', ingredients })
+    const made = await run(alice, 'supplements.create', product([{ name: 'per2 scoops', amount: 8.6, unit: 'g', amountBasis: 'ingredient' }]))
+    const { id } = (made.json as { supplement: { id: string } }).supplement
+    for (const servings of [1, 2]) await run(alice, 'intakes.take', { supplementId: id, servings, date: day, countsTowardTotals: servings === 1 })
+    const protein = { name: 'Protein', amount: 7, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'protein' }
+    type Taken = { servings: number; nutrients: object; snapshot: { ingredients: object[] } }
+    const taken = async () => ((await run(alice, 'intakes.list', { from: day, to: day })).json as { items: Taken[] }).items.sort((a, b) => a.servings - b.servings)
+
+    expect((await run(alice, 'supplements.update', { id, ...product([protein]) })).status).toBe(200)
+    expect((await taken()).map((i) => i.nutrients)).toEqual([{}, {}])
+    expect((await run(alice, 'supplements.update', { id, ...product([protein]), correctTaken: true })).status).toBe(200)
+    expect((await taken()).map((i) => i.nutrients)).toEqual([{ protein: 7 }, { protein: 14 }])
+    expect((await taken())[0]?.snapshot.ingredients).toMatchObject([{ name: 'Protein', amount: 7 }])
+    // the one kept out of the totals still is
+    expect((await run(alice, 'diary.day', { date: day })).json).toMatchObject({ totals: { combined: { totals: { protein: 7 } } } })
+  })
+})
+
 describe('stack, schedule and intake history', () => {
   let stackId: string
   it('schedules a supplement and tracks which doses are taken', async () => {

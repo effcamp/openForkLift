@@ -140,10 +140,24 @@ async function ownSupplement(db: Db, userId: string, id: string) {
   return r
 }
 
-export async function updateUserSupplement(db: Db, user: User, id: string, input: z.infer<typeof userSupplementSchema>) {
+/** `correctTaken`: the label was wrong, so the doses already taken are worked out again with the new one. */
+export async function updateUserSupplement(db: Db, user: User, id: string, input: z.infer<typeof userSupplementSchema>, correctTaken = false) {
   const { supplement } = await ownSupplement(db, user.id, id)
-  await upsertSupplements(db, [fromUserInput(input, supplement.sourceId)], user.id)
-  return getSupplement(db, user.id, id)
+  return db.transaction(async (txRaw) => {
+    const tx = txRaw as unknown as Db
+    await upsertSupplements(tx, [fromUserInput(input, supplement.sourceId)], user.id)
+    const now = await getSupplement(tx, user.id, id)
+    if (correctTaken) {
+      const snapshot = snapshotSupplement(now.supplement, now.ingredients)
+      const mine = and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.supplementId, id))
+      // what a dose adds goes by its servings, of which there are few different numbers
+      for (const { servings } of await tx.selectDistinct({ servings: supplementIntakes.servings }).from(supplementIntakes).where(mine)) {
+        const c = supplementContribution(snapshot, servings)
+        await tx.update(supplementIntakes).set({ snapshot, nutrients: c.nutrients, nutrientFlags: c.flags }).where(and(mine, eq(supplementIntakes.servings, servings)))
+      }
+    }
+    return now
+  })
 }
 
 export async function deleteUserSupplement(db: Db, user: User, id: string) {

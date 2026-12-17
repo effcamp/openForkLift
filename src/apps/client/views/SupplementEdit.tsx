@@ -1,4 +1,5 @@
-// A supplement of your own, typed from its label (nutrition's supplements/new). Each line says what
+// A supplement of your own, typed from its label (nutrition's supplements/new). Calories and the macros
+// have fields of their own, there however the label was read (#363). Each other line says what
 // its amount is: the nutrient itself ("Magnesium 200 mg"), the weight of a chemical form
 // ("Magnesium citrate 1000 mg"), or another ingredient (creatine, a herb). A compound weight
 // becomes an elemental amount only for an exactly defined form, worked out by the server and marked
@@ -8,13 +9,14 @@ import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { stackChanged } from '../lib/supplement-data.ts'
+import { stackChanged, takenCorrected } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import {
   AMOUNT_UNITS,
   CATEGORIES,
   FORMS,
+  MACROS,
   SERVING_UNITS,
   blankRow,
   elementalPreview,
@@ -22,7 +24,11 @@ import {
   formFromSupplement,
   formFromSupplementLabel,
   formProblem,
+  isMacroLine,
+  macroOf,
+  renamed,
   supplementBody,
+  withMacro,
   type IngredientRow,
   type SupplementFormValues
 } from '../lib/supplements.ts'
@@ -34,7 +40,7 @@ import { confirmSheet } from '../sheets.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { keptSupplement } from '../lib/label-scan.ts'
 import Icon from '../components/Icon.tsx'
-import { Button, MenuButton, NumberField, Section, TextField } from '../components/ui.tsx'
+import { Button, MenuButton, NumberField, Row, Section, Switch, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { Compound } from '@forklift/contract/food/types'
 import './food.css'
@@ -84,7 +90,7 @@ function Line({
           maxLength={160}
           placeholder={t('Ingredient')}
           aria-label={t('Ingredient')}
-          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set(renamed(row, e.target.value))}
         />
         <button type="button" className="iconbtn" aria-label={t('Delete')} onClick={remove}>
           <Icon name="trash" />
@@ -106,27 +112,26 @@ function Line({
           onChange={v => set({ unit: v })}
         />
       </div>
+      {/* one menu for all of it: what is not a nutrient yet can be made one here */}
       <MenuButton
-        title={t('What the amount is')}
-        value={row.amountBasis}
+        title={t('Counts as')}
+        value={row.amountBasis === 'nutrient' ? row.nutrientCode : `:${row.amountBasis}`}
         options={[
-          { value: 'nutrient', label: t('The nutrient itself') },
-          { value: 'compound', label: t('Weight of a chemical form') },
-          { value: 'ingredient', label: t('Another ingredient') }
+          { value: '', label: t('Pick a nutrient') },
+          { value: ':ingredient', label: t('Another ingredient, not counted') },
+          { value: ':compound', label: t('Weight of a chemical form') },
+          ...LABEL_NUTRIENTS.filter(([code]) => code === row.nutrientCode || !MACROS.some(m => m.code === code)).map(
+            ([code, , label]) => ({ value: code, label: label() })
+          )
         ]}
-        onChange={v => set({ amountBasis: v })}
+        onChange={v =>
+          set(
+            v === ':ingredient' || v === ':compound'
+              ? { amountBasis: v === ':compound' ? 'compound' : 'ingredient', nutrientCode: '' }
+              : { amountBasis: 'nutrient', nutrientCode: v }
+          )
+        }
       />
-      {row.amountBasis === 'nutrient' && (
-        <MenuButton
-          title={t('Nutrient')}
-          value={row.nutrientCode}
-          options={[
-            { value: '', label: t('Pick a nutrient') },
-            ...LABEL_NUTRIENTS.map(([code, unit, label]) => ({ value: code, label: `${label()} (${unit})` }))
-          ]}
-          onChange={v => set({ nutrientCode: v })}
-        />
-      )}
       {row.amountBasis === 'compound' && (
         <>
           <MenuButton
@@ -171,6 +176,7 @@ export default function SupplementEdit() {
   const compounds = compoundsQ.data ?? []
   const error = compoundsQ.error ?? productQ.error
   const [busy, setBusy] = useState(false)
+  const [correct, setCorrect] = useState(true)
 
   const product = productQ.data
   // the product as it was opened, until something is typed (its rows have keys of their own)
@@ -207,6 +213,7 @@ export default function SupplementEdit() {
       const now = f ?? opened
       return now && { ...now, ingredients: now.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) }
     })
+  const lines = form ? form.ingredients.filter(r => !isMacroLine(r)) : []
   const problem = form ? formProblem(form) : 'name'
 
   const save = async () => {
@@ -216,8 +223,8 @@ export default function SupplementEdit() {
       const body = supplementBody(form)
       const { supplement: s } = isNew
         ? await trpcClient.food.supplements.create.mutate(body)
-        : await trpcClient.food.supplements.update.mutate({ ...body, id })
-      await stackChanged()
+        : await trpcClient.food.supplements.update.mutate({ ...body, id, correctTaken: correct })
+      await Promise.all([stackChanged(), !isNew && correct && takenCorrected()])
       toast(t('Saved'))
       // back to the list, with the product open to add it to the stack
       const url = new URL(back, 'http://x')
@@ -348,8 +355,23 @@ export default function SupplementEdit() {
             </FormRow>
           </Section>
 
-          <h2 className="sect-t">{t('Per serving')}</h2>
-          {form.ingredients.map(r => (
+          <Section title={t('Nutrition per serving')}>
+            {MACROS.map(m => (
+              <FormRow key={m.code} label={nutrientLabel(m.code)} htmlFor={'sp-' + m.code} unit={m.unit}>
+                <NumberField
+                  id={'sp-' + m.code}
+                  className="food-form-n"
+                  value={macroOf(form.ingredients, m.code)}
+                  nullable
+                  placeholder="–"
+                  onChange={v => set({ ingredients: withMacro(form.ingredients, m.code, v) })}
+                />
+              </FormRow>
+            ))}
+          </Section>
+
+          <h2 className="sect-t">{t('Other nutrients and ingredients')}</h2>
+          {lines.map(r => (
             <Line
               key={r.key}
               row={r}
@@ -367,6 +389,14 @@ export default function SupplementEdit() {
             {t('Add an ingredient')}
           </Button>
           <p className="muted small food-note">{t('Label information, not advice.')}</p>
+
+          {!isNew && (
+            <Section footer={t('What you already took gets these values too. Off, it keeps the old ones.')}>
+              <Row title={t('Correct past doses')}>
+                <Switch checked={correct} onChange={setCorrect} aria-label={t('Correct past doses')} />
+              </Row>
+            </Section>
+          )}
 
           {problem === 'serving' && form.name.trim() && (
             <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>

@@ -546,7 +546,13 @@ export const userSupplementSchema = z.object({
   barcode: z.string().max(20).nullish().describe('Its EAN or UPC, digits only.'),
   ingredients: z.array(supplementIngredient).max(80).describe('The label’s lines, per serving.')
 })
-export const updateSupplementInput = userSupplementSchema.extend(supplementIdInput.shape)
+export const updateSupplementInput = userSupplementSchema.extend({
+  ...supplementIdInput.shape,
+  correctTaken: z
+    .boolean()
+    .optional()
+    .describe('True to give every dose already taken this label too, as a correction. Otherwise they keep theirs.')
+})
 
 export const stackSchema = z.object({
   supplementId: z.uuid().describe('The product to take regularly.'),
