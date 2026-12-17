@@ -20,7 +20,7 @@ if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: r
 
 const A = 'u_food'
 const ZONE = 'America/Halifax'
-const FOOD_TOOLS = ['get_food_check_in', 'get_food_day', 'get_food_history', 'get_nutrients', 'get_nutrition_targets', 'match_meal', 'search_foods']
+const FOOD_TOOLS = ['get_food_and_weight', 'get_food_check_in', 'get_food_day', 'get_food_history', 'get_nutrients', 'get_nutrition_targets', 'match_meal', 'search_foods']
 const headers = { Cookie: `gymsid=${tokenFor(`${A}:${Date.now() + 86400000}:0:c`)}`, 'Sec-Fetch-Site': 'same-origin', 'Content-Type': 'application/json' }
 
 let child, dataDir, base, mcp, mcpUrl, log = '', TZ, DAY, skyr, entry
@@ -58,7 +58,7 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: A, name: 'Ana', created: new Date().toISOString(), admin: true, owner: true }], creds: [], subs: [], invites: [] })))
     fs.writeFileSync(path.join(dataDir, `state-${A}.json`), JSON.stringify({
       unit: 'kg', tz: ZONE, routines: [], week: {}, workouts: [], exWeights: {}, customEx: [],
-      bodyweight: [{ d: DAY, w: 81.7, t: 1000 }], dayNotes: { [DAY]: { text: 'slept badly', _ts: 1000 } }, _rev: 1, _wid: 'w-seed', _ts: 1000
+      bodyweight: [{ d: addDays(DAY, -1), w: 81.9, t: 900 }, { d: DAY, w: 81.7, t: 1000 }], dayNotes: { [DAY]: { text: 'slept badly', _ts: 1000 } }, _rev: 1, _wid: 'w-seed', _ts: 1000
     }))
     child = spawn(process.execPath, ['server.ts'], {
       cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
@@ -304,6 +304,11 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(check).not.toHaveProperty('weight')
     expect(check).not.toHaveProperty('training')
     expect((await call(all, 'get_food_check_in')).weight).toMatchObject({ weigh_ins: expect.any(Number) })
+    // the weeks of food next to the weight: each part with its own category
+    const keys = async c => Object.keys((await call(c, 'get_food_and_weight', { weeks: 2 })).weeks.at(-1) ?? {})
+    expect(await keys(only)).not.toContain('weigh_ins')
+    expect(await keys(all)).toContain('weigh_ins')
+    expect(await keys(all)).not.toContain('scale_body_fat_pct')
     // Nothing of the person, whatever the tool.
     for (const c of [only, all]) {
       const text = JSON.stringify(await Promise.all(FOOD_TOOLS.map(name => call(c, name, name === 'match_meal' ? { text: 'skyr' } : {}))))

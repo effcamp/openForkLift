@@ -106,6 +106,7 @@ void test('each food procedure answers, and what it wrote can go again', async t
     ['me.get'],
     ['targets.get', { date: DAY }],
     ['checkIn.get', { date: DAY }],
+    ['checkIn.foodWeight', { date: DAY }],
     ['diary.day', { date: DAY }],
     ['diary.companions', { date: DAY }],
     ['diary.shopping', range],
@@ -244,7 +245,7 @@ void test('a token reads food with the nutrition category only, and never what o
   const range = { from: '2026-12-01', to: DAY };
   const day1 = { date: DAY };
   const calls = [
-    { proc: 'day', input: day1 }, { proc: 'history', input: range }, { proc: 'targets', input: day1 }, { proc: 'checkIn', input: day1 },
+    { proc: 'day', input: day1 }, { proc: 'history', input: range }, { proc: 'targets', input: day1 }, { proc: 'checkIn', input: day1 }, { proc: 'foodWeight', input: day1 },
     { proc: 'nutrients', input: range }, { proc: 'search', input: { q: 'porridge' } }, { proc: 'library' }, { proc: 'settings' }, { proc: 'match', input: { text: 'porridge' }, post: true }
   ];
   const own = Object.keys(appRouter._def.procedures).filter(n => n.startsWith('tokenFood.')).map(n => n.slice('tokenFood.'.length));
@@ -255,7 +256,7 @@ void test('a token reads food with the nutrition category only, and never what o
   const other = await bearer({ nutrition: 'view' }, h.cookie('u2'));
   for (const { proc, input, post } of calls) {
     const text = JSON.stringify(data(await ask(proc, input, food, post)));
-    assert.doesNotMatch(text, /\b171\b|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|pace|"training":\{/, proc);
+    assert.doesNotMatch(text, /\b171\b|1991-04-05|female|birth|heightCm|private words|"note"|goalKg|"weight"|trendKg|weighIns|verdict|fatPct|pace|"training":\{/, proc);
     assert.deepEqual(refused(await ask(proc, input, gym, post)), { status: 403, code: 'scope' }, proc);
     assert.equal((await ask(proc, input, other, post)).status, 403, `${proc}: only the owner has food`);
     assert.equal((await ask(proc, input, {}, post)).status, 401, proc);
@@ -267,6 +268,10 @@ void test('a token reads food with the nutrition category only, and never what o
   const wide = await bearer({ nutrition: 'view', notes: 'view', bodyweight: 'view' });
   assert.ok('note' in data(await ask('day', { date: DAY }, wide)));
   assert.ok('weight' in data(await ask('checkIn', { date: DAY }, wide)));
+  const weighed = data(await ask('foodWeight', { date: DAY }, wide));
+  assert.ok('verdict' in weighed && !('fat' in weighed) && !('mass' in weighed), 'the scale reading goes with measurements');
+  const lean = data(await ask('foodWeight', { date: DAY }, await bearer({ nutrition: 'view', measurements: 'view' })));
+  assert.ok('fat' in lean && !('verdict' in lean) && !('mass' in lean));
 
   // The app's own food procedures are not a token's, and one that may only see cannot write.
   assert.equal((await h.query('diary.day', { date: DAY }, food)).status, 401);

@@ -41,6 +41,7 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   get_food_history: ['nutrition', 'view'],
   get_nutrition_targets: ['nutrition', 'view'],
   get_food_check_in: ['nutrition', 'view'],
+  get_food_and_weight: ['nutrition', 'view'],
   get_nutrients: ['nutrition', 'view'],
   search_foods: ['nutrition', 'view'],
   match_meal: ['nutrition', 'view'],
@@ -93,7 +94,7 @@ export function toolAllowed(name: string, scopes: Scopes | null | undefined): bo
 export const INSTRUCTIONS = [
   "ForkLift is the user's own tracker for training and food: their routines, weekly plan, logged workouts, body weight and food diary.",
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
-  'For food, get_food_day shows one day and get_food_history a range against the targets; both can be read beside list_workouts by date. Food data has gaps: a value that is missing is unknown, not zero, and a day with nothing logged says nothing about what was eaten. get_nutrients is about intake, not a diagnosis.',
+  'For food, get_food_day shows one day and get_food_history a range against the targets; both can be read beside list_workouts by date. Food data has gaps: a value that is missing is unknown, not zero, and a day with nothing logged says nothing about what was eaten. get_food_and_weight says whether the food log explains the scale. get_nutrients is about intake, not a diagnosis.',
   'To log food, match_meal turns words into foods (search_foods when a match is wrong), then log_food answers a preview: show it, and save with its save_key only after the user agrees. Do not guess an amount silently.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
