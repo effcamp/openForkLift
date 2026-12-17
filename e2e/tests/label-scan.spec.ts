@@ -4,6 +4,7 @@
 // worker they run in are the real ones; only the camera is not.
 import { expect, test, type Browser, type Page } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { openMeals } from '../open-meal.ts'
 
 const PASSWORD = 'correct horse battery staple'
 const LABEL = `<body style="margin:0;background:#777"><div style="margin:500px 90px 700px;width:560px;padding:14px;
@@ -95,7 +96,8 @@ test('a photographed label becomes a food, and is logged', async ({ page, browse
   await page.getByRole('dialog').last().getByRole('button', { name: 'Log', exact: true }).click()
   await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
   await expect(page).toHaveURL(new RegExp(`/food\\?date=${day}$`))
-  await expect(page.getByText(name).first()).toBeVisible()
+  await openMeals(page)
+  await expect(page.locator('.food-meals').getByText(name)).toBeVisible()
 })
 
 const FACTS = `<body style="margin:0;background:#777"><div style="margin:500px 70px 700px;width:600px;padding:14px;

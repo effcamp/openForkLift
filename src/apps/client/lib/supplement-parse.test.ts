@@ -68,6 +68,19 @@ describe('a supplement label', () => {
     expect(said(r)).toEqual(['Calories 120 kcal', 'Protein 25 g', 'Creatine Monohydrate 5 g'])
     expect(r?.serving).toEqual({ quantity: 1, unit: 'scoop', weightG: 32 })
   })
+  it('takes the serving a Canadian table is headed with as the serving, not as an ingredient (#363)', () => {
+    const r = read(
+      'Nutrition Facts',
+      'Per2 scoops (8.6 g) / pour 2 mesures (8,6 g)',
+      'Calories 30',
+      'Protein / Protéines 7 g',
+      'L-Theanine|245 mg'
+    )
+    expect(said(r)).toEqual(['Calories 30 kcal', 'Protein 7 g', 'L-Theanine 245 mg'])
+    expect(r?.serving).toEqual({ quantity: 2, unit: 'scoop', weightG: 8.6 })
+    for (const only of ['per2 scoops (8.6 g)', 'Per serving (8.6 g)', '2 level scoops 8.6 g'])
+      expect(read(only, 'Hydrolyzed collagen')).toBeNull()
+  })
   it('is null without an ingredient that has an amount', () => {
     expect(read('Vitamin D3', 'Take 1 capsule daily', 'Net wt 300 g')).toBeNull()
   })

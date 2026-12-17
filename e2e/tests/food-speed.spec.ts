@@ -8,6 +8,7 @@
 // with the catalogue seeded on start), as the one owner of a fresh or reused dev database.
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { openApp } from '../open-app.ts'
+import { openMeal, openMeals } from '../open-meal.ts'
 
 test.describe.configure({ mode: 'serial' })
 
@@ -83,15 +84,17 @@ test.afterAll(async () => page.close())
 test('repeat yesterday: ≤ 2 taps', async () => {
   await start()
   await tap(page.getByRole('button', { name: /^Repeat yesterday/ }))
-  // the entry itself: the meal's "Same as yesterday" names the porridge too, before it is copied
-  const entry = page.getByRole('region', { name: 'Breakfast' }).getByRole('button', { name: /^Porridge/ })
-  await expect(entry.first()).toBeVisible()
+  const meal = page.getByRole('region', { name: 'Breakfast' })
+  await expect(meal.getByText(/^[1-9]\d* foods?$/)).toBeVisible()
   expect(taps).toBeLessThanOrEqual(2)
+  await openMeal(page, 'Breakfast')
+  await expect(meal.getByRole('button', { name: /^Porridge/ }).first()).toBeVisible()
 })
 
 // No budget either: reading, not logging.
 test("a meal's name opens what it adds up to", async () => {
   await start()
+  await openMeal(page, 'Breakfast')
   const meal = page.getByRole('region', { name: 'Breakfast' })
   const kcal = ((await meal.getByText(/^[\d,]+ kcal$/).textContent()) ?? '').replace(' kcal', '')
   await meal.getByRole('button', { name: 'Breakfast', exact: true }).click()
@@ -102,7 +105,7 @@ test("a meal's name opens what it adds up to", async () => {
 // Nor here: the meals are what the Diary is for, so the first one is on the screen as it opens.
 test('the first meal shows without scrolling, and the rest is behind ⋯', async () => {
   await start()
-  await expect(page.getByRole('button', { name: 'More for Breakfast', exact: true })).toBeInViewport({ ratio: 1 })
+  await expect(page.getByRole('region', { name: 'Breakfast' })).toBeInViewport({ ratio: 1 })
   await page.getByRole('button', { name: 'Food options' }).click()
   for (const item of ['Meal plan', 'Shopping list', 'Food settings'])
     await expect(sheet().getByText(item, { exact: true })).toBeVisible()
@@ -282,12 +285,14 @@ test('a logged recipe can be made differently for one meal', async ({ baseURL })
     sourceKind: 'recipe'
   })
   await start()
+  await openMeal(page, 'Dinner')
   const entry = page.getByRole('region', { name: 'Dinner' }).getByRole('button', { name: /^Test mash/ })
   await expect(entry.first()).toContainText('400')
   await entry.first().click()
   await sheet().getByRole('button', { name: 'Change ingredients' }).click()
   await page.getByLabel('Amount of Test potato').fill('300')
   await page.getByRole('button', { name: 'Save for this meal only' }).click()
+  await openMeal(page, 'Dinner')
   await expect(entry.first()).toContainText('300')
   const kept = (await (await ask('recipes.get', { id: recipe.id })).json()) as {
     result: { data: { recipe: { ingredients: { amount: number }[] } } }
@@ -318,8 +323,11 @@ test('a typed barcode finds the food and logs it', async ({ baseURL }) => {
   await sheet().getByRole('button', { name: 'Log', exact: true }).click()
   // sent before the page goes; then a fresh start shows it, not only the day kept on the device
   const logged = page.getByRole('button', { name: /^Barcode skyr/ }).first()
+  await openMeals(page)
   await expect(logged).toBeVisible()
-  await openApp(page, '/#/food', logged)
+  await start()
+  await openMeals(page)
+  await expect(logged).toBeVisible()
 })
 
 // No budget: a setting. Reads the goal off Food before and after, with a restart in between.

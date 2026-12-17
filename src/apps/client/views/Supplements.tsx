@@ -14,10 +14,11 @@ import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
   WEEK,
-  addTime,
+  addsToTotals,
   dueDoses,
   lineMeaning,
   nextTake,
+  nextTime,
   scheduleFrom,
   toggleDay
 } from '../lib/supplements.ts'
@@ -26,7 +27,7 @@ import { ALONE } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import { doseText, takeWithToast } from '../components/FoodSupplements.tsx'
+import { addsText, clockOf, doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
@@ -81,6 +82,15 @@ function Label({ s }: { s: Supplement }) {
           ))}
         </div>
       )}
+      {!addsToTotals(s) && (
+        <p className="muted small food-note">
+          {s.source === 'user'
+            ? t(
+                'Nothing on this label counts in the totals. If the product has protein or calories, add a line for each with Edit product.'
+              )
+            : t('Nothing on this label counts in the totals.')}
+        </p>
+      )}
       <p className="muted small food-note">
         {s.attribution}
         {s.license ? ` · ${t('Licence')}: ${s.license}` : ''}
@@ -113,7 +123,6 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   const [servings, setServings] = useState(item?.schedule?.servings ?? 1)
   const [times, setTimes] = useState<string[]>(item?.schedule?.times ?? [])
   const [days, setDays] = useState<number[]>(item?.schedule?.days ?? [])
-  const [newTime, setNewTime] = useState('08:00')
   const [counts, setCounts] = useState(item?.countsTowardTotals ?? true)
   const [fav, setFav] = useState(item?.favourite ?? false)
   const [busy, setBusy] = useState(false)
@@ -215,31 +224,32 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
       <details className="food-fold" open={manage}>
         <summary>{item ? t('Schedule') : t('Add to your supplements')}</summary>
         <div className="muted small food-amount-h">{t('Times')}</div>
-        <div className="chips food-chips">
-          {times.map(tm => (
+        {/* each time is changed where it stands: what shows is what Save keeps (#362) */}
+        {times.map((tm, n) => (
+          <div key={n} className="food-portion food-time">
+            <TextField
+              type="time"
+              value={tm}
+              onChange={(e: ChangeEvent<HTMLInputElement>) => {
+                const v = e.target.value
+                setTimes(x => x.map((y, i) => (i === n ? v : y)))
+              }}
+              aria-label={t('Time')}
+            />
             <button
-              key={tm}
               type="button"
-              className="chip nocap on"
+              className="iconbtn"
               aria-label={t('Remove {0}', tm)}
-              onClick={() => setTimes(x => x.filter(y => y !== tm))}
+              onClick={() => setTimes(x => x.filter((_, i) => i !== n))}
             >
-              {tm} <Icon name="xmark" />
+              <Icon name="xmark" />
             </button>
-          ))}
-          {!times.length && <span className="muted small">{t('No set time: take it when you like.')}</span>}
-        </div>
-        <div className="food-portion">
-          <TextField
-            type="time"
-            value={newTime}
-            onChange={(e: ChangeEvent<HTMLInputElement>) => setNewTime(e.target.value)}
-            aria-label={t('Time')}
-          />
-          <Button size="sm" icon="plus" onClick={() => setTimes(x => addTime(x, newTime))}>
-            {t('Add time')}
-          </Button>
-        </div>
+          </div>
+        ))}
+        {!times.length && <p className="muted small food-note">{t('No set time: take it when you like.')}</p>}
+        <Button size="sm" icon="plus" onClick={() => setTimes(x => [...x, nextTime(x)])}>
+          {t('Add time')}
+        </Button>
         {times.length > 0 && (
           <>
             <div className="muted small food-amount-h">{t('Days')}</div>
@@ -421,12 +431,6 @@ function History({ date }: { date: string }) {
       fail(e)
     }
   }
-  const time = (iso: string) => {
-    const d = new Date(iso)
-    return Number.isNaN(d.getTime())
-      ? ''
-      : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-  }
   return (
     <section className="sect food-meal" aria-label={t('Taken lately')}>
       <div className="food-meal-h">
@@ -441,11 +445,7 @@ function History({ date }: { date: string }) {
               <span className="lrow-m">
                 <span className="lrow-t">{h.snapshot.name}</span>
                 <span className="lrow-s">
-                  {[
-                    `${fmtDate(h.date)} ${time(h.takenAt)}`,
-                    doseText(h.servings, h.snapshot),
-                    h.countsTowardTotals ? null : t('Not counted in the totals')
-                  ]
+                  {[`${fmtDate(h.date)} ${clockOf(h.takenAt)}`, doseText(h.servings, h.snapshot), addsText(h)]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
