@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
-// Plan → Schedule since v1.3.11: ONE "How you train: Fixed Week | Rotation" control (the same
-// switch and keys as Settings, core/rotation.ts chooseRotation / chooseFixedWeek). Fixed Week shows
+// Plan → Schedule: fixed week or rotation is one entry of the ⋯ menu (#367; the same switch and
+// keys as Settings, core/rotation.ts chooseRotation / chooseFixedWeek). Fixed week shows
 // the weekdays; Rotation shows the loop (add, Edit to reorder and remove, Start the loop over),
 // with the weekdays that still hold a routine beside it. An externally written queue is read-only
 // until adopted, and a malformed one offers recovery.
@@ -27,14 +27,14 @@ vi.mock('../store/useStore.ts', () => {
 })
 vi.mock('react-router-dom', () => ({ useNavigate: () => mocks.nav }))
 vi.mock('../sheets.tsx', () => ({
-  dayAssignSheet: vi.fn(), menuSheet: vi.fn(), confirmSheet: vi.fn(),
+  dayAssignSheet: vi.fn(), menuSheet: vi.fn(), menuPopover: vi.fn(), confirmSheet: vi.fn(),
 }))
 vi.mock('../lib/mobile.ts', () => ({ MOBILE: false }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
 vi.mock('../lib/coach.js', () => ({ coachAvailable: () => false }))
 
 import Plan from './Plan.tsx'
-import { menuSheet, confirmSheet } from '../sheets.tsx'
+import { menuSheet, menuPopover, confirmSheet } from '../sheets.tsx'
 import { todayISO, isoOf, fmtDate } from '@forklift/core/format'
 
 const routines = [
@@ -50,7 +50,7 @@ let host, root
 beforeEach(() => {
   localStorage.removeItem('gym_plan_view')
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
-  menuSheet.mockClear(); confirmSheet.mockClear(); mocks.nav = vi.fn()
+  menuSheet.mockClear(); menuPopover.mockClear(); confirmSheet.mockClear(); mocks.nav = vi.fn()
 })
 afterEach(() => { act(() => root.unmount()); host.remove() })
 
@@ -61,20 +61,24 @@ const rows = () => [...host.querySelectorAll('.rotation-row')]
 const names = () => rows().map(r => r.querySelector('.tt').textContent)
 const click = el => act(() => el.dispatchEvent(new MouseEvent('click', { bubbles: true })))
 const byLabel = label => [...host.querySelectorAll('button')].find(b => b.getAttribute('aria-label') === label || b.textContent.trim() === label)
-const modeButtons = () => [...host.querySelectorAll('.plan-mode .seg button')]
-const pickMode = label => click(modeButtons().find(b => b.textContent === label))
-const selectedMode = () => modeButtons().find(b => b.className.includes('on'))?.textContent
+const liftMenu = () => { click(byLabel('Lift options')); return menuPopover.mock.calls.at(-1)[2].filter(Boolean) }
+const SWITCH = { 'Fixed week': 'Switch to a fixed week', Rotation: 'Switch to a rotation' }
+const modeItem = label => liftMenu().find(i => i.label === SWITCH[label])
+const pickMode = label => act(() => { modeItem(label).onClick() })
+// the menu offers the other one
+const selectedMode = () => modeItem('Rotation') ? 'Fixed week' : modeItem('Fixed week') ? 'Rotation' : null
 const headings = () => [...host.querySelectorAll('h4.sec')].map(h => h.firstChild.textContent)
 const subtitle = () => host.querySelector('.hdr .sub').textContent
 
-describe('Plan — How you train', () => {
+describe('Plan — fixed week or rotation', () => {
   it('nothing saved: Fixed Week with the weekdays, and no rotation buttons of its own', () => {
     mount()
-    expect(selectedMode()).toBe('Fixed Week')
+    expect(selectedMode()).toBe('Fixed week')
     expect(headings()).toContain('This week')
     expect(subtitle()).toBe('Your weekly routine')
     expect(rows()).toEqual([])
-    // the old duplicate controls are gone: the mode control is the one way in and out
+    // no control on the page itself: the menu is the one way in and out
+    expect(host.querySelectorAll('.seg').length).toBe(1)   // Schedule | Routines | Exercises
     expect(byLabel('Build a rotation instead')).toBeUndefined()
     expect(byLabel('Cancel')).toBeUndefined()
   })
@@ -106,7 +110,7 @@ describe('Plan — How you train', () => {
 
   it('back to Fixed Week with nothing running needs no confirmation', () => {
     mount({ scheduleMode: 'rotation' })
-    pickMode('Fixed Week')
+    pickMode('Fixed week')
     expect(confirmSheet).not.toHaveBeenCalled()
     expect(mocks.S.scheduleMode).toBe('week')
   })
@@ -121,7 +125,7 @@ describe('Plan — How you train', () => {
   it('leaving a running loop asks first, then keeps the loop and the weekdays', () => {
     mount({ queue: live({ rotationId: 'r1' }), rotation: saved, dayPlan: { [todayISO()]: 'a' } })
     expect(selectedMode()).toBe('Rotation')
-    pickMode('Fixed Week')
+    pickMode('Fixed week')
     expect(mocks.S.queue).not.toBe(null)
     expect(confirmSheet).toHaveBeenCalledTimes(1)
     act(() => confirmSheet.mock.calls[0][0].onConfirm())
@@ -261,10 +265,10 @@ describe('Plan — the loop', () => {
 })
 
 describe('Plan — someone else’s queue, and a broken one', () => {
-  it('an externally written pass is locked: no mode control, no edits, adoption behind a confirm', () => {
+  it('an externally written pass is locked: no way to switch, no edits, adoption behind a confirm', () => {
     mount({ queue: live(), scheduleMode: 'rotation' })   // no rotationId, no rotation
-    expect(modeButtons()).toEqual([])
-    expect(host.querySelector('.plan-mode').textContent).toContain('Externally managed')
+    expect(selectedMode()).toBe(null)
+    expect(host.querySelector('.rotation h4.sec').textContent).toContain('Externally managed')
     expect(byLabel('Build a rotation instead')).toBeUndefined()
     expect(byLabel('Edit')).toBeUndefined()
     expect(byLabel('Add routine to the rotation')).toBeUndefined()
@@ -343,21 +347,27 @@ describe('Plan — Schedule extras', () => {
     const seg = label => [...host.querySelectorAll('.plan-views button')].find(b => b.textContent === label)
     click(seg('Routines'))
     expect(localStorage.getItem('gym_plan_view')).toBe('routines')
-    expect(host.querySelector('.plan-mode')).toBe(null)
+    expect(host.querySelector('.plan-week')).toBe(null)
     expect(host.querySelector('.plan-routines')).toBeTruthy()
     act(() => root.unmount()); root = createRoot(host)
     act(() => root.render(<Plan />))
     expect(seg('Routines').className).toContain('on')
     click(seg('Schedule'))
     expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
-    expect(host.querySelector('.plan-mode')).toBeTruthy()
+    expect(host.querySelector('.plan-week')).toBeTruthy()
   })
 
-  it('one Lift menu holds the routine from a past workout and the programmes', () => {
+  it('switching from another view goes to the Schedule, where the change shows', () => {
+    localStorage.setItem('gym_plan_view', 'routines')
     mount()
-    click(byLabel('Lift options'))
-    const items = menuSheet.mock.calls.at(-1)[0].items.filter(Boolean)
-    expect(items.map(i => i.label)).toEqual(['Routine from a past workout', 'Programmes'])
+    pickMode('Rotation')
+    expect(localStorage.getItem('gym_plan_view')).toBe('schedule')
+  })
+
+  it('one Lift menu holds the routine from a past workout, the programmes and the switch', () => {
+    mount()
+    const items = liftMenu()
+    expect(items.map(i => i.label)).toEqual(['Routine from a past workout', 'Programmes', 'Switch to a rotation'])
     // #1010: off until there is a workout to start from.
     expect(items.find(i => i.label === 'Routine from a past workout').disabled).toBe(!(mocks.S.workouts || []).length)
   })
