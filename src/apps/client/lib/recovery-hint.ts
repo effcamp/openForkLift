@@ -22,7 +22,7 @@ import { workoutAt, effectiveRoutines } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import { DAYN, fmtDate, todayISO } from '@forklift/core/format'
 import { activityStimuli } from './activities.ts'
-import type { State, Workout } from '@forklift/core/model'
+import type { Routine, State, Workout } from '@forklift/core/model'
 
 const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7
@@ -83,6 +83,58 @@ const regionFatigued = (fatigue: Fatigue | null | undefined, r: Region): boolean
 const regionSets = (load: Fatigue | null | undefined, r: Region): number =>
   REGIONS[r].reduce((s, m) => s + (Number(load?.[m]) || 0), 0)
 
+// When each muscle was last worked. A run or a match (lib/activities.ts) worked the muscles it
+// leans on: no "legs neglected" the day after football.
+function lastWorkedAll(S: State, workouts: Workout[], now: number): Record<string, number> {
+  const last: Record<string, number> = lastWorked(workouts)
+  for (const a of activityStimuli(S, now)) {
+    for (const [m, v] of Object.entries(a.sets)) if (v >= 1 && a.timestamp > (last[m] || 0)) last[m] = a.timestamp
+  }
+  return last
+}
+
+// A group left alone: worked within the habit window, not for 7+ days. The longest gap first.
+// A group worked in the window has a day count, so `days` is a number past the filter.
+function neglectedGroups(last: Record<string, number>, now: number, today: string): Neglected[] {
+  return (Object.entries(GROUPS) as [HintGroup, string[]][])
+    .map(([group, slugs]) => {
+      const at = Math.max(...slugs.map(m => last[m] || 0))
+      return { group, at, days: (at > 0 ? daysBetween(iso(at), today) : null) as number }
+    })
+    .filter(g => g.at > now - HINT_HABIT_DAYS * DAY && g.days >= HINT_NEGLECT_DAYS)
+    .sort((a, b) => b.days - a.days)
+}
+type Neglected = { group: HintGroup; at: number; days: number }
+
+// A week plan or a queue to follow.
+const hasPlan = (S: State): boolean =>
+  Object.values(S.week || {}).some(v => ([] as unknown[]).concat(v || []).length) ||
+  !!((S.queue as { ids?: unknown[] } | null | undefined)?.ids || []).length
+
+// A day with routines planned: go lighter on a region still recovering that they load, else say
+// which neglected group they cover.
+function plannedHint(
+  routines: Routine[],
+  recovering: Region[],
+  neglected: Neglected[],
+  lastDay: (slugs: readonly string[]) => string | null
+): RecoveryHint | null {
+  const load = loadOfRoutine({ ex: routines.flatMap(r => r.ex || []) })
+  const heavy = recovering
+    .filter(r => regionSets(load, r) >= HINT_HEAVY_SETS)
+    .sort((a, b) => regionSets(load, b) - regionSets(load, a))
+  const top = heavy[0]
+  if (top)
+    return {
+      kind: 'lighter',
+      region: top,
+      day: lastDay(REGIONS[top]),
+      routine: routines.map(r => r.name).join(' + ')
+    }
+  const covered = neglected.find(g => GROUPS[g.group].some(m => (Number(load[m]) || 0) >= 1))
+  return covered ? { kind: 'covered', group: covered.group, days: covered.days } : null
+}
+
 /**
  * The hint for today, or null. `fatigue` is fatigueOf's map for `now`; `today` the local day.
  * Returns { kind, region?, group?, day?, days?, routine? } where `kind` is one of
@@ -104,12 +156,7 @@ export function recoveryHint(
     return at > now - 30 * DAY && at <= now
   })
   if (recent.length < HINT_MIN_RECENT_WORKOUTS) return null
-  const last = lastWorked(workouts)
-  // A run or a match (lib/activities.ts) worked the muscles it leans on: no "legs neglected" the day
-  // after football.
-  for (const a of activityStimuli(S, now)) {
-    for (const [m, v] of Object.entries(a.sets)) if (v >= 1 && a.timestamp > (last[m] || 0)) last[m] = a.timestamp
-  }
+  const last = lastWorkedAll(S, workouts, now)
   const lastDay = (slugs: readonly string[]): string | null => {
     const at = Math.max(...slugs.map(m => last[m] || 0))
     return at > 0 ? iso(at) : null
@@ -117,40 +164,16 @@ export function recoveryHint(
   const recovering = (Object.keys(REGIONS) as Region[]).filter(r => regionFatigued(fatigue, r))
   // A group left alone: worked within the habit window, not for 7+ days. The longest gap first.
   // A group worked in the window has a day count, so `days` is a number past the filter.
-  const neglected = (Object.entries(GROUPS) as [HintGroup, string[]][])
-    .map(([group, slugs]) => {
-      const at = Math.max(...slugs.map(m => last[m] || 0))
-      return { group, at, days: (at > 0 ? daysBetween(iso(at), today) : null) as number }
-    })
-    .filter(g => g.at > now - HINT_HABIT_DAYS * DAY && g.days >= HINT_NEGLECT_DAYS)
-    .sort((a, b) => b.days - a.days)
+  const neglected = neglectedGroups(last, now, today)
 
   const routines = effectiveRoutines(S, today).filter(r => (r?.ex || []).length)
-  const hasPlan =
-    Object.values(S.week || {}).some(v => ([] as unknown[]).concat(v || []).length) ||
-    !!((S.queue as { ids?: unknown[] } | null | undefined)?.ids || []).length
-  const restDay = !routines.length && (hasPlan || S.dayPlan?.[today] === 'rest')
+  const restDay = !routines.length && (hasPlan(S) || S.dayPlan?.[today] === 'rest')
 
   if (restDay) {
     const region = recovering[0]
     return region ? { kind: 'rest', region, day: lastDay(REGIONS[region]) } : null
   }
-  if (routines.length) {
-    const load = loadOfRoutine({ ex: routines.flatMap(r => r.ex || []) })
-    const heavy = recovering
-      .filter(r => regionSets(load, r) >= HINT_HEAVY_SETS)
-      .sort((a, b) => regionSets(load, b) - regionSets(load, a))
-    const top = heavy[0]
-    if (top)
-      return {
-        kind: 'lighter',
-        region: top,
-        day: lastDay(REGIONS[top]),
-        routine: routines.map(r => r.name).join(' + ')
-      }
-    const covered = neglected.find(g => GROUPS[g.group].some(m => (Number(load[m]) || 0) >= 1))
-    return covered ? { kind: 'covered', group: covered.group, days: covered.days } : null
-  }
+  if (routines.length) return plannedHint(routines, recovering, neglected, lastDay)
   // Freestyle: nothing planned for today and no plan to follow.
   const [only] = recovering
   if (recovering.length === 1 && only) return { kind: 'split', region: only, day: lastDay(REGIONS[only]) }

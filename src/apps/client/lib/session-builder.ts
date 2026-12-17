@@ -185,6 +185,19 @@ export function estimateMinutes(S: Profile, cfgs: readonly ExCfg[]): number {
  * The session for `terms` in about `minutes`. `seed` shuffles among close calls; `now` and
  * `today` keep it pure for tests. `exclude` holds ids to leave out (a pick swapped away).
  */
+// Every exercise that can be done here and is a real working set for at least one target muscle,
+// best first.
+function poolOf(S: Partial<State>, ctx: PoolCtx, skip: Set<string>): Candidate[] {
+  const pool: Candidate[] = []
+  for (const e of visibleExercises(S)) {
+    if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
+    const c = candidateOf(e, ctx)
+    if (c) pool.push(c)
+  }
+  pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
+  return pool
+}
+
 export function buildSession(
   S: Partial<State>,
   { terms = [], minutes = 40, seed = 1, now = Date.now(), today = null, exclude = [] }: BuildOptions = {}
@@ -217,16 +230,7 @@ export function buildSession(
     hasBall: eq.includes('stability ball') || eq.includes('bosu ball'),
     rand: rng(seed)
   }
-  const skip = new Set(exclude)
-
-  // Every exercise that can be done here and is a real working set for at least one target muscle.
-  const pool: Candidate[] = []
-  for (const e of visibleExercises(S)) {
-    if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
-    const c = candidateOf(e, ctx)
-    if (c) pool.push(c)
-  }
-  pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
+  const pool = poolOf(S, ctx, new Set(exclude))
 
   const picks = pickRounds(S, pool, fresh, minutes, ctx.favs)
   addSets(S, picks, minutes)

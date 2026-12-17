@@ -21,7 +21,7 @@ import { setTagCell } from '@forklift/core/set-tags'
 import { hasLevel } from '@forklift/core/incline'
 import type { MeasurementEntry, MeasurementState } from '@forklift/core/measurements'
 import type { Reading } from '@forklift/core/weigh-ins'
-import type { Exercise, SetRow, State, Workout } from '@forklift/core/model'
+import type { Entry, Exercise, SetRow, State, Workout } from '@forklift/core/model'
 
 /** The profile as the export reads it. */
 type CsvState = State & MeasurementState
@@ -138,106 +138,163 @@ export function workoutRows(S: CsvState, { from = null, to = null }: CsvRange = 
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
   const rows: Cell[][] = []
   for (const w of workoutsIn(S, from, to)) {
-    const day = workoutDay(w)
     // Superset tags are random ids; in a spreadsheet 1, 2, 3 per workout reads better and says the same.
     const groups = new Map<string, number>()
     const head: Cell[] = [
-      day ?? '',
+      workoutDay(w) ?? '',
       stamp(w.start),
       (w.end ?? 0) > (w.start ?? 0) ? stamp(w.end) : '',
       w.name || '',
       w.note || ''
     ]
-    for (const e of w.entries || []) {
-      const { ex, name } = exerciseFor(S, e.id)
-      if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
-      const exCells: Cell[] = [name, e.id, ex?.bp || '', e.sg ? (groups.get(e.sg) ?? '') : '']
-      let no = 0,
-        noteLeft = e.note || ''
-      // The entry's note rides on its first row only: the importer keeps one note per exercise.
-      // A set's own note (core/set-notes.ts) on that set's row, its first one for a per-side set.
-      // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
-      // The bands a set was done with (core/bands.ts), by name: "Red + Yellow"; blank without any.
-      // The set's colour tag (core/set-tags.ts) on every row of that set, drops and sides too.
-      let tagNow = ''
-      const push = (cells: Cell[], setNote: string = '', tempo: string = '', bands: string = '') => {
-        rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow])
-        noteLeft = ''
-      }
-      const pos = (v: unknown) => Number(v) > 0
-      const cardio = (s: SetRow) => !pos(s.r) && (pos(s.min) || pos(s.speed))
-      for (const s of e.sets || []) {
-        if (!hasCompletedWork(s)) continue
-        no++
-        const type = isWarmupRow(s) ? 'warmup' : isFailureSet(s) ? 'failure' : 'normal'
-        let setNote = setNoteOf(s)
-        tagNow = setTagCell(s)
-        if (cardio(s)) {
-          push(
-            [
-              no,
-              type,
-              '',
-              '',
-              unit,
-              '',
-              '',
-              '',
-              distanceKm(s),
-              n(Math.round((Number(s.min) || 0) * 60)),
-              s.incline != null ? n(s.incline) : '',
-              hasLevel(s) ? n(s.level) : ''
-            ],
-            setNote
-          )
-          continue
-        }
-        const effort = (x: SetRow) => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']
-        const one = (x: SetRow, side: string) => {
-          if (side && !x.done) return
-          // A carry or a sled (Reddit, #1011): its metres as distance_km, a load, no reps and no seconds.
-          if (pos(x.m) && !pos(x.r) && !pos(x.sec)) {
-            push(
-              [no, type, side, n(x.w || 0), unit, '', ...effort(x), n(Math.round(Number(x.m)) / 1000), '', '', ''],
-              setNote
-            )
-            setNote = ''
-            return
-          }
-          const timed = pos(x.sec) && !pos(x.r)
-          push(
-            [
-              no,
-              type,
-              side,
-              n(x.w || 0),
-              unit,
-              timed ? '' : n(x.r || 0),
-              ...effort(x),
-              '',
-              timed ? n(x.sec) : '',
-              '',
-              ''
-            ],
-            setNote,
-            timed ? '' : tempoOf(e.target, s) || '',
-            bandsCell(x.bands ? x : s, bandsOf(S))
-          )
-          setNote = ''
-          // A drop-set's drops follow as rows of their own under the same set number.
-          for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
-        }
-        if (isSideSet(s)) {
-          one(s.sides.L, 'L')
-          one(s.sides.R, 'R')
-        } else one(s, '')
-      }
-    }
+    for (const e of w.entries || []) entryRows(S, e, head, groups, unit, rows)
   }
   return rows
 }
 
+const pos = (v: unknown) => Number(v) > 0
+const isCardioSet = (s: SetRow) => !pos(s.r) && (pos(s.min) || pos(s.speed))
+const effortCells = (x: SetRow) => [x.rpe != null ? n(x.rpe) : '', x.rir != null ? n(x.rir) : '']
+const setTypeOf = (s: SetRow) => (isWarmupRow(s) ? 'warmup' : isFailureSet(s) ? 'failure' : 'normal')
+
+// A cardio set's cells: distance, seconds, incline and level, no load or reps.
+function cardioCells(s: SetRow, no: number, type: string, unit: string): Cell[] {
+  return [
+    no,
+    type,
+    '',
+    '',
+    unit,
+    '',
+    '',
+    '',
+    distanceKm(s),
+    n(Math.round((Number(s.min) || 0) * 60)),
+    s.incline != null ? n(s.incline) : '',
+    hasLevel(s) ? n(s.level) : ''
+  ]
+}
+
+// A lifting set's cells (one side of a per-side set): load, reps or seconds, effort.
+function liftCells(x: SetRow, no: number, type: string, side: string, unit: string): Cell[] {
+  const timed = pos(x.sec) && !pos(x.r)
+  return [
+    no,
+    type,
+    side,
+    n(x.w || 0),
+    unit,
+    timed ? '' : n(x.r || 0),
+    ...effortCells(x),
+    '',
+    timed ? n(x.sec) : '',
+    '',
+    ''
+  ]
+}
+
+// The rows of one exercise of a workout.
+function entryRows(
+  S: CsvState,
+  e: Entry,
+  head: Cell[],
+  groups: Map<string, number>,
+  unit: string,
+  rows: Cell[][]
+): void {
+  const { ex, name } = exerciseFor(S, e.id)
+  if (e.sg && !groups.has(e.sg)) groups.set(e.sg, groups.size + 1)
+  const exCells: Cell[] = [name, e.id, ex?.bp || '', e.sg ? (groups.get(e.sg) ?? '') : '']
+  let no = 0,
+    noteLeft = e.note || ''
+  // The entry's note rides on its first row only: the importer keeps one note per exercise.
+  // A set's own note (core/set-notes.ts) on that set's row, its first one for a per-side set.
+  // The tempo the set was done at (#572): its own, else the exercise's; blank without one.
+  // The bands a set was done with (core/bands.ts), by name: "Red + Yellow"; blank without any.
+  // The set's colour tag (core/set-tags.ts) on every row of that set, drops and sides too.
+  let tagNow = ''
+  const push = (cells: Cell[], setNote: string = '', tempo: string = '', bands: string = '') => {
+    rows.push([...head, ...exCells, ...cells, noteLeft, setNote, tempo, bands, tagNow])
+    noteLeft = ''
+  }
+  for (const s of e.sets || []) {
+    if (!hasCompletedWork(s)) continue
+    no++
+    const type = setTypeOf(s)
+    let setNote = setNoteOf(s)
+    tagNow = setTagCell(s)
+    if (isCardioSet(s)) {
+      push(cardioCells(s, no, type, unit), setNote)
+      continue
+    }
+    const one = (x: SetRow, side: string) => {
+      if (side && !x.done) return
+      // A carry or a sled (Reddit, #1011): its metres as distance_km, a load, no reps and no seconds.
+      if (pos(x.m) && !pos(x.r) && !pos(x.sec)) {
+        push(
+          [no, type, side, n(x.w || 0), unit, '', ...effortCells(x), n(Math.round(Number(x.m)) / 1000), '', '', ''],
+          setNote
+        )
+        setNote = ''
+        return
+      }
+      const timed = pos(x.sec) && !pos(x.r)
+      push(
+        liftCells(x, no, type, side, unit),
+        setNote,
+        timed ? '' : tempoOf(e.target, s) || '',
+        bandsCell(x.bands ? x : s, bandsOf(S))
+      )
+      setNote = ''
+      // A drop-set's drops follow as rows of their own under the same set number.
+      for (const d of dropsOf(x)) push([no, 'drop', side, n(d.w || 0), unit, n(d.r || 0), '', '', '', '', '', ''])
+    }
+    if (isSideSet(s)) {
+      one(s.sides.L, 'L')
+      one(s.sides.R, 'R')
+    } else one(s, '')
+  }
+}
+
 export const workoutsCSV = (S: CsvState, range?: CsvRange): string => csvText(WORKOUT_COLUMNS, workoutRows(S, range))
+
+type BodyDay = { rs: Pick<Reading, 'w' | 'at'>[]; m: MeasurementEntry | null }
+
+// Each day's weigh-ins and measurements inside the range.
+function bodyDays(S: CsvState, from: string | null, to: string | null): Map<string, BodyDay> {
+  const inside = (d: unknown): d is string => typeof d === 'string' && !!d && (!from || d >= from) && (!to || d <= to)
+  const days = new Map<string, BodyDay>()
+  const at = (d: string): BodyDay => {
+    let v = days.get(d)
+    if (!v) days.set(d, (v = { rs: [], m: null }))
+    return v
+  }
+  for (const b of S.bodyweight || []) {
+    const w = b?.w ?? 0
+    if (!inside(b?.d) || !(w > 0)) continue
+    // A day from before keeps its one row with the date alone, as it always had.
+    at(b.d).rs = Array.isArray(b.ins) ? readingsOf(b) : [{ w, at: null }]
+  }
+  for (const m of S.measurements || []) if (inside(m?.d)) at(m.d).m = m
+  return days
+}
+
+// The custom measurement fields the days use: the field's own name and unit where it still
+// exists, else what the reading carries.
+function customColumns(
+  S: CsvState,
+  days: Map<string, BodyDay>
+): Map<string, { name: string; unit: string | undefined }> {
+  const defs = new Map((S.customMeasurements || []).filter(c => c?.id).map(c => [c.id, c]))
+  const custom = new Map<string, { name: string; unit: string | undefined }>()
+  for (const v of days.values())
+    for (const o of v.m?.other || []) {
+      if (!o?.id || o.value == null || custom.has(o.id)) continue
+      const def = defs.get(o.id)
+      custom.set(o.id, { name: def?.name || o.name || 'Other', unit: def?.unit || o.unit })
+    }
+  return custom
+}
 
 /**
  * Body weight and measurements, one row per day, or per weigh-in on a day with several (#859):
@@ -250,31 +307,9 @@ export const workoutsCSV = (S: CsvState, range?: CsvRange): string => csvText(WO
  */
 export function bodyCSV(S: CsvState, { from = null, to = null }: CsvRange = {}): string {
   const unit = S.unit === 'lb' ? 'lb' : 'kg'
-  const inside = (d: unknown): d is string => typeof d === 'string' && !!d && (!from || d >= from) && (!to || d <= to)
-  type Day = { rs: Pick<Reading, 'w' | 'at'>[]; m: MeasurementEntry | null }
-  const days = new Map<string, Day>()
-  const at = (d: string): Day => {
-    let v = days.get(d)
-    if (!v) days.set(d, (v = { rs: [], m: null }))
-    return v
-  }
-  for (const b of S.bodyweight || []) {
-    const w = b?.w ?? 0
-    if (!inside(b?.d) || !(w > 0)) continue
-    // A day from before keeps its one row with the date alone, as it always had.
-    at(b.d).rs = Array.isArray(b.ins) ? readingsOf(b) : [{ w, at: null }]
-  }
-  for (const m of S.measurements || []) if (inside(m?.d)) at(m.d).m = m
+  const days = bodyDays(S, from, to)
   const fields = MEASUREMENT_FIELDS.filter(f => [...days.values()].some(v => v.m && v.m[f.key] != null))
-  // The field's own name and unit where it still exists, else what the reading carries.
-  const defs = new Map((S.customMeasurements || []).filter(c => c?.id).map(c => [c.id, c]))
-  const custom = new Map<string, { name: string; unit: string | undefined }>()
-  for (const v of days.values())
-    for (const o of v.m?.other || []) {
-      if (!o?.id || o.value == null || custom.has(o.id)) continue
-      const def = defs.get(o.id)
-      custom.set(o.id, { name: def?.name || o.name || 'Other', unit: def?.unit || o.unit })
-    }
+  const custom = customColumns(S, days)
   const header = [
     'date',
     'weight_' + unit,
@@ -283,7 +318,7 @@ export function bodyCSV(S: CsvState, { from = null, to = null }: CsvRange = {}):
   ]
   const rows: Cell[][] = []
   for (const d of [...days.keys()].sort()) {
-    const { rs, m } = at(d)
+    const { rs, m } = days.get(d)!
     const meas = [
       ...fields.map(f => (m && m[f.key] != null ? n(m[f.key]) : '')),
       ...[...custom].map(([id, c]) => {

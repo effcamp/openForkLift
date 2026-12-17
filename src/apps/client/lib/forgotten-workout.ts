@@ -157,6 +157,12 @@ export function honestEnd(
   return Math.min(now, Math.max(reach, last.at) + usualRestSec(last, restSec) * 1000)
 }
 
+// The minutes to wait after asking, and before asking: one of the choices offered, else the default.
+const graceMinOf = (prefs: Partial<ForgottenPrefs> | null | undefined): number =>
+  prefs?.graceMin !== undefined && GRACE_CHOICES.includes(prefs.graceMin) ? prefs.graceMin : FORGOTTEN_DEFAULTS.graceMin
+const askMinOf = (prefs: Partial<ForgottenPrefs> | null | undefined): number =>
+  prefs?.askMin !== undefined && ASK_CHOICES.includes(prefs.askMin) ? prefs.askMin : FORGOTTEN_DEFAULTS.askMin
+
 /**
  * The decision, for `now`. Returns { state, reason?, deadline?, askAt?, endAt? }:
  *   none     no workout to look after (none running, a saved one being edited, a past one logged)
@@ -192,12 +198,8 @@ export function decideForgotten({
   if (num(A.pausedAt)) return { state: 'active' }
   if (resting) return { state: 'active' }
   const since = idleSince(A, { activeAt, snoozeAt })
-  const grace =
-    (prefs?.graceMin !== undefined && GRACE_CHOICES.includes(prefs.graceMin)
-      ? prefs.graceMin
-      : FORGOTTEN_DEFAULTS.graceMin) * MIN
-  const askMin =
-    prefs?.askMin !== undefined && ASK_CHOICES.includes(prefs.askMin) ? prefs.askMin : FORGOTTEN_DEFAULTS.askMin
+  const grace = graceMinOf(prefs) * MIN
+  const askMin = askMinOf(prefs)
   if (!askMin) return { state: 'active' }
   const askAt = since + askMin * MIN
   if (now < askAt) return { state: 'active', askAt }

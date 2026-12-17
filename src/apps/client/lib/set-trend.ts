@@ -61,24 +61,35 @@ export function setTrend(
   { mode = 'reps', assisted = false, formula }: TrendOpts = {}
 ): Trend | null {
   if (!cur || !prev || isWarmupRow(cur) || isWarmupRow(prev)) return null
-  if (mode === 'time') {
-    const a = num(cur.sec),
-      b = num(prev.sec)
-    if (!(a > 0) || !(b > 0)) return null
-    const d = a - b
-    return { dir: sign(d), by: 'sec', delta: d }
-  }
-  if (mode === 'cardio') {
-    const a = num(cur.min),
-      b = num(prev.min)
-    if (!(a > 0) || !(b > 0)) return null
-    const d = a - b
-    if (sign(d)) return { dir: sign(d), by: 'min', delta: d }
-    const ds = num(cur.speed) - num(prev.speed)
-    return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0
-      ? { dir: sign(ds), by: 'speed', delta: ds }
-      : { dir: 0, by: 'min', delta: 0 }
-  }
+  if (mode === 'time') return holdTrend(cur, prev)
+  if (mode === 'cardio') return cardioTrend(cur, prev)
+  return liftTrend(cur, prev, assisted, formula)
+}
+
+// A hold: longer is better.
+function holdTrend(cur: SetRow, prev: SetRow): Trend | null {
+  const a = num(cur.sec),
+    b = num(prev.sec)
+  if (!(a > 0) || !(b > 0)) return null
+  const d = a - b
+  return { dir: sign(d), by: 'sec', delta: d }
+}
+
+// Cardio: the minutes, then the speed when they are the same.
+function cardioTrend(cur: SetRow, prev: SetRow): Trend | null {
+  const a = num(cur.min),
+    b = num(prev.min)
+  if (!(a > 0) || !(b > 0)) return null
+  const d = a - b
+  if (sign(d)) return { dir: sign(d), by: 'min', delta: d }
+  const ds = num(cur.speed) - num(prev.speed)
+  return sign(ds) && num(cur.speed) > 0 && num(prev.speed) > 0
+    ? { dir: sign(ds), by: 'speed', delta: ds }
+    : { dir: 0, by: 'min', delta: 0 }
+}
+
+// Reps and a load: the weight, the reps, and where they pull apart the estimated 1RM.
+function liftTrend(cur: SetRow, prev: SetRow, assisted: boolean, formula: TrendOpts['formula']): Trend | null {
   const r = num(cur.r),
     pr = num(prev.r)
   if (!(r > 0) || !(pr > 0)) return null

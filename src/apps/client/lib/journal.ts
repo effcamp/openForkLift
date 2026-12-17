@@ -119,6 +119,27 @@ const wkey = (w: { id?: unknown; d?: unknown; start?: unknown } | null | undefin
  */
 export function collectNotes(S: Profile): JournalNote[] {
   const out: JournalNote[] = []
+  workoutNotes(S, out)
+  bodyNotes(S, out)
+  dayNotes(S, out)
+  // Newest day first; within a day the order they were found in (a workout's notes stay together).
+  // Every one of these has its day.
+  const dated = out
+    .map((n, i) => [n, i] as const)
+    .sort((a, b) =>
+      (a[0].d as string) < (b[0].d as string) ? 1 : (a[0].d as string) > (b[0].d as string) ? -1 : a[1] - b[1]
+    )
+    .map(([n]) => n)
+
+  const undated: JournalNote[] = []
+  standingNotes(S, undated)
+  tipNotes(S, undated)
+  gymNotes(S, undated)
+  return [...dated, ...undated]
+}
+
+// A workout's own note, its exercises' notes and its sets' notes.
+function workoutNotes(S: Profile, out: JournalNote[]): void {
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (!w || !ISO.test(String(w.d || ''))) continue
     const wid = wkey(w)
@@ -142,6 +163,9 @@ export function collectNotes(S: Profile): JournalNote[] {
       })
     })
   }
+}
+
+function bodyNotes(S: Profile, out: JournalNote[]): void {
   const measurements = (Array.isArray(S?.measurements) ? S.measurements : []) as ({
     d?: string
     note?: unknown
@@ -149,6 +173,9 @@ export function collectNotes(S: Profile): JournalNote[] {
   for (const m of measurements) {
     if (m?.d && ISO.test(m.d) && txt(m.note)) out.push({ key: 'm:' + m.d, kind: 'body', text: txt(m.note), d: m.d })
   }
+}
+
+function dayNotes(S: Profile, out: JournalNote[]): void {
   for (const d of Object.keys(isMap(S?.dayNotes) ? S.dayNotes : {})) {
     const n = dayNoteOf(S, d)
     if (n && n.text)
@@ -160,19 +187,15 @@ export function collectNotes(S: Profile): JournalNote[] {
         ...(n.tag ? { tag: n.tag, title: DAY_NOTE_LABEL[n.tag] } : {})
       })
   }
-  // Newest day first; within a day the order they were found in (a workout's notes stay together).
-  // Every one of these has its day.
-  const dated = out
-    .map((n, i) => [n, i] as const)
-    .sort((a, b) =>
-      (a[0].d as string) < (b[0].d as string) ? 1 : (a[0].d as string) > (b[0].d as string) ? -1 : a[1] - b[1]
-    )
-    .map(([n]) => n)
+}
 
-  const undated: JournalNote[] = []
+function standingNotes(S: Profile, undated: JournalNote[]): void {
   for (const [exId, v] of Object.entries(isMap(S?.exNotes) ? S.exNotes : {})) {
     if (txt(v)) undated.push({ key: 'x:' + exId, kind: 'standing', text: txt(v), d: null, exId })
   }
+}
+
+function tipNotes(S: Profile, undated: JournalNote[]): void {
   for (const r of (Array.isArray(S?.routines) ? S.routines : []) as (State['routines'][number] | null)[]) {
     if (!r) continue
     ;(Array.isArray(r.ex) ? r.ex : []).forEach((slot, i) => {
@@ -188,6 +211,9 @@ export function collectNotes(S: Profile): JournalNote[] {
         })
     })
   }
+}
+
+function gymNotes(S: Profile, undated: JournalNote[]): void {
   const gyms = new Map<string, EquipProfile>(gymsOf(S).map(g => [String(g.id), g]))
   for (const [k, raw] of Object.entries(isMap(S?.gymNotes) ? S.gymNotes : {})) {
     const p = readGymNoteKey(k)
@@ -205,7 +231,6 @@ export function collectNotes(S: Profile): JournalNote[] {
       ...(p.exId !== ANY_EX ? { exId: p.exId } : {})
     })
   }
-  return [...dated, ...undated]
 }
 
 /** A clean filter: every field optional, junk dropped. */

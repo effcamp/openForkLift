@@ -73,14 +73,19 @@ export function oddValues(
   }: { unit?: string; assisted?: boolean; last?: Partial<SetRow> | null } = {}
 ): OddValue[] {
   const out: OddValue[] = []
-  const w = Number(row?.w) || 0,
-    r = Number(row?.r) || 0
-  const lw = Number(last?.w) || 0,
-    lr = Number(last?.r) || 0
-  const gap = unit === 'lb' ? 20 : 10
-  if (!assisted && best.w > 0 && w > 2 * best.w && w - best.w >= gap) out.push({ f: 'w', typed: w, ref: best.w })
-  else if (!assisted && lw > 0 && w < lw / 3 && lw - w >= gap) out.push({ f: 'w', typed: w, ref: lw, low: true })
-  if (best.r > 0 && r > 2 * best.r && r - best.r >= 10) out.push({ f: 'r', typed: r, ref: best.r })
-  else if (lr > 0 && r < lr / 3 && lr - r >= 5) out.push({ f: 'r', typed: r, ref: lr, low: true })
+  const w = Number(row?.w) || 0
+  if (!assisted) {
+    const odd = oddOne('w', w, best.w, Number(last?.w) || 0, unit === 'lb' ? 20 : 10, unit === 'lb' ? 20 : 10)
+    if (odd) out.push(odd)
+  }
+  const odd = oddOne('r', Number(row?.r) || 0, best.r, Number(last?.r) || 0, 10, 5)
+  if (odd) out.push(odd)
   return out
+}
+
+// One value more than twice the best and `up` past it, or under a third of last time and `down` short of it.
+function oddOne(f: 'w' | 'r', v: number, best: number, last: number, up: number, down: number): OddValue | null {
+  if (best > 0 && v > 2 * best && v - best >= up) return { f, typed: v, ref: best }
+  if (last > 0 && v < last / 3 && last - v >= down) return { f, typed: v, ref: last, low: true }
+  return null
 }

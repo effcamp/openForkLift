@@ -6,7 +6,7 @@ import { fmtNum, exerciseNameText } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
 import { EXIDX } from '@forklift/core/exercises'
 import { viewEntry, exUnitOf } from '@forklift/core/ex-unit'
-import type { SetRow, State, Workout } from '@forklift/core/model'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 
 const notDone = (s: SetRow | null | undefined): boolean =>
   !!s && !(isSideSet(s) ? s.sides.L.done && s.sides.R.done : s.done)
@@ -48,6 +48,24 @@ export function nextSetAfter(
   return null
 }
 
+// What the set asks for: its minutes, its load and hold, or its load and reps.
+function whatOf(s: SetRow, side: SetRow | null, mode: string, unit: string, entry: Entry): string {
+  const w = Number(side ? side.w : s.w) || 0
+  const r = Number(side ? side.r : s.r) || 0
+  if (mode === 'cardio') {
+    const min = Number(s.min) || 0
+    return min > 0 ? t('{0} min', fmtNum(min)) : ''
+  }
+  if (mode === 'time') {
+    const sec = Number(s.sec ?? entry.target?.sec) || 0
+    const hold = sec > 0 ? t('{0} s', sec) : ''
+    return [w > 0 ? `${fmtNum(w)} ${unit}` : '', hold].filter(Boolean).join(', ')
+  }
+  if (!(r > 0)) return ''
+  const what = w > 0 ? `${fmtNum(w)} ${unit} × ${r}` : tn('{0} rep', '{0} reps', r)
+  return side ? what + ' ' + t('per side') : what
+}
+
 /** The next set after a rest started by entry `forIdx`, as a line, or '' when nothing is left. */
 export function restNextLine(S: Partial<State> | null | undefined, forIdx: number | null | undefined): string {
   const next = nextSetAfter(S?.active, forIdx)
@@ -62,20 +80,7 @@ export function restNextLine(S: Partial<State> | null | undefined, forIdx: numbe
   const unit = exUnitOf(S, entry.id)
   const mode = modeOf({ ...(entry.target || {}), id: entry.id })
   const side = isSideSet(s) ? s.sides.L : null
-  const w = Number(side ? side.w : s.w) || 0
-  const r = Number(side ? side.r : s.r) || 0
-  let what = ''
-  if (mode === 'cardio') {
-    const min = Number(s.min) || 0
-    if (min > 0) what = t('{0} min', fmtNum(min))
-  } else if (mode === 'time') {
-    const sec = Number(s.sec ?? entry.target?.sec) || 0
-    const hold = sec > 0 ? t('{0} s', sec) : ''
-    what = [w > 0 ? `${fmtNum(w)} ${unit}` : '', hold].filter(Boolean).join(', ')
-  } else if (r > 0) {
-    what = w > 0 ? `${fmtNum(w)} ${unit} × ${r}` : tn('{0} rep', '{0} reps', r)
-    if (side) what += ' ' + t('per side')
-  }
+  const what = whatOf(s, side, mode, unit, entry)
   return [name, isWarmupRow(s) ? t('Warm-up') : '', what].filter(Boolean).join(', ')
 }
 

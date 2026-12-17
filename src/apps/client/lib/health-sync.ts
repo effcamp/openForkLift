@@ -25,7 +25,7 @@ import { speedUnitOf } from '@forklift/core/speed'
 import type { SessionRecord, Written } from './health-connect.ts'
 import type { BodyStore } from './health-read.ts'
 import type { VitalsRead, VitalsStore } from './vitals.ts'
-import type { Exercise, State } from '@forklift/core/model'
+import type { Exercise, State, Workout } from '@forklift/core/model'
 import { dateBodyComp } from './body-fat.ts'
 
 type Maybe<T> = T | null | undefined
@@ -572,6 +572,14 @@ async function readOnce(
   return h
 }
 
+// A workout finished in the last day, with no heart rate yet or only what an earlier read put there.
+function wantsHeartRate(w: Maybe<Workout>, now: number): w is Workout {
+  const end = Number(w?.end),
+    start = Number(w?.start)
+  if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) return false
+  return lacksHeartRate(w) || (w.hr as Maybe<{ src?: string }>)?.src === src
+}
+
 // The heart rate of every workout finished in the last day that still lacks some.
 async function readHeartRates(r: ReadPass) {
   const { h, now, p } = r
@@ -579,11 +587,9 @@ async function readHeartRates(r: ReadPass) {
   const tried: Record<string, number | undefined> = {}
   for (const [wid, at] of Object.entries(h.hrTried || {})) if (now - Number(at) < HR_WINDOW_MS * 2) tried[wid] = at
   for (const w of S?.workouts || []) {
-    const end = Number(w?.end),
-      start = Number(w?.start)
-    if (!w?.id || !(start > 0) || !(end > start) || now - end > HR_WINDOW_MS || end > now) continue
-    if (!lacksHeartRate(w) && (w.hr as Maybe<{ src?: string }>)?.src !== src) continue
-    if (tried[w.id] && now - Number(tried[w.id]) < r.every) continue
+    if (!wantsHeartRate(w, now) || (tried[w.id] && now - Number(tried[w.id]) < r.every)) continue
+    const end = Number(w.end),
+      start = Number(w.start)
     try {
       const res = await p.HC.readHeartRate({ from: start, to: end + 5 * 60e3 })
       tried[w.id] = now
