@@ -150,12 +150,7 @@ export function recoveryHint(
 ): RecoveryHint | null {
   if (!S || S.recoveryHint === false || S.recoveryHintDay === today || S.active) return null
   const workouts = Array.isArray(S.workouts) ? S.workouts : []
-  if (workouts.some(w => w?.d === today)) return null
-  const recent = workouts.filter(w => {
-    const at = workoutAt(w)
-    return at > now - 30 * DAY && at <= now
-  })
-  if (recent.length < HINT_MIN_RECENT_WORKOUTS) return null
+  if (!hintDue(workouts, now, today)) return null
   const last = lastWorkedAll(S, workouts, now)
   const lastDay = (slugs: readonly string[]): string | null => {
     const at = Math.max(...slugs.map(m => last[m] || 0))
@@ -174,7 +169,26 @@ export function recoveryHint(
     return region ? { kind: 'rest', region, day: lastDay(REGIONS[region]) } : null
   }
   if (routines.length) return plannedHint(routines, recovering, neglected, lastDay)
-  // Freestyle: nothing planned for today and no plan to follow.
+  return freestyleHint(recovering, neglected, lastDay)
+}
+
+// Not on a day already trained, and only with enough workouts in the last 30 days to read.
+function hintDue(workouts: Workout[], now: number, today: string): boolean {
+  if (workouts.some(w => w?.d === today)) return false
+  const recent = workouts.filter(w => {
+    const at = workoutAt(w)
+    return at > now - 30 * DAY && at <= now
+  })
+  return recent.length >= HINT_MIN_RECENT_WORKOUTS
+}
+
+// Freestyle: nothing planned for today and no plan to follow. One region recovering says to
+// train the rest; none, the group left alone longest.
+function freestyleHint(
+  recovering: Region[],
+  neglected: Neglected[],
+  lastDay: (slugs: readonly string[]) => string | null
+): RecoveryHint | null {
   const [only] = recovering
   if (recovering.length === 1 && only) return { kind: 'split', region: only, day: lastDay(REGIONS[only]) }
   if (recovering.length) return null

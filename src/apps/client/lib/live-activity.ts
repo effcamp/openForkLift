@@ -561,13 +561,20 @@ function clocksOf(
   hold: LiveHold | null
 ): { rest: Clock | null; clock: Clock | null; holdKind: 'countin' | 'hold' | null; auto: boolean } {
   const cc = circuitClock(hold && hold.circuit)
-  const rest = cc ? (cc.kind === 'rest' ? cc : null) : timer && !timer.ready && timer.kind !== 'switch' ? timer : null
+  const rest = cc ? (cc.kind === 'rest' ? cc : null) : restRunning(timer)
   const ci = !cc && hold && hold.countIn
   const wk = cc ? (cc.kind === 'hold' ? cc : null) : !ci && hold && hold.work ? hold.work : null
   // A circuit's clock is never a chain of holds: only a hold of useUI's is `auto`.
-  const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || (timer && !timer.ready && hold && hold.autoNext))
+  const auto = !!(ci || (wk && (wk as Partial<WorkTimer>).auto) || autoAfterRest(timer, hold))
   return { rest, clock: ci || wk || null, holdKind: ci ? 'countin' : wk ? 'hold' : null, auto }
 }
+
+// The rest timer while it counts down a rest (a side switch is not one).
+const restRunning = (timer: RestTimer | null): RestTimer | null =>
+  timer && !timer.ready && timer.kind !== 'switch' ? timer : null
+// A chain of holds that goes on once the timer ends.
+const autoAfterRest = (timer: RestTimer | null, hold: LiveHold | null): boolean =>
+  !!(timer && !timer.ready && hold && hold.autoNext)
 
 // A clock's end (running), what is left of it (paused) and its whole length.
 function clockFields<K extends 'rest' | 'hold'>(

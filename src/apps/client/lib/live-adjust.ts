@@ -75,6 +75,8 @@ export function effortLadder(S: State, cur: unknown): (Ladder & { f: string }) |
   return { v, t: v.map(x => (x === NO_EFFORT ? sc.hd + ' –' : `${sc.hd} ${fmtNum(x)}`)), i: at, f: sc.f }
 }
 
+const effortValue = (s: SetRow): number | null => s.rir ?? s.rpe ?? null
+
 const safeModeOf = (cfg: ExCfg): string => {
   try {
     return modeOf(cfg)
@@ -90,6 +92,19 @@ function repsLadder(cfg: ExCfg, reps: unknown, steps: number): NonNullable<Adjus
   const v: number[] = []
   for (let x = r - steps * step; x <= r + steps * step; x += step) if (x >= 0) v.push(x)
   return { v, t: v.map(x => fmtNum(x)), i: v.indexOf(r) }
+}
+
+// The weights around the row's, as the exercise's unit shows them.
+function weightsLadder(
+  S: State,
+  cfg: ExCfg,
+  id: string,
+  unit: string,
+  w: unknown,
+  steps: number
+): NonNullable<Adjust['w']> {
+  const lad = weightLadder(S, cfg, w, steps)
+  return { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, id, x))} ${unit}`), i: lad.i }
 }
 
 /**
@@ -114,13 +129,10 @@ export function adjustFor(
   const row = rowOf(s)
   const unit = exUnitOf(S, e.id)
   try {
-    if (fields.includes('w') && mode === 'reps') {
-      const lad = weightLadder(S, cfg, row.w, steps)
-      out.w = { v: lad.v, t: lad.v.map(x => `${fmtNum(shownWeight(S, e.id, x))} ${unit}`), i: lad.i }
-    }
+    if (fields.includes('w') && mode === 'reps') out.w = weightsLadder(S, cfg, e.id, unit, row.w, steps)
     if (fields.includes('r') && mode === 'reps') out.r = repsLadder(cfg, row.r, steps)
     if (fields.includes('e')) {
-      const lad = effortLadder(S, s.rir ?? s.rpe ?? null)
+      const lad = effortLadder(S, effortValue(s))
       if (lad) out.e = { v: lad.v, t: lad.t, i: lad.i }
     }
   } catch {

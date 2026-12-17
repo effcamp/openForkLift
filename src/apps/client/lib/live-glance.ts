@@ -506,11 +506,7 @@ export function glanceView(
   const g = st.g || {}
   const tl = st.tl || {}
   const cur = st.cur || null
-  const restLeft = finite(st.restLeft) ? st.restLeft : null
-  const holdLeft = finite(st.holdLeft) ? st.holdLeft : null
-  const resting = restLeft != null || (finite(st.restEndsAt) && st.restEndsAt > now)
-  const holding = holdLeft != null || (finite(st.holdEndsAt) && st.holdEndsAt > now)
-  const phase = phaseOf({ cur, resting, holding, fresh: !!cur?.fr })
+  const { restLeft, holdLeft, resting, phase } = momentOf(st, cur, now)
   const out: GlanceView = {
     phase,
     clock: null,
@@ -524,23 +520,40 @@ export function glanceView(
     buttons: [],
     paused: !!st.paused
   }
-  const elapsedOn = !!g.el && finite(a.start) && a.start > 0
-  const start = a.start ?? 0
-  const total = Math.max(0, Number(st.total) || 0)
-  const done = Math.min(total, Math.max(0, Number(st.done) || 0))
+  const since = g.el && finite(a.start) && a.start > 0 ? a.start : null
+  const { done, total } = countsOf(st)
   if (g.lk === 'detailed') out.progress = total ? done / total : 0
-  if (phase === 'done' || !cur) return doneView(out, st, L, g, elapsedOn ? start : null, done < total)
-  const c: ViewCtx = { st, L, g, tl, cur, since: elapsedOn ? start : null, restLeft, holdLeft, resting, phase }
+  if (phase === 'done' || !cur) return doneView(out, st, L, g, since, done < total)
+  const c: ViewCtx = { st, L, g, tl, cur, since, restLeft, holdLeft, resting, phase }
   if (phase === 'hold') return holdView(out, c)
   if (phase === 'rest' || phase === 'switch') restView(out, c)
   else setView(out, c)
+  out.buttons = byPriority(usable(out.buttons, st, cur)).slice(0, surface === 'android' ? BUTTON_ROOM : undefined)
+  return out
+}
+
+// What the clocks say now: the rest's and the hold's time left when paused, and the phase.
+function momentOf(st: GlanceState, cur: GlanceState['cur'] | null, now: number) {
+  const restLeft = finite(st.restLeft) ? st.restLeft : null
+  const holdLeft = finite(st.holdLeft) ? st.holdLeft : null
+  const resting = restLeft != null || (finite(st.restEndsAt) && st.restEndsAt > now)
+  const holding = holdLeft != null || (finite(st.holdEndsAt) && st.holdEndsAt > now)
+  return { restLeft, holdLeft, resting, phase: phaseOf({ cur, resting, holding, fresh: !!cur?.fr }) }
+}
+
+const countsOf = (st: GlanceState): { done: number; total: number } => {
+  const total = Math.max(0, Number(st.total) || 0)
+  return { total, done: Math.min(total, Math.max(0, Number(st.done) || 0)) }
+}
+
+// The buttons that can do something: Next exercise when another one is open, − + when the set
+// has a list to step through.
+function usable(buttons: string[], st: GlanceState, cur: NonNullable<GlanceState['cur']>): string[] {
   const nextOpen = (st.unitStarts || []).some(x => (x.unit ?? x.entryIdx) !== (cur.unit ?? cur.entryIdx))
-  out.buttons = out.buttons.filter(k => {
+  return buttons.filter(k => {
     if (k === 'next') return nextOpen
     const f = FIELD[k]
     if (f) return !!cur.adj?.[f]
     return true
   })
-  out.buttons = byPriority(out.buttons).slice(0, surface === 'android' ? BUTTON_ROOM : undefined)
-  return out
 }

@@ -142,6 +142,11 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   if (!hasTarget && mode === 'reps' && done.length && done.every(isSideSet)) cfg.side = true
   fromLastRow(cfg, mode, done, entry)
   fromPlan(cfg, mode, entry)
+  finishCopy(cfg, entry, target, source)
+  return cfg
+}
+
+function finishCopy(cfg: RoutineSlot, entry: Maybe<Entry>, target: ExCfg, source: Maybe<Routine>): void {
   // A rule set on the source routine rather than on the exercise decides how the plan is read:
   // a range is a double-progression aim there and a flat target under the default. A copy
   // without it would open 3 × 8–12 at 12. Each exercise keeps its own routine's rule, since a
@@ -157,7 +162,6 @@ function copiedEntry(entry: Maybe<Entry>, source: Maybe<Routine>): RoutineSlot {
   // in a routine: a copied `planned` or `rid` would tell the next session it had been built from
   // another plan or another routine.
   for (const key of SESSION_ONLY) Reflect.deleteProperty(cfg, key)
-  return cfg
 }
 
 // The copy's target from the last done work set: its hold, its cardio, or its reps and weight
@@ -166,20 +170,22 @@ function fromLastRow(cfg: RoutineSlot, mode: string, done: SetRow[], entry: Mayb
   const row = done.at(-1) || null
   if (mode === 'time' && row) Object.assign(cfg, { sec: row.sec ?? cfg.sec, weight: row.w ?? cfg.weight ?? 0 })
   else if (mode === 'cardio' && row) Object.assign(cfg, { min: row.min ?? cfg.min, speed: row.speed ?? cfg.speed })
-  else if (mode === 'reps') {
-    // A planned session's intensifier comes with its target; the plan owns it (see fromPlan).
-    if (!cfg.intensifier && !entry?.planned) {
-      const drop = loggedDropset(done)
-      if (drop) cfg.intensifier = drop
-    }
-    const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
-    if (reps != null) cfg.reps = reps
-    if (row) {
-      const weight = perSideWeight(row)
-      if (weight != null) cfg.weight = weight
-    }
-    if (isPerSide(cfg) && row == null) cfg.reps = evenTotal(cfg.reps) ?? cfg.reps
+  else if (mode === 'reps') fromLastReps(cfg, row, done, entry)
+}
+
+function fromLastReps(cfg: RoutineSlot, row: SetRow | null, done: SetRow[], entry: Maybe<Entry>): void {
+  // A planned session's intensifier comes with its target; the plan owns it (see fromPlan).
+  if (!cfg.intensifier && !entry?.planned) {
+    const drop = loggedDropset(done)
+    if (drop) cfg.intensifier = drop
   }
+  const reps = row && isPerSide(cfg) ? perSideReps(row, cfg) : positive(row?.r)
+  if (reps != null) cfg.reps = reps
+  if (row) {
+    const weight = perSideWeight(row)
+    if (weight != null) cfg.weight = weight
+  }
+  if (isPerSide(cfg) && row == null) cfg.reps = evenTotal(cfg.reps) ?? cfg.reps
 }
 
 // A planned entry says what its routine asked for (`planned`, session-start.ts), and the plan

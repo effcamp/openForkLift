@@ -35,11 +35,8 @@ function addBrand(index: Map<string, string[]>, id: string, raw: unknown): void 
   index.set(id, list)
 }
 
-/** Map(exId -> [brand, ...]) for the exercises kept per gym: the brands set now and the ones logged. */
-export function brandIndex(S: BrandState | null | undefined): Map<string, string[]> {
-  const exGym = isMap(S?.exGym) ? S.exGym : null
-  const workouts: unknown[] | null = Array.isArray(S?.workouts) ? (S.workouts as unknown[]) : null
-  if (memo?.exGym === exGym && memo.workouts === workouts) return memo.index
+// The brands of each split exercise: those set on it, then those its sets were logged with.
+function buildIndex(exGym: Obj | null, workouts: unknown[] | null): Map<string, string[]> {
   const index = new Map<string, string[]>()
   const gymOf = (id: string): Obj | null => {
     const g = exGym?.[id]
@@ -55,6 +52,15 @@ export function brandIndex(S: BrandState | null | undefined): Map<string, string
     for (const w of (workouts ?? []) as ({ entries?: ({ id: string; brand?: unknown } | null)[] } | null)[])
       for (const en of w?.entries ?? []) if (en && split(en.id)) add(en.id, en.brand)
   }
+  return index
+}
+
+/** Map(exId -> [brand, ...]) for the exercises kept per gym: the brands set now and the ones logged. */
+export function brandIndex(S: BrandState | null | undefined): Map<string, string[]> {
+  const exGym = isMap(S?.exGym) ? S.exGym : null
+  const workouts: unknown[] | null = Array.isArray(S?.workouts) ? (S.workouts as unknown[]) : null
+  if (memo?.exGym === exGym && memo.workouts === workouts) return memo.index
+  const index = buildIndex(exGym, workouts)
   memo = { exGym, workouts, index }
   return index
 }
