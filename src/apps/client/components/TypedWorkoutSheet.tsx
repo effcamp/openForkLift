@@ -5,7 +5,7 @@
 // sets it was read as while you type; a line that cannot be read says why, a tap on a line picks
 // another exercise for that name, and nothing is saved until every line reads.
 //
-// The sheet opener lives in sheets.tsx (typedWorkoutSheet), which hands in the exercise picker,
+// The sheet opener lives in sheets/LogPastWorkoutSheet.tsx (typedWorkoutSheet), which hands in the exercise picker,
 // so this file does not import the big sheets module back.
 import { useDeferredValue, useMemo, useRef, useState } from 'react'
 import { useStore } from '../store/useStore.ts'

@@ -1,4 +1,4 @@
-// One of an exercise's rests in its settings (sheets.tsx ExConfig): a row that says the rest in
+// One of an exercise's rests in its settings (sheets/ExConfigSheet.tsx): a row that says the rest in
 // force, and three choices behind it: the default, no timer, or a time of its own.
 import { t } from '@forklift/core/i18n'
 import type { ExCfg } from '@forklift/core/model'

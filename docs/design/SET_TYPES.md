@@ -1,6 +1,6 @@
 # Set types: drop sets and rest-pause
 
-What changed for drop sets, rest-pause and cluster sets, and why. Not a spec. Paths: `sheets.tsx` and
+What changed for drop sets, rest-pause and cluster sets, and why. Not a spec. Paths: `sheets/` and
 `views/` are in `src/apps/client`, `recovery.ts` in its `lib/`, the other modules in `src/packages/core`.
 
 ## What this adds
@@ -12,7 +12,7 @@ Two new set "shapes" on top of the existing straight/warm-up model:
   bursts of extra reps, each preceded by a brief rest.
 
 Both are **planned on the exercise**, in the same config sheet used by the routine editor and by
-"add exercise" mid-workout (`ExConfig` in `sheets.tsx`) — not decided live during the workout.
+"add exercise" mid-workout (`ExConfig` in `sheets/ExConfigSheet.tsx`) — not decided live during the workout.
 Planning it stamps every set of that exercise and pre-fills the actual drop/burst rows with
 real, already-editable numbers the moment the session starts. A straight (unplanned) set can
 still grow a drop/burst live via "+ Drop"/"+ Burst" — that path never went away, it just isn't
@@ -74,7 +74,7 @@ tapping "+ Burst" cold on a plain straight set, where the set's original reps be
 running total grows from rather than a separately-standing "main" effort. `addDrop`/`removeDrop`
 on a drop-set row do **not** do this — a drop-set's main set stays independent on purpose.
 
-## Planning (`ExConfig` in `sheets.tsx`) → `cfg.intensifier`
+## Planning (`ExConfig` in `sheets/ExConfigSheet.tsx`) → `cfg.intensifier`
 
 The exercise config sheet (routine editor and mid-workout "add exercise" both use it) has an
 "Intensifier" picker: None / Drop-set / Rest-pause. Selecting one adds `intensifier` to the saved
@@ -98,7 +98,7 @@ to use the final prescribed weight, not the pre-progression one `buildSets` star
 reasoning for where the two rest-pause rows get their weight from. Both call sites chain it last:
 
 ```js
-applyIntensifierPlan(applyPrescription(buildSets(st, cfg), plan), cfg)   // beginWorkout, sheets.tsx
+applyIntensifierPlan(applyPrescription(buildSets(st, cfg), plan), cfg)   // beginWorkout, sheets/StartWorkout.tsx
 applyIntensifierPlan(freestyle ? sets : applyPrescription(sets, plan), full)  // add-exercise, Workout.tsx
 ```
 

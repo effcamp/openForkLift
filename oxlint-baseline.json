@@ -1020,29 +1020,196 @@
   "src/apps/client/scripts/pdf/render-samples.mjs": {
    "typescript(restrict-template-expressions)": 2
   },
-  "src/apps/client/sheets.tsx": {
-   "eslint(no-unused-expressions)": 7,
-   "jsx-a11y(no-autofocus)": 3,
-   "jsx-a11y(prefer-tag-over-role)": 5,
-   "react(exhaustive-effect-dependencies)": 8,
-   "react(hooks)": 2,
-   "react(memo-dependencies)": 5,
-   "react(purity)": 2,
-   "react(refs)": 3,
-   "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 14,
-   "typescript(no-base-to-string)": 2,
-   "typescript(no-dynamic-delete)": 7,
-   "typescript(no-floating-promises)": 1,
-   "typescript(no-non-null-assertion)": 137,
-   "typescript(no-unnecessary-type-conversion)": 6,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(prefer-nullish-coalescing)": 57,
-   "typescript(prefer-optional-chain)": 13,
-   "typescript(require-array-sort-compare)": 1,
-   "typescript(restrict-plus-operands)": 1,
-   "unicorn(no-useless-fallback-in-spread)": 3,
+  "src/apps/client/sheets/AddDeviceData.ts": {
+   "typescript(no-unnecessary-type-conversion)": 1
+  },
+  "src/apps/client/sheets/AddRoutineToSessionSheet.tsx": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 2
+  },
+  "src/apps/client/sheets/AddToRoutineSheet.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1
+  },
+  "src/apps/client/sheets/BackupsSheet.tsx": {
+   "typescript(prefer-nullish-coalescing)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/sheets/BodyWeightSheet.tsx": {
+   "react(memo-dependencies)": 1,
+   "react(purity)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-non-null-assertion)": 4
+  },
+  "src/apps/client/sheets/CalendarSheet.tsx": {
+   "react(memo-dependencies)": 1,
+   "typescript(no-non-null-assertion)": 5,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ConfirmSheet.tsx": {
+   "eslint(no-unused-expressions)": 1,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/CustomExerciseSheet.tsx": {
+   "eslint(no-unused-expressions)": 2,
+   "jsx-a11y(no-autofocus)": 1,
+   "react(hooks)": 1,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 4,
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 10,
+   "typescript(prefer-optional-chain)": 4
+  },
+  "src/apps/client/sheets/DayAssignSheet.tsx": {
+   "typescript(no-dynamic-delete)": 2,
+   "typescript(no-non-null-assertion)": 5
+  },
+  "src/apps/client/sheets/DayOverrideSheet.tsx": {
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(no-non-null-assertion)": 3,
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(prefer-optional-chain)": 1,
+   "typescript(require-array-sort-compare)": 1
+  },
+  "src/apps/client/sheets/DbLoadPicker.tsx": {
+   "typescript(prefer-nullish-coalescing)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/sheets/DetailTags.tsx": {
+   "typescript(no-unnecessary-type-conversion)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/DumbbellInventorySheet.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/EditedWorkout.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/EffortPicker.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react(refs)": 1,
+   "react-hooks(exhaustive-deps)": 1
+  },
+  "src/apps/client/sheets/EquipmentLists.tsx": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(no-unsafe-member-access)": 3
+  },
+  "src/apps/client/sheets/EquipmentProfileSheet.tsx": {
+   "eslint(no-unused-expressions)": 1,
+   "react(hooks)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ExConfigSheet.tsx": {
+   "react(refs)": 1,
+   "typescript(no-non-null-assertion)": 62,
+   "typescript(prefer-nullish-coalescing)": 12,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
+   "react(memo-dependencies)": 3,
+   "react-hooks(exhaustive-deps)": 3,
+   "typescript(no-non-null-assertion)": 2,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ExerciseNoteSheet.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 2,
+   "typescript(no-dynamic-delete)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/ExercisePicker.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 1,
+   "react(exhaustive-effect-dependencies)": 1,
+   "typescript(no-non-null-assertion)": 6,
+   "typescript(prefer-nullish-coalescing)": 4
+  },
+  "src/apps/client/sheets/FinishSummary.tsx": {
+   "typescript(no-non-null-assertion)": 7,
+   "typescript(prefer-nullish-coalescing)": 2
+  },
+  "src/apps/client/sheets/FinishWorkout.tsx": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 3,
    "unicorn(no-useless-spread)": 1
+  },
+  "src/apps/client/sheets/GoalSheet.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/GymSplitRow.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react(set-state-in-effect)": 1,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/LogPastWorkoutSheet.tsx": {
+   "react(purity)": 1,
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/MenuSheet.tsx": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(prefer-nullish-coalescing)": 4
+  },
+  "src/apps/client/sheets/MergeExercise.tsx": {
+   "eslint(no-unused-expressions)": 1,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/OneRM.tsx": {
+   "typescript(prefer-nullish-coalescing)": 1,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/PlateLoadingSheet.tsx": {
+   "typescript(no-base-to-string)": 1,
+   "typescript(no-dynamic-delete)": 2,
+   "typescript(prefer-nullish-coalescing)": 3,
+   "typescript(restrict-plus-operands)": 1,
+   "unicorn(no-useless-fallback-in-spread)": 1
+  },
+  "src/apps/client/sheets/ProgressionFields.tsx": {
+   "typescript(no-non-null-assertion)": 12,
+   "typescript(no-unnecessary-type-conversion)": 3,
+   "typescript(prefer-nullish-coalescing)": 1
+  },
+  "src/apps/client/sheets/RenameWorkoutSheet.tsx": {
+   "jsx-a11y(no-autofocus)": 1,
+   "react(exhaustive-effect-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 2
+  },
+  "src/apps/client/sheets/SessionNoteSheet.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 2
+  },
+  "src/apps/client/sheets/SetNoteSheet.tsx": {
+   "react(exhaustive-effect-dependencies)": 1,
+   "react-hooks(exhaustive-deps)": 2
+  },
+  "src/apps/client/sheets/StartWorkout.tsx": {
+   "typescript(no-non-null-assertion)": 3
+  },
+  "src/apps/client/sheets/SwapExercise.tsx": {
+   "typescript(no-non-null-assertion)": 1,
+   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/WeighInsSheet.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/WeightListPaste.tsx": {
+   "jsx-a11y(no-autofocus)": 1
+  },
+  "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
+   "jsx-a11y(prefer-tag-over-role)": 3,
+   "react(exhaustive-effect-dependencies)": 1,
+   "react(refs)": 1,
+   "react-hooks(exhaustive-deps)": 1,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-non-null-assertion)": 8,
+   "typescript(prefer-nullish-coalescing)": 4,
+   "typescript(prefer-optional-chain)": 1
+  },
+  "src/apps/client/sheets/WorkoutRow.tsx": {
+   "typescript(no-non-null-assertion)": 2
+  },
+  "src/apps/client/sheets/WorkoutTimeSheets.tsx": {
+   "eslint(no-unused-expressions)": 2,
+   "typescript(prefer-optional-chain)": 2
   },
   "src/apps/client/start.tsx": {
    "typescript(no-non-null-assertion)": 1
@@ -2383,9 +2550,39 @@
   "src/apps/client/scripts/check-bundle-syntax.mjs": {
    "eslint(complexity)": "27"
   },
-  "src/apps/client/sheets.tsx": {
-   "eslint(complexity)": "155 100 88 68 32 29 27 26 24 23",
-   "eslint(max-lines-per-function)": "1146 424 366 323 251"
+  "src/apps/client/sheets/CalendarSheet.tsx": {
+   "eslint(complexity)": "29"
+  },
+  "src/apps/client/sheets/CustomExerciseSheet.tsx": {
+   "eslint(complexity)": "26",
+   "eslint(max-lines-per-function)": "251"
+  },
+  "src/apps/client/sheets/DayOverrideSheet.tsx": {
+   "eslint(complexity)": "24"
+  },
+  "src/apps/client/sheets/DetailTags.tsx": {
+   "eslint(complexity)": "27"
+  },
+  "src/apps/client/sheets/ExConfigSheet.tsx": {
+   "eslint(complexity)": "155 88",
+   "eslint(max-lines-per-function)": "1146"
+  },
+  "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
+   "eslint(complexity)": "32"
+  },
+  "src/apps/client/sheets/ExercisePicker.tsx": {
+   "eslint(complexity)": "100",
+   "eslint(max-lines-per-function)": "424"
+  },
+  "src/apps/client/sheets/PlateLoadingSheet.tsx": {
+   "eslint(complexity)": "23"
+  },
+  "src/apps/client/sheets/ProgressionFields.tsx": {
+   "eslint(complexity)": "68",
+   "eslint(max-lines-per-function)": "323"
+  },
+  "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
+   "eslint(max-lines-per-function)": "366"
   },
   "src/apps/client/store/record-server.test-helper.js": {
    "eslint(complexity)": "24"
