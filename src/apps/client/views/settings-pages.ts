@@ -45,6 +45,8 @@ export const PAGES: Partial<Record<string, Page>> = {
   advanced: { title: 'Fine-tuning', icon: 'wrench', tint: 'var(--grey)', parent: 'workout' },
   // Which progression rules the pickers offer (components/ProgressionRules.tsx).
   rules: { title: 'Progression rules', icon: 'chartLine', tint: 'var(--blue)', parent: 'advanced' },
+  // Which timed modes the pickers offer (components/TimedModes.tsx).
+  timers: { title: 'Timed workouts', icon: 'stopwatch', tint: 'var(--orange)', parent: 'advanced' },
   // The live workout widget (components/LiveWidgetSettings.tsx, lib/live-glance.ts, v1.4.5).
   live: { title: 'Live widget', icon: 'layout', tint: 'var(--green)', parent: 'workout' },
   'live-custom': { title: 'Per exercise type', icon: 'slider', tint: 'var(--grey)', parent: 'live' },

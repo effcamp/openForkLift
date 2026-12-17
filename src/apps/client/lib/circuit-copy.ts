@@ -1,7 +1,8 @@
 // The words of a circuit (lib/circuit.ts): what each mode is called, its one-line plan, what the
 // player says out loud and what the history shows. A mode's own words are with the mode (circuit/modes/).
 import { t, tn } from '@forklift/core/i18n'
-import { TIMED_MODES, timedModeOf, type CircuitCfg, type Compared } from './circuit.ts'
+import type { State } from '@forklift/core/model'
+import { offeredTimers, timedModeOf, type CircuitCfg, type Compared } from './circuit.ts'
 import { fmtClock } from './duration.ts'
 
 /** What names a group's mode (lib/circuit.ts CircuitCfg, or a result saved from before). */
@@ -29,9 +30,9 @@ interface StepLike {
 /** The name of a group's mode; a group that is not on the clock is a superset. */
 export const modeName = (cfg: CfgLike | null | undefined): string => t(timedModeOf(cfg)?.name ?? 'Superset')
 
-/** The modes to choose from, as a picker lists them. */
-export const modeOptions = () =>
-  TIMED_MODES.map(mode => ({ value: mode.id, label: t(mode.name), subtitle: t(mode.hint) }))
+/** The modes to choose from, as a picker lists them, without the ones switched off in Settings. */
+export const modeOptions = (S: Pick<State, 'timersOff'>, current?: string) =>
+  offeredTimers(S, current).map(mode => ({ value: mode.id, label: t(mode.name), subtitle: t(mode.hint) }))
 
 /** The plan in one line: "EMOM · every 1:00, 10 times". */
 export function circuitLine(cfg: CircuitCfg | null | undefined): string {

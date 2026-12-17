@@ -31,3 +31,10 @@ player and the history read that list, so a mode is known by name in its own fil
 A mode that is another one with a plan on top (run/walk is intervals) is saved with that mode's `mode` and
 a `program` of its own. Never rename or reuse an `id`: saved routines and workouts hold it, and a mode
 the app does not know reads as a superset.
+
+## Switching modes off
+
+Settings → Workout → Fine-tuning → Timed workouts has a switch per mode. The profile keeps the ones
+switched **off** (`timersOff`), so a new mode is offered until someone says otherwise. It decides only
+what is offered (`lib/circuit/offered.ts`): a routine that already runs on a mode goes on as before, and its picker
+still shows it. With every mode off, *Routine type* and a superset's *How it runs* are gone.
