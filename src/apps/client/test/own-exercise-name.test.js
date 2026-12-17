@@ -55,6 +55,7 @@ describe('own exercise names are shown as typed', () => {
       expect(rule, sel).not.toMatch(/capitalize/)
     }
     expect(css).not.toMatch(/\.cp-next-l li span:first-child\{text-transform:capitalize\}/)
-    expect(read('../views/Workout.tsx')).not.toMatch(/textTransform: 'capitalize'/)
+    for (const f of ['../views/Workout.tsx', '../views/workout/ExerciseHead.tsx'])
+      expect(read(f), f).not.toMatch(/textTransform: 'capitalize'/)
   })
 })
