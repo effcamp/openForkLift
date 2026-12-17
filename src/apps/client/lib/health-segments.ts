@@ -89,19 +89,13 @@ function work(s: SetRow): { reps: number; sec: number } {
   return { reps: Math.min(MAX_REPS, Math.round(reps)), sec: Math.min(MAX_MS / 1000, sec) }
 }
 
-/**
- * The segments of a finished workout: [{ start, end, type, reps }], in order, inside the session
- * and never overlapping. Cardio rows give none (they are not strength moves).
- */
-export function workoutSegments(
-  w: Pick<Workout, 'start' | 'end' | 'entries'> | null | undefined,
-  customEx: readonly (Exercise | null | undefined)[] | null = []
-): Segment[] {
-  const start = Number(w?.start),
-    end = Number(w?.end)
-  if (!Number.isFinite(start) || !Number.isFinite(end) || !(start > 0) || !(end > start)) return []
+// Every done lifting set with the time it was ticked: how long it took, its type and reps.
+function setRows(
+  entries: Workout['entries'],
+  customEx: readonly (Exercise | null | undefined)[] | null
+): { at: number; len: number; type: string; reps: number }[] {
   const rows: { at: number; len: number; type: string; reps: number }[] = []
-  for (const e of w?.entries ?? []) {
+  for (const e of entries) {
     if (modeForEntry(e) === 'cardio') continue
     const type = segmentType(e.id, customEx)
     for (const s of e.sets ?? []) {
@@ -113,6 +107,21 @@ export function workoutSegments(
       rows.push({ at: Number(s.at), len, type, reps })
     }
   }
+  return rows
+}
+
+/**
+ * The segments of a finished workout: [{ start, end, type, reps }], in order, inside the session
+ * and never overlapping. Cardio rows give none (they are not strength moves).
+ */
+export function workoutSegments(
+  w: Pick<Workout, 'start' | 'end' | 'entries'> | null | undefined,
+  customEx: readonly (Exercise | null | undefined)[] | null = []
+): Segment[] {
+  const start = Number(w?.start),
+    end = Number(w?.end)
+  if (!Number.isFinite(start) || !Number.isFinite(end) || !(start > 0) || !(end > start)) return []
+  const rows = setRows(w?.entries ?? [], customEx)
   rows.sort((a, b) => a.at - b.at)
   const out: Segment[] = []
   let floor = start

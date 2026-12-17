@@ -152,6 +152,29 @@ export function levelAt(ratio: number, thresholds: readonly number[]): number {
   return lv
 }
 
+type Best = { p: E1rmPoint; bw: number; ratio: number }
+type Weighins = Parameters<typeof bodyweightAt>[0]
+
+// The best lift for body weight among the sessions with a weigh-in within reach (the later one on a tie).
+function bestRatio(pts: E1rmPoint[], log: Weighins): Best | null {
+  let best: Best | null = null
+  for (const p of pts) {
+    const bw = p.bw && p.bw > 0 ? p.bw : bodyweightAt(log, p.t, BW_REACH_DAYS)
+    if (bw == null || !(bw > 0)) continue
+    const ratio = p.y / bw
+    if (!best || ratio > best.ratio || (ratio === best.ratio && p.t > best.p.t)) best = { p, bw, ratio }
+  }
+  return best
+}
+
+// The best lift against the nearest weigh-in at all.
+function nearestRatio(pts: E1rmPoint[], log: Weighins): Best | null {
+  const top = pts.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.t > a.t) ? b : a))
+  const bw = bodyweightAt(log, top.t, Infinity)
+  if (bw == null || !(bw > 0)) return null
+  return { p: top, bw, ratio: top.y / bw }
+}
+
 /**
  * The level of exercise `exId` for profile `S`, or null when it has no standard, no estimated 1RM
  * or no weigh-in. `{ lift, level, name, ratio, e1rm, bw, next, sex, age, perBell }`: `next` is the
@@ -170,22 +193,11 @@ export function strengthLevel(
   const prof: State = S || { workouts: [], routines: [] }
   const pts = e1rmSeries(prof, exId, formula, st.perBell ? 'each' : currentDbLoad(prof, exId)).filter(p => p.y > 0)
   if (!pts.length) return null
-  let best: { p: E1rmPoint; bw: number; ratio: number } | null = null
-  for (const p of pts) {
-    const bw = p.bw && p.bw > 0 ? p.bw : bodyweightAt(log, p.t, BW_REACH_DAYS)
-    if (bw == null || !(bw > 0)) continue
-    const ratio = p.y / bw
-    if (!best || ratio > best.ratio || (ratio === best.ratio && p.t > best.p.t)) best = { p, bw, ratio }
-  }
-  let approx = false
-  if (!best) {
-    // No session has a weigh-in within reach: the best lift against the nearest weigh-in at all.
-    const top = pts.reduce((a, b) => (b.y > a.y || (b.y === a.y && b.t > a.t) ? b : a))
-    const bw = bodyweightAt(log, top.t, Infinity)
-    if (bw == null || !(bw > 0)) return null
-    best = { p: top, bw, ratio: top.y / bw }
-    approx = true
-  }
+  const near = bestRatio(pts, log)
+  // No session has a weigh-in within reach: the best lift against the nearest weigh-in at all.
+  const best = near ?? nearestRatio(pts, log)
+  if (!best) return null
+  const approx = !near
   // Today's body weight for the next step: the latest weigh-in, else the one the level used.
   const current = bodyweightAt(log, now, Infinity) || best.bw
   const sex = sexOf(S),

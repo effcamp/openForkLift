@@ -116,121 +116,137 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     const holds = holdSets(entry)
     if (!today.length && !holds.length) continue
     seen.add(entry.id)
-    let last: WorkSet[] | null = null,
-      lastHolds: HoldSet[] | null = null
-    for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
-      const prev = (workouts[i]!.entries || []).find(e => e?.id === entry.id)
-      if (!prev) continue
-      if (today.length && !last) {
-        const sets = workSets(prev)
-        if (sets.length) last = sets
-      }
-      if (holds.length && !lastHolds) {
-        const sets = holdSets(prev)
-        if (sets.length) lastHolds = sets
-      }
-    }
-    let next: NextLift | null = null,
-      nextHold: NextHold | null = null
-    const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
-    const cfg =
-      routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
-        ? (routine.ex || []).find(c => c?.id === entry.id)
-        : null
-    if (cfg && modeOf(cfg) === 'time') {
-      // What Start will put in the first hold's row, and whether the plan moved it.
-      try {
-        const built = buildPlannedEntry(st, cfg, routine)
-        const first = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
-        const sec = Math.round(Number(first?.sec ?? built.target?.sec)) || 0
-        if (sec > 0 && holds.length) {
-          const was = Math.round(Number(entry.target?.sec)) || holds.reduce((m, s) => Math.max(m, s.sec), 0)
-          const nw = Number(first?.w ?? built.target?.weight) || 0
-          const kind =
-            built.plan?.kind === 'deload'
-              ? 'deload'
-              : nw > top(holds) + 1e-9
-                ? 'up'
-                : nw < top(holds) - 1e-9
-                  ? 'down'
-                  : sec > was
-                    ? 'up'
-                    : sec < was
-                      ? 'shorter'
-                      : 'hold'
-          nextHold = { sec, w: nw > 0 ? nw : null, kind, ...(first?.side ? { side: true } : {}) }
-        }
-      } catch {
-        /* a routine the builder cannot read keeps its row without a "next" */
-      }
-    } else if (cfg && today.length) {
-      try {
-        const built = buildPlannedEntry(st, cfg, routine)
-        let nw: number | null | undefined = built.target?.weight,
-          nr: number | null | undefined = built.target?.reps
-        // No progression (switched off, or pyramid sets, which never progress): the target's
-        // weight says nothing (a pyramid keeps it at 0, its weights are per set), so the next
-        // session is read off the rows Start will build, by their heaviest set, the same
-        // reference set the trend uses. Nothing to open at (no weight anywhere) says nothing,
-        // rather than "0 kg, lighter" for every lift (TestFlight 11-04).
-        if (built.plan?.kind === 'off') {
-          const rows = (Array.isArray(built.sets) ? built.sets : []).filter(s => s && !isWarmupRow(s))
-          const ref = rows.reduce<SetRow | null>(
-            (m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m),
-            null
-          )
-          const rw = Number(ref?.w) || 0,
-            rr = Math.round(Number(ref?.r)) || 0
-          nw = rw > 0 ? rw : null
-          nr = rr > 0 ? rr : null
-          if (nw == null && top(today) > 0) nr = null
-        }
-        // Nothing on the bar today and nothing next time (a dip, a band curl): no "0 kg" either,
-        // the way the Today line leaves it out (night QA 146).
-        if (nw === 0 && top(today) === 0) nw = null
-        // A band lift says which bands it opens with; going to a heavier one is the step up.
-        const firstWork = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
-        const nb = firstWork ? setBandsOf(firstWork) : []
-        const todayBands =
-          (entry.sets || [])
-            .filter(s => s && s.done && !isWarmupRow(s))
-            .map(setBandsOf)
-            .filter(b => b.length)
-            .at(-1) || []
-        const bandUp = nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+')
-        if (nw != null || nr != null) {
-          const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
-          const kind =
-            built.plan?.kind === 'deload'
-              ? 'deload'
-              : bandUp
-                ? 'up'
-                : nw != null && nw > top(today) + 1e-9
-                  ? 'up'
-                  : nw != null && nw < top(today) - 1e-9
-                    ? 'down'
-                    : nw == null && nr != null && nr > topR
-                      ? 'up'
-                      : nw == null && nr != null && nr < topR
-                        ? 'down'
-                        : 'hold'
-          next = {
-            w: nw ?? null,
-            r: nr ?? null,
-            sets: built.target?.sets ?? null,
-            kind,
-            ...(nb.length ? { bands: nb } : {})
-          }
-        }
-      } catch {
-        /* a routine the builder cannot read keeps its row without a "next" */
-      }
-    }
+    const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
+    const { next, nextHold } = nextTime(st, w, entry, today, holds)
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
     const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows
+}
+
+/** The sets and the holds of the last earlier session that had them, each looked for while today has some. */
+function lastTime(workouts: Workout[], id: string, today: WorkSet[], holds: HoldSet[]) {
+  let last: WorkSet[] | null = null,
+    lastHolds: HoldSet[] | null = null
+  for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
+    const prev = (workouts[i]!.entries || []).find(e => e?.id === id)
+    if (!prev) continue
+    if (today.length && !last) {
+      const sets = workSets(prev)
+      if (sets.length) last = sets
+    }
+    if (holds.length && !lastHolds) {
+      const sets = holdSets(prev)
+      if (sets.length) lastHolds = sets
+    }
+  }
+  return { last, lastHolds }
+}
+
+/** What the next session opens at: a lift's or a hold's, when the routine still progresses it. */
+function nextTime(st: State, w: Workout, entry: Entry, today: WorkSet[], holds: HoldSet[]) {
+  let next: NextLift | null = null,
+    nextHold: NextHold | null = null
+  const routine = entry.rid ? (st.routines || []).find(r => r.id === entry.rid) : null
+  const cfg =
+    routine && !routine.excludeFromProgression && !entry.noProg && !w.noProg
+      ? (routine.ex || []).find(c => c?.id === entry.id)
+      : null
+  try {
+    if (cfg && modeOf(cfg) === 'time')
+      nextHold = holds.length ? nextHoldOf(buildPlannedEntry(st, cfg, routine), entry, holds) : null
+    else if (cfg && today.length) next = nextLiftOf(buildPlannedEntry(st, cfg, routine), entry, today)
+  } catch {
+    /* a routine the builder cannot read keeps its row without a "next" */
+  }
+  return { next, nextHold }
+}
+
+type Built = ReturnType<typeof buildPlannedEntry>
+
+// What Start will put in the first hold's row, and whether the plan moved it.
+function nextHoldOf(built: Built, entry: Entry, holds: HoldSet[]): NextHold | null {
+  const first = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
+  const sec = Math.round(Number(first?.sec ?? built.target?.sec)) || 0
+  if (!(sec > 0)) return null
+  const was = Math.round(Number(entry.target?.sec)) || holds.reduce((m, s) => Math.max(m, s.sec), 0)
+  const nw = Number(first?.w ?? built.target?.weight) || 0
+  return {
+    sec,
+    w: nw > 0 ? nw : null,
+    kind: holdKind(built, nw, top(holds), sec, was),
+    ...(first?.side ? { side: true } : {})
+  }
+}
+
+function holdKind(built: Built, nw: number, heaviest: number, sec: number, was: number): string {
+  if (built.plan?.kind === 'deload') return 'deload'
+  if (nw > heaviest + 1e-9) return 'up'
+  if (nw < heaviest - 1e-9) return 'down'
+  return sec > was ? 'up' : sec < was ? 'shorter' : 'hold'
+}
+
+// No progression (switched off, or pyramid sets, which never progress): the target's weight says
+// nothing (a pyramid keeps it at 0, its weights are per set), so the next session is read off the
+// rows Start will build, by their heaviest set, the same reference set the trend uses. Nothing to
+// open at (no weight anywhere) says nothing, rather than "0 kg, lighter" for every lift
+// (TestFlight 11-04).
+function offTarget(built: Built, today: WorkSet[]) {
+  const rows = (Array.isArray(built.sets) ? built.sets : []).filter(s => s && !isWarmupRow(s))
+  const ref = rows.reduce<SetRow | null>((m, s) => (!m || (Number(s.w) || 0) > (Number(m.w) || 0) ? s : m), null)
+  const rw = Number(ref?.w) || 0,
+    rr = Math.round(Number(ref?.r)) || 0
+  const nw = rw > 0 ? rw : null
+  let nr: number | null = rr > 0 ? rr : null
+  if (nw == null && top(today) > 0) nr = null
+  return { nw, nr }
+}
+
+// A band lift says which bands it opens with; going to a heavier one is the step up.
+function bandsMove(built: Built, entry: Entry) {
+  const firstWork = (Array.isArray(built.sets) ? built.sets : []).find(s => s && !isWarmupRow(s))
+  const nb = firstWork ? setBandsOf(firstWork) : []
+  const todayBands =
+    (entry.sets || [])
+      .filter(s => s && s.done && !isWarmupRow(s))
+      .map(setBandsOf)
+      .filter(b => b.length)
+      .at(-1) || []
+  return { nb, bandUp: nb.length > 0 && todayBands.length > 0 && nb.join('+') !== todayBands.join('+') }
+}
+
+function nextLiftOf(built: Built, entry: Entry, today: WorkSet[]): NextLift | null {
+  let nw: number | null | undefined = built.target?.weight,
+    nr: number | null | undefined = built.target?.reps
+  if (built.plan?.kind === 'off') ({ nw, nr } = offTarget(built, today))
+  // Nothing on the bar today and nothing next time (a dip, a band curl): no "0 kg" either,
+  // the way the Today line leaves it out (night QA 146).
+  if (nw === 0 && top(today) === 0) nw = null
+  const { nb, bandUp } = bandsMove(built, entry)
+  if (nw == null && nr == null) return null
+  return {
+    w: nw ?? null,
+    r: nr ?? null,
+    sets: built.target?.sets ?? null,
+    kind: liftKind(built, bandUp, nw, nr, today),
+    ...(nb.length ? { bands: nb } : {})
+  }
+}
+
+function liftKind(
+  built: Built,
+  bandUp: boolean,
+  nw: number | null | undefined,
+  nr: number | null | undefined,
+  today: WorkSet[]
+): string {
+  if (built.plan?.kind === 'deload') return 'deload'
+  if (bandUp) return 'up'
+  if (nw != null) return nw > top(today) + 1e-9 ? 'up' : nw < top(today) - 1e-9 ? 'down' : 'hold'
+  const topR = today.reduce((m, s) => Math.max(m, s.r), 0)
+  if (nr != null && nr > topR) return 'up'
+  return nr != null && nr < topR ? 'down' : 'hold'
 }
 
 /**

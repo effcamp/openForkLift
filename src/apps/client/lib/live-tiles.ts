@@ -192,115 +192,111 @@ export function setValues(
   const out: TileValues = {}
   if (!e || !s || !Array.isArray(keys)) return out
   const cfg = { ...(e.target || {}), id: e.id }
-  let mode: string = 'reps'
-  try {
-    mode = modeOf(cfg)
-  } catch {
-    mode = 'reps'
-  }
-  const row = (() => {
-    try {
-      return viewRow(S, e.id, s)
-    } catch {
-      return s
-    }
-  })()
-  const work = (e.sets || []).filter(x => !isWarmupRow(x))
-  const warm = !!isWarmupRow(s)
-  const put = (k: string, v: unknown) => {
-    const c = clip(v, k === 'notes' ? NOTE_MAX : TEXT_MAX)
-    if (c) out[k] = c
+  const c: SetCtx = {
+    S,
+    A,
+    e,
+    s,
+    cfg,
+    mode: safeMode(cfg),
+    row: safeViewRow(S, e.id, s),
+    warm: !!isWarmupRow(s),
+    entryIdx,
+    hint: opts.hint
   }
   for (const k of keys as readonly string[]) {
     if (!TILES[k]?.set) continue
     try {
-      switch (k) {
-        case 'ex':
-          put(k, exName(e))
-          break
-        case 'setOf':
-          put(
-            k,
-            warm
-              ? t('Warm-up') + ' ' + ((e.sets || []).filter(isWarmupRow).indexOf(s) + 1)
-              : t('Set {0} of {1}', work.indexOf(s) + 1, work.length)
-          )
-          break
-        case 'target':
-          put(k, setLabel(e.id, row, cfg, speedUnitOf(S)) + exUnitTag(S, e.id))
-          break
-        case 'weight': {
-          if (mode !== 'reps') break
-          const w = numish(row.w)
-          if (isBw(cfg)) put(k, w != null && w > 0 ? `+${fmtNum(w)} ${exUnitOf(S, e.id)}` : t('Body weight'))
-          else if (w != null) put(k, `${fmtNum(w)} ${exUnitOf(S, e.id)}`)
-          break
-        }
-        case 'reps': {
-          const r = numish(row.r)
-          if (mode === 'reps' && r != null) put(k, fmtNum(Math.round(r)))
-          break
-        }
-        case 'effort':
-          if (mode !== 'cardio' && effortOf(S) !== 'none') put(k, effortText(S, s.rir ?? s.rpe ?? null))
-          break
-        case 'warm':
-          put(k, warm ? t('Warm-up') : t('Work set'))
-          break
-        case 'time': {
-          if (mode === 'time') {
-            const sec = numish(row.sec) ?? numish(cfg.sec)
-            if (sec != null) put(k, `${Math.round(sec)} s`)
-          } else if (mode === 'cardio') {
-            const m = numish(row.min) ?? numish(cfg.min)
-            if (m != null) put(k, `${fmtNum(m)} min`)
-          }
-          break
-        }
-        case 'dist': {
-          const km = numish(row.km)
-          if (km != null && km > 0) put(k, fmtDist(km, distUnitOf(S)))
-          break
-        }
-        case 'speed': {
-          const v = numish(row.speed)
-          if (mode === 'cardio' && v != null && v > 0) put(k, fmtSpeed(v, speedUnitOf(S)))
-          break
-        }
-        case 'incline':
-          if (hasIncline(row)) put(k, `${fmtNum(Number(row.incline))}%`)
-          break
-        case 'level':
-          if (hasLevel(row)) put(k, t('Level {0}', fmtNum(Number(row.level))))
-          break
-        case 'band':
-          put(k, bandsText(S, s, cfg))
-          break
-        case 'equip': {
-          const eq = EXIDX[e.id]?.eq
-          if (eq) put(k, t(eq))
-          break
-        }
-        case 'partner':
-          put(k, partnerOf(A, entryIdx))
-          break
-        case 'notes':
-          put(k, s.note || e.note || exNoteFor(S, e.id) || '')
-          break
-        case 'pr':
-          put(k, opts.hint ?? recordLine(S, e, s))
-          break
-        case 'next':
-          put(k, nextNameOf(A, entryIdx))
-          break
-        default:
-          break
-      }
+      const v = Object.hasOwn(SET_TILES, k) ? SET_TILES[k]?.(c) : undefined
+      if (v === undefined) continue
+      const text = clip(v, k === 'notes' ? NOTE_MAX : TEXT_MAX)
+      if (text) out[k] = text
     } catch {
       /* one tile that cannot be worked out is left out, never the whole card */
     }
   }
   return out
+}
+
+const safeMode = (cfg: ExCfg): string => {
+  try {
+    return modeOf(cfg)
+  } catch {
+    return 'reps'
+  }
+}
+const safeViewRow = (S: Profile, id: string, s: SetRow): SetRow => {
+  try {
+    return viewRow(S, id, s)
+  } catch {
+    return s
+  }
+}
+
+interface SetCtx {
+  S: Profile
+  A: Active
+  e: Entry
+  s: SetRow
+  cfg: ExCfg
+  mode: string
+  row: SetRow
+  warm: boolean
+  entryIdx: number
+  hint: string | null | undefined
+}
+
+// Each set tile's text, undefined when it has nothing to say.
+const SET_TILES: Record<string, ((c: SetCtx) => unknown) | undefined> = {
+  ex: ({ e }) => exName(e),
+  setOf: ({ e, s, warm }) => {
+    const work = (e.sets || []).filter(x => !isWarmupRow(x))
+    return warm
+      ? t('Warm-up') + ' ' + ((e.sets || []).filter(isWarmupRow).indexOf(s) + 1)
+      : t('Set {0} of {1}', work.indexOf(s) + 1, work.length)
+  },
+  target: ({ S, e, row, cfg }) => setLabel(e.id, row, cfg, speedUnitOf(S)) + exUnitTag(S, e.id),
+  weight: ({ S, e, row, cfg, mode }) => {
+    if (mode !== 'reps') return undefined
+    const w = numish(row.w)
+    if (isBw(cfg)) return w != null && w > 0 ? `+${fmtNum(w)} ${exUnitOf(S, e.id)}` : t('Body weight')
+    return w != null ? `${fmtNum(w)} ${exUnitOf(S, e.id)}` : undefined
+  },
+  reps: ({ row, mode }) => {
+    const r = numish(row.r)
+    return mode === 'reps' && r != null ? fmtNum(Math.round(r)) : undefined
+  },
+  effort: ({ S, s, mode }) =>
+    mode !== 'cardio' && effortOf(S) !== 'none' ? effortText(S, s.rir ?? s.rpe ?? null) : undefined,
+  warm: ({ warm }) => (warm ? t('Warm-up') : t('Work set')),
+  time: ({ row, cfg, mode }) => {
+    if (mode === 'time') {
+      const sec = numish(row.sec) ?? numish(cfg.sec)
+      return sec != null ? `${Math.round(sec)} s` : undefined
+    }
+    if (mode !== 'cardio') return undefined
+    const m = numish(row.min) ?? numish(cfg.min)
+    return m != null ? `${fmtNum(m)} min` : undefined
+  },
+  dist: ({ S, row }) => {
+    const km = numish(row.km)
+    return km != null && km > 0 ? fmtDist(km, distUnitOf(S)) : undefined
+  },
+  speed: ({ S, row, mode }) => {
+    const v = numish(row.speed)
+    return mode === 'cardio' && v != null && v > 0 ? fmtSpeed(v, speedUnitOf(S)) : undefined
+  },
+  incline: ({ row }) => (hasIncline(row) ? `${fmtNum(Number(row.incline))}%` : undefined),
+  level: ({ row }) => (hasLevel(row) ? t('Level {0}', fmtNum(Number(row.level))) : undefined),
+  band: ({ S, s, cfg }) => bandsText(S, s, cfg),
+  equip: ({ e }) => {
+    const eq = EXIDX[e.id]?.eq
+    return eq ? t(eq) : undefined
+  },
+  partner: ({ A, entryIdx }) => partnerOf(A, entryIdx),
+  notes: ({ S, e, s }) => s.note || e.note || exNoteFor(S, e.id) || '',
+  pr: ({ S, e, s, hint }) => hint ?? recordLine(S, e, s),
+  next: ({ A, entryIdx }) => nextNameOf(A, entryIdx)
 }
 
 /**
@@ -321,57 +317,56 @@ export function sessionValues(
     if (c) out[k] = c
   }
   let hr: HeartNow | null | undefined
-  const heart = () => (hr === undefined ? (hr = heartNow(A, ctx.live)) : hr)
+  const c: SessionCtx = { S, A, now, heart: () => (hr === undefined ? (hr = heartNow(A, ctx.live)) : hr) }
   for (const k of keys as readonly string[]) {
     try {
-      switch (k) {
-        case 'sets': {
-          let done = 0,
-            total = 0
-          for (const e of A.entries || [])
-            for (const s of e?.sets || []) {
-              total++
-              if (s?.done) done++
-            }
-          put(k, `${done}/${total}`)
-          break
-        }
-        case 'volume': {
-          const v = num(sessionVolume(A, S))
-          if (v != null && v > 0) put(k, fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg'))
-          break
-        }
-        case 'hr': {
-          const h = heart()
-          if (h) put(k, t('{0} bpm', h.bpm))
-          break
-        }
-        case 'hrZone': {
-          const h = heart()
-          const z = h && hrZone(h.bpm, S, now)
-          if (z) put(k, t('Zone {0}', z))
-          break
-        }
-        case 'kcal': {
-          const v = kcalSoFar(S, A, now)
-          if (v) put(k, `${v} kcal`)
-          break
-        }
-        case 'gym': {
-          if (gymsOf(S).length) put(k, gymLabel(activeGym(S)))
-          break
-        }
-        case 'workout':
-          put(k, A.name || '')
-          break
-        default:
-          break
-      }
+      const v = Object.hasOwn(SESSION_TILES, k) ? SESSION_TILES[k]?.(c) : undefined
+      if (v !== undefined) put(k, v)
     } catch {
       /* as above */
     }
   }
   return out
+}
+
+interface SessionCtx {
+  S: Profile
+  A: Active
+  now: number
+  heart: () => HeartNow | null | undefined
+}
+
+// Each session tile's text, undefined when it has nothing to say.
+const SESSION_TILES: Record<string, ((c: SessionCtx) => unknown) | undefined> = {
+  sets: ({ A }) => {
+    let done = 0,
+      total = 0
+    for (const e of A.entries || [])
+      for (const s of e?.sets || []) {
+        total++
+        if (s?.done) done++
+      }
+    return `${done}/${total}`
+  },
+  volume: ({ S, A }) => {
+    const v = num(sessionVolume(A, S))
+    return v != null && v > 0 ? fmtVol(Math.round(v), S?.unit === 'lb' ? 'lb' : 'kg') : undefined
+  },
+  hr: ({ heart }) => {
+    const h = heart()
+    return h ? t('{0} bpm', h.bpm) : undefined
+  },
+  hrZone: ({ S, now, heart }) => {
+    const h = heart()
+    const z = h && hrZone(h.bpm, S, now)
+    return z ? t('Zone {0}', z) : undefined
+  },
+  kcal: ({ S, A, now }) => {
+    const v = kcalSoFar(S, A, now)
+    return v ? `${v} kcal` : undefined
+  },
+  gym: ({ S }) => (gymsOf(S).length ? gymLabel(activeGym(S)) : undefined),
+  workout: ({ A }) => A.name || ''
 }
 
 /** The heart rate's source for its icon ('live' headphones or phone, 'watch'), or null. */

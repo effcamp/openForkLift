@@ -83,6 +83,14 @@ const sorted = (S: Profile): Workout[] =>
           : (Number(a.start) || 0) - (Number(b.start) || 0)
     )
 
+// The routines a workout followed, as one key; 'free' for none.
+const routineKey = (w: Workout): string =>
+  ([] as unknown[])
+    .concat(w.routineIds || w.routineId || [])
+    .filter(Boolean)
+    .sort()
+    .join('+') || 'free'
+
 /** Per workout, oldest first: { id, d, strength, volume, effort }, each null when it cannot be told. */
 export function workoutPerformance(S: Profile): Performance[] {
   const formula = formulaOf(S)
@@ -101,12 +109,7 @@ export function workoutPerformance(S: Profile): Performance[] {
       if (prev.length >= 2) ratios.push(best.est / median(prev))
       exHist.set(e.id, [...prev, best.est].slice(-LOOKBACK))
     }
-    const key =
-      ([] as unknown[])
-        .concat(w.routineIds || w.routineId || [])
-        .filter(Boolean)
-        .sort()
-        .join('+') || 'free'
+    const key = routineKey(w)
     const vol = sessionVolume(w, S)
     const prevVol = volHist.get(key) || []
     const volume = vol > 0 && prevVol.length >= 2 ? vol / median(prevVol) : null
@@ -143,6 +146,25 @@ function factorValue(name: Factor, f: DayForm | null, vitals: Vitals, d: string)
   return f[name] ?? null
 }
 
+// The sessions where the factor was good against the rest: the difference, and how sure it is.
+function compare(factor: Factor, metric: (typeof METRICS)[number], good: number[], other: number[]): Insight {
+  const mg = mean(good),
+    mo = mean(other)
+  const se = Math.sqrt(variance(good) / good.length + variance(other) / other.length)
+  const tStat = se > 0 ? Math.abs(mg - mo) / se : mg === mo ? 0 : Infinity
+  const diff = metric === 'effort' ? Math.round((mg - mo) * 10) / 10 : Math.round((mg / mo - 1) * 1000) / 10
+  return {
+    factor,
+    metric,
+    diff,
+    good: { n: good.length, mean: mg },
+    other: { n: other.length, mean: mo },
+    flat: Math.abs(diff) < (metric === 'effort' ? FLAT_RIR : FLAT_PCT),
+    confidence: tStat >= 2 ? 'consistent' : tStat >= 1 ? 'maybe' : 'chance',
+    t: tStat
+  }
+}
+
 /**
  * The comparisons there is enough data for, most telling first:
  *   [{ factor, metric, good: { n, mean }, other: { n, mean }, diff, flat, confidence }]
@@ -167,21 +189,7 @@ export function formInsights(S: Profile, { vitals = null, perf = workoutPerforma
         ;(FACTORS[factor].good(x) ? good : other).push(v)
       }
       if (good.length < MIN_GROUP || other.length < MIN_GROUP || good.length + other.length < MIN_TOTAL) continue
-      const mg = mean(good),
-        mo = mean(other)
-      const se = Math.sqrt(variance(good) / good.length + variance(other) / other.length)
-      const tStat = se > 0 ? Math.abs(mg - mo) / se : mg === mo ? 0 : Infinity
-      const diff = metric === 'effort' ? Math.round((mg - mo) * 10) / 10 : Math.round((mg / mo - 1) * 1000) / 10
-      out.push({
-        factor,
-        metric,
-        diff,
-        good: { n: good.length, mean: mg },
-        other: { n: other.length, mean: mo },
-        flat: Math.abs(diff) < (metric === 'effort' ? FLAT_RIR : FLAT_PCT),
-        confidence: tStat >= 2 ? 'consistent' : tStat >= 1 ? 'maybe' : 'chance',
-        t: tStat
-      })
+      out.push(compare(factor, metric, good, other))
     }
   }
   return out.sort((a, b) => Number(a.flat) - Number(b.flat) || b.t - a.t)

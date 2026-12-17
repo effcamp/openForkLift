@@ -185,20 +185,24 @@ export function estimateMinutes(S: Profile, cfgs: readonly ExCfg[]): number {
  * The session for `terms` in about `minutes`. `seed` shuffles among close calls; `now` and
  * `today` keep it pure for tests. `exclude` holds ids to leave out (a pick swapped away).
  */
+// Every exercise that can be done here and is a real working set for at least one target muscle,
+// best first.
+function poolOf(S: Partial<State>, ctx: PoolCtx, skip: Set<string>): Candidate[] {
+  const pool: Candidate[] = []
+  for (const e of visibleExercises(S)) {
+    if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
+    const c = candidateOf(e, ctx)
+    if (c) pool.push(c)
+  }
+  pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
+  return pool
+}
+
 export function buildSession(
   S: Partial<State>,
   { terms = [], minutes = 40, seed = 1, now = Date.now(), today = null, exclude = [] }: BuildOptions = {}
 ): BuiltSession {
-  const bw = S && Array.isArray(S.bodyweight) ? lastBW(S) : null
-  const bodyweightKg = bw?.w != null && bw.w > 0 ? (S?.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
-  let fatigue: Record<string, number | undefined> = {}
-  try {
-    fatigue =
-      fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {}
-  } catch {
-    fatigue = {}
-  }
-  const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigue)
+  const { muscles, tired, fresh, allTired } = targetMuscles(terms, fatigueNow(S, now))
   const profile = activeProfile(S)
   const out: BuiltSession = {
     picks: [],
@@ -211,62 +215,115 @@ export function buildSession(
   if (!fresh.length) return out
   // The local day of `now`: its UTC date is already tomorrow on an evening west of Greenwich (#92).
   const day = today || isoOf(new Date(now))
-  const recentCut = addDays(day, -2)
   const { count, last } = historyOf(S)
-  const favs = new Set(favIds(S))
-  const skip = new Set(exclude)
-  const tiredSet = new Set(allTired ? [] : tired)
   const eq = profile ? (profile.equipment ?? []) : []
-  const hasBall = eq.includes('stability ball') || eq.includes('bosu ball')
-  const rand = rng(seed)
-
-  // Every exercise that can be done here and is a real working set for at least one target muscle.
-  const pool: Candidate[] = []
-  for (const e of visibleExercises(S)) {
-    if (!e || skip.has(e.id) || isCardio(e) || !exAvailable(S, e)) continue
-    const custom = isCustomEx(e)
-    const n = count[e.id] || 0
-    const name = e.n || ''
-    if (!custom && (!e.cat || !OK_CAT.has(e.cat) || NOT_A_LIFT.test(name) || /female/i.test(name))) continue
-    if (!custom && !n && !hasBall && NEEDS_BALL.test(name)) continue
-    // Dips need bars, which no profile can tick yet (the pull-up bar's tower usually has them):
-    // without one, only the bench, chair and floor kinds. Your own logged dips always stay.
-    if (
-      !custom &&
-      !n &&
-      profile &&
-      !eq.includes('pull-up bar') &&
-      /\bdips?\b/i.test(name) &&
-      !/bench|chair|floor/i.test(name)
-    )
-      continue
-    const w = musclesOf(e)
-    const main = fresh.filter(m => (w[m] ?? 0) >= 1)
-    if (!main.length) continue
-    if (isHold(e) && !main.some(m => CORE.has(m))) continue
-    // A tired main muscle is out (unless every picked muscle is tired); a tired helper costs a bit.
-    if (Object.entries(w).some(([m, v]) => v >= 1 && tiredSet.has(m))) continue
-    const helpers = Object.entries(w).filter(([m, v]) => v > 0 && v < 1 && tiredSet.has(m)).length
-    const lastDay = last[e.id]
-    const recent = !!lastDay && lastDay >= recentCut
-    const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
-    // What you already do leads: anything logged beats an unfamiliar staple, more often more so.
-    const score =
-      (favs.has(e.id) ? 14 : 0) +
-      (n ? 18 + Math.min(6, n) * 3 : 0) +
-      familiar * (n ? 0.8 : 1.6) +
-      (custom ? 4 : 0) +
-      (main.length - 1) * 2 -
-      helpers * 3 -
-      (recent ? 5 : 0) +
-      rand() * 4
-    pool.push({ e, w, main, score, n, compound: COMPOUND.test(name) || main.length >= 2 })
+  const ctx: PoolCtx = {
+    S,
+    fresh,
+    count,
+    last,
+    recentCut: addDays(day, -2),
+    favs: new Set(favIds(S)),
+    tiredSet: new Set(allTired ? [] : tired),
+    eq,
+    hasProfile: !!profile,
+    hasBall: eq.includes('stability ball') || eq.includes('bosu ball'),
+    rand: rng(seed)
   }
-  pool.sort((a, b) => b.score - a.score || (a.e.id < b.e.id ? -1 : 1))
+  const pool = poolOf(S, ctx, new Set(exclude))
 
-  // Round-robin over the muscles: each turn the muscle with the fewest picks so far takes its best
-  // candidate whose movement is not in the session yet. A muscle at its cap (capOf) is done; when
-  // every one is done and time is left, sets go up instead (4, then 5 on the big lifts).
+  const picks = pickRounds(S, pool, fresh, minutes, ctx.favs)
+  addSets(S, picks, minutes)
+  // Big lifts first, then the rest in the order they were picked.
+  picks.sort((a, b) => Number(b.compound) - Number(a.compound))
+  out.picks = picks
+  out.minutes = estimateMinutes(
+    S,
+    picks.map(p => p.cfg)
+  )
+  return out
+}
+
+// How tired each muscle is now; nothing when the history cannot be read.
+function fatigueNow(S: Partial<State>, now: number): Record<string, number | undefined> {
+  const bw = S && Array.isArray(S.bodyweight) ? lastBW(S) : null
+  const bodyweightKg = bw?.w != null && bw.w > 0 ? (S?.unit === 'lb' ? bw.w * LB_TO_KG : bw.w) : undefined
+  try {
+    return fatigueOf(S?.workouts || [], now, { bodyweightKg, unit: S?.unit, activities: activityStimuli(S, now) }) || {}
+  } catch {
+    return {}
+  }
+}
+
+interface PoolCtx {
+  S: Partial<State>
+  fresh: string[]
+  count: Record<string, number | undefined>
+  last: Record<string, string | undefined>
+  recentCut: string
+  favs: Set<string>
+  tiredSet: Set<string>
+  eq: readonly string[]
+  hasProfile: boolean
+  hasBall: boolean
+  rand: () => number
+}
+
+// Whether a catalogue exercise is one the builder offers here: a real lift, with the kit it needs.
+// Your own exercises, and the ones you have logged, always stay.
+function offered(e: Exercise, n: number, ctx: PoolCtx): boolean {
+  const name = e.n || ''
+  if (!e.cat || !OK_CAT.has(e.cat) || NOT_A_LIFT.test(name) || /female/i.test(name)) return false
+  if (!n && !ctx.hasBall && NEEDS_BALL.test(name)) return false
+  // Dips need bars, which no profile can tick yet (the pull-up bar's tower usually has them):
+  // without one, only the bench, chair and floor kinds. Your own logged dips always stay.
+  return !(
+    !n &&
+    ctx.hasProfile &&
+    !ctx.eq.includes('pull-up bar') &&
+    /\bdips?\b/i.test(name) &&
+    !/bench|chair|floor/i.test(name)
+  )
+}
+
+// An exercise as a candidate for the target muscles, scored, or null when it is not one.
+function candidateOf(e: Exercise, ctx: PoolCtx): Candidate | null {
+  const custom = isCustomEx(e)
+  const n = ctx.count[e.id] || 0
+  const name = e.n || ''
+  if (!custom && !offered(e, n, ctx)) return null
+  const w = musclesOf(e)
+  const main = ctx.fresh.filter(m => (w[m] ?? 0) >= 1)
+  if (!main.length) return null
+  if (isHold(e) && !main.some(m => CORE.has(m))) return null
+  // A tired main muscle is out (unless every picked muscle is tired); a tired helper costs a bit.
+  if (Object.entries(w).some(([m, v]) => v >= 1 && ctx.tiredSet.has(m))) return null
+  const helpers = Object.entries(w).filter(([m, v]) => v > 0 && v < 1 && ctx.tiredSet.has(m)).length
+  const lastDay = ctx.last[e.id]
+  const recent = !!lastDay && lastDay >= ctx.recentCut
+  const familiar = everydayScore(e) + (isClassicEx(e) ? 3 : -4) - (ODD.test(name) ? 6 : 0)
+  // What you already do leads: anything logged beats an unfamiliar staple, more often more so.
+  const score =
+    (ctx.favs.has(e.id) ? 14 : 0) +
+    (n ? 18 + Math.min(6, n) * 3 : 0) +
+    familiar * (n ? 0.8 : 1.6) +
+    (custom ? 4 : 0) +
+    (main.length - 1) * 2 -
+    helpers * 3 -
+    (recent ? 5 : 0) +
+    ctx.rand() * 4
+  return { e, w, main, score, n, compound: COMPOUND.test(name) || main.length >= 2 }
+}
+
+// Round-robin over the muscles: each turn the muscle with the fewest picks so far takes its best
+// candidate whose movement is not in the session yet. A muscle at its cap (capOf) is done.
+function pickRounds(
+  S: Partial<State>,
+  pool: Candidate[],
+  fresh: string[],
+  minutes: number,
+  favs: Set<string>
+): SessionPick[] {
   const taken = new Set<string>(),
     moves = new Set<string>()
   const hits: Record<string, number> = Object.fromEntries(fresh.map(m => [m, 0]))
@@ -292,17 +349,30 @@ export function buildSession(
     taken.add(c.e.id)
     moves.add(movementOf(c.e))
     for (const mm of c.main) hits[mm] = (hits[mm] || 0) + 1
-    const why: SessionPick['why'] = []
-    if (favs.has(c.e.id)) why.push(['One of your favourites'])
-    if (c.n) why.push(c.n === 1 ? ['You did it once'] : ['You did it {0} times', c.n])
-    else if (everydayScore(c.e) >= 8) {
-      // A candidate has at least one main muscle.
-      const first = c.main[0] as string
-      why.push(['A classic for {0}', MUSCLE_NAME[first] || first])
-    }
-    picks.push({ id: c.e.id, cfg, muscles: c.main, compound: c.compound, why })
+    picks.push({ id: c.e.id, cfg, muscles: c.main, compound: c.compound, why: whyOf(c, favs) })
   }
-  // Time left over with every muscle covered: a set more, the big lifts first.
+  return picks
+}
+
+function whyOf(c: Candidate, favs: Set<string>): SessionPick['why'] {
+  const why: SessionPick['why'] = []
+  if (favs.has(c.e.id)) why.push(['One of your favourites'])
+  if (c.n) why.push(c.n === 1 ? ['You did it once'] : ['You did it {0} times', c.n])
+  else if (everydayScore(c.e) >= 8) {
+    // A candidate has at least one main muscle.
+    const first = c.main[0] as string
+    why.push(['A classic for {0}', MUSCLE_NAME[first] || first])
+  }
+  return why
+}
+
+// Time left over with every muscle covered: a set more (4, then 5 on the big lifts), the big lifts first.
+function addSets(S: Partial<State>, picks: SessionPick[], minutes: number) {
+  const time = (): number =>
+    estimateMinutes(
+      S,
+      picks.map(p => p.cfg)
+    )
   for (let round = 0; round < 2 && picks.length; round++) {
     for (const p of [...picks].sort((a, b) => Number(b.compound) - Number(a.compound))) {
       if (time() >= minutes - 3) break
@@ -319,11 +389,6 @@ export function buildSession(
       p.cfg = more
     }
   }
-  // Big lifts first, then the rest in the order they were picked.
-  picks.sort((a, b) => Number(b.compound) - Number(a.compound))
-  out.picks = picks
-  out.minutes = time()
-  return out
 }
 
 /** One pick swapped for the next best that is not in the session (`seed` varies the choice). */

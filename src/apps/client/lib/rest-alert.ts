@@ -103,6 +103,12 @@ export function buildCues(cues: unknown): RestCue[] {
     .map(c => ({ dt: Math.round(c.dt), title: c.title }))
 }
 
+const toneOf = (tone: string | null | undefined, classic: boolean | undefined): string =>
+  tone != null && Object.hasOwn(REST_SOUNDS, tone) ? tone : classic === true ? 'classic' : 'chime'
+// The whole rest, for the countdown's bar: as set, else what is left of it.
+const totalSecOf = (totalSec: number | null | undefined, at: number, now: number): number =>
+  totalSec != null && totalSec > 0 ? totalSec : (at - now) / 1000
+
 export function buildRestAlert({
   at,
   title,
@@ -120,8 +126,8 @@ export function buildRestAlert({
 }: RestAlertOpts & { at?: unknown; now?: number } = {}): RestAlert | null {
   if (typeof at !== 'number' || !(at > now)) return null
   // Settings → Sound (#306): one of lib/sound.ts REST_SOUNDS; without one, `classic` decides, as before.
-  const kind = tone != null && Object.hasOwn(REST_SOUNDS, tone) ? tone : classic === true ? 'classic' : 'chime'
-  const totalMs = Math.max(1000, Math.round((totalSec != null && totalSec > 0 ? totalSec : (at - now) / 1000) * 1000))
+  const kind = toneOf(tone, classic)
+  const totalMs = Math.max(1000, Math.round(totalSecOf(totalSec, at, now) * 1000))
   const colors = accentColors()
   return {
     id: REST_ALERT_ID,

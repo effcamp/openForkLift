@@ -42,18 +42,31 @@ function scrollsVertically(el: Element | null, win: Window): boolean {
    enough that `el` sits above the keyboard. Only that one scroller moves: scrollIntoView would
    walk every ancestor and, with the layout viewport still full height, think the field visible.
    Returns the distance scrolled, 0 when the field was already clear. */
+// The element's nearest ancestor that scrolls; null for the page itself.
+function scrollerOf(el: Element, win: Window): HTMLElement | null {
+  const doc = win.document
+  let scroller = el.parentElement
+  while (scroller && scroller !== doc.body && scroller !== doc.documentElement && !scrollsVertically(scroller, win)) {
+    scroller = scroller.parentElement
+  }
+  return !scroller || scroller === doc.body || scroller === doc.documentElement ? null : scroller
+}
+
+// The page scrolled down by `delta`: how far it moved, or `delta` when it says nothing.
+function scrollPage(win: Window, doc: Document, delta: number): number {
+  const se = doc.scrollingElement ?? doc.documentElement
+  const before = se.scrollTop
+  win.scrollTo?.(0, before + delta)
+  return (se.scrollTop || 0) - before || delta
+}
+
 export function revealAboveKeyboard(
   el: Element | null,
   win: Window | null = typeof window !== 'undefined' ? window : null
 ): number {
   if (!el || !win || typeof el.getBoundingClientRect !== 'function') return 0
   const doc = win.document
-  let scroller = el.parentElement
-  while (scroller && scroller !== doc.body && scroller !== doc.documentElement && !scrollsVertically(scroller, win)) {
-    scroller = scroller.parentElement
-  }
-  // The scroller that moves; null for the page itself.
-  const box = !scroller || scroller === doc.body || scroller === doc.documentElement ? null : scroller
+  const box = scrollerOf(el, win)
   const r = el.getBoundingClientRect()
   let bottom = visibleBottom(win) - MARGIN
   let top = MARGIN
@@ -67,12 +80,7 @@ export function revealAboveKeyboard(
   // A tall field (a textarea) keeps its top on screen rather than its foot.
   if (r.top - delta < top) delta = r.top - top
   if (!delta) return 0
-  if (!box) {
-    const se = doc.scrollingElement ?? doc.documentElement
-    const before = se.scrollTop
-    win.scrollTo?.(0, before + delta)
-    return (se.scrollTop || 0) - before || delta
-  }
+  if (!box) return scrollPage(win, doc, delta)
   const before = box.scrollTop || 0
   box.scrollTop = before + delta
   return (box.scrollTop || 0) - before

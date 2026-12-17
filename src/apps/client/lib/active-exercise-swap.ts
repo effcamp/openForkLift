@@ -14,6 +14,14 @@ export type SwapResult =
   | { inserted: boolean; index: number; needsConfirmation?: undefined }
   | { needsConfirmation: true; grouped: boolean; index: number }
 
+const inRange = (list: unknown[], index: number): boolean => index >= 0 && index < list.length
+
+// Just after the superset or circuit that holds entry `index` (after the entry itself when alone).
+function afterUnit(entries: Entry[], index: number): number {
+  const unit = unitOf(supersetUnits(entries), index)
+  return unit.length > 1 ? (unit.at(-1) ?? index) + 1 : index + 1
+}
+
 /**
  * Swap one exact active-workout occurrence.
  *
@@ -27,8 +35,7 @@ export function swapActiveExercise(
   replacement: Entry | null | undefined,
   { loggedConfirmed = false, groupDisposition }: { loggedConfirmed?: boolean; groupDisposition?: string | null } = {}
 ): SwapResult | null {
-  if (!active || !Array.isArray(active.entries) || !replacement || index < 0 || index >= active.entries.length)
-    return null
+  if (!active || !Array.isArray(active.entries) || !replacement || !inRange(active.entries, index)) return null
 
   const current = active.entries[index]
   if (!current) return null
@@ -48,9 +55,8 @@ export function swapActiveExercise(
     return { needsConfirmation: true, grouped: true, index }
   }
 
-  const unit = unitOf(supersetUnits(active.entries), index)
   const keepGroup = current.sg && groupDisposition === 'keep'
-  const insertAt = keepGroup ? index + 1 : unit.length > 1 ? (unit.at(-1) ?? index) + 1 : index + 1
+  const insertAt = keepGroup ? index + 1 : afterUnit(active.entries, index)
 
   active.entries.splice(insertAt, 0, {
     ...replacement,

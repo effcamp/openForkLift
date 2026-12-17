@@ -237,6 +237,32 @@ export function applyResults(
   return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
 }
 
+// Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is ...
+// unless the server now holds just what this copy does (the same change made on two devices, a
+// unit both converted): then there is nothing to send.
+function keepsLocal(l: Local | undefined, k: KnownRecord | undefined, r: SyncedRecord, defaults: Doc): boolean {
+  const pending = l ? differs(l, k) && !isDefault(l, k, defaults) : !!k && !k.unread
+  const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
+  return pending && !agrees
+}
+
+// The server's copy of a record taken: what is known of it, and the change to the profile.
+// One that does not read here (`unread`) is only noted, never applied.
+function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Known, patches: RecordPatch[]): void {
+  if (r.deleted) {
+    delete next[key]
+    if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
+    return
+  }
+  if (r.unread) {
+    next[key] = l ? { v: r.version, h: l.h, o: l.ord } : { v: r.version, h: hashOf(r.data), o: r.ord, unread: true }
+    return
+  }
+  next[key] = { v: r.version, h: hashOf(r.data), o: r.ord }
+  if (!l || l.h !== next[key].h || (listKinds.has(r.kind) && l.ord !== r.ord))
+    patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
+}
+
 /** Records the server had written since this device last asked, taken into the copy. */
 export function applyPulled(
   S: Doc,
@@ -251,26 +277,9 @@ export function applyPulled(
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
   for (const [key, r] of latest) {
-    const l = local.get(key),
-      k = known[key]
-    // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is.
-    const pending = l ? differs(l, k) && !isDefault(l, k, defaults) : !!k && !k.unread
-    // ... unless the server now holds just what this copy does (the same change made on two
-    // devices, a unit both converted): then there is nothing to send.
-    const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
-    if (pending && !adopt && !agrees) continue
-    if (r.deleted) {
-      delete next[key]
-      if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
-      continue
-    }
-    if (r.unread) {
-      next[key] = l ? { v: r.version, h: l.h, o: l.ord } : { v: r.version, h: hashOf(r.data), o: r.ord, unread: true }
-      continue
-    }
-    next[key] = { v: r.version, h: hashOf(r.data), o: r.ord }
-    if (!l || l.h !== next[key].h || (listKinds.has(r.kind) && l.ord !== r.ord))
-      patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
+    const l = local.get(key)
+    if (!adopt && keepsLocal(l, known[key], r, defaults)) continue
+    takeRecord(key, r, l, next, patches)
   }
   if (!patches.length) return { S, known: next, changed: false }
   return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }

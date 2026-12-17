@@ -146,6 +146,21 @@ interface Scan {
   open: LabelKey | null
 }
 
+// The amount that follows a nutrient's name, or null when it is not one to keep.
+function amountFor(now: Exclude<Meaning, 'stop'>, m: RegExpMatchArray): Found | null {
+  const raw = m[2]!
+  const unit = m[3]
+  if (now === 'added' || now === 'other') return null
+  if (now === 'energy') return unit ? null : { key: now, value: num(raw), unsure: false }
+  const want = UNIT[now]
+  // less than 1 g is somewhere between: half of it, to be looked at
+  if (unit === want || (num(raw) === 0 && unit === 'g'))
+    return { key: now, value: m[1] ? num(raw) / 2 : num(raw), unsure: !!m[1] }
+  // without a unit, "39" or "38" is most likely "3g" with its g misread
+  if (!unit) return { key: now, value: num(want === 'g' ? raw.replace(/(\d)[89]$/, '$1') : raw), unsure: true }
+  return null
+}
+
 /** Goes through a piece of text, giving each nutrient the first amount after its name. */
 function scan(text: string, from: LabelKey | null = null): Scan {
   const found: Found[] = []
@@ -158,34 +173,15 @@ function scan(text: string, from: LabelKey | null = null): Scan {
       if (!is) continue
       if (is === 'stop') return { found, open: null }
       // "Saturated Fat", "Added Sugars", "Soluble Fibre", "Fat / Lipides": the first name says which
-      if (named && now && now !== 'energy' && (is === 'fat' || now === 'added' || now === 'other')) continue
-      now = is
+      if (!(named && now && now !== 'energy' && (is === 'fat' || now === 'added' || now === 'other'))) now = is
       named = true
       continue
     }
     named = false
     if (!now) continue
-    const raw = m[2]!
-    const unit = m[3]
-    if (now === 'added' || now === 'other') {
-      now = null
-      continue
-    }
-    if (now === 'energy') {
-      if (!unit) found.push({ key: now, value: num(raw), unsure: false })
-      now = null
-      continue
-    }
-    const want = UNIT[now]
-    if (unit === want || (num(raw) === 0 && unit === 'g')) {
-      // less than 1 g is somewhere between: half of it, to be looked at
-      found.push({ key: now, value: m[1] ? num(raw) / 2 : num(raw), unsure: !!m[1] })
-      now = null
-    } else {
-      // without a unit, "39" or "38" is most likely "3g" with its g misread
-      if (!unit) found.push({ key: now, value: num(want === 'g' ? raw.replace(/(\d)[89]$/, '$1') : raw), unsure: true })
-      now = null
-    }
+    const f = amountFor(now, m)
+    if (f) found.push(f)
+    now = null
   }
   return { found, open: now && now !== 'added' && now !== 'other' ? now : null }
 }
@@ -284,6 +280,33 @@ function oddOnes(v: LabelReading['values'], serving: LabelReading['serving']): L
   return odd
 }
 
+// The serving size in box `b` (and the boxes to its right when it says "size" or starts with a
+// number), if it beats the one found so far. Of two columns ("1 cup (72 g)", "1/2 cup (36 g)")
+// the left one, whose amounts are read.
+function servingAt(b: Placed, all: Placed[], slope: number, serving: Serving | null): Serving | null {
+  const size = /\bsize$|^\W*\d/.test(b.text.trim().toLowerCase())
+  for (const one of servingsIn(size ? [b, ...rightOf(b, all, slope)].map(o => o.text).join(' ') : b.text))
+    if (
+      !serving?.box ||
+      one.rank < serving.rank ||
+      (one.rank === serving.rank && b.right[0] < serving.box.left[0] && rightOf(b, all, slope).includes(serving.box))
+    )
+      serving = { ...one, box: b }
+  return serving
+}
+
+// The boxes that may hold the amount of the nutrient named in `b`: those to its right that start
+// with one, else the box just under it. A table set as running text breaks its lines anywhere:
+// "Trans Fat" / "0g, Cholesterol 0mg".
+function amountsAfter(b: Placed, all: Placed[], slope: number): Placed[] {
+  const next = rightOf(b, all, slope).filter(o => /^\W*([\do<]|less than|moins de)/i.test(o.text))
+  const under = all.find(
+    o => o.left[1] > b.left[1] + b.h / 2 && o.left[1] < b.left[1] + b.h * 2 && Math.abs(o.left[0] - b.left[0]) < b.h * 2
+  )
+  if (!next.length && under && /^\W*[\doO][\d.]*\s?m?g\b/.test(under.text)) next.push(under)
+  return next
+}
+
 /** Reads a table's text. Null when there is no table in it: no energy and fewer than three lines. */
 export function parseLabel(boxes: readonly TextBox[]): LabelReading | null {
   const all = boxes.map(place)
@@ -298,35 +321,14 @@ export function parseLabel(boxes: readonly TextBox[]): LabelReading | null {
   }
   let columns = false
   for (const b of all) {
-    const row = () => rightOf(b, all, slope)
     // the amounts come after the serving size, so nothing below the energy is one
-    if (!got.has('energy')) {
-      const size = /\bsize$|^\W*\d/.test(b.text.trim().toLowerCase())
-      // of two columns ("1 cup (72 g)", "1/2 cup (36 g)") the left one, whose amounts are read
-      for (const one of servingsIn(size ? [b, ...row()].map(o => o.text).join(' ') : b.text))
-        if (
-          !serving?.box ||
-          one.rank < serving.rank ||
-          (one.rank === serving.rank &&
-            b.right[0] < serving.box.left[0] &&
-            rightOf(b, all, slope).includes(serving.box))
-        )
-          serving = { ...one, box: b }
-    }
+    if (!got.has('energy')) serving = servingAt(b, all, slope, serving)
     if (/calories (a|par) (day|jour)/.test(plain(b.text))) continue
     // older US tables: "Calories 250 Calories from Fat 110"
     const s = scan(plain(b.text).replace(/calories (from|des)\D*\d*/, ''))
     s.found.forEach(keep)
     if (s.open) {
-      const next = row().filter(o => /^\W*([\do<]|less than|moins de)/i.test(o.text))
-      // a table set as running text breaks its lines anywhere: "Trans Fat" / "0g, Cholesterol 0mg"
-      const under = all.find(
-        o =>
-          o.left[1] > b.left[1] + b.h / 2 &&
-          o.left[1] < b.left[1] + b.h * 2 &&
-          Math.abs(o.left[0] - b.left[0]) < b.h * 2
-      )
-      if (!next.length && under && /^\W*[\doO][\d.]*\s?m?g\b/.test(under.text)) next.push(under)
+      const next = amountsAfter(b, all, slope)
       const r = next[0] && scan(next[0].text, s.open).found[0]
       if (r) keep(r)
       if (s.open === 'energy' && r && next.slice(1).some(o => /^\d+$/.test(o.text.trim()))) columns = true

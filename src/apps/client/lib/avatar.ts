@@ -166,37 +166,47 @@ const ascii = (b: Uint8Array, i: number, n: number): string => String.fromCharCo
  */
 export function hasImageMetadata(bytes: Uint8Array | ArrayBuffer): boolean {
   const b = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)
-  if (b[0] === 0xff && b[1] === 0xd8) {
-    let i = 2
-    while (i + 4 <= b.length) {
-      if (b[i] !== 0xff) return false
-      const mk = b[i + 1]
-      if (mk === 0xda || mk === 0xd9) return false // the image data starts: no more headers
-      if (mk === 0xe1 || mk === 0xed || mk === 0xfe) return true
-      if (mk === 0xe2 && ascii(b, i + 4, 11) !== 'ICC_PROFILE') return true
-      i += 2 + ((byte(b, i + 2) << 8) | byte(b, i + 3))
-    }
-    return false
+  if (b[0] === 0xff && b[1] === 0xd8) return jpegMetadata(b)
+  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') return webpMetadata(b)
+  if (b[0] === 0x89 && ascii(b, 1, 3) === 'PNG') return pngMetadata(b)
+  return false
+}
+
+// A JPEG's EXIF, XMP, IPTC or comment segment, or an APP2 that is not a colour profile.
+function jpegMetadata(b: Uint8Array): boolean {
+  let i = 2
+  while (i + 4 <= b.length) {
+    if (b[i] !== 0xff) return false
+    const mk = b[i + 1]
+    if (mk === 0xda || mk === 0xd9) return false // the image data starts: no more headers
+    if (mk === 0xe1 || mk === 0xed || mk === 0xfe) return true
+    if (mk === 0xe2 && ascii(b, i + 4, 11) !== 'ICC_PROFILE') return true
+    i += 2 + ((byte(b, i + 2) << 8) | byte(b, i + 3))
   }
-  if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP') {
-    let i = 12
-    while (i + 8 <= b.length) {
-      const id = ascii(b, i, 4)
-      if (id === 'EXIF' || id === 'XMP ') return true
-      const len = byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)
-      i += 8 + len + (len & 1)
-    }
-    return false
+  return false
+}
+
+// A WebP's EXIF or XMP chunk.
+function webpMetadata(b: Uint8Array): boolean {
+  let i = 12
+  while (i + 8 <= b.length) {
+    const id = ascii(b, i, 4)
+    if (id === 'EXIF' || id === 'XMP ') return true
+    const len = byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)
+    i += 8 + len + (len & 1)
   }
-  if (b[0] === 0x89 && ascii(b, 1, 3) === 'PNG') {
-    let i = 8
-    while (i + 8 <= b.length) {
-      const len = ((byte(b, i) << 24) | (byte(b, i + 1) << 16) | (byte(b, i + 2) << 8) | byte(b, i + 3)) >>> 0
-      const id = ascii(b, i + 4, 4)
-      if (id === 'eXIf' || id === 'tEXt' || id === 'iTXt' || id === 'zTXt') return true
-      if (id === 'IEND') return false
-      i += 12 + len
-    }
+  return false
+}
+
+// A PNG's EXIF or text chunk before its end.
+function pngMetadata(b: Uint8Array): boolean {
+  let i = 8
+  while (i + 8 <= b.length) {
+    const len = ((byte(b, i) << 24) | (byte(b, i + 1) << 16) | (byte(b, i + 2) << 8) | byte(b, i + 3)) >>> 0
+    const id = ascii(b, i + 4, 4)
+    if (id === 'eXIf' || id === 'tEXt' || id === 'iTXt' || id === 'zTXt') return true
+    if (id === 'IEND') return false
+    i += 12 + len
   }
   return false
 }

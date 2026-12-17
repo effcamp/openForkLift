@@ -288,6 +288,32 @@ export function repFactor(r: unknown, formula: string = DEFAULT_FORMULA): number
   return Number.isFinite(f) && f > 0 ? f : null
 }
 
+type DatedSet = RecordPoint & { d: string; t: number }
+
+// Every done set of the exercise with a load, with its day and time.
+function loadedSets(S: State, exId: string, as: BaselineOpts['as']): DatedSet[] {
+  const view = historyAs(S, exId, as)
+  const sets: DatedSet[] = []
+  for (const w of view?.workouts || []) {
+    for (const en of w.entries || []) {
+      if (en?.id !== exId) continue
+      for (const s of doneSets(en)) if (s.w > 0) sets.push({ ...s, d: w.d, t: workoutAt(w) })
+    }
+  }
+  return sets
+}
+
+// The heaviest set of at least `r` reps (the lightest on an assisted machine), the first on a tie.
+function bestFor(sets: DatedSet[], r: number, assisted: boolean): DatedSet | null {
+  let best: DatedSet | null = null
+  for (const s of sets) {
+    if (s.r < r) continue
+    const better = !best || (assisted ? s.w < best.w : s.w > best.w) || (s.w === best.w && s.t < best.t)
+    if (better) best = s
+  }
+  return best
+}
+
 /**
  * The rep-record table of an exercise (history sheet): for 1 to REP_CAP reps, the heaviest weight
  * done for at least that many reps, with its date, and what the best estimated 1RM says is
@@ -300,25 +326,13 @@ export function repRecordTable(
   exId: string,
   { as = 'as', formula = DEFAULT_FORMULA, max = REP_CAP }: BaselineOpts & { max?: number } = {}
 ): { r: number; best: { w: number; r: number; d: string } | null; possible: number | null }[] {
-  const view = historyAs(S, exId, as)
+  const sets = loadedSets(S, exId, as)
   const assisted = isAssisted(exId)
-  const sets: (RecordPoint & { d: string; t: number })[] = []
-  for (const w of view?.workouts || []) {
-    for (const en of w.entries || []) {
-      if (en?.id !== exId) continue
-      for (const s of doneSets(en)) if (s.w > 0) sets.push({ ...s, d: w.d, t: workoutAt(w) })
-    }
-  }
   if (!sets.length) return []
   const e1rm = assisted ? 0 : best1RM(S, exId, formula, as)?.est || 0
   const rows: ReturnType<typeof repRecordTable> = []
   for (let r = 1; r <= max; r++) {
-    let best: (typeof sets)[number] | null = null
-    for (const s of sets) {
-      if (s.r < r) continue
-      const better = !best || (assisted ? s.w < best.w : s.w > best.w) || (s.w === best.w && s.t < best.t)
-      if (better) best = s
-    }
+    const best = bestFor(sets, r, assisted)
     const f = e1rm > 0 ? repFactor(r, formula) : null
     const possible = f ? Math.round((e1rm / f) * 2) / 2 : null
     rows.push({ r, best: best && { w: best.w, r: best.r, d: best.d }, possible })

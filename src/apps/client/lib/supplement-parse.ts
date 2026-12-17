@@ -98,6 +98,25 @@ function rows(boxes: readonly TextBox[]): string[] {
   return out.sort((a, b) => a.y - b.y).map(l => l.text.normalize('NFC'))
 }
 
+// Each "name amount unit" of a line into `lines`; where the last one ended (0 for none).
+function amountsIn(text: string, lines: SupplementLine[]): number {
+  let from = 0
+  for (const m of text.matchAll(AMOUNT)) {
+    const name = nameOf(text.slice(from, m.index))
+    from = m.index + m[0].length
+    const amount = num(m[1]!.replace(/[.,]$/, ''))
+    const unit = UNITS[m[2]!.toLowerCase()]
+    if (!unit || !Number.isFinite(amount) || (name && ONLY_SERVING.test(name))) continue
+    if (name.length > 1) lines.push({ name, amount, unit })
+    else {
+      // the same amount said twice, "1000 IU (25 mcg)": the weight is the exact one
+      const last = lines.at(-1)
+      if (last?.unit === 'IU' && unit !== 'IU') Object.assign(last, { amount, unit })
+    }
+  }
+  return from
+}
+
 /** Reads a supplement label's text. Null when no ingredient with an amount is in it. */
 export function parseSupplement(boxes: readonly TextBox[]): SupplementReading | null {
   const lines: SupplementLine[] = []
@@ -119,20 +138,7 @@ export function parseSupplement(boxes: readonly TextBox[]): SupplementReading | 
       lines.push({ name: 'Calories', amount: Number(calories[1]), unit: 'kcal' })
       continue
     }
-    let from = 0
-    for (const m of text.matchAll(AMOUNT)) {
-      const name = nameOf(text.slice(from, m.index))
-      from = m.index + m[0].length
-      const amount = num(m[1]!.replace(/[.,]$/, ''))
-      const unit = UNITS[m[2]!.toLowerCase()]
-      if (!unit || !Number.isFinite(amount) || (name && ONLY_SERVING.test(name))) continue
-      if (name.length > 1) lines.push({ name, amount, unit })
-      else {
-        // the same amount said twice, "1000 IU (25 mcg)": the weight is the exact one
-        const last = lines.at(-1)
-        if (last?.unit === 'IU' && unit !== 'IU') Object.assign(last, { amount, unit })
-      }
-    }
+    const from = amountsIn(text, lines)
     if (!from && text.lastIndexOf('(') > text.lastIndexOf(')')) before = text + ' '
   }
   return lines.length ? { lines, serving } : null

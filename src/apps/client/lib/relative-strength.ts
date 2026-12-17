@@ -16,7 +16,7 @@ import { estimate1RM, formulaOf } from '@forklift/core/onerm'
 import { currentDbLoad, workoutAs, isBellEx } from '@forklift/core/dumbbells'
 import { bodyweightAt as bwAt } from '@forklift/core/bodyweight'
 import type { BwEntry } from '@forklift/core/bodyweight'
-import type { SetRow, State } from '@forklift/core/model'
+import type { SetRow, State, Workout } from '@forklift/core/model'
 
 /** One workout's point: the ratio `y` to body weight `bw`, from the effective `load`. */
 export interface RelativePoint {
@@ -54,6 +54,39 @@ export function effectiveLoad(
 const doneSides = (set: { sides: { L: SetRow; R: SetRow } }): SetRow[] =>
   [set.sides.L, set.sides.R].filter(side => side?.done === true)
 
+// The workout's best load (or estimated max) for the exercise, at body weight `bw`.
+function bestOf(
+  workout: Workout,
+  exId: string,
+  bw: number,
+  basis: string,
+  formula: string
+): { best: number; viaHelp: boolean } {
+  let best = 0,
+    viaHelp = false
+  for (const entry of entriesForExercise(workout, exId)) {
+    // The same reading as the structural balance (lib/structuralBalance.ts onLifter): the entry's
+    // own flag, else the exercise, and belt-and-vest pull-ups and dips, whose logged weight is
+    // the plate on the belt, so body weight is part of the load there too.
+    const kind = { assisted: isAssisted(entry), bodyweight: onLifter(entry) }
+    for (const row of metricRowsForEntry(entry, 'reps')) {
+      for (const set of isSideSet(row) ? doneSides(row) : [row]) {
+        const load = effectiveLoad(kind, set.w, bw)
+        if (load <= 0) continue
+        // No one-rep max on an assistance machine (issue #232): the load is partly the machine's,
+        // so extrapolating 9 reps at 78 kg to a "102 kg 1RM" says you out-lift your own body
+        // weight on a machine that is still helping you. It is always the heaviest set there.
+        const y = basis === 'top' || kind.assisted ? load : estimate1RM(load, set.r, formula, set.rir ?? null)
+        if (y != null && y > best) {
+          best = y
+          viaHelp = kind.assisted
+        }
+      }
+    }
+  }
+  return { best, viaHelp }
+}
+
 /** One point per workout: [{ t, d, y, bw, load, note? }], chronological. `y` is the ratio to body
  *  weight; `load` the effective load it was made from; `assisted` that the best set was on an
  *  assistance machine (as the entry says, so a routine's own setting counts), where there is no
@@ -75,28 +108,7 @@ export function relativeSeries(
     const logged = Number(workout.bw)
     const bw = logged > 0 ? logged : bodyweightAt(S.bodyweight, t)
     if (bw == null || !(bw > 0)) continue
-    let best = 0,
-      viaHelp = false
-    for (const entry of entriesForExercise(workoutAs(workout, exId, as), exId)) {
-      // The same reading as the structural balance (lib/structuralBalance.ts onLifter): the entry's
-      // own flag, else the exercise, and belt-and-vest pull-ups and dips, whose logged weight is
-      // the plate on the belt, so body weight is part of the load there too.
-      const kind = { assisted: isAssisted(entry), bodyweight: onLifter(entry) }
-      for (const row of metricRowsForEntry(entry, 'reps')) {
-        for (const set of isSideSet(row) ? doneSides(row) : [row]) {
-          const load = effectiveLoad(kind, set.w, bw)
-          if (load <= 0) continue
-          // No one-rep max on an assistance machine (issue #232): the load is partly the machine's,
-          // so extrapolating 9 reps at 78 kg to a "102 kg 1RM" says you out-lift your own body
-          // weight on a machine that is still helping you. It is always the heaviest set there.
-          const y = basis === 'top' || kind.assisted ? load : estimate1RM(load, set.r, formula, set.rir ?? null)
-          if (y != null && y > best) {
-            best = y
-            viaHelp = kind.assisted
-          }
-        }
-      }
-    }
+    const { best, viaHelp } = bestOf(workoutAs(workout, exId, as), exId, bw, basis, formula)
     if (best > 0) out.push({ t, d: workout.d, y: best / bw, load: best, bw, assisted: viaHelp })
   }
   return out
