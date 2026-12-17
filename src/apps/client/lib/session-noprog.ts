@@ -2,7 +2,7 @@
 // asierlama: "exclude the current workout" on an injury day). An exercise's ⋯ menu does it for
 // one exercise by stamping that entry's `noProg`; this stamps every entry. The entries are what
 // everything downstream reads: the saved workout keeps each entry's flag and gets the whole-workout
-// `excludeFromProgression` when every entry carries it (finish-workout.js), and the history and the
+// `excludeFromProgression` when every entry carries it (finish-workout.ts), and the history and the
 // next prescription read past them (history.ts entryExcluded). So a session kept out as a whole
 // saves exactly like one whose exercises were each kept out by hand.
 //

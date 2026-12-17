@@ -66,7 +66,7 @@ function aimEachSet(rows: SetRow[], rowReps: readonly number[]): SetRow[] {
 /**
  * Apply a prescription to freshly built sets. Only the fields the policy actually decided
  * are touched, and only on sets that have not been logged yet. `floor` is the lift's bar
- * (history.ts barFloor), which the re-ramped warm-ups never go under. `assisted` (exercises.js
+ * (history.ts barFloor), which the re-ramped warm-ups never go under. `assisted` (exercises.ts
  * isAssisted): an assistance machine, whose warm-ups ramp down from more help instead.
  */
 export function applyPrescription(

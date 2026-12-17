@@ -1,6 +1,6 @@
 /* The paired phone app calls in from its WebView's own origin, https://localhost, so every request it makes with a JSON body or a Bearer token is
    preceded by a CORS preflight. #329 was a proxy in front that answered that preflight itself;
-   these pin what openGym's own answer looks like, so a regression here is never the cause.
+   these pin what ForkLift's own answer looks like, so a regression here is never the cause.
    Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -51,7 +51,7 @@ const preflight = (origin, extra = {}) => ({
 });
 
 for (const origin of ['https://localhost', 'http://localhost']) {
-  test(`the pairing preflight from ${origin} is answered by openGym with that origin allowed`, async t => {
+  test(`the pairing preflight from ${origin} is answered by ForkLift with that origin allowed`, async t => {
     const port = await startServer(t);
     const r = await send(port, 'OPTIONS', '/api/pair/redeem', preflight(origin));
     assert.equal(r.status, 204);

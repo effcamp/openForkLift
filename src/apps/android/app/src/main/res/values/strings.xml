@@ -2,8 +2,6 @@
 <resources>
     <string name="app_name">ForkLift</string>
     <string name="title_activity_main">ForkLift</string>
-    <string name="package_name">io.github.effcamp.forklift</string>
-    <string name="custom_url_scheme">io.github.effcamp.forklift</string>
     <string name="rest_countdown_channel_name">Rest countdown</string>
     <string name="rest_channel_name">Rest timer</string>
     <string name="rest_quiet_channel_name">Rest timer, without vibration</string>

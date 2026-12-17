@@ -135,7 +135,7 @@ button,.chip,.tile,.item,.wday,.cal-d,.hm-c,.lrow,.seg button,.stp button,.sld
 
 @media (prefers-reduced-motion: reduce){*{animation:none!important;transition:none!important}}
 
-/* A glyph (components/Glyph.jsx): openGym's icon by default, the system emoji with Settings →
+/* A glyph (components/Glyph.tsx): ForkLift's icon by default, the system emoji with Settings →
    Icons on Emoji (data-icons on <html>, set by App.tsx). Both sit in the page, one shows. */
 .glyph{display:inline-flex;align-items:center;vertical-align:-.125em;line-height:1}
 .glyph > svg{display:block}
@@ -186,7 +186,7 @@ body.resting #app{padding-bottom:calc(166px + var(--sab))}
 body.no-tabbar #app{padding-bottom:calc(24px + var(--sab))}
 body.no-tabbar.resting #app{padding-bottom:calc(96px + var(--sab))}
 .workout-end-spacer{height:0}
-/* The end of a workout (Workout.jsx, P3): Add exercise and the session note as one inset list. */
+/* The end of a workout (Workout.tsx, P3): Add exercise and the session note as one inset list. */
 .wk-end{margin-top:2px}
 .wk-end-row{min-height:46px}
 .wk-end-i{flex:none;font-size:var(--fs-title3);color:var(--label-2)}
@@ -319,7 +319,7 @@ button.conn:active{filter:brightness(1.12)}
 .weekly-volume-toggle::before{inset:-11px 0}
 .slevel-about::before,.sp-version a::before{inset:-14px -4px}
 /* The About links sit on neighbouring lines, so their targets overlap. The words of every link
-   lie above every target (views/Settings.jsx wraps them), so a tap on a link's words always
+   lie above every target (views/Settings.tsx wraps them), so a tap on a link's words always
    opens that link, and only the gaps between the lines go to the nearer one. */
 .sp-version{position:relative;z-index:0}
 .sp-version a>span{position:relative;z-index:1}
@@ -339,7 +339,7 @@ h4.sec{
 /* The body-weight card header (Home and Stats): title on the left, Goal + Log on the right. In
    German the title and the two buttons ("Ziel", "+ Eintragen") outgrow a 320px card by about
    55px, so the button pair may drop to a second line — still flush right, hence the auto margin. */
-/* One card header for Home (components/CardHead.jsx, redesign 1.4.5 P2): icon, a small line, a
+/* One card header for Home (components/CardHead.tsx, redesign 1.4.5 P2): icon, a small line, a
    17/600 title, an optional subtitle, at most one trailing control. */
 .card-head{display:flex;align-items:center;gap:8px;min-width:0}
 .card-head-main{display:flex;align-items:center;gap:10px;flex:1;min-width:0;text-align:start;color:inherit}
@@ -389,7 +389,7 @@ h4.sec{
 .customize-link{display:flex;justify-content:center;margin:4px 0 12px}
 /* The Customize sheet (1.4.6): a row per card, held and dragged like an iOS list in Edit mode.
    The row lifts (shadow, a touch larger) while it is held, the others make room, and it glides
-   into place (lib/use-list-reorder.js). EMIL: transform/opacity only, ease-out, under 300 ms. */
+   into place (lib/use-list-reorder.ts). EMIL: transform/opacity only, ease-out, under 300 ms. */
 .lay-group{margin-top:14px}
 .lay-list{position:relative}
 .lay-row{padding:10px 14px 12px 6px;background:var(--surface);border-radius:inherit;position:relative;
@@ -511,7 +511,7 @@ h4.sec{
    title column was left its longest word and stacked "Rest / between / warm-ups" one word a line
    (design review 1.4.5). */
 .lrow:has(.lrow-s)>.lrow-v{max-width:44%;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
-/* Larger text and up (lib/display-prefs.js): a value wraps onto two lines rather than end in "…". */
+/* Larger text and up (lib/display-prefs.ts): a value wraps onto two lines rather than end in "…". */
 .text-big .lrow-v{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:break-word;text-wrap:balance}
 /* …and a picker row's value goes under its title, the way iOS lays out rows at large text sizes,
    instead of leaving "New exercises start with" a column a word wide. */
@@ -712,7 +712,7 @@ h4.sec{
 /* The drag handle (#277, #114). A long press anywhere on a row reorders it on every device,
    but nothing on screen said so, and with a mouse nobody holds a row to find out. So a pointer
    device gets the grip it looks for, with a grab cursor, and pressing it picks the row up at
-   once (RoutineEdit.jsx). A touch screen keeps the long press and the row's full width. */
+   once (RoutineEdit.tsx). A touch screen keeps the long press and the row's full width. */
 .routine-grip{
   display:none;flex:none;align-self:stretch;align-items:center;margin:-10px -6px -10px -4px;padding:0 4px;
   color:var(--label-3);font-size:var(--fs-callout);cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
@@ -864,9 +864,9 @@ h4.sec{
 /* the row's "add to my plan": a quiet trailing icon button instead of a tinted "+ Plan" on every row */
 .item .lib-add{width:32px;height:32px;font-size:var(--fs-subhead);background:var(--surface-2);color:var(--label-2)}
 .chip .qstate{text-transform:none}
-/* On a phone these rows scroll by swipe. On a pointer device lib/hchips.js lets you
+/* On a phone these rows scroll by swipe. On a pointer device lib/hchips.ts lets you
    click-drag anywhere on the row to pull it along; a grab cursor on rows that actually
-   overflow (data-xscroll, set by hchips.js on hover) is the hint. */
+   overflow (data-xscroll, set by hchips.ts on hover) is the hint. */
 @media (hover:hover) and (pointer:fine){
   .chips[data-xscroll]{cursor:grab}
 }
@@ -911,7 +911,7 @@ body.chips-dragging *{cursor:inherit}
 .measure-select{margin-bottom:10px;background:var(--surface-2)}
 .measure-preview{display:flex;flex-wrap:wrap;gap:6px 12px;margin-top:11px;padding-top:10px;border-top:1px solid var(--sep);font-size:var(--fs-caption);color:var(--label-2)}
 .measure-preview b{color:var(--label);font-weight:500}
-/* Body composition from the health hub (components/HealthBodyCard.jsx): two tiles a row. */
+/* Body composition from the health hub (components/HealthBodyCard.tsx): two tiles a row. */
 .hc-body{margin-top:12px}
 .hc-body-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:10px}
 .hc-body-cell{min-width:0;display:flex;flex-direction:column;gap:2px}
@@ -1171,7 +1171,7 @@ body.chips-dragging *{cursor:inherit}
    with the screen edge from the first pixel, and given the page's own ground plus a light blur so
    the rows scrolling underneath read as underneath. The connection indicator, when there is
    one, sits over its top (--conn) and its content starts below it. */
-/* Stats' sticky index (Stats.jsx StatsIndex, P5): the page ground with the bars' frost, edge to
+/* Stats' sticky index (Stats.tsx StatsIndex, P5): the page ground with the bars' frost, edge to
    edge, held under the status bar; each part keeps its heading clear of it when jumped to. */
 .stats-index{
   position:sticky;top:calc(var(--sat) + var(--conn));z-index:20;
@@ -1203,7 +1203,7 @@ body.chips-dragging *{cursor:inherit}
 .whdr-mid{flex:1;min-width:0;text-align:center}
 .whdr-name{display:flex;align-items:center;justify-content:center;font-weight:600;font-size:var(--fs-callout)}
 .whdr-title{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-/* The device button (LinkSign.jsx): the ⋯ button's twin. The glow is the status green, never the
+/* The device button (LinkSign.tsx): the ⋯ button's twin. The glow is the status green, never the
    accent the user picks. One authored moment, the screen waking: the green rises through the watch's
    screen when it first answers. Everything else is a quiet transition; Live never breathes. All of it
    keys on data-state, so a re-render or a remount lands in place without replaying. */
@@ -1324,12 +1324,12 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .exlink-card.mini .exlink-icon{width:28px;height:28px;font-size:var(--fs-subhead);border-radius:7px}
 .exlink-card.mini .exlink-title{font-size:var(--fs-footnote)}
 
-/* the editor's field (components/CustomMediaField.jsx): the row, a 36px thumb of the draft, the
+/* the editor's field (components/CustomMediaField.tsx): the row, a 36px thumb of the draft, the
    buttons beside it, the notes under it and the link input */
 .cmf{margin-top:8px}
 .cmf .lrow{padding-inline:4px}
 .cmf-link{margin-top:4px}
-/* A logged workout's photos and videos (WorkoutMedia.jsx): a grid of posters with an Add tile,
+/* A logged workout's photos and videos (WorkoutMedia.tsx): a grid of posters with an Add tile,
    and the full-screen viewer they open in. Logical properties only. */
 .wmedia{margin:4px 0 12px}
 .wmedia-h{margin:0 0 6px}
@@ -1524,7 +1524,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setrow.done .stp .val i,.setrow.done .effcell.is-empty{color:var(--label)}
 .setrow.done .n{background:var(--acc);color:var(--on-acc)}
 
-/* Swipe on sets (v1.3.11, components/SwipeRow.jsx). The row slides over two panes: Copy at the
+/* Swipe on sets (v1.3.11, components/SwipeRow.tsx). The row slides over two panes: Copy at the
    start of the line, Delete at its end, each as wide as the swipe has gone and zero wide at rest.
    pan-y leaves vertical scroll to the browser and hands sideways moves to the row. */
 .swrow{position:relative;overflow:hidden;border-radius:10px;touch-action:pan-y;-webkit-touch-callout:none}
@@ -1725,7 +1725,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (max-width:359px){
   .subrow,.plateline{padding-inline-start:24px}
 }
-/* Plate line under a set row (Workout.jsx loadLine): the stack for this row's weight, what is
+/* Plate line under a set row (Workout.tsx loadLine): the stack for this row's weight, what is
    missing from the inventory, and what to strip/add from the row above. */
 .plateline{display:flex;align-items:center;gap:6px;padding-block:0 5px;padding-inline:32px 0;font-size:var(--fs-caption);color:var(--label-2);line-height:1.3}
 .plateline .icn{font-size:var(--fs-caption);flex:none;opacity:.8}
@@ -1756,7 +1756,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setnote-line span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 @media (max-width:359px){.setnote-line{padding-inline-start:24px}}
 .setnote-mark{display:inline-block;margin-inline-start:3px;font-size:var(--fs-caption2);color:var(--gold-ink);vertical-align:-1px}
-/* Records on the set (lib/set-records.js, components/SetRecord.jsx). The trophy line arrives once,
+/* Records on the set (lib/set-records.ts, components/SetRecord.tsx). The trophy line arrives once,
    the moment the set is ticked: a short rise from just under full size, then it sits still. Rare
    enough to earn a little motion; reduced motion keeps only the fade. The hint before a set is
    quieter still, the same size and colour as the plan line. */
@@ -1832,7 +1832,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .progline.eased span{flex:1;min-width:0}
 /* a finger-sized target without making the line taller */
 .progline.eased .undo{flex:none;margin:-12px -8px;padding:12px 8px;color:var(--acc-ink);font-weight:600}
-/* Programmes (#159, views/Programmes.jsx): the running one on Home, in Plan and on its own screen.
+/* Programmes (#159, views/Programmes.tsx): the running one on Home, in Plan and on its own screen.
    Every row keeps to one line on a 320px phone: the name gives way, the chip never does. */
 .prog-chip{max-width:100%;margin:0 0 8px;color:var(--acc-ink)}
 .prog-chip span{overflow:hidden;text-overflow:ellipsis}
@@ -1920,7 +1920,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 #timer .bar{position:absolute;top:0;inset-inline-start:0;inset-inline-end:0;height:3px;background:var(--surface-3)}
 #timer .bar i{display:block;height:100%;background:var(--acc);transform-origin:left center;transition:transform 1s linear;will-change:transform}
 /* The clock is what the bar is for, so it never gives up width: the buttons do (Skip is the one that
-   gives: in a long language on a narrow phone it becomes an icon, RestTimer.jsx useSkipFits). The label under the
+   gives: in a long language on a narrow phone it becomes an icon, RestTimer.tsx useSkipFits). The label under the
    clock fills the clock's width but does not widen it. */
 #timer .tclock{flex:none;min-width:0;display:flex;flex-direction:column;align-items:flex-start;text-align:start;padding:2px 0}
 #timer .t{font-size:1.75rem;font-weight:600;line-height:1.1;letter-spacing:-.026em;font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1984,8 +1984,8 @@ body.no-tabbar #timer.working{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   #timer .t{font-size:1.5625rem}
   #timer .acts .skip{min-width:0}
 }
-/* Timed holds that run themselves (lib/auto-holds.js): the chain's controls are a second row
-   under the clock (RestTimer.jsx AutoRow), three equal buttons a thumb finds mid-plank. Labels
+/* Timed holds that run themselves (lib/auto-holds.ts): the chain's controls are a second row
+   under the clock (RestTimer.tsx AutoRow), three equal buttons a thumb finds mid-plank. Labels
    give way before the buttons do, so a long language on a 320 px phone still gets three targets. */
 #timer.auto{flex-wrap:wrap;row-gap:10px}
 #timer .autorow{flex:1 0 100%;display:flex;gap:6px;min-width:0}
@@ -2013,7 +2013,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 /* ---------------------------------------------------------------- modal -- */
 #modal-root{position:fixed;inset:0;z-index:100;display:none}
 #modal-root.open{display:block}
-/* The sheet takes the focus when it opens (Modals.jsx); it is not a control, so no ring around it. */
+/* The sheet takes the focus when it opens (Modals.tsx); it is not a control, so no ring around it. */
 .sheet:focus-visible,.center:focus-visible{outline:none}
 .mback{
   position:absolute;inset:0;background:var(--shadow-40);
@@ -2035,7 +2035,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 }
 /* A sheet with a field (.picker-search) or marked .kb-lift (the connect sheet) stands on the
    keyboard instead of letting the system scroll the pinned page to reach the field: see
-   lib/use-sheet-keyboard.js for the two variables. */
+   lib/use-sheet-keyboard.ts for the two variables. */
 .sheet:has(.picker-search),.sheet:has(.kb-lift){
   bottom:max(var(--picker-keyboard-bottom,0px),var(--native-kb,0px));
   /* with the keyboard up the sheet is capped by the visual viewport — which still starts
@@ -2043,7 +2043,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
   max-height:min(90vh,calc(100dvh - var(--sat) - 8px - var(--native-kb,0px)),calc(var(--picker-visual-height,100vh) - var(--sat) - 8px));
 }
 /* Android 15: the window is not resized for the soft keyboard, the app passes the height it
-   covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.js). Every
+   covers as --native-kb instead (MainActivity.keyboardScript, lib/native-keyboard.ts). Every
    sheet stands on the keyboard, and its foot drops the navigation-bar inset, which the keyboard
    already covers. Older Android versions resize the window and never set the variable. */
 :root[data-native-kb] .sheet{
@@ -2234,7 +2234,7 @@ body.no-tabbar #timer.countin{box-shadow:inset 0 var(--hair) 0 var(--acc),0 -10p
 }
 .bm-v{flex:1;min-width:0;height:auto;max-height:min(46vh,340px)}
 .bm-ph{height:200px}                       /* holds the space while the geometry loads */
-/* The thumbnail beside a routine's name (components/MiniBodyMap.jsx): front and back, row height. */
+/* The thumbnail beside a routine's name (components/MiniBodyMap.tsx): front and back, row height. */
 .bm-mini-wrap{flex:none;display:flex}
 .bodymap.bm-mini{gap:2px;--bm-base:color-mix(in srgb,var(--label) 26%,var(--surface))}
 .bodymap.bm-mini .bm-v{flex:none;height:46px;width:auto;max-height:none}
@@ -2434,7 +2434,7 @@ body.no-tabbar.resting #toast{bottom:calc(100px + var(--sab))}
    the screen down to the rest bar (#340). */
 #toast.at-top,body.no-tabbar #toast.at-top,body.no-tabbar.resting #toast.at-top{top:calc(12px + var(--sat));bottom:auto}
 
-/* --- back to top (components/ScrollTopButton.jsx) --- */
+/* --- back to top (components/ScrollTopButton.tsx) --- */
 /* Above the tab bar, at the end of the 560px column on a computer, and up over the rest bar while
    it is there. Only transform and opacity move: it pops in with a small overshoot and eases out
    without one. Visibility goes last on the way out, so a hidden button takes no taps or focus. */
@@ -2560,7 +2560,7 @@ body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
 .cal-d i.moved{outline:1.4px solid var(--orange-ink);outline-offset:1.4px}
 .cal-legend{display:flex;gap:14px;justify-content:center;margin-top:12px;font-size:var(--fs-caption);color:var(--label-3)}
 .cal-legend i{display:inline-block;width:6px;height:6px;border-radius:50%;margin-inline-end:5px}
-/* --- openGym date field + picker (#809, components/DateField.tsx) ---
+/* --- ForkLift date field + picker (#809, components/DateField.tsx) ---
    The field is a button dressed as the field or row value it replaces; the picker reuses the
    calendar's cells above. Cells are at least 44px tall: at 320px seven columns cannot also be
    44px wide, so the grid gives up gap before it gives up height. */
@@ -2664,18 +2664,18 @@ body.fab-on #toast:not(.at-top){bottom:calc(var(--fab-b) + 68px)}
   border-radius:var(--r-lg);padding:14px 14px 4px;
   background:var(--surface-2);
 }
-/* scrolled to when the list opens (#224): clear the sticky header above it. Workout.jsx
+/* scrolled to when the list opens (#224): clear the sticky header above it. Workout.tsx
    measures the header (--whdr-h on .workout-list, safe area included) because it grows when
    the session name wraps; the fallback is the height of a one-line header. */
 .wl-unit{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
 /* A superset is one unit, so finishing a member and moving to the next scrolls to that member's
-   own row (Workout.jsx), not the unit: the row needs the same clearance under the sticky header,
+   own row (Workout.tsx), not the unit: the row needs the same clearance under the sticky header,
    since scroll-margin does not inherit from the .wl-unit around it. Scoped to the list so Cards,
    which has no pinned header, is untouched. */
 .workout-list .ss-ex,.workout-list .setrow,.workout-list .setrow-side{scroll-margin-top:calc(var(--whdr-h, var(--sat) + var(--conn) + 80px) + 16px)}
 .wl-unit.cur{box-shadow:inset 0 0 0 1.5px var(--acc-line)}
 .wl-hd{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
-/* The header line is what a finger holds to move the exercise (lib/use-list-reorder.js). */
+/* The header line is what a finger holds to move the exercise (lib/use-list-reorder.ts). */
 .wl-hd{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 .wl-hd .reorder-grip{width:28px;height:28px;margin-inline-start:-6px}
 .wl-hd .wl-fold{width:32px;height:32px;margin:-4px -4px -4px 0;background:none;color:var(--label-2)}
@@ -2799,7 +2799,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 
 /* ------------------------------------------------------- gym check-in -- */
-/* Mobile-only feature (views/CheckIn.jsx): saved membership codes shown as QR, swiped
+/* Mobile-only feature (views/CheckIn.tsx): saved membership codes shown as QR, swiped
    through horizontally. The rail is a scroll-snap track — one card per viewport, no JS
    carousel — with a trailing "+" card to add another. */
 .ci-rail{
@@ -2869,7 +2869,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cam-wrap video{width:100%;height:100%;object-fit:cover;display:block}
 .cam-frame{position:absolute;inset:0;margin:auto;width:62%;aspect-ratio:1;border:2px dashed var(--on-scrim-75);border-radius:14px;pointer-events:none}
 /* ---------------------------------------------------------------- Plan -- */
-/* Schedule | Routines (views/Plan.jsx). A settings-like page, one column at every width. */
+/* Schedule | Routines (views/Plan.tsx). A settings-like page, one column at every width. */
 .plan-views{margin-bottom:18px}
 .plan-views button{min-height:34px;font-size:var(--fs-subhead)}
 /* What was trained (components/LiftCalendar.tsx): the calendar's cells, shorter, so the loop still
@@ -2921,7 +2921,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 }
 .plan-handle:active{cursor:grabbing;color:var(--label-2)}
 .plan [data-reorder-row]{transition:transform var(--fast) var(--ease)}
-/* Every movable list looks the same while a row is held (lib/use-list-reorder.js, the routine
+/* Every movable list looks the same while a row is held (lib/use-list-reorder.ts, the routine
    editor too): lifted on a shadow, its corners rounded, nothing selectable or callable out. */
 [data-reorder-row]{-webkit-touch-callout:none}
 [data-reordering],[data-reordering] *{-webkit-user-select:none;user-select:none}
@@ -2973,7 +2973,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   background:linear-gradient(160deg,var(--surface-3),var(--surface-2));color:var(--label-2)}
 .sp-acct .lrow-t{font-size:1.1875rem;font-weight:600}
 .sp-avatar.on{background:var(--acc-soft);color:var(--acc-ink);font-size:1.5rem;font-weight:700}
-/* The profile picture (components/Avatar.jsx): a photo fills the circle, a built-in one sits on
+/* The profile picture (components/Avatar.tsx): a photo fills the circle, a built-in one sits on
    the accent's tint like the letter does. */
 .sp-avatar{overflow:hidden;position:relative}
 .sp-avatar.av-photo{background:var(--surface-2)}
@@ -3035,8 +3035,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
    press on --press-fill (P13), pills and the problem line in the status inks with a plain colour
    before every color-mix, the sheets' actions as grouped rows with Disconnect last and red (P4/P6). */
 .intg-intro{margin:-2px 4px 14px;padding:0;font-size:var(--fs-footnote);line-height:var(--lh-small);color:var(--label-2)}
-/* Settings → Modules (views/Modules.jsx): the same quiet line on top as Integrations. A module row's
-   description may take two lines and wraps rather than ellipsing; the switch stays centred on it. */
 .lrow.intg-card{padding:0;gap:0}
 .intg-open{display:flex;align-items:center;gap:12px;flex:1;min-width:0;padding:11px 14px;text-align:start;color:inherit;background:none;border-radius:0;
   transition:background-color var(--fast) var(--ease)}
@@ -3100,16 +3098,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
   box-shadow:0 0 28px var(--shadow-28);
 }
 
-/* Your year in openGym: Home's December card (components/WrappedEntry.jsx). The stories' own
-   styles load with them (components/Wrapped.css). */
 .stp .val .stp-word{font-weight:600;min-width:2.5em;text-align:center;display:inline-block}
 
 /* ------------------------------------------------- 1.4.5 insight cards -- */
-/* Weekly sets per muscle (components/WeeklySets.jsx), and strength levels (StrengthLevel.tsx),
+/* Weekly sets per muscle (components/WeeklySets.tsx), and strength levels (StrengthLevel.tsx),
    on the shared tokens: text roles, the status inks, rows that divide with the list's hairline rule
    (between rows only, never above the first), 44px rows for what is tapped. */
 
-/* Stats redesign: the one bar system (components/StatBars.jsx). Every list of amounts on Stats is a
+/* Stats redesign: the one bar system (components/StatBars.tsx). Every list of amounts on Stats is a
    .sbar-row: the name, a track with the fill, an optional target band and an optional plan tick,
    and the value with tabular figures at the end. Fill colours by tone: grey for what supports the
    screen and for room left under a range, the green ink in range, the orange ink past it (the
@@ -3327,7 +3323,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 @media (prefers-reduced-motion:reduce){.tempo-stage{transition:none}}
 /* WebDAV backup (#582): the last run's line, in the warning tint when it failed. */
 .intg-note.warn{color:var(--orange-ink, var(--orange))}
-/* The rep-record table of the exercise history sheet (lib/set-records.js repRecordTable): reps,
+/* The rep-record table of the exercise history sheet (lib/set-records.ts repRecordTable): reps,
    the heaviest for that many with its date, and greyed what the best e1RM says is possible. */
 .reptable{width:100%;border-collapse:collapse;font-size:var(--fs-footnote);font-variant-numeric:tabular-nums}
 .reptable th,.reptable td{padding:6px 4px;text-align:start;border-bottom:var(--hair) solid var(--sep)}
@@ -3349,7 +3345,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .rec-eta .rec-at{color:var(--label-2);min-width:5.5em;text-align:end}
 .rec-dot{width:8px;height:8px;border-radius:50%;background:var(--yellow)}
 .rec-dot.fatigued{background:var(--red)}
-/* Tools (Stats → More → Tools, views/Tools.jsx): one card per calculator, a headline with its
+/* Tools (Stats → More → Tools, views/Tools.tsx): one card per calculator, a headline with its
    icon, the inputs as the app's steppers, and one big answer. */
 .tools-card{padding:14px 14px 12px}
 .tools-h{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:var(--fs-body);font-weight:600;letter-spacing:-.01em}
@@ -3373,7 +3369,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .tools-foot{text-align:center;margin:4px 16px 24px}
 
 /* ---------------------------------------------------------- journal -- */
-/* Stats → More → Journal (views/Journal.jsx): a feed of notes. The note is the content, so it gets
+/* Stats → More → Journal (views/Journal.tsx): a feed of notes. The note is the content, so it gets
    the body size and three lines; the heading and the "where and when" line stay small. */
 .journal .searchf{margin-bottom:8px}
 .journal .chips{margin:0 -4px 2px}
@@ -3400,14 +3396,14 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Settings → Data → Delete workouts only: the count, said before anything happens. */
 .del-wk-count{display:flex;flex-direction:column;gap:3px;padding:12px 14px;border-radius:12px;background:var(--surface)}
 .del-wk-count b{font-size:var(--fs-body);font-weight:600}
-/* A check-in's blood pressure: two numbers and a slash in one row (views/Measurements.jsx). */
+/* A check-in's blood pressure: two numbers and a slash in one row (views/Measurements.tsx). */
 .measure-bp .measure-input{gap:6px}
 .measure-bp .bp-slash{color:var(--label-3);font-size:var(--fs-title3)}
 .measure-note{margin-top:10px}
 .measure-history .measure-note-line{margin-top:6px;font-size:var(--fs-footnote);color:var(--label-2);white-space:pre-wrap;overflow-wrap:anywhere}
 /* A day's recovery sessions in the day sheet (sheets/DayOverrideSheet.tsx), stacked like a list. */
 .day-recov{display:flex;flex-direction:column;gap:8px}
-/* ---- The circuit player (components/CircuitPlayer.jsx): one clock, the whole screen ----
+/* ---- The circuit player (components/CircuitPlayer.tsx): one clock, the whole screen ----
    Flat ground, the phase in one colour (work: the accent, rest: blue, get ready: orange), the
    numbers tabular so the clock never jitters, every control a thumb-sized target. Above the
    app, under the sheets (#modal-root, z 100), so a confirm can still open over it. */
@@ -3480,13 +3476,13 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cp-result>.btn:last-child{margin-top:auto}
 @media (prefers-reduced-motion: reduce){.cp-screen{animation:none}}
 @media (max-height:640px){.cp-media{width:min(100%,34vh)}.cp-clock{width:min(60vw,32vh)}}
-/* The circuit's card in the workout (views/Workout.jsx CircuitCard). */
+/* The circuit's card in the workout (views/Workout.tsx CircuitCard). */
 .cc{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:0 0 10px;border-radius:var(--r-card);background:var(--acc-soft)}
 .cc-m{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .cc-t{font-weight:600;font-variant-numeric:tabular-nums}
 .cc-s{font-size:var(--fs-footnote);color:var(--label-2,var(--label-dim))}
 .cc .btn{flex:none}
-/* A saved workout's circuits (components/CircuitCard.jsx CircuitResults). */
+/* A saved workout's circuits (components/CircuitCard.tsx CircuitResults). */
 .cr{display:flex;flex-direction:column;gap:8px;margin:0 0 12px;text-align:start}
 .cr-i{padding:12px 14px;border-radius:var(--r-card);background:var(--surface)}
 .cr-h{display:flex;align-items:center;gap:6px;font-size:var(--fs-footnote);font-weight:600;color:var(--acc-ink)}
@@ -3495,7 +3491,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .cr-s.accent{color:var(--acc-ink)}
 /* Favourite routines (#327): the starred ones under their own quiet heading on Plan. */
 .plan-favs-h{display:flex;align-items:center;gap:2px;margin:4px 2px 8px}
-/* The skill ladder's next rung under the progression line (views/Workout.jsx LadderNext). */
+/* The skill ladder's next rung under the progression line (views/Workout.tsx LadderNext). */
 .ladder-next{display:flex;align-items:center;gap:10px;margin:6px 0 0;padding:10px 12px;border-radius:var(--r);background:var(--acc-soft);color:var(--label)}
 .ladder-next .grow{display:grid;gap:1px;min-width:0}
 .ladder-next b{font-weight:600;font-size:var(--fs-callout);overflow-wrap:anywhere}
@@ -3525,18 +3521,18 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .ladder-tag{flex:none;font-size:var(--fs-caption);font-weight:600;color:var(--acc-ink)}
 .ladder-edit-list{list-style:none;padding:0}
 .ladder-num{flex:none;width:22px;text-align:center;color:var(--label-2);font-variant-numeric:tabular-nums}
-/* Your own kit (components/KitChips.jsx): the chips, then a field with a plus to name a new one. */
+/* Your own kit (components/KitChips.tsx): the chips, then a field with a plus to name a new one. */
 .kit-add{display:flex;align-items:center;gap:8px}
 .kit-add .input{flex:1;min-width:0}
 
-/* Settings → About & updates → Network log (views/NetworkLog.jsx): the count first, big, then who. */
+/* Settings → About & updates → Network log (views/NetworkLog.tsx): the count first, big, then who. */
 .netlog-hero{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:8px 16px 22px}
 .netlog-ico{display:grid;place-items:center;width:52px;height:52px;border-radius:16px;background:rgba(48,209,88,.16);background:color-mix(in srgb, var(--green) 16%, transparent);color:var(--green);font-size:1.625rem}
 .netlog-n{font-size:var(--fs-title2);font-weight:700;letter-spacing:-.01em;font-variant-numeric:tabular-nums;margin-top:6px}
 .netlog-lead{margin:0;max-width:34ch;font-size:var(--fs-subhead);color:var(--label-2);line-height:1.4;text-wrap:pretty}
 .netlog-url{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:var(--fs-footnote);word-break:break-all}
 
-/* Settings → Look & Home → Motion: Less (lib/display-prefs.js), the app's own Reduce Motion. */
+/* Settings → Look & Home → Motion: Less (lib/display-prefs.ts), the app's own Reduce Motion. */
 .reduce-motion *, .reduce-motion *::before, .reduce-motion *::after{animation-duration:.01ms !important;animation-iteration-count:1 !important;transition-duration:.01ms !important;scroll-behavior:auto !important}
 
 /* A workout that ended by itself (sheets/AutoEndedNote.tsx): on the summary and in History. */
@@ -3547,7 +3543,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .auto-ended-s{font-size:var(--fs-footnote);color:var(--label-2);margin-top:2px}
 .auto-ended .btn{flex:none;margin-inline-start:auto}
 
-/* "Still training?" / "Looks like you left the gym" (components/ForgottenPrompt.jsx). */
+/* "Still training?" / "Looks like you left the gym" (components/ForgottenPrompt.tsx). */
 .fgt{text-align:center;padding:6px 2px 2px}
 .fgt-i{display:grid;place-items:center;width:52px;height:52px;margin:0 auto 10px;border-radius:99px;background:var(--acc-soft);color:var(--acc-ink);font-size:var(--fs-title2)}
 .fgt h3{margin:0 0 6px}
@@ -3662,7 +3658,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-and-text{font-size:.875rem;color:var(--label-2);line-height:1.35;overflow-wrap:anywhere}
 .gl-and-acts{display:flex;flex-wrap:wrap;gap:4px 20px;padding-top:2px;font-size:.875rem;font-weight:600;color:var(--acc-ink)}
 
-/* The strip on the workout screen (components/LiveCard.jsx). */
+/* The strip on the workout screen (components/LiveCard.tsx). */
 .gl-card{padding:12px 14px;--gl-ink-2:var(--label-2)}
 .gl-strip{display:flex;flex-direction:column;gap:4px;min-width:0}
 .gl-strip .gl-chips{flex-wrap:wrap}
@@ -3671,7 +3667,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .gl-strip-empty{margin:0;color:var(--label-2);font-size:var(--fs-footnote)}
 
 /* ---------------------------------------------------------- brand lockup -- */
-/* The openGym logo (components/BrandLogo.jsx, assets/logo): brand colours whatever the accent, the
+/* The ForkLift logo (components/BrandLogo.tsx, assets/logo): brand colours whatever the accent, the
    type 700 with tight tracking, the mark 1.07em high with its middle 0.36em over the baseline. */
 .brand-lockup{display:inline-block;font-weight:700;letter-spacing:-.036em;line-height:1.1;white-space:nowrap;unicode-bidi:isolate;direction:ltr}
 .brand-lockup-mark{display:inline-block;height:1.3em;width:auto;vertical-align:-.25em;margin-inline-end:.2em;color:var(--brand)}
@@ -3715,8 +3711,6 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 /* Hidden exercises (#226): the detail sheet's note, and the Exercises screen's hidden filters. */
 .ex-hidden-note{margin-top:12px}
 .lib-rules{margin:-2px 0 10px;gap:6px;flex-wrap:wrap;align-items:center}
-
-/* The first workout's layout question (components/LayoutPick.jsx): two pictures of the screen. */
 
 /* Report a problem (components/ProblemSheet.tsx): the screenshot, and everything else that is sent. */
 .problem-shot{display:block;max-height:24vh;max-width:70%;margin:4px auto 14px;border-radius:12px;border:1px solid var(--sep)}

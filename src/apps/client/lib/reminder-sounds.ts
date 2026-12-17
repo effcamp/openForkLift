@@ -1,9 +1,8 @@
 // A sound for each kind of reminder (v1.4.5, Settings → Reminders → Sounds): the workout day and
-// its missed-day nudge, the check-in (weigh-in, measurements, progress photo) and the gym
-// reminder, each with the phone's default, one of the phone's own sounds, one of the timer's
+// its missed-day nudge, and the check-in (weigh-in, measurements), each with the phone's default, one of the phone's own sounds, one of the timer's
 // built-in tones or none at all.
 //
-//   S.reminderSounds = { workout?, checkin?, gym? }, each one of
+//   S.reminderSounds = { workout?, checkin? }, each one of
 //     { tone: 'none' }                    silent (the notification still shows)
 //     { tone: 'chime' | 'bell' | ... }    a built-in tone (lib/rest-sounds.ts REST_SOUNDS)
 //     { tone: 'sys', uri, name }          one of the phone's sounds (Android's sound picker)
@@ -12,14 +11,14 @@
 // The phone plays a reminder while the app sleeps, so the sound has to be the notification's.
 // Android 8 and up ties the sound to a notification channel, which cannot change once made: each
 // choice is a channel of its own (ReminderSoundPlugin.java, ReminderSounds.java), asked for here
-// and named on every notification of the kind (lib/mobile.ts syncReminder, lib/gym-reminder.js).
+// and named on every notification of the kind (lib/mobile.ts syncReminder).
 // It syncs as one settings field; a phone sound picked on one phone means nothing on another, so
 // the other phone falls back to its default (the address does not resolve there).
 import { REST_SOUNDS } from './rest-sounds.ts'
 import { t } from '@forklift/core/i18n'
 import { textOf } from '@forklift/core/text'
 
-export const REMINDER_KINDS: string[] = ['workout', 'checkin', 'gym']
+export const REMINDER_KINDS: string[] = ['workout', 'checkin']
 /** A reminder kind's sound: none, one of the app's tones, or a sound on the phone. */
 export type ReminderSound =
   | { tone: 'none' }
@@ -78,8 +77,7 @@ export function setReminderSound(
 // The channel's name and description in the system's notification settings.
 const CHANNEL_COPY: Partial<Record<string, () => [string, string]>> = {
   workout: () => [t('Workout reminders'), t('Workout days and the nudge when one slips by.')],
-  checkin: () => [t('Check-in reminders'), t('Weigh-ins, measurements and progress photos.')],
-  gym: () => [t('Gym reminder'), t('When you walk into your gym.')]
+  checkin: () => [t('Check-in reminders'), t('Weigh-ins, measurements and progress photos.')]
 }
 
 /**

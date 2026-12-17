@@ -27,7 +27,7 @@ import { scrollHostFor, autoScrollStep } from './drag-scroll.ts'
 //   - Escape, a second finger or the app going to the background put it back.
 //   - The arrow keys on a focused grip move it one place, for a keyboard.
 // With reduced motion (the system's, or Settings → Motion: Less) nothing glides; the row still
-// follows the finger. The routine editor keeps its own superset-aware drag (RoutineEdit.jsx) with
+// follows the finger. The routine editor keeps its own superset-aware drag (RoutineEdit.tsx) with
 // the same timings and the same look.
 //
 //   const r = useListReorder(items.length, (from, to) => …)

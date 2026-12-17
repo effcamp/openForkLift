@@ -1,4 +1,4 @@
-// MCP over HTTP (http.js) against the real src/services/api/server.ts in a child process: an official MCP
+// MCP over HTTP (http.ts) against the real src/services/api/server.ts in a child process: an official MCP
 // client signs in with scoped tokens made through the api's own routes, and what it may list, read
 // and write is exactly what each token holds, for its own profile only, until it is revoked.
 // Needs api/'s dependencies, like log-workout.e2e.test.js.

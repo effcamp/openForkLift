@@ -89,7 +89,7 @@ export function lastLogged(S: CheckinState, key: string, iso: ISODate = '9999-12
   if (key === 'weight') {
     for (const b of list(S?.bodyweight)) if (isMap(b) && Number(b.w) > 0) see(b.d)
   } else if (key === 'photos') {
-    // Read straight from S.dayPhotos (lib/day-photos.js), a cleared entry has no `m`.
+    // Read straight from S.dayPhotos (older data only), a cleared entry has no `m`.
     for (const p of Object.values(isMap(S?.dayPhotos) ? S.dayPhotos : {}))
       if (isMap(p) && normalizeMediaRef(p.m)) see(p.d)
     for (const w of list(S?.workouts))

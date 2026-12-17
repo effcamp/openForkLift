@@ -119,7 +119,7 @@ export function sniffKind(bytes: BytesIn): Sniffed | null {
   if (sig === 'GIF87a' || sig === 'GIF89a') return { mime: 'image/gif', kind: 'gif', category: 'still' }
   if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WEBP')
     return { mime: 'image/webp', kind: 'image', category: 'still' }
-  // A sound of one's own (lib/sound-ingest.js writes it): a 16-bit PCM WAV, as src/services/api/media.ts sniffMedia takes it.
+  // A sound of one's own (older data only): a 16-bit PCM WAV, as src/services/api/media.ts sniffMedia takes it.
   if (ascii(b, 0, 4) === 'RIFF' && ascii(b, 8, 4) === 'WAVE')
     return ascii(b, 12, 4) === 'fmt ' && b.length >= 22 && (byte(b, 20) | (byte(b, 21) << 8)) === 1
       ? { mime: 'audio/wav', kind: 'audio', category: 'audio' }

@@ -67,7 +67,7 @@ describe('BackupFolderRow', () => {
   })
 })
 
-// Android QA: after another folder was chosen, the Auto-backup row still said Documents/openGym.
+// Android QA: after another folder was chosen, the Auto-backup row still said Documents/ForkLift.
 describe('the Auto-backup subtitle', () => {
   it('names the chosen folder, or the default', async () => {
     const { autoBackupSubtitle } = await import('./BackupFolderRow.tsx')

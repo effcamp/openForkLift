@@ -234,7 +234,7 @@ describe('the loop', () => {
     expect(S().rotation.sequence).toEqual(['c', 'b', 'a'])
   })
 
-  // The store's update, the way Plan's editor saves (Plan.jsx setSeq).
+  // The store's update, the way Plan's editor saves (Plan.tsx setSeq).
   const setSeq = ids => useStore.getState().update(s => {
     if (ids.length) saveRotation(s, ids, 'My loop')
     else { s.queue = null; s.rotation = { ...s.rotation, sequence: [] }; s.scheduleMode = 'rotation' }

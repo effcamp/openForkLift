@@ -1,8 +1,8 @@
-// The paper side of openGym: one page shell every printout shares (the weekly plan, one routine,
+// The paper side of ForkLift: one page shell every printout shares (the weekly plan, one routine,
 // one workout, the performance report), and the one way to send it to a printer or a PDF.
 //
 // What every printout gets from here:
-//  - the openGym logo top left, the title, a line of facts, and who it is for and when;
+//  - the ForkLift logo top left, the title, a line of facts, and who it is for and when;
 //  - page numbers in the bottom margin (CSS @page margin boxes: Chrome, Android's
 //    WebView, desktop Chrome/Edge).
 //    Desktop Firefox (checked with 158) and Safari drop margin boxes, so there the line is left

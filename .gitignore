@@ -27,7 +27,6 @@ coverage/
 __pycache__/
 *.pyc
 .kotlin/
-src/apps/client/bundle-size.json
 src/apps/client/pdf-samples/
 
 # a deployment's own data and settings beside the compose file

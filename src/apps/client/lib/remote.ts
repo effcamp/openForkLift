@@ -105,7 +105,7 @@ export function deviceLabel(ua: unknown = typeof navigator === 'undefined' ? '' 
   return (model ? model : 'Phone').slice(0, 60)
 }
 
-// Signs in with the password (or, with `name`, makes the owner on a new server), wires api.js
+// Signs in with the password (or, with `name`, makes the owner on a new server), wires api.ts
 // at the resolved base, and persists the connection so boot() can restore it on the next launch.
 export async function connect(
   rawUrl: unknown,

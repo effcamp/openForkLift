@@ -102,7 +102,7 @@ export function ProgressionFields({
   // time (#50, core/session-start.ts buildSessionEntry) whatever rule it says, so the add and swap
   // sheets (`freestyle: 'add'`) offer no rule. A freestyle exercise's own settings mid-workout
   // (`'edit'`) rebuild its rows: with no rule at the numbers saved, with one picked by that rule
-  // (Workout.jsx openProgressionSettings). It said "Follow the routine (Linear progression)".
+  // (Workout.tsx openProgressionSettings). It said "Follow the routine (Linear progression)".
   const active =
     freestyle === 'add' || (freestyle && !c.prog) ? 'off' : policyFor({ ...c, id: ex.id }, routine, mode, fallback)
   const inc = progressionStepOf(c, mode, ex, unit)

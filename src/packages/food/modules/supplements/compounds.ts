@@ -2,7 +2,7 @@
 //
 // "500 mg magnesium citrate" is NOT 500 mg of magnesium. Labels in the US declare minerals as
 // the element ("Magnesium 200 mg, as citrate"); many EU products declare the compound weight.
-// openNutrition only turns a compound weight into an elemental amount when the user picks an
+// ForkLift only turns a compound weight into an elemental amount when the user picks an
 // exactly defined compound below; the fraction is computed from the formula, never guessed,
 // and the result is marked "calculated". Hydration state matters (calcium citrate
 // tetrahydrate holds less calcium than the anhydrous salt), so each entry names one.

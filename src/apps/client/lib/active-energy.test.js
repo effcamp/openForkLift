@@ -66,7 +66,7 @@ describe('kcalSoFar (the live tile)', () => {
     const run = { id: '0685', target: { mode: 'cardio' }, sets: [{ min: 60 }] }
     expect(kcalSoFar(S, live([run]), at(19))).toBe(Math.round((MET.running - 1) * 70))
   })
-  // workout-pause.js: resuming moves `start` on by the pause and adds it to `pausedMs` for the
+  // workout-pause.ts: resuming moves `start` on by the pause and adds it to `pausedMs` for the
   // record, so the pause is already out of the window; an open pause stops it at `pausedAt`.
   it('leaves out a pause that was resumed, once', () => {
     const resumed = live([walk()], { start: at(18, 30), pausedMs: 30 * 60e3 })   // 18:00, paused 30 min

@@ -17,7 +17,7 @@ import { useLiveStore as useStore } from '../types.ts'
 
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
 // in different blocks are told apart, and a folder folds away here as it does on Plan (the same
-// remembered state, lib/routine-folders.js, so the Archive starts folded on both).
+// remembered state, lib/routine-folders.ts, so the Archive starts folded on both).
 function OtherRoutines({ routines }: { routines: Routine[] }) {
   const [openFolders, setOpenFolders] = useState<Record<string, boolean | undefined>>({})
   const toggle = (f: string, open: boolean) => {

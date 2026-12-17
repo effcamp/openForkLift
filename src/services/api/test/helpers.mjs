@@ -51,7 +51,7 @@ export function tempData() {
 }
 
 /* The owner's profile document from before records, which a server imports once on start
-   (records.js). Only read when the server starts. */
+   (records.ts). Only read when the server starts. */
 export function writeState(dir, uid, S) {
   fs.writeFileSync(path.join(dir, 'state-' + uid + '.json'), JSON.stringify(S));
 }

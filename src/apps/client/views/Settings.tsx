@@ -897,7 +897,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
               />
             </Row>
           )}
-          {/* Android (#821): openGym alone stays upright or sideways, the phone's auto-rotate untouched.
+          {/* Android (#821): ForkLift alone stays upright or sideways, the phone's auto-rotate untouched.
             This device's choice, never synced. */}
           {MOBILE && android && (
             <Row
@@ -923,7 +923,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
           )}
         </Section>
         {/* A workout left running (lib/forgotten-workout.ts): the phone app asks and ends it. */}
-        {MOBILE && <ForgottenRows mobile />}
+        {MOBILE && <ForgottenRows />}
         <Section>
           {/* The running workout away from the app: the phone's notification (components/LiveWidgetSettings.tsx). */}
           <Row
@@ -1895,17 +1895,6 @@ export default function Settings({ page = null }: { page?: string | null }) {
           <br />
           {/* Upstream credit (AGPL attribution, NOTICE.md): the project names as they are. */}
           Based on openGym and openNutrition by Duarte Santos.
-          <br />
-          {/* Attribution the media licence asks for word for word (agreement §8c).
-            The spans keep each link's words above its neighbours' 44 px tap targets (index.css). */}
-          Exercise media © Aliaksandr Makatserchyk,{' '}
-          <a href="https://gymvisual.com/" target="_blank" rel="noopener">
-            <span>Gym visual</span>
-          </a>
-          , gymvisual.com. Media licensed for use in openGym only; see{' '}
-          <a href="https://github.com/effcamp/openForkLift/blob/main/NOTICE.md" target="_blank" rel="noopener">
-            <span>NOTICE.md</span>
-          </a>
         </div>
       </>
     ),
@@ -2123,7 +2112,7 @@ function SettingsRoot({
                   tour={'settings-' + id}
                 />
               ))}
-              {/* Claude, ChatGPT or Gemini on the plan people already pay for, with openGym as their
+              {/* Claude, ChatGPT or Gemini on the plan people already pay for, with ForkLift as their
               connector (views/Assistants.tsx). Everywhere but the demo. */}
               {g.title === 'Connections' && !DEMO && (
                 <Row

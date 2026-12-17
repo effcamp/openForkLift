@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // Forward compatibility with a newer exercise catalogue. v1.4.0 brings thousands of exercise ids
-// this build's dataset (core/exercises-data.js) has never heard of, and a phone still on this
+// this build's dataset (core/exercises-data.ts) has never heard of, and a phone still on this
 // version syncs with a server that already holds them: routines, the week, the running session,
 // the history, favourites, PRs and per-exercise settings can all name one. Every view has to draw
 // such an entry (exOr's "Unknown exercise" placeholder, or the bare id) instead of throwing, and
@@ -156,7 +156,7 @@ describe('exercise ids this build does not know', () => {
     seed()
     const host = render(<Stats />)
     // Exercise progress opens on the known lift: an id with no name to show is left out of
-    // the picker (Stats.jsx exHist), not charted as a bare number.
+    // the picker (Stats.tsx exHist), not charted as a bare number.
     expect(host.textContent).toContain('Barbell Full Squat · 100 kg')
     expectKept(useStore.getState().S)
   })

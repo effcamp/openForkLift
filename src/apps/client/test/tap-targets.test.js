@@ -44,7 +44,7 @@ describe('tap targets of small controls', () => {
     const jsx = readFileSync(fileURLToPath(new URL('../views/Settings.tsx', import.meta.url)), 'utf8').replace(/>\s+</g, '><')
     const block = jsx.slice(jsx.indexOf('sp-version'), jsx.indexOf('sp-version') + 1200)
     const links = block.match(/<a [^>]*>(.*?)<\/a>/g) || []
-    expect(links.length).toBe(3)
+    expect(links.length).toBe(1)
     for (const a of links) expect(a).toMatch(/><span>.*<\/span><\/a>$/)
   })
   it.each([

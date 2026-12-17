@@ -11,7 +11,6 @@
 import { restSoundOf, REST_SOUNDS } from './rest-sounds.ts'
 
 export type SoundSlot = 'rest' | 'hold'
-export const SLOTS: SoundSlot[] = ['rest', 'hold']
 export const REST_KINDS: string[] = ['warmup', 'work', 'superset', 'exercise']
 
 /** The settings these read and write: S.restSound, S.holdSound, S.classicChime, S.restSoundByKind. */

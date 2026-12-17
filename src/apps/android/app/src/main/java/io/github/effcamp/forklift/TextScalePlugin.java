@@ -7,7 +7,7 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.annotation.CapacitorPlugin;
 
 /**
- * Settings → Look & Home → Text size (lib/display-prefs.js): the phone's own font size, for the
+ * Settings → Look & Home → Text size (lib/display-prefs.ts): the phone's own font size, for the
  * page to apply once.
  *
  * Left alone, Android's WebView zooms every glyph by the system font scale (WebSettings textZoom

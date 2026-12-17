@@ -1,4 +1,4 @@
-/* openGym service worker — the app shell and its hashed assets are cached at install and kept
+/* ForkLift service worker — the app shell and its hashed assets are cached at install and kept
    fresh network-first. A home-screen app reopened without a network comes back from here with the same bundle it last ran; the state
    itself lives in localStorage. `CACHE` carries the build hash (vite.config.js rewrites it), so
    every deploy is a new worker with its own cache and the previous build's files are dropped on

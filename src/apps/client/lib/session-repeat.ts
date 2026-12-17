@@ -5,7 +5,7 @@
 //
 // The exercise setup is the one "Save as routine" copies (routineFromSession: per-side, time,
 // cardio, warm-up count, the superset groups renumbered, session-only fields gone). The rows are
-// built the way a freestyle exercise added mid-workout builds them (Workout.jsx), with history
+// built the way a freestyle exercise added mid-workout builds them (Workout.tsx), with history
 // narrowed to this one entry of this one workout, so "last time" is that day.
 import { EXIDX } from '@forklift/core/exercises'
 import { routineFromSession } from './session-routines.ts'

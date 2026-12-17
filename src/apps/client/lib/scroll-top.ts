@@ -61,7 +61,7 @@ export function scrollToTop({ win = window }: { win?: Window } = {}): void {
   pending = setTimeout(check, GLIDE_CHECK_MS)
 }
 
-// A sheet pins the body (Modals.jsx) and the page beneath it is not the one to move.
+// A sheet pins the body (Modals.tsx) and the page beneath it is not the one to move.
 const sheetOpen = () => document.body.style.position === 'fixed'
 
 // The tab you are on, tapped again (the iOS convention): to the top of its page, and from the top

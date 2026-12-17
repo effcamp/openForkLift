@@ -1,6 +1,6 @@
 /* Tiny synthetic media files for the media tests: just enough structure for the magic bytes and
    the MP4 box walk, built in code so the repo carries no binary fixtures and every test states
-   exactly which bytes it feeds in. Not a *.test.js file, so `npm test` does not run it. */
+   exactly which bytes it feeds in. Not a *.test.js file, so `pnpm test` does not run it. */
 import crypto from 'node:crypto';
 import { Readable } from 'node:stream';
 

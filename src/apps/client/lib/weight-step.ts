@@ -1,7 +1,7 @@
 // One weight step for every exercise (Settings → Weight step). Someone on microplates wanted
 // 0.25 kg everywhere and had to open every exercise of every routine to set it; the owner wanted
 // 0.1 too. `S.wstep` holds one step per unit, { kg, lb }, kept per unit like the plates (a 0.25 kg
-// step is not a 0.25 lb one), and stands in for the per-lift default (exercises.js
+// step is not a 0.25 lb one), and stands in for the per-lift default (exercises.ts
 // defaultIncrement: 2.5 kg, 5 for the legs). An exercise's own Step (`inc`) still wins, and
 // "Apply to all exercises" clears those so the whole plan follows the one picked here.
 import { setProfileSteps } from '@forklift/core/exercises'

@@ -1,9 +1,9 @@
-// "Use your subscription" (views/Assistants.tsx, sub-connect-146): openGym as a connector inside
+// "Use your subscription" (views/Assistants.tsx, sub-connect-146): ForkLift as a connector inside
 // the assistant apps people already pay for. Not a sign-in to their subscription: Anthropic's
 // terms forbid third-party apps from using claude.ai logins, and OpenAI's plan sharing is for
 // approved apps. What every one of them does allow is adding a remote MCP server, so the
-// assistant comes to openGym (docs/MCP_REMOTE.md), signs in with openGym's own OAuth
-// (api/oauth.js) and gets a scoped token the person picks on the consent screen.
+// assistant comes to ForkLift (docs/MCP_REMOTE.md), signs in with ForkLift's own OAuth
+// (services/api/grants.ts) and gets a scoped token the person picks on the consent screen.
 //
 // The pure half of the screen: the three assistants with their steps and plans, which of the
 // profile's tokens are connectors, and whether this server can be reached from the internet at all.

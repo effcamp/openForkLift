@@ -22,7 +22,7 @@ export const RUNWALK = [
 /** The warm-up walk, in seconds. */
 export const RUNWALK_WARM = 300
 /** Finished sessions on a level before the next one. */
-export const RUNWALK_SESSIONS = 3
+const RUNWALK_SESSIONS = 3
 
 const FIELDS = {
   level: { title: 'Level', icon: 'figureRun', min: 1, max: RUNWALK.length, fallback: 1 }

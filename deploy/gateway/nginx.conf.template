@@ -29,7 +29,7 @@ server {
     # own Cache-Control have to repeat these. The Content-Security-Policy is CONTENT_SECURITY_POLICY
     # (default in deploy/docker/web.Dockerfile): scripts only from this origin plus the one inline script in
     # index.html, by its hash, so an injected <script> or handler does not run, and no frames at
-    # all. Permissions-Policy lets the page use the camera (the barcode scanner, CameraScan.jsx) and turns
+    # all. Permissions-Policy lets the page use the camera (the barcode scanner, CameraScan.tsx) and turns
     # off the device APIs it never uses; Cross-Origin-Opener-Policy keeps a page this one opens, or that opens it, out
     # of its window. TLS and HSTS stay the reverse proxy's job.
     add_header X-Frame-Options "DENY" always;
@@ -163,7 +163,7 @@ server {
     # BASE_PATH (default empty) is for a reverse proxy that serves ForkLift under a subpath and
     # passes that prefix through — "/gym", no trailing slash. A proxy that strips the prefix
     # before the container sees it needs nothing set here: the app asks its own address for the
-    # API (lib/api.js appBase), so the call carries whatever prefix the browser is using.
+    # API (lib/api.ts appBase), so the call carries whatever prefix the browser is using.
     location ${BASE_PATH}/ {
         # `rewrite ... break` rather than `alias`: try_files inside an aliased prefix location is
         # a long-standing nginx trap (it still resolves the untranslated URI). With BASE_PATH

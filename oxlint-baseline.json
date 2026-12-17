@@ -531,12 +531,11 @@
   },
   "src/apps/client/lib/forgotten-phone.ts": {
    "promise(always-return)": 1,
-   "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/forgotten-workout.ts": {
    "typescript(no-dynamic-delete)": 1,
-   "typescript(prefer-nullish-coalescing)": 2,
+   "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/form-insights.ts": {
@@ -2555,7 +2554,7 @@
    "eslint(complexity)": "31 21"
   },
   "src/apps/client/lib/forgotten-workout.ts": {
-   "eslint(complexity)": "31"
+   "eslint(complexity)": "25"
   },
   "src/apps/client/lib/form-insights.ts": {
    "eslint(complexity)": "21 21"
@@ -2629,7 +2628,7 @@
    "eslint(complexity)": "21"
   },
   "src/apps/client/lib/rest-alert.ts": {
-   "eslint(complexity)": "24"
+   "eslint(complexity)": "22"
   },
   "src/apps/client/lib/rest-next.ts": {
    "eslint(complexity)": "31"
@@ -2717,7 +2716,7 @@
    "eslint(max-lines-per-function)": "316"
   },
   "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
-   "eslint(max-lines-per-function)": "366"
+   "eslint(max-lines-per-function)": "361"
   },
   "src/apps/client/store/record-server.test-helper.js": {
    "eslint(complexity)": "24"
@@ -2792,7 +2791,7 @@
   },
   "src/apps/client/views/Settings.tsx": {
    "eslint(complexity)": "38 21",
-   "eslint(max-lines-per-function)": "1756 315 231 213"
+   "eslint(max-lines-per-function)": "1745 315 231 213"
   },
   "src/apps/client/views/SupplementEdit.tsx": {
    "eslint(complexity)": "23",

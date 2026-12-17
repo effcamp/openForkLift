@@ -33,22 +33,21 @@ public class ReminderSoundsTest {
     }
 
     @Test
-    public void filesForBuiltInAndOwnTonesOnly() {
+    public void filesForBuiltInTonesOnly() {
         assertEquals("tone-bell.wav", ReminderSounds.fileName("bell"));
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < 32; i++) sb.append("ab");
-        String hash = sb.toString();
-        assertEquals("u-" + hash + ".wav", ReminderSounds.fileName("u:" + hash));
         assertNull(ReminderSounds.fileName("sys"));
         assertNull(ReminderSounds.fileName("none"));
         assertNull(ReminderSounds.fileName("../../etc"));
     }
 
     @Test
-    public void theWavRoundTripsThroughRestTone() {
+    public void theWavHoldsTheSamples() {
         short[] s = {0, 1000, -1000, Short.MAX_VALUE, Short.MIN_VALUE};
         byte[] wav = ReminderSounds.toWav(s, RestTone.RATE);
         assertEquals(44 + s.length * 2, wav.length);
-        assertArrayEquals(s, RestTone.fromWav(wav));
+        java.nio.ByteBuffer data = java.nio.ByteBuffer.wrap(wav, 44, s.length * 2).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        short[] back = new short[s.length];
+        data.asShortBuffer().get(back);
+        assertArrayEquals(s, back);
     }
 }

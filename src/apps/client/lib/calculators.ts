@@ -29,7 +29,7 @@ export const PCT_STEPS: readonly number[] = [100, 95, 90, 85, 80, 75, 70, 65, 60
 
 /**
  * Rounded load table: each percentage of `oneRm`, snapped down to something the gym can load
- * (`grid`: plates.js dropGrid, the same rounding warm-ups use), with the reps the profile's
+ * (`grid`: plates.ts dropGrid, the same rounding warm-ups use), with the reps the profile's
  * formula says that load is good for (the formula turned around; null past 12 reps).
  */
 export function percentTable(

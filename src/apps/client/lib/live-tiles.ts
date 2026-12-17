@@ -116,7 +116,7 @@ export function hrZone(bpm: number, S: Maybe<Partial<State>>, now: number = Date
  * (activeKcal, the one written to Health Connect), over the time trained.
  * Until a set is done, the time counts at the type the session is planned as, so an hour's walk
  * reads as walking from the first minute (#1368); from then on, at the type the saved estimate
- * takes, so the two agree. Pauses are already out of `start` (workout-pause.js resumeWorkout), and
+ * takes, so the two agree. Pauses are already out of `start` (workout-pause.ts resumeWorkout), and
  * an open pause stops the clock at `pausedAt`, as elapsedMs does.
  */
 export function kcalSoFar(S: Profile, A: Maybe<Active>, now: number = Date.now()): number | null {

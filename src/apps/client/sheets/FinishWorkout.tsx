@@ -137,9 +137,8 @@ function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
   if (Array.isArray(w.circuits)) w.circuits = withoutAdvances(w.circuits)
   // Ended by itself: said on the summary and in History, and Reopen kept here for 24 hours.
   if (autoEnd) {
-    const reason = auto === 'left' ? 'left' : 'idle'
-    w.autoEnded = reason
-    saveReopen(reopenRecord(st, A, w, { reason }))
+    w.autoEnded = 'idle'
+    saveReopen(reopenRecord(st, A, w))
   }
   // Read before the session is gone: the summary offers these to their routines (#592).
   const additions = past ? [] : routineAdditions(A, st.routines)

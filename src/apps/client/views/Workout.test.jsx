@@ -80,7 +80,7 @@ vi.mock('../store/useStore.ts', () => {
 vi.mock('../store/useUI.ts', () => {
   const useUI = selector => selector ? selector(mocks.uiSnapshot()) : mocks.uiSnapshot()
   useUI.getState = mocks.uiSnapshot
-  // A move hands the running rest to its exercise's new index (Workout.jsx moveUnitAt).
+  // A move hands the running rest to its exercise's new index (Workout.tsx moveUnitAt).
   useUI.setState = patch => {
     const next = typeof patch === 'function' ? patch(mocks.uiSnapshot()) : patch
     if ('timer' in next) mocks.timer = next.timer
@@ -105,7 +105,7 @@ vi.mock('../sheets.tsx', () => ({
   swapActiveWorkoutToBackup: mocks.swapActiveWorkoutToBackup,
   menuSheet: mocks.menuSheet,
   barWeightSheet: vi.fn(),
-  // Both note sheets belong here even though the tests never open one: Workout.jsx reads
+  // Both note sheets belong here even though the tests never open one: Workout.tsx reads
   // sessionNoteSheet during render, so a missing export is a render crash, not a no-op.
   exerciseNoteSheet: vi.fn(),
   setNoteSheet: mocks.setNoteSheet,
@@ -118,7 +118,7 @@ vi.mock('../sheets.tsx', () => ({
 vi.mock('../components/Media.tsx', () => ({ default: () => null }))
 vi.mock('../components/DurationPicker.tsx', () => ({ durationSheet: mocks.durationSheet }))
 vi.mock('../components/WorkoutSettingsSheet.tsx', () => ({ workoutSettingsSheet: mocks.workoutSettingsSheet }))
-// api.js reads navigator.userAgent at module scope. This file installs its own DOM inside the
+// api.ts reads navigator.userAgent at module scope. This file installs its own DOM inside the
 // tests rather than declaring a vitest environment, so it must not depend on an ambient one.
 vi.mock('../lib/api.ts', () => ({
   api: vi.fn(() => Promise.resolve({})),
@@ -912,7 +912,7 @@ describe('Workout discard timer lifecycle', () => {
 
 })
 
-// The live-presence "left" signal goes through lib/api.js beacon() (upstream's: the web app's
+// The live-presence "left" signal goes through lib/api.ts beacon() (upstream's: the web app's
 // own origin, nothing on a phone, where the tRPC call beside it reaches the server).
 describe('Workout live-presence heartbeat', () => {
   it('leaving the screen signed in sends the "left" signal through beacon() and the API, as navigated', async () => {

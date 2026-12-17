@@ -61,7 +61,7 @@ public final class RestAlert {
     private static String labMinus = "\u2212 15s";
     private static String labPlus = "+ 15s";
     private static String labSkip = "Skip";
-    // Timed holds that run themselves (lib/auto-holds.js): the alerts after this one, as JSON
+    // Timed holds that run themselves (lib/auto-holds.ts): the alerts after this one, as JSON
     // [{ dt, title }], each dt in ms after this alert's own time. Empty: a plain rest.
     private static String lastCues = "";
     private static int lastAccent = ThemeColors.ACCENT;
@@ -96,7 +96,7 @@ public final class RestAlert {
 
     /**
      * `cues` (JSON [{ dt, title }], may be empty): the alerts that follow this one by themselves, for
-     * timed holds that run themselves (lib/auto-holds.js): the count-in, the go and the end of each
+     * timed holds that run themselves (lib/auto-holds.ts): the count-in, the go and the end of each
      * hold. Each is booked when the one before it rang (chainNext), at its time after that one, so a
      * paused or lengthened rest moves them all. `countdown` false: no countdown card (a count-in or
      * a hold has none, the card's buttons are the rest's), and a rest card still up goes.
@@ -130,7 +130,7 @@ public final class RestAlert {
             am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             exact = false;
         }
-        if (!exact) Log.w("openGym", "exact alarms not allowed; the rest countdown sounds the end itself");
+        if (!exact) Log.w("ForkLift", "exact alarms not allowed; the rest countdown sounds the end itself");
         if (Build.VERSION.SDK_INT >= 26) {
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             String posted = alarmBuzz ? QUIET_CHANNEL_ID : channelId;
@@ -251,7 +251,7 @@ public final class RestAlert {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             }
         } catch (Exception e) {
-            Log.w("openGym", "hold chain: next alert not booked", e);
+            Log.w("ForkLift", "hold chain: next alert not booked", e);
         }
     }
 
@@ -340,11 +340,11 @@ public final class RestAlert {
         int verdict = RestCountdownPlan.alarmVerdict(at, System.currentTimeMillis(), bookedAt,
                 intent.getBooleanExtra("fromCountdown", false));
         if (verdict == RestCountdownPlan.STALE) {
-            Log.w("openGym", "rest alarm for an end no longer booked, ignored");
+            Log.w("ForkLift", "rest alarm for an end no longer booked, ignored");
             return;
         }
         if (verdict == RestCountdownPlan.REBOOK) {
-            Log.w("openGym", "rest alarm came " + (at - System.currentTimeMillis()) + " ms early, booked again");
+            Log.w("ForkLift", "rest alarm came " + (at - System.currentTimeMillis()) + " ms early, booked again");
             rebook(ctx, intent, at);
             return;
         }
@@ -633,7 +633,7 @@ public final class RestAlert {
             if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
             else ctx.startService(i);
         } catch (Exception e) {
-            Log.w("openGym", "rest countdown not started", e);
+            Log.w("ForkLift", "rest countdown not started", e);
         }
     }
 
@@ -782,9 +782,7 @@ public final class RestAlert {
     }
 
     private static void playSound(Context ctx, String tone) {
-        // A sound of the user's own (RestTone.renderUser), or the chime when its file is gone.
-        short[] own = RestTone.userHash(tone) != null ? RestTone.renderUser(ctx.getFilesDir(), tone) : null;
-        playClip(ctx, own != null ? own : RestTone.render(tone));
+        playClip(ctx, RestTone.render(tone));
     }
 
     /**
@@ -832,17 +830,17 @@ public final class RestAlert {
             // modes) and the tone was then silently skipped: stream the same clip instead.
             boolean streaming = false;
             if (track.getState() != AudioTrack.STATE_INITIALIZED) {
-                Log.w("openGym", "rest tone: static track refused, streaming it");
+                Log.w("ForkLift", "rest tone: static track refused, streaming it");
                 track.release();
                 track = buildTrack(attrs, Math.max(min * 2, 8192), AudioTrack.MODE_STREAM);
                 streaming = true;
             }
             // Each way out says why in logcat: a rest tone that never plays is otherwise silent twice.
-            if (track.getState() != AudioTrack.STATE_INITIALIZED) { Log.w("openGym", "rest tone: track not initialized"); return; }
+            if (track.getState() != AudioTrack.STATE_INITIALIZED) { Log.w("ForkLift", "rest tone: track not initialized"); return; }
             int frames = samples.length;
             if (!streaming) {
                 frames = track.write(samples, 0, samples.length);
-                if (frames <= 0) { Log.w("openGym", "rest tone: write returned " + frames); return; }
+                if (frames <= 0) { Log.w("ForkLift", "rest tone: write returned " + frames); return; }
             }
             track.setVolume(1f);
             am = (AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
@@ -853,7 +851,7 @@ public final class RestAlert {
             // A streaming track is fed after play(); write() blocks until the mixer has room.
             if (streaming) {
                 int written = track.write(samples, 0, samples.length);
-                if (written <= 0) { Log.w("openGym", "rest tone: stream write returned " + written); return; }
+                if (written <= 0) { Log.w("ForkLift", "rest tone: stream write returned " + written); return; }
             }
             long clipMs = frames * 1000L / RATE;
             long deadline = System.currentTimeMillis() + clipMs + 3000;
@@ -865,7 +863,7 @@ public final class RestAlert {
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         } catch (Exception e) {
-            Log.w("openGym", "rest tone failed", e);   // the notification still posted
+            Log.w("ForkLift", "rest tone failed", e);   // the notification still posted
         }
         finally {
             if (track != null) {

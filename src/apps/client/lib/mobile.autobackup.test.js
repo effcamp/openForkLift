@@ -1,4 +1,4 @@
-// Auto-backup on the phone (#161): the copies go into Documents/openGym/, and each write keeps
+// Auto-backup on the phone (#161): the copies go into Documents/ForkLift/, and each write keeps
 // the newest fourteen there. Nothing outside that folder, and nothing but the app's own dated
 // backups inside it, is ever deleted.
 import { describe, it, expect, beforeEach, vi } from 'vitest'

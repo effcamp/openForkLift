@@ -11,7 +11,7 @@
 // wins. Absent means no tempo: every routine and workout from before keeps its exact shape, and
 // an older app that does not know the field keeps it untouched (it rides along in the target).
 //
-// Pure: the workout screen reads it, the tempo guide plays it (components/TempoGuide.jsx).
+// Pure: the workout screen reads it, the tempo guide plays it (components/Tempo.tsx).
 
 export type TempoPhase = 'down' | 'bottom' | 'up' | 'top'
 export const PHASES: readonly TempoPhase[] = ['down', 'bottom', 'up', 'top']

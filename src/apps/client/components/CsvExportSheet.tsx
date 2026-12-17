@@ -41,7 +41,7 @@ export function CsvExportSheet({ close }: { close: () => void }) {
   const save = async (kind: 'body' | 'workouts') => {
     const st = useStore.getState().S
     const text = (kind === 'body' ? bodyCSV : workoutsCSV)(st, r)
-    const name = 'opengym-' + (kind === 'body' ? 'body' : 'workouts') + '-' + today + '.csv'
+    const name = 'forklift-' + (kind === 'body' ? 'body' : 'workouts') + '-' + today + '.csv'
     close()
     try {
       await saveCSV(text, name)

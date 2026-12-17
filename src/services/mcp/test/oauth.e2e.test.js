@@ -1,7 +1,7 @@
 // The connector sign-in end to end, the way Claude and ChatGPT run it (sub-connect-146): the
 // official MCP SDK client, with no token at all, gets the 401, follows its resource_metadata
 // pointer, reads the authorization server's metadata, registers itself, sends the "browser" to
-// openGym's consent page, gets the code back and trades it, then calls a tool. Later its access
+// ForkLift's consent page, gets the code back and trades it, then calls a tool. Later its access
 // token goes stale and the SDK renews it with the refresh token on its own.
 //
 // One small proxy plays the web container: /mcp to the mcp handler, everything else to the real

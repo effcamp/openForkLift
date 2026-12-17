@@ -4,9 +4,6 @@
 // notification with Keep going / Finish.
 //
 //   quiet for `askMin` minutes   "Still training?"  Keep going / Finish
-//   left the gym (geofence)      "Looks like you left the gym"  Finish now / Keep going / Discard,
-//                                at once, whatever the clock says (only with the gym reminder set
-//                                up on this phone and "End by itself when I leave the gym" on)
 //   nobody answers for `graceMin` it finishes by itself. Never discards: a forgotten workout is a
 //                                real one, and Reopen brings it back for 24 hours.
 //
@@ -14,8 +11,8 @@
 // logged set plus its usual rest, never "now": a workout ended by itself an hour later still reads
 // as the 52 minutes it was (sessionEnd does the reach of the sets; the rest is added here).
 //
-// Times in ms. The choices are this device's (localStorage), like the gym reminder they lean on:
-// the places only exist on this phone, and a laptop has no business ending a phone's workout.
+// Times in ms. The choices are this device's (localStorage): a laptop has no business ending a
+// phone's workout.
 import { sessionEnd } from '@forklift/core/finish-workout'
 import { hasCompletedWork } from '@forklift/core/workout-model'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
@@ -23,11 +20,10 @@ import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 type ReadStore = Pick<Storage, 'getItem'>
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
 type MaybeStore = Store | null | undefined
-/** This device's choices: minutes before asking (0 never), minutes of grace, ending on a gym leave. */
+/** This device's choices: minutes before asking (0 never), minutes of grace. */
 export interface ForgottenPrefs {
   askMin: number
   graceMin: number
-  leaveGym: boolean | null
 }
 /** The running workout, as far as this file reads it. */
 type Active = Workout & { pausedAt?: unknown; backfill?: unknown }
@@ -36,10 +32,10 @@ export interface LastSet {
   entry: Entry
   set: SetRow
 }
-export type ForgottenState = 'none' | 'active' | 'ask' | 'left' | 'end'
+export type ForgottenState = 'none' | 'active' | 'ask' | 'end'
 export interface ForgottenDecision {
   state: ForgottenState
-  reason?: 'idle' | 'left'
+  reason?: 'idle'
   deadline?: number
   askAt?: number
   endAt?: number
@@ -49,7 +45,6 @@ export interface ForgottenRun {
   wid: string | null
   askedAt: number
   snoozeAt: number
-  leftAt: number
   notifyAt: number
 }
 type ExWeight = NonNullable<NonNullable<State['exWeights']>[string]>
@@ -65,8 +60,8 @@ export interface ReopenRecord {
 }
 
 export const FORGOTTEN_KEY = 'gym_forgotten_v1'
-// What the phone remembers about the workout running now: when it last asked, a "Keep going",
-// when the phone left the gym. Gone with the workout.
+// What the phone remembers about the workout running now: when it last asked, a "Keep going".
+// Gone with the workout.
 export const FORGOTTEN_STATE_KEY = 'gym_forgotten_state_v1'
 // Reopen: the workout as it was before it ended by itself, for 24 hours, this device only.
 export const REOPEN_KEY = 'gym_reopen_v1'
@@ -74,19 +69,10 @@ export const REOPEN_MS = 24 * 3600 * 1000
 
 export const ASK_CHOICES: readonly number[] = Object.freeze([30, 45, 60, 90, 0])
 export const GRACE_CHOICES: readonly number[] = Object.freeze([2, 5, 10])
-export const FORGOTTEN_DEFAULTS: Readonly<ForgottenPrefs> = Object.freeze({ askMin: 45, graceMin: 5, leaveGym: null })
+export const FORGOTTEN_DEFAULTS: Readonly<ForgottenPrefs> = Object.freeze({ askMin: 45, graceMin: 5 })
 // A rest nobody set: the app's own default.
 const DEFAULT_REST_SEC = 90
 const MIN = 60 * 1000
-
-/** Whether the gym reminder is on on this device (lib/gym-reminder.js keeps only that flag here). */
-export function gymReminderOn(storage: ReadStore | null | undefined = globalThis.localStorage): boolean {
-  try {
-    return (JSON.parse(storage?.getItem('gym_reminder_v1') || 'null') as { on?: unknown } | null)?.on === true
-  } catch {
-    return false
-  }
-}
 
 const read = (key: string, storage: ReadStore | null | undefined): unknown => {
   try {
@@ -105,13 +91,12 @@ const write = (key: string, v: unknown, storage: MaybeStore): void => {
 }
 const num = (v: unknown): number => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : 0)
 
-/** This device's choices. `leaveGym` null: on exactly when the gym reminder is set up here. */
+/** This device's choices. */
 export function readForgottenPrefs(storage: ReadStore | null | undefined = globalThis.localStorage): ForgottenPrefs {
-  const v = (read(FORGOTTEN_KEY, storage) || {}) as { askMin?: number; graceMin?: number; leaveGym?: unknown }
+  const v = (read(FORGOTTEN_KEY, storage) || {}) as { askMin?: number; graceMin?: number }
   return {
     askMin: v.askMin !== undefined && ASK_CHOICES.includes(v.askMin) ? v.askMin : FORGOTTEN_DEFAULTS.askMin,
-    graceMin: v.graceMin !== undefined && GRACE_CHOICES.includes(v.graceMin) ? v.graceMin : FORGOTTEN_DEFAULTS.graceMin,
-    leaveGym: typeof v.leaveGym === 'boolean' ? v.leaveGym : null
+    graceMin: v.graceMin !== undefined && GRACE_CHOICES.includes(v.graceMin) ? v.graceMin : FORGOTTEN_DEFAULTS.graceMin
   }
 }
 
@@ -123,10 +108,6 @@ export function writeForgottenPrefs(
   write(FORGOTTEN_KEY, next, storage)
   return next
 }
-
-/** Whether a gym leave ends the workout: the switch, or with no choice made, the gym reminder. */
-export const leaveGymOn = (prefs: Partial<ForgottenPrefs> | null | undefined, gymReminderOn: unknown): boolean =>
-  (prefs?.leaveGym == null ? !!gymReminderOn : prefs.leaveGym) && !!gymReminderOn
 
 /* ---------- the workout ---------- */
 
@@ -181,20 +162,16 @@ export function honestEnd(
  *   none     no workout to look after (none running, a saved one being edited, a past one logged)
  *   active   nothing to ask; `askAt` says when the question would come (for a notification)
  *   ask      "Still training?"   (reason 'idle')
- *   left     "Looks like you left the gym"  (reason 'left')
  *   end      nobody answered: finish now, saved as ending at `endAt`
  * `askedAt`: when this device (or its notification) first put the question; until then the grace
  * has not started, so a phone that was in a drawer never ends a workout it never asked about,
  * unless its notification went out (the caller passes the notification's time then).
- * `leftAt`: when the phone left the gym, if it did during this workout. `resting`: a rest or a
- * hold is counting down.
+ * `resting`: a rest or a hold is counting down.
  */
 export function decideForgotten({
   A,
   now = Date.now(),
   prefs = FORGOTTEN_DEFAULTS,
-  leaveGym = false,
-  leftAt = 0,
   askedAt = 0,
   snoozeAt = 0,
   activeAt = 0,
@@ -204,8 +181,6 @@ export function decideForgotten({
   A?: Active | null
   now?: number
   prefs?: Partial<ForgottenPrefs> | null
-  leaveGym?: boolean
-  leftAt?: unknown
   askedAt?: unknown
   snoozeAt?: unknown
   activeAt?: unknown
@@ -221,17 +196,6 @@ export function decideForgotten({
     (prefs?.graceMin !== undefined && GRACE_CHOICES.includes(prefs.graceMin)
       ? prefs.graceMin
       : FORGOTTEN_DEFAULTS.graceMin) * MIN
-  const end = (reason: 'idle' | 'left'): ForgottenDecision => ({
-    state: 'end',
-    reason,
-    endAt: honestEnd(A, { restSec, now })
-  })
-  // Left the gym after the last thing that counts: asked at once, ends after the grace.
-  const left = num(leftAt)
-  if (leaveGym && left && left > since) {
-    const deadline = left + grace
-    return now >= deadline ? end('left') : { state: 'left', reason: 'left', deadline }
-  }
   const askMin =
     prefs?.askMin !== undefined && ASK_CHOICES.includes(prefs.askMin) ? prefs.askMin : FORGOTTEN_DEFAULTS.askMin
   if (!askMin) return { state: 'active' }
@@ -241,13 +205,15 @@ export function decideForgotten({
   const asked = num(askedAt) >= askAt ? num(askedAt) : 0
   if (!asked) return { state: 'ask', reason: 'idle', askAt, deadline: now + grace, askNow: true }
   const deadline = asked + grace
-  return now >= deadline ? end('idle') : { state: 'ask', reason: 'idle', askAt, deadline }
+  return now >= deadline
+    ? { state: 'end', reason: 'idle', endAt: honestEnd(A, { restSec, now }) }
+    : { state: 'ask', reason: 'idle', askAt, deadline }
 }
 
 /* ---------- what the phone remembers while a workout runs ---------- */
 
 /**
- * { wid, askedAt, snoozeAt, leftAt, notifyAt }, only for workout `wid` (another workout starts
+ * { wid, askedAt, snoozeAt, notifyAt }, only for workout `wid` (another workout starts
  * clean). `notifyAt`: when the planned "Still training?" notification goes out.
  */
 export function readForgottenState(
@@ -255,8 +221,8 @@ export function readForgottenState(
   storage: ReadStore | null | undefined = globalThis.localStorage
 ): ForgottenRun {
   const v = read(FORGOTTEN_STATE_KEY, storage) as Partial<Record<keyof ForgottenRun, unknown>> | null
-  if (!wid || !v || v.wid !== wid) return { wid: wid || null, askedAt: 0, snoozeAt: 0, leftAt: 0, notifyAt: 0 }
-  return { wid, askedAt: num(v.askedAt), snoozeAt: num(v.snoozeAt), leftAt: num(v.leftAt), notifyAt: num(v.notifyAt) }
+  if (!wid || !v || v.wid !== wid) return { wid: wid || null, askedAt: 0, snoozeAt: 0, notifyAt: 0 }
+  return { wid, askedAt: num(v.askedAt), snoozeAt: num(v.snoozeAt), notifyAt: num(v.notifyAt) }
 }
 
 export function writeForgottenState(
@@ -273,7 +239,7 @@ export function writeForgottenState(
   return next
 }
 
-/** "Keep going": idle counts from now, the question and a gym leave are answered. */
+/** "Keep going": idle counts from now, the question is answered. */
 export const keepGoingPatch = (now: number = Date.now()): { snoozeAt: number; askedAt: number } => ({
   snoozeAt: now,
   askedAt: 0

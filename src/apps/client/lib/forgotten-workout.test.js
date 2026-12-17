@@ -1,9 +1,9 @@
-// Settings → Workout → Forgotten workouts (lib/forgotten-workout.ts): idle, left the gym, the
+// Settings → Workout → Forgotten workouts (lib/forgotten-workout.ts): idle, the
 // grace, nobody answering, and Reopen.
 import { describe, expect, it } from 'vitest'
 import {
   decideForgotten, honestEnd, idleSince, lastSetOf, usualRestSec, readForgottenPrefs, writeForgottenPrefs,
-  leaveGymOn, readForgottenState, writeForgottenState, keepGoingPatch,
+  readForgottenState, writeForgottenState, keepGoingPatch,
   reopenRecord, saveReopen, readReopen, canReopen, applyReopen, REOPEN_MS, FORGOTTEN_DEFAULTS,
 } from './forgotten-workout.ts'
 
@@ -22,7 +22,7 @@ const workout = (extra = {}) => ({
   ...extra,
 })
 const last = T0 + 11 * MIN
-const prefs = { askMin: 45, graceMin: 5, leaveGym: null }
+const prefs = { askMin: 45, graceMin: 5 }
 
 describe('forgotten workouts: idle', () => {
   it('stays quiet until the threshold, then asks once', () => {
@@ -86,37 +86,11 @@ describe('forgotten workouts: idle', () => {
   })
 })
 
-describe('forgotten workouts: left the gym', () => {
-  it('asks at once, ends after the grace, never discards', () => {
-    const A = workout()
-    const leftAt = last + 3 * MIN
-    const d = decideForgotten({ A, now: leftAt + MIN, prefs, leaveGym: true, leftAt })
-    expect(d).toEqual({ state: 'left', reason: 'left', deadline: leftAt + 5 * MIN })
-    expect(decideForgotten({ A, now: leftAt + 5 * MIN, prefs, leaveGym: true, leftAt })).toEqual({ state: 'end', reason: 'left', endAt: last + 120e3 })
-  })
-
-  it('a leave before the last set (popped out to the car, came back) is old news', () => {
-    expect(decideForgotten({ A: workout(), now: last + 2 * MIN, prefs, leaveGym: true, leftAt: last - MIN }).state).toBe('active')
-  })
-
-  it('Keep going after leaving answers the leave', () => {
-    const leftAt = last + 3 * MIN
-    expect(decideForgotten({ A: workout(), now: leftAt + 10 * MIN, prefs, leaveGym: true, leftAt, snoozeAt: leftAt + MIN }).state).toBe('active')
-  })
-
-  it('only with the switch on and the gym reminder set up', () => {
-    const leftAt = last + 3 * MIN
-    expect(decideForgotten({ A: workout(), now: leftAt + 10 * MIN, prefs, leaveGym: false, leftAt }).state).toBe('active')
-    expect(leaveGymOn({ leaveGym: null }, true)).toBe(true)
-    expect(leaveGymOn({ leaveGym: null }, false)).toBe(false)
-    expect(leaveGymOn({ leaveGym: false }, true)).toBe(false)
-    expect(leaveGymOn({ leaveGym: true }, false)).toBe(false)
-  })
-
-  it('the grace is the one chosen', () => {
-    const leftAt = last + 3 * MIN
-    expect(decideForgotten({ A: workout(), now: leftAt + 2 * MIN, prefs: { ...prefs, graceMin: 2 }, leaveGym: true, leftAt }).state).toBe('end')
-    expect(decideForgotten({ A: workout(), now: leftAt + 9 * MIN, prefs: { ...prefs, graceMin: 10 }, leaveGym: true, leftAt }).state).toBe('left')
+describe('forgotten workouts: the grace', () => {
+  it('is the one chosen', () => {
+    const askedAt = last + 45 * MIN
+    expect(decideForgotten({ A: workout(), now: askedAt + 2 * MIN, prefs: { ...prefs, graceMin: 2 }, askedAt }).state).toBe('end')
+    expect(decideForgotten({ A: workout(), now: askedAt + 9 * MIN, prefs: { ...prefs, graceMin: 10 }, askedAt }).state).toBe('ask')
   })
 })
 
@@ -157,8 +131,8 @@ describe('forgotten workouts: choices and state', () => {
   it('defaults, and only known choices', () => {
     const st = mem()
     expect(readForgottenPrefs(st)).toEqual({ ...FORGOTTEN_DEFAULTS })
-    expect(writeForgottenPrefs({ askMin: 90, graceMin: 10, leaveGym: false }, st)).toEqual({ askMin: 90, graceMin: 10, leaveGym: false })
-    expect(writeForgottenPrefs({ askMin: 13, graceMin: 99 }, st)).toEqual({ askMin: 45, graceMin: 5, leaveGym: false })
+    expect(writeForgottenPrefs({ askMin: 90, graceMin: 10 }, st)).toEqual({ askMin: 90, graceMin: 10 })
+    expect(writeForgottenPrefs({ askMin: 13, graceMin: 99 }, st)).toEqual({ askMin: 45, graceMin: 5 })
     expect(writeForgottenPrefs({ askMin: 0 }, st).askMin).toBe(0)
   })
 
@@ -166,7 +140,7 @@ describe('forgotten workouts: choices and state', () => {
     const st = mem()
     writeForgottenState('w1', { askedAt: 5 }, st)
     expect(readForgottenState('w1', st).askedAt).toBe(5)
-    expect(readForgottenState('w2', st)).toEqual({ wid: 'w2', askedAt: 0, snoozeAt: 0, leftAt: 0, notifyAt: 0 })
+    expect(readForgottenState('w2', st)).toEqual({ wid: 'w2', askedAt: 0, snoozeAt: 0, notifyAt: 0 })
     writeForgottenState(null, {}, st)
     expect(readForgottenState('w1', st).askedAt).toBe(0)
   })

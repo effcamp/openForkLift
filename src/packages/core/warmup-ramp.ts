@@ -22,7 +22,7 @@
 // the bar for ten and three climbing sets, a medium press two, a light curl one, a 6 kg raise
 // none, and a pull-up none until you hang weight on it. Every rung is rounded DOWN to something
 // the active gym can actually load (its plates, its dumbbells, the machine's stack, else the
-// exercise's step: plates.js dropGrid), never under the bar and never as heavy as the work set.
+// exercise's step: plates.ts dropGrid), never under the bar and never as heavy as the work set.
 //
 // A generated row remembers the rung it came from (`wp` percent, `wb` the bare bar), so when the
 // work weight moves the open rungs move with it (history.ts rerampWarmups) and a block saved as
@@ -264,7 +264,7 @@ export const workLoadOf = (rows: Maybe<readonly SetRow[]>): number => {
 /**
  * The generated (or saved) warm-up block for one exercise, ready to put in front of its work rows,
  * or null when the source is 'count' or 'none' (history.ts builds those as before). `unit` is the
- * unit the rows are in; `grid` and `floor` the active gym's loading (plates.js dropGrid, barFloor).
+ * unit the rows are in; `grid` and `floor` the active gym's loading (plates.ts dropGrid, barFloor).
  */
 /** The active gym's loading, as warmupBlock reads it. */
 export interface BlockOpts {

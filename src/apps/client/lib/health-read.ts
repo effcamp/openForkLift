@@ -1,4 +1,4 @@
-// What openGym takes back from the phone's health hub (#544, #127): Health Connect. Two
+// What ForkLift takes back from the phone's health hub (#544, #127): Health Connect. Two
 // things, each behind its own switch in Settings:
 //
 //   - the heart rate during a finished workout, per set and for the session (lib/heart-rate.ts
@@ -9,8 +9,8 @@
 // the log. The rules:
 //   - a set that already has a heart rate keeps it (measured live during the set);
 //   - a weigh-in read in joins the day's others with its own time (core/weigh-ins.ts), never
-//     replacing one typed into openGym; the daily-value setting picks the day's number;
-//   - openGym's own records in the hub (what it wrote there itself) are never read back as new;
+//     replacing one typed into ForkLift; the daily-value setting picks the day's number;
+//   - ForkLift's own records in the hub (what it wrote there itself) are never read back as new;
 //   - an imported weigh-in carries `src` and is never written back to the hub (no ping-pong:
 //     lib/health-connect.ts healthRecords leaves it out).
 import { hrFromSamples, sanitizeHr } from './heart-rate.ts'
@@ -42,10 +42,10 @@ export const LB_PER_KG = 2.2046226218
 // Weigh-ins outside this are a typo or another person's profile in the hub, not a body weight.
 const KG_MIN = 20
 const KG_MAX = 400
-// Packages and bundle ids that are openGym: the app and its test build.
+// Packages and bundle ids that are ForkLift: the app and its test build.
 const OWN = /^io\.github\.effcamp\.forklift(\.|$)/
 
-/** Whether a record in the hub is one openGym wrote itself (by its client id or by its origin). */
+/** Whether a record in the hub is one ForkLift wrote itself (by its client id or by its origin). */
 export function isOwnRecord(rec: HubRecord | null | undefined): boolean {
   if (!rec || typeof rec !== 'object') return false
   if (/^opengym-/.test(String(rec.clientId || ''))) return true
@@ -114,7 +114,7 @@ export function hubReadingId(r: HubRecord | null | undefined): string {
  * `seen` is this phone's memo of what it imported ({ [reading id]: { id, t } }), updated in place,
  * which makes a second read of the same records a no-op. A sample is left out when the day already
  * has it (by the hub's id) or another weigh-in at the same minute (typed in, or read by another
- * phone), when it was removed in openGym, or when its whole day was deleted in openGym after it
+ * phone), when it was removed in ForkLift, or when its whole day was deleted in ForkLift after it
  * was taken. Weights go in in the profile's unit. Returns the days changed.
  */
 export function mergeWeighIns(
@@ -143,7 +143,7 @@ export function mergeWeighIns(
     const d = isoOf(new Date(r.t)),
       at = timeOf(r.t)
     const day = (S.bodyweight as (WeighInDay | null)[]).find(b => b && b.d === d)
-    if (!day && Number(deleted[d]) > r.t) continue // the day was removed in openGym after it was taken
+    if (!day && Number(deleted[d]) > r.t) continue // the day was removed in ForkLift after it was taken
     if (day) {
       const rs = readingsOf(day)
       const removed = Number((day.gone as Record<string, unknown> | undefined)?.[rid]) > 0
@@ -191,7 +191,7 @@ export const bodyCompKey = (r: HubRecord | null | undefined): string =>
 
 /**
  * Body-composition records from the hub (fat in percent, masses in kg, BMR in kcal a day) added to `S.bodyComp`
- * (mutated), stamped `now`. Skips openGym's own, unknown kinds, values out of range, a key already
+ * (mutated), stamped `now`. Skips ForkLift's own, unknown kinds, values out of range, a key already
  * there and a reading of the same kind at the same time (a second scale app copying the first).
  * Returns the keys added.
  */

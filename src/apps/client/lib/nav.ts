@@ -17,7 +17,7 @@ export const nav = (to: string, opts?: NavOpts): void => {
 // back button that walks history (Settings) can say where it goes: the edge swipe back shows that
 // page underneath while the finger moves (lib/edge-swipe-back.ts).
 const pathAt = new Map<number, { path: string; key: string | null }>()
-// history.state is whatever the router and Modals.jsx put there.
+// history.state is whatever the router and Modals.tsx put there.
 const historyState = (): { idx?: unknown; openGymSheet?: unknown } | null =>
   (globalThis.history?.state as { idx?: unknown; openGymSheet?: unknown } | null | undefined) ?? null
 const idxNow = (): number => {
@@ -38,7 +38,7 @@ export const keyBefore = (path: string): string | null => {
   return e?.path === path ? e.key : null
 }
 
-// Every open sheet sits on a history entry of its own (Modals.jsx), and closing it walks back
+// Every open sheet sits on a history entry of its own (Modals.tsx), and closing it walks back
 // only while the page is still where the sheet opened. A sheet that closes and moves to another
 // page at once left that entry behind: back from the new page landed on it, the same page with
 // no sheet, and the next back seemed to do nothing. The new page takes the sheet's entry instead.
