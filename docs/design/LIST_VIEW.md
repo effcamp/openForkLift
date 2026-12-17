@@ -26,8 +26,7 @@ the rows slide to their places (`lib/use-list-reorder.ts`).
 
 ## The exercise card
 
-`views/Workout.tsx` holds the screen: the units, folding, ticking and the rest. One exercise's card is
-`views/workout/ExerciseBlock.tsx`, which only puts its parts in order:
+One exercise's card is `views/workout/ExerciseBlock.tsx`, which only puts its parts in order:
 
 | Part | File |
 |---|---|
@@ -53,6 +52,30 @@ shows an L and an R row, each with its tick, when (`sidesApart` in `packages/cor
 - **Log left and right separately** is on in its ⋯ menu. That choice is the screen's own memory.
 
 A per-side hold keeps two rows, since its timer runs a side at a time.
+
+## The screen around the cards
+
+`views/Workout.tsx` shows `views/workout/screen/StartChooser.tsx` without a workout and `ActiveWorkout.tsx` with
+one. `ActiveWorkout` calls one hook per job and draws one component per part; everything is in
+`views/workout/screen/`:
+
+| Part | File |
+|---|---|
+| what the parts share about the workout, worked out once per render | `session.ts` |
+| what the screen remembers between ticks | `flow.ts` |
+| ticking a set, and the question about a mistyped one | `tick.ts` |
+| what a tick leads to: the rest, the next exercise | `after-tick.ts` |
+| timed holds, also the ones that start themselves | `holds.ts` |
+| other changes to an exercise: a typed number, a set more, a pair | `entry-edits.ts`, `rows.ts` (remove, undo, copy) |
+| moving the marker and the exercises | `moves.ts` |
+| folding, scrolling, hardware keys, the lock screen's buttons, the swipe hint, "training now" | `use-*.ts` |
+| the header, the notices, one exercise or superset, the end | `WorkoutHeader.tsx`, `SessionNotices.tsx`, `UnitCard.tsx`, `SessionEnd.tsx` |
+| the header's ⋯ menu, and the gym | `session-menu.ts`, `gym.ts` |
+| an exercise's rest and progression settings, and keeping them in the routine | `entry-settings.ts`, `keep-in-routine.ts` |
+| adding, removing, discarding, ticking everything | `add-exercise.ts`, `remove-exercise.tsx`, `finish.ts` |
+
+What a button does reads the workout as it is now (`live.ts`), never a render's copy, so a timer or the lock
+screen can call it at any moment.
 
 ## Controls
 

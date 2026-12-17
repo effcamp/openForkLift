@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Workout from './Workout.tsx'
+import { copyActiveSet } from './workout/screen/rows.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { beep, chime, vibrate, alertBuzz } from '../lib/sound.ts'
@@ -81,6 +82,30 @@ describe('the end of a hold', () => {
     expect(chime).not.toHaveBeenCalled()
     expect(tickBeeps()).toHaveLength(1)
     expect(vibrate).toHaveBeenLastCalledWith(30)
+  })
+
+  it('does not call the workout done when a set was added elsewhere while it ran', () => {
+    const one = { ...plank(), sets: [{ sec: 10, w: 0, done: false }] }
+    const bench = { id: '0025', target: { mode: 'reps', sets: 1, reps: 8 }, sets: [{ w: 60, r: 8, done: true }] }
+    renderWorkout([one, bench])
+    startHold()
+    act(() => { copyActiveSet(1, 0) })
+    act(() => useUI.getState().finishWorkEarly())
+    expect(doneOf()).toEqual([true])
+    expect(useStore.getState().S.active.entries[1].sets).toHaveLength(2)
+    expect(useUI.getState().sheets).toHaveLength(0)
+  })
+
+  it('ends quietly when its set is gone, the exercise being changed to fewer sets of reps', () => {
+    renderWorkout([plank()])
+    act(() => container.querySelectorAll('button[aria-label*=": Start set"]')[1].click())
+    act(() => useStore.getState().update(s => {
+      s.active.entries[0].target = { mode: 'reps', sets: 1, reps: 8 }
+      s.active.entries[0].sets = [{ w: 0, r: 8, done: false }]
+    }))
+    act(() => useUI.getState().finishWorkEarly())
+    expect(useStore.getState().S.active.entries[0].sets).toEqual([{ w: 0, r: 8, done: false }])
+    expect(useUI.getState().work).toBeNull()
   })
 })
 

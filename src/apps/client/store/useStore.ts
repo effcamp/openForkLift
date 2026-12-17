@@ -527,7 +527,7 @@ export const DEF = {
   // The rule of a reps exercise whose routine sets none (Settings → Fine-tuning, core/progression.ts
   // profileRule). Absent reads as 'linear' too, the way the app always behaved.
   progDefault: 'linear',
-  // What the line under an exercise holds today's rows against (#173, views/Workout.tsx): 'last'
+  // What the line under an exercise holds today's rows against (#173, views/workout/past.ts): 'last'
   // is the last time in that routine, 'best' the best set of the exercise ever logged. Tapping
   // the line switches it. Absent reads as 'last', the line as it always was.
   logRef: 'last',
