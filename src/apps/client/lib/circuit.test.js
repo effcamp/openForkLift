@@ -19,7 +19,7 @@ describe('cleanCircuit', () => {
   it('clamps and keeps only the mode\'s fields', () => {
     expect(cleanCircuit({ mode: 'emom', every: 5, count: 500, rounds: 3 })).toEqual({ mode: 'emom', every: 10, count: 99 })
     expect(cleanCircuit({ mode: 'amrap', cap: 'x' })).toEqual({ mode: 'amrap', cap: 600 })
-    expect(defaultCircuit('tabata')).toEqual({ mode: 'intervals', work: 20, rest: 10, rounds: 8 })
+    expect(defaultCircuit('intervals')).toEqual({ mode: 'intervals', work: 20, rest: 10, rounds: 8 })
   })
   it('reads a run/walk level from the ladder', () => {
     expect(cleanCircuit({ mode: 'intervals', program: 'runwalk', level: 3 })).toMatchObject({ level: 3, n: 0, ...RUNWALK[2] })
