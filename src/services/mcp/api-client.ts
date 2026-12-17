@@ -220,24 +220,28 @@ async function procedure(
     answer(r.status, r.data)
     throw fail('EAPI', `the ForkLift server's answer to ${name} was not one this server understands`)
   }
-  const { message, data } = envelope.error
-  if (r.status === 404 && !data?.appCode) throw tooOld()
-  if (r.status === 403) throw fail('ESCOPE', data?.appCode === 'scope' ? noScope : message, { status: 403 })
+  throw refusal(r.status, envelope.error, noScope)
+}
+
+/** The McpError a procedure's refusal stands for. */
+function refusal(status: number, { message, data }: Required<TrpcEnvelope>['error'], noScope: string): McpError {
+  if (status === 404 && !data?.appCode) return tooOld()
+  if (status === 403) return fail('ESCOPE', data?.appCode === 'scope' ? noScope : message, { status: 403 })
   // Refused for what was asked: a field, an id nothing has, a unit the food cannot be counted in.
-  if (r.status === 400 || r.status === 404 || r.status === 422) {
+  if (status === 400 || status === 404 || status === 422) {
     const why = data?.issues?.map(i => `${i.path.join('.')}: ${i.message}`).join('; ')
-    throw fail('EINVAL', why || message, { status: r.status })
+    return fail('EINVAL', why || message, { status })
   }
-  if (r.status === 409) throw fail('ECONFLICT', message, { status: 409 })
+  if (status === 409) return fail('ECONFLICT', message, { status: 409 })
   // The server's limit on matching meals and on this token, with how long to wait.
-  if (r.status === 429) {
+  if (status === 429) {
     const wait = data?.extra?.retryAfter
-    throw fail('ERATE', `too many requests; try again ${typeof wait === 'number' ? `in ${wait} s` : 'in a minute'}`, {
+    return fail('ERATE', `too many requests; try again ${typeof wait === 'number' ? `in ${wait} s` : 'in a minute'}`, {
       status: 429
     })
   }
-  answer(r.status, { error: message, ...(data?.appCode ? { code: data.appCode } : {}) })
-  throw fail('EAPI', `the ForkLift server answered ${r.status}: ${message.slice(0, 200)}`, { status: r.status })
+  answer(status, { error: message, ...(data?.appCode ? { code: data.appCode } : {}) })
+  return fail('EAPI', `the ForkLift server answered ${status}: ${message.slice(0, 200)}`, { status })
 }
 const tooOld = () =>
   fail('EAPI', 'this ForkLift server is older than this tool: update it to the version of this MCP server')

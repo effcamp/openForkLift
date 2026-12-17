@@ -4,7 +4,7 @@
 import { and, eq, gte, lte, sql, type SQL } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { body } from '@/modules/body/source'
-import { diaryEntries, foods, supplementIntakes, userSupplements } from '@/db/schema'
+import { diaryEntries, foods, supplementIntakes, userSupplements, type SupplementSchedule } from '@/db/schema'
 import { sumNutrients } from '@/lib/nutrients/calc'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError } from '@/server/http'
@@ -177,6 +177,48 @@ export interface RingDay {
   partial: RingMetric[]
 }
 
+type RingIntake = { nutrients: NutrientMap; counts: boolean; supplementId: string | null }
+
+// Energy and macros of one day: the food's totals plus what counting supplements state. A label
+// that does not mention a nutrient says nothing about it, so it never turns a food total into a
+// lower bound.
+function ringValues(
+  food: Parameters<typeof sumNutrients>[0],
+  supp: RingIntake[],
+  tg: Partial<Record<string, number>> | null,
+  values: RingDay['values'],
+  target: RingDay['targets'],
+  partial: RingMetric[],
+) {
+  const sum = sumNutrients(food.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
+  for (const c of RING_NUTRIENTS) {
+    const extra = supp.filter((x) => x.counts).map((x) => x.nutrients[c]).filter((v): v is number => v !== undefined)
+    const base = food.length ? sum.totals[c] : undefined
+    if (base !== undefined || extra.length) values[c] = (base ?? 0) + extra.reduce((a, v) => a + v, 0)
+    if (sum.flags[c] === 'partial') partial.push(c)
+    if (tg?.[c] !== undefined) target[c] = tg[c]
+  }
+}
+
+// Scheduled doses due on a day, and how many of them were taken.
+function supplementsDue(
+  stack: ReadonlyArray<{ supplementId: string; schedule: SupplementSchedule | null; active: boolean; createdAt: Date }>,
+  supp: RingIntake[],
+  date: string,
+): { due: number; taken: number } {
+  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
+  let due = 0
+  let taken = 0
+  for (const s of stack) {
+    const sch = s.schedule
+    if (!s.active || !sch?.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
+    if (sch.days.length && !sch.days.includes(weekday)) continue
+    due += sch.times.length
+    taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
+  }
+  return { due, taken }
+}
+
 /**
  * Per-day values for the rings: energy and macros against that day's targets, and scheduled
  * supplement doses taken against doses due. A dose counts as taken when the supplement was
@@ -207,29 +249,11 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
     const values: RingDay['values'] = {}
     const target: RingDay['targets'] = {}
     const partial: RingMetric[] = []
-    // supplements add what their labels state; a label that does not mention a nutrient says
-    // nothing about it, so it never turns a food total into a lower bound
-    const sum = sumNutrients(food.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
-    for (const c of RING_NUTRIENTS) {
-      const extra = supp.filter((x) => x.counts).map((x) => x.nutrients[c]).filter((v): v is number => v !== undefined)
-      const base = food.length ? sum.totals[c] : undefined
-      if (base !== undefined || extra.length) values[c] = (base ?? 0) + extra.reduce((a, v) => a + v, 0)
-      if (sum.flags[c] === 'partial') partial.push(c)
-      if (tg?.[c] !== undefined) target[c] = tg[c]
-    }
+    ringValues(food, supp, tg, values, target, partial)
     const ml = food.reduce((a, e) => a + waterMl(e), 0)
     if (ml > 0) values.water = Math.round(ml)
     if (tg?.water !== undefined) target.water = tg.water
-    const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
-    let due = 0
-    let taken = 0
-    for (const s of stack) {
-      const sch = s.schedule
-      if (!s.active || !sch?.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
-      if (sch.days.length && !sch.days.includes(weekday)) continue
-      due += sch.times.length
-      taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
-    }
+    const { due, taken } = supplementsDue(stack, supp, date)
     if (due) {
       target.supplements = due
       values.supplements = taken
@@ -242,6 +266,32 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
 async function whoFor(db: Db, user: User) {
   const src = body()
   return referencePerson(referenceBody(user.settings.profile, src.profile ? await src.profile(db, user.id) : null))
+}
+
+// How much of a nutrient the food brought, the energy of the foods that state it, and each food's share.
+function foodAmount(entries: ReadonlyArray<{ name: string; nutrients: NutrientMap }>, code: NutrientCode, bySource: Map<string, number>): { food: number; known: number } {
+  let food = 0
+  let known = 0
+  for (const e of entries) {
+    const v = e.nutrients[code]
+    if (v === undefined) continue
+    food += v
+    known += e.nutrients.energy ?? 0
+    if (v > 0) bySource.set(e.name, (bySource.get(e.name) ?? 0) + v)
+  }
+  return { food, known }
+}
+
+// How much of a nutrient the supplements that count brought, and each one's share.
+function supplementAmount(intakes: ReadonlyArray<{ counts: boolean; nutrients: NutrientMap; name: { name: string } }>, code: NutrientCode, bySource: Map<string, number>): number {
+  let supp = 0
+  for (const i of intakes) {
+    const v = i.counts ? i.nutrients[code] : undefined
+    if (v === undefined) continue
+    supp += v
+    if (v > 0) bySource.set(i.name.name, (bySource.get(i.name.name) ?? 0) + v)
+  }
+  return supp
 }
 
 /**
@@ -265,23 +315,9 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     const base = referenceFor(code, sex, age)!
     const own = user.settings.nutrientRefs?.[code]
     const ref = own ? { ...base, value: own } : base
-    let food = 0
-    let known = 0
     const bySource = new Map<string, number>()
-    for (const e of entries) {
-      const v = e.nutrients[code]
-      if (v === undefined) continue
-      food += v
-      known += e.nutrients.energy ?? 0
-      if (v > 0) bySource.set(e.name, (bySource.get(e.name) ?? 0) + v)
-    }
-    let supp = 0
-    for (const i of intakes) {
-      const v = i.counts ? i.nutrients[code] : undefined
-      if (v === undefined) continue
-      supp += v
-      if (v > 0) bySource.set(i.name.name, (bySource.get(i.name.name) ?? 0) + v)
-    }
+    const { food, known } = foodAmount(entries, code, bySource)
+    const supp = supplementAmount(intakes, code, bySource)
     const coverage = totalEnergy > 0 ? known / totalEnergy : 0
     const avgFood = days ? food / days : 0
     const avgSupp = days ? supp / days : 0

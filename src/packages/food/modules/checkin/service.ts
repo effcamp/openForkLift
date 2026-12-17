@@ -38,16 +38,19 @@ export function taperFactor(kgPerWeek: number, trendKg: number | null, goalKg: n
 }
 
 /** kg per week the person is aiming for: their own setting, else the survey goal and pace. */
+// The pace the profile's goal stands for, when no pace of its own was set.
+function profilePace(p: User['settings']['profile']): number {
+  if (!p || p.goal === 'maintain') return 0
+  if (p.goal === 'recomp') return -0.1
+  return (p.goal === 'lose' ? -1 : 1) * PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
+}
+
 export function wantedPace(user: User, trendKg: number | null): { kgPerWeek: number; reached: boolean; pctPerWeek?: number; /** share of the full pace left near the goal, only when it is easing off */ taper?: number; fullKgPerWeek?: number } {
   const s = user.settings
   const pct = s.checkIn?.pctPerWeek
   const bodyKg = trendKg
   // a pace in % of body weight slows down by itself as the weight comes off
-  let kg = pct !== undefined && bodyKg ? Math.round(pct * bodyKg) / 100 : s.checkIn?.kgPerWeek
-  if (kg === undefined) {
-    const p = s.profile
-    kg = !p || p.goal === 'maintain' ? 0 : p.goal === 'recomp' ? -0.1 : (p.goal === 'lose' ? -1 : 1) * PACE_KG_PER_WEEK[p.goal][p.pace ?? 'normal']
-  }
+  const kg = (pct !== undefined && bodyKg ? Math.round(pct * bodyKg) / 100 : s.checkIn?.kgPerWeek) ?? profilePace(s.profile)
   // past the goal weight the maths aims to hold it
   const goal = s.targetWeightKg
   const reached = !!goal && trendKg !== null && ((kg < 0 && trendKg <= goal) || (kg > 0 && trendKg >= goal))

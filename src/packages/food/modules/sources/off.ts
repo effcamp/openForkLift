@@ -136,6 +136,16 @@ function readNutrients(nm: Record<string, any>, suffix: '_100g' | '_serving'): {
  * own estimates (source "estimate", and `aggregated_set`, which mixes them in) are not label values
  * and stay out.
  */
+// One label value in OFF's old `nutriments` shape: energy by its unit, the rest in grams.
+function labelValue(out: Record<string, number>, name: string, raw: any, suffix: string) {
+  const v = num(raw?.value)
+  if (v === null) return
+  const unit = String(raw?.unit ?? 'g').toLowerCase()
+  if (name === 'energy-kcal' || unit === 'kcal') out['energy-kcal' + suffix] = v
+  else if (name === 'energy-kj' || name === 'energy' || unit === 'kj') out['energy-kj' + suffix] = v
+  else out[name + suffix] = unit === 'mg' ? v / 1000 : unit === 'µg' || unit === 'mcg' || unit === 'ug' ? v / 1e6 : v
+}
+
 export function nutrimentsFromInputSets(p: any): Record<string, number> | null {
   const sets: any[] = Array.isArray(p?.nutrition?.input_sets) ? p.nutrition.input_sets : []
   const label = sets.filter((x) => x && x.source === 'packaging' && (x.preparation ?? 'as_sold') === 'as_sold' && x.nutrients && typeof x.nutrients === 'object')
@@ -143,14 +153,7 @@ export function nutrimentsFromInputSets(p: any): Record<string, number> | null {
   if (!set) return null
   const suffix = set.per === 'serving' ? '_serving' : '_100g'
   const out: Record<string, number> = {}
-  for (const [name, raw] of Object.entries(set.nutrients as Record<string, any>)) {
-    const v = num(raw?.value)
-    if (v === null) continue
-    const unit = String(raw?.unit ?? 'g').toLowerCase()
-    if (name === 'energy-kcal' || unit === 'kcal') out['energy-kcal' + suffix] = v
-    else if (name === 'energy-kj' || name === 'energy' || unit === 'kj') out['energy-kj' + suffix] = v
-    else out[name + suffix] = unit === 'mg' ? v / 1000 : unit === 'µg' || unit === 'mcg' || unit === 'ug' ? v / 1e6 : v
-  }
+  for (const [name, raw] of Object.entries(set.nutrients as Record<string, any>)) labelValue(out, name, raw, suffix)
   return Object.keys(out).length ? out : null
 }
 
@@ -163,63 +166,93 @@ function isLiquid(p: any): boolean {
   return /\d\s*(ml|cl|dl|l)\b/i.test(quantity || serving || '')
 }
 
-export function normalizeOffProduct(p: any): NormalizedFood | null {
-  const code = String(p?.code ?? '')
-  const bc = normalizeBarcode(code)
-  const name = String(p.product_name || p.product_name_en || p.product_name_de || p.product_name_fr || p.generic_name || '').trim()
-  if (!name || !code) return null
+function offName(p: any): string {
+  return String(p.product_name || p.product_name_en || p.product_name_de || p.product_name_fr || p.generic_name || '').trim()
+}
 
-  const legacy = p.nutriments && Object.keys(p.nutriments).length ? p.nutriments : null
-  const nm = legacy ?? nutrimentsFromInputSets(p) ?? {}
-  const liquid = isLiquid(p)
-  const baseUnit: 'g' | 'ml' = liquid ? 'ml' : 'g'
+// the label's name in each app language, when Open Food Facts has it
+function offNames(p: any): Record<string, string> {
+  return Object.fromEntries(
+    // Open Food Facts has no zh-Hans or zh-Hant field; product_name_zh is the one Chinese label name it
+    // has, in whichever script the label is printed, so both Chinese languages get it
+    ([['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-Hans', 'zh'], ['zh-Hant', 'zh']] as [string, string][])
+      .map(([l, off]): [string, string] => [l, String(p[`product_name_${off}`] ?? '').trim().slice(0, 200)])
+      .filter(([, v]) => v),
+  )
+}
+
+function offImage(p: any) {
+  return {
+    imageUrl: typeof p.image_front_url === 'string' && p.image_front_url.startsWith('https://') ? p.image_front_url : null,
+    imageLicense: p.image_front_url ? LICENSES.off.imageLicense : null,
+  }
+}
+
+// The nutrients per 100 g (or ml), else per serving: converted to 100 when the serving's size is
+// known, else kept per serving with a serving of 1 added. And what looks wrong about them.
+function offValues(p: any, nm: Record<string, unknown>, baseUnit: 'g' | 'ml', servingQty: number | null, servings: Serving[]) {
   let { nutrients, flags } = readNutrients(nm, '_100g')
   let basisUnit: 'g' | 'ml' | 'serving' = baseUnit
   const quality: string[] = []
-
-  const servingQty = num(p.serving_quantity)
-  const servings: Serving[] = []
-  if (servingQty && servingQty > 0) {
-    servings.push({ id: 'serving', label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80), quantity: servingQty, unit: baseUnit })
-  }
-
   if (Object.keys(nutrients).length === 0) {
     const perServing = readNutrients(nm, '_serving')
     if (Object.keys(perServing.nutrients).length > 0) {
       quality.push('per_serving_only')
+      flags = perServing.flags
       if (servingQty) {
         const f = 100 / servingQty
         nutrients = Object.fromEntries(Object.entries(perServing.nutrients).map(([k, v]) => [k, (v as number) * f]))
-        flags = perServing.flags
       } else {
         basisUnit = 'serving'
         nutrients = perServing.nutrients
-        flags = perServing.flags
         servings.push({ id: 'serving', label: String(p.serving_size || '1 serving').slice(0, 80), quantity: 1, unit: 'serving' })
       }
     } else quality.push('no_nutrition_data')
   }
   if (energyLooksInconsistent(nutrients)) quality.push('energy_inconsistent')
   // kJ typed as kcal, or a pack's values typed as per 100 g: nothing has more than 900 kcal or 100 g protein in 100 g
-  if (basisUnit !== 'serving' && ((nutrients.energy ?? 0) > 900 || (nutrients.protein ?? 0) > 100 || (nutrients.fat ?? 0) > 100 || (nutrients.carbohydrate ?? 0) > 100)) quality.push('implausible')
+  if (basisUnit !== 'serving' && implausible(nutrients)) quality.push('implausible')
+  return { nutrients, flags, basisUnit, quality }
+}
 
-  const pq = num(p.product_quantity)
-  const brand = String(p.brands ?? '').split(',')[0]?.trim() || null
-  const category = Array.isArray(p.categories_tags) && p.categories_tags.length ? String(p.categories_tags.at(-1)).replace(/^[a-z]{2}:/, '').replace(/-/g, ' ') : null
+const implausible = (n: Record<string, number | undefined>) =>
+  (n.energy ?? 0) > 900 || (n.protein ?? 0) > 100 || (n.fat ?? 0) > 100 || (n.carbohydrate ?? 0) > 100
+
+const offServings = (p: any, baseUnit: 'g' | 'ml', servingQty: number | null): Serving[] =>
+  servingQty && servingQty > 0 ? [{ id: 'serving', label: String(p.serving_size || `${servingQty} ${baseUnit}`).slice(0, 80), quantity: servingQty, unit: baseUnit }] : []
+
+const offBrand = (p: any): string | null => (String(p.brands ?? '').split(',')[0]?.trim() || null)?.slice(0, 120) ?? null
+
+const offIngredients = (p: any): string | null => (p.ingredients_text ? String(p.ingredients_text).slice(0, 4000) : null)
+
+const positive = (n: number | null): number | null => (n && n > 0 ? n : null)
+
+const offCategory = (p: any): string | null =>
+  Array.isArray(p.categories_tags) && p.categories_tags.length ? String(p.categories_tags.at(-1)).replace(/^[a-z]{2}:/, '').replace(/-/g, ' ') : null
+
+const offUpdated = (p: any): Date | null => (num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null)
+
+export function normalizeOffProduct(p: any): NormalizedFood | null {
+  const code = String(p?.code ?? '')
+  const bc = normalizeBarcode(code)
+  const name = offName(p)
+  if (!name || !code) return null
+
+  const legacy = p.nutriments && Object.keys(p.nutriments).length ? p.nutriments : null
+  const nm = legacy ?? nutrimentsFromInputSets(p) ?? {}
+  const baseUnit: 'g' | 'ml' = isLiquid(p) ? 'ml' : 'g'
+  const servingQty = num(p.serving_quantity)
+  const servings = offServings(p, baseUnit, servingQty)
+  const { nutrients, flags, basisUnit, quality } = offValues(p, nm, baseUnit, servingQty, servings)
+  const pq = positive(num(p.product_quantity))
   return {
     source: 'off',
     sourceId: code,
     name: name.slice(0, 200),
     // the label's name in each app language, when Open Food Facts has it
-    names: Object.fromEntries(
-      // Open Food Facts has no zh-Hans or zh-Hant field; product_name_zh is the one Chinese label name it
-      // has, in whichever script the label is printed, so both Chinese languages get it
-      ([['en', 'en'], ['de', 'de'], ['fr', 'fr'], ['it', 'it'], ['es', 'es'], ['pt', 'pt'], ['vi', 'vi'], ['zh-Hans', 'zh'], ['zh-Hant', 'zh']] as [string, string][])
-        .map(([l, off]) => [l, String(p[`product_name_${off}`] ?? '').trim().slice(0, 200)])
-        .filter(([, v]) => v),
-    ),
-    brand: brand?.slice(0, 120) ?? null,
-    category,
+    names: offNames(p),
+    brand: offBrand(p),
+    category: offCategory(p),
     barcode: bc?.canonical ?? null,
     barcodeAliases: bc ? allBarcodeKeys(bc) : [],
     basisUnit,
@@ -228,11 +261,10 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     density: null,
     servings,
     defaultServingId: servings[0]?.id ?? null,
-    packageQuantity: pq && pq > 0 ? pq : null,
-    packageUnit: pq && pq > 0 ? baseUnit : null,
-    ingredientsText: p.ingredients_text ? String(p.ingredients_text).slice(0, 4000) : null,
-    imageUrl: typeof p.image_front_url === 'string' && p.image_front_url.startsWith('https://') ? p.image_front_url : null,
-    imageLicense: p.image_front_url ? LICENSES.off.imageLicense : null,
+    packageQuantity: pq,
+    packageUnit: pq ? baseUnit : null,
+    ingredientsText: offIngredients(p),
+    ...offImage(p),
     license: LICENSES.off.id,
     attribution: LICENSES.off.attribution,
     sourceUrl: `https://world.openfoodfacts.org/product/${encodeURIComponent(code)}`,
@@ -240,7 +272,7 @@ export function normalizeOffProduct(p: any): NormalizedFood | null {
     qualityFlags: quality,
     scores: offScores(p),
     popularity: num((p as Record<string, unknown>).unique_scans_n) ?? 0,
-    sourceUpdatedAt: num(p.last_modified_t) ? new Date(num(p.last_modified_t)! * 1000) : null,
+    sourceUpdatedAt: offUpdated(p),
   }
 }
 

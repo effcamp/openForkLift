@@ -116,31 +116,52 @@ export function mapFdcNutrients(food: any): { nutrients: NutrientMap; flags: Nut
   return { nutrients, flags }
 }
 
-export function normalizeFdcFood(food: any): NormalizedFood | null {
-  if (!food || typeof food.fdcId !== 'number' || !food.description) return null
-  const { nutrients, flags } = mapFdcNutrients(food)
+function fdcCategory(food: any): string | null {
+  return (food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null) as string | null
+}
+
+// A measured portion as a serving, or null when it is none anybody picks.
+function portionServing(p: Portion, n: number): Serving | null {
+  if (!p || !(p.gramWeight > 0)) return null
+  const raw = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
+  // RACC = FDA "reference amount customarily consumed"
+  const unitName = raw === 'RACC' ? 'reference serving' : raw
+  // survey foods (FNDDS) put a code in modifier ("60710") and the words in portionDescription ("1 large");
+  // a code is no label, and "Quantity not specified" is no portion anybody picks
+  const modifier = p.modifier && !/^\d+$/.test(String(p.modifier).trim()) ? String(p.modifier) : ''
+  const desc = String(p.portionDescription ?? '').trim()
+  if (!modifier && /^quantity not specified$/i.test(desc)) return null
+  const amount = p.amount ?? p.value ?? ''
+  const parts = modifier || !desc ? [amount, unitName, modifier] : /^\d/.test(desc) ? [desc] : [amount, unitName, desc]
+  const label = parts.join(' ').replace(/\s+/g, ' ').trim()
+  return { id: `p${p.id ?? n}`, label: (label || `${p.gramWeight} g`).slice(0, 80), quantity: p.gramWeight, unit: 'g' }
+}
+
+// The portions in order, after a branded food's label serving in g or ml.
+function fdcServings(food: any, portions: Portion[], su: string, liquid: boolean): Serving[] {
   const servings: Serving[] = []
-  // SR Legacy and the survey foods list portions in any order; sequenceNumber is USDA's own
-  const portions = ((food.foodPortions ?? []) as Portion[]).toSorted((a, b) => (a?.sequenceNumber ?? 0) - (b?.sequenceNumber ?? 0))
   for (const p of portions) {
-    if (!p || !(p.gramWeight > 0)) continue
-    const raw = p.measureUnit?.name && p.measureUnit.name !== 'undetermined' ? p.measureUnit.name : ''
-    // RACC = FDA "reference amount customarily consumed"
-    const unitName = raw === 'RACC' ? 'reference serving' : raw
-    // survey foods (FNDDS) put a code in modifier ("60710") and the words in portionDescription ("1 large");
-    // a code is no label, and "Quantity not specified" is no portion anybody picks
-    const modifier = p.modifier && !/^\d+$/.test(String(p.modifier).trim()) ? String(p.modifier) : ''
-    const desc = String(p.portionDescription ?? '').trim()
-    if (!modifier && /^quantity not specified$/i.test(desc)) continue
-    const label = (modifier || !desc ? [p.amount ?? p.value ?? '', unitName, modifier] : /^\d/.test(desc) ? [desc] : [p.amount ?? p.value ?? '', unitName, desc]).join(' ').replace(/\s+/g, ' ').trim()
-    servings.push({ id: `p${p.id ?? servings.length}`, label: (label || `${p.gramWeight} g`).slice(0, 80), quantity: p.gramWeight, unit: 'g' })
+    const sv = portionServing(p, servings.length)
+    if (sv) servings.push(sv)
   }
-  // Branded foods: a label serving in g or ml
-  const su = String(food.servingSizeUnit ?? '').toLowerCase()
-  const liquid = su === 'ml' || su === 'mlt'
   if (food.servingSize > 0 && (su === 'g' || su === 'grm' || liquid)) {
     servings.unshift({ id: 'label', label: String(food.householdServingFullText || `${food.servingSize} ${liquid ? 'ml' : 'g'}`).slice(0, 80), quantity: food.servingSize, unit: liquid ? 'ml' : 'g' })
   }
+  return servings
+}
+
+const fdcBrand = (food: any): string | null => ((food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null) as string | null
+
+const fdcIngredients = (food: any): string | null => (food.ingredients ? String(food.ingredients).slice(0, 4000) : null)
+
+export function normalizeFdcFood(food: any): NormalizedFood | null {
+  if (!food || typeof food.fdcId !== 'number' || !food.description) return null
+  const { nutrients, flags } = mapFdcNutrients(food)
+  // SR Legacy and the survey foods list portions in any order; sequenceNumber is USDA's own
+  const portions = ((food.foodPortions ?? []) as Portion[]).toSorted((a, b) => (a?.sequenceNumber ?? 0) - (b?.sequenceNumber ?? 0))
+  const su = String(food.servingSizeUnit ?? '').toLowerCase()
+  const liquid = su === 'ml' || su === 'mlt'
+  const servings = fdcServings(food, portions, su, liquid)
   const density = densityFromPortions(portions)
   const bc = food.gtinUpc ? normalizeBarcode(String(food.gtinUpc)) : null
   const quality: string[] = []
@@ -154,8 +175,8 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     sourceId: String(food.fdcId),
     name: plain.slice(0, 200),
     ...(/\bNFS\b/.test(description) ? { synonyms: ['NFS'] } : {}),
-    brand: (food.brandName || food.brandOwner || null)?.slice(0, 120) ?? null,
-    category: food.foodCategory?.description ?? (typeof food.foodCategory === 'string' ? food.foodCategory : null) ?? food.brandedFoodCategory ?? null,
+    brand: fdcBrand(food),
+    category: fdcCategory(food),
     barcode: bc?.canonical ?? null,
     barcodeAliases: bc ? allBarcodeKeys(bc) : [],
     basisUnit: liquid ? 'ml' : 'g',
@@ -166,7 +187,7 @@ export function normalizeFdcFood(food: any): NormalizedFood | null {
     defaultServingId: servings[0]?.id ?? null,
     packageQuantity: null,
     packageUnit: null,
-    ingredientsText: food.ingredients ? String(food.ingredients).slice(0, 4000) : null,
+    ingredientsText: fdcIngredients(food),
     imageUrl: null,
     imageLicense: null,
     license: LICENSES.usda.id,
@@ -187,17 +208,27 @@ const VOLUME_ML: Record<string, number> = { cup: 236.5882365, tablespoon: 14.786
  */
 export function densityFromPortions(portions: Portion[] | undefined): number | null {
   for (const p of portions ?? []) {
-    const named = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
-    // SR Legacy has the unit in modifier ("cup"), the survey foods in portionDescription ("1 cup")
-    const described = /^1 (cup|tablespoon|teaspoon|fl oz)$/i.exec(String(p?.portionDescription ?? '').trim())?.[1].toLowerCase()
-    const unit = named && named !== 'undetermined' ? named : (described ?? String(p?.modifier ?? '').trim().toLowerCase())
-    const ml = VOLUME_ML[unit]
-    const amount = described ? 1 : Number(p?.amount ?? p?.value)
-    if (!ml || !(amount > 0) || !(p?.gramWeight > 0)) continue
-    const d = p.gramWeight / (amount * ml)
-    if (d > 0.2 && d < 2.5) return Math.round(d * 1000) / 1000
+    const d = portionDensity(p)
+    if (d != null) return d
   }
   return null
+}
+
+// SR Legacy has the unit in modifier ("cup"), the survey foods in portionDescription ("1 cup")
+const describedUnit = (p: Portion): string | undefined => /^1 (cup|tablespoon|teaspoon|fl oz)$/i.exec(String(p?.portionDescription ?? '').trim())?.[1].toLowerCase()
+
+function portionUnit(p: Portion, described: string | undefined): string {
+  const named = String(p?.measureUnit?.name ?? p?.measureUnit?.abbreviation ?? '').toLowerCase()
+  return named && named !== 'undetermined' ? named : (described ?? String(p?.modifier ?? '').trim().toLowerCase())
+}
+
+function portionDensity(p: Portion): number | null {
+  const described = describedUnit(p)
+  const ml = VOLUME_ML[portionUnit(p, described)]
+  const amount = described ? 1 : Number(p?.amount ?? p?.value)
+  if (!ml || !(amount > 0) || !(p?.gramWeight > 0)) return null
+  const d = p.gramWeight / (amount * ml)
+  return d > 0.2 && d < 2.5 ? Math.round(d * 1000) / 1000 : null
 }
 
 const throttle = new ProviderThrottle('USDA FoodData Central', 30, 60_000)

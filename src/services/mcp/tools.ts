@@ -229,6 +229,55 @@ export const listRoutines = defineTool({
   }
 })
 
+type RoutineExercise = NonNullable<Routine['ex']>[number]
+
+/** The rep targets of a routine's exercise: reps, a range, back-off sets, effort and pyramids. */
+const repsView = (cfg: RoutineExercise, mode: string) => ({
+  reps: mode === 'reps' ? cfg.reps || 0 : undefined,
+  reps_min: mode === 'reps' && cfg.repsMin != null ? cfg.repsMin : undefined,
+  // Lighter sets after the top ones (`sets` counts those), and the effort to aim for.
+  backoff: (b => (b ? { sets: b.sets, percent: b.pct, reps: b.reps } : undefined))(backoffSetsOf(cfg)),
+  target_rpe: rpeTargetOf(cfg) ?? undefined,
+  reps_max: mode === 'reps' && cfg.repsMax != null ? cfg.repsMax : undefined,
+  ...pyramidView(cfg, mode)
+})
+
+/** A pyramid's targets, one per set, with each set's own rest and weight. */
+const pyramidView = (cfg: RoutineExercise, mode: string) => ({
+  // Pyramid sets: one rep target per set, in order; 'max' is as many reps as possible.
+  pyramid: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : undefined,
+  // Each pyramid set's own rest in seconds, 0 meaning the exercise's rest.
+  pyramid_rest_sec:
+    mode === 'reps' &&
+    Array.isArray(cfg.pyramid) &&
+    cfg.pyramid.length &&
+    Array.isArray(cfg.pyramidRest) &&
+    cfg.pyramidRest.length
+      ? cfg.pyramidRest
+      : undefined,
+  // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
+  pyramid_weight:
+    mode === 'reps' &&
+    Array.isArray(cfg.pyramid) &&
+    cfg.pyramid.length &&
+    Array.isArray(cfg.pyramidWeight) &&
+    cfg.pyramidWeight.length
+      ? cfg.pyramidWeight
+      : undefined
+})
+
+/** The time and cardio targets of a routine's exercise. */
+const timeView = (cfg: RoutineExercise, mode: string) => ({
+  sec: mode === 'time' ? cfg.sec || 0 : undefined,
+  min: mode === 'cardio' ? cfg.min || 0 : undefined,
+  minutes: mode === 'cardio' ? cfg.min || 0 : undefined,
+  // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
+  // so it agrees with the summary and the session the app opens.
+  speed: mode === 'cardio' ? cfg.speed || 8 : undefined,
+  speed_unit: mode === 'cardio' ? 'kmh' : undefined,
+  incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined
+})
+
 /** get_routine — the full exercise list for one routine, including set/rep targets. */
 export const getRoutine = defineTool({
   name: 'get_routine',
@@ -260,40 +309,8 @@ export const getRoutine = defineTool({
           body_part: ex.bp || null,
           mode,
           sets: cfg.sets || 1,
-          reps: mode === 'reps' ? cfg.reps || 0 : undefined,
-          reps_min: mode === 'reps' && cfg.repsMin != null ? cfg.repsMin : undefined,
-          // Lighter sets after the top ones (`sets` counts those), and the effort to aim for.
-          backoff: (b => (b ? { sets: b.sets, percent: b.pct, reps: b.reps } : undefined))(backoffSetsOf(cfg)),
-          target_rpe: rpeTargetOf(cfg) ?? undefined,
-          reps_max: mode === 'reps' && cfg.repsMax != null ? cfg.repsMax : undefined,
-          // Pyramid sets: one rep target per set, in order; 'max' is as many reps as possible.
-          pyramid: mode === 'reps' && Array.isArray(cfg.pyramid) && cfg.pyramid.length ? cfg.pyramid : undefined,
-          // Each pyramid set's own rest in seconds, 0 meaning the exercise's rest.
-          pyramid_rest_sec:
-            mode === 'reps' &&
-            Array.isArray(cfg.pyramid) &&
-            cfg.pyramid.length &&
-            Array.isArray(cfg.pyramidRest) &&
-            cfg.pyramidRest.length
-              ? cfg.pyramidRest
-              : undefined,
-          // Each pyramid set's own planned weight (#445), 0 meaning it starts from that set last time.
-          pyramid_weight:
-            mode === 'reps' &&
-            Array.isArray(cfg.pyramid) &&
-            cfg.pyramid.length &&
-            Array.isArray(cfg.pyramidWeight) &&
-            cfg.pyramidWeight.length
-              ? cfg.pyramidWeight
-              : undefined,
-          sec: mode === 'time' ? cfg.sec || 0 : undefined,
-          min: mode === 'cardio' ? cfg.min || 0 : undefined,
-          minutes: mode === 'cardio' ? cfg.min || 0 : undefined,
-          // The editor treats an unset/zero speed as its 8 km/h default. Report that effective target
-          // so it agrees with the summary and the session the app opens.
-          speed: mode === 'cardio' ? cfg.speed || 8 : undefined,
-          speed_unit: mode === 'cardio' ? 'kmh' : undefined,
-          incline: mode === 'cardio' && cfg.incline != null ? cfg.incline : undefined,
+          ...repsView(cfg, mode),
+          ...timeView(cfg, mode),
           weight: cfg.weight ?? undefined,
           increment: cfg.inc ?? undefined,
           deload_factor: cfg.deloadFactor ?? undefined,
@@ -309,6 +326,29 @@ export const getRoutine = defineTool({
     }
   }
 })
+
+// A date window is whole local days: midnight of `from` up to the midnight after `to`.
+const midnightOf = (iso: string, plus = 0) => {
+  const [y = NaN, m = NaN, d = NaN] = iso.split('-').map(Number)
+  return new Date(y, m - 1, d + plus).getTime()
+}
+
+/** The instants muscle_balance counts from and up to: a date window, or a period ending today. */
+function balanceWindow(dated: boolean, from: string | undefined, to: string | undefined, period: string | undefined) {
+  const now = new Date()
+  const midnightDaysBack = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).getTime()
+  const cutoff = dated
+    ? from
+      ? midnightOf(from)
+      : Number.NEGATIVE_INFINITY
+    : period === 'week'
+      ? midnightDaysBack(6)
+      : period === 'month'
+        ? midnightDaysBack(29)
+        : Number.NEGATIVE_INFINITY
+  const until = dated ? midnightOf(to || todayIso(), 1) : Number.POSITIVE_INFINITY
+  return { cutoff, until }
+}
 
 /** get_week_plan — what's scheduled each weekday + today, and the coach week when one is running. */
 const DAY_NAMES = t('weekday_names')
@@ -575,6 +615,72 @@ export const getBodyweight = defineTool({
 const customUnitOf = (u: string | undefined) =>
   u === '%' ? '%' : u === 'kg' || u === 'lb' ? 'kg' : u === 'none' ? null : 'cm'
 const FIELD_LABEL = new Map(MEASUREMENT_FIELDS.map(f => [f.key, f.label]))
+type MeasurementRow = NonNullable<ReturnType<typeof normalizeMeasurementsState>['measurements']>[number]
+type CustomField = NonNullable<ReturnType<typeof normalizeMeasurementsState>['customMeasurements']>[number]
+
+/** One day's readings of the fields asked for, noting each field's unit and label. */
+function dayReadings(
+  e: MeasurementRow,
+  {
+    defs,
+    wanted,
+    units,
+    labels
+  }: {
+    defs: Map<string, CustomField>
+    wanted: (key: string, label: string | undefined) => boolean
+    units: Record<string, string | null>
+    labels: Record<string, string | undefined>
+  }
+): Record<string, number> {
+  const values: Record<string, number> = {}
+  for (const k of MEASUREMENT_KEYS) {
+    if (e[k] == null || !wanted(k, FIELD_LABEL.get(k))) continue
+    values[k] = e[k] as number
+    units[k] = builtinUnit(k) || 'cm'
+    labels[k] = FIELD_LABEL.get(k)
+  }
+  for (const o of e.other || []) {
+    // Keyed apart from the built-ins, so a custom "waist" never reads as the waist.
+    const key = `other:${o.id}`
+    const def = defs.get(o.id)
+    const name = def?.name || o.name || 'Other'
+    if (o.value == null || !wanted(key, name)) continue
+    const fieldUnit = def?.unit || o.unit
+    // A reading of another kind than its field now is (a length under a field made a
+    // percentage) cannot be put on one line with the others.
+    if (!sameMeasurementKind(o.unit || fieldUnit, fieldUnit)) continue
+    values[key] = o.value
+    units[key] = customUnitOf(fieldUnit)
+    labels[key] = name
+  }
+  return values
+}
+
+/** Each field's change from its first reading to its last, when it has two. */
+function changesOf(entries: { date: string; values: Record<string, number> }[], keys: string[]) {
+  const change: Record<
+    string,
+    {
+      from: { date: string; value: number | undefined }
+      to: { date: string; value: number | undefined }
+      delta: number
+    }
+  > = {}
+  for (const k of keys) {
+    const pts = entries.filter(e => k in e.values)
+    if (pts.length < 2) continue
+    const first = pts[0],
+      last = pts[pts.length - 1]
+    if (!first || !last) continue
+    change[k] = {
+      from: { date: first.date, value: first.values[k] },
+      to: { date: last.date, value: last.values[k] },
+      delta: Math.round((Number(last.values[k]) - Number(first.values[k])) * 10) / 10
+    }
+  }
+  return change
+}
 export const getMeasurements = defineTool({
   name: 'get_measurements',
   description: t('tool_get_measurements', { keys: MEASUREMENT_KEYS.join(', ') }),
@@ -604,50 +710,11 @@ export const getMeasurements = defineTool({
     const entries: { date: string; values: Record<string, number>; note?: string }[] = []
     for (const e of state.measurements ?? []) {
       if ((from && e.d < from) || e.d > hi) continue
-      const values: Record<string, number> = {}
-      for (const k of MEASUREMENT_KEYS) {
-        if (e[k] == null || !wanted(k, FIELD_LABEL.get(k))) continue
-        values[k] = e[k] as number
-        units[k] = builtinUnit(k) || 'cm'
-        labels[k] = FIELD_LABEL.get(k)
-      }
-      for (const o of e.other || []) {
-        // Keyed apart from the built-ins, so a custom "waist" never reads as the waist.
-        const key = `other:${o.id}`
-        const def = defs.get(o.id)
-        const name = def?.name || o.name || 'Other'
-        if (o.value == null || !wanted(key, name)) continue
-        const fieldUnit = def?.unit || o.unit
-        // A reading of another kind than its field now is (a length under a field made a
-        // percentage) cannot be put on one line with the others.
-        if (!sameMeasurementKind(o.unit || fieldUnit, fieldUnit)) continue
-        values[key] = o.value
-        units[key] = customUnitOf(fieldUnit)
-        labels[key] = name
-      }
+      const values = dayReadings(e, { defs, wanted, units, labels })
       if (Object.keys(values).length) entries.push({ date: e.d, values, ...(e.note ? { note: e.note } : {}) })
     }
     const keys = [...new Set(entries.flatMap(e => Object.keys(e.values)))]
-    const change: Record<
-      string,
-      {
-        from: { date: string; value: number | undefined }
-        to: { date: string; value: number | undefined }
-        delta: number
-      }
-    > = {}
-    for (const k of keys) {
-      const pts = entries.filter(e => k in e.values)
-      if (pts.length < 2) continue
-      const first = pts[0],
-        last = pts[pts.length - 1]
-      if (!first || !last) continue
-      change[k] = {
-        from: { date: first.date, value: first.values[k] },
-        to: { date: last.date, value: last.values[k] },
-        delta: Math.round((Number(last.values[k]) - Number(first.values[k])) * 10) / 10
-      }
-    }
+    const change = changesOf(entries, keys)
     const last = entries[entries.length - 1] ?? null
     return {
       count: entries.length,
@@ -742,23 +809,7 @@ export const muscleBalance = defineTool({
     // cutoff used to be an instant 7 x 24h back, which for the workouts that carry no clock — an
     // import, a hand-added session; they fall back to their date at local noon — pulled in an
     // EIGHTH calendar date, the one 7 days ago. "Last 7 days" listing 8 of them.
-    const now = new Date()
-    const midnightDaysBack = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).getTime()
-    // A date window is the same whole local days: midnight of `from` up to the midnight after `to`.
-    const midnightOf = (iso: string, plus = 0) => {
-      const [y = NaN, m = NaN, d = NaN] = iso.split('-').map(Number)
-      return new Date(y, m - 1, d + plus).getTime()
-    }
-    const cutoff = dated
-      ? from
-        ? midnightOf(from)
-        : Number.NEGATIVE_INFINITY
-      : period === 'week'
-        ? midnightDaysBack(6)
-        : period === 'month'
-          ? midnightDaysBack(29)
-          : Number.NEGATIVE_INFINITY
-    const until = dated ? midnightOf(to || todayIso(), 1) : Number.POSITIVE_INFINITY
+    const { cutoff, until } = balanceWindow(dated, from, to, period)
     const workouts = (S.workouts || []).filter(w => {
       const at = workoutAt(w)
       return at >= cutoff && at < until
@@ -821,6 +872,25 @@ function sourceOf(
   // the reps are last time's, when there is a last time. A deload routine keeps its own numbers.
   if (!plan) return 'routine_plan'
   // A running programme's %1RM set the weight (lib/programmes.ts); its reps are the routine's.
+  const fixed = fixedSource(S, cfg, plan, field, routine)
+  if (fixed) return fixed
+  // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder):
+  // applyPrescription writes those, so the reps are the policy's.
+  const decided = (plan.kind !== 'first' || Array.isArray(plan.rowReps)) && plan[field] != null
+  // A policy that settles on the routine's own reps or hold — a restart after the plan was
+  // edited, a bodyweight hold at the plan's count — is the plan speaking, not an override.
+  if (decided) return field !== 'weight' && plan[field] === cfg[field] ? 'routine_plan' : 'progression'
+  return undecidedSource(S, cfg, field, routine)
+}
+
+/** Where a running programme's or a switched-off progression's target comes from, or null. */
+function fixedSource(
+  S: ProfileState,
+  cfg: Slot,
+  plan: Plan,
+  field: 'weight' | 'reps',
+  routine: ProfileRoutine | null | undefined
+) {
   if (plan.kind === 'programme') {
     if (field === 'weight' && plan.prog?.pct != null && plan.weight != null) return 'programme'
     if (field === 'reps') return 'routine_plan'
@@ -829,12 +899,16 @@ function sourceOf(
     const fromLast = startsFromLast(S) && routine?.excludeFromProgression !== true
     return fromLast && lastEntryFor(S, cfg.id, routine?.id) ? 'last_session' : 'routine_plan'
   }
-  // A first session decides nothing, unless it carries per-set rows (steady, triple, ladder):
-  // applyPrescription writes those, so the reps are the policy's.
-  const decided = (plan.kind !== 'first' || Array.isArray(plan.rowReps)) && plan[field] != null
-  // A policy that settles on the routine's own reps or hold — a restart after the plan was
-  // edited, a bodyweight hold at the plan's count — is the plan speaking, not an override.
-  if (decided) return field !== 'weight' && plan[field] === cfg[field] ? 'routine_plan' : 'progression'
+  return null
+}
+
+/** Where a target comes from when the progression decided nothing: last time, or what was set. */
+function undecidedSource(
+  S: ProfileState,
+  cfg: Slot,
+  field: 'weight' | 'reps',
+  routine: ProfileRoutine | null | undefined
+) {
   const last = lastEntryFor(S, cfg.id, routine?.id)
   if (field === 'reps') return startsFromLast(S) && last ? 'last_session' : 'routine_plan'
   if (last) return 'last_session'
@@ -845,6 +919,71 @@ function sourceOf(
 const SOURCE_TEXT = Object.fromEntries(
   ['programme', 'progression', 'confirmed_weight', 'last_session', 'routine_plan'].map(key => [key, t(`source_${key}`)])
 )
+
+type OpeningRow = ReturnType<typeof buildSessionEntries>[number]['sets'][number]
+
+/** What the routine stores for an exercise. */
+const plannedView = (cfg: Slot, mode: string, unit: string) => ({
+  sets: cfg.sets || 1,
+  reps: mode === 'reps' ? cfg.reps || 0 : undefined,
+  sec: mode === 'time' ? cfg.sec || 0 : undefined,
+  min: mode === 'cardio' ? cfg.min || 0 : undefined,
+  weight: cfg.weight ?? undefined,
+  summary: exLine(cfg, unit)
+})
+
+/** What the progression decided for this session, and why. */
+const prescriptionView = (plan: Plan) => ({
+  kind: plan.kind,
+  weight: plan.weight ?? undefined,
+  reps: plan.reps ?? undefined,
+  sets: plan.sets ?? undefined,
+  // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
+  row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
+  sec: plan.sec ?? undefined,
+  why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
+  // This week's target of a running programme, when it speaks to this exercise.
+  programme: plan.prog
+    ? {
+        week: plan.prog.week,
+        weeks: plan.prog.weeks,
+        pct_1rm: plan.prog.pct,
+        target_rpe: plan.prog.rpe,
+        deload: plan.prog.deload === true
+      }
+    : undefined
+})
+
+const openingSet = (s: OpeningRow, cfg: Slot) => ({
+  phase: isWarmupRow(s) ? 'warmup' : 'work',
+  type: s.type || 'straight',
+  ...(isFailureSet(s) ? { failure: true } : {}),
+  label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }),
+  w: Number(s.w) || 0,
+  r: Number(s.r) || 0,
+  sec: Number(s.sec) || 0,
+  min: Number(s.min) || 0,
+  speed: Number(s.speed) || 0
+})
+
+/** The headline: did editing the routine change anything the user will see? Tracked per
+    dimension — a bodyweight exercise whose weight is 0 either way still counts when the rep target
+    moved, and saying which one moved saves the caller diffing it themselves. */
+function changedFromPlan(cfg: Slot, mode: string, first: OpeningRow | undefined): string[] {
+  if (mode === 'reps') return repsChanged(cfg, first)
+  if (mode === 'time') return (cfg.sec || 0) > 0 && (first?.sec || 0) !== cfg.sec ? ['sec'] : []
+  if (mode === 'cardio') return (cfg.min || 0) > 0 && (first?.min || 0) !== cfg.min ? ['min'] : []
+  return []
+}
+
+function repsChanged(cfg: Slot, first: OpeningRow | undefined): string[] {
+  const openW = first?.w || 0
+  const openR = first?.r || 0
+  return [
+    ...(cfg.weight != null && openW !== cfg.weight ? ['weight'] : []),
+    ...((cfg.reps || 0) > 0 && openR !== cfg.reps ? ['reps'] : [])
+  ]
+}
 
 /** preview_session — what starting this routine will actually put on screen. */
 export const previewSession = defineTool({
@@ -893,11 +1032,11 @@ export const previewSession = defineTool({
       const ex = exerciseOf(cfg.id, S)
       const mode = modeOf({ ...cfg, id: cfg.id })
       const { plan, sets: rows } = built[i]!
-      const work = rows.filter(s => !isWarmupRow(s))
-      const openW = work[0]?.w || 0
-      const openR = work[0]?.r || 0
-      const openSec = work[0]?.sec || 0
-      const openMin = work[0]?.min || 0
+      const changed = changedFromPlan(
+        cfg,
+        mode,
+        rows.find(s => !isWarmupRow(s))
+      )
       const wSrc = sourceOf(S, cfg, plan, 'weight', r)
       const rSrc = sourceOf(S, cfg, plan, 'reps', r)
       return {
@@ -907,63 +1046,15 @@ export const previewSession = defineTool({
         mode,
         policy: plan.policy,
         policy_name: policyName(plan.policy),
-        planned: {
-          sets: cfg.sets || 1,
-          reps: mode === 'reps' ? cfg.reps || 0 : undefined,
-          sec: mode === 'time' ? cfg.sec || 0 : undefined,
-          min: mode === 'cardio' ? cfg.min || 0 : undefined,
-          weight: cfg.weight ?? undefined,
-          summary: exLine(cfg, unit)
-        },
-        prescription: {
-          kind: plan.kind,
-          weight: plan.weight ?? undefined,
-          reps: plan.reps ?? undefined,
-          sets: plan.sets ?? undefined,
-          // Triple progression aims each set on its own ("12, 12, 12, 9"); `reps` is the first set's.
-          row_reps: Array.isArray(plan.rowReps) ? plan.rowReps : undefined,
-          sec: plan.sec ?? undefined,
-          why: plan.why ? fmt(plan.why[0], plan.why.slice(1)) : null,
-          // This week's target of a running programme, when it speaks to this exercise.
-          programme: plan.prog
-            ? {
-                week: plan.prog.week,
-                weeks: plan.prog.weeks,
-                pct_1rm: plan.prog.pct,
-                target_rpe: plan.prog.rpe,
-                deload: plan.prog.deload === true
-              }
-            : undefined
-        },
-        opening_sets: rows.map(s => ({
-          phase: isWarmupRow(s) ? 'warmup' : 'work',
-          type: s.type || 'straight',
-          ...(isFailureSet(s) ? { failure: true } : {}),
-          label: setLabel(cfg.id, { ...s, done: undefined }, { ...cfg, id: cfg.id }),
-          w: Number(s.w) || 0,
-          r: Number(s.r) || 0,
-          sec: Number(s.sec) || 0,
-          min: Number(s.min) || 0,
-          speed: Number(s.speed) || 0
-        })),
+        planned: plannedView(cfg, mode, unit),
+        prescription: prescriptionView(plan),
+        opening_sets: rows.map(s => openingSet(s, cfg)),
         weight_source: wSrc,
         weight_source_text: SOURCE_TEXT[wSrc],
         reps_source: mode === 'reps' ? rSrc : undefined,
         reps_source_text: mode === 'reps' ? SOURCE_TEXT[rSrc] : undefined,
-        // The headline: did editing the routine change anything the user will see? Tracked per
-        // dimension — a bodyweight exercise whose weight is 0 either way still counts when the
-        // rep target moved, and saying which one moved saves the caller diffing it themselves.
-        changed: [
-          ...(mode === 'reps' && cfg.weight != null && openW !== cfg.weight ? ['weight'] : []),
-          ...(mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps ? ['reps'] : []),
-          ...(mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec ? ['sec'] : []),
-          ...(mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min ? ['min'] : [])
-        ],
-        differs_from_plan:
-          (mode === 'reps' && cfg.weight != null && openW !== cfg.weight) ||
-          (mode === 'reps' && (cfg.reps || 0) > 0 && openR !== cfg.reps) ||
-          (mode === 'time' && (cfg.sec || 0) > 0 && openSec !== cfg.sec) ||
-          (mode === 'cardio' && (cfg.min || 0) > 0 && openMin !== cfg.min)
+        changed,
+        differs_from_plan: changed.length > 0
       }
     })
 
@@ -1106,16 +1197,7 @@ export const searchExercises = defineTool({
     const hidden = hiddenIds(S)
     let hiddenMatches = 0
     for (const ex of allExercises(S)) {
-      if (!ex?.id || !ex.n) continue
-      if (p.body_part && ex.bp !== p.body_part) continue
-      if (
-        eq &&
-        !textOf(ex.eq || '')
-          .toLowerCase()
-          .includes(eq)
-      )
-        continue
-      if (p.category && (ex.cat || 'strength') !== p.category) continue
+      if (!ex?.id || !ex.n || !fitsFilters(ex, p, eq)) continue
       const score = p.query ? searchScore(ex, p.query) : 1
       if (score <= 0) continue
       if (hidden.has(ex.id) && !p.include_hidden) hiddenMatches++
@@ -1125,23 +1207,42 @@ export const searchExercises = defineTool({
     const limit = p.limit || 15
     return {
       total: scored.length,
-      exercises: scored.slice(0, limit).map(([, ex]) => ({
-        id: ex.id,
-        name: ex.n,
-        body_part: ex.bp || null,
-        target: ex.tg || null,
-        equipment: ex.eq || null,
-        category: ex.cat || 'strength',
-        ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
-        ...((S.customEx ?? []).some(c => c && c.id === ex.id) ? { own: true } : {}),
-        ...(hidden.has(ex.id) ? { hidden: true } : {})
-      })),
+      exercises: scored.slice(0, limit).map(([, ex]) => exerciseHit(ex, S, hidden)),
       ...(scored.length > limit ? { more: `${scored.length - limit} more: narrow the query or add a filter` } : {}),
       ...(hiddenMatches
         ? { hidden_matches: `${hiddenMatches} hidden by the user; include_hidden: true lists them` }
         : {})
     }
   }
+})
+
+/** Whether an exercise is of the body part, equipment and category asked for. */
+function fitsFilters(
+  ex: Ex,
+  p: { body_part?: string | undefined; category?: string | undefined },
+  eq: string
+): boolean {
+  if (p.body_part && ex.bp !== p.body_part) return false
+  if (
+    eq &&
+    !textOf(ex.eq || '')
+      .toLowerCase()
+      .includes(eq)
+  )
+    return false
+  return !(p.category && (ex.cat || 'strength') !== p.category)
+}
+
+const exerciseHit = (ex: Ex, S: Partial<ProfileState>, hidden: Set<string>) => ({
+  id: ex.id,
+  name: ex.n,
+  body_part: ex.bp || null,
+  target: ex.tg || null,
+  equipment: ex.eq || null,
+  category: ex.cat || 'strength',
+  ...(ex.hd ? { mode: 'time' } : ex.bp === 'cardio' ? { mode: 'cardio' } : {}),
+  ...((S.customEx ?? []).some(c => c && c.id === ex.id) ? { own: true } : {}),
+  ...(hidden.has(ex.id) ? { hidden: true } : {})
 })
 
 export const TOOLS = [
