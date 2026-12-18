@@ -137,16 +137,19 @@ const padding = (axes: boolean, tickPrefix: string, hasRight: boolean, hint: boo
 })
 
 // Where everything goes: the padding, the two scales and the points the line is drawn through.
-function geometry(
-  o: Required<Pick<LineChartProps, 'h' | 'axes' | 'goal' | 'invert' | 'tickPrefix'>> & {
-    points: ChartPoint[]
-    first: ChartPoint
-    series: ChartSeries[] | null
-    right: RightLine | null
-    trend: ChartPoint[] | null
-    yHint: { hi?: string } | null
-  }
-) {
+function geometry(o: {
+  h: number
+  axes: boolean
+  goal: number | null
+  invert: boolean
+  tickPrefix: string
+  points: ChartPoint[]
+  first: ChartPoint
+  series: ChartSeries[] | null
+  right: RightLine | null
+  trend: ChartPoint[] | null
+  yHint: { hi?: string } | null
+}) {
   const { points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix } = o
   const H = h
   const rightPts = right?.points ?? []
