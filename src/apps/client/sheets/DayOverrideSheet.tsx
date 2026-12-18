@@ -12,10 +12,84 @@ import { activitiesOn } from '../lib/activities.ts'
 import { activitySheet, ActivityRow } from '../components/ActivitySheet.tsx'
 import { queueRemaining, pinState } from '@forklift/core/queue'
 import { DAY_NOTE_LABEL, DAY_NOTE_ICON, dayNoteOf, canNoteDay } from '@forklift/core/day-notes'
-import type { Routine } from '@forklift/core/model'
+import type { Routine, State } from '@forklift/core/model'
 import { dayNoteSheet } from './DayNoteSheet.tsx'
 import { logPastWorkoutSheet } from './LogPastWorkoutSheet.tsx'
 import { update, toast, ui } from './shared.ts'
+
+// What a pick says once made.
+function setMessage(st: State, v: string, iso: string): string {
+  return v === ''
+    ? t('Back to weekly plan')
+    : v === 'rest'
+      ? t('{0} set to rest', fmtDate(iso))
+      : t('{0} planned for {1}', (st.routines.find(r => r.id === v) || {}).name, fmtDate(iso))
+}
+
+// The day's note, or the row to add one.
+function DayNoteRow({ iso, note }: { iso: string; note: ReturnType<typeof dayNoteOf> }) {
+  return (
+    <div className="day-note" style={{ marginBottom: 14 }}>
+      <div className="item day-note-row" {...tappable(() => dayNoteSheet(iso))}>
+        <span className="lrow-i" style={{ background: 'var(--surface-3)' }}>
+          <Icon name={note?.tag ? DAY_NOTE_ICON[note.tag] : 'note'} />
+        </span>
+        <div className="grow">
+          {note ? (
+            <>
+              <div className="tt">{note.tag ? t(DAY_NOTE_LABEL[note.tag]) : t('Day note')}</div>
+              {note.text && (
+                <div className="ss" style={{ whiteSpace: 'pre-wrap' }}>
+                  {note.text}
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="tt">{t('Add a note for this day')}</div>
+          )}
+        </div>
+        <Icon name={note ? 'pencil' : 'plus'} className="chev" />
+      </div>
+    </div>
+  )
+}
+
+// The activities logged on the day, and the row to log one.
+function DayActivities({
+  iso,
+  acts,
+  close
+}: {
+  iso: string
+  acts: ReturnType<typeof activitiesOn>
+  close: () => void
+}) {
+  return (
+    <div className="day-note day-recov" style={{ marginBottom: 14 }}>
+      {acts.map(a => (
+        <ActivityRow key={a.id} a={a} showDate={false} />
+      ))}
+      {iso <= todayISO() && (
+        <div
+          className="item act-row"
+          {...tappable(() => {
+            close()
+            activitySheet({ day: iso })
+          })}
+        >
+          <span className="lrow-i act-i" aria-hidden="true">
+            <Icon name="figureRun" />
+          </span>
+          <div className="grow">
+            <div className="tt">{t('Log an activity')}</div>
+            <div className="ss">{t('A run, a ride, a match')}</div>
+          </div>
+          <Icon name="plus" className="chev" />
+        </div>
+      )}
+    </div>
+  )
+}
 
 /* ============================ day override / assign ============================ */
 function DayOverride({ iso, close }: { iso: string; close: () => void }) {
@@ -68,13 +142,7 @@ function DayOverride({ iso, close }: { iso: string; close: () => void }) {
       else s.dayPlan![iso] = v
     })
     close()
-    toast(
-      v === ''
-        ? t('Back to weekly plan')
-        : v === 'rest'
-          ? t('{0} set to rest', fmtDate(iso))
-          : t('{0} planned for {1}', (st.routines.find(r => r.id === v) || {}).name, fmtDate(iso))
-    )
+    toast(setMessage(st, v, iso))
   }
   const row = (r: Routine) => (
     <div key={r.id} className="item" {...tappable(() => set(r.id))}>
@@ -106,56 +174,9 @@ function DayOverride({ iso, close }: { iso: string; close: () => void }) {
           </Button>
         </div>
       )}
-      {canNote && (
-        <div className="day-note" style={{ marginBottom: 14 }}>
-          <div className="item day-note-row" {...tappable(() => dayNoteSheet(iso))}>
-            <span className="lrow-i" style={{ background: 'var(--surface-3)' }}>
-              <Icon name={note?.tag ? DAY_NOTE_ICON[note.tag] : 'note'} />
-            </span>
-            <div className="grow">
-              {note ? (
-                <>
-                  <div className="tt">{note.tag ? t(DAY_NOTE_LABEL[note.tag]) : t('Day note')}</div>
-                  {note.text && (
-                    <div className="ss" style={{ whiteSpace: 'pre-wrap' }}>
-                      {note.text}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <div className="tt">{t('Add a note for this day')}</div>
-              )}
-            </div>
-            <Icon name={note ? 'pencil' : 'plus'} className="chev" />
-          </div>
-        </div>
-      )}
+      {canNote && <DayNoteRow iso={iso} note={note} />}
       {/* Activities on this day (lib/activities.ts): a run, a match. Logged by hand here too. */}
-      {(acts.length > 0 || iso <= todayISO()) && (
-        <div className="day-note day-recov" style={{ marginBottom: 14 }}>
-          {acts.map(a => (
-            <ActivityRow key={a.id} a={a} showDate={false} />
-          ))}
-          {iso <= todayISO() && (
-            <div
-              className="item act-row"
-              {...tappable(() => {
-                close()
-                activitySheet({ day: iso })
-              })}
-            >
-              <span className="lrow-i act-i" aria-hidden="true">
-                <Icon name="figureRun" />
-              </span>
-              <div className="grow">
-                <div className="tt">{t('Log an activity')}</div>
-                <div className="ss">{t('A run, a ride, a match')}</div>
-              </div>
-              <Icon name="plus" className="chev" />
-            </div>
-          )}
-        </div>
-      )}
+      {(acts.length > 0 || iso <= todayISO()) && <DayActivities iso={iso} acts={acts} close={close} />}
       {coach.length > 0 && (
         <>
           <h4 className="sec" style={{ marginTop: 0 }}>
