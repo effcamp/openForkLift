@@ -106,48 +106,111 @@ const reduced = (): boolean => {
 const scrollOf = (host: HTMLElement | Window): number =>
   host === window ? window.scrollY || document.scrollingElement?.scrollTop || 0 : (host as HTMLElement).scrollTop
 
-/** `L` is the list element the ref goes on (a div unless said otherwise). */
-export function useListReorder<L extends HTMLElement = HTMLDivElement>(
-  count: number,
-  onMove: (from: number, to: number) => void
-): ListReorder<L> {
-  const listRef = useRef<L | null>(null)
-  const gesture = useRef<Gesture | null>(null)
-  const hold = useRef<Hold | null>(null)
-  const swallow = useRef(0)
-  const onMoveRef = useRef(onMove)
-  onMoveRef.current = onMove
-  // { from, to, dy, stride } while a row is held; { quiet: true } for the frame a move lands in.
-  const [drag, setDrag] = useState<DragState>(null)
-  const tops = useRef(new Map<string | null, number>())
+const reorderRows = (list: HTMLElement | null): Element[] =>
+  [...(list?.children ?? [])].filter(el => el.hasAttribute('data-reorder-row'))
 
-  const rowsOf = (): Element[] =>
-    [...(listRef.current?.children ?? [])].filter(el => el.hasAttribute('data-reorder-row'))
-  // Each row's top relative to the list, not the screen: a scroll between two renders moves
-  // every row on screen and must not read as a move (review 1.4.6, 40 of 40 rows slid).
-  const measure = (): Map<string | null, number> => {
-    const m = new Map<string | null, number>()
-    const base = listRef.current?.getBoundingClientRect()?.top
-    if (base === undefined || !Number.isFinite(base)) return m
-    for (const row of rowsOf()) {
-      const key = row.getAttribute('data-reorder-key')
-      // A test's fake row may have no box.
-      const top = (row.getBoundingClientRect() as DOMRect | undefined)?.top
-      if (key != null && top !== undefined && Number.isFinite(top)) m.set(key, top - base)
-    }
-    return m
+// Each row's top relative to the list, not the screen: a scroll between two renders moves
+// every row on screen and must not read as a move (review 1.4.6, 40 of 40 rows slid).
+function measureTops(list: HTMLElement | null): Map<string | null, number> {
+  const m = new Map<string | null, number>()
+  const base = list?.getBoundingClientRect()?.top
+  if (base === undefined || !Number.isFinite(base)) return m
+  for (const row of reorderRows(list)) {
+    const key = row.getAttribute('data-reorder-key')
+    // A test's fake row may have no box.
+    const top = (row.getBoundingClientRect() as DOMRect | undefined)?.top
+    if (key != null && top !== undefined && Number.isFinite(top)) m.set(key, top - base)
   }
+  return m
+}
 
-  const cancelHold = () => {
-    if (hold.current) {
-      clearTimeout(hold.current.timer)
-      hold.current = null
-    }
+// FLIP: each row whose top moved between `before` and `now` slides from there to here.
+function flipRows(rows: Element[], before: Map<string | null, number>, now: Map<string | null, number>): void {
+  for (const row of rows) {
+    const key = row.getAttribute('data-reorder-key')
+    const was = before.get(key),
+      is = now.get(key)
+    // A row without animate() (an old engine, a test) just jumps.
+    if (
+      was == null ||
+      is == null ||
+      Math.abs(was - is) < 0.5 ||
+      typeof (row as Partial<Element>).animate !== 'function'
+    )
+      continue
+    row.animate([{ transform: `translateY(${was - is}px)` }, { transform: 'translateY(0)' }], {
+      duration: FLIP_MS,
+      easing: EASE
+    })
   }
+}
 
-  // Listeners that live as long as the list: no page scroll under a held row (only a non-passive
-  // touchmove can stop a touch scroll the browser has begun), the release's tap swallowed, and
-  // a drag put back on Escape or when the app goes away.
+// How far a passed row slides: the held row's height plus the gap between rows. On a list of
+// even rows that is the distance from one row to the next; the live workout's exercises are
+// cards of every height, and a passed card has to make room for this one, not for the first.
+// rows[i] is there, so are rects[0] and rects[i].
+function strideOf(rects: DOMRect[], i: number): number {
+  const r0 = rects[0] as DOMRect,
+    ri = rects[i] as DOMRect,
+    r1 = rects[1]
+  const gap = r1 ? r1.top - r0.bottom : NaN
+  if (Number.isFinite(gap) && ri.height > 0) return ri.height + Math.max(0, gap)
+  return r1 ? Math.abs(r1.top - r0.top) || r0.height : r0.height
+}
+
+// Where the held row is (dy, with a soft edge past the first and last rows) and the index it
+// would land at. Called only with the rows measured: g.rects holds every row, g.from among them.
+function dragPlace(g: Gesture): { dy: number; to: number } {
+  // Where the held row is in the list's own coordinates: the finger's travel plus how far the
+  // page scrolled under it since the lift.
+  // Far enough to pass the first and the last row's middle, whichever of their edges that
+  // takes: with rows of every height (an exercise below a tall superset, a superset above a
+  // short exercise) lining up the tops or the bottoms alone can leave it short.
+  const held0 = g.rects[g.from] as DOMRect,
+    first = g.rects[0] as DOMRect,
+    last = g.rects[g.rects.length - 1] as DOMRect
+  const top = Math.min(first.top - held0.top, first.bottom - held0.bottom)
+  const bottom = Math.max(last.top - held0.top, last.bottom - held0.bottom)
+  const band = (x: number): number => (x * 60) / (60 + Math.abs(x))
+  let dy = g.y - g.y0 + (scrollOf(g.host) - g.scroll0)
+  if (dy < top) dy = top + band(dy - top)
+  else if (dy > bottom) dy = bottom + band(dy - bottom)
+  const held = held0
+  const mid = held.top + held.height / 2 + dy
+  // The new index is how many of the other rows now sit above the held row's middle.
+  const to = g.rects.reduce((n, r, k) => n + (k !== g.from && r.top + r.height / 2 < mid ? 1 : 0), 0)
+  return { dy, to }
+}
+
+// The held row follows the pointer, a touch larger; the rows between where it was and where it
+// would land slide one place towards the gap it left.
+function rowStyleOf(drag: DragState, i: number): CSSProperties | undefined {
+  if (!drag) return undefined
+  if ('quiet' in drag) return { transition: 'none' }
+  const slide = `transform ${SLIDE_MS}ms ${EASE}`
+  if (i === drag.from)
+    return {
+      transform: `translateY(${drag.dy}px)`,
+      scale: '1.02',
+      zIndex: 2,
+      position: 'relative',
+      transition: 'none'
+    }
+  if (drag.from < drag.to && i > drag.from && i <= drag.to)
+    return { transform: `translateY(${-drag.stride}px)`, transition: slide }
+  if (drag.to < drag.from && i >= drag.to && i < drag.from)
+    return { transform: `translateY(${drag.stride}px)`, transition: slide }
+  return { transform: 'translateY(0)', transition: slide }
+}
+
+// Listeners that live as long as the list: no page scroll under a held row (only a non-passive
+// touchmove can stop a touch scroll the browser has begun) and the release's tap swallowed.
+// (Escape and the app going away put a drag back: useListReorder.)
+function useListGuards(
+  listRef: RefObject<HTMLElement | null>,
+  gesture: RefObject<Gesture | null>,
+  swallow: RefObject<number>
+): void {
   useEffect(() => {
     const el = listRef.current
     if (!el) return undefined
@@ -168,6 +231,34 @@ export function useListReorder<L extends HTMLElement = HTMLDivElement>(
       el.removeEventListener('click', click, true)
     }
   })
+}
+
+/** `L` is the list element the ref goes on (a div unless said otherwise). */
+export function useListReorder<L extends HTMLElement = HTMLDivElement>(
+  count: number,
+  onMove: (from: number, to: number) => void
+): ListReorder<L> {
+  const listRef = useRef<L | null>(null)
+  const gesture = useRef<Gesture | null>(null)
+  const hold = useRef<Hold | null>(null)
+  const swallow = useRef(0)
+  const onMoveRef = useRef(onMove)
+  onMoveRef.current = onMove
+  // { from, to, dy, stride } while a row is held; { quiet: true } for the frame a move lands in.
+  const [drag, setDrag] = useState<DragState>(null)
+  const tops = useRef(new Map<string | null, number>())
+
+  const rowsOf = (): Element[] => reorderRows(listRef.current)
+  const measure = (): Map<string | null, number> => measureTops(listRef.current)
+
+  const cancelHold = () => {
+    if (hold.current) {
+      clearTimeout(hold.current.timer)
+      hold.current = null
+    }
+  }
+
+  useListGuards(listRef, gesture, swallow)
   useEffect(() => {
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && gesture.current) {
@@ -192,48 +283,12 @@ export function useListReorder<L extends HTMLElement = HTMLDivElement>(
   useLayoutEffect(() => {
     if (drag && !('quiet' in drag)) return
     const now = measure()
-    if (!reduced()) {
-      for (const row of rowsOf()) {
-        const key = row.getAttribute('data-reorder-key')
-        const was = tops.current.get(key),
-          is = now.get(key)
-        // A row without animate() (an old engine, a test) just jumps.
-        if (
-          was == null ||
-          is == null ||
-          Math.abs(was - is) < 0.5 ||
-          typeof (row as Partial<Element>).animate !== 'function'
-        )
-          continue
-        row.animate([{ transform: `translateY(${was - is}px)` }, { transform: 'translateY(0)' }], {
-          duration: FLIP_MS,
-          easing: EASE
-        })
-      }
-    }
+    if (!reduced()) flipRows(rowsOf(), tops.current, now)
     tops.current = now
   })
 
-  // Called only with the rows measured: g.rects holds every row, g.from among them.
   const place = (g: Gesture): void => {
-    // Where the held row is in the list's own coordinates: the finger's travel plus how far the
-    // page scrolled under it since the lift.
-    // Far enough to pass the first and the last row's middle, whichever of their edges that
-    // takes: with rows of every height (an exercise below a tall superset, a superset above a
-    // short exercise) lining up the tops or the bottoms alone can leave it short.
-    const held0 = g.rects[g.from] as DOMRect,
-      first = g.rects[0] as DOMRect,
-      last = g.rects[g.rects.length - 1] as DOMRect
-    const top = Math.min(first.top - held0.top, first.bottom - held0.bottom)
-    const bottom = Math.max(last.top - held0.top, last.bottom - held0.bottom)
-    const band = (x: number): number => (x * 60) / (60 + Math.abs(x))
-    let dy = g.y - g.y0 + (scrollOf(g.host) - g.scroll0)
-    if (dy < top) dy = top + band(dy - top)
-    else if (dy > bottom) dy = bottom + band(dy - bottom)
-    const held = held0
-    const mid = held.top + held.height / 2 + dy
-    // The new index is how many of the other rows now sit above the held row's middle.
-    const to = g.rects.reduce((n, r, k) => n + (k !== g.from && r.top + r.height / 2 < mid ? 1 : 0), 0)
+    const { dy, to } = dragPlace(g)
     if (to !== g.to) vibrate(6)
     g.to = to
     setDrag({ from: g.from, to, dy, stride: g.stride })
@@ -256,20 +311,7 @@ export function useListReorder<L extends HTMLElement = HTMLDivElement>(
     const row = rows[i]
     if (!row || !listRef.current) return false
     const rects = rows.map(r => r.getBoundingClientRect())
-    // rows[i] is there, so are rects[0] and rects[i].
-    const r0 = rects[0] as DOMRect,
-      ri = rects[i] as DOMRect,
-      r1 = rects[1]
-    // How far a passed row slides: the held row's height plus the gap between rows. On a list of
-    // even rows that is the distance from one row to the next; the live workout's exercises are
-    // cards of every height, and a passed card has to make room for this one, not for the first.
-    const gap = r1 ? r1.top - r0.bottom : NaN
-    const stride =
-      Number.isFinite(gap) && ri.height > 0
-        ? ri.height + Math.max(0, gap)
-        : r1
-          ? Math.abs(r1.top - r0.top) || r0.height
-          : r0.height
+    const stride = strideOf(rects, i)
     const host = scrollHostFor(listRef.current)
     gesture.current = {
       id: pointerId,
@@ -403,26 +445,7 @@ export function useListReorder<L extends HTMLElement = HTMLDivElement>(
     }
   })
 
-  // The held row follows the pointer, a touch larger; the rows between where it was and where it
-  // would land slide one place towards the gap it left.
-  const rowStyle = (i: number): CSSProperties | undefined => {
-    if (!drag) return undefined
-    if ('quiet' in drag) return { transition: 'none' }
-    const slide = `transform ${SLIDE_MS}ms ${EASE}`
-    if (i === drag.from)
-      return {
-        transform: `translateY(${drag.dy}px)`,
-        scale: '1.02',
-        zIndex: 2,
-        position: 'relative',
-        transition: 'none'
-      }
-    if (drag.from < drag.to && i > drag.from && i <= drag.to)
-      return { transform: `translateY(${-drag.stride}px)`, transition: slide }
-    if (drag.to < drag.from && i >= drag.to && i < drag.from)
-      return { transform: `translateY(${drag.stride}px)`, transition: slide }
-    return { transform: 'translateY(0)', transition: slide }
-  }
+  const rowStyle = (i: number): CSSProperties | undefined => rowStyleOf(drag, i)
 
   const live = drag && !('quiet' in drag) ? drag : null
   return {

@@ -1,8 +1,8 @@
 import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ComponentType, type ReactNode } from 'react'
-import type { Location } from 'react-router-dom'
+import type { Location, NavigateFunction, NavigationType } from 'react-router-dom'
 import { hideBoot } from './lib/boot.ts'
 import { HashRouter, Routes, Route, Navigate, useNavigate, useLocation, useNavigationType } from 'react-router-dom'
-import { useStore } from './store/useStore.ts'
+import { useStore, type StoreState } from './store/useStore.ts'
 import { useUI } from './store/useUI.ts'
 import { bindUI } from './components/ui.tsx'
 import { setWeightDecimals } from '@forklift/core/format'
@@ -149,11 +149,9 @@ const scrollPositions = new Map<string | null, number>()
 
 bindUI(useUI) // lets the shared controls open sheets without importing the store at module scope
 
-function Shell() {
-  const navigate = useNavigate()
-  const loc = useLocation()
-  const navType = useNavigationType()
-  const { S, user, ready } = useStore()
+// The profile's switches that live in modules: sounds, vibration, the band names, display and
+// voice prefs, and a circuit's clock carried over a reload.
+function useProfileEffects(S: StoreState['S'], ready: boolean): void {
   // iOS: whether timer sounds get past the ring/silent switch (Settings → Sounds). Page-level,
   // so it is applied here on load and on change rather than at each beep.
   useEffect(() => {
@@ -181,9 +179,11 @@ function Shell() {
     wireCircuit()
     restoreCircuit()
   }, [ready])
-  const isGuest = useStore(s => s.isGuest())
-  const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
-  const permSteps = useStore(s => s.permSteps)
+}
+
+// Navigation wired up: lib/nav.ts's navigate, the phone's orientation, and leaving a workout being
+// edited by any route.
+function useNavWiring(navigate: NavigateFunction, loc: Location, editingWorkoutId: unknown): void {
   useEffect(() => {
     setNav(navigate)
   }, [navigate])
@@ -204,7 +204,11 @@ function Shell() {
     const destination = loc.pathname + loc.search
     navigate('/workout', { replace: true })
     exitWorkoutEdit(() => navigate(destination, { replace: true }))
-  }, [loc.pathname, loc.search, S.active?.editingWorkoutId, navigate])
+  }, [loc.pathname, loc.search, editingWorkoutId, navigate])
+}
+
+// The look: theme, icons, and how weights are shown.
+function useLookEffects(S: StoreState['S']): void {
   useEffect(() => {
     const apply = () => {
       const mode = applyLook({ theme: S.theme, themeBackground: S.themeBackground, themeAccent: S.themeAccent })
@@ -230,10 +234,10 @@ function Shell() {
   useEffect(() => {
     setWeightDecimals(ownStep && stepPlaces(ownStep) >= 2 ? 2 : S.wdec)
   }, [S.wdec, ownStep])
-  // Forward navigation starts at the top; going back lands where you left off.
-  // The position is recorded from scroll events rather than read at route
-  // change, because by then a shorter page may already have clamped it.
-  const pathRef = useRef<string | null>(null)
+}
+
+// Page-wide helpers installed once, and the push subscription handed over again per signed-in boot.
+function useAppWide(userId: unknown, ready: boolean): void {
   // iOS leaves the page displaced after the keyboard goes away (see lib/viewport-guard.ts).
   useEffect(() => installViewportGuard(), [])
   // Click-drag a horizontal chip strip to scroll it sideways (lib/hchips.ts) — on a desktop
@@ -243,9 +247,16 @@ function Shell() {
   // lib/push.ts): a subscription the instance lost is back before the next reminder is due,
   // with nobody having to visit Settings. Web only — the APK has no service worker.
   useEffect(() => {
-    if (MOBILE || !user || !ready) return
+    if (MOBILE || !userId || !ready) return
     syncPushSubscription().catch(() => {})
-  }, [user?.id, ready])
+  }, [userId, ready])
+}
+
+function useScrollMemory(loc: Location, navType: NavigationType) {
+  // Forward navigation starts at the top; going back lands where you left off.
+  // The position is recorded from scroll events rather than read at route
+  // change, because by then a shorter page may already have clamped it.
+  const pathRef = useRef<string | null>(null)
   useEffect(() => {
     const onScroll = () => {
       // Modals pins the body while a sheet is open; scrollY is 0 then, not a position.
@@ -331,13 +342,47 @@ function Shell() {
     const frame = window.requestAnimationFrame(() => window.scrollTo(0, y))
     return () => window.cancelAnimationFrame(frame)
   }, [loc.pathname, navType])
-  // bound to the workout, not to the route — checking Stats mid-session keeps the screen on
-  // ...but not for ever: a workout left quiet for 15 min lets the screen lock (lib/wakelock-quiet.ts)
+  return { pathRef, preview }
+}
+
+// bound to the workout, not to the route — checking Stats mid-session keeps the screen on
+// ...but not for ever: a workout left quiet for 15 min lets the screen lock (lib/wakelock-quiet.ts)
+function useWorkoutWakeLock(S: StoreState['S']): void {
   const resting = useUI(u => !!(u.timer && !u.timer.ready && !u.timer.paused) || !!(u.work && !u.work.paused))
   // a circuit clock counts too: an interval step can run 60 min untouched, and our release is global
   const circuitOn = useCircuit(c => !!c.run && !c.run.ended && c.run.paused == null)
   const quiet = useQuiet(S.active, resting || circuitOn)
   useWakeLock(wantsWakeLock(S) && !quiet)
+}
+
+// The tab bar and what floats above it, when the screen has tabs.
+function TabChrome({ noTabs, authed, pathname }: { noTabs: boolean; authed: boolean; pathname: string }) {
+  return (
+    <>
+      {!noTabs && <TabBar />}
+      {!noTabs && authed && <ScrollTopButton off={pathname === '/workout'} path={pathname} />}
+      {!noTabs && authed && <WorkoutBar />}
+      {/* The + of the diary and of Lift, the two pages that have one (issue #336). */}
+      {!noTabs && authed && pathname === FOOD_TABS.diary && <FoodFab />}
+      {!noTabs && authed && pathname === '/plan' && <LiftFab />}
+    </>
+  )
+}
+
+function Shell() {
+  const navigate = useNavigate()
+  const loc = useLocation()
+  const navType = useNavigationType()
+  const { S, user, ready } = useStore()
+  useProfileEffects(S, ready)
+  const isGuest = useStore(s => s.isGuest())
+  const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)
+  const permSteps = useStore(s => s.permSteps)
+  useNavWiring(navigate, loc, S.active?.editingWorkoutId)
+  useLookEffects(S)
+  useAppWide(user?.id, ready)
+  const { pathRef, preview } = useScrollMemory(loc, navType)
+  useWorkoutWakeLock(S)
   // A running workout has the whole screen (v1.3.11): no tab bar, and the rest bar docks to the
   // bottom edge in its place. Its header's ⌄ goes back to the app, where the bar above the tabs
   // (components/WorkoutBar.tsx) brings it back. Finishing stays in the workout's own header and list, not in a bottom button
@@ -448,12 +493,7 @@ function Shell() {
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
-      {!noTabs && <TabBar />}
-      {!noTabs && authed && <ScrollTopButton off={loc.pathname === '/workout'} path={loc.pathname} />}
-      {!noTabs && authed && <WorkoutBar />}
-      {/* The + of the diary and of Lift, the two pages that have one (issue #336). */}
-      {!noTabs && authed && loc.pathname === FOOD_TABS.diary && <FoodFab />}
-      {!noTabs && authed && loc.pathname === '/plan' && <LiftFab />}
+      <TabChrome noTabs={noTabs} authed={!!authed} pathname={loc.pathname} />
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />

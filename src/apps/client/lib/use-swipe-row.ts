@@ -225,6 +225,160 @@ export interface SwipeRow {
     onPointerCancel: (e: Pointer) => void
   }
 }
+interface RowEls {
+  outer: HTMLDivElement
+  front: HTMLDivElement
+  del: HTMLDivElement | null
+  cp: HTMLDivElement | null
+}
+// Draws the row at offset `off` (gliding over `ms`): the front slid, the pane on that side as wide
+// as the gap, the armed side marked. Returns `armed`.
+function paintRow({ outer, front, del, cp }: RowEls, off: number, ms: number, armed: ReturnType<typeof armedFor>) {
+  const tr = ms && !reducedMotion() ? `${ms}ms cubic-bezier(.32,.72,0,1)` : ''
+  front.style.transition = tr ? `transform ${tr}` : 'none'
+  front.style.transform = off ? `translateX(${off}px)` : ''
+  for (const [pane, width] of [
+    [del, Math.max(0, -off)],
+    [cp, Math.max(0, off)]
+  ] as const) {
+    if (!pane) continue
+    pane.style.transition = tr ? `width ${tr}` : 'none'
+    pane.style.width = width + 'px'
+  }
+  del?.classList.toggle('armed', armed === 'delete')
+  cp?.classList.toggle('armed', armed === 'copy')
+  outer.classList.toggle('go-del', off < 0)
+  outer.classList.toggle('go-cp', off > 0)
+  return armed
+}
+
+// The buzz for crossing a commit point, except into or out of a delete the row refuses.
+function buzzUnlessBlocked(armed: string | null, prevArmed: string | null, canDelete: boolean | undefined): void {
+  const deleting = armed === 'delete' || prevArmed === 'delete'
+  if (!(deleting && canDelete === false)) vibrate(8)
+}
+
+// The red flash of a delete the row refuses.
+function flashRed(outer: HTMLElement, later: (fn: () => void, ms: number) => unknown): void {
+  outer.classList.remove('flash-red')
+  void outer.offsetWidth
+  outer.classList.add('flash-red')
+  later(() => outer.classList.remove('flash-red'), 520)
+}
+
+// A deleted row folds to nothing, then `done`; at once where there is no animate().
+function collapseRow(outer: HTMLElement, done: () => void): Animation | null {
+  const h = outer.offsetHeight
+  outer.style.overflow = 'hidden'
+  if (typeof outer.animate !== 'function') {
+    done()
+    return null
+  }
+  const anim = outer.animate([{ height: h + 'px' }, { height: '0px' }], {
+    duration: 180,
+    easing: 'cubic-bezier(.32,.72,0,1)',
+    fill: 'forwards'
+  })
+  anim.onfinish = done
+  return anim
+}
+
+// The swipe has gone sideways: the row is the finger's (captured, the release's tap swallowed,
+// a field in it unfocused, another open row shut).
+function lockSideways(d: SwipeGesture, pointerId: number, outer: HTMLDivElement | null): void {
+  d.lock = 'x'
+  d.w = outer?.clientWidth || 1
+  try {
+    outer?.setPointerCapture?.(pointerId)
+  } catch {
+    /* the gesture still tracks */
+  }
+  swallowNextClick()
+  const a = typeof document !== 'undefined' ? document.activeElement : null
+  if (a && a !== document.body && outer?.contains(a)) (a as Partial<HTMLElement>).blur?.()
+  if (shared.open && shared.open.el !== outer) closeOpenRow()
+  outer?.classList.add('dragging')
+}
+
+// The first-use hint's nudges: toward the start (red shows), back, toward the end, back. A
+// delete-only row nudges toward the start only.
+const peekSteps = (canCopy: boolean): [number, number][] => [
+  [-PEEK, 250],
+  [0, 250],
+  ...(canCopy
+    ? ([
+        [PEEK, 250],
+        [0, 250]
+      ] as [number, number][])
+    : [])
+]
+
+// A touch or a pen, not on a sub-row or a pane, not at the screen's edge (the system's back
+// gesture), and the owner lets it.
+function swipeMayStart(e: Pointer, canSwipe: (() => boolean) | undefined): boolean {
+  if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return false
+  if ((e.target as Partial<Element>).closest?.('.subrow,.swpane')) return false
+  if (canSwipe && !canSwipe()) return false
+  const width = typeof window !== 'undefined' ? window.innerWidth : 0
+  return !(width && inEdgeZone(e.clientX, width))
+}
+
+// Timeouts the row cancels together when it resets or goes.
+function useTimers() {
+  // Made once, so the row's callbacks and effects can name them without running again.
+  const [timers] = useState(() => {
+    let pending: ReturnType<typeof setTimeout>[] = []
+    return {
+      later: (fn: () => void, ms: number) => {
+        const id = setTimeout(fn, ms)
+        pending.push(id)
+        return id
+      },
+      clearTimers: () => {
+        pending.forEach(clearTimeout)
+        pending = []
+      }
+    }
+  })
+  return timers
+}
+
+// touchmove is attached by hand and not passive, so a locked sideways swipe can keep the page
+// from scrolling under it on browsers that do not honour touch-action on the row: React's own
+// touch handlers are passive, and on iOS Safari a touch that starts on a row is claimed for the
+// page's scroll before a passive handler gets a say. Before the lock it does nothing.
+function useSideSwipeHoldsPage(outerRef: RefObject<HTMLDivElement | null>, g: RefObject<SwipeGesture | null>): void {
+  useEffect(() => {
+    install()
+    const el = outerRef.current
+    if (!el) return
+    const onTouchMove = (e: TouchEvent) => {
+      if (g.current?.lock === 'x' && e.cancelable) e.preventDefault()
+    }
+    el.addEventListener('touchmove', onTouchMove, { passive: false })
+    return () => el.removeEventListener('touchmove', onTouchMove)
+  }, [outerRef, g])
+}
+
+// Plays the hint's nudges one after the other; `peeking` holds the next one's timer while it plays.
+function playPeek(
+  steps: [number, number][],
+  paint: (off: number, ms?: number) => void,
+  peeking: RefObject<ReturnType<typeof setTimeout> | null>
+): void {
+  let k = 0
+  const step = () => {
+    if (k >= steps.length) {
+      peeking.current = null
+      return
+    }
+    const [off, ms] = steps[k++] as [number, number]
+    paint(off, ms)
+    peeking.current = setTimeout(step, ms + 50)
+  }
+  step()
+}
+
 export function useSwipeRow({
   canDelete = true,
   canCopy = true,
@@ -242,21 +396,11 @@ export function useSwipeRow({
   const o = useRef(0) // current logical offset
   const busy = useRef(false) // an act is animating
   const peeking = useRef<ReturnType<typeof setTimeout> | null>(null) // the first-use hint's pending timer while it plays
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const { later, clearTimers } = useTimers()
   const anim = useRef<Animation | null>(null)
   const [openSide, setOpenSide] = useState<'delete' | 'copy' | null>(null)
   const props = useRef<Omit<SwipeRowOptions, 'closeKey'>>({})
   props.current = { canDelete, canCopy, canSwipe, onCommit, onBlocked, onStart }
-
-  const later = (fn: () => void, ms: number) => {
-    const id = setTimeout(fn, ms)
-    timers.current.push(id)
-    return id
-  }
-  const clearTimers = () => {
-    timers.current.forEach(clearTimeout)
-    timers.current = []
-  }
 
   const paint = useCallback((off: number, ms = 0) => {
     const outer = outerRef.current,
@@ -268,29 +412,9 @@ export function useSwipeRow({
     const copy = props.current.canCopy !== false
     const prevArmed = armedFor(o.current, w, copy)
     o.current = off
-    const tr = ms && !reducedMotion() ? `${ms}ms cubic-bezier(.32,.72,0,1)` : ''
-    front.style.transition = tr ? `transform ${tr}` : 'none'
-    front.style.transform = off ? `translateX(${off}px)` : ''
-    const del = delRef.current,
-      cp = cpRef.current
-    for (const [pane, width] of [
-      [del, Math.max(0, -off)],
-      [cp, Math.max(0, off)]
-    ] as const) {
-      if (!pane) continue
-      pane.style.transition = tr ? `width ${tr}` : 'none'
-      pane.style.width = width + 'px'
-    }
-    const armed = armedFor(off, w, copy)
-    del?.classList.toggle('armed', armed === 'delete')
-    cp?.classList.toggle('armed', armed === 'copy')
-    outer.classList.toggle('go-del', off < 0)
-    outer.classList.toggle('go-cp', off > 0)
+    const armed = paintRow({ outer, front, del: delRef.current, cp: cpRef.current }, off, ms, armedFor(off, w, copy))
     // A tiny buzz crossing the commit point, either way (Android; Safari has no vibrate).
-    if (!ms && armed !== prevArmed && g.current?.lock) {
-      const deleting = armed === 'delete' || prevArmed === 'delete'
-      if (!(deleting && props.current.canDelete === false)) vibrate(8)
-    }
+    if (!ms && armed !== prevArmed && g.current?.lock) buzzUnlessBlocked(armed, prevArmed, props.current.canDelete)
   }, [])
 
   const reset = useCallback(() => {
@@ -305,7 +429,7 @@ export function useSwipeRow({
     paint(0)
     setOpenSide(null)
     if (shared.open?.el === outerRef.current) shared.open = null
-  }, [paint])
+  }, [paint, clearTimers])
 
   const close = useCallback(
     (instant = false) => {
@@ -330,10 +454,7 @@ export function useSwipeRow({
     setOpenSide(null)
     if (props.current.canDelete === false) {
       paint(0, 380)
-      outer.classList.remove('flash-red')
-      void outer.offsetWidth
-      outer.classList.add('flash-red')
-      later(() => outer.classList.remove('flash-red'), 520)
+      flashRed(outer, later)
       props.current.onBlocked?.()
       return
     }
@@ -346,8 +467,6 @@ export function useSwipeRow({
     busy.current = true
     paint(-(outer.clientWidth || 300), 170)
     later(() => {
-      const h = outer.offsetHeight
-      outer.style.overflow = 'hidden'
       const done = () => {
         busy.current = false
         props.current.onCommit?.('delete')
@@ -357,14 +476,8 @@ export function useSwipeRow({
           if (anim.current) reset()
         }, 300)
       }
-      if (typeof outer.animate === 'function') {
-        anim.current = outer.animate([{ height: h + 'px' }, { height: '0px' }], {
-          duration: 180,
-          easing: 'cubic-bezier(.32,.72,0,1)',
-          fill: 'forwards'
-        })
-        anim.current.onfinish = done
-      } else done()
+      const a = collapseRow(outer, done)
+      if (a) anim.current = a
     }, 170)
   }
 
@@ -411,31 +524,14 @@ export function useSwipeRow({
       anim.current?.cancel?.()
       if (shared.open?.el === outerRef.current) shared.open = null
     },
-    []
+    [clearTimers]
   )
 
-  // touchmove is attached by hand and not passive, so a locked sideways swipe can keep the page
-  // from scrolling under it on browsers that do not honour touch-action on the row: React's own
-  // touch handlers are passive, and on iOS Safari a touch that starts on a row is claimed for the
-  // page's scroll before a passive handler gets a say. Before the lock it does nothing.
-  useEffect(() => {
-    install()
-    const el = outerRef.current
-    if (!el) return
-    const onTouchMove = (e: TouchEvent) => {
-      if (g.current?.lock === 'x' && e.cancelable) e.preventDefault()
-    }
-    el.addEventListener('touchmove', onTouchMove, { passive: false })
-    return () => el.removeEventListener('touchmove', onTouchMove)
-  }, [])
+  useSideSwipeHoldsPage(outerRef, g)
 
   const onPointerDown = (e: Pointer): void => {
     if (busy.current || g.current) return
-    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
-    if ((e.target as Partial<Element>).closest?.('.subrow,.swpane')) return
-    if (props.current.canSwipe && !props.current.canSwipe()) return
-    const width = typeof window !== 'undefined' ? window.innerWidth : 0
-    if (width && inEdgeZone(e.clientX, width)) return
+    if (!swipeMayStart(e, props.current.canSwipe)) return
     // A real touch beats the first-use hint: it stops where it is and the row is the finger's
     // (QA 10-06: a swipe in the hint's first two seconds used to be swallowed).
     if (peeking.current) {
@@ -448,31 +544,14 @@ export function useSwipeRow({
   const onPointerMove = (e: Pointer): void => {
     const d = g.current
     if (!d || d.id !== e.pointerId) return
-    const dx = e.clientX - d.x0,
-      dy = e.clientY - d.y0
     if (!d.lock) {
-      const axis = axisOf(dx, dy)
+      const axis = axisOf(e.clientX - d.x0, e.clientY - d.y0)
       if (!axis) return
-      if (axis === 'y') {
+      if (axis === 'y' || (props.current.canSwipe && !props.current.canSwipe())) {
         g.current = null
         return
       }
-      if (props.current.canSwipe && !props.current.canSwipe()) {
-        g.current = null
-        return
-      }
-      d.lock = 'x'
-      d.w = outerRef.current?.clientWidth || 1
-      try {
-        outerRef.current?.setPointerCapture?.(e.pointerId)
-      } catch {
-        /* the gesture still tracks */
-      }
-      swallowNextClick()
-      const a = typeof document !== 'undefined' ? document.activeElement : null
-      if (a && a !== document.body && outerRef.current?.contains(a)) (a as Partial<HTMLElement>).blur?.()
-      if (shared.open && shared.open.el !== outerRef.current) closeOpenRow()
-      outerRef.current?.classList.add('dragging')
+      lockSideways(d, e.pointerId, outerRef.current)
       props.current.onStart?.()
     }
     follow(d, e)
@@ -502,27 +581,7 @@ export function useSwipeRow({
   // delete-only row nudges toward the start only.
   const peek = useCallback(() => {
     if (reducedMotion() || busy.current || peeking.current || g.current) return
-    const steps: [number, number][] = [
-      [-PEEK, 250],
-      [0, 250],
-      ...(props.current.canCopy === false
-        ? []
-        : ([
-            [PEEK, 250],
-            [0, 250]
-          ] as [number, number][]))
-    ]
-    let k = 0
-    const step = () => {
-      if (k >= steps.length) {
-        peeking.current = null
-        return
-      }
-      const [off, ms] = steps[k++] as [number, number]
-      paint(off, ms)
-      peeking.current = setTimeout(step, ms + 50)
-    }
-    step()
+    playPeek(peekSteps(props.current.canCopy !== false), paint, peeking)
   }, [paint])
 
   return {
