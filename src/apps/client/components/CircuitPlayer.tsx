@@ -169,6 +169,44 @@ function Ask({ run, m }: { run: Run; m: number }) {
 // A run/walk program's level, the one mode that has one.
 const levelOf = (c: CircuitCfg | null) => (c?.mode === 'intervals' ? c.level : undefined)
 
+// A run/walk session that moves the ladder up says so here; the routine itself moves when the
+// workout is saved (lib/circuit.ts applyProgramAdvances), and stays put if it is discarded.
+function levelUp(run: Run, result: CircuitResult): number | null {
+  const upLevel = levelOf(nextProgram(run.cfg, result)),
+    fromLevel = levelOf(run.cfg)
+  return upLevel != null && fromLevel != null && upLevel > fromLevel ? upLevel : null
+}
+
+type Suggestion = ReturnType<typeof stationSuggestions>[number]
+
+// What the clock suggests for the routine's next session, and the button that writes it there.
+function NextTime({ sugg, applied, apply }: { sugg: Suggestion[]; applied: boolean; apply: () => void }) {
+  return (
+    <div className="cp-next">
+      <h3 className="cp-next-h">{t('Next time')}</h3>
+      <ul className="cp-next-l">
+        {sugg.map(x => (
+          <li key={x.idx}>
+            <span>{nameOf(x.id)}</span>
+            <span className="cp-num">
+              {x.field === 'sec' ? `${fmtClock(x.from)} → ${fmtClock(x.to)}` : `${x.from} → ${x.to}`}
+            </span>
+          </li>
+        ))}
+      </ul>
+      {applied ? (
+        <p className="cp-ready-s">
+          <Icon name="check" /> {t('Routine updated')}
+        </p>
+      ) : (
+        <Button variant="tinted" onClick={apply}>
+          {t('Use these next time')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
 function Result({ S, run, result, close }: { S: State; run: Run; result: CircuitResult; close: () => void }) {
   const [applied, setApplied] = useState(false)
   const update = useStore(s => s.update)
@@ -189,12 +227,7 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
     setApplied(true)
   }
   const hasRoutine = !!(A?.entries?.[run.unit[0] ?? -1]?.rid || A?.routineId || A?.routineIds?.length)
-  // A run/walk session that moves the ladder up says so here; the routine itself moves when the
-  // workout is saved (lib/circuit.ts applyProgramAdvances), and stays put if it is discarded.
-  const up = hasRoutine ? nextProgram(run.cfg, result) : null
-  const upLevel = levelOf(up),
-    fromLevel = levelOf(run.cfg)
-  const nextLevel = upLevel != null && fromLevel != null && upLevel > fromLevel ? upLevel : null
+  const nextLevel = hasRoutine ? levelUp(run, result) : null
   return (
     <div className="cp-body cp-result">
       <div className="cp-top">
@@ -227,30 +260,7 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
           ))}
         </ol>
       )}
-      {sugg.length > 0 && hasRoutine && (
-        <div className="cp-next">
-          <h3 className="cp-next-h">{t('Next time')}</h3>
-          <ul className="cp-next-l">
-            {sugg.map(x => (
-              <li key={x.idx}>
-                <span>{nameOf(x.id)}</span>
-                <span className="cp-num">
-                  {x.field === 'sec' ? `${fmtClock(x.from)} → ${fmtClock(x.to)}` : `${x.from} → ${x.to}`}
-                </span>
-              </li>
-            ))}
-          </ul>
-          {applied ? (
-            <p className="cp-ready-s">
-              <Icon name="check" /> {t('Routine updated')}
-            </p>
-          ) : (
-            <Button variant="tinted" onClick={apply}>
-              {t('Use these next time')}
-            </Button>
-          )}
-        </div>
-      )}
+      {sugg.length > 0 && hasRoutine && <NextTime sugg={sugg} applied={applied} apply={apply} />}
       <Button variant="primary" onClick={close}>
         {t('Back to the workout')}
       </Button>
@@ -258,11 +268,18 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
   )
 }
 
-function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
-  const now = useNow(run.paused == null && !run.ended)
-  const step = runStep(run)
-  const c = useCircuit.getState()
-  if (!step) return null
+// How much of the ring is left: of the step, or of an AMRAP's cap.
+function ringFrac(run: Run, step: Step, end: number | null, now: number): number | null {
+  const total = step.sec
+  if (end != null && total) return (end - (run.paused ?? now)) / (total * 1000)
+  return run.capEndsAt ? (run.capEndsAt - (run.paused ?? now)) / ((capOf(run.cfg) ?? Number.NaN) * 1000) : null
+}
+
+const phaseWord = (phase: 'prep' | 'rest' | 'work', step: Step): string =>
+  phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')
+
+// What the running screen shows at this moment: the phase, the station in focus, the clock.
+function runView(run: Run, step: Step, now: number) {
   const end = stepEndsAt(run)
   const left = leftOf(run, now)
   const st = stationNow(run, step.m)
@@ -276,28 +293,124 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
   const ahead = showRest
   const focus = ahead ? (upNext ?? step) : step
   const focusSt = stationNow(run, focus.m)
-  const ex = focusSt?.id ? EXIDX[focusSt.id] : undefined
   const after = ahead ? (upNext ? nextWorkAfter(run.cfg, run.stations, stepIndexOf(run, upNext)) : null) : upNext
-  const total = step.sec
-  const frac =
-    end != null && total
-      ? (end - (run.paused ?? now)) / (total * 1000)
-      : run.capEndsAt
-        ? (run.capEndsAt - (run.paused ?? now)) / ((capOf(run.cfg) ?? Number.NaN) * 1000)
-        : null
-  const word =
-    phase === 'prep' ? t('Get ready') : phase === 'rest' ? (step.warm ? t('Warm-up walk') : t('Rest')) : t('Work')
+  const frac = ringFrac(run, step, end, now)
+  const word = phaseWord(phase, step)
   // An AMRAP's open station shows the cap, which is the clock that matters; a circuit's open
   // station counts up, so you see how long you have been at it.
   const capLeft = run.capEndsAt ? leftOf({ ...run, i: -1 }, now) : null
-  const clock =
-    end != null
-      ? fmtClock(left)
-      : capLeft != null
-        ? fmtClock(capLeft)
-        : fmtClock(Math.floor(((run.paused ?? now) - run.at) / 1000))
+  const clock = end != null ? fmtClock(left) : fmtClock(capLeft ?? Math.floor(((run.paused ?? now) - run.at) / 1000))
   const repsStation = !ahead && step.k === 'work' && base?.mode === 'reps'
   const doneLabel = step.k === 'work' ? (emomDone ? t('Next now') : t('Done')) : t('Go now')
+  return {
+    end,
+    st,
+    base,
+    emomDone,
+    phase,
+    showRest,
+    focus,
+    focusSt,
+    after,
+    frac,
+    word,
+    capLeft,
+    clock,
+    repsStation,
+    doneLabel
+  }
+}
+
+type RunView = ReturnType<typeof runView>
+type Controls = ReturnType<typeof useCircuit.getState>
+
+// The station's target: reps you can change on a reps station, else its time or what to lift.
+function StationTarget({ S, run, step, v, c }: { S: State; run: Run; step: Step; v: RunView; c: Controls }) {
+  const { st, base, focus, focusSt } = v
+  return v.repsStation ? (
+    <div className="cp-reps">
+      <button
+        type="button"
+        className="cp-round-btn"
+        aria-label={t('Fewer reps')}
+        onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) - 1 })}
+      >
+        <Icon name="minus" />
+      </button>
+      <span className="cp-target">{targetLine(S, base, st)}</span>
+      <button
+        type="button"
+        className="cp-round-btn"
+        aria-label={t('More reps')}
+        onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) + 1 })}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+  ) : (
+    <span className="cp-target">
+      {focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps'
+        ? fmtClock(focus.sec)
+        : targetLine(S, run.stations[focus.m], focusSt)}
+    </span>
+  )
+}
+
+// Pause or resume, done (or go now), skip.
+function RunControls({ run, step, v, c }: { run: Run; step: Step; v: RunView; c: Controls }) {
+  return (
+    <div className="cp-ctrl">
+      {run.paused != null ? (
+        <button type="button" className="cp-side" onClick={() => c.resume()}>
+          <Icon name="play" />
+          <span>{t('Resume')}</span>
+        </button>
+      ) : (
+        <button type="button" className="cp-side" onClick={() => c.pause()}>
+          <Icon name="pause" />
+          <span>{t('Pause')}</span>
+        </button>
+      )}
+      <button type="button" className="cp-main" disabled={run.paused != null} onClick={() => c.done()}>
+        <Icon name={step.k === 'work' && !v.emomDone ? 'check' : 'skipForward'} />
+        <span>{v.doneLabel}</span>
+      </button>
+      <button type="button" className="cp-side" disabled={run.paused != null} onClick={() => c.skip()}>
+        <Icon name="skipForward" />
+        <span>{t('Skip')}</span>
+      </button>
+    </div>
+  )
+}
+
+// The station in focus: its name, side, picture and target.
+function StationPanel({ S, run, step, v, c }: { S: State; run: Run; step: Step; v: RunView; c: Controls }) {
+  const { showRest, focusSt, emomDone } = v
+  const ex = focusSt?.id ? EXIDX[focusSt.id] : undefined
+  return (
+    <section className="cp-station" aria-label={showRest ? t('Up next') : nameOf(focusSt?.id)}>
+      {showRest && <span className="cp-kicker">{t('Up next')}</span>}
+      {/* A per-side hold (#1394): which side this step is, on the work and on what comes next. */}
+      {focusSt?.side && <span className="cp-kicker">{focusSt.side === 'L' ? t('Left') : t('Right')}</span>}
+      {ex && (
+        <div className="cp-media">
+          <Media ex={ex} compact />
+        </div>
+      )}
+      <h2 className="cp-name">{nameOf(focusSt?.id)}</h2>
+      <StationTarget S={S} run={run} step={step} v={v} c={c} />
+      {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
+    </section>
+  )
+}
+
+function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
+  const now = useNow(run.paused == null && !run.ended)
+  const step = runStep(run)
+  const c = useCircuit.getState()
+  if (!step) return null
+  const v = runView(run, step, now)
+  const { end, emomDone, phase, showRest, focus, focusSt, after, frac, word, capLeft, clock } = v
   return (
     <div className={'cp-body cp-run is-' + phase}>
       <div className="cp-top">
@@ -324,72 +437,14 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
       <span className="vh" aria-live="polite">
         {word} {nameOf(focusSt?.id)} {focusSt?.side ? (focusSt.side === 'L' ? t('Left') : t('Right')) : ''}
       </span>
-      <section className="cp-station" aria-label={showRest ? t('Up next') : nameOf(focusSt?.id)}>
-        {showRest && <span className="cp-kicker">{t('Up next')}</span>}
-        {/* A per-side hold (#1394): which side this step is, on the work and on what comes next. */}
-        {focusSt?.side && <span className="cp-kicker">{focusSt.side === 'L' ? t('Left') : t('Right')}</span>}
-        {ex && (
-          <div className="cp-media">
-            <Media ex={ex} compact />
-          </div>
-        )}
-        <h2 className="cp-name">{nameOf(focusSt?.id)}</h2>
-        {repsStation ? (
-          <div className="cp-reps">
-            <button
-              type="button"
-              className="cp-round-btn"
-              aria-label={t('Fewer reps')}
-              onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) - 1 })}
-            >
-              <Icon name="minus" />
-            </button>
-            <span className="cp-target">{targetLine(S, base, st)}</span>
-            <button
-              type="button"
-              className="cp-round-btn"
-              aria-label={t('More reps')}
-              onClick={() => c.adjust(step.m, { reps: (st?.reps || 0) + 1 })}
-            >
-              <Icon name="plus" />
-            </button>
-          </div>
-        ) : (
-          <span className="cp-target">
-            {focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps'
-              ? fmtClock(focus.sec)
-              : targetLine(S, run.stations[focus.m], focusSt)}
-          </span>
-        )}
-        {emomDone && <span className="cp-cap">{t('Nice. The rest of the minute is yours.')}</span>}
-      </section>
+      <StationPanel S={S} run={run} step={step} v={v} c={c} />
       {after && (
         <div className="cp-after">
           <span className="cp-kicker">{t('Then')}</span>
           <span>{nameOf(run.stations[after.m]?.id)}</span>
         </div>
       )}
-      <div className="cp-ctrl">
-        {run.paused != null ? (
-          <button type="button" className="cp-side" onClick={() => c.resume()}>
-            <Icon name="play" />
-            <span>{t('Resume')}</span>
-          </button>
-        ) : (
-          <button type="button" className="cp-side" onClick={() => c.pause()}>
-            <Icon name="pause" />
-            <span>{t('Pause')}</span>
-          </button>
-        )}
-        <button type="button" className="cp-main" disabled={run.paused != null} onClick={() => c.done()}>
-          <Icon name={step.k === 'work' && !emomDone ? 'check' : 'skipForward'} />
-          <span>{doneLabel}</span>
-        </button>
-        <button type="button" className="cp-side" disabled={run.paused != null} onClick={() => c.skip()}>
-          <Icon name="skipForward" />
-          <span>{t('Skip')}</span>
-        </button>
-      </div>
+      <RunControls run={run} step={step} v={v} c={c} />
       <button type="button" className="cp-stop" onClick={() => c.stop()}>
         {t('Stop the clock')}
       </button>
