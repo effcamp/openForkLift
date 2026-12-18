@@ -73,20 +73,31 @@ export function unsupportedSyntax(code, file = 'chunk.js') {
     problems.push(`${file}:${line}: ${what}: ${snippet}`)
   }
   walk(ast, n => {
-    if (n.type === 'Literal' && n.regex) for (const f of regexFeatures(n.regex.pattern, n.regex.flags)) at(n, f)
-    else if ((n.type === 'NewExpression' || n.type === 'CallExpression') && isRegExpCtor(n.callee)) {
-      const pattern = str(n.arguments[0])
-      if (pattern !== null) for (const f of regexFeatures(pattern, str(n.arguments[1]) || '')) at(n, f)
-    } else if (n.type === 'StaticBlock') at(n, 'class static block (Safari 16.4)')
-    else if (n.type === 'VariableDeclaration' && /using/.test(n.kind)) at(n, '`using` declaration')
-    else if ((n.type === 'ImportExpression' && n.options) || n.attributes?.length) at(n, 'import attributes (Safari 17.2)')
-    else if (n.type === 'MemberExpression' && !n.computed && n.property?.type === 'Identifier') {
-      const obj = n.object?.type === 'Identifier' ? n.object.name : null
-      if (obj && NEWER_STATICS[obj]?.includes(n.property.name)) at(n, `${obj}.${n.property.name} (newer than Safari 15.5)`)
-      else if (NEWER_METHODS.includes(n.property.name)) at(n, `.${n.property.name}() (Safari 16)`)
-    }
+    for (const what of nodeFeatures(n)) at(n, what)
   })
   return problems
+}
+
+// What in one node Safari 15.5 cannot run: a regex feature, a newer statement or a newer API.
+function nodeFeatures(n) {
+  if (n.type === 'Literal' && n.regex) return regexFeatures(n.regex.pattern, n.regex.flags)
+  if ((n.type === 'NewExpression' || n.type === 'CallExpression') && isRegExpCtor(n.callee)) {
+    const pattern = str(n.arguments[0])
+    return pattern !== null ? regexFeatures(pattern, str(n.arguments[1]) || '') : []
+  }
+  if (n.type === 'StaticBlock') return ['class static block (Safari 16.4)']
+  if (n.type === 'VariableDeclaration' && /using/.test(n.kind)) return ['`using` declaration']
+  if ((n.type === 'ImportExpression' && n.options) || n.attributes?.length) return ['import attributes (Safari 17.2)']
+  if (n.type === 'MemberExpression' && !n.computed && n.property?.type === 'Identifier') return memberFeatures(n)
+  return []
+}
+
+// A static or a method newer than Safari 15.5, read off `obj.name`.
+function memberFeatures(n) {
+  const obj = n.object?.type === 'Identifier' ? n.object.name : null
+  if (obj && NEWER_STATICS[obj]?.includes(n.property.name)) return [`${obj}.${n.property.name} (newer than Safari 15.5)`]
+  if (NEWER_METHODS.includes(n.property.name)) return [`.${n.property.name}() (Safari 16)`]
+  return []
 }
 
 export function checkBundle(dist) {
