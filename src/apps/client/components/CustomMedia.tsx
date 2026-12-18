@@ -15,7 +15,7 @@
 // Links open after a tap, without an opener or referrer, in the browser or the app that handles
 // them; nothing is embedded (the YouTube player was removed in the security cleanup). No link
 // fetches a thumbnail or favicon in advance.
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import { mediaOf, cleanUrl, linkKind, type MediaRef } from '@forklift/core/media-refs'
@@ -332,6 +332,105 @@ const mute = (el: HTMLVideoElement | null) => {
   el.setAttribute('muted', '')
 }
 
+type SetBool = (v: boolean) => void
+
+// Plays the video while it should, pauses it otherwise. A play the browser refuses waits for a tap.
+function usePlayWhen(
+  ref: RefObject<HTMLVideoElement | null>,
+  shouldPlay: boolean,
+  url: string | null | undefined,
+  setPlaying: SetBool,
+  setAsked: (v: boolean | null) => void
+) {
+  useEffect(() => {
+    const el = ref.current
+    if (!el || !url) return
+    if (shouldPlay) {
+      const p = el.play()
+      // Refused (no user gesture where the browser wants one): it waits for a tap instead. Only a
+      // refusal is one: an AbortError is this effect's own pause() cutting the play() short — a
+      // sheet still sliding in is off screen for the observer's first answer — and once the box
+      // is on screen the effect asks it to play again.
+      if (p && typeof p.then === 'function') {
+        p.then(
+          () => setPlaying(true),
+          (e: { name?: string } | null | undefined) => {
+            if (e?.name === 'NotAllowedError') {
+              setPlaying(false)
+              setAsked(false)
+            } else setPlaying(!el.paused)
+          }
+        )
+      }
+    } else el.pause()
+  }, [ref, shouldPlay, url, setPlaying, setAsked])
+}
+
+// Follows whether the box is on screen; a long video that leaves it is paused for good.
+function useOnScreen(
+  box: RefObject<HTMLDivElement | null>,
+  loopRef: RefObject<boolean>,
+  setVisible: SetBool,
+  setAsked: Dispatch<SetStateAction<boolean | null>>
+) {
+  useEffect(() => {
+    const el = box.current
+    if (!el || typeof IntersectionObserver !== 'function') return undefined
+    const io = new IntersectionObserver(([e]) => {
+      if (!e) return
+      setVisible(e.isIntersecting)
+      // A long video leaving the screen stays paused when it comes back: it has sound.
+      if (!e.isIntersecting && !loopRef.current) setAsked(a => (a ? false : a))
+    })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [box, loopRef, setVisible, setAsked])
+}
+
+// The video once it is here, else its poster, else the tile.
+function VideoFace({
+  m: { main, poster, broken, open, loop, name },
+  videoRef: ref,
+  setPlaying,
+  setBroken
+}: {
+  m: {
+    main: { url: string | null | undefined }
+    poster: { url: string | null | undefined }
+    broken: boolean
+    open: boolean
+    loop: boolean
+    name: string
+  }
+  videoRef: RefObject<HTMLVideoElement | null>
+  setPlaying: SetBool
+  setBroken: SetBool
+}) {
+  return main.url && !broken ? (
+    <video
+      ref={el => {
+        ref.current = el
+        if (el && !open) mute(el)
+      }}
+      src={main.url}
+      poster={poster.url || undefined}
+      playsInline
+      loop={loop && !open}
+      controls={open}
+      muted={!open}
+      preload={loop ? 'auto' : 'metadata'}
+      aria-label={name}
+      onPlay={() => setPlaying(true)}
+      onPause={() => setPlaying(false)}
+      onError={() => setBroken(true)}
+    />
+  ) : poster.url && !broken ? (
+    <img decoding="async" draggable={false} src={poster.url} alt={name} />
+  ) : (
+    <Tile />
+  )
+}
+
 function CustomVideo({ m, id, cls, name, toggle, mini, still }: FileProps & { still: boolean }) {
   const loop = m.dur != null && m.dur <= LOOP_MAX_SEC
   const poster = useMediaUrl(m.poster ?? null)
@@ -354,43 +453,10 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }: FileProps & { st
   // decode anything.
   const shouldPlay = visible && (asked ?? (loop && !still))
 
-  useEffect(() => {
-    const el = ref.current
-    if (!el || !main.url) return
-    if (shouldPlay) {
-      const p = el.play()
-      // Refused (no user gesture where the browser wants one): it waits for a tap instead. Only a
-      // refusal is one: an AbortError is this effect's own pause() cutting the play() short — a
-      // sheet still sliding in is off screen for the observer's first answer — and once the box
-      // is on screen the effect asks it to play again.
-      if (p && typeof p.then === 'function') {
-        p.then(
-          () => setPlaying(true),
-          (e: { name?: string } | null | undefined) => {
-            if (e?.name === 'NotAllowedError') {
-              setPlaying(false)
-              setAsked(false)
-            } else setPlaying(!el.paused)
-          }
-        )
-      }
-    } else el.pause()
-  }, [shouldPlay, main.url])
-
-  useEffect(() => {
-    const el = box.current
-    if (!el || typeof IntersectionObserver !== 'function') return
-    const io = new IntersectionObserver(([e]) => {
-      if (!e) return
-      setVisible(e.isIntersecting)
-      // A long video leaving the screen stays paused when it comes back: it has sound.
-      if (!e.isIntersecting && !loopRef.current) setAsked(a => (a ? false : a))
-    })
-    io.observe(el)
-    return () => io.disconnect()
-  }, [])
+  usePlayWhen(ref, shouldPlay, main.url, setPlaying, setAsked)
   const loopRef = useRef(loop)
   loopRef.current = loop && !open
+  useOnScreen(box, loopRef, setVisible, setAsked)
 
   const onTap = () => {
     if (broken) {
@@ -426,29 +492,12 @@ function CustomVideo({ m, id, cls, name, toggle, mini, still }: FileProps & { st
       id={id}
       onClick={open && main.url ? undefined : onTap}
     >
-      {main.url && !broken ? (
-        <video
-          ref={el => {
-            ref.current = el
-            if (el && !open) mute(el)
-          }}
-          src={main.url}
-          poster={poster.url || undefined}
-          playsInline
-          loop={loop && !open}
-          controls={open}
-          muted={!open}
-          preload={loop ? 'auto' : 'metadata'}
-          aria-label={name}
-          onPlay={() => setPlaying(true)}
-          onPause={() => setPlaying(false)}
-          onError={() => setBroken(true)}
-        />
-      ) : poster.url && !broken ? (
-        <img decoding="async" draggable={false} src={poster.url} alt={name} />
-      ) : (
-        <Tile />
-      )}
+      <VideoFace
+        m={{ main, poster, broken, open, loop, name }}
+        videoRef={ref}
+        setPlaying={setPlaying}
+        setBroken={setBroken}
+      />
       {toggle}
       {hint && (
         <span className="gifhint">
