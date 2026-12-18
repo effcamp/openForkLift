@@ -127,12 +127,189 @@ function AutoRow({ paused, restart = true }: { paused?: boolean; restart?: boole
   )
 }
 
+type UIS = ReturnType<typeof useUI.getState>
+interface BarProps {
+  pct: number
+}
+
+// The 3-2-1 before a hold that starts by itself.
+function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['countIn']> }) {
+  const goNow = useUI(s => s.goNow)
+  const n = countIn.left ?? countIn.total
+  const name = countIn.owner?.label || ''
+  return (
+    <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
+      <div className="bar" aria-hidden="true">
+        <i style={{ transform: `scaleX(${pct / 100})` }} />
+      </div>
+      <div className="tclock">
+        <span className="t" key={n} aria-hidden="true">
+          {n}
+        </span>
+        <span className="lbl">{countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}</span>
+      </div>
+      <div className="acts">
+        <Button size="sm" variant="primary" icon="play" onClick={goNow}>
+          {t('Go now')}
+        </Button>
+      </div>
+      <AutoRow paused={countIn.paused} />
+    </div>
+  )
+}
+
+// The countdown of a timed set.
+function WorkBar({ work, pct }: BarProps & { work: NonNullable<UIS['work']> }) {
+  const finishWorkEarly = useUI(s => s.finishWorkEarly)
+  const stopWork = useUI(s => s.stopWork)
+  return (
+    <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
+      <div className="bar" aria-hidden="true">
+        <i style={{ transform: `scaleX(${pct / 100})` }} />
+      </div>
+      <div className="tclock">
+        <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
+        {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + work.label : work.label}</span>}
+      </div>
+      <div className="acts">
+        {!work.auto && (
+          <Button size="sm" onClick={stopWork}>
+            {t('Cancel')}
+          </Button>
+        )}
+        <Button size="sm" variant="primary" icon="check" onClick={() => finishWorkEarly()}>
+          {t('Done')}
+        </Button>
+      </div>
+      {work.auto && <AutoRow paused={work.paused} />}
+    </div>
+  )
+}
+
+// Skip (Dismiss once the rest is over), its label measured so it can fall back to an icon.
+function SkipButton({ ready, fits }: { ready: boolean; fits: boolean }) {
+  const skipRest = useUI(s => s.skipRest)
+  return (
+    <button
+      type="button"
+      className={'btn primary sm skip' + (fits ? '' : ' icon-only')}
+      onClick={() => skipRest()}
+      aria-label={fits ? undefined : t(ready ? 'Dismiss' : 'Skip')}
+    >
+      {fits ? (
+        <span>
+          <span className="on">{t(ready ? 'Dismiss' : 'Skip')}</span>
+          <span className="off" aria-hidden="true">
+            {t(ready ? 'Skip' : 'Dismiss')}
+          </span>
+        </span>
+      ) : (
+        <Icon name={ready ? 'xmark' : 'skipForward'} />
+      )}
+      <span className="skip-probe" aria-hidden="true">
+        <span>{t('Skip')}</span>
+        <span>{t('Dismiss')}</span>
+      </span>
+    </button>
+  )
+}
+
+// The rest between sets: the clock, -15/+15, pause and skip.
+function RestBar({
+  timer,
+  pct,
+  actsRef,
+  skipFits
+}: BarProps & { timer: NonNullable<UIS['timer']>; actsRef: RefObject<null>; skipFits: boolean }) {
+  const addRest = useUI(s => s.addRest)
+  const pauseRest = useUI(s => s.pauseRest)
+  const resumeRest = useUI(s => s.resumeRest)
+  const stopAuto = useUI(s => s.stopAuto)
+  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
+  // A rest before a hold that starts by itself says which one, and offers Stop auto under the
+  // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
+  const autoNext = !timer.ready && timer.autoNext
+  return (
+    <div
+      id="timer"
+      data-tour="rest"
+      style={{ '--rest-p': pct / 100 } as CSSProperties}
+      className={
+        'rest' +
+        (timer.paused ? ' paused' : '') +
+        (timer.kind === 'switch' ? ' switch' : '') +
+        (timer.ready ? ' ready' : '') +
+        (autoNext ? ' auto' : '')
+      }
+    >
+      <div className="bar" aria-hidden="true">
+        <i style={{ transform: `scaleX(${pct / 100})` }} />
+      </div>
+      <button
+        type="button"
+        className="tclock"
+        onClick={adjustRestSheet}
+        aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}
+      >
+        <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>
+          {timer.ready ? t('Ready') : clock(timer.left)}
+        </span>
+        <span className="lbl">
+          {label}
+          <Icon name="chevronDown" />
+        </span>
+      </button>
+      <div className="acts" ref={actsRef}>
+        <Button
+          size="sm"
+          className="adj"
+          icon="minus"
+          aria-label={t('Less time') + ', ' + t('{0} seconds', 15)}
+          onClick={() => addRest(-15)}
+        >
+          15s
+        </Button>
+        <Button
+          size="sm"
+          className="adj"
+          icon="plus"
+          aria-label={t('More time') + ', ' + t('{0} seconds', 15)}
+          disabled={!timer.ready && timer.left >= REST_MAX}
+          onClick={() => addRest(15)}
+        >
+          15s
+        </Button>
+        {timer.ready ? (
+          <Button size="sm" className="pause-slot" icon="pause" disabled tabIndex={-1} aria-hidden="true" />
+        ) : (
+          <Button
+            size="sm"
+            className="pause"
+            icon={timer.paused ? 'play' : 'pause'}
+            aria-label={t(timer.paused ? 'Resume' : 'Pause')}
+            aria-pressed={!!timer.paused}
+            onClick={timer.paused ? resumeRest : pauseRest}
+          />
+        )}
+        <SkipButton ready={!!timer.ready} fits={skipFits} />
+      </div>
+      {autoNext && (
+        <div className="autorow next">
+          <span className="up">{t('Up next: {0}, starts by itself', autoNext)}</span>
+          <Button size="sm" icon="xmark" onClick={stopAuto}>
+            {t('Stop auto')}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
 export default function RestTimer() {
   const timer = useUI(s => s.timer)
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
   const autoSay = useUI(s => s.autoSay)
-  const { addRest, skipRest, pauseRest, resumeRest, finishWorkEarly, stopWork, goNow, stopAuto } = useUI()
   const on = countIn ?? work ?? timer
   const actsRef = useRef(null)
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
@@ -153,34 +330,13 @@ export default function RestTimer() {
   if (!on) return say
   const pct = Math.max(0, Math.min(100, ((on.left ?? on.total) / on.total) * 100))
 
-  if (countIn) {
-    const n = countIn.left ?? countIn.total
-    const name = countIn.owner?.label || ''
+  if (countIn)
     return (
       <>
         {say}
-        <div id="timer" className={'countin auto' + (countIn.paused ? ' paused' : '')}>
-          <div className="bar" aria-hidden="true">
-            <i style={{ transform: `scaleX(${pct / 100})` }} />
-          </div>
-          <div className="tclock">
-            <span className="t" key={n} aria-hidden="true">
-              {n}
-            </span>
-            <span className="lbl">
-              {countIn.waiting ? t('Waiting till you close that') : t('Get ready: {0}', name)}
-            </span>
-          </div>
-          <div className="acts">
-            <Button size="sm" variant="primary" icon="play" onClick={goNow}>
-              {t('Go now')}
-            </Button>
-          </div>
-          <AutoRow paused={countIn.paused} />
-        </div>
+        <CountInBar countIn={countIn} pct={pct} />
       </>
     )
-  }
   // The bar shrinks by transform, not width: a width transition lays the page out again on every
   // frame of every rest (~45 layouts a second), a scaled bar is the compositor's alone.
 
@@ -189,26 +345,7 @@ export default function RestTimer() {
     return (
       <>
         {say}
-        <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
-          <div className="bar" aria-hidden="true">
-            <i style={{ transform: `scaleX(${pct / 100})` }} />
-          </div>
-          <div className="tclock">
-            <span className="t">{work.left <= 0 && work.overtime ? '+' + clock(-work.left) : clock(work.left)}</span>
-            {work.label && <span className="lbl">{work.paused ? t('Paused') + ' · ' + work.label : work.label}</span>}
-          </div>
-          <div className="acts">
-            {!work.auto && (
-              <Button size="sm" onClick={stopWork}>
-                {t('Cancel')}
-              </Button>
-            )}
-            <Button size="sm" variant="primary" icon="check" onClick={() => finishWorkEarly()}>
-              {t('Done')}
-            </Button>
-          </div>
-          {work.auto && <AutoRow paused={work.paused} />}
-        </div>
+        <WorkBar work={work} pct={pct} />
       </>
     )
   // −15 and +15 sit together in number-line order; Skip is pushed to the far edge, away from the
@@ -219,105 +356,10 @@ export default function RestTimer() {
   // its two faces (data-alt, a hidden line in index.css): the row never reflows when the rest
   // turns Ready, so a thumb on +15 never lands on −15.
   if (!timer) return say
-  const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
-  // A rest before a hold that starts by itself says which one, and offers Stop auto under the
-  // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).
-  const autoNext = !timer.ready && timer.autoNext
   return (
     <>
       {say}
-      <div
-        id="timer"
-        data-tour="rest"
-        style={{ '--rest-p': pct / 100 } as CSSProperties}
-        className={
-          'rest' +
-          (timer.paused ? ' paused' : '') +
-          (timer.kind === 'switch' ? ' switch' : '') +
-          (timer.ready ? ' ready' : '') +
-          (autoNext ? ' auto' : '')
-        }
-      >
-        <div className="bar" aria-hidden="true">
-          <i style={{ transform: `scaleX(${pct / 100})` }} />
-        </div>
-        <button
-          type="button"
-          className="tclock"
-          onClick={adjustRestSheet}
-          aria-label={(timer.ready ? t('Ready') : clock(timer.left)) + '. ' + t('Change the time left')}
-        >
-          <span className="t" role={timer.ready ? 'status' : undefined} data-alt={timer.ready ? '0:00' : t('Ready')}>
-            {timer.ready ? t('Ready') : clock(timer.left)}
-          </span>
-          <span className="lbl">
-            {label}
-            <Icon name="chevronDown" />
-          </span>
-        </button>
-        <div className="acts" ref={actsRef}>
-          <Button
-            size="sm"
-            className="adj"
-            icon="minus"
-            aria-label={t('Less time') + ', ' + t('{0} seconds', 15)}
-            onClick={() => addRest(-15)}
-          >
-            15s
-          </Button>
-          <Button
-            size="sm"
-            className="adj"
-            icon="plus"
-            aria-label={t('More time') + ', ' + t('{0} seconds', 15)}
-            disabled={!timer.ready && timer.left >= REST_MAX}
-            onClick={() => addRest(15)}
-          >
-            15s
-          </Button>
-          {timer.ready ? (
-            <Button size="sm" className="pause-slot" icon="pause" disabled tabIndex={-1} aria-hidden="true" />
-          ) : (
-            <Button
-              size="sm"
-              className="pause"
-              icon={timer.paused ? 'play' : 'pause'}
-              aria-label={t(timer.paused ? 'Resume' : 'Pause')}
-              aria-pressed={!!timer.paused}
-              onClick={timer.paused ? resumeRest : pauseRest}
-            />
-          )}
-          <button
-            type="button"
-            className={'btn primary sm skip' + (skipFits ? '' : ' icon-only')}
-            onClick={() => skipRest()}
-            aria-label={skipFits ? undefined : t(timer.ready ? 'Dismiss' : 'Skip')}
-          >
-            {skipFits ? (
-              <span>
-                <span className="on">{t(timer.ready ? 'Dismiss' : 'Skip')}</span>
-                <span className="off" aria-hidden="true">
-                  {t(timer.ready ? 'Skip' : 'Dismiss')}
-                </span>
-              </span>
-            ) : (
-              <Icon name={timer.ready ? 'xmark' : 'skipForward'} />
-            )}
-            <span className="skip-probe" aria-hidden="true">
-              <span>{t('Skip')}</span>
-              <span>{t('Dismiss')}</span>
-            </span>
-          </button>
-        </div>
-        {autoNext && (
-          <div className="autorow next">
-            <span className="up">{t('Up next: {0}, starts by itself', autoNext)}</span>
-            <Button size="sm" icon="xmark" onClick={stopAuto}>
-              {t('Stop auto')}
-            </Button>
-          </div>
-        )}
-      </div>
+      <RestBar timer={timer} pct={pct} actsRef={actsRef} skipFits={skipFits} />
     </>
   )
 }

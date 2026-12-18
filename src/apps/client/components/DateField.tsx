@@ -68,6 +68,126 @@ export interface DayMark {
   full?: boolean
 }
 
+// Where an arrow, Page Up/Down, Home or End moves the focused day; null for any other key.
+function keyTarget(key: string, shift: boolean, focusIso: string, ws: number): string | null {
+  const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number | undefined>)[key]
+  if (step) return addDays(focusIso, step)
+  if (key === 'PageUp') return addMonths(focusIso, shift ? -12 : -1)
+  if (key === 'PageDown') return addMonths(focusIso, shift ? 12 : 1)
+  if (key === 'Home') return addDays(focusIso, -weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
+  if (key === 'End') return addDays(focusIso, 6 - weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
+  return null
+}
+
+// The row above the grid: back, the title (switches between days and months), forward.
+function pickerHead({
+  prevLabel,
+  nextLabel,
+  onPrev,
+  onNext,
+  prevOff,
+  nextOff,
+  title,
+  titleLabel,
+  onTitle,
+  view
+}: {
+  prevLabel: string
+  nextLabel: string
+  onPrev: () => void
+  onNext: () => void
+  prevOff: boolean
+  nextOff: boolean
+  title: string
+  titleLabel: string
+  onTitle: () => void
+  view: 'days' | 'months'
+}) {
+  return (
+    <div className="row between datep-head">
+      <button type="button" className="iconbtn" onClick={onPrev} disabled={prevOff} aria-label={prevLabel}>
+        <Icon name="chevronLeft" />
+      </button>
+      <button
+        type="button"
+        className="datep-title"
+        onClick={onTitle}
+        aria-label={title + ', ' + titleLabel}
+        data-datep-title
+      >
+        <span className="datep-t" aria-hidden="true">
+          {title}
+        </span>
+        <Icon name={view === 'days' ? 'chevronDown' : 'chevronUp'} />
+      </button>
+      <span className="vh" aria-live="polite">
+        {title}
+      </span>
+      <button type="button" className="iconbtn" onClick={onNext} disabled={nextOff} aria-label={nextLabel}>
+        <Icon name="chevronRight" />
+      </button>
+    </div>
+  )
+}
+
+// The month's day buttons, after blanks up to its first weekday.
+function dayCells({
+  y,
+  m,
+  ws,
+  value,
+  today,
+  focusIso,
+  mark,
+  outD,
+  onFocusDay,
+  onPickDay
+}: {
+  y: number
+  m: number
+  ws: number
+  value: string | null | undefined
+  today: string
+  focusIso: string
+  mark: DatePickerOpts['mark']
+  outD: (iso: string) => boolean
+  onFocusDay: (iso: string) => void
+  onPickDay: (iso: string) => void
+}): ReactNode[] {
+  const offset = weekDayOffset(new Date(y, m, 1).getDay(), ws)
+  const daysIn = new Date(y, m + 1, 0).getDate()
+  const cells: ReactNode[] = []
+  for (let i = 0; i < offset; i++) cells.push(<div key={'e' + i} />)
+  for (let d = 1; d <= daysIn; d++) {
+    const iso = isoOf(y, m, d)
+    const sel = iso === value
+    const marked = mark?.(iso)
+    cells.push(
+      <button
+        type="button"
+        key={iso}
+        data-iso={iso}
+        className={'cal-d' + (marked?.full ? ' has' : '') + (sel ? ' sel' : '') + (iso === today ? ' today' : '')}
+        disabled={outD(iso)}
+        tabIndex={iso === focusIso ? 0 : -1}
+        aria-label={fmtDate(iso, true, true) + (marked ? ', ' + marked.label : '')}
+        aria-pressed={sel}
+        aria-current={iso === today ? 'date' : undefined}
+        onFocus={() => onFocusDay(iso)}
+        onClick={() => onPickDay(iso)}
+      >
+        <span>{d}</span>
+        {mark && (
+          <span className="cal-marks" aria-hidden="true">
+            {marked?.dots}
+          </span>
+        )}
+      </button>
+    )
+  }
+  return cells
+}
+
 export function DatePicker({
   value,
   min,
@@ -118,15 +238,7 @@ export function DatePicker({
     setFocusIso(clamp(focusIso.slice(0, 7) === monthKey(ny, nm) ? focusIso : isoOf(ny, nm, 1), min, max))
   }
   const onKey = (e: KeyboardEvent<HTMLDivElement>) => {
-    const step = ({ ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 } as Record<string, number | undefined>)[
-      e.key
-    ]
-    let next: string | null = null
-    if (step) next = addDays(focusIso, step)
-    else if (e.key === 'PageUp') next = addMonths(focusIso, e.shiftKey ? -12 : -1)
-    else if (e.key === 'PageDown') next = addMonths(focusIso, e.shiftKey ? 12 : 1)
-    else if (e.key === 'Home') next = addDays(focusIso, -weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
-    else if (e.key === 'End') next = addDays(focusIso, 6 - weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
+    let next = keyTarget(e.key, e.shiftKey, focusIso, ws)
     if (!next) return
     e.preventDefault()
     next = clamp(next, min, max)
@@ -145,31 +257,7 @@ export function DatePicker({
     title: string,
     titleLabel: string,
     onTitle: () => void
-  ) => (
-    <div className="row between datep-head">
-      <button type="button" className="iconbtn" onClick={onPrev} disabled={prevOff} aria-label={prevLabel}>
-        <Icon name="chevronLeft" />
-      </button>
-      <button
-        type="button"
-        className="datep-title"
-        onClick={onTitle}
-        aria-label={title + ', ' + titleLabel}
-        data-datep-title
-      >
-        <span className="datep-t" aria-hidden="true">
-          {title}
-        </span>
-        <Icon name={view === 'days' ? 'chevronDown' : 'chevronUp'} />
-      </button>
-      <span className="vh" aria-live="polite">
-        {title}
-      </span>
-      <button type="button" className="iconbtn" onClick={onNext} disabled={nextOff} aria-label={nextLabel}>
-        <Icon name="chevronRight" />
-      </button>
-    </div>
-  )
+  ) => pickerHead({ prevLabel, nextLabel, onPrev, onNext, prevOff, nextOff, title, titleLabel, onTitle, view })
 
   let body
   if (view === 'months') {
@@ -214,37 +302,7 @@ export function DatePicker({
       </>
     )
   } else {
-    const offset = weekDayOffset(new Date(y, m, 1).getDay(), ws)
-    const daysIn = new Date(y, m + 1, 0).getDate()
-    const cells: ReactNode[] = []
-    for (let i = 0; i < offset; i++) cells.push(<div key={'e' + i} />)
-    for (let d = 1; d <= daysIn; d++) {
-      const iso = isoOf(y, m, d)
-      const sel = iso === value
-      const marked = mark?.(iso)
-      cells.push(
-        <button
-          type="button"
-          key={iso}
-          data-iso={iso}
-          className={'cal-d' + (marked?.full ? ' has' : '') + (sel ? ' sel' : '') + (iso === today ? ' today' : '')}
-          disabled={outD(iso)}
-          tabIndex={iso === focusIso ? 0 : -1}
-          aria-label={fmtDate(iso, true, true) + (marked ? ', ' + marked.label : '')}
-          aria-pressed={sel}
-          aria-current={iso === today ? 'date' : undefined}
-          onFocus={() => setFocusIso(iso)}
-          onClick={() => pick(iso)}
-        >
-          <span>{d}</span>
-          {mark && (
-            <span className="cal-marks" aria-hidden="true">
-              {marked?.dots}
-            </span>
-          )}
-        </button>
-      )
-    }
+    const cells = dayCells({ y, m, ws, value, today, focusIso, mark, outD, onFocusDay: setFocusIso, onPickDay: pick })
     body = (
       <>
         {head(

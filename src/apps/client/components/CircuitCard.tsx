@@ -14,6 +14,25 @@ import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { Workout } from '@forklift/core/model'
 
+type Run = ReturnType<typeof useCircuit.getState>['run']
+
+// The clock running for this group of this workout, if any.
+function ownRun(run: Run, sg: string | null, wid: unknown): Run | null {
+  return run && run.sg === sg && (run.wid == null || run.wid === wid) ? run : null
+}
+
+// The card's second line: the round under way, the last score, or how to start.
+function cardSub(live: NonNullable<Run> | null, done: CircuitResult | undefined): string {
+  const step = live ? runStep(live) : null
+  return live
+    ? live.paused != null
+      ? t('Paused')
+      : roundLabel(live.cfg, step, live.stations.length)
+    : done
+      ? resultLine(done)
+      : t('Tap start, put the phone down, follow the beeps.')
+}
+
 export default function CircuitCard({ unit }: { unit: readonly number[] | null | undefined }) {
   const A = useStore(s => s.S.active)
   const run = useCircuit(s => s.run)
@@ -24,17 +43,10 @@ export default function CircuitCard({ unit }: { unit: readonly number[] | null |
   if (A.editingWorkoutId || A.backfill) return null
   const first = unit[0] ?? 0
   const sg = A.entries[first]?.sg || null
-  const mine = run && run.sg === sg && (run.wid == null || run.wid === A.id) ? run : null
+  const mine = ownRun(run, sg, A.id)
   const live = mine && !mine.ended
   const done = ((A.circuits || []) as CircuitResult[]).filter(c => c.sg === sg).at(-1)
-  const step = live ? runStep(mine) : null
-  const sub = live
-    ? mine.paused != null
-      ? t('Paused')
-      : roundLabel(mine.cfg, step, mine.stations.length)
-    : done
-      ? resultLine(done)
-      : t('Tap start, put the phone down, follow the beeps.')
+  const sub = cardSub(live ? mine : null, done)
   return (
     <div className="cc" data-circuit-card>
       <Icon name="stopwatch" style={{ fontSize: 22, color: 'var(--acc-ink)', flex: 'none' }} />
