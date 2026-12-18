@@ -631,7 +631,7 @@ function MoreRows({
 }: {
   G: Glance
   own: ReturnType<typeof ownKinds>
-  open: (id: string) => void
+  open: (id: string) => void | Promise<void>
   reset: () => void
 }) {
   return (

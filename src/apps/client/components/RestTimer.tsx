@@ -5,7 +5,6 @@ import {
   useState,
   type CSSProperties,
   type DependencyList,
-  type ReactNode,
   type RefObject
 } from 'react'
 import { useUI } from '../store/useUI.ts'
@@ -135,7 +134,7 @@ interface BarProps {
 
 // The 3-2-1 before a hold that starts by itself.
 function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['countIn']> }) {
-  const { goNow } = useUI.getState()
+  const goNow = useUI(s => s.goNow)
   const n = countIn.left ?? countIn.total
   const name = countIn.owner?.label || ''
   return (
@@ -161,7 +160,8 @@ function CountInBar({ countIn, pct }: BarProps & { countIn: NonNullable<UIS['cou
 
 // The countdown of a timed set.
 function WorkBar({ work, pct }: BarProps & { work: NonNullable<UIS['work']> }) {
-  const { finishWorkEarly, stopWork } = useUI.getState()
+  const finishWorkEarly = useUI(s => s.finishWorkEarly)
+  const stopWork = useUI(s => s.stopWork)
   return (
     <div id="timer" className={'working' + (work.auto ? ' auto' : '') + (work.paused ? ' paused' : '')}>
       <div className="bar" aria-hidden="true">
@@ -188,11 +188,12 @@ function WorkBar({ work, pct }: BarProps & { work: NonNullable<UIS['work']> }) {
 
 // Skip (Dismiss once the rest is over), its label measured so it can fall back to an icon.
 function SkipButton({ ready, fits }: { ready: boolean; fits: boolean }) {
+  const skipRest = useUI(s => s.skipRest)
   return (
     <button
       type="button"
       className={'btn primary sm skip' + (fits ? '' : ' icon-only')}
-      onClick={() => useUI.getState().skipRest()}
+      onClick={() => skipRest()}
       aria-label={fits ? undefined : t(ready ? 'Dismiss' : 'Skip')}
     >
       {fits ? (
@@ -220,7 +221,10 @@ function RestBar({
   actsRef,
   skipFits
 }: BarProps & { timer: NonNullable<UIS['timer']>; actsRef: RefObject<null>; skipFits: boolean }) {
-  const { addRest, pauseRest, resumeRest, stopAuto } = useUI.getState()
+  const addRest = useUI(s => s.addRest)
+  const pauseRest = useUI(s => s.pauseRest)
+  const resumeRest = useUI(s => s.resumeRest)
+  const stopAuto = useUI(s => s.stopAuto)
   const label = timer.kind === 'switch' ? t('Switch sides') : timer.paused ? t('Paused') : t('Rest')
   // A rest before a hold that starts by itself says which one, and offers Stop auto under the
   // rest's own buttons (which keep their places: Pause, +15 s and Skip are the chain's for a rest).

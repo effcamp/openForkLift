@@ -410,7 +410,7 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
   const c = useCircuit.getState()
   if (!step) return null
   const v = runView(run, step, now)
-  const { end, emomDone, phase, showRest, focus, focusSt, after, frac, word, capLeft, clock } = v
+  const { end, phase, focus, focusSt, after, frac, word, capLeft, clock } = v
   return (
     <div className={'cp-body cp-run is-' + phase}>
       <div className="cp-top">
