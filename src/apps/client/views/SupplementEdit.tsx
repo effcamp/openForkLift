@@ -160,13 +160,141 @@ function Line({
   )
 }
 
+// Back where it was opened from, if that is in the supplements.
+const backFrom = (asked: string | null) =>
+  asked && asked.startsWith('/food/supplements') ? asked : '/food/supplements'
+
+// The lines below the macros, and what still keeps the form from saving.
+const linesOf = (form: SupplementFormValues | null) =>
+  form
+    ? { lines: form.ingredients.filter(r => !isMacroLine(r)), problem: formProblem(form) }
+    : { lines: [], problem: 'name' as const }
+
+function ProductFields({
+  form,
+  set,
+  autoFocus
+}: {
+  form: SupplementFormValues
+  set: (p: Partial<SupplementFormValues>) => void
+  autoFocus: boolean
+}) {
+  return (
+    <Section>
+      <FormRow label={t('Name')} htmlFor="sp-name">
+        <TextField
+          id="sp-name"
+          className="food-form-in"
+          value={form.name}
+          maxLength={200}
+          autoFocus={autoFocus}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
+        />
+      </FormRow>
+      <FormRow label={t('Brand')} htmlFor="sp-brand">
+        <TextField
+          id="sp-brand"
+          className="food-form-in"
+          value={form.brand}
+          maxLength={120}
+          placeholder={t('Optional')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })}
+        />
+      </FormRow>
+      <FormRow label={t('Category')}>
+        <MenuButton
+          title={t('Category')}
+          value={form.category}
+          options={CATEGORIES.map(c => ({ value: c, label: categoryLabel(c) }))}
+          onChange={v => set({ category: v })}
+        />
+      </FormRow>
+      <FormRow label={t('Form')}>
+        <MenuButton
+          title={t('Form')}
+          value={form.form}
+          options={FORMS.map(c => ({ value: c, label: formLabel(c) }))}
+          onChange={v => set({ form: v })}
+        />
+      </FormRow>
+    </Section>
+  )
+}
+
+function ServingFields({ form, set }: { form: SupplementFormValues; set: (p: Partial<SupplementFormValues>) => void }) {
+  return (
+    <Section title={t('Serving')}>
+      <FormRow label={t('Serving size')} htmlFor="sp-sq">
+        <NumberField
+          id="sp-sq"
+          className="food-form-n"
+          value={form.servingQuantity}
+          nullable
+          onChange={v => set({ servingQuantity: v })}
+        />
+      </FormRow>
+      <FormRow label={t('Unit')}>
+        <MenuButton
+          title={t('Unit')}
+          value={form.servingUnit}
+          options={[...new Set([...SERVING_UNITS, form.servingUnit])].map(u => ({
+            value: u,
+            label: servingUnitLabel(u, form.servingQuantity ?? 1)
+          }))}
+          onChange={v => set({ servingUnit: v })}
+        />
+      </FormRow>
+      <FormRow label={t('Serving weight')} htmlFor="sp-sw" unit="g">
+        <NumberField
+          id="sp-sw"
+          className="food-form-n"
+          value={form.servingWeightG}
+          nullable
+          placeholder={t('Optional')}
+          onChange={v => set({ servingWeightG: v })}
+        />
+      </FormRow>
+      <FormRow label={t('Barcode')} htmlFor="sp-bc">
+        <TextField
+          id="sp-bc"
+          className="food-form-in"
+          inputMode="numeric"
+          value={form.barcode}
+          maxLength={20}
+          placeholder={t('Optional')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: e.target.value.replace(/\D/g, '') })}
+        />
+      </FormRow>
+    </Section>
+  )
+}
+
+function MacroFields({ form, set }: { form: SupplementFormValues; set: (p: Partial<SupplementFormValues>) => void }) {
+  return (
+    <Section title={t('Nutrition per serving')}>
+      {MACROS.map(m => (
+        <FormRow key={m.code} label={nutrientLabel(m.code)} htmlFor={'sp-' + m.code} unit={m.unit}>
+          <NumberField
+            id={'sp-' + m.code}
+            className="food-form-n"
+            value={macroOf(form.ingredients, m.code)}
+            nullable
+            placeholder="–"
+            onChange={v => set({ ingredients: withMacro(form.ingredients, m.code, v) })}
+          />
+        </FormRow>
+      ))}
+    </Section>
+  )
+}
+
 export default function SupplementEdit() {
   const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
   const asked = params.get('back')
-  const back = asked && asked.startsWith('/food/supplements') ? asked : '/food/supplements'
+  const back = backFrom(asked)
   const compoundsQ = useQuery(
     trpc.food.supplements.compounds.queryOptions(undefined, { staleTime: Infinity, select: r => r.items })
   )
@@ -213,8 +341,7 @@ export default function SupplementEdit() {
       const now = f ?? opened
       return now && { ...now, ingredients: now.ingredients.map(r => (r.key === key ? { ...r, ...p } : r)) }
     })
-  const lines = form ? form.ingredients.filter(r => !isMacroLine(r)) : []
-  const problem = form ? formProblem(form) : 'name'
+  const { lines, problem } = linesOf(form)
 
   const save = async () => {
     if (!form || problem) return
@@ -273,102 +400,10 @@ export default function SupplementEdit() {
           <p className="muted small food-note">
             {t('Copy the values from the label. The app never fills in a missing value and never suggests a dose.')}
           </p>
-          <Section>
-            <FormRow label={t('Name')} htmlFor="sp-name">
-              <TextField
-                id="sp-name"
-                className="food-form-in"
-                value={form.name}
-                maxLength={200}
-                autoFocus={isNew && !label.scan}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
-              />
-            </FormRow>
-            <FormRow label={t('Brand')} htmlFor="sp-brand">
-              <TextField
-                id="sp-brand"
-                className="food-form-in"
-                value={form.brand}
-                maxLength={120}
-                placeholder={t('Optional')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })}
-              />
-            </FormRow>
-            <FormRow label={t('Category')}>
-              <MenuButton
-                title={t('Category')}
-                value={form.category}
-                options={CATEGORIES.map(c => ({ value: c, label: categoryLabel(c) }))}
-                onChange={v => set({ category: v })}
-              />
-            </FormRow>
-            <FormRow label={t('Form')}>
-              <MenuButton
-                title={t('Form')}
-                value={form.form}
-                options={FORMS.map(c => ({ value: c, label: formLabel(c) }))}
-                onChange={v => set({ form: v })}
-              />
-            </FormRow>
-          </Section>
-          <Section title={t('Serving')}>
-            <FormRow label={t('Serving size')} htmlFor="sp-sq">
-              <NumberField
-                id="sp-sq"
-                className="food-form-n"
-                value={form.servingQuantity}
-                nullable
-                onChange={v => set({ servingQuantity: v })}
-              />
-            </FormRow>
-            <FormRow label={t('Unit')}>
-              <MenuButton
-                title={t('Unit')}
-                value={form.servingUnit}
-                options={[...new Set([...SERVING_UNITS, form.servingUnit])].map(u => ({
-                  value: u,
-                  label: servingUnitLabel(u, form.servingQuantity ?? 1)
-                }))}
-                onChange={v => set({ servingUnit: v })}
-              />
-            </FormRow>
-            <FormRow label={t('Serving weight')} htmlFor="sp-sw" unit="g">
-              <NumberField
-                id="sp-sw"
-                className="food-form-n"
-                value={form.servingWeightG}
-                nullable
-                placeholder={t('Optional')}
-                onChange={v => set({ servingWeightG: v })}
-              />
-            </FormRow>
-            <FormRow label={t('Barcode')} htmlFor="sp-bc">
-              <TextField
-                id="sp-bc"
-                className="food-form-in"
-                inputMode="numeric"
-                value={form.barcode}
-                maxLength={20}
-                placeholder={t('Optional')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: e.target.value.replace(/\D/g, '') })}
-              />
-            </FormRow>
-          </Section>
+          <ProductFields form={form} set={set} autoFocus={isNew && !label.scan} />
+          <ServingFields form={form} set={set} />
 
-          <Section title={t('Nutrition per serving')}>
-            {MACROS.map(m => (
-              <FormRow key={m.code} label={nutrientLabel(m.code)} htmlFor={'sp-' + m.code} unit={m.unit}>
-                <NumberField
-                  id={'sp-' + m.code}
-                  className="food-form-n"
-                  value={macroOf(form.ingredients, m.code)}
-                  nullable
-                  placeholder="–"
-                  onChange={v => set({ ingredients: withMacro(form.ingredients, m.code, v) })}
-                />
-              </FormRow>
-            ))}
-          </Section>
+          <MacroFields form={form} set={set} />
 
           <h2 className="sect-t">{t('Other nutrients and ingredients')}</h2>
           {lines.map(r => (
