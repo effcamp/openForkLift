@@ -186,13 +186,14 @@ function jpegMetadata(b: Uint8Array): boolean {
   return false
 }
 
-// A WebP's EXIF or XMP chunk.
+// A WebP's EXIF or XMP chunk. A chunk size is unsigned: read signed, one of 2 GB or more walked
+// backwards and never ended.
 function webpMetadata(b: Uint8Array): boolean {
   let i = 12
   while (i + 8 <= b.length) {
     const id = ascii(b, i, 4)
     if (id === 'EXIF' || id === 'XMP ') return true
-    const len = byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)
+    const len = (byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)) >>> 0
     i += 8 + len + (len & 1)
   }
   return false
@@ -240,7 +241,7 @@ export function stripImageMetadata(bytes: Uint8Array<ArrayBuffer> | ArrayBuffer)
     let i = 12
     while (i + 8 <= b.length) {
       const id = ascii(b, i, 4)
-      const len = byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)
+      const len = (byte(b, i + 4) | (byte(b, i + 5) << 8) | (byte(b, i + 6) << 16) | (byte(b, i + 7) << 24)) >>> 0
       const end = Math.min(b.length, i + 8 + len + (len & 1))
       if (id === 'VP8X') {
         const chunk = b.slice(i, end)
