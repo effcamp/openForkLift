@@ -136,6 +136,13 @@ describe('no metadata leaves the device', () => {
     expect(same.subarray(8)).toEqual(clean.subarray(8))   // only the RIFF size is set right
   })
 
+  it('ends on a WebP chunk that claims 2 GB or more', () => {
+    // 0xfffffff8 read as a signed number is -8: the walk stood still on this chunk for ever.
+    const huge = bytes('RIFF', [0, 0, 0, 0], 'WEBP', 'VP8 ', [0xf8, 0xff, 0xff, 0xff], [1, 2, 3, 4])
+    expect(hasImageMetadata(huge)).toBe(false)
+    expect(stripImageMetadata(huge).length).toBe(huge.length)
+  })
+
   it('stores only the re-drawn square: a 256 px WebP under the cap, never the picked bytes', async () => {
     const d = fakeDeps()
     const file = new Blob([jpegWithGps()], { type: 'image/jpeg' })
