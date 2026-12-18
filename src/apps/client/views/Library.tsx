@@ -1,5 +1,5 @@
 import { LaddersButton } from '../components/Ladders.tsx'
-import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -29,7 +29,7 @@ import { Button } from '../components/ui.tsx'
 import { tappable, useRevealActiveChip } from '../lib/use-sheet-keyboard.ts'
 import { useAutoMore } from '../lib/use-auto-more.ts'
 import { isFav, sortFavouritesFirst, sortYoursFirst, usageOf } from '../lib/favourites.ts'
-import type { Exercise } from '@forklift/core/model'
+import type { Exercise, State } from '@forklift/core/model'
 import { hideRules, hiddenExercises, hiddenIds, visibleExercises, type HideRule } from '@forklift/core/exercise-hiding'
 import { confirmSheet } from '../sheets.tsx'
 import { EquipmentNote } from '../components/EquipmentNote.tsx'
@@ -63,10 +63,354 @@ export const ruleLabel = (r: HideRule): string =>
     .map(x => t(x).replace(/^./, c => c.toUpperCase()))
     .join(' · ')
 
+type Profile = ReturnType<typeof activeProfile>
+type Change = Partial<{ hv: boolean; cat: (c: string[]) => string[]; eq: (e: string[]) => string[]; bp: string }>
+
+function LibRow({
+  e,
+  profile,
+  showAll,
+  hiddenView
+}: {
+  e: Exercise
+  profile: Profile
+  showAll: boolean
+  hiddenView: boolean
+}) {
+  const S = useStore(s => s.S)
+  const best = bestWeightFor(S, e.id)
+  // The row is not a button: its name is, stretched over the row (.tap-main), with Add to my plan
+  // a sibling above it (card dismiss pass), so neither tap can land on the other.
+  return (
+    <div className="item tap-host">
+      <Thumb ex={e} />
+      <button
+        type="button"
+        className="grow item-open tap-main"
+        aria-haspopup="dialog"
+        onClick={() => exerciseDetailSheet(e)}
+      >
+        <span className={`tt ${exerciseNameClass(e)}`}>
+          {isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}
+          {exerciseNameFor(e)}
+        </span>
+        <span className="ss capitalize">
+          {t((e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp)} · {t(e.eq)}
+        </span>
+      </button>
+      {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
+      {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
+      {profile && !showAll && !hiddenView && <NotHereButton profile={profile} ex={e} />}
+      {hiddenView && (
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label={t('Unhide “{0}”', said(exerciseNameText(e)))}
+          title={t('Unhide')}
+          onClick={() => unhideExercise(e)}
+        >
+          <Icon name="eye" />
+        </button>
+      )}
+      {/* a quiet trailing button (P7): the accent stays on the one action of the screen */}
+      <button
+        type="button"
+        className="iconbtn lib-add"
+        aria-label={t('Add “{0}” to my plan', said(exerciseNameText(e)))}
+        title={t('Add to my plan')}
+        onClick={() => addToRoutineSheet(e)}
+      >
+        <Icon name="plus" />
+      </button>
+    </div>
+  )
+}
+
+function LibHeader({ embedded }: { embedded: boolean }) {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  return (
+    <div className={'hdr lib-hdr' + (embedded ? ' lib-embedded' : '')}>
+      {!embedded && (
+        <div>
+          <h1>{t('Exercises')}</h1>
+        </div>
+      )}
+      <div className="row lib-hdr-btns" style={{ gap: 6 }}>
+        <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
+          {t('By muscle')}
+        </Button>
+        {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx), unless their rule is switched off. */}
+        <LaddersButton />
+      </div>
+      {!embedded && <div className="sub lib-count">{libraryCountText(S)}</div>}
+    </div>
+  )
+}
+
+function LibSearch({
+  q,
+  setQ,
+  narrowed,
+  count
+}: {
+  q: string
+  setQ: (q: string) => void
+  narrowed: boolean
+  count: number
+}) {
+  return (
+    <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
+      <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>
+        <svg viewBox="0 0 24 24">
+          <circle cx="11" cy="11" r="7" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input className="input" placeholder={t('Search…')} value={q} onChange={e => setQ(e.target.value)} />
+        {narrowed && (
+          <span className="search-count" role="status" aria-label={exCount(count)}>
+            {fmtNum(count)}
+          </span>
+        )}
+        {q && (
+          <button className="clear" onClick={() => setQ('')} aria-label={t('Clear')}>
+            <Icon name="xmark" />
+          </button>
+        )}
+      </div>
+      <ExerciseViewToggle />
+    </div>
+  )
+}
+
+/* One row of filters (redesign 1.4.5, P7), where there were three: Filters opens the sheet with
+    the kind of exercise and the equipment, any choice made there sits beside it as a chip you
+    can clear, then the body parts. Nothing is filled while nothing is chosen, and a chosen chip
+    is a neutral fill, not the accent. Tapping the chosen body part again shows them all (the
+    old "All" chip). Changing body part keeps the equipment filter (issue #71): the eqOn
+    fallback above drops it only for the current view if the new body part has nothing under
+    it, without forgetting the choice. */
+function FilterStrip({
+  strip,
+  sheetOn,
+  openFilters,
+  hiddenView,
+  catOn,
+  eqOn,
+  bp,
+  change
+}: {
+  strip: RefObject<HTMLDivElement | null>
+  sheetOn: number
+  openFilters: () => void
+  hiddenView: boolean
+  catOn: string[]
+  eqOn: string[]
+  bp: string
+  change: (c: Change) => void
+}) {
+  return (
+    <div className="chips lib-filters" data-tour="lib-filters" ref={strip}>
+      <button
+        type="button"
+        className={'chip nocap ichip lib-fbtn' + (sheetOn ? ' on' : '')}
+        aria-haspopup="dialog"
+        onClick={openFilters}
+      >
+        <Icon name="slider" />
+        {t('Filters')}
+        {sheetOn ? <span className="lib-fn">{sheetOn}</span> : null}
+      </button>
+      {hiddenView && (
+        <button
+          type="button"
+          className="chip on ichip"
+          aria-label={t('Clear') + ': ' + t('Hidden')}
+          onClick={() => change({ hv: false })}
+        >
+          <Icon name="eyeSlash" />
+          {t('Hidden')}
+          <Icon name="xmark" />
+        </button>
+      )}
+      {catOn.map((x: string) => (
+        <button
+          key={'c' + x}
+          type="button"
+          className="chip on ichip"
+          aria-label={t('Clear') + ': ' + t(x)}
+          onClick={() => change({ cat: c => c.filter(y => y !== x) })}
+        >
+          {t(x)}
+          <Icon name="xmark" />
+        </button>
+      ))}
+      {eqOn.map((x: string) => (
+        <button
+          key={'e' + x}
+          type="button"
+          className="chip on ichip"
+          aria-label={t('Clear') + ': ' + t(x)}
+          onClick={() => change({ eq: e => e.filter(y => y !== x) })}
+        >
+          {t(x)}
+          <Icon name="xmark" />
+        </button>
+      ))}
+      {BODYPARTS.map(b => (
+        <button
+          key={b}
+          className={'chip' + (bp === b ? ' on ichip' : '')}
+          aria-pressed={bp === b}
+          onClick={() => change({ bp: bp === b ? '' : b })}
+        >
+          {t(b)}
+          {bp === b && <Icon name="xmark" />}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+// What is hidden as a whole filter, each one tap from coming back, and everything at once.
+function HiddenRules({ rules }: { rules: ReturnType<typeof hideRules> }) {
+  return (
+    <div className="row lib-rules small dim">
+      {rules.length > 0 && <span>{t('Hidden as a group:')}</span>}
+      {rules.map(r => (
+        <button
+          key={r.key}
+          type="button"
+          className="chip nocap ichip"
+          aria-label={t('Unhide {0}', ruleLabel(r.rule))}
+          onClick={() => unhideRule(r.key, ruleLabel(r.rule))}
+        >
+          {ruleLabel(r.rule)}
+          <Icon name="xmark" />
+        </button>
+      ))}
+      <button type="button" className="chip nocap" style={{ marginInlineStart: 'auto' }} onClick={unhideEverything}>
+        {t('Unhide all')}
+      </button>
+    </div>
+  )
+}
+
+interface ListProps {
+  q: string
+  f: Exercise[]
+  shown: number
+  similar: Exercise[]
+  hiddenView: boolean
+  hiddenCount: number
+  hiddenMatches: number
+  gymHidden: number
+  profile: Profile
+  showHidden: () => void
+  showAllGym: () => void
+  row: (e: Exercise) => ReactNode
+}
+function LibList(p: ListProps) {
+  const {
+    q,
+    f,
+    shown,
+    similar,
+    hiddenView,
+    hiddenCount,
+    hiddenMatches,
+    gymHidden,
+    profile,
+    showHidden,
+    showAllGym,
+    row
+  } = p
+  const exerciseView = useStore(s => s.S.exerciseView)
+  return (
+    <div className={'list' + (exerciseView === 'cards' ? ' ex-grid' : '')}>
+      <div
+        className="item ex-new"
+        data-tour="lib-new"
+        {...tappable(() =>
+          customExSheet(
+            null,
+            ex => {
+              if (ex) exerciseDetailSheet(ex)
+            },
+            q.trim()
+          )
+        )}
+      >
+        <div className="thumb thumb-x">
+          <Icon name="plusCircle" />
+        </div>
+        <div className="grow">
+          <div className="tt">{t('Create your own exercise')}</div>
+          <div className="ss">{t('name + body part, and a photo or video if you like')}</div>
+        </div>
+        <Icon name="plus" className="chev" />
+      </div>
+      {f.slice(0, shown).map(row)}
+      {f.length === 0 && !similar.length && (
+        <div className="empty">
+          <div className="ico">
+            <Icon name={hiddenView && !q.trim() ? 'eye' : 'magnifier'} />
+          </div>
+          {hiddenView && !hiddenCount ? t('Nothing is hidden') : t('No match')}
+        </div>
+      )}
+      {f.length <= shown && hiddenMatches > 0 && (
+        <div className="small dim row" style={{ margin: '10px 4px', gap: 6, alignItems: 'center' }}>
+          <span>{tn('{0} hidden exercise matches', '{0} hidden exercises match', hiddenMatches)}</span>
+          <button
+            type="button"
+            className="chip nocap"
+            style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
+            onClick={showHidden}
+          >
+            {t('Show hidden')}
+          </button>
+        </div>
+      )}
+      {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={showAllGym} />}
+      {similar.length > 0 && (
+        <h4 className="sec similar-label">
+          {f.length ? t('Similar exercises') : t('No exact match. These come close:')}
+        </h4>
+      )}
+      {similar.map(row)}
+    </div>
+  )
+}
+
+// A search that matches hidden exercises says how many, with a tap to show them.
+const hiddenMatchCount = (S: State, bp: string, q: string) =>
+  searchWithBrands(
+    hiddenExercises(S).filter((e: Exercise) => !bp || e.bp === bp),
+    S,
+    q
+  ).length
+const isNarrowed = (q: string, bp: string, eqOn: string[], catOn: string[], hiddenView: boolean) =>
+  !!(q.trim() || bp || eqOn.length || catOn.length || hiddenView)
+const similarIn = (
+  pool: Exercise[],
+  S: State,
+  bp: string,
+  profile: Profile,
+  showAll: boolean,
+  q: string,
+  f: Exercise[]
+) =>
+  similarExercises(
+    pool.filter((e: Exercise) => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))),
+    q,
+    f,
+    f.length ? 12 : 30
+  )
+
 /** The exercise library. `embedded` is Lift's Exercises view (#241): Lift's header holds the
  *  title and the count, so only the header's buttons are shown here. */
 export default function Library({ embedded = false }: { embedded?: boolean } = {}) {
-  const nav = useNavigate()
   const S = useStore(s => s.S)
   const [q, setQ] = useState('')
   const [bp, setBp] = useState('')
@@ -95,14 +439,7 @@ export default function Library({ embedded = false }: { embedded?: boolean } = {
     q
   )
   // A search that matches hidden exercises says how many, with a tap to show them.
-  const hiddenMatches =
-    q.trim() && !hiddenView && hiddenCount
-      ? searchWithBrands(
-          hiddenExercises(S).filter((e: Exercise) => !bp || e.bp === bp),
-          S,
-          q
-        ).length
-      : 0
+  const hiddenMatches = q.trim() && !hiddenView && hiddenCount ? hiddenMatchCount(S, bp, q) : 0
   // Kind of exercise (strength, stretching, cardio...), the same fallback as equipment below: a
   // choice the search or body part has narrowed away is ignored for now, never a dead end.
   const { on: catOn, list: base } = byCategories(inPart, cat)
@@ -199,277 +536,61 @@ export default function Library({ embedded = false }: { embedded?: boolean } = {
     ))
   // A live count at the end of the search field while a search or filter narrows the list
   // (idea and first version: GitLab !31) — how many are left, before scrolling to find out.
-  const narrowed = !!(q.trim() || bp || eqOn.length || catOn.length || hiddenView)
+  const narrowed = isNarrowed(q, bp, eqOn, catOn, hiddenView)
   // Close but not exact (a typo too many, most of the words, a similar name), under the results
   // once they are all on screen, so a search almost never ends on "No match".
   // Worked out a beat behind the typing (useDeferredValue): the list itself never waits for it.
   const qLate = useDeferredValue(q)
-  const similar =
-    q.trim() && qLate === q && f.length <= shown
-      ? similarExercises(
-          pool.filter((e: Exercise) => (!bp || e.bp === bp) && (!profile || showAll || exAvailable(S, e))),
-          q,
-          f,
-          f.length ? 12 : 30
-        )
-      : []
-  const row = (e: Exercise) => {
-    const best = bestWeightFor(S, e.id)
-    // The row is not a button: its name is, stretched over the row (.tap-main), with Add to my plan
-    // a sibling above it (card dismiss pass), so neither tap can land on the other.
-    return (
-      <div key={e.id} className="item tap-host">
-        <Thumb ex={e} />
-        <button
-          type="button"
-          className="grow item-open tap-main"
-          aria-haspopup="dialog"
-          onClick={() => exerciseDetailSheet(e)}
-        >
-          <span className={`tt ${exerciseNameClass(e)}`}>
-            {isFav(S, e.id) && <Icon name="starFill" className="fav-star" />}
-            {exerciseNameFor(e)}
-          </span>
-          <span className="ss capitalize">
-            {t((e.tg && MUSCLE_NAME[e.tg]) || e.tg || e.bp)} · {t(e.eq)}
-          </span>
-        </button>
-        {best > 0 && <span className="tag acc">{fmtNum(best)}</span>}
-        {/* "Not at my gym" (#923): this machine off the active gym's list, with Undo. */}
-        {profile && !showAll && !hiddenView && <NotHereButton profile={profile} ex={e} />}
-        {hiddenView && (
-          <button
-            type="button"
-            className="iconbtn"
-            aria-label={t('Unhide “{0}”', said(exerciseNameText(e)))}
-            title={t('Unhide')}
-            onClick={() => unhideExercise(e)}
-          >
-            <Icon name="eye" />
-          </button>
-        )}
-        {/* a quiet trailing button (P7): the accent stays on the one action of the screen */}
-        <button
-          type="button"
-          className="iconbtn lib-add"
-          aria-label={t('Add “{0}” to my plan', said(exerciseNameText(e)))}
-          title={t('Add to my plan')}
-          onClick={() => addToRoutineSheet(e)}
-        >
-          <Icon name="plus" />
-        </button>
-      </div>
-    )
-  }
+  const similar = q.trim() && qLate === q && f.length <= shown ? similarIn(pool, S, bp, profile, showAll, q, f) : []
+  const row = (e: Exercise) => <LibRow key={e.id} e={e} profile={profile} showAll={showAll} hiddenView={hiddenView} />
 
   return (
     <>
-      <div className={'hdr lib-hdr' + (embedded ? ' lib-embedded' : '')}>
-        {!embedded && (
-          <div>
-            <h1>{t('Exercises')}</h1>
-          </div>
-        )}
-        <div className="row lib-hdr-btns" style={{ gap: 6 }}>
-          <Button size="sm" variant="tinted" icon="figureStrength" onClick={() => nav('/muscles')}>
-            {t('By muscle')}
-          </Button>
-          {/* Bodyweight skill chains, easiest to hardest (components/Ladders.tsx), unless their rule is switched off. */}
-          <LaddersButton />
-        </div>
-        {!embedded && <div className="sub lib-count">{libraryCountText(S)}</div>}
-      </div>
-      <div className="search-row" data-tour="lib-search" style={{ marginBottom: 10 }}>
-        <div className={'search' + (narrowed ? ' has-count' : '') + (q ? ' has-clear' : '')}>
-          <svg viewBox="0 0 24 24">
-            <circle cx="11" cy="11" r="7" />
-            <path d="m21 21-4.3-4.3" />
-          </svg>
-          <input
-            className="input"
-            placeholder={t('Search…')}
-            value={q}
-            onChange={e => {
-              setQ(e.target.value)
-              setShown(40)
-            }}
-          />
-          {narrowed && (
-            <span className="search-count" role="status" aria-label={exCount(f.length)}>
-              {fmtNum(f.length)}
-            </span>
-          )}
-          {q && (
-            <button
-              className="clear"
-              onClick={() => {
-                setQ('')
-                setShown(40)
-              }}
-              aria-label={t('Clear')}
-            >
-              <Icon name="xmark" />
-            </button>
-          )}
-        </div>
-        <ExerciseViewToggle />
-      </div>
+      <LibHeader embedded={embedded} />
+      <LibSearch
+        q={q}
+        setQ={v => {
+          setQ(v)
+          setShown(40)
+        }}
+        narrowed={narrowed}
+        count={f.length}
+      />
       {profile && <EquipmentNote name={profile.name} showAll={showAll} onToggle={() => setShowAll(v => !v)} />}
-      {/* One row of filters (redesign 1.4.5, P7), where there were three: Filters opens the sheet with
-        the kind of exercise and the equipment, any choice made there sits beside it as a chip you
-        can clear, then the body parts. Nothing is filled while nothing is chosen, and a chosen chip
-        is a neutral fill, not the accent. Tapping the chosen body part again shows them all (the
-        old "All" chip). Changing body part keeps the equipment filter (issue #71): the eqOn
-        fallback above drops it only for the current view if the new body part has nothing under
-        it, without forgetting the choice. */}
-      <div className="chips lib-filters" data-tour="lib-filters" ref={bpStrip}>
-        <button
-          type="button"
-          className={'chip nocap ichip lib-fbtn' + (sheetOn ? ' on' : '')}
-          aria-haspopup="dialog"
-          onClick={openFilters}
-        >
-          <Icon name="slider" />
-          {t('Filters')}
-          {sheetOn ? <span className="lib-fn">{sheetOn}</span> : null}
-        </button>
-        {hiddenView && (
-          <button
-            type="button"
-            className="chip on ichip"
-            aria-label={t('Clear') + ': ' + t('Hidden')}
-            onClick={() => {
-              setHiddenView(false)
-              setShown(40)
-            }}
-          >
-            <Icon name="eyeSlash" />
-            {t('Hidden')}
-            <Icon name="xmark" />
-          </button>
-        )}
-        {catOn.map((x: string) => (
-          <button
-            key={'c' + x}
-            type="button"
-            className="chip on ichip"
-            aria-label={t('Clear') + ': ' + t(x)}
-            onClick={() => {
-              setCat(c => c.filter(y => y !== x))
-              setShown(40)
-            }}
-          >
-            {t(x)}
-            <Icon name="xmark" />
-          </button>
-        ))}
-        {eqOn.map((x: string) => (
-          <button
-            key={'e' + x}
-            type="button"
-            className="chip on ichip"
-            aria-label={t('Clear') + ': ' + t(x)}
-            onClick={() => {
-              setEq(e => e.filter(y => y !== x))
-              setShown(40)
-            }}
-          >
-            {t(x)}
-            <Icon name="xmark" />
-          </button>
-        ))}
-        {BODYPARTS.map(b => (
-          <button
-            key={b}
-            className={'chip' + (bp === b ? ' on ichip' : '')}
-            aria-pressed={bp === b}
-            onClick={() => {
-              setBp(bp === b ? '' : b)
-              setShown(40)
-            }}
-          >
-            {t(b)}
-            {bp === b && <Icon name="xmark" />}
-          </button>
-        ))}
-      </div>
-      {/* What is hidden as a whole filter, each one tap from coming back, and everything at once. */}
-      {hiddenView && hiddenCount > 0 && (
-        <div className="row lib-rules small dim">
-          {rules.length > 0 && <span>{t('Hidden as a group:')}</span>}
-          {rules.map(r => (
-            <button
-              key={r.key}
-              type="button"
-              className="chip nocap ichip"
-              aria-label={t('Unhide {0}', ruleLabel(r.rule))}
-              onClick={() => unhideRule(r.key, ruleLabel(r.rule))}
-            >
-              {ruleLabel(r.rule)}
-              <Icon name="xmark" />
-            </button>
-          ))}
-          <button type="button" className="chip nocap" style={{ marginInlineStart: 'auto' }} onClick={unhideEverything}>
-            {t('Unhide all')}
-          </button>
-        </div>
-      )}
-      <div className={'list' + (S.exerciseView === 'cards' ? ' ex-grid' : '')}>
-        <div
-          className="item ex-new"
-          data-tour="lib-new"
-          {...tappable(() =>
-            customExSheet(
-              null,
-              ex => {
-                if (ex) exerciseDetailSheet(ex)
-              },
-              q.trim()
-            )
-          )}
-        >
-          <div className="thumb thumb-x">
-            <Icon name="plusCircle" />
-          </div>
-          <div className="grow">
-            <div className="tt">{t('Create your own exercise')}</div>
-            <div className="ss">{t('name + body part, and a photo or video if you like')}</div>
-          </div>
-          <Icon name="plus" className="chev" />
-        </div>
-        {f.slice(0, shown).map(row)}
-        {f.length === 0 && !similar.length && (
-          <div className="empty">
-            <div className="ico">
-              <Icon name={hiddenView && !q.trim() ? 'eye' : 'magnifier'} />
-            </div>
-            {hiddenView && !hiddenCount ? t('Nothing is hidden') : t('No match')}
-          </div>
-        )}
-        {f.length <= shown && hiddenMatches > 0 && (
-          <div className="small dim row" style={{ margin: '10px 4px', gap: 6, alignItems: 'center' }}>
-            <span>{tn('{0} hidden exercise matches', '{0} hidden exercises match', hiddenMatches)}</span>
-            <button
-              type="button"
-              className="chip nocap"
-              style={{ marginInlineStart: 'auto', padding: '3px 10px', fontSize: 'var(--fs-caption)' }}
-              onClick={() => {
-                setHiddenView(true)
-                setShown(40)
-              }}
-            >
-              {t('Show hidden')}
-            </button>
-          </div>
-        )}
-        {f.length <= shown && <GymHiddenLine count={gymHidden} profile={profile} onShowAll={() => setShowAll(true)} />}
-        {similar.length > 0 && (
-          <h4 className="sec similar-label">
-            {f.length ? t('Similar exercises') : t('No exact match. These come close:')}
-          </h4>
-        )}
-        {similar.map(row)}
-      </div>
+      <FilterStrip
+        strip={bpStrip}
+        sheetOn={sheetOn}
+        openFilters={openFilters}
+        hiddenView={hiddenView}
+        catOn={catOn}
+        eqOn={eqOn}
+        bp={bp}
+        change={c => {
+          if (c.hv !== undefined) setHiddenView(c.hv)
+          if (c.cat) setCat(c.cat)
+          if (c.eq) setEq(c.eq)
+          if (c.bp !== undefined) setBp(c.bp)
+          setShown(40)
+        }}
+      />
+      {hiddenView && hiddenCount > 0 && <HiddenRules rules={rules} />}
+      <LibList
+        q={q}
+        f={f}
+        shown={shown}
+        similar={similar}
+        hiddenView={hiddenView}
+        hiddenCount={hiddenCount}
+        hiddenMatches={hiddenMatches}
+        gymHidden={gymHidden}
+        profile={profile}
+        showHidden={() => {
+          setHiddenView(true)
+          setShown(40)
+        }}
+        showAllGym={() => setShowAll(true)}
+        row={row}
+      />
       {f.length > shown && (
         <>
           <div style={{ height: 10 }} />
