@@ -194,6 +194,51 @@ export function tempoGuideSheet({ tempo, reps, name, onTick }: TempoGuideOpts) {
   ))
 }
 
+// What the guide shows: the plan before it starts, the count-in, each phase, and the end.
+function TempoStage({
+  idle,
+  at,
+  done,
+  reps,
+  tut
+}: {
+  idle: boolean
+  at: ReturnType<typeof partsOf>
+  done: boolean
+  reps: number
+  tut: number
+}) {
+  return (
+    <div className={'tempo-stage' + (at.step ? ' ph-' + at.step.phase : '')} role="timer" aria-live="polite">
+      {idle && (
+        <>
+          <div className="tempo-phase">{t('{0} reps', reps)}</div>
+          <div className="tempo-sub">{t('{0} s under tension', tut)}</div>
+        </>
+      )}
+      {at.countIn != null && (
+        <>
+          <div className="tempo-count">{at.countIn}</div>
+          <div className="tempo-sub">{t('Get set')}</div>
+        </>
+      )}
+      {at.step && (
+        <>
+          <div className="tempo-phase">{t(PHASE_LABEL[at.step.phase])}</div>
+          <div className="tempo-count">{at.left}</div>
+          <div className="tempo-sub">{t('Rep {0} of {1}', at.step.rep, reps)}</div>
+        </>
+      )}
+      {done && (
+        <>
+          <div className="tempo-phase">{t('Done')}</div>
+          <div className="tempo-sub">{t('{0} s under tension. Lovely and slow.', tut)}</div>
+        </>
+      )}
+    </div>
+  )
+}
+
 export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoGuideOpts & { close: () => void }) {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -259,33 +304,7 @@ export function TempoGuide({ tempo, reps: planned, name, close, onTick }: TempoG
           {name}
         </div>
       )}
-      <div className={'tempo-stage' + (at.step ? ' ph-' + at.step.phase : '')} role="timer" aria-live="polite">
-        {t0 == null && (
-          <>
-            <div className="tempo-phase">{t('{0} reps', reps)}</div>
-            <div className="tempo-sub">{t('{0} s under tension', tut)}</div>
-          </>
-        )}
-        {at.countIn != null && (
-          <>
-            <div className="tempo-count">{at.countIn}</div>
-            <div className="tempo-sub">{t('Get set')}</div>
-          </>
-        )}
-        {at.step && (
-          <>
-            <div className="tempo-phase">{t(PHASE_LABEL[at.step.phase])}</div>
-            <div className="tempo-count">{at.left}</div>
-            <div className="tempo-sub">{t('Rep {0} of {1}', at.step.rep, reps)}</div>
-          </>
-        )}
-        {done && (
-          <>
-            <div className="tempo-phase">{t('Done')}</div>
-            <div className="tempo-sub">{t('{0} s under tension. Lovely and slow.', tut)}</div>
-          </>
-        )}
-      </div>
+      <TempoStage idle={t0 == null} at={at} done={done} reps={reps} tut={tut} />
       {t0 == null && (
         <div className="row cfgrow" style={{ marginBottom: 8 }}>
           <Stepper
