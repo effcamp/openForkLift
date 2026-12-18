@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type TouchEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type RefObject, type TouchEvent } from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 
@@ -126,65 +126,34 @@ export function axisValues(min: number, max: number): number[] {
 //   it the chart is shapes and axis ticks: the numbers only come out of a hover, which needs a
 //   pointer. Same prop name and same reading as StackBar, so the two chart kinds say themselves
 //   the same way.
-export default function LineChart({
-  points,
-  h = 150,
-  unit = '',
-  color = 'var(--acc)',
-  axes = true,
-  goal = null,
-  invert = false,
-  series = null,
-  right = null,
-  trend = null,
-  yHint = null,
-  tickPrefix = '',
-  ariaLabel = null
-}: LineChartProps) {
-  const svgRef = useRef<SVGSVGElement>(null)
-  const wrapRef = useRef<HTMLDivElement>(null)
-  const tipRef = useRef<HTMLDivElement>(null)
-  const [hover, setHover] = useState<HoverPoint | null>(null) // { x, y, iso, v }
+type Geo = ReturnType<typeof geometry>
 
-  // A new dataset has different coordinates and meaning, so never carry the previous
-  // point selection into it. Layout timing removes the marker before the new chart paints.
-  useLayoutEffect(() => {
-    setHover(null)
-  }, [points, right?.points])
+// Room around the plot: for the axis labels, the right line's scale and the y hint.
+const padding = (axes: boolean, tickPrefix: string, hasRight: boolean, hint: boolean) => ({
+  l: axes ? (tickPrefix ? 44 : 34) : 8,
+  r: axes && hasRight ? 34 : 12,
+  t: hint ? 24 : 10,
+  b: axes ? 22 : 8
+})
 
-  // The tooltip is placed after layout, from its measured size, because the chart
-  // lives in an overflow-clipped box: a fixed half-width offset (what this used to
-  // do) hangs the label off the edge on the first and last point, and the clip then
-  // eats it. Reading offsetWidth here also covers translated labels, which are not
-  // all the same length. Writing straight to the node's style keeps this off the
-  // render path — hover fires on every mouse move.
-  useLayoutEffect(() => {
-    const tip = tipRef.current,
-      wrap = wrapRef.current
-    if (!hover || !tip || !wrap) return
-    const cw = wrap.clientWidth,
-      ch = wrap.clientHeight
-    const tw = tip.offsetWidth,
-      th = tip.offsetHeight
-    const M = 4 // breathing room against the clip
-    const cx = (hover.x / W) * cw,
-      cy = (hover.y / h) * ch
-    tip.style.left = Math.max(M, Math.min(cw - tw - M, cx - tw / 2)) + 'px'
-    // Parked at the top, but dropped below the point when the point sits high
-    // enough that the label would cover the very value it is reporting.
-    tip.style.top = (cy < th + 14 ? Math.min(ch - th - M, cy + 14) : M) + 'px'
-  })
-
-  const first = points?.[0]
-  if (!points || !first) return <div className="empty small">{t('No data yet')}</div>
+// Where everything goes: the padding, the two scales and the points the line is drawn through.
+function geometry(o: {
+  h: number
+  axes: boolean
+  goal: number | null
+  invert: boolean
+  tickPrefix: string
+  points: ChartPoint[]
+  first: ChartPoint
+  series: ChartSeries[] | null
+  right: RightLine | null
+  trend: ChartPoint[] | null
+  yHint: { hi?: string } | null
+}) {
+  const { points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix } = o
   const H = h
   const rightPts = right?.points ?? []
-  const P = {
-    l: axes ? (tickPrefix ? 44 : 34) : 8,
-    r: axes && rightPts.length ? 34 : 12,
-    t: yHint?.hi ? 24 : 10,
-    b: axes ? 22 : 8
-  }
+  const P = padding(axes, tickPrefix, rightPts.length > 0, !!yHint?.hi)
   const single = points.length === 1
   const pts = single ? [first, first] : points
   const multi = Array.isArray(series) && series.length > 0
@@ -209,97 +178,106 @@ export default function LineChart({
       )
     : [0, 1]
   const YR = (y: number) => P.t + (1 - (y - rmin) / (rmax - rmin)) * (H - P.t - P.b)
+  return { H, P, rightPts, single, pts, multi, lines, smooth, ymin, ymax, t0, t1, X, Y, rmin, rmax, YR }
+}
 
-  const gridlines: JSX.Element[] = []
-  if (axes) {
-    for (const v of axisValues(ymin, ymax)) {
-      const y = Y(v)
-      gridlines.push(
-        <g key={'y' + v}>
-          <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" />
-          <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">
-            {tickPrefix}
-            {fmtNum(v)}
-          </text>
-        </g>
-      )
-    }
-    // The right line's scale: labels only, the grid stays the left one's. Tinted with the line's
-    // colour, so it says which line it belongs to (plain where color-mix is unknown).
-    if (rightPts.length)
-      for (const v of axisValues(rmin, rmax))
-        gridlines.push(
-          <text
-            key={'r' + v}
-            className="cax-r"
-            x={W - P.r + 5}
-            y={YR(v) + 3.5}
-            textAnchor="start"
-            fontSize="9.5"
-            fill="var(--label-2)"
-            style={{ fill: `color-mix(in srgb, ${right?.color} 60%, var(--label))` }}
-          >
-            {fmtNum(v)}
-            {right?.unit ?? ''}
-          </text>
-        )
-    const d0 = new Date(t0),
-      d1 = new Date(t1)
-    const ticks: Tick[] = []
-    let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
-    while (m <= d1) {
-      ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()] ?? '') })
-      m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
-    }
-    if (ticks.length === 0 && !single) {
-      // Start, middle and end. A span of a day or two gives the same date twice ("16 Oct | 17 Oct |
-      // 17 Oct"), so each date is written once: the end kept over a middle that reads the same,
-      // and a span inside one day gets one date, in the middle.
-      for (let i = 0; i <= 2; i++) {
-        const tv = t0 + ((t1 - t0) * i) / 2,
-          dd = new Date(tv)
-        const tk: Tick = {
-          t: tv,
-          txt: dd.getDate() + ' ' + t(MONTHS[dd.getMonth()] ?? ''),
-          anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle'
-        }
-        if (ticks[ticks.length - 1]?.txt === tk.txt) {
-          if (i === 2) ticks[ticks.length - 1] = tk
-          continue
-        }
-        ticks.push(tk)
-      }
-      const only = ticks[0]
-      if (only && ticks.length < 2) ticks[0] = { ...only, t: (t0 + t1) / 2, anchor: 'middle' }
-    } else if (ticks.length >= 13) {
-      // Twelve month names come round again from the thirteenth month on ("Apr | … | Mar | Apr"),
-      // so each month then says its year: "Apr '25". Counted in months, not milliseconds, so a span
-      // of exactly a year and a day, or one across a clock change, is caught as well.
-      for (const tk of ticks) tk.txt += " '" + String(new Date(tk.t).getFullYear()).slice(2)
-    }
-    const every = Math.max(1, Math.ceil(ticks.length / 7))
-    ticks.forEach((tk, i) => {
-      if (i % every) return
-      const x = X(tk.t)
-      gridlines.push(
-        <g key={'x' + i}>
-          <line x1={x} y1={P.t} x2={x} y2={H - P.b} stroke="var(--sep-op)" strokeWidth="1" />
-          <text x={x} y={H - 7} textAnchor={tk.anchor || 'middle'} fontSize="9.5" fill="var(--label-2)">
-            {tk.txt}
-          </text>
-        </g>
-      )
-    })
+// The month ticks along the bottom: a month each, or start, middle and end on a short span.
+function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
+  const d0 = new Date(t0),
+    d1 = new Date(t1)
+  const ticks: Tick[] = []
+  let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
+  while (m <= d1) {
+    ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()] ?? '') })
+    m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
   }
+  if (ticks.length === 0 && !single) {
+    // Start, middle and end. A span of a day or two gives the same date twice ("16 Oct | 17 Oct |
+    // 17 Oct"), so each date is written once: the end kept over a middle that reads the same,
+    // and a span inside one day gets one date, in the middle.
+    for (let i = 0; i <= 2; i++) {
+      const tv = t0 + ((t1 - t0) * i) / 2,
+        dd = new Date(tv)
+      const tk: Tick = {
+        t: tv,
+        txt: dd.getDate() + ' ' + t(MONTHS[dd.getMonth()] ?? ''),
+        anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle'
+      }
+      if (ticks[ticks.length - 1]?.txt === tk.txt) {
+        if (i === 2) ticks[ticks.length - 1] = tk
+        continue
+      }
+      ticks.push(tk)
+    }
+    const only = ticks[0]
+    if (only && ticks.length < 2) ticks[0] = { ...only, t: (t0 + t1) / 2, anchor: 'middle' }
+  } else if (ticks.length >= 13) {
+    // Twelve month names come round again from the thirteenth month on ("Apr | … | Mar | Apr"),
+    // so each month then says its year: "Apr '25". Counted in months, not milliseconds, so a span
+    // of exactly a year and a day, or one across a clock change, is caught as well.
+    for (const tk of ticks) tk.txt += " '" + String(new Date(tk.t).getFullYear()).slice(2)
+  }
+  return ticks
+}
 
-  const line = smooth ?? pts
-  const poly = line.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
-  const last = pts[pts.length - 1] ?? first
-  const start = line[0] ?? first,
-    end = line[line.length - 1] ?? last
-  const gid = 'g' + Math.round(t0 % 1e7) + '_' + H
-  const hoverSource = single ? [first] : points
-  const isoAt = (p: ChartPoint) => p.d || isoOf(new Date(p.t))
+// The grid and its labels: the left scale, the right line's scale, and the days along the bottom.
+function gridLines(g: Geo, right: RightLine | null, tickPrefix: string): JSX.Element[] {
+  const { P, X, Y, YR, H, rightPts } = g
+  const gridlines: JSX.Element[] = []
+  for (const v of axisValues(g.ymin, g.ymax)) {
+    const y = Y(v)
+    gridlines.push(
+      <g key={'y' + v}>
+        <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" />
+        <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">
+          {tickPrefix}
+          {fmtNum(v)}
+        </text>
+      </g>
+    )
+  }
+  // The right line's scale: labels only, the grid stays the left one's. Tinted with the line's
+  // colour, so it says which line it belongs to (plain where color-mix is unknown).
+  if (rightPts.length)
+    for (const v of axisValues(g.rmin, g.rmax))
+      gridlines.push(
+        <text
+          key={'r' + v}
+          className="cax-r"
+          x={W - P.r + 5}
+          y={YR(v) + 3.5}
+          textAnchor="start"
+          fontSize="9.5"
+          fill="var(--label-2)"
+          style={{ fill: `color-mix(in srgb, ${right?.color} 60%, var(--label))` }}
+        >
+          {fmtNum(v)}
+          {right?.unit ?? ''}
+        </text>
+      )
+  const ticks = timeTicks(g.t0, g.t1, g.single)
+  const every = Math.max(1, Math.ceil(ticks.length / 7))
+  ticks.forEach((tk, i) => {
+    if (i % every) return
+    const x = X(tk.t)
+    gridlines.push(
+      <g key={'x' + i}>
+        <line x1={x} y1={P.t} x2={x} y2={H - P.b} stroke="var(--sep-op)" strokeWidth="1" />
+        <text x={x} y={H - 7} textAnchor={tk.anchor || 'middle'} fontSize="9.5" fill="var(--label-2)">
+          {tk.txt}
+        </text>
+      </g>
+    )
+  })
+  return gridlines
+}
+
+const isoAt = (p: ChartPoint) => p.d || isoOf(new Date(p.t))
+
+// The points a hover can land on, one per day, with the trend and the right line's value that day.
+function hoverPoints(g: Geo, points: ChartPoint[], first: ChartPoint) {
+  const { X, Y, YR, rightPts, smooth } = g
+  const hoverSource = g.single ? [first] : points
   const rightByDay = new Map(rightPts.map(p => [isoAt(p), p]))
   const hoverDays = new Set(hoverSource.map(isoAt))
   const trendByDay = new Map(smooth?.map(p => [isoAt(p), p.y]))
@@ -322,12 +300,32 @@ export default function LineChart({
   for (const [iso, p] of rightByDay)
     if (!hoverDays.has(iso))
       hoverPts.push({ x: X(p.t), y: YR(p.y), t: p.t, iso, v: null, right: { v: p.y, y: YR(p.y) } })
-  const marked = points.some(p => p.m != null)
+  return { hoverSource, hoverPts, showYear }
+}
 
-  // Spoken for a screen reader: the two ends of the line, not every point. A year of weigh-ins
-  // read point by point is a minute of numbers that says what the curve already said in a second,
-  // and the points in between are still reachable by hover. Endpoints and the goal line, because
-  // those are what the eye takes in; the goal is drawn, so it is said too.
+// Spoken for a screen reader: the two ends of the line, not every point. A year of weigh-ins
+// read point by point is a minute of numbers that says what the curve already said in a second,
+// and the points in between are still reachable by hover. Endpoints and the goal line, because
+// those are what the eye takes in; the goal is drawn, so it is said too.
+function spokenChart({
+  g,
+  first,
+  unit,
+  showYear,
+  right,
+  goal,
+  ariaLabel
+}: {
+  g: Geo
+  first: ChartPoint
+  unit: string
+  showYear: boolean
+  right: RightLine | null
+  goal: number | null
+  ariaLabel: string | null
+}): string | null {
+  const { pts, multi, lines, smooth, rightPts } = g
+  const last = pts[pts.length - 1] ?? first
   const withUnit = (v: number, u = unit) => fmtNum(v) + (u ? ' ' + u : '')
   const day = (p: ChartPoint, withYear = showYear) => fmtDate(isoAt(p), true, withYear)
   const yearOf = (p: ChartPoint) => new Date(isoAt(p) + 'T12:00:00').getFullYear()
@@ -392,7 +390,302 @@ export default function LineChart({
     .join(', ')
   // A name with nothing to report stays the bare label: "Blood pressure:" and then silence reads
   // as a broken chart.
-  const aria = ariaLabel ? ariaLabel + span + (said ? ': ' + said : '') : null
+  return ariaLabel ? ariaLabel + span + (said ? ': ' + said : '') : null
+}
+
+// The tooltip is placed after layout, from its measured size, because the chart
+// lives in an overflow-clipped box: a fixed half-width offset (what this used to
+// do) hangs the label off the edge on the first and last point, and the clip then
+// eats it. Reading offsetWidth here also covers translated labels, which are not
+// all the same length. Writing straight to the node's style keeps this off the
+// render path — hover fires on every mouse move.
+function useTipPlace(
+  tipRef: RefObject<HTMLDivElement | null>,
+  wrapRef: RefObject<HTMLDivElement | null>,
+  hover: HoverPoint | null,
+  h: number
+) {
+  useLayoutEffect(() => {
+    const tip = tipRef.current,
+      wrap = wrapRef.current
+    if (!hover || !tip || !wrap) return
+    const cw = wrap.clientWidth,
+      ch = wrap.clientHeight
+    const tw = tip.offsetWidth,
+      th = tip.offsetHeight
+    const M = 4 // breathing room against the clip
+    const cx = (hover.x / W) * cw,
+      cy = (hover.y / h) * ch
+    tip.style.left = Math.max(M, Math.min(cw - tw - M, cx - tw / 2)) + 'px'
+    // Parked at the top, but dropped below the point when the point sits high
+    // enough that the label would cover the very value it is reporting.
+    tip.style.top = (cy < th + 14 ? Math.min(ch - th - M, cy + 14) : M) + 'px'
+  })
+}
+
+// The dashed goal line and its value.
+function GoalLine({ g, goal }: { g: Geo; goal: number }) {
+  const { P, Y, rightPts } = g
+  return (
+    <>
+      <line
+        x1={P.l}
+        y1={Y(goal)}
+        x2={W - P.r}
+        y2={Y(goal)}
+        stroke="var(--gold-ink)"
+        strokeWidth="1.6"
+        strokeDasharray="7 4"
+      />
+      {/* on the left when a second line ends on the right */}
+      <text
+        x={rightPts.length ? P.l + 3 : W - P.r - 2}
+        y={Y(goal) - 5}
+        textAnchor={rightPts.length ? 'start' : 'end'}
+        fontSize="9.5"
+        fontWeight="700"
+        fill="var(--gold-ink)"
+      >
+        {fmtNum(goal)}
+      </text>
+    </>
+  )
+}
+
+// The second line, on its own scale.
+function RightPolyline({ g, right }: { g: Geo; right: RightLine }) {
+  const { X, YR, rightPts } = g
+  return (
+    <g className="cright">
+      {rightPts.length > 1 && (
+        <polyline
+          points={rightPts.map(p => X(p.t).toFixed(1) + ',' + YR(p.y).toFixed(1)).join(' ')}
+          fill="none"
+          stroke={right.color}
+          strokeWidth="2"
+          strokeLinejoin="round"
+          strokeLinecap="round"
+        />
+      )}
+      {rightPts.slice(-1).map(p => (
+        <circle key={p.t} cx={X(p.t)} cy={YR(p.y)} r="3.5" fill={right.color} />
+      ))}
+    </g>
+  )
+}
+
+// The first series is drawn widest and underneath, each next one thinner on top, so
+// lines that share their values show as nested stripes instead of hiding each other.
+function SeriesLines({ g }: { g: Geo }) {
+  const { lines, X, Y } = g
+  return lines.map((s, k) => {
+    const sw = 2 + (lines.length - 1 - k) * 2.4
+    return (
+      <g key={'s' + k}>
+        {s.points.length > 1 && (
+          <polyline
+            points={s.points.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}
+            fill="none"
+            stroke={s.color}
+            strokeWidth={sw}
+            strokeLinejoin="round"
+            strokeLinecap="round"
+          />
+        )}
+        {s.points.map((p, i) => (
+          <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={sw / 2 + 1.2} fill={s.color} />
+        ))}
+      </g>
+    )
+  })
+}
+
+// The one line: its fill, the line, the marked points, the readings behind a trend, the last dot.
+function MainLine({
+  g,
+  first,
+  points,
+  hoverSource,
+  color,
+  gid
+}: {
+  g: Geo
+  first: ChartPoint
+  points: ChartPoint[]
+  hoverSource: ChartPoint[]
+  color: string
+  gid: string
+}) {
+  const { pts, smooth, X, Y, H, P } = g
+  const line = smooth ?? pts
+  const poly = line.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')
+  const last = pts[pts.length - 1] ?? first
+  const start = line[0] ?? first,
+    end = line[line.length - 1] ?? last
+  const marked = points.some(p => p.m != null)
+  return (
+    <>
+      <polygon
+        points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
+        fill={`url(#${gid})`}
+      />
+      <polyline
+        points={poly}
+        fill="none"
+        stroke={color}
+        strokeWidth="2.5"
+        strokeLinejoin="round"
+        strokeLinecap="round"
+      />
+      {marked &&
+        pts.map((p, i) =>
+          p.m == null ? null : (
+            <circle key={'m' + i} cx={X(p.t)} cy={Y(p.y)} r={2.4 + p.m * 3} fill={color} opacity={0.3 + p.m * 0.7} />
+          )
+        )}
+      {smooth &&
+        hoverSource.map((p, i) => (
+          <circle key={'p' + i} className="cdot" cx={X(p.t)} cy={Y(p.y)} r="1.8" fill={color} opacity=".45" />
+        ))}
+      <circle cx={X(end.t)} cy={Y(end.y)} r="4" fill={color} />
+    </>
+  )
+}
+
+// The crosshair and the dots on the day pointed at.
+function HoverMarks({ g, hover, color, right }: { g: Geo; hover: HoverPoint; color: string; right: RightLine | null }) {
+  const { P, H, X, Y, multi, lines } = g
+  return (
+    <g>
+      <line
+        className="cvl"
+        x1={hover.x}
+        y1={P.t}
+        x2={hover.x}
+        y2={H - P.b}
+        stroke="var(--label-3)"
+        strokeWidth="1"
+        strokeDasharray="3 3"
+      />
+      {multi ? (
+        lines.map((s, k) =>
+          s.points
+            .filter(p => p.t === hover.t)
+            .map((p, i) => (
+              <circle
+                key={k + '_' + i}
+                cx={X(p.t)}
+                cy={Y(p.y)}
+                r="4.5"
+                fill={s.color}
+                stroke="var(--bg)"
+                strokeWidth="2"
+              />
+            ))
+        )
+      ) : (
+        <>
+          <line
+            className="chl"
+            x1={P.l}
+            y1={hover.y}
+            x2={W - P.r}
+            y2={hover.y}
+            stroke="var(--label-3)"
+            strokeWidth="1"
+            strokeDasharray="3 3"
+          />
+          {hover.v != null && (
+            <circle cx={hover.x} cy={hover.y} r="5" fill={color} stroke="var(--bg)" strokeWidth="2" />
+          )}
+        </>
+      )}
+      {right && hover.right && (
+        <circle cx={hover.x} cy={hover.right.y} r="4.5" fill={right.color} stroke="var(--bg)" strokeWidth="2" />
+      )}
+    </g>
+  )
+}
+
+// The words over the chart for the day pointed at.
+function HoverTip({
+  tipRef,
+  hover,
+  multi,
+  showYear,
+  unit,
+  right
+}: {
+  tipRef: RefObject<HTMLDivElement | null>
+  hover: HoverPoint
+  multi: boolean
+  showYear: boolean
+  unit: string
+  right: RightLine | null
+}) {
+  const withUnit = (v: number, u = unit) => fmtNum(v) + (u ? ' ' + u : '')
+  return (
+    <div className="ctip" ref={tipRef}>
+      {multi ? (
+        <>
+          {fmtDate(hover.iso, true, showYear)}
+          {hover.note ? ' · ' + hover.note : ''}
+        </>
+      ) : (
+        <>
+          {fmtDate(hover.iso, true, showYear)}
+          {hover.v != null && ' · ' + withUnit(hover.v)}
+          {hover.trend != null && ' · ' + t('Trend') + ' ' + withUnit(tenth(hover.trend))}
+          {hover.note ? ' · ' + hover.note : ''}
+        </>
+      )}
+      {right && hover.right && ' · ' + right.label + ' ' + withUnit(tenth(hover.right.v), right.unit)}
+    </div>
+  )
+}
+
+// The props with their defaults filled in.
+function chartDefaults({
+  points,
+  h = 150,
+  unit = '',
+  color = 'var(--acc)',
+  axes = true,
+  goal = null,
+  invert = false,
+  series = null,
+  right = null,
+  trend = null,
+  yHint = null,
+  tickPrefix = '',
+  ariaLabel = null
+}: LineChartProps) {
+  return { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel }
+}
+
+export default function LineChart(props: LineChartProps) {
+  const { points, h, unit, color, axes, goal, invert, series, right, trend, yHint, tickPrefix, ariaLabel } =
+    chartDefaults(props)
+  const svgRef = useRef<SVGSVGElement>(null)
+  const wrapRef = useRef<HTMLDivElement>(null)
+  const tipRef = useRef<HTMLDivElement>(null)
+  const [hover, setHover] = useState<HoverPoint | null>(null) // { x, y, iso, v }
+
+  // A new dataset has different coordinates and meaning, so never carry the previous
+  // point selection into it. Layout timing removes the marker before the new chart paints.
+  useLayoutEffect(() => {
+    setHover(null)
+  }, [points, right?.points])
+  useTipPlace(tipRef, wrapRef, hover, h)
+
+  const first = points?.[0]
+  if (!points || !first) return <div className="empty small">{t('No data yet')}</div>
+  const g = geometry({ points, first, h, axes, goal, invert, series, right, trend, yHint, tickPrefix })
+  const { H, multi } = g
+  const gridlines = axes ? gridLines(g, right, tickPrefix) : []
+  const gid = 'g' + Math.round(g.t0 % 1e7) + '_' + H
+  const { hoverSource, hoverPts, showYear } = hoverPoints(g, points, first)
+  const aria = spokenChart({ g, first, unit, showYear, right, goal, ariaLabel })
 
   const onMove = (e: MouseEvent | TouchEvent) => {
     const c = 'touches' in e ? e.touches[0] : e
@@ -439,173 +732,16 @@ export default function LineChart({
             ↑ {yHint.hi}
           </text>
         )}
-        {goal != null && isFinite(goal) && (
-          <>
-            <line
-              x1={P.l}
-              y1={Y(goal)}
-              x2={W - P.r}
-              y2={Y(goal)}
-              stroke="var(--gold-ink)"
-              strokeWidth="1.6"
-              strokeDasharray="7 4"
-            />
-            {/* on the left when a second line ends on the right */}
-            <text
-              x={rightPts.length ? P.l + 3 : W - P.r - 2}
-              y={Y(goal) - 5}
-              textAnchor={rightPts.length ? 'start' : 'end'}
-              fontSize="9.5"
-              fontWeight="700"
-              fill="var(--gold-ink)"
-            >
-              {fmtNum(goal)}
-            </text>
-          </>
-        )}
-        {right && rightPts.length > 0 && (
-          <g className="cright">
-            {rightPts.length > 1 && (
-              <polyline
-                points={rightPts.map(p => X(p.t).toFixed(1) + ',' + YR(p.y).toFixed(1)).join(' ')}
-                fill="none"
-                stroke={right.color}
-                strokeWidth="2"
-                strokeLinejoin="round"
-                strokeLinecap="round"
-              />
-            )}
-            {rightPts.slice(-1).map(p => (
-              <circle key={p.t} cx={X(p.t)} cy={YR(p.y)} r="3.5" fill={right.color} />
-            ))}
-          </g>
-        )}
-        {/* The first series is drawn widest and underneath, each next one thinner on top, so
-            lines that share their values show as nested stripes instead of hiding each other. */}
+        {goal != null && isFinite(goal) && <GoalLine g={g} goal={goal} />}
+        {right && g.rightPts.length > 0 && <RightPolyline g={g} right={right} />}
         {multi ? (
-          lines.map((s, k) => {
-            const sw = 2 + (lines.length - 1 - k) * 2.4
-            return (
-              <g key={'s' + k}>
-                {s.points.length > 1 && (
-                  <polyline
-                    points={s.points.map(p => X(p.t).toFixed(1) + ',' + Y(p.y).toFixed(1)).join(' ')}
-                    fill="none"
-                    stroke={s.color}
-                    strokeWidth={sw}
-                    strokeLinejoin="round"
-                    strokeLinecap="round"
-                  />
-                )}
-                {s.points.map((p, i) => (
-                  <circle key={i} cx={X(p.t)} cy={Y(p.y)} r={sw / 2 + 1.2} fill={s.color} />
-                ))}
-              </g>
-            )
-          })
+          <SeriesLines g={g} />
         ) : (
-          <>
-            <polygon
-              points={`${X(start.t).toFixed(1)},${H - P.b} ${poly} ${X(end.t).toFixed(1)},${H - P.b}`}
-              fill={`url(#${gid})`}
-            />
-            <polyline
-              points={poly}
-              fill="none"
-              stroke={color}
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-              strokeLinecap="round"
-            />
-            {marked &&
-              pts.map((p, i) =>
-                p.m == null ? null : (
-                  <circle
-                    key={'m' + i}
-                    cx={X(p.t)}
-                    cy={Y(p.y)}
-                    r={2.4 + p.m * 3}
-                    fill={color}
-                    opacity={0.3 + p.m * 0.7}
-                  />
-                )
-              )}
-            {smooth &&
-              hoverSource.map((p, i) => (
-                <circle key={'p' + i} className="cdot" cx={X(p.t)} cy={Y(p.y)} r="1.8" fill={color} opacity=".45" />
-              ))}
-            <circle cx={X(end.t)} cy={Y(end.y)} r="4" fill={color} />
-          </>
+          <MainLine g={g} first={first} points={points} hoverSource={hoverSource} color={color} gid={gid} />
         )}
-        {hover && (
-          <g>
-            <line
-              className="cvl"
-              x1={hover.x}
-              y1={P.t}
-              x2={hover.x}
-              y2={H - P.b}
-              stroke="var(--label-3)"
-              strokeWidth="1"
-              strokeDasharray="3 3"
-            />
-            {multi ? (
-              lines.map((s, k) =>
-                s.points
-                  .filter(p => p.t === hover.t)
-                  .map((p, i) => (
-                    <circle
-                      key={k + '_' + i}
-                      cx={X(p.t)}
-                      cy={Y(p.y)}
-                      r="4.5"
-                      fill={s.color}
-                      stroke="var(--bg)"
-                      strokeWidth="2"
-                    />
-                  ))
-              )
-            ) : (
-              <>
-                <line
-                  className="chl"
-                  x1={P.l}
-                  y1={hover.y}
-                  x2={W - P.r}
-                  y2={hover.y}
-                  stroke="var(--label-3)"
-                  strokeWidth="1"
-                  strokeDasharray="3 3"
-                />
-                {hover.v != null && (
-                  <circle cx={hover.x} cy={hover.y} r="5" fill={color} stroke="var(--bg)" strokeWidth="2" />
-                )}
-              </>
-            )}
-            {right && hover.right && (
-              <circle cx={hover.x} cy={hover.right.y} r="4.5" fill={right.color} stroke="var(--bg)" strokeWidth="2" />
-            )}
-          </g>
-        )}
+        {hover && <HoverMarks g={g} hover={hover} color={color} right={right} />}
       </svg>
-      {hover && (
-        <div className="ctip" ref={tipRef}>
-          {multi ? (
-            <>
-              {fmtDate(hover.iso, true, showYear)}
-              {hover.note ? ' · ' + hover.note : ''}
-            </>
-          ) : (
-            <>
-              {fmtDate(hover.iso, true, showYear)}
-              {hover.v != null && ' · ' + withUnit(hover.v)}
-              {hover.trend != null && ' · ' + t('Trend') + ' ' + withUnit(tenth(hover.trend))}
-              {hover.note ? ' · ' + hover.note : ''}
-            </>
-          )}
-          {right && hover.right && ' · ' + right.label + ' ' + withUnit(tenth(hover.right.v), right.unit)}
-        </div>
-      )}
+      {hover && <HoverTip tipRef={tipRef} hover={hover} multi={multi} showYear={showYear} unit={unit} right={right} />}
     </div>
   )
 }

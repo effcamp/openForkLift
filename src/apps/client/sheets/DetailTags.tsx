@@ -18,6 +18,41 @@ export interface DetailTag {
   acc?: boolean
   other?: { slug: string; label: string; pct: string }[]
 }
+type Weights = ReturnType<typeof muscleWeightsOf>
+
+// The body part's tag, with the muscle's percentage folded in when the two are the same word.
+function bodyPartLabel(ex: Exercise, weights: Weights, pctOf: (slug: string) => string): string {
+  const bpSlug = canonicalMuscle(ex.bp)
+  const sameWord =
+    bpSlug != null &&
+    t(ex.bp).trim().toLocaleLowerCase() ===
+      t(MUSCLE_NAME[bpSlug] || bpSlug)
+        .trim()
+        .toLocaleLowerCase()
+  const bpPct = sameWord && bpSlug && (weights[bpSlug] || 0) !== 0 ? ' ' + pctOf(bpSlug) : ''
+  return t(ex.bp) + bpPct
+}
+
+// Every involved muscle once, primaries first, each with weight.
+function involvedMuscles(ex: Exercise, weights: Weights): { slug: string; label: string; primary: boolean }[] {
+  const all: { slug: string; label: string; primary: boolean }[] = []
+  const pushed = new Set<string>()
+  const push = (raw: string, primary: boolean) => {
+    const slug = canonicalMuscle(raw)
+    if (!slug) return
+    const label = t(MUSCLE_NAME[slug] || slug)
+    const key = label.toLocaleLowerCase()
+    if (pushed.has(key)) return
+    if (!((weights[slug] || 0) > 0)) return
+    pushed.add(key)
+    all.push({ slug, label, primary })
+  }
+  if (ex.bp === 'cardio' && (weights['cardiovascular system'] || 0) > 0) push('cardiovascular system', true)
+  for (const s of ex.primaries?.length ? ex.primaries : ex.tg ? [ex.tg] : []) push(s, true)
+  for (const s of ex.secondaries?.length ? ex.secondaries : smOf(ex)) push(s, false)
+  return all
+}
+
 export function detailTags(ex: Exercise): DetailTag[] {
   const weights = muscleWeightsOf(ex)
   const total = Object.values(weights).reduce((sum: number, w) => sum + ((w || 0) > 0 ? w || 0 : 0), 0)
@@ -38,34 +73,12 @@ export function detailTags(ex: Exercise): DetailTag[] {
   // 1) equipment, 2) body part (with the muscle's percentage folded in when the two are the
   //    same word, like "Chest"/"Chest"), 3) every involved muscle, primaries first.
   add(t(ex.eq ?? ''), { icon: 'kettlebell' })
-  const bpSlug = canonicalMuscle(ex.bp)
-  const sameWord =
-    bpSlug != null &&
-    t(ex.bp).trim().toLocaleLowerCase() ===
-      t(MUSCLE_NAME[bpSlug] || bpSlug)
-        .trim()
-        .toLocaleLowerCase()
-  const bpPct = sameWord && bpSlug && (weights[bpSlug] || 0) !== 0 ? ' ' + pctOf(bpSlug) : ''
-  add(t(ex.bp) + bpPct, { acc: true }, t(ex.bp))
+  add(bodyPartLabel(ex, weights, pctOf), { acc: true }, t(ex.bp))
 
   // One muscle list for the tag limit: primaries then supporting muscles, at most three tags
   // in total ("Other" counts as one). Three or fewer muscles all get their own tag; more fold
   // the rest into "Other". Marginal rounding keeps the visible percentages within ±1 of 100.
-  const all: { slug: string; label: string; primary: boolean }[] = []
-  const pushed = new Set<string>()
-  const push = (raw: string, primary: boolean) => {
-    const slug = canonicalMuscle(raw)
-    if (!slug) return
-    const label = t(MUSCLE_NAME[slug] || slug)
-    const key = label.toLocaleLowerCase()
-    if (pushed.has(key)) return
-    if (!((weights[slug] || 0) > 0)) return
-    pushed.add(key)
-    all.push({ slug, label, primary })
-  }
-  if (ex.bp === 'cardio' && (weights['cardiovascular system'] || 0) > 0) push('cardiovascular system', true)
-  for (const s of ex.primaries?.length ? ex.primaries : ex.tg ? [ex.tg] : []) push(s, true)
-  for (const s of ex.secondaries?.length ? ex.secondaries : smOf(ex)) push(s, false)
+  const all = involvedMuscles(ex, weights)
   const shown = all.length > 3 ? all.slice(0, 2) : all.slice(0, 3)
   const rest = all.slice(shown.length)
   for (const m of shown) add(m.label + ' ' + pctOf(m.slug), m.primary ? { icon: 'figureStrength' } : undefined, m.label)
