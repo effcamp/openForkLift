@@ -54,22 +54,8 @@ function nextPlannedDay(S: State, today: ISODate): { iso: ISODate; ids: string[]
 // S.dayPlan) is not lit and wears its day instead of a state word — it still starts on a tap.
 // Reads through queueView so the words here and the today row (effectiveRoutineIds →
 // queueNext) can never disagree about which is next.
-export default function QueueRow({
-  S,
-  today,
-  onStart,
-  managed
-}: {
-  S: State
-  today: ISODate
-  onStart: (routineId: string) => void
-  /** Your own rotation, not a coach's week. */
-  managed?: boolean
-}) {
-  const v = queueView(S, today) as QueueView | null
-  if (!v) return null
-  const word: Record<string, string> = { done: t('Done'), next: t('Up next'), later: t('Later') }
-  const next = v.items.find(i => i.state === 'next')
+// The status line under the chips: what comes next and when, or that the week or round is done.
+function queueStatus(S: State, today: ISODate, v: QueueView, next: QueueItem | undefined, managed?: boolean): string {
   // With every remaining session pinned to its own day nothing floats, so there is no 'next'
   // chip at all; the status line then names the soonest pinned one with its day.
   const pinned = v.items
@@ -82,7 +68,7 @@ export default function QueueRow({
   const dayNames = day?.ids.map(id => S.routines.find((r: Routine) => r.id === id)?.name ?? id).join(' + ')
   // A pass this app manages refills itself (core/rotation.ts) — "ask the coach" and naming a
   // whole week are a planner's copy, wrong for a pass with no coach and no week shape at all.
-  const status = v.complete
+  return v.complete
     ? managed
       ? t('Round complete')
       : t('Week complete, ask the coach')
@@ -102,6 +88,25 @@ export default function QueueRow({
           : next
             ? t('Next: {0}', next.name)
             : t('Next: {0}', (pinned?.name ?? '') + ' · ' + fmtDate(pinned?.on, true))
+}
+
+export default function QueueRow({
+  S,
+  today,
+  onStart,
+  managed
+}: {
+  S: State
+  today: ISODate
+  onStart: (routineId: string) => void
+  /** Your own rotation, not a coach's week. */
+  managed?: boolean
+}) {
+  const v = queueView(S, today) as QueueView | null
+  if (!v) return null
+  const word: Record<string, string> = { done: t('Done'), next: t('Up next'), later: t('Later') }
+  const next = v.items.find(i => i.state === 'next')
+  const status = queueStatus(S, today, v, next, managed)
   return (
     <div className="queue">
       <div className="row between" style={{ marginBottom: 8 }}>

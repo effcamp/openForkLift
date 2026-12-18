@@ -9,7 +9,7 @@
 // grid, a main file only once it is opened (or made local by the sync), nothing ever loaded from
 // a server URL. They are the owner's own: no Coach payload, MCP tool, plan file or "Copy as text"
 // reads `media`; only the zip backup carries the files.
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
@@ -47,6 +47,40 @@ export const workoutMediaCount = (w: Workout) => workoutMediaOf(w).length
  */
 export const serverTakesWorkoutMedia = (user: unknown, config: ServerConfig | null | undefined) =>
   !user || !config?.media || !!config.media.workouts
+
+// The lines under the grid: what the section is for, the limit, a warning, where the files live.
+function SectionNotes({
+  hint,
+  count,
+  showAdd,
+  room,
+  warning,
+  note
+}: {
+  hint: boolean
+  count: number
+  showAdd: boolean
+  room: number
+  warning: ReactNode
+  note: ReactNode
+}) {
+  return (
+    <>
+      {hint && !count && showAdd && (
+        <div className="small dim wmedia-note">
+          {t('A progress photo or a form-check video, kept with this workout.')}
+        </div>
+      )}
+      {room <= 0 && (
+        <div className="small dim wmedia-note">{t('Up to {0} photos or videos per workout.', WORKOUT_MEDIA_MAX)}</div>
+      )}
+      {warning && <div className="small dim wmedia-note">{warning}</div>}
+      {/* Where the files live, or why none can be added — about the ones there are, so not
+        while there are none (the finish screen's hint says what the section is for). */}
+      {note && count > 0 && <div className="small dim wmedia-note">{note}</div>}
+    </>
+  )
+}
 
 /**
  * The grid of a workout's photos and videos with its Add tile. `hint` adds the one-line
@@ -138,18 +172,7 @@ export default function WorkoutMediaSection({ w, hint = false }: { w: Workout; h
         </div>
       )}
       <input ref={fileRef} type="file" accept="image/*,video/*" multiple hidden onChange={e => void onFiles(e)} />
-      {hint && !list.length && showAdd && (
-        <div className="small dim wmedia-note">
-          {t('A progress photo or a form-check video, kept with this workout.')}
-        </div>
-      )}
-      {room <= 0 && (
-        <div className="small dim wmedia-note">{t('Up to {0} photos or videos per workout.', WORKOUT_MEDIA_MAX)}</div>
-      )}
-      {warning && <div className="small dim wmedia-note">{warning}</div>}
-      {/* Where the files live, or why none can be added — about the ones there are, so not
-        while there are none (the finish screen's hint says what the section is for). */}
-      {note && list.length > 0 && <div className="small dim wmedia-note">{note}</div>}
+      <SectionNotes hint={hint} count={list.length} showAdd={showAdd} room={room} warning={warning} note={note} />
     </div>
   )
 }
@@ -163,6 +186,22 @@ export function openWorkoutMediaViewer(w: Workout, index = 0) {
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select, textarea, video[controls], [tabindex]:not([tabindex="-1"])'
+
+// Tab and Shift+Tab go round the viewer's own controls.
+function trapTab(e: KeyboardEvent<HTMLDivElement>, box: HTMLDivElement | null): void {
+  const items = Array.from(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
+  const first = items[0],
+    last = items.at(-1)
+  if (!first || !last) return
+  const inside = !!box?.contains(document.activeElement)
+  if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === box)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
+    e.preventDefault()
+    first.focus()
+  }
+}
 
 export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?: number; close: () => void }) {
   const rec = useRecord(w)
@@ -201,18 +240,7 @@ export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?
   // reach); left and right step through the list. A video's own controls keep the arrows while focused.
   const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Tab') {
-      const items = Array.from(box.current?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
-      const first = items[0],
-        last = items.at(-1)
-      if (!first || !last) return
-      const inside = !!box.current?.contains(document.activeElement)
-      if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === box.current)) {
-        e.preventDefault()
-        last.focus()
-      } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
-        e.preventDefault()
-        first.focus()
-      }
+      trapTab(e, box.current)
       return
     }
     if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || list.length < 2 || asking) return

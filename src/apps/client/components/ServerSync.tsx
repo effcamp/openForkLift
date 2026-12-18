@@ -76,6 +76,146 @@ export function useOnline() {
   return online
 }
 
+type Err = NonNullable<SyncInfo['lastError']>
+
+// No network on the device, or no answer from the server.
+function offlineView(online: boolean, err: Err, pending: SyncInfo['pending']): ConnectionView {
+  if (online)
+    return {
+      tone: 'off',
+      icon: 'cloudSlash',
+      action: 'retry',
+      line: err.code === 'timeout' ? t('The server did not answer in time.') : t('The server cannot be reached'),
+      banner: pending
+        ? t('Your server can’t be reached. Your changes are saved on this device and sync once it answers again.')
+        : t('Your server can’t be reached. Showing the last copy synced with it.')
+    }
+  return {
+    tone: 'off',
+    icon: 'cloudSlash',
+    action: 'retry',
+    line: err.code === 'timeout' ? t('The server did not answer in time.') : t('Offline. The server can’t be reached'),
+    banner: pending
+      ? t('Offline. Your changes are saved on this device and sync when you’re back online.')
+      : t('Offline. Showing the last copy synced with the server.')
+  }
+}
+
+// A breaking change on one side only (docs/API_CONTRACT.md): nothing syncs until the other has it.
+function appOldView(mobile: boolean, updates: boolean): ConnectionView {
+  return mobile
+    ? {
+        tone: 'wait',
+        icon: 'reset',
+        // A build from a store is updated there: nothing to tap here.
+        ...(updates ? { action: 'update' as const } : { action: 'retry' as const, label: null }),
+        line: t('Syncing is paused until you update ForkLift'),
+        banner: t('Update ForkLift to keep syncing. Your changes are saved on this phone until then.')
+      }
+    : {
+        tone: 'wait',
+        icon: 'reset',
+        action: 'reload',
+        line: t('Syncing is paused until you refresh'),
+        banner: t('ForkLift was updated. Refresh to keep syncing. Your changes are saved here until then.')
+      }
+}
+
+// The server answered, with something that is not a sync.
+function errorView(err: Err, mobile: boolean, updates: boolean): ConnectionView {
+  // Cloudflare Access in front of the server said no (#1529): its token, not the server.
+  if (err.code === 'cf-access')
+    return {
+      tone: 'bad',
+      icon: 'lock',
+      action: 'retry',
+      line: t('Cloudflare Access refused the request'),
+      banner: mobile
+        ? t(
+            'Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.'
+          )
+        : t(
+            'Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.'
+          )
+    }
+  if (err.code === 'app-old') return appOldView(mobile, updates)
+  if (err.code === 'server-old')
+    return {
+      tone: 'wait',
+      icon: 'reset',
+      action: 'retry',
+      line: t('Syncing is paused until your server is updated'),
+      banner: t('Your server is older than this app. Your changes are saved here and sync once it is updated.')
+    }
+  return err.code === 'bad-response'
+    ? {
+        tone: 'bad',
+        icon: 'warning',
+        action: 'retry',
+        line: t('Not a ForkLift answer (HTTP {0})', err.status),
+        banner: t(
+          'Your server’s address answered with something other than ForkLift (HTTP {0}). Your changes are kept here.',
+          err.status
+        )
+      }
+    : {
+        tone: 'bad',
+        icon: 'warning',
+        action: 'retry',
+        line: t('Server error (HTTP {0})', err.status),
+        banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status)
+      }
+}
+
+// The server refuses this device.
+function authView(err: Err, mobile: boolean): ConnectionView {
+  if (!mobile)
+    return {
+      tone: 'bad',
+      icon: 'lock',
+      action: 'signin',
+      line: t('The server refuses this browser'),
+      banner: t('Your server no longer accepts this browser. Your changes are kept here.')
+    }
+  // A phone an earlier version unpaired kept no address and no token: nothing refuses it,
+  // there is simply nothing to ask.
+  return err.code === 'not-paired'
+    ? {
+        tone: 'bad',
+        icon: 'lock',
+        action: 'pair',
+        line: t('This phone is not connected to a server.'),
+        banner: t('This phone is no longer paired with your server. Your changes are kept here.')
+      }
+    : {
+        tone: 'bad',
+        icon: 'lock',
+        action: 'pair',
+        line: t('The server refuses this phone'),
+        banner: t('Your server no longer accepts this phone. Your changes are kept here.')
+      }
+}
+
+// 'local': no server. A phone is only here between disconnecting and connecting again (the
+// connect screen comes next); a guest in a browser hears that its data stays in this browser.
+function localView(mobile: boolean): ConnectionView {
+  return mobile
+    ? {
+        tone: 'quiet',
+        icon: 'lock',
+        action: 'connect',
+        line: t('On this phone only, not connected to a server'),
+        banner: null
+      }
+    : {
+        tone: 'quiet',
+        icon: 'lock',
+        action: 'signin',
+        line: t('Guest mode: your data lives only in this browser.'),
+        banner: t('Guest mode: your data lives only in this browser.')
+      }
+}
+
 /* One state of `sync`, in words:
      tone    'ok' | 'wait' | 'off' | 'bad' | 'quiet' — the colour, from fine to deliberate local use
      line    the short status line: Settings, and the toast after "Sync now"
@@ -119,130 +259,13 @@ export function connectionView(
         label: null
       }
     case 'offline':
-      if (online)
-        return {
-          tone: 'off',
-          icon: 'cloudSlash',
-          action: 'retry',
-          line: err.code === 'timeout' ? t('The server did not answer in time.') : t('The server cannot be reached'),
-          banner: sync.pending
-            ? t('Your server can’t be reached. Your changes are saved on this device and sync once it answers again.')
-            : t('Your server can’t be reached. Showing the last copy synced with it.')
-        }
-      return {
-        tone: 'off',
-        icon: 'cloudSlash',
-        action: 'retry',
-        line:
-          err.code === 'timeout' ? t('The server did not answer in time.') : t('Offline. The server can’t be reached'),
-        banner: sync.pending
-          ? t('Offline. Your changes are saved on this device and sync when you’re back online.')
-          : t('Offline. Showing the last copy synced with the server.')
-      }
+      return offlineView(online, err, sync.pending)
     case 'error':
-      // Cloudflare Access in front of the server said no (#1529): its token, not the server.
-      if (err.code === 'cf-access')
-        return {
-          tone: 'bad',
-          icon: 'lock',
-          action: 'retry',
-          line: t('Cloudflare Access refused the request'),
-          banner: mobile
-            ? t(
-                'Cloudflare Access in front of your server refused this phone. Check the service token under Cloudflare Access. Your changes are kept here.'
-              )
-            : t(
-                'Cloudflare Access in front of your server refused this browser. Reload the page to sign in again. Your changes are kept here.'
-              )
-        }
-      // A breaking change on one side only (docs/API_CONTRACT.md): nothing syncs until the other has it.
-      if (err.code === 'app-old')
-        return mobile
-          ? {
-              tone: 'wait',
-              icon: 'reset',
-              // A build from a store is updated there: nothing to tap here.
-              ...(updates ? { action: 'update' as const } : { action: 'retry' as const, label: null }),
-              line: t('Syncing is paused until you update ForkLift'),
-              banner: t('Update ForkLift to keep syncing. Your changes are saved on this phone until then.')
-            }
-          : {
-              tone: 'wait',
-              icon: 'reset',
-              action: 'reload',
-              line: t('Syncing is paused until you refresh'),
-              banner: t('ForkLift was updated. Refresh to keep syncing. Your changes are saved here until then.')
-            }
-      if (err.code === 'server-old')
-        return {
-          tone: 'wait',
-          icon: 'reset',
-          action: 'retry',
-          line: t('Syncing is paused until your server is updated'),
-          banner: t('Your server is older than this app. Your changes are saved here and sync once it is updated.')
-        }
-      return err.code === 'bad-response'
-        ? {
-            tone: 'bad',
-            icon: 'warning',
-            action: 'retry',
-            line: t('Not a ForkLift answer (HTTP {0})', err.status),
-            banner: t(
-              'Your server’s address answered with something other than ForkLift (HTTP {0}). Your changes are kept here.',
-              err.status
-            )
-          }
-        : {
-            tone: 'bad',
-            icon: 'warning',
-            action: 'retry',
-            line: t('Server error (HTTP {0})', err.status),
-            banner: t('Your server answered with an error (HTTP {0}). Your changes are kept here.', err.status)
-          }
+      return errorView(err, mobile, updates)
     case 'auth':
-      if (!mobile)
-        return {
-          tone: 'bad',
-          icon: 'lock',
-          action: 'signin',
-          line: t('The server refuses this browser'),
-          banner: t('Your server no longer accepts this browser. Your changes are kept here.')
-        }
-      // A phone an earlier version unpaired kept no address and no token: nothing refuses it,
-      // there is simply nothing to ask.
-      return err.code === 'not-paired'
-        ? {
-            tone: 'bad',
-            icon: 'lock',
-            action: 'pair',
-            line: t('This phone is not connected to a server.'),
-            banner: t('This phone is no longer paired with your server. Your changes are kept here.')
-          }
-        : {
-            tone: 'bad',
-            icon: 'lock',
-            action: 'pair',
-            line: t('The server refuses this phone'),
-            banner: t('Your server no longer accepts this phone. Your changes are kept here.')
-          }
-    // 'local': no server. A phone is only here between disconnecting and connecting again (the
-    // connect screen comes next); a guest in a browser hears that its data stays in this browser.
+      return authView(err, mobile)
     default:
-      return mobile
-        ? {
-            tone: 'quiet',
-            icon: 'lock',
-            action: 'connect',
-            line: t('On this phone only, not connected to a server'),
-            banner: null
-          }
-        : {
-            tone: 'quiet',
-            icon: 'lock',
-            action: 'signin',
-            line: t('Guest mode: your data lives only in this browser.'),
-            banner: t('Guest mode: your data lives only in this browser.')
-          }
+      return localView(mobile)
   }
 }
 

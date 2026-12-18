@@ -474,18 +474,8 @@ function InCategory({ name, into }: { name: string; into: Into }) {
 const recipesQuery = () => trpc.food.recipes.list.queryOptions(undefined, { select: r => r.items })
 
 /** Search results, a page at a time, with the online sources after them. */
-function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
-  const [byProtein, setByProtein] = useState(false)
-  const words = q.trim()
-  // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
-  const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
-  const meals = namedLike(useSavedMeals().data ?? [], words)
-  const asked = useSettled(words, SEARCH_DELAY_MS)
-  const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
-    { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
-    { enabled: !!asked }
-  )
-  const busy = isFetching || asked !== words
+/** The buttons that ask the online sources, and what they found for these words. */
+function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; into: Into }) {
   // the online sources this server has turned on
   const { data: providers = [] } = useQuery(
     trpc.food.foods.sources.queryOptions(undefined, {
@@ -512,6 +502,59 @@ function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
   // what another search found online is not an answer to this one
   const onlineItems = online.variables?.q === words ? online.data?.items : undefined
 
+  return (
+    <>
+      {offer && providers.length > 0 && (
+        <div className="sect-b food-online">
+          {providers.map(p => (
+            <button
+              key={p}
+              type="button"
+              className="lrow tap"
+              disabled={online.isPending}
+              onClick={() => online.mutate({ provider: p, q: words })}
+            >
+              <span className="lrow-m">
+                <span className="lrow-t">{online.isPending ? t('Loading…') : PROVIDER[p].search()}</span>
+                <span className="lrow-s">
+                  {t('When the food is not in your catalogue. What you log from there joins it.')}
+                </span>
+              </span>
+              <Icon name="globe" />
+            </button>
+          ))}
+        </div>
+      )}
+      {onlineItems && (
+        <>
+          <h2 className="sect-t food-online-t">{t('Online results')}</h2>
+          {onlineItems.length === 0 ? (
+            <div className="muted small food-note">{t('No foods found')}</div>
+          ) : (
+            <div className="sect-b">
+              {onlineItems.map(f => (
+                <FoodRow key={f.id} f={f} kind="search" into={into} />
+              ))}
+            </div>
+          )}
+        </>
+      )}
+    </>
+  )
+}
+
+function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
+  const [byProtein, setByProtein] = useState(false)
+  const words = q.trim()
+  // recipes and saved meals are not in the catalogue's search: they are few, and found here by name
+  const recipes = namedLike(useQuery(recipesQuery()).data ?? [], words)
+  const meals = namedLike(useSavedMeals().data ?? [], words)
+  const asked = useSettled(words, SEARCH_DELAY_MS)
+  const { items, error, hasNextPage, isFetching, fetchNextPage } = useFoodPages(
+    { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
+    { enabled: !!asked }
+  )
+  const busy = isFetching || asked !== words
   const own = recipes.length + meals.length > 0
   return (
     <>
@@ -551,41 +594,7 @@ function Results({ q, into, edit }: { q: string; into: Into; edit: Edit }) {
       {items && items.length === 0 && !busy && !own && (
         <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />
       )}
-      {items && words.length >= 2 && providers.length > 0 && (
-        <div className="sect-b food-online">
-          {providers.map(p => (
-            <button
-              key={p}
-              type="button"
-              className="lrow tap"
-              disabled={online.isPending}
-              onClick={() => online.mutate({ provider: p, q: words })}
-            >
-              <span className="lrow-m">
-                <span className="lrow-t">{online.isPending ? t('Loading…') : PROVIDER[p].search()}</span>
-                <span className="lrow-s">
-                  {t('When the food is not in your catalogue. What you log from there joins it.')}
-                </span>
-              </span>
-              <Icon name="globe" />
-            </button>
-          ))}
-        </div>
-      )}
-      {onlineItems && (
-        <>
-          <h2 className="sect-t food-online-t">{t('Online results')}</h2>
-          {onlineItems.length === 0 ? (
-            <div className="muted small food-note">{t('No foods found')}</div>
-          ) : (
-            <div className="sect-b">
-              {onlineItems.map(f => (
-                <FoodRow key={f.id} f={f} kind="search" into={into} />
-              ))}
-            </div>
-          )}
-        </>
-      )}
+      <OnlineSearch words={words} offer={!!items && words.length >= 2} into={into} />
     </>
   )
 }

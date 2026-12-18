@@ -91,53 +91,45 @@ interface WarmupConfigProps {
   setC: (fn: (x: WarmupSlot) => WarmupSlot) => void
 }
 
-export default function WarmupConfig({ rid, st, ex, c, setC }: WarmupConfigProps) {
-  const cfg = { ...c, id: ex.id }
-  const mode = modeOf(cfg)
-  const choice = warmupChoiceOf(c)
-  const floor = barFloor(st, ex.id)
-  const bw = isBw(cfg)
-  const setting = warmupAutoOf(st)
-  const followsAuto = setting === 'all' || (setting === 'compounds' && isMainLift(st, ex.id))
-  const defaultLabel = followsAuto ? t('Default (auto)') : t('Default (none)')
-  // The work weight the preview is built on: the slot's own, else the confirmed working weight.
-  const work = Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
-  const unit = st.unit === 'lb' ? 'lb' : 'kg'
-  const kg = unit === 'lb' ? work * LB_KG : work
-  const grid = dropGrid(st, cfg)
-  // Last time's warm-ups as the next workout would open with them, read in what a weight means here now.
-  const last = lastWarmups(historyAs(st, ex.id, dbLoadFor(st, cfg)), cfg, rid)
-  // A block of your own starts from the warm-ups you did last time (#164), else from your ramp in
-  // Settings (#1423), else from what Auto would do, so there is something to edit.
-  const ramp = rampOf(st)
-  const seed = (): WarmupRow[] => {
-    const mine = mode === 'reps' ? ownRowsFromSession(last, floor, { fixed: true }) : null
-    if (mine) return mine
-    // The ramp's bar row only where there is a bar: the body alone on a bodyweight lift, else left out.
-    const own = ramp.flatMap(r => (!r.wb || floor > 0 ? [r] : bw ? [{ wp: 0, r: r.r }] : []))
-    if (own.length) return own
-    const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isMainLift(st, ex.id), bw })
-    return (rungs.length ? rungs : [{ wp: 50, r: 10 }]).slice(0, MAX_OWN_WARMUPS)
-  }
-  const pick = (v: string) => setC(x => withWarmupChoice(x, v, seed()))
-  const saved = ownRowsOf(c)
-  // Weights are for reps; a hold or a carry keeps shares. A block is shown as one or the other.
-  // Emptied, it stays what it was, so the next row added is of the same kind.
-  const [emptyKind, setEmptyKind] = useState<'fixed' | 'share'>('share')
-  const kind = mode !== 'reps' ? 'share' : saved.length ? (saved.some(isFixedRow) ? 'fixed' : 'share') : emptyKind
-  const fixed = choice === 'own' && kind === 'fixed'
-  const asKind = (k: 'fixed' | 'share') => withRowKind(saved, k, { work, floor, grid, bw })
-  const rows = asKind(kind)
-  const setRows = (next: WarmupRow[], k = kind) => {
-    setEmptyKind(k)
-    setC(x => ({ ...x, warmup: 'own', warmupRows: next }))
-  }
-  const options = [
+// A block of your own starts from the warm-ups you did last time (#164), else from your ramp in
+// Settings (#1423), else from what Auto would do, so there is something to edit.
+function seedRows({
+  st,
+  id,
+  mode,
+  last,
+  floor,
+  bw,
+  ramp,
+  work,
+  kg
+}: {
+  st: State
+  id: string
+  mode: string
+  last: ReturnType<typeof lastWarmups>
+  floor: number
+  bw: boolean
+  ramp: ReturnType<typeof rampOf>
+  work: number
+  kg: number
+}): WarmupRow[] {
+  const mine = mode === 'reps' ? ownRowsFromSession(last, floor, { fixed: true }) : null
+  if (mine) return mine
+  // The ramp's bar row only where there is a bar: the body alone on a bodyweight lift, else left out.
+  const own = ramp.flatMap(r => (!r.wb || floor > 0 ? [r] : bw ? [{ wp: 0, r: r.r }] : []))
+  if (own.length) return own
+  const rungs = autoRungs({ work: work || 100, kg: kg || 100, bar: floor, compound: isMainLift(st, id), bw })
+  return (rungs.length ? rungs : [{ wp: 50, r: 10 }]).slice(0, MAX_OWN_WARMUPS)
+}
+
+function warmupOptions(defaultLabel: string, hasRamp: boolean) {
+  return [
     { value: 'default', label: defaultLabel, subtitle: t('Follows Settings → Workout → Automatic warm-ups.') },
     {
       value: 'auto',
       label: t('Auto'),
-      subtitle: ramp.length
+      subtitle: hasRamp
         ? t('Your warm-up ramp from Settings, scaled to the work weight.')
         : t('Ramped from the work weight: more rungs when it is heavy, fewer when it is light.')
     },
@@ -158,6 +150,175 @@ export default function WarmupConfig({ rid, st, ex, c, setC }: WarmupConfigProps
     },
     { value: 'none', label: t('None'), subtitle: t('Straight into the work sets.') }
   ]
+}
+
+// The block's own rows, as weights or as shares of the work weight.
+function OwnBlock({
+  ex,
+  mode,
+  kind,
+  rows,
+  setRows,
+  asKind,
+  lowest,
+  floor,
+  fixed,
+  unit,
+  work,
+  grid
+}: {
+  ex: Exercise
+  mode: string
+  kind: 'fixed' | 'share'
+  rows: WarmupRow[]
+  setRows: (next: WarmupRow[], k?: 'fixed' | 'share') => void
+  asKind: (k: 'fixed' | 'share') => WarmupRow[]
+  lowest: number
+  floor: number
+  fixed: boolean
+  unit: string
+  work: number
+  grid: ReturnType<typeof dropGrid>
+}) {
+  return (
+    <>
+      {mode === 'reps' && (
+        <div style={{ margin: '10px 0' }}>
+          <Segmented
+            of={t('Warm-ups')}
+            options={[
+              { value: 'fixed', label: t('Weights') },
+              { value: 'share', label: t('% of work weight') }
+            ]}
+            value={kind}
+            onChange={k => setRows(asKind(k), k)}
+          />
+        </div>
+      )}
+      <OwnWarmupRows
+        rows={rows}
+        setRows={setRows}
+        lowest={lowest}
+        bar={floor > 0}
+        weights={
+          fixed
+            ? {
+                unit,
+                step: defaultIncrement(ex.id, unit),
+                // The bare bar first, then halfway from the last one to the work set, on this gym's plates.
+                next: from =>
+                  !from && floor ? floor : work > from ? Math.max(from, floor, snapDown((from + work) / 2, grid)) : from
+              }
+            : undefined
+        }
+      />
+    </>
+  )
+}
+
+// What a count of ramp sets does, with or without warm-ups in the volume, on a machine that helps or not.
+function countNote(inVolume: boolean, assisted: boolean): string {
+  if (inVolume)
+    return assisted
+      ? t(
+          'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
+        )
+      : t(
+          'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
+        )
+  return assisted
+    ? t(
+        'Added before your work sets and left out of volume, records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
+      )
+    : t(
+        'Added before your work sets and left out of volume, records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
+      )
+}
+
+// The line under the choice: what it does, or what it would open with today.
+function warmupNote({
+  st,
+  ex,
+  cfg,
+  choice,
+  last,
+  fixed,
+  preview,
+  work,
+  unit,
+  followsAuto
+}: {
+  st: State
+  ex: Exercise
+  cfg: WarmupSlot & { id: string }
+  choice: string
+  last: ReturnType<typeof lastWarmups>
+  fixed: boolean
+  preview: string | null
+  work: number
+  unit: string
+  followsAuto: boolean
+}): string {
+  // Settings > Units can count warm-ups in volume (#719); records and progression never do.
+  if (choice === 'last')
+    return last
+      ? t('Last time: {0}', last.map(r => setLabel(ex.id, { ...r, rir: undefined, rpe: undefined }, cfg)).join(' · '))
+      : t('None logged yet. The ones you add in a workout come back in the next.')
+  if (fixed) return t('Every workout opens with exactly these. They stay put when the work weight changes.')
+  if (preview) return t('With {0} {1} today: {2}', fmtNum(work), unit, preview)
+  if (choice === 'count') return countNote(st.volumeWarmups === true, isAssisted(cfg))
+  return choice === 'none' || (choice === 'default' && !followsAuto)
+    ? t('Ramp-up sets added before the work sets, so you do not have to add them by hand each session.')
+    : t('Built from your work weight when the workout starts.')
+}
+
+// What the editor reads off the slot and the profile.
+function slotFacts(st: State, ex: Exercise, c: WarmupSlot) {
+  const cfg = { ...c, id: ex.id }
+  const setting = warmupAutoOf(st)
+  // The work weight the preview is built on: the slot's own, else the confirmed working weight.
+  const work = Number(c.weight) > 0 ? Number(c.weight) : Number(st.exWeights?.[ex.id]?.w) || 0
+  const unit = st.unit === 'lb' ? 'lb' : 'kg'
+  return {
+    cfg,
+    mode: modeOf(cfg),
+    choice: warmupChoiceOf(c),
+    floor: barFloor(st, ex.id),
+    bw: isBw(cfg),
+    followsAuto: setting === 'all' || (setting === 'compounds' && isMainLift(st, ex.id)),
+    work,
+    unit,
+    kg: unit === 'lb' ? work * LB_KG : work,
+    grid: dropGrid(st, cfg)
+  } as const
+}
+
+// Weights are for reps; a hold or a carry keeps shares. A block is shown as one or the other.
+// Emptied, it stays what it was, so the next row added is of the same kind.
+const rowKind = (mode: string, saved: readonly OwnRow[], emptyKind: 'fixed' | 'share'): 'fixed' | 'share' =>
+  mode !== 'reps' ? 'share' : saved.length ? (saved.some(isFixedRow) ? 'fixed' : 'share') : emptyKind
+
+export default function WarmupConfig({ rid, st, ex, c, setC }: WarmupConfigProps) {
+  const { cfg, mode, choice, floor, bw, followsAuto, work, unit, kg, grid } = slotFacts(st, ex, c)
+  const defaultLabel = followsAuto ? t('Default (auto)') : t('Default (none)')
+  // Last time's warm-ups as the next workout would open with them, read in what a weight means here now.
+  const last = lastWarmups(historyAs(st, ex.id, dbLoadFor(st, cfg)), cfg, rid)
+  const ramp = rampOf(st)
+  const seed = (): WarmupRow[] => seedRows({ st, id: ex.id, mode, last, floor, bw, ramp, work, kg })
+  const pick = (v: string) => setC(x => withWarmupChoice(x, v, seed()))
+  const saved = ownRowsOf(c)
+  // Weights are for reps; a hold or a carry keeps shares. A block is shown as one or the other.
+  // Emptied, it stays what it was, so the next row added is of the same kind.
+  const [emptyKind, setEmptyKind] = useState<'fixed' | 'share'>('share')
+  const kind = rowKind(mode, saved, emptyKind)
+  const fixed = choice === 'own' && kind === 'fixed'
+  const asKind = (k: 'fixed' | 'share') => withRowKind(saved, k, { work, floor, grid, bw })
+  const rows = asKind(kind)
+  const setRows = (next: WarmupRow[], k = kind) => {
+    setEmptyKind(k)
+    setC(x => ({ ...x, warmup: 'own', warmupRows: next }))
+  }
+  const options = warmupOptions(defaultLabel, ramp.length > 0)
   const shown = choice === 'auto' || (choice === 'default' && followsAuto) || (choice === 'own' && !fixed)
   const preview = shown && mode === 'reps' ? previewLine(st, cfg, work, unit) : null
   // The lightest a rung can be: the bar on a barbell lift, the body alone on a bodyweight one.
@@ -190,75 +351,24 @@ export default function WarmupConfig({ rid, st, ex, c, setC }: WarmupConfigProps
         </div>
       )}
       {choice === 'own' && (
-        <>
-          {mode === 'reps' && (
-            <div style={{ margin: '10px 0' }}>
-              <Segmented
-                of={t('Warm-ups')}
-                options={[
-                  { value: 'fixed', label: t('Weights') },
-                  { value: 'share', label: t('% of work weight') }
-                ]}
-                value={kind}
-                onChange={k => setRows(asKind(k), k)}
-              />
-            </div>
-          )}
-          <OwnWarmupRows
-            rows={rows}
-            setRows={setRows}
-            lowest={lowest}
-            bar={floor > 0}
-            weights={
-              fixed
-                ? {
-                    unit,
-                    step: defaultIncrement(ex.id, unit),
-                    // The bare bar first, then halfway from the last one to the work set, on this gym's plates.
-                    next: from =>
-                      !from && floor
-                        ? floor
-                        : work > from
-                          ? Math.max(from, floor, snapDown((from + work) / 2, grid))
-                          : from
-                  }
-                : undefined
-            }
-          />
-        </>
+        <OwnBlock
+          ex={ex}
+          mode={mode}
+          kind={kind}
+          rows={rows}
+          setRows={setRows}
+          asKind={asKind}
+          lowest={lowest}
+          floor={floor}
+          fixed={fixed}
+          unit={unit}
+          work={work}
+          grid={grid}
+        />
       )}
       <div className="small dim" style={{ marginTop: 6 }}>
         {/* Settings > Units can count warm-ups in volume (#719); records and progression never do. */}
-        {choice === 'last'
-          ? last
-            ? t(
-                'Last time: {0}',
-                last.map(r => setLabel(ex.id, { ...r, rir: undefined, rpe: undefined }, cfg)).join(' · ')
-              )
-            : t('None logged yet. The ones you add in a workout come back in the next.')
-          : fixed
-            ? t('Every workout opens with exactly these. They stay put when the work weight changes.')
-            : preview
-              ? t('With {0} {1} today: {2}', fmtNum(work), unit, preview)
-              : choice === 'count'
-                ? st.volumeWarmups === true
-                  ? isAssisted(cfg)
-                    ? t(
-                        'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
-                      )
-                    : t(
-                        'Added before your work sets. They count in your volume (Settings), but stay out of records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
-                      )
-                  : isAssisted(cfg)
-                    ? t(
-                        'Added before your work sets and left out of volume, records and progression. On an assistance machine each one has more help than the work set, stepping down toward it, and you can still change any of them mid-session.'
-                      )
-                    : t(
-                        'Added before your work sets and left out of volume, records and progression. Each one closes half the gap to the work weight, never below the bar on a barbell lift, and you can still change any of them mid-session.'
-                      )
-                : choice === 'none' || (choice === 'default' && !followsAuto)
-                  ? t('Ramp-up sets added before the work sets, so you do not have to add them by hand each session.')
-                  : t('Built from your work weight when the workout starts.')}
+        {warmupNote({ st, ex, cfg, choice, last, fixed, preview, work, unit, followsAuto })}
       </div>
     </div>
   )

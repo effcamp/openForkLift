@@ -92,16 +92,8 @@ export function cachedPerformance(S: State): Performance[] {
   return perf
 }
 
-export default function DailyFormCard({
-  S,
-  compact = false,
-  onOpen
-}: {
-  S: State
-  /** Home's card: no insights (they read every workout) and no switch-on offer, tap to open. */
-  compact?: boolean
-  onOpen?: () => void
-}) {
+// The health store's file, read once and followed while the card is up (phone only).
+function useHealthFile(): HealthFile | null {
   const [h, setH] = useState<HealthFile | null>(null)
   useEffect(() => {
     if (!MOBILE) return undefined
@@ -120,6 +112,177 @@ export default function DailyFormCard({
       off()
     }
   }, [])
+  return h
+}
+
+// The one-time question that switches the check-in on.
+function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
+  return (
+    <div className="card dform-card" data-daily-form="offer">
+      <CardHead
+        icon="moon"
+        tint="var(--indigo)"
+        eyebrow={t('Daily form')}
+        title={t('Check in before workouts?')}
+        sub={t(
+          'Four taps on sleep, energy, soreness and stress. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.'
+        )}
+      />
+      <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
+        <Button size="sm" variant="tinted" icon="check" onClick={() => setOn(true)}>
+          {t('Turn it on')}
+        </Button>
+        <Button size="sm" variant="ghost" onClick={() => setOn(false)}>
+          {t('Not for me')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function dayTitle(score: number | null): string {
+  return score != null
+    ? score >= 3.5
+      ? t('Today looks like a good one')
+      : score > 2.5
+        ? t('Today is a middling sort of day')
+        : t('Today is a take-it-easy day')
+    : t('How your days and your workouts line up')
+}
+
+const hm = (m: number): string => {
+  const hh = Math.floor(m / 60),
+    mm = Math.round(m % 60)
+  return mm ? t('{0} h {1} min', fmtNum(hh), fmtNum(mm)) : t('{0} h', fmtNum(hh))
+}
+const usual = (u: number | null | undefined, f: (v: number) => string) => (u ? t('Usually {0}', f(u)) : null)
+
+type VitalsSummary = NonNullable<ReturnType<typeof vitalsSummary>>
+
+// Last night's sleep, resting heart rate, HRV and steps, each by your usual.
+function VitalRows({ vs, today, compact }: { vs: VitalsSummary | null; today: string; compact: boolean }) {
+  return (
+    <>
+      <div className="dfc-vitals">
+        {vs?.sleep && <Vital label={t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
+        {vs?.rhr && (
+          <Vital
+            label={t('Resting heart rate')}
+            value={fmtNum(vs.rhr.v)}
+            unit="bpm"
+            usual={usual(vs.rhr.usual, v => fmtNum(v))}
+          />
+        )}
+        {vs?.hrv && (
+          <Vital
+            label={t('HRV (RMSSD)')}
+            value={fmtNum(vs.hrv.v)}
+            unit="ms"
+            usual={usual(vs.hrv.usual, v => fmtNum(v))}
+          />
+        )}
+        {vs?.steps && (
+          <Vital
+            label={vs.steps.d === today ? t('Steps today') : t('Steps')}
+            value={fmtNum(vs.steps.v)}
+            usual={usual(vs.steps.usual, v => fmtNum(v))}
+          />
+        )}
+      </div>
+      {!compact && <div className="small dim dfc-src">{t('From Health Connect, read-only, on this phone only.')}</div>}
+    </>
+  )
+}
+
+// The patterns worth saying, at most three.
+function InsightRows({ shown, S }: { shown: Insight[]; S: State }) {
+  return (
+    <div className="dfc-ins" data-insights>
+      {shown.map(x => {
+        const w = insightWords(x, S)
+        return (
+          <div className="dfc-in" key={x.factor + x.metric}>
+            <div className="dfc-in-m">
+              <span className="dfc-in-t">{w.title}</span>
+              <span className="dfc-in-s">{w.sub}</span>
+            </div>
+            <span className={'dfc-in-v' + (x.diff > 0 ? ' up' : ' down')}>{w.value}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+// Which card, if any: none, the one-time offer, or the card itself.
+function cardShows({
+  checkins,
+  anyVital,
+  on,
+  offer,
+  compact
+}: {
+  checkins: boolean
+  anyVital: boolean
+  on: boolean
+  offer: boolean
+  compact: boolean
+}): 'none' | 'offer' | 'card' {
+  if (!checkins && !anyVital && !on && !offer) return 'none'
+  // Home has nothing to say until there is a check-in or a vital; the offer is Stats' to make.
+  if (compact && !checkins && !anyVital) return 'none'
+  return offer && !checkins && !anyVital ? 'offer' : 'card'
+}
+
+// What the check-ins say about the workouts, or how far there is to go before they say anything.
+function Findings({
+  insights,
+  progress,
+  S
+}: {
+  insights: Insight[]
+  progress: ReturnType<typeof insightProgress> | null
+  S: State
+}) {
+  const shown = insights.filter(x => !x.flat).slice(0, 3)
+  const flatOnes = insights.filter(x => x.flat)
+  return (
+    <>
+      {shown.length > 0 && <InsightRows shown={shown} S={S} />}
+      {!shown.length && flatOnes.length > 0 && (
+        <div className="small muted dfc-note">
+          {t('So far your good and rough days end in about the same workouts. Nice and steady.')}
+        </div>
+      )}
+      {progress && (
+        <div className="small muted dfc-note">
+          {t(
+            'Insights show up once there is enough to compare: {0} of {1} workouts so far.',
+            fmtNum(Math.min(progress.have, progress.need)),
+            fmtNum(progress.need)
+          )}
+        </div>
+      )}
+      {insights.length > 0 && (
+        <div className="small dim dfc-note">
+          {t('Patterns, not proof. Sleep is rarely the only thing that changed that day.')}
+        </div>
+      )}
+    </>
+  )
+}
+
+export default function DailyFormCard({
+  S,
+  compact = false,
+  onOpen
+}: {
+  S: State
+  /** Home's card: no insights (they read every workout) and no switch-on offer, tap to open. */
+  compact?: boolean
+  onOpen?: () => void
+}) {
+  const h = useHealthFile()
   const vitals = h?.readVitals ? (h.vitals ?? null) : null
   const today = todayISO()
   const days = formDays(S)
@@ -140,61 +303,24 @@ export default function DailyFormCard({
     [needPerf, perf, S.dayForm, vitals]
   )
   /* oxlint-enable react-hooks/exhaustive-deps, react/memo-dependencies */
-  if (!days.length && !anyVital && S.dailyForm !== true && !offer) return null
-  // Home has nothing to say until there is a check-in or a vital; the offer is Stats' to make.
-  if (compact && !days.length && !anyVital) return null
+  const shows = cardShows({ checkins: days.length > 0, anyVital: !!anyVital, on: S.dailyForm === true, offer, compact })
+  if (shows === 'none') return null
   // Asked once, here and never on Start: switched on, the check-in opens before the next workout.
   const setOn = (v: boolean) =>
     useStore.getState().update((s: State) => {
       s.dailyForm = v
     })
-  if (offer && !days.length && !anyVital)
-    return (
-      <div className="card dform-card" data-daily-form="offer">
-        <CardHead
-          icon="moon"
-          tint="var(--indigo)"
-          eyebrow={t('Daily form')}
-          title={t('Check in before workouts?')}
-          sub={t(
-            'Four taps on sleep, energy, soreness and stress. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.'
-          )}
-        />
-        <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
-          <Button size="sm" variant="tinted" icon="check" onClick={() => setOn(true)}>
-            {t('Turn it on')}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setOn(false)}>
-            {t('Not for me')}
-          </Button>
-        </div>
-      </div>
-    )
+  if (shows === 'offer') return <OfferCard setOn={setOn} />
 
   const recent = days.filter(d => d.d > isoBack(today, 14))
   const todays = days.find(d => d.d === today)
   const score = todays ? formScore(todays) : null
-  const title =
-    score != null
-      ? score >= 3.5
-        ? t('Today looks like a good one')
-        : score > 2.5
-          ? t('Today is a middling sort of day')
-          : t('Today is a take-it-easy day')
-      : t('How your days and your workouts line up')
+  const title = dayTitle(score)
   const sub = recent.length
     ? tn('{0} check-in in the last two weeks', '{0} check-ins in the last two weeks', recent.length)
     : null
 
-  const shown = insights.filter(x => !x.flat).slice(0, 3)
-  const flatOnes = insights.filter(x => x.flat)
   const progress = !compact && !insights.length ? insightProgress(S, { vitals, perf }) : null
-  const hm = (m: number) => {
-    const hh = Math.floor(m / 60),
-      mm = Math.round(m % 60)
-    return mm ? t('{0} h {1} min', fmtNum(hh), fmtNum(mm)) : t('{0} h', fmtNum(hh))
-  }
-  const usual = (u: number | null | undefined, f: (v: number) => string) => (u ? t('Usually {0}', f(u)) : null)
 
   return (
     <div className={'card dform-card' + (onOpen ? ' tap-host' : '')} data-daily-form>
@@ -207,74 +333,8 @@ export default function DailyFormCard({
         open={onOpen && { onClick: onOpen }}
         action={onOpen && <Icon name="chevronRight" className="chev" />}
       />
-      {anyVital && (
-        <>
-          <div className="dfc-vitals">
-            {vs?.sleep && <Vital label={t('Sleep')} value={hm(vs.sleep.v)} usual={usual(vs.sleep.usual, hm)} />}
-            {vs?.rhr && (
-              <Vital
-                label={t('Resting heart rate')}
-                value={fmtNum(vs.rhr.v)}
-                unit="bpm"
-                usual={usual(vs.rhr.usual, v => fmtNum(v))}
-              />
-            )}
-            {vs?.hrv && (
-              <Vital
-                label={t('HRV (RMSSD)')}
-                value={fmtNum(vs.hrv.v)}
-                unit="ms"
-                usual={usual(vs.hrv.usual, v => fmtNum(v))}
-              />
-            )}
-            {vs?.steps && (
-              <Vital
-                label={vs.steps.d === today ? t('Steps today') : t('Steps')}
-                value={fmtNum(vs.steps.v)}
-                usual={usual(vs.steps.usual, v => fmtNum(v))}
-              />
-            )}
-          </div>
-          {!compact && (
-            <div className="small dim dfc-src">{t('From Health Connect, read-only, on this phone only.')}</div>
-          )}
-        </>
-      )}
-      {shown.length > 0 && (
-        <div className="dfc-ins" data-insights>
-          {shown.map(x => {
-            const w = insightWords(x, S)
-            return (
-              <div className="dfc-in" key={x.factor + x.metric}>
-                <div className="dfc-in-m">
-                  <span className="dfc-in-t">{w.title}</span>
-                  <span className="dfc-in-s">{w.sub}</span>
-                </div>
-                <span className={'dfc-in-v' + (x.diff > 0 ? ' up' : ' down')}>{w.value}</span>
-              </div>
-            )
-          })}
-        </div>
-      )}
-      {!shown.length && flatOnes.length > 0 && (
-        <div className="small muted dfc-note">
-          {t('So far your good and rough days end in about the same workouts. Nice and steady.')}
-        </div>
-      )}
-      {progress && (
-        <div className="small muted dfc-note">
-          {t(
-            'Insights show up once there is enough to compare: {0} of {1} workouts so far.',
-            fmtNum(Math.min(progress.have, progress.need)),
-            fmtNum(progress.need)
-          )}
-        </div>
-      )}
-      {insights.length > 0 && (
-        <div className="small dim dfc-note">
-          {t('Patterns, not proof. Sleep is rarely the only thing that changed that day.')}
-        </div>
-      )}
+      {anyVital && <VitalRows vs={vs} today={today} compact={compact} />}
+      <Findings insights={insights} progress={progress} S={S} />
     </div>
   )
 }

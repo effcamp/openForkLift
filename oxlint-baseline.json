@@ -71,11 +71,10 @@
    "jsx-a11y(media-has-caption)": 1,
    "jsx-a11y(no-static-element-interactions)": 3,
    "react(exhaustive-effect-dependencies)": 1,
-   "react(immutability)": 1,
    "react(refs)": 1,
    "react(set-state-in-effect)": 1,
    "react-hooks(exhaustive-deps)": 1,
-   "typescript(consistent-return)": 3,
+   "typescript(consistent-return)": 2,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/components/CustomMediaField.offline.test.jsx": {
@@ -125,7 +124,7 @@
   },
   "src/apps/client/components/FoodHome.tsx": {
    "typescript(no-misused-promises)": 1,
-   "typescript(no-non-null-assertion)": 11
+   "typescript(no-non-null-assertion)": 6
   },
   "src/apps/client/components/FoodPickerSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1
@@ -2495,64 +2494,13 @@
   }
  },
  "functions": {
-  "src/apps/client/components/CircuitCard.tsx": {
-   "eslint(complexity)": "25"
-  },
-  "src/apps/client/components/CircuitPlayer.tsx": {
-   "eslint(complexity)": "59 22"
-  },
-  "src/apps/client/components/CustomMedia.tsx": {
-   "eslint(complexity)": "27"
-  },
-  "src/apps/client/components/DailyFormCard.tsx": {
-   "eslint(complexity)": "46"
-  },
-  "src/apps/client/components/DateField.tsx": {
-   "eslint(complexity)": "24",
-   "eslint(max-lines-per-function)": "219"
-  },
-  "src/apps/client/components/FoodHome.tsx": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/components/FoodList.tsx": {
-   "eslint(complexity)": "25"
-  },
-  "src/apps/client/components/Heatmap.tsx": {
-   "eslint(complexity)": "33"
-  },
   "src/apps/client/components/LineChart.tsx": {
    "eslint(complexity)": "110",
    "eslint(max-lines-per-function)": "431"
   },
-  "src/apps/client/components/LiveWidgetSettings.tsx": {
-   "eslint(complexity)": "26",
-   "eslint(max-lines-per-function)": "297"
-  },
   "src/apps/client/components/MuscleExplorer.tsx": {
    "eslint(complexity)": "29",
    "eslint(max-lines-per-function)": "338"
-  },
-  "src/apps/client/components/QueueRow.tsx": {
-   "eslint(complexity)": "21"
-  },
-  "src/apps/client/components/RecipeEditor.tsx": {
-   "eslint(complexity)": "38",
-   "eslint(max-lines-per-function)": "228"
-  },
-  "src/apps/client/components/RestTimer.tsx": {
-   "eslint(complexity)": "46"
-  },
-  "src/apps/client/components/ServerSync.tsx": {
-   "eslint(complexity)": "31"
-  },
-  "src/apps/client/components/Tempo.tsx": {
-   "eslint(complexity)": "22"
-  },
-  "src/apps/client/components/WarmupConfig.tsx": {
-   "eslint(complexity)": "39"
-  },
-  "src/apps/client/components/WorkoutMedia.tsx": {
-   "eslint(complexity)": "22 21"
   },
   "src/apps/client/sheets/CalendarSheet.tsx": {
    "eslint(complexity)": "29"

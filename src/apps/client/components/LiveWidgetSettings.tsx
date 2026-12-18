@@ -391,83 +391,30 @@ function Opt({ id, icon, tint, title, name = title, sub, note, checked, onChange
   )
 }
 
-export default function LiveWidgetSettings() {
-  const S = useStore(s => s.S)
-  const update = useStore(s => s.update)
-  const G = useMemo(() => glanceOf(S), [S.liveWidget, S.liveLayout])
-  const [status, recheck] = useLiveStatusFresh()
-  const running = sampleIds(S)[0] === 'live'
-  const moments = running ? ['live', ...MOMENTS] : MOMENTS
-  const [picked, setSample] = useState(running ? 'live' : 'strength')
-  const sample = moments.includes(picked) ? picked : 'strength'
-  const [off, setOff] = useState(() => MOBILE && liveOff())
-  const [said, setSaid] = useState('')
-  const momentId = useId()
-  const set = (fn: (g: Glance) => void) =>
-    update((s: State) => {
-      const next = normalizeGlance(glanceOf(s))
-      fn(next)
-      s.liveWidget = next
-    })
-  // Flip, then take the preview to a moment that shows the change (never away from "Your workout").
-  const jump = (k: string) => {
-    const to = jumpFor(k, sample)
-    if (to) {
-      setSample(to)
-      setSaid(sampleLabel(to))
-    }
-  }
-  const sw = (group: 'show' | 'buttons', k: string) => (v: boolean) => {
-    set(g => {
-      ;(g[group] as Record<string, boolean>)[k] = v
-    })
-    jump(k)
-  }
-  const effort = effortOf(S)
-  const effortWord = effort === 'none' ? undefined : EFFORT[effort].hd
-  const nav = useNavigate()
-  const open = (id: string) => nav('/settings/' + id)
-  const reset = () => {
-    const before = S.liveWidget ?? null
-    update((s: State) => {
-      s.liveWidget = normalizeGlance(null)
-    })
-    useUI.getState().toast(t('Back to the defaults.'), {
-      action: t('Undo'),
-      onAction: () =>
-        update((s: State) => {
-          if (before == null) delete s.liveWidget
-          else s.liveWidget = before
-        })
-    })
-  }
-  const own = ownKinds(G)
-  const ownNote = own.length
-    ? t(
-        '{0} use their own picks from Per exercise type, so these switches leave them alone.',
-        own.map(kindName).join(', ')
-      )
-    : null
-  const effortOn = effortOf(S) !== 'none'
-  const notes = useMemo(() => optionNotes(S, G), [S, G])
-  // The strip of the workout screen, drawn under its own switch from the strength moment (which
-  // always has an exercise after it, so the strip never comes up empty here).
-  const stripLive = useMemo(() => {
-    if (!G.card) return null
-    try {
-      return sampleLive(S, 'strength', { glance: G })
-    } catch {
-      return null
-    }
-  }, [S, G])
+type Sw = (group: 'show' | 'buttons', k: string) => (v: boolean) => void
+type Notes = ReturnType<typeof optionNotes>
+type Status = ReturnType<typeof useLiveStatusFresh>
 
+// The phone's own switch, why Android shows nothing, and the try-it card. A browser only previews.
+function StatusSection({
+  S,
+  G,
+  sample,
+  status,
+  recheck,
+  off,
+  master
+}: {
+  S: State
+  G: Glance
+  sample: string
+  status: Status[0]
+  recheck: Status[1]
+  off: boolean
+  master: (v: boolean) => void
+}) {
   // Android answered that the app may not show notifications (the status card's second row).
   const blocked = MOBILE && !!status && !status.allowed
-  const master = (v: boolean) => {
-    setLiveOff(!v)
-    setOff(!v)
-    if (!v) void endTryLive()
-  }
   const offFooter =
     MOBILE && !blocked && off ? (
       <>
@@ -475,9 +422,8 @@ export default function LiveWidgetSettings() {
         {t('The rest timer keeps its own notification.')}
       </>
     ) : null
-
   return (
-    <div className="gl-settings">
+    <>
       {MOBILE ? (
         <Section className="gl-status" footer={offFooter}>
           <Row icon="layout" iconTint="var(--green)" title={t('Live widget')}>
@@ -498,115 +444,100 @@ export default function LiveWidgetSettings() {
       ) : (
         <p className="gl-lede">{t('The notification comes with the phone app. This is how it looks there.')}</p>
       )}
+    </>
+  )
+}
 
-      <StickyPreview>
-        <GlancePreview S={S} sample={sample} G={G} off={MOBILE && off} />
-        <span id={momentId} className="vh">
-          {t('Preview a moment')}
-        </span>
-        <Segmented
-          className="gl-moments"
-          value={sample}
-          onChange={setSample}
-          ariaLabelledby={momentId}
-          options={moments.map(id => ({ value: id, label: sampleLabel(id) }))}
-        />
-      </StickyPreview>
-      <p className="vh" aria-live="polite">
-        {said}
-      </p>
-
-      <Section
-        title={t('Look')}
-        footer={
-          G.look === 'clean'
-            ? t('The set, the clock and the buttons, with up to two extras.')
-            : t('Adds a progress bar and up to four extras.')
-        }
-      >
-        <div className="gl-look">
-          <Segmented
-            value={G.look}
-            onChange={v => {
-              set(g => {
-                g.look = v
-              })
-              jump('look')
-            }}
-            options={[
-              { value: 'clean', label: t('Clean') },
-              { value: 'detailed', label: t('Detailed') }
-            ]}
-          />
-        </div>
-      </Section>
-
-      <Section
-        title={t('During a set')}
-        footer={
-          <>
-            {ownNote && <>{ownNote} </>}
-            {t('Log set is always there. These join it when they make sense, as many as the screen has room for.')}
-          </>
-        }
-      >
-        <Opt
-          id="adjust"
-          icon="slider"
-          tint="var(--blue)"
-          title={t('Weight and reps')}
-          sub={t(
-            'Less weight and More weight in the notification. They take both free places, so the other buttons step aside.'
-          )}
-          checked={G.buttons.adjust}
-          onChange={sw('buttons', 'adjust')}
-        />
-        <Opt
-          id="nextEx"
-          icon="skipForward"
-          tint="var(--indigo, var(--blue))"
-          title={t('Next exercise')}
-          note={notes.nextEx}
-          sub={t('For when someone took your machine.')}
-          checked={G.buttons.nextEx}
-          onChange={sw('buttons', 'nextEx')}
-        />
-        <Opt
-          id="pause"
-          icon="pause"
-          tint="var(--grey)"
-          title={t('Pause')}
-          note={notes.pause}
-          sub={t('Pauses the whole workout, clock and all.')}
-          checked={G.buttons.pause}
-          onChange={sw('buttons', 'pause')}
-        />
-        {effortOn && (
-          <Opt
-            id="effort"
-            icon="gauge"
-            tint="var(--purple)"
-            title={effortWord ? t('Effort ({0})', effortWord) : t('Effort')}
-            name={t('Effort')}
-            note={notes.effort}
-            sub={t('How hard the last set was, until you rate this one.')}
-            checked={G.show.effort}
-            onChange={sw('show', 'effort')}
-          />
+// The buttons and extras while a set is up.
+function DuringSet({
+  S,
+  G,
+  notes,
+  sw,
+  ownNote
+}: {
+  S: State
+  G: Glance
+  notes: Notes
+  sw: Sw
+  ownNote: string | null
+}) {
+  const effort = effortOf(S)
+  const effortWord = effort === 'none' ? undefined : EFFORT[effort].hd
+  const effortOn = effort !== 'none'
+  return (
+    <Section
+      title={t('During a set')}
+      footer={
+        <>
+          {ownNote && <>{ownNote} </>}
+          {t('Log set is always there. These join it when they make sense, as many as the screen has room for.')}
+        </>
+      }
+    >
+      <Opt
+        id="adjust"
+        icon="slider"
+        tint="var(--blue)"
+        title={t('Weight and reps')}
+        sub={t(
+          'Less weight and More weight in the notification. They take both free places, so the other buttons step aside.'
         )}
-        {recordHintsOn(S) && (
-          <Opt
-            id="record"
-            icon="trophy"
-            tint="var(--yellow)"
-            title={t('Record hints')}
-            sub={t('“2 more reps for a record”, on the Home Screen widget.')}
-            checked={G.show.record}
-            onChange={sw('show', 'record')}
-          />
-        )}
-      </Section>
+        checked={G.buttons.adjust}
+        onChange={sw('buttons', 'adjust')}
+      />
+      <Opt
+        id="nextEx"
+        icon="skipForward"
+        tint="var(--indigo, var(--blue))"
+        title={t('Next exercise')}
+        note={notes.nextEx}
+        sub={t('For when someone took your machine.')}
+        checked={G.buttons.nextEx}
+        onChange={sw('buttons', 'nextEx')}
+      />
+      <Opt
+        id="pause"
+        icon="pause"
+        tint="var(--grey)"
+        title={t('Pause')}
+        note={notes.pause}
+        sub={t('Pauses the whole workout, clock and all.')}
+        checked={G.buttons.pause}
+        onChange={sw('buttons', 'pause')}
+      />
+      {effortOn && (
+        <Opt
+          id="effort"
+          icon="gauge"
+          tint="var(--purple)"
+          title={effortWord ? t('Effort ({0})', effortWord) : t('Effort')}
+          name={t('Effort')}
+          note={notes.effort}
+          sub={t('How hard the last set was, until you rate this one.')}
+          checked={G.show.effort}
+          onChange={sw('show', 'effort')}
+        />
+      )}
+      {recordHintsOn(S) && (
+        <Opt
+          id="record"
+          icon="trophy"
+          tint="var(--yellow)"
+          title={t('Record hints')}
+          sub={t('“2 more reps for a record”, on the Home Screen widget.')}
+          checked={G.show.record}
+          onChange={sw('show', 'record')}
+        />
+      )}
+    </Section>
+  )
+}
 
+// What a rest and the whole workout show.
+function RestAndWorkout({ G, notes, sw }: { G: Glance; notes: Notes; sw: Sw }) {
+  return (
+    <>
       <Section title={t('During a rest')}>
         <Opt
           id="next"
@@ -650,54 +581,212 @@ export default function LiveWidgetSettings() {
           onChange={sw('show', 'elapsed')}
         />
       </Section>
+    </>
+  )
+}
+
+// The strip on the workout screen.
+function InApp({
+  G,
+  set,
+  stripLive
+}: {
+  G: Glance
+  set: (fn: (g: Glance) => void) => void
+  stripLive: ReturnType<typeof sampleLive> | null
+}) {
+  return (
+    <Section
+      title={t('In the app')}
+      footer={t(
+        'What comes after this exercise, plus heart rate and calories when they’re on. The rest is on the screen already.'
+      )}
+    >
+      <Row icon="phoneScreen" iconTint="var(--green)" title={t('Show a strip in the workout')}>
+        <Switch
+          aria-label={t('Show a strip in the workout')}
+          checked={G.card}
+          onChange={v =>
+            set(g => {
+              g.card = v
+            })
+          }
+        />
+      </Row>
+      {stripLive && (
+        <div className="gl-strip-demo gl-card">
+          <GlanceStrip live={stripLive} />
+        </div>
+      )}
+    </Section>
+  )
+}
+
+// Per exercise type, help, and back to the defaults.
+function MoreRows({
+  G,
+  own,
+  open,
+  reset
+}: {
+  G: Glance
+  own: ReturnType<typeof ownKinds>
+  open: (id: string) => void | Promise<void>
+  reset: () => void
+}) {
+  return (
+    <Section footer={MOBILE ? NOTE() : null}>
+      <Row
+        icon="slider"
+        iconTint="var(--grey)"
+        title={t('Per exercise type')}
+        subtitle={t('Pick details and buttons for strength, bands, holds, cardio and carries.')}
+        value={own.length ? own.map(kindName).join(', ') : undefined}
+        accessory="chevron"
+        onClick={() => void open('live-custom')}
+      />
+      {MOBILE && (
+        <Row
+          icon="info"
+          iconTint="var(--grey)"
+          title={t('Not showing up?')}
+          accessory="chevron"
+          onClick={openLiveHelp}
+        />
+      )}
+      {!isDefaultGlance(G) && (
+        <Row icon="reset" iconTint="var(--grey)" title={t('Back to the defaults')} onClick={reset} />
+      )}
+    </Section>
+  )
+}
+
+export default function LiveWidgetSettings() {
+  const S = useStore(s => s.S)
+  const update = useStore(s => s.update)
+  const G = useMemo(() => glanceOf(S), [S.liveWidget, S.liveLayout])
+  const [status, recheck] = useLiveStatusFresh()
+  const running = sampleIds(S)[0] === 'live'
+  const moments = running ? ['live', ...MOMENTS] : MOMENTS
+  const [picked, setSample] = useState(running ? 'live' : 'strength')
+  const sample = moments.includes(picked) ? picked : 'strength'
+  const [off, setOff] = useState(() => MOBILE && liveOff())
+  const [said, setSaid] = useState('')
+  const momentId = useId()
+  const set = (fn: (g: Glance) => void) =>
+    update((s: State) => {
+      const next = normalizeGlance(glanceOf(s))
+      fn(next)
+      s.liveWidget = next
+    })
+  // Flip, then take the preview to a moment that shows the change (never away from "Your workout").
+  const jump = (k: string) => {
+    const to = jumpFor(k, sample)
+    if (to) {
+      setSample(to)
+      setSaid(sampleLabel(to))
+    }
+  }
+  const sw = (group: 'show' | 'buttons', k: string) => (v: boolean) => {
+    set(g => {
+      ;(g[group] as Record<string, boolean>)[k] = v
+    })
+    jump(k)
+  }
+  const nav = useNavigate()
+  const open = (id: string) => nav('/settings/' + id)
+  const reset = () => {
+    const before = S.liveWidget ?? null
+    update((s: State) => {
+      s.liveWidget = normalizeGlance(null)
+    })
+    useUI.getState().toast(t('Back to the defaults.'), {
+      action: t('Undo'),
+      onAction: () =>
+        update((s: State) => {
+          if (before == null) delete s.liveWidget
+          else s.liveWidget = before
+        })
+    })
+  }
+  const own = ownKinds(G)
+  const ownNote = own.length
+    ? t(
+        '{0} use their own picks from Per exercise type, so these switches leave them alone.',
+        own.map(kindName).join(', ')
+      )
+    : null
+  const notes = useMemo(() => optionNotes(S, G), [S, G])
+  // The strip of the workout screen, drawn under its own switch from the strength moment (which
+  // always has an exercise after it, so the strip never comes up empty here).
+  const stripLive = useMemo(() => {
+    if (!G.card) return null
+    try {
+      return sampleLive(S, 'strength', { glance: G })
+    } catch {
+      return null
+    }
+  }, [S, G])
+
+  const master = (v: boolean) => {
+    setLiveOff(!v)
+    setOff(!v)
+    if (!v) void endTryLive()
+  }
+
+  return (
+    <div className="gl-settings">
+      <StatusSection S={S} G={G} sample={sample} status={status} recheck={recheck} off={off} master={master} />
+
+      <StickyPreview>
+        <GlancePreview S={S} sample={sample} G={G} off={MOBILE && off} />
+        <span id={momentId} className="vh">
+          {t('Preview a moment')}
+        </span>
+        <Segmented
+          className="gl-moments"
+          value={sample}
+          onChange={setSample}
+          ariaLabelledby={momentId}
+          options={moments.map(id => ({ value: id, label: sampleLabel(id) }))}
+        />
+      </StickyPreview>
+      <p className="vh" aria-live="polite">
+        {said}
+      </p>
 
       <Section
-        title={t('In the app')}
-        footer={t(
-          'What comes after this exercise, plus heart rate and calories when they’re on. The rest is on the screen already.'
-        )}
+        title={t('Look')}
+        footer={
+          G.look === 'clean'
+            ? t('The set, the clock and the buttons, with up to two extras.')
+            : t('Adds a progress bar and up to four extras.')
+        }
       >
-        <Row icon="phoneScreen" iconTint="var(--green)" title={t('Show a strip in the workout')}>
-          <Switch
-            aria-label={t('Show a strip in the workout')}
-            checked={G.card}
-            onChange={v =>
+        <div className="gl-look">
+          <Segmented
+            value={G.look}
+            onChange={v => {
               set(g => {
-                g.card = v
+                g.look = v
               })
-            }
+              jump('look')
+            }}
+            options={[
+              { value: 'clean', label: t('Clean') },
+              { value: 'detailed', label: t('Detailed') }
+            ]}
           />
-        </Row>
-        {stripLive && (
-          <div className="gl-strip-demo gl-card">
-            <GlanceStrip live={stripLive} />
-          </div>
-        )}
+        </div>
       </Section>
 
-      <Section footer={MOBILE ? NOTE() : null}>
-        <Row
-          icon="slider"
-          iconTint="var(--grey)"
-          title={t('Per exercise type')}
-          subtitle={t('Pick details and buttons for strength, bands, holds, cardio and carries.')}
-          value={own.length ? own.map(kindName).join(', ') : undefined}
-          accessory="chevron"
-          onClick={() => void open('live-custom')}
-        />
-        {MOBILE && (
-          <Row
-            icon="info"
-            iconTint="var(--grey)"
-            title={t('Not showing up?')}
-            accessory="chevron"
-            onClick={openLiveHelp}
-          />
-        )}
-        {!isDefaultGlance(G) && (
-          <Row icon="reset" iconTint="var(--grey)" title={t('Back to the defaults')} onClick={reset} />
-        )}
-      </Section>
+      <DuringSet S={S} G={G} notes={notes} sw={sw} ownNote={ownNote} />
+
+      <RestAndWorkout G={G} notes={notes} sw={sw} />
+
+      <InApp G={G} set={set} stripLive={stripLive} />
+
+      <MoreRows G={G} own={own} open={open} reset={reset} />
     </div>
   )
 }
