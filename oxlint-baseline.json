@@ -1051,10 +1051,10 @@
    "jsx-a11y(no-autofocus)": 1,
    "react(hooks)": 1,
    "typescript(no-dynamic-delete)": 1,
-   "typescript(no-non-null-assertion)": 4,
+   "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 10,
-   "typescript(prefer-optional-chain)": 4
+   "typescript(prefer-nullish-coalescing)": 8,
+   "typescript(prefer-optional-chain)": 3
   },
   "src/apps/client/sheets/DayAssignSheet.tsx": {
    "typescript(no-dynamic-delete)": 2,
@@ -1158,7 +1158,7 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/sheets/ProgressionFields.tsx": {
-   "typescript(no-non-null-assertion)": 10,
+   "typescript(no-non-null-assertion)": 8,
    "typescript(no-unnecessary-type-conversion)": 3
   },
   "src/apps/client/sheets/RenameWorkoutSheet.tsx": {
@@ -2494,44 +2494,6 @@
   }
  },
  "functions": {
-  "src/apps/client/components/LineChart.tsx": {
-   "eslint(complexity)": "110",
-   "eslint(max-lines-per-function)": "431"
-  },
-  "src/apps/client/components/MuscleExplorer.tsx": {
-   "eslint(complexity)": "29",
-   "eslint(max-lines-per-function)": "338"
-  },
-  "src/apps/client/sheets/CalendarSheet.tsx": {
-   "eslint(complexity)": "29"
-  },
-  "src/apps/client/sheets/CustomExerciseSheet.tsx": {
-   "eslint(complexity)": "26",
-   "eslint(max-lines-per-function)": "251"
-  },
-  "src/apps/client/sheets/DayOverrideSheet.tsx": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/sheets/DetailTags.tsx": {
-   "eslint(complexity)": "27"
-  },
-  "src/apps/client/sheets/ExerciseHistorySheet.tsx": {
-   "eslint(complexity)": "32"
-  },
-  "src/apps/client/sheets/ExercisePicker.tsx": {
-   "eslint(complexity)": "100",
-   "eslint(max-lines-per-function)": "424"
-  },
-  "src/apps/client/sheets/PlateLoadingSheet.tsx": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/sheets/ProgressionFields.tsx": {
-   "eslint(complexity)": "68",
-   "eslint(max-lines-per-function)": "316"
-  },
-  "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
-   "eslint(max-lines-per-function)": "361"
-  },
   "src/apps/client/views/Assistants.tsx": {
    "eslint(complexity)": "22",
    "eslint(max-lines-per-function)": "236"
