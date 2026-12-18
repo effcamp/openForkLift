@@ -43,7 +43,7 @@ import { stampWorkout } from '@forklift/core/sync-merge'
 import { sanitizeHr } from '../lib/heart-rate.ts'
 import { workoutText } from '../lib/workout-text.ts'
 import { copyText } from '../lib/clipboard.ts'
-import type { Entry, SetRow, Workout } from '@forklift/core/model'
+import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
 import { AutoEndedNote } from './AutoEndedNote.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { exerciseDetailSheet } from './ExerciseDetailSheet.tsx'
@@ -99,6 +99,235 @@ function SetMarks({ s }: { s: SetRow }) {
 
 const hasHr = (e: Entry) => e.sets.some(s => hasCompletedWork(s) && sanitizeHr(s.hr))
 
+const entryName = (e: Entry) => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : e.n || e.id)
+
+// A per-side hold is one row per side: it says which, as a per-side lift does ("L 15×8 · R 15×7").
+const sideOfHold = (s: SetRow) =>
+  (s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : ''
+
+// An exercise's sets as logged. Each with its arrow against the same set last time (#907,
+// lib/set-trend.ts): last time as the log stood before this workout, so an old one is never held
+// against a later.
+function DetailSets({ st, w, e }: { st: State; w: Workout; e: Entry }) {
+  const trendsOn = setTrendOn(st)
+  const ve = viewEntry(st, e)
+  const last = trendsOn ? lastTimeBefore(st, w, e) : null
+  const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st) }) : []
+  // The same trophies the sets earned live (lib/set-records.ts), against the workouts before this one.
+  const recs = liveRecordsOn(st) ? savedEntryRecords(st, w, e, { as: entryDbLoad(e), formula: formulaOf(st) }) : []
+  const unit = exUnitOf(st, e.id)
+  const shown = ve.sets.map((s, j) => [s, j] as const).filter(([s]) => hasCompletedWork(s))
+  if (!shown.length) return t('no sets')
+  // With a heart rate each set takes a line, so the readings stand in one column.
+  const lines = hasHr(e)
+  return shown.map(([s, j], k) => {
+    const trend = trends[j],
+      rec = recs[j],
+      side = sideOfHold(s)
+    const set = (
+      <span className="wd-set">
+        {(side ? t(side) + ' ' : '') + setText(e, s, speedUnitOf(st))}
+        {trend && (
+          <span
+            className={'settrend inline ' + (trend.dir > 0 ? 'up' : trend.dir < 0 ? 'down' : 'same')}
+            role="img"
+            aria-label={trendLabel(trend, unit)}
+            title={trendLabel(trend, unit)}
+          >
+            {trendGlyph(trend)}
+          </span>
+        )}
+        {rec && rec.length > 0 && <RecordBadge kinds={rec} assisted={isAssisted(e.id)} />}
+        <SetMarks s={s} />
+      </span>
+    )
+    return lines ? (
+      <span key={j} className="wd-line">
+        {set}
+        <SetHr s={s} />
+      </span>
+    ) : (
+      <Fragment key={j}>
+        {k > 0 && '  ·  '}
+        {set}
+      </Fragment>
+    )
+  })
+}
+
+// Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
+const setNotesOf = (e: Entry) =>
+  (e.sets || [])
+    .map((s, i) => ({ i, s }))
+    .filter(x => setNoteOf(x.s) && hasCompletedWork(x.s))
+    .map(({ i, s }) => {
+      const warm = isWarmupRow(s)
+      const n = e.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
+      return {
+        i,
+        label: warm ? t('Warm-up') + ' ' + n : t('Set {0}', s.side ? Math.ceil(n / 2) : n),
+        note: setNoteOf(s)
+      }
+    })
+
+// One exercise of the workout: its picture opens its details, the rest its history. Tapping an
+// exercise opens its history (Discord 'Improvement ideas'): from one session to the curve it sits
+// on, which is the question a past workout raises most often.
+function EntryRow({ st, w, e, time }: { st: State; w: Workout; e: Entry; time: number | undefined }) {
+  const ex = EXIDX[e.id]
+  // The row is not a button (card dismiss pass): the text opens the history, stretched over the row
+  // (.tap-main), and the picture is its own button above it for the exercise's details.
+  return (
+    <div className="row wd-ex tap-host" style={{ alignItems: 'flex-start' }}>
+      {ex && (
+        <button
+          type="button"
+          className="wd-thumb"
+          aria-label={nameIn(exerciseNameText(ex), t('Details'))}
+          aria-haspopup="dialog"
+          onClick={() => exerciseDetailSheet(ex)}
+        >
+          <Thumb ex={ex} />
+        </button>
+      )}
+      <button
+        type="button"
+        className="grow item-open tap-main"
+        aria-haspopup="dialog"
+        onClick={() => exerciseHistorySheet(e.id)}
+      >
+        <span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>
+          {entryName(e)}{' '}
+          {w.prs && w.prs.includes(e.id) && (
+            <span className="pr">
+              <Icon name="trophy" />
+              PR
+            </span>
+          )}
+        </span>
+        {/* An exercise in a unit of its own (#657) reads in it, and says which. */}
+        <span className="ss">
+          <DetailSets st={st} w={w} e={e} />
+          {exUnitTag(st, e.id)}
+        </span>
+        {(time ?? 0) > 0 && (
+          <span className="small dim wd-time">
+            <Icon name="timer" />
+            {fmtDur(Math.max(time!, 60000))}
+          </span>
+        )}
+        {e.note && (
+          <span className="small dim" style={{ marginTop: 3 }}>
+            {e.notePin && (
+              <Icon
+                name="pin"
+                style={{
+                  fontSize: 'var(--fs-caption)',
+                  marginInlineEnd: 4,
+                  verticalAlign: '-1px',
+                  color: 'var(--gold-ink)'
+                }}
+              />
+            )}
+            {e.note}
+          </span>
+        )}
+        {/* Each set's own note (core/set-notes.ts), under the sets: "Set 2: grip slipped". */}
+        {setNotesOf(e).map(n => (
+          <span key={n.i} className="small dim setnote-hist">
+            <Icon name="note" />
+            {n.label}: {n.note}
+          </span>
+        ))}
+      </button>
+      <Icon name="chevronRight" className="chev" style={{ alignSelf: 'center' }} />
+    </div>
+  )
+}
+
+// Exercises done as a superset stay together under a "Superset" label and one bar, the way the
+// routine editor shows them (Discord: "supersets aren't shown at all"). Adjacent entries with
+// the same tag, as in the workout itself; a workout finished before the tag was kept has none.
+function EntryRows({
+  st,
+  w,
+  units,
+  times
+}: {
+  st: State
+  w: Workout
+  units: number[][]
+  times: (number | undefined)[]
+}) {
+  return units.map(unit => {
+    if (unit.length < 2) return <EntryRow key={unit[0]} st={st} w={w} e={w.entries[unit[0]!]!} time={times[unit[0]!]} />
+    return (
+      <div key={'ss' + unit[0]} className="wd-ss">
+        <div className="ss-label">
+          <Icon name="link" />
+          {t('Superset')}
+        </div>
+        {unit.map(i => (
+          <EntryRow key={i} st={st} w={w} e={w.entries[i]!} time={times[i]} />
+        ))}
+      </div>
+    )
+  })
+}
+
+// One routine's part of a combined session, with its sets and volume.
+function RoutineSection({
+  st,
+  w,
+  g,
+  times
+}: {
+  st: State
+  w: Workout
+  g: ReturnType<typeof sessionSections>[number]
+  times: (number | undefined)[]
+}) {
+  const r = g.rid ? st.routines.find(x => x.id === g.rid) : null
+  const items = g.items.map(i => w.entries[i]!)
+  const setN = items.reduce((n, e) => n + e.sets.filter(s => s.done && !isWarmupRow(s)).length, 0)
+  const vol = workoutVolume({ entries: items }, { warmups: countsWarmups(st) })
+  return (
+    <div>
+      <div
+        className="row between"
+        style={{ margin: '2px 0 8px', paddingBottom: 6, borderBottom: '1px solid var(--sep)' }}
+      >
+        <div className="row" style={{ gap: 7, fontWeight: 600 }}>
+          {r && <Icon name={glyphOf(r.emoji)} />}
+          {r ? r.name : t('Freestyle')}
+        </div>
+        <div className="small dim">
+          {t('{0} sets', setN)} · {fmtVol(vol, st.unit)}
+        </div>
+      </div>
+      <EntryRows st={st} w={w} units={g.units} times={times} />
+    </div>
+  )
+}
+
+// The line under the name: day, gym, duration, volume, body weight, energy.
+function summaryLine(st: State, w: Workout, kcal: ReturnType<typeof workoutKcal>): string {
+  return [
+    fmtDate(w.d, true),
+    ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []),
+    ...durPart(w.end! - w.start!),
+    fmtVol(sessionVolume(w, st), st.unit),
+    ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []),
+    ...(kcal
+      ? [
+          kcal.fromWorkout
+            ? t('≈ {0} kcal', fmtNum(kcal.kcal))
+            : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))
+        ]
+      : [])
+  ].join(' · ')
+}
+
 function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; again?: (() => void) | null }) {
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)
@@ -141,169 +370,20 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
     },
     []
   )
-  const nameOf = (e: Entry) => (EXIDX[e.id] ? exerciseNameFor(EXIDX[e.id]) : e.n || e.id)
   // How long each exercise took, from its ticks (lib/exercise-time.ts); none for imported history.
   const times = entryTimes(w)
-  // Tapping an exercise opens its history (Discord 'Improvement ideas'): from one session to the
-  // curve it sits on, which is the question a past workout raises most often.
-  // Each set as logged, with its arrow against the same set last time (#907, lib/set-trend.ts):
-  // last time as the log stood before this workout, so an old one is never held against a later.
-  const trendsOn = setTrendOn(st)
-  // A per-side hold is one row per side: it says which, as a per-side lift does ("L 15×8 · R 15×7").
-  const sideOfHold = (s: SetRow) =>
-    (s.side === 'L' || s.side === 'R') && Number(s.sec) > 0 && !(Number(s.r) > 0) && !isSideSet(s) ? s.side : ''
-  const detailSets = (e: Entry) => {
-    const ve = viewEntry(st, e)
-    const last = trendsOn ? lastTimeBefore(st, w, e) : null
-    const trends = last ? setTrendsFor(ve, viewEntry(st, { ...last, id: e.id }), { formula: formulaOf(st) }) : []
-    // The same trophies the sets earned live (lib/set-records.ts), against the workouts before this one.
-    const recs = liveRecordsOn(st) ? savedEntryRecords(st, w, e, { as: entryDbLoad(e), formula: formulaOf(st) }) : []
-    const unit = exUnitOf(st, e.id)
-    const shown = ve.sets.map((s, j) => [s, j] as const).filter(([s]) => hasCompletedWork(s))
-    if (!shown.length) return t('no sets')
-    // With a heart rate each set takes a line, so the readings stand in one column.
-    const lines = hasHr(e)
-    return shown.map(([s, j], k) => {
-      const trend = trends[j],
-        rec = recs[j],
-        side = sideOfHold(s)
-      const set = (
-        <span className="wd-set">
-          {(side ? t(side) + ' ' : '') + setText(e, s, speedUnitOf(st))}
-          {trend && (
-            <span
-              className={'settrend inline ' + (trend.dir > 0 ? 'up' : trend.dir < 0 ? 'down' : 'same')}
-              role="img"
-              aria-label={trendLabel(trend, unit)}
-              title={trendLabel(trend, unit)}
-            >
-              {trendGlyph(trend)}
-            </span>
-          )}
-          {rec && rec.length > 0 && <RecordBadge kinds={rec} assisted={isAssisted(e.id)} />}
-          <SetMarks s={s} />
-        </span>
-      )
-      return lines ? (
-        <span key={j} className="wd-line">
-          {set}
-          <SetHr s={s} />
-        </span>
-      ) : (
-        <Fragment key={j}>
-          {k > 0 && '  ·  '}
-          {set}
-        </Fragment>
-      )
-    })
-  }
-  // Every set's note of an entry, numbered the way the workout numbers its rows (warm-ups apart).
-  const setNotesOf = (e: Entry) =>
-    (e.sets || [])
-      .map((s, i) => ({ i, s }))
-      .filter(x => setNoteOf(x.s) && hasCompletedWork(x.s))
-      .map(({ i, s }) => {
-        const warm = isWarmupRow(s)
-        const n = e.sets.slice(0, i + 1).filter(x => isWarmupRow(x) === warm).length
-        return {
-          i,
-          label: warm ? t('Warm-up') + ' ' + n : t('Set {0}', s.side ? Math.ceil(n / 2) : n),
-          note: setNoteOf(s)
-        }
-      })
-  const entryRow = (e: Entry, i: number) => {
-    const ex = EXIDX[e.id]
-    // The row is not a button (card dismiss pass): the text opens the history, stretched over the row
-    // (.tap-main), and the picture is its own button above it for the exercise's details.
-    return (
-      <div key={i} className="row wd-ex tap-host" style={{ alignItems: 'flex-start' }}>
-        {ex && (
-          <button
-            type="button"
-            className="wd-thumb"
-            aria-label={nameIn(exerciseNameText(ex), t('Details'))}
-            aria-haspopup="dialog"
-            onClick={() => exerciseDetailSheet(ex)}
-          >
-            <Thumb ex={ex} />
-          </button>
-        )}
-        <button
-          type="button"
-          className="grow item-open tap-main"
-          aria-haspopup="dialog"
-          onClick={() => exerciseHistorySheet(e.id)}
-        >
-          <span className={`tt ${exerciseNameClass(ex)}`} style={{ fontWeight: 600 }}>
-            {nameOf(e)}{' '}
-            {w.prs && w.prs.includes(e.id) && (
-              <span className="pr">
-                <Icon name="trophy" />
-                PR
-              </span>
-            )}
-          </span>
-          {/* An exercise in a unit of its own (#657) reads in it, and says which. */}
-          <span className="ss">
-            {detailSets(e)}
-            {exUnitTag(st, e.id)}
-          </span>
-          {(times[i] ?? 0) > 0 && (
-            <span className="small dim wd-time">
-              <Icon name="timer" />
-              {fmtDur(Math.max(times[i]!, 60000))}
-            </span>
-          )}
-          {e.note && (
-            <span className="small dim" style={{ marginTop: 3 }}>
-              {e.notePin && (
-                <Icon
-                  name="pin"
-                  style={{
-                    fontSize: 'var(--fs-caption)',
-                    marginInlineEnd: 4,
-                    verticalAlign: '-1px',
-                    color: 'var(--gold-ink)'
-                  }}
-                />
-              )}
-              {e.note}
-            </span>
-          )}
-          {/* Each set's own note (core/set-notes.ts), under the sets: "Set 2: grip slipped". */}
-          {setNotesOf(e).map(n => (
-            <span key={n.i} className="small dim setnote-hist">
-              <Icon name="note" />
-              {n.label}: {n.note}
-            </span>
-          ))}
-        </button>
-        <Icon name="chevronRight" className="chev" style={{ alignSelf: 'center' }} />
-      </div>
-    )
-  }
-  // Exercises done as a superset stay together under a "Superset" label and one bar, the way the
-  // routine editor shows them (Discord: "supersets aren't shown at all"). Adjacent entries with
-  // the same tag, as in the workout itself; a workout finished before the tag was kept has none.
-  const entryRows = (units: number[][]) =>
-    units.map(unit => {
-      if (unit.length < 2) return entryRow(w.entries[unit[0]!]!, unit[0]!)
-      return (
-        <div key={'ss' + unit[0]} className="wd-ss">
-          <div className="ss-label">
-            <Icon name="link" />
-            {t('Superset')}
-          </div>
-          {unit.map(i => entryRow(w.entries[i]!, i))}
-        </div>
-      )
-    })
   // Copied with the note as it stands in the box, which may not be saved yet.
   const copyAsText = async () => {
     const rec = { ...(st.workouts.find(x => sameWorkout(x, w)) || w), note: note.trim() }
     toast(
       (await copyText(
-        workoutText(rec, { unit: st.unit, nameOf, speedUnit: speedUnitOf(st), warmups: countsWarmups(st), state: st })
+        workoutText(rec, {
+          unit: st.unit,
+          nameOf: entryName,
+          speedUnit: speedUnitOf(st),
+          warmups: countsWarmups(st),
+          state: st
+        })
       ))
         ? t('Copied')
         : t('Could not copy')
@@ -412,20 +492,7 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
         Connect gets, marked as an estimate with ≈ since no watch measured it. The body weight it used
         follows in brackets unless it is the workout's own, which the line already shows. */}
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {[
-          fmtDate(w.d, true),
-          ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []),
-          ...durPart(w.end! - w.start!),
-          fmtVol(sessionVolume(w, st), st.unit),
-          ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []),
-          ...(kcal
-            ? [
-                kcal.fromWorkout
-                  ? t('≈ {0} kcal', fmtNum(kcal.kcal))
-                  : t('≈ {0} kcal ({1})', fmtNum(kcal.kcal), fmtWeight(kcal.weight, st.unit))
-              ]
-            : [])
-        ].join(' · ')}
+        {summaryLine(st, w, kcal)}
       </div>
       {/* What the pair of numbers beside a set is (lib/heart-rate.ts hrFromSamples). */}
       {w.entries.some(hasHr) && (
@@ -437,31 +504,11 @@ function WorkoutDetail({ w, close, again }: { w: Workout; close: () => void; aga
       <AutoEndedNote w={w} close={close} />
       {/* Circuits, AMRAPs, EMOMs and intervals: the score and the round times (lib/circuit.ts). */}
       <CircuitResults w={w} />
-      {grouped
-        ? groups.map(g => {
-            const r = g.rid ? st.routines.find(x => x.id === g.rid) : null
-            const items = g.items.map(i => w.entries[i]!)
-            const setN = items.reduce((n, e) => n + e.sets.filter(s => s.done && !isWarmupRow(s)).length, 0)
-            const vol = workoutVolume({ entries: items }, { warmups: countsWarmups(st) })
-            return (
-              <div key={g.rid || '__none'}>
-                <div
-                  className="row between"
-                  style={{ margin: '2px 0 8px', paddingBottom: 6, borderBottom: '1px solid var(--sep)' }}
-                >
-                  <div className="row" style={{ gap: 7, fontWeight: 600 }}>
-                    {r && <Icon name={glyphOf(r.emoji)} />}
-                    {r ? r.name : t('Freestyle')}
-                  </div>
-                  <div className="small dim">
-                    {t('{0} sets', setN)} · {fmtVol(vol, st.unit)}
-                  </div>
-                </div>
-                {entryRows(g.units)}
-              </div>
-            )
-          })
-        : entryRows(groups[0]?.units || [])}
+      {grouped ? (
+        groups.map(g => <RoutineSection key={g.rid || '__none'} st={st} w={w} g={g} times={times} />)
+      ) : (
+        <EntryRows st={st} w={w} units={groups[0]?.units || []} times={times} />
+      )}
       {/* Progress photos and form-check videos: added and removed right here, on the saved record. */}
       <WorkoutMediaSection w={w} />
       <div className="small muted" style={{ margin: '4px 0 6px' }}>

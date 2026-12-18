@@ -27,6 +27,163 @@ import type { Exercise } from '@forklift/core/model'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { toast, S, update, ui } from './shared.ts'
 
+// Why the form cannot be saved as it is, or null: a name, a body part, equipment, a name not
+// taken, a link that is a web address.
+function refusal({
+  name,
+  bp,
+  eq,
+  existing,
+  url
+}: {
+  name: string
+  bp: string
+  eq: string
+  existing: Exercise | null | undefined
+  url: string
+}): string | null {
+  if (!name) return t('Give it a name')
+  if (!bp) return t('Pick a body part')
+  if (!eq) return t('Pick equipment')
+  // An exercise kept under its own name is not a duplicate, even when the catalogue has one
+  // spelled the same (an imported "trap bar deadlift"): only a new or changed name is checked.
+  const renamed =
+    !existing ||
+    name.toLowerCase() !==
+      String(existing.n || '')
+        .trim()
+        .toLowerCase()
+  const dup =
+    renamed && allExercises(S()).find(e => e.n.toLowerCase() === name.toLowerCase() && e.id !== (existing || {}).id)
+  if (dup) return t('“{0}” already exists', dup.n)
+  // An empty field removes the link; anything else has to be a web address.
+  if (url.trim() && !cleanUrl(url)) return t('That link is not a web address')
+  return null
+}
+
+type Fields = Pick<
+  Exercise,
+  'n' | 'bp' | 'desc' | 'tg' | 'sm' | 'muscleGroups' | 'primaries' | 'secondaries' | 'eq'
+> & { aliases: string[]; kit: string[]; link: string | null }
+
+// Writes the fields into the exercise being edited, or into a new one; the id it has.
+function writeCustomEx(existing: Exercise | null | undefined, f: Fields): string {
+  const { aliases, kit, link, ...fields } = f
+  const extra = (c: Exercise) => {
+    c.aliases = aliases
+    if (kit.length) c.kit = kit
+    else delete c.kit
+    if (link) c.url = link
+    else delete c.url
+  }
+  if (existing) {
+    const id = existing.id
+    update(s => {
+      const c = (s.customEx || []).find(x => x.id === id)
+      if (c) {
+        c.n = fields.n
+        c.bp = fields.bp
+        c.desc = fields.desc
+        c.tg = fields.tg
+        c.sm = fields.sm
+        c.muscleGroups = fields.muscleGroups
+        c.primaries = fields.primaries
+        c.secondaries = fields.secondaries
+        c.eq = fields.eq
+        c.mv = MUSCLE_MODEL
+        extra(c)
+      }
+    })
+    return id
+  }
+  const id = 'c' + uid()
+  update(s => {
+    const c: Exercise = { id, ...fields, custom: true, mv: MUSCLE_MODEL }
+    extra(c)
+    ;(s.customEx = s.customEx || []).push(c)
+  })
+  return id
+}
+
+// The muscles a form opens with.
+function initialMuscles(existing: Exercise | null | undefined): { primaries: string[]; secondaries: string[] } {
+  // Saved before the 1.4.5 split (#638, no `mv: 2`): "Lats & upper back" was one muscle, so it
+  // opens as both. A plain "Shoulders" stays as it is, a chip of its own until it is swapped for a head.
+  const legacyEx = !!existing && existing.mv !== MUSCLE_MODEL
+  const fromLegacy = (list: string[]) =>
+    legacyEx ? [...new Set(list.flatMap(m => (m === 'upper-back' ? ['lats', 'upper-back'] : [m])))] : list
+  const norm = () => (hasExplicitMuscleMetadata(existing || {}) ? muscleGroupsOf(existing || {}) : [])
+  if (existing && Array.isArray(existing.primaries) && existing.primaries.length)
+    return {
+      primaries: fromLegacy([...existing.primaries]),
+      secondaries: fromLegacy([...(existing.secondaries || [])])
+    }
+  return {
+    primaries: existing?.bp === 'cardio' ? ['cardiovascular system'] : norm().slice(0, 1),
+    secondaries: norm().slice(1)
+  }
+}
+
+// The primary and additional muscle pickers.
+function MuscleRows({
+  bp,
+  primaries,
+  secondaries,
+  chipMuscles,
+  togglePrimary,
+  toggleSecondary
+}: {
+  bp: string
+  primaries: string[]
+  secondaries: string[]
+  chipMuscles: readonly string[]
+  togglePrimary: (m: string) => void
+  toggleSecondary: (m: string) => void
+}) {
+  return (
+    <>
+      {bp !== 'cardio' && (
+        <MultiSelectRow
+          title={t('Primary muscle groups')}
+          sheetTitle={t('Primary muscle groups')}
+          values={primaries}
+          options={chipMuscles.map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
+          onToggle={togglePrimary}
+          noneLabel={t('No explicit muscle group')}
+          doneLabel={t('Done')}
+        />
+      )}
+      <MultiSelectRow
+        title={t('Additional muscle groups')}
+        sheetTitle={t('Additional muscle groups')}
+        values={secondaries}
+        options={chipMuscles.filter(m => !primaries.includes(m)).map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
+        onToggle={toggleSecondary}
+        noneLabel={t('No explicit muscle group')}
+        doneLabel={t('Done')}
+      />
+    </>
+  )
+}
+
+// What the form's fields open with: the exercise's, or a name typed in the search.
+function formStart(existing: Exercise | null | undefined, prefill: string | undefined) {
+  return {
+    n: existing ? existing.n : prefill || '',
+    aliases: normalizeAliases(existing?.aliases).join(', '),
+    bp: existing ? (existing.bp ?? '') : '',
+    eq: existing ? existing.eq || '' : '',
+    desc: existing ? existing.desc || '' : '',
+    url: existing && typeof existing.url === 'string' ? existing.url : ''
+  }
+}
+
+// Equipment an imported exercise carries that the list does not have.
+const storedEqOf = (existing: Exercise | null | undefined): string | null =>
+  existing && typeof existing.eq === 'string' && existing.eq && !ALL_EQUIPMENT.includes(existing.eq)
+    ? existing.eq
+    : null
+
 /* ============================ custom exercises (issue #11) ============================ */
 // Name + body part is all it takes — the exercise then behaves like any built-in one
 // (planning, logging, PRs, stats). A link to a video or guide is optional
@@ -45,41 +202,23 @@ function CustomExForm({
 }) {
   const nameRef = useRef<HTMLInputElement>(null)
   const onNameFocus = useSheetKeyboard(nameRef)
-  const [n, setN] = useState(existing ? existing.n : prefill || '')
-  const [aliases, setAliases] = useState(() => normalizeAliases(existing?.aliases).join(', '))
+  const [start] = useState(() => formStart(existing, prefill))
+  const [n, setN] = useState(start.n)
+  const [aliases, setAliases] = useState(start.aliases)
   const [aliasesOpen, setAliasesOpen] = useState(false)
-  const [bp, setBp] = useState<string>(existing ? (existing.bp ?? '') : '')
-  const [eq, setEq] = useState<string>(existing ? existing.eq || '' : '')
+  const [bp, setBp] = useState<string>(start.bp)
+  const [eq, setEq] = useState<string>(start.eq)
   // Your own kit it needs (#323): it then shows only at gyms whose profile has it.
   const [kit, setKit] = useState(() => kitOf(existing))
   const knownKitList = knownKit(useStore.getState().S)
-  const storedEq =
-    existing && typeof existing.eq === 'string' && existing.eq && !ALL_EQUIPMENT.includes(existing.eq)
-      ? existing.eq
-      : null
-  const [desc, setDesc] = useState(existing ? existing.desc || '' : '')
-  const [url, setUrl] = useState(existing && typeof existing.url === 'string' ? existing.url : '')
+  const storedEq = storedEqOf(existing)
+  const [desc, setDesc] = useState(start.desc)
+  const [url, setUrl] = useState(start.url)
   const onMedia = (patch: { url?: string }) => {
     if ('url' in patch) setUrl(patch.url ?? '')
   }
-  // Saved before the 1.4.5 split (#638, no `mv: 2`): "Lats & upper back" was one muscle, so it
-  // opens as both. A plain "Shoulders" stays as it is, a chip of its own until it is swapped for a head.
-  const legacyEx = !!existing && existing.mv !== MUSCLE_MODEL
-  const fromLegacy = (list: string[]) =>
-    legacyEx ? [...new Set(list.flatMap(m => (m === 'upper-back' ? ['lats', 'upper-back'] : [m])))] : list
-  const [primaries, setPrimaries] = useState<string[]>(() => {
-    if (existing && Array.isArray(existing.primaries) && existing.primaries.length)
-      return fromLegacy([...existing.primaries])
-    if (existing?.bp === 'cardio') return ['cardiovascular system']
-    const norm = hasExplicitMuscleMetadata(existing || {}) ? muscleGroupsOf(existing || {}) : []
-    return norm.slice(0, 1)
-  })
-  const [secondaries, setSecondaries] = useState<string[]>(() => {
-    if (existing && Array.isArray(existing.primaries) && existing.primaries.length)
-      return fromLegacy([...(existing.secondaries || [])])
-    const norm = hasExplicitMuscleMetadata(existing || {}) ? muscleGroupsOf(existing || {}) : []
-    return norm.slice(1)
-  })
+  const [primaries, setPrimaries] = useState<string[]>(() => initialMuscles(existing).primaries)
+  const [secondaries, setSecondaries] = useState<string[]>(() => initialMuscles(existing).secondaries)
   // Every primary chip this sheet saw a tap on, in that order. `primaries` alone cannot say what the
   // user reached for first: an existing exercise seeds it in the map's order, because that is how the
   // muscles are stored. The taps are the only record of the user's own order, and they decide the
@@ -97,39 +236,13 @@ function CustomExForm({
     setSecondaries(current => (current.includes(value) ? current.filter(m => m !== value) : [...current, value]))
   const save = () => {
     const name = n.trim()
-    if (!name) {
-      toast(t('Give it a name'))
-      return
-    }
-    if (!bp) {
-      toast(t('Pick a body part'))
-      return
-    }
-    if (!eq) {
-      toast(t('Pick equipment'))
-      return
-    }
-    // An exercise kept under its own name is not a duplicate, even when the catalogue has one
-    // spelled the same (an imported "trap bar deadlift"): only a new or changed name is checked.
-    const renamed =
-      !existing ||
-      name.toLowerCase() !==
-        String(existing.n || '')
-          .trim()
-          .toLowerCase()
-    const dup =
-      renamed && allExercises(S()).find(e => e.n.toLowerCase() === name.toLowerCase() && e.id !== (existing || {}).id)
-    if (dup) {
-      toast(t('“{0}” already exists', dup.n))
+    const why = refusal({ name, bp, eq, existing, url })
+    if (why) {
+      toast(why)
       return
     }
     const d = desc.trim().slice(0, 1000)
-    // An empty field removes the link; anything else has to be a web address.
     const link = url.trim() ? cleanUrl(url) : null
-    if (url.trim() && !link) {
-      toast(t('That link is not a web address'))
-      return
-    }
     // Stored in the map's order, not the order the chips were tapped in — the tags on the exercise
     // used to shuffle with every edit.
     const prim = bp === 'cardio' ? ['cardiovascular system'] : inMuscleOrder(primaries)
@@ -143,55 +256,23 @@ function CustomExForm({
     // for the user who drops the target and adds nothing in its place.
     const tg =
       existing && prim.includes(existing.tg!) ? existing.tg! : primaryTaps.find(m => prim.includes(m)) || prim[0] || ''
-    let id = existing && existing.id
-    const extra = (c: Exercise) => {
-      c.aliases = normalizeAliases(aliases)
-      if (kit.length) c.kit = kit
-      else delete c.kit
-      if (link) c.url = link
-      else delete c.url
-    }
-    if (existing)
-      update(s => {
-        const c = (s.customEx || []).find(x => x.id === id)
-        if (c) {
-          c.n = name
-          c.bp = bp
-          c.desc = d
-          c.tg = tg
-          c.sm = sm
-          c.muscleGroups = groups
-          c.primaries = prim
-          c.secondaries = sm
-          c.eq = eq
-          c.mv = MUSCLE_MODEL
-          extra(c)
-        }
-      })
-    else {
-      id = 'c' + uid()
-      update(s => {
-        const c: Exercise = {
-          id: id!,
-          n: name,
-          bp,
-          desc: d,
-          tg,
-          sm,
-          muscleGroups: groups,
-          primaries: prim,
-          secondaries: sm,
-          eq,
-          custom: true,
-          mv: MUSCLE_MODEL
-        }
-        extra(c)
-        ;(s.customEx = s.customEx || []).push(c)
-      })
-    }
+    const id = writeCustomEx(existing, {
+      n: name,
+      bp,
+      desc: d,
+      tg,
+      sm,
+      muscleGroups: groups,
+      primaries: prim,
+      secondaries: sm,
+      eq,
+      aliases: normalizeAliases(aliases),
+      kit,
+      link
+    })
     close()
     toast(existing ? t('Saved') : t('“{0}” created', name))
-    onDone && onDone(EXIDX[id!])
+    onDone && onDone(EXIDX[id])
   }
   return (
     <>
@@ -239,28 +320,14 @@ function CustomExForm({
       </div>
       <KitChips value={kit} onChange={setKit} known={knownKitList} label={t('Needs your own kit (optional)')} />
       {bp && (
-        <>
-          {bp !== 'cardio' && (
-            <MultiSelectRow
-              title={t('Primary muscle groups')}
-              sheetTitle={t('Primary muscle groups')}
-              values={primaries}
-              options={chipMuscles.map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
-              onToggle={togglePrimary}
-              noneLabel={t('No explicit muscle group')}
-              doneLabel={t('Done')}
-            />
-          )}
-          <MultiSelectRow
-            title={t('Additional muscle groups')}
-            sheetTitle={t('Additional muscle groups')}
-            values={secondaries}
-            options={chipMuscles.filter(m => !primaries.includes(m)).map(m => ({ value: m, label: t(MUSCLE_NAME[m]) }))}
-            onToggle={toggleSecondary}
-            noneLabel={t('No explicit muscle group')}
-            doneLabel={t('Done')}
-          />
-        </>
+        <MuscleRows
+          bp={bp}
+          primaries={primaries}
+          secondaries={secondaries}
+          chipMuscles={chipMuscles}
+          togglePrimary={togglePrimary}
+          toggleSecondary={toggleSecondary}
+        />
       )}
       {bp === 'cardio' && (
         <div className="small dim row" style={{ marginBottom: 10, gap: 5 }}>
