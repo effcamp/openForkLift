@@ -174,6 +174,56 @@ function BodyFat({ fat, text, unit }: { fat: FatTrend; text: string; unit: Weigh
   )
 }
 
+// The answer: does the food log explain the scale.
+function AnswerCard({
+  answer,
+  verdict
+}: {
+  answer: NonNullable<ReturnType<typeof answerOf>>
+  verdict: { from: string; to: string; weeks: number } | null | undefined
+}) {
+  return (
+    <div className="card fw-card">
+      <b>{answer.title}</b>
+      <p className="muted small">{answer.text}</p>
+      {verdict && (
+        <p className="muted small">
+          {t('From {0} to {1}.', fmtDate(verdict.from, true), fmtDate(verdict.to, true))}{' '}
+          {tn('{0} week counted.', '{0} weeks counted.', verdict.weeks)}
+        </p>
+      )}
+    </div>
+  )
+}
+
+// The days that did not count, each a tap away from its diary.
+function DaysLeftOut({ days }: { days: FoodWeightDay[] }) {
+  const nav = useNavigate()
+  const out = leftOut(days)
+  const empty = days.filter(d => d.kcal === null).length
+  return (
+    <More
+      title={t('Days left out')}
+      footer={
+        empty
+          ? tn('{0} more day has nothing logged.', '{0} more days have nothing logged.', empty)
+          : t('Finish or explain a day on the diary and it counts.')
+      }
+    >
+      {out.map(d => (
+        <Row
+          key={d.date}
+          title={fmtDate(d.date, true)}
+          subtitle={leftOutText(d)}
+          value={energyText(d.kcal ?? 0)}
+          accessory="chevron"
+          onClick={() => void nav(`/food?date=${d.date}`)}
+        />
+      ))}
+    </More>
+  )
+}
+
 export default function FoodWeight() {
   const nav = useNavigate()
   const fromCheckIn = useSearchParams()[0].get('from') === 'checkin'
@@ -184,8 +234,6 @@ export default function FoodWeight() {
   const days = useMemo(() => (range ? data?.days.slice(-range) : data?.days) ?? [], [data, range])
   const start = days[0]?.date ?? ''
   const weeks = (data?.weeks ?? []).filter(w => w.to >= start)
-  const out = leftOut(days)
-  const empty = days.filter(d => d.kcal === null).length
   const answer = data && answerOf(data, unit)
   const fat = data && fatText(data)
 
@@ -200,16 +248,7 @@ export default function FoodWeight() {
       {!data && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {data && answer && (
         <>
-          <div className="card fw-card">
-            <b>{answer.title}</b>
-            <p className="muted small">{answer.text}</p>
-            {data.verdict && (
-              <p className="muted small">
-                {t('From {0} to {1}.', fmtDate(data.verdict.from, true), fmtDate(data.verdict.to, true))}{' '}
-                {tn('{0} week counted.', '{0} weeks counted.', data.verdict.weeks)}
-              </p>
-            )}
-          </div>
+          <AnswerCard answer={answer} verdict={data.verdict} />
           {days.length > 0 && (
             <>
               <Segmented
@@ -234,25 +273,7 @@ export default function FoodWeight() {
             ))}
           </More>
           {data.fat && fat && <BodyFat fat={data.fat} text={fat} unit={unit} />}
-          <More
-            title={t('Days left out')}
-            footer={
-              empty
-                ? tn('{0} more day has nothing logged.', '{0} more days have nothing logged.', empty)
-                : t('Finish or explain a day on the diary and it counts.')
-            }
-          >
-            {out.map(d => (
-              <Row
-                key={d.date}
-                title={fmtDate(d.date, true)}
-                subtitle={leftOutText(d)}
-                value={energyText(d.kcal ?? 0)}
-                accessory="chevron"
-                onClick={() => void nav(`/food?date=${d.date}`)}
-              />
-            ))}
-          </More>
+          <DaysLeftOut days={days} />
           <Button variant="plain" onClick={() => void nav('/food/how?from=weight')}>
             {t('How this is calculated')}
           </Button>

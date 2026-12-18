@@ -346,6 +346,89 @@ function ScoresCard({
   )
 }
 
+// BMI, and FFMI once a body fat is known.
+function BodyTiles({
+  b,
+  f,
+  lean,
+  unit
+}: {
+  b: number | null
+  f: ReturnType<typeof ffmi> | null
+  lean: number | null
+  unit: Unit
+}) {
+  return (
+    <div className="tiles tools-tiles">
+      <div className="tile">
+        <div className="l">BMI</div>
+        <div className="v v-sm">{b == null ? '–' : fmtNum(b)}</div>
+        {b != null && <div className="small dim">{t(BMI_LABEL[bmiBand(b) ?? ''])}</div>}
+      </div>
+      <div className="tile">
+        <div className="l">FFMI</div>
+        <div className="v v-sm">{f ? fmtNum(f.normalized) : '–'}</div>
+        {f ? (
+          <div className="small dim">{t('Lean mass {0}', fmtNum(Math.round(Number(lean) * 10) / 10) + ' ' + unit)}</div>
+        ) : (
+          <div className="small dim">{t('Needs your body fat')}</div>
+        )}
+      </div>
+    </div>
+  )
+}
+
+function NavyTape({
+  sex,
+  setSex,
+  tape,
+  fromCm,
+  step,
+  setLen,
+  lenUnit,
+  navy
+}: {
+  sex: Sex
+  setSex: (s: Sex) => void
+  tape: { n: number; w: number; hp: number }
+  fromCm: (v: number) => number
+  step: number
+  setLen: (key: 'neck' | 'waist' | 'hips') => (v: number) => void
+  lenUnit: string
+  navy: number | null
+}) {
+  const { n, w, hp } = tape
+  return (
+    <>
+      <h3 className="tools-sub">{t('Navy body fat')}</h3>
+      <SexPicker value={sex} onChange={setSex} />
+      <div className="row cfgrow" style={{ margin: '8px 0' }}>
+        <Stepper label={t('Neck ({0})', lenUnit)} value={n ? fromCm(n) : 0} step={step} onChange={setLen('neck')} />
+        <Stepper label={t('Waist ({0})', lenUnit)} value={w ? fromCm(w) : 0} step={step} onChange={setLen('waist')} />
+        {sex === 'female' && (
+          <Stepper label={t('Hips ({0})', lenUnit)} value={hp ? fromCm(hp) : 0} step={step} onChange={setLen('hips')} />
+        )}
+      </div>
+      <div className="tools-result" aria-live="polite">
+        <span className="tools-big">{navy == null ? '–' : fmtNum(navy) + ' %'}</span>
+        <span className="small dim">
+          {navy == null
+            ? t('Needs your height, neck and waist (and hips for women).')
+            : t('U.S. Navy tape method. Waist at the navel, neck below the larynx.')}
+        </span>
+      </div>
+    </>
+  )
+}
+
+// What is typed here, else the last measurement, else nothing.
+const tapeOf = (
+  tape: { neck?: number; waist?: number; hips?: number },
+  neck: number | null,
+  waist: number | null,
+  hips: number | null
+) => ({ n: tape.neck ?? neck ?? 0, w: tape.waist ?? waist ?? 0, hp: tape.hips ?? hips ?? 0 })
+
 function BodyCard({
   S,
   update,
@@ -380,9 +463,7 @@ function BodyCard({
   const [bf, setBf] = useState<number | null>(null)
   const body = bw ?? bwNow ?? 0
   const h = heightCm || 0
-  const n = tape.neck ?? neck ?? 0,
-    w = tape.waist ?? waist ?? 0,
-    hp = tape.hips ?? hips ?? 0
+  const { n, w, hp } = tapeOf(tape, neck, waist, hips)
   const navy = navyBodyFat({ sex, heightCm: h, neckCm: n, waistCm: w, hipCm: hp })
   const fat = bf ?? bodyFat ?? navy ?? 0
   const b = bmi(toKg(body), h)
@@ -416,41 +497,17 @@ function BodyCard({
           {t('Add your height once and every body number below fills in. It stays on this profile.')}
         </div>
       )}
-      <div className="tiles tools-tiles">
-        <div className="tile">
-          <div className="l">BMI</div>
-          <div className="v v-sm">{b == null ? '–' : fmtNum(b)}</div>
-          {b != null && <div className="small dim">{t(BMI_LABEL[bmiBand(b) ?? ''])}</div>}
-        </div>
-        <div className="tile">
-          <div className="l">FFMI</div>
-          <div className="v v-sm">{f ? fmtNum(f.normalized) : '–'}</div>
-          {f ? (
-            <div className="small dim">
-              {t('Lean mass {0}', fmtNum(Math.round(Number(lean) * 10) / 10) + ' ' + unit)}
-            </div>
-          ) : (
-            <div className="small dim">{t('Needs your body fat')}</div>
-          )}
-        </div>
-      </div>
-      <h3 className="tools-sub">{t('Navy body fat')}</h3>
-      <SexPicker value={sex} onChange={setSex} />
-      <div className="row cfgrow" style={{ margin: '8px 0' }}>
-        <Stepper label={t('Neck ({0})', lenUnit)} value={n ? fromCm(n) : 0} step={step} onChange={setLen('neck')} />
-        <Stepper label={t('Waist ({0})', lenUnit)} value={w ? fromCm(w) : 0} step={step} onChange={setLen('waist')} />
-        {sex === 'female' && (
-          <Stepper label={t('Hips ({0})', lenUnit)} value={hp ? fromCm(hp) : 0} step={step} onChange={setLen('hips')} />
-        )}
-      </div>
-      <div className="tools-result" aria-live="polite">
-        <span className="tools-big">{navy == null ? '–' : fmtNum(navy) + ' %'}</span>
-        <span className="small dim">
-          {navy == null
-            ? t('Needs your height, neck and waist (and hips for women).')
-            : t('U.S. Navy tape method. Waist at the navel, neck below the larynx.')}
-        </span>
-      </div>
+      <BodyTiles b={b} f={f} lean={lean} unit={unit} />
+      <NavyTape
+        sex={sex}
+        setSex={setSex}
+        tape={{ n, w, hp }}
+        fromCm={fromCm}
+        step={step}
+        setLen={setLen}
+        lenUnit={lenUnit}
+        navy={navy}
+      />
       <div className="row cfgrow" style={{ marginTop: 8 }}>
         <Stepper label={t('Body fat for FFMI (%)')} value={fat} step={0.5} max={60} onChange={setBf} />
       </div>

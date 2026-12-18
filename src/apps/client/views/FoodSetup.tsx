@@ -3,7 +3,7 @@
 // (packages/contract/food/targets.ts), which can be edited before saving. The body answers are the
 // gym's own (sex, birth year, height, the latest weigh-in) and go back there; the rest is kept with
 // nutrition for the check-in's first guess.
-import { useState } from 'react'
+import { useState, type Dispatch, type SetStateAction } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -18,6 +18,7 @@ import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '@forklift/contract/food/types'
+import type { State } from '@forklift/core/model'
 import { cmFrom, energyIn, feetInches, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
@@ -65,62 +66,77 @@ const resultLabel = (k: keyof DayTargets) =>
     }) as Record<string, string>
   )[k] ?? k
 
-export default function FoodSetup() {
-  const nav = useNavigate()
-  const S = useStore(s => s.S)
-  const today = foodToday()
-  const year = new Date().getFullYear()
-  const unit = weightUnitOf(S)
-  const p = useFoodUser()?.settings.profile
-  const latestKg = latestWeightKg(S)
-  const prefs = useFoodPrefs()
-  const imperial = prefs.unitSystem === 'imperial'
+type Setter<T> = (v: T) => void
+type Answers = {
+  goal: Goal | null
+  pace: Pace
+  sex: Sex | null
+  calcAs: 'avg' | 'male' | 'female'
+  birthYear: number | null
+  heightCm: number | null
+  weightKg: number | null
+  everyday: Everyday | null
+  trainingDays: number
+  resting: number | null
+}
+type Edits = Partial<Record<keyof DayTargets, number | null>>
 
-  const [goal, setGoal] = useState<Goal | null>(p?.goal ?? null)
-  const [pace, setPace] = useState<Pace>(p?.pace ?? 'normal')
+// What the answers start at: the ones given before, else what the gym knows.
+const startAnswers = (
+  S: State,
+  p: FoodProfile | undefined,
+  latestKg: number | null,
+  unit: 'kg' | 'lb',
+  fromLog: number | null
+) => ({ ...profileAnswers(p, fromLog), ...bodyAnswers(S, p, latestKg, unit) })
+const profileAnswers = (p: FoodProfile | undefined, fromLog: number | null) =>
+  ({
+    goal: p?.goal ?? null,
+    pace: p?.pace ?? 'normal',
+    calcAs: p?.calcAs ?? 'avg',
+    resting: p?.restingKcal ?? null,
+    everyday: p?.everyday ?? null,
+    trainingDays: p?.trainingDays ?? fromLog ?? 3
+  }) as const
+function bodyAnswers(S: State, p: FoodProfile | undefined, latestKg: number | null, unit: 'kg' | 'lb') {
   const gymSex = S.sex === 'male' || S.sex === 'female' ? S.sex : null
-  const [sex, setSex] = useState<Sex | null>(gymSex ?? p?.sex ?? null)
-  const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(p?.calcAs ?? 'avg')
-  const [birthYear, setBirthYear] = useState<number | null>(num(S.birthYear) ?? p?.birthYear ?? null)
-  const [heightCm, setHeight] = useState<number | null>(num(S.heightCm) ?? p?.heightCm ?? null)
-  const heightFtIn = heightCm ? feetInches(heightCm) : null
-  const [weight, setWeight] = useState<number | null>(latestKg ? kgToUnit(latestKg, unit) : null)
-  const [resting, setResting] = useState<number | null>(p?.restingKcal ?? null)
-  const [everyday, setEveryday] = useState<Everyday | null>(p?.everyday ?? null)
-  const fromLog = trainingDaysFromLog(
-    (S.workouts ?? []).map(w => (typeof w?.d === 'string' ? w.d : '')),
-    today
-  )
-  const [trainingDays, setTrainingDays] = useState<number>(p?.trainingDays ?? fromLog ?? 3)
-  const [edits, setEdits] = useState<Partial<Record<keyof DayTargets, number | null>>>({})
-  const [busy, setBusy] = useState(false)
-
-  const weightKg = weight === null ? null : unitToKg(weight, unit)
-  const ok = bodyOk({ birthYear, heightCm, weightKg, restingKcal: resting }, year)
-  const suggestion =
-    goal && sex && everyday && ok
-      ? suggestTargets(
-          {
-            goal,
-            pace,
-            sex,
-            calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined,
-            birthYear: birthYear!,
-            heightCm: heightCm!,
-            weightKg: weightKg!,
-            everyday,
-            trainingDays,
-            restingKcal: resting ?? undefined
-          },
-          year
-        )
-      : null
-  const final = suggestion
+  return {
+    sex: gymSex ?? p?.sex ?? null,
+    birthYear: num(S.birthYear) ?? p?.birthYear ?? null,
+    heightCm: num(S.heightCm) ?? p?.heightCm ?? null,
+    weight: latestKg ? kgToUnit(latestKg, unit) : null
+  }
+}
+function suggestionOf(a: Answers, ok: boolean, year: number) {
+  const { goal, pace, sex, calcAs, birthYear, heightCm, weightKg, everyday, trainingDays, resting } = a
+  return goal && sex && everyday && ok
+    ? suggestTargets(
+        {
+          goal,
+          pace,
+          sex,
+          calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined,
+          birthYear: birthYear!,
+          heightCm: heightCm!,
+          weightKg: weightKg!,
+          everyday,
+          trainingDays,
+          restingKcal: resting ?? undefined
+        },
+        year
+      )
+    : null
+}
+type Suggestion = NonNullable<ReturnType<typeof suggestionOf>>
+// The suggestion, with what was typed over it.
+const finalOf = (suggestion: Suggestion | null, edits: Edits) =>
+  suggestion
     ? (Object.fromEntries(
         RESULT.map(([k]) => [k, k in edits ? edits[k] : suggestion[k as keyof typeof suggestion]])
       ) as Record<keyof DayTargets, number | null>)
     : null
-  const missing = !goal
+const missingOf = (goal: Goal | null, sex: Sex | null, ok: boolean, everyday: Everyday | null) =>
+  !goal
     ? t('Pick a goal.')
     : !sex
       ? t('Pick how to calculate your body.')
@@ -129,6 +145,301 @@ export default function FoodSetup() {
         : !everyday
           ? t('Pick how much you move in a day.')
           : null
+
+function PaceSection({
+  goal,
+  pace,
+  setPace,
+  unit
+}: {
+  goal: 'lose' | 'gain'
+  pace: Pace
+  setPace: Setter<Pace>
+  unit: 'kg' | 'lb'
+}) {
+  return (
+    <Section
+      title={t('How fast')}
+      footer={t('Faster costs more: hunger, and on a cut some strength. The weekly check-in steers it.')}
+    >
+      <div className="lrow food-seg">
+        <Segmented
+          value={pace}
+          onChange={setPace}
+          options={(['easy', 'normal', 'fast'] as const).map(x => ({ value: x, label: PACE_LABEL[x]() }))}
+        />
+      </div>
+      <div className="lrow">
+        <span className="lrow-s">
+          {t('About {0} a week', `${fmtNum(kgToUnit(PACE_KG_PER_WEEK[goal][pace], unit))} ${unit}`)}
+        </span>
+      </div>
+    </Section>
+  )
+}
+
+// In feet and inches or in cm, as the settings say; kept in cm.
+function HeightField({ heightCm, setHeight }: { heightCm: number | null; setHeight: Setter<number | null> }) {
+  const imperial = useFoodPrefs().unitSystem === 'imperial'
+  const heightFtIn = heightCm ? feetInches(heightCm) : null
+  return imperial ? (
+    <div className="lrow food-t-row">
+      <span className="lrow-m">
+        <span className="lrow-t">{t('Height')}</span>
+      </span>
+      <NumberField
+        className="food-t-in food-t-ft"
+        value={heightFtIn ? heightFtIn.ft : null}
+        decimal={false}
+        nullable
+        placeholder="5"
+        aria-label={t('Height') + ' (ft)'}
+        onChange={v => setHeight(v == null && !heightFtIn?.inch ? null : cmFrom(v ?? 0, heightFtIn?.inch ?? 0))}
+      />
+      <span className="food-t-u">ft</span>
+      <NumberField
+        className="food-t-in food-t-ft"
+        value={heightFtIn ? heightFtIn.inch : null}
+        decimal={false}
+        nullable
+        placeholder="10"
+        aria-label={t('Height') + ' (in)'}
+        onChange={v =>
+          setHeight(v == null && !heightFtIn?.ft ? null : cmFrom(heightFtIn?.ft ?? 0, Math.min(11, v ?? 0)))
+        }
+      />
+      <span className="food-t-u">in</span>
+    </div>
+  ) : (
+    <label className="lrow food-t-row">
+      <span className="lrow-m">
+        <span className="lrow-t">{t('Height')}</span>
+      </span>
+      <NumberField
+        className="food-t-in"
+        value={heightCm}
+        nullable
+        onChange={setHeight}
+        placeholder="178"
+        aria-label={t('Height') + ' (cm)'}
+      />
+      <span className="food-t-u">cm</span>
+    </label>
+  )
+}
+
+interface BodyProps {
+  sex: Sex | null
+  setSex: Setter<Sex | null>
+  calcAs: 'avg' | 'male' | 'female'
+  setCalcAs: Setter<'avg' | 'male' | 'female'>
+  birthYear: number | null
+  setBirthYear: Setter<number | null>
+  heightCm: number | null
+  setHeight: Setter<number | null>
+  weight: number | null
+  setWeight: Setter<number | null>
+  resting: number | null
+  setResting: Setter<number | null>
+  latestKg: number | null
+  unit: 'kg' | 'lb'
+  year: number
+}
+function BodySection(b: BodyProps) {
+  const { sex, setSex, calcAs, setCalcAs, birthYear, setBirthYear, heightCm, setHeight } = b
+  const { weight, setWeight, resting, setResting, latestKg, unit, year } = b
+  const prefs = useFoodPrefs()
+  return (
+    <Section
+      title={t('Your body')}
+      footer={t(
+        'Saved in your profile, where the strength levels read them too. A new weight is logged as a weigh-in.'
+      )}
+    >
+      <div className="lrow food-seg">
+        <Segmented
+          value={sex}
+          onChange={setSex}
+          options={[
+            { value: 'male' as Sex, label: t('Male') },
+            { value: 'female' as Sex, label: t('Female') },
+            { value: 'other' as Sex, label: t('Other') }
+          ]}
+        />
+      </div>
+      {sex === 'other' && (
+        <div className="lrow food-seg">
+          <Segmented
+            value={calcAs}
+            onChange={setCalcAs}
+            options={[
+              { value: 'avg' as const, label: t('Average') },
+              { value: 'male' as const, label: t('Like male') },
+              { value: 'female' as const, label: t('Like female') }
+            ]}
+          />
+        </div>
+      )}
+      <label className="lrow food-t-row">
+        <span className="lrow-m">
+          <span className="lrow-t">{t('Birth year')}</span>
+        </span>
+        <NumberField
+          className="food-t-in"
+          value={birthYear}
+          decimal={false}
+          nullable
+          onChange={setBirthYear}
+          placeholder={String(year - 30)}
+          aria-label={t('Birth year')}
+        />
+        <span className="food-t-u" />
+      </label>
+      <HeightField heightCm={heightCm} setHeight={setHeight} />
+      <label className="lrow food-t-row">
+        <span className="lrow-m">
+          <span className="lrow-t">{t('Weight')}</span>
+          {latestKg !== null && <span className="lrow-s">{t('From your latest weigh-in')}</span>}
+        </span>
+        <NumberField
+          className="food-t-in"
+          value={weight}
+          nullable
+          onChange={setWeight}
+          placeholder={unit === 'lb' ? '170' : '78'}
+          aria-label={`${t('Weight')} (${unit})`}
+        />
+        <span className="food-t-u">{unit}</span>
+      </label>
+      <label className="lrow food-t-row">
+        <span className="lrow-m">
+          <span className="lrow-t">{t('Measured resting energy')}</span>
+          <span className="lrow-s">{t('Only if you had it measured. Leave it empty to use the formula.')}</span>
+        </span>
+        <NumberField
+          className="food-t-in"
+          value={resting == null ? null : Math.round(energyIn(resting, prefs.energyUnit))}
+          decimal={false}
+          nullable
+          onChange={v => setResting(v == null ? null : kcalFrom(v, prefs.energyUnit))}
+          placeholder="–"
+          aria-label={`${t('Measured resting energy')} (${energyUnitLabel()})`}
+        />
+        <span className="food-t-u">{energyUnitLabel()}</span>
+      </label>
+    </Section>
+  )
+}
+
+function ResultRow({
+  k,
+  u0,
+  v0,
+  setEdits
+}: {
+  k: keyof DayTargets
+  u0: string
+  v0: number | null
+  setEdits: Dispatch<SetStateAction<Edits>>
+}) {
+  const prefs = useFoodPrefs()
+  // energy and water are typed in the units the settings say, and kept in kcal and ml
+  const u = k === 'energy' ? energyUnitLabel() : k === 'water' ? volumeUnitLabel() : u0
+  const shown =
+    v0 == null
+      ? null
+      : k === 'energy'
+        ? Math.round(energyIn(v0, prefs.energyUnit))
+        : k === 'water'
+          ? volumeIn(v0, prefs.unitSystem)
+          : v0
+  const keep = (v: number | null) =>
+    v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
+  return (
+    <label className="lrow food-t-row">
+      <span className="lrow-m">
+        <span className="lrow-t">{resultLabel(k)}</span>
+      </span>
+      <NumberField
+        className="food-t-in"
+        value={shown}
+        decimal={false}
+        nullable
+        onChange={v => setEdits(e => ({ ...e, [k]: keep(v) }))}
+        aria-label={`${resultLabel(k)} (${u})`}
+      />
+      <span className="food-t-u">{u}</span>
+    </label>
+  )
+}
+
+function ResultSection({
+  suggestion,
+  final,
+  setEdits
+}: {
+  suggestion: Suggestion
+  final: Record<keyof DayTargets, number | null>
+  setEdits: Dispatch<SetStateAction<Edits>>
+}) {
+  return (
+    <Section
+      title={t('Your targets')}
+      footer={t(
+        'Resting {0}, a normal day {1}, {2} a day for your goal. A starting point: the weekly check-in adjusts it to what you really burn.',
+        energyText(suggestion.bmr),
+        energyText(suggestion.tdee),
+        (suggestion.adjustment > 0 ? '+' : '') + energyText(suggestion.adjustment)
+      )}
+    >
+      {RESULT.map(([k, u0]) => (
+        <ResultRow key={k} k={k} u0={u0} v0={final[k] ?? null} setEdits={setEdits} />
+      ))}
+      {suggestion.floored && (
+        <div className="lrow">
+          <span className="lrow-s">{t('Raised to a safe minimum.')}</span>
+        </div>
+      )}
+    </Section>
+  )
+}
+
+export default function FoodSetup() {
+  const nav = useNavigate()
+  const S = useStore(s => s.S)
+  const today = foodToday()
+  const year = new Date().getFullYear()
+  const unit = weightUnitOf(S)
+  const p = useFoodUser()?.settings.profile
+  const latestKg = latestWeightKg(S)
+
+  const fromLog = trainingDaysFromLog(
+    (S.workouts ?? []).map(w => (typeof w?.d === 'string' ? w.d : '')),
+    today
+  )
+  const init = startAnswers(S, p, latestKg, unit, fromLog)
+  const [goal, setGoal] = useState<Goal | null>(init.goal)
+  const [pace, setPace] = useState<Pace>(init.pace)
+  const [sex, setSex] = useState<Sex | null>(init.sex)
+  const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(init.calcAs)
+  const [birthYear, setBirthYear] = useState<number | null>(init.birthYear)
+  const [heightCm, setHeight] = useState<number | null>(init.heightCm)
+  const [weight, setWeight] = useState<number | null>(init.weight)
+  const [resting, setResting] = useState<number | null>(init.resting)
+  const [everyday, setEveryday] = useState<Everyday | null>(init.everyday)
+  const [trainingDays, setTrainingDays] = useState<number>(init.trainingDays)
+  const [edits, setEdits] = useState<Partial<Record<keyof DayTargets, number | null>>>({})
+  const [busy, setBusy] = useState(false)
+
+  const weightKg = weight === null ? null : unitToKg(weight, unit)
+  const ok = bodyOk({ birthYear, heightCm, weightKg, restingKcal: resting }, year)
+  const suggestion = suggestionOf(
+    { goal, pace, sex, calcAs, birthYear, heightCm, weightKg, everyday, trainingDays, resting },
+    ok,
+    year
+  )
+  const final = finalOf(suggestion, edits)
+  const missing = missingOf(goal, sex, ok, everyday)
 
   async function save() {
     if (!final || !goal || !sex || !everyday || !birthYear || !heightCm) return
@@ -191,147 +502,25 @@ export default function FoodSetup() {
         ))}
       </Section>
 
-      {(goal === 'lose' || goal === 'gain') && (
-        <Section
-          title={t('How fast')}
-          footer={t('Faster costs more: hunger, and on a cut some strength. The weekly check-in steers it.')}
-        >
-          <div className="lrow food-seg">
-            <Segmented
-              value={pace}
-              onChange={setPace}
-              options={(['easy', 'normal', 'fast'] as const).map(x => ({ value: x, label: PACE_LABEL[x]() }))}
-            />
-          </div>
-          <div className="lrow">
-            <span className="lrow-s">
-              {t('About {0} a week', `${fmtNum(kgToUnit(PACE_KG_PER_WEEK[goal][pace], unit))} ${unit}`)}
-            </span>
-          </div>
-        </Section>
-      )}
+      {(goal === 'lose' || goal === 'gain') && <PaceSection goal={goal} pace={pace} setPace={setPace} unit={unit} />}
 
-      <Section
-        title={t('Your body')}
-        footer={t(
-          'Saved in your profile, where the strength levels read them too. A new weight is logged as a weigh-in.'
-        )}
-      >
-        <div className="lrow food-seg">
-          <Segmented
-            value={sex}
-            onChange={setSex}
-            options={[
-              { value: 'male' as Sex, label: t('Male') },
-              { value: 'female' as Sex, label: t('Female') },
-              { value: 'other' as Sex, label: t('Other') }
-            ]}
-          />
-        </div>
-        {sex === 'other' && (
-          <div className="lrow food-seg">
-            <Segmented
-              value={calcAs}
-              onChange={setCalcAs}
-              options={[
-                { value: 'avg' as const, label: t('Average') },
-                { value: 'male' as const, label: t('Like male') },
-                { value: 'female' as const, label: t('Like female') }
-              ]}
-            />
-          </div>
-        )}
-        <label className="lrow food-t-row">
-          <span className="lrow-m">
-            <span className="lrow-t">{t('Birth year')}</span>
-          </span>
-          <NumberField
-            className="food-t-in"
-            value={birthYear}
-            decimal={false}
-            nullable
-            onChange={setBirthYear}
-            placeholder={String(year - 30)}
-            aria-label={t('Birth year')}
-          />
-          <span className="food-t-u" />
-        </label>
-        {imperial ? (
-          <div className="lrow food-t-row">
-            <span className="lrow-m">
-              <span className="lrow-t">{t('Height')}</span>
-            </span>
-            <NumberField
-              className="food-t-in food-t-ft"
-              value={heightFtIn ? heightFtIn.ft : null}
-              decimal={false}
-              nullable
-              placeholder="5"
-              aria-label={t('Height') + ' (ft)'}
-              onChange={v => setHeight(v == null && !heightFtIn?.inch ? null : cmFrom(v ?? 0, heightFtIn?.inch ?? 0))}
-            />
-            <span className="food-t-u">ft</span>
-            <NumberField
-              className="food-t-in food-t-ft"
-              value={heightFtIn ? heightFtIn.inch : null}
-              decimal={false}
-              nullable
-              placeholder="10"
-              aria-label={t('Height') + ' (in)'}
-              onChange={v =>
-                setHeight(v == null && !heightFtIn?.ft ? null : cmFrom(heightFtIn?.ft ?? 0, Math.min(11, v ?? 0)))
-              }
-            />
-            <span className="food-t-u">in</span>
-          </div>
-        ) : (
-          <label className="lrow food-t-row">
-            <span className="lrow-m">
-              <span className="lrow-t">{t('Height')}</span>
-            </span>
-            <NumberField
-              className="food-t-in"
-              value={heightCm}
-              nullable
-              onChange={setHeight}
-              placeholder="178"
-              aria-label={t('Height') + ' (cm)'}
-            />
-            <span className="food-t-u">cm</span>
-          </label>
-        )}
-        <label className="lrow food-t-row">
-          <span className="lrow-m">
-            <span className="lrow-t">{t('Weight')}</span>
-            {latestKg !== null && <span className="lrow-s">{t('From your latest weigh-in')}</span>}
-          </span>
-          <NumberField
-            className="food-t-in"
-            value={weight}
-            nullable
-            onChange={setWeight}
-            placeholder={unit === 'lb' ? '170' : '78'}
-            aria-label={`${t('Weight')} (${unit})`}
-          />
-          <span className="food-t-u">{unit}</span>
-        </label>
-        <label className="lrow food-t-row">
-          <span className="lrow-m">
-            <span className="lrow-t">{t('Measured resting energy')}</span>
-            <span className="lrow-s">{t('Only if you had it measured. Leave it empty to use the formula.')}</span>
-          </span>
-          <NumberField
-            className="food-t-in"
-            value={resting == null ? null : Math.round(energyIn(resting, prefs.energyUnit))}
-            decimal={false}
-            nullable
-            onChange={v => setResting(v == null ? null : kcalFrom(v, prefs.energyUnit))}
-            placeholder="–"
-            aria-label={`${t('Measured resting energy')} (${energyUnitLabel()})`}
-          />
-          <span className="food-t-u">{energyUnitLabel()}</span>
-        </label>
-      </Section>
+      <BodySection
+        sex={sex}
+        setSex={setSex}
+        calcAs={calcAs}
+        setCalcAs={setCalcAs}
+        birthYear={birthYear}
+        setBirthYear={setBirthYear}
+        heightCm={heightCm}
+        setHeight={setHeight}
+        weight={weight}
+        setWeight={setWeight}
+        resting={resting}
+        setResting={setResting}
+        latestKg={latestKg}
+        unit={unit}
+        year={year}
+      />
 
       <Section title={t('Your day')}>
         {EVERYDAY.map(e => (
@@ -358,58 +547,7 @@ export default function FoodSetup() {
       </Section>
 
       {suggestion && final ? (
-        <Section
-          title={t('Your targets')}
-          footer={t(
-            'Resting {0}, a normal day {1}, {2} a day for your goal. A starting point: the weekly check-in adjusts it to what you really burn.',
-            energyText(suggestion.bmr),
-            energyText(suggestion.tdee),
-            (suggestion.adjustment > 0 ? '+' : '') + energyText(suggestion.adjustment)
-          )}
-        >
-          {RESULT.map(([k, u0]) => {
-            // energy and water are typed in the units the settings say, and kept in kcal and ml
-            const u = k === 'energy' ? energyUnitLabel() : k === 'water' ? volumeUnitLabel() : u0
-            const v0 = final[k] ?? null
-            const shown =
-              v0 == null
-                ? null
-                : k === 'energy'
-                  ? Math.round(energyIn(v0, prefs.energyUnit))
-                  : k === 'water'
-                    ? volumeIn(v0, prefs.unitSystem)
-                    : v0
-            const keep = (v: number | null) =>
-              v == null
-                ? null
-                : k === 'energy'
-                  ? kcalFrom(v, prefs.energyUnit)
-                  : k === 'water'
-                    ? mlFrom(v, prefs.unitSystem)
-                    : v
-            return (
-              <label key={k} className="lrow food-t-row">
-                <span className="lrow-m">
-                  <span className="lrow-t">{resultLabel(k)}</span>
-                </span>
-                <NumberField
-                  className="food-t-in"
-                  value={shown}
-                  decimal={false}
-                  nullable
-                  onChange={v => setEdits(e => ({ ...e, [k]: keep(v) }))}
-                  aria-label={`${resultLabel(k)} (${u})`}
-                />
-                <span className="food-t-u">{u}</span>
-              </label>
-            )
-          })}
-          {suggestion.floored && (
-            <div className="lrow">
-              <span className="lrow-s">{t('Raised to a safe minimum.')}</span>
-            </div>
-          )}
-        </Section>
+        <ResultSection suggestion={suggestion} final={final} setEdits={setEdits} />
       ) : (
         <p className="muted small food-note">{missing}</p>
       )}

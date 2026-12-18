@@ -151,8 +151,221 @@ function Duplicates({ food, onHidden }: { food: Food; onHidden: () => void }) {
   )
 }
 
-export default function OwnFood() {
-  const nav = useNavigate()
+type Check = LabelReading['check'][number]
+// from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
+const backOf = (
+  scanned: string,
+  scanCtx: { date: string | null; meal: string | null },
+  toLog: boolean,
+  dayPath: string,
+  params: URLSearchParams
+) => (scanned ? barcodePath(scanned, scanCtx) : toLog ? dayPath : foodListPath(params, 'mine'))
+const problemOf = (form: OwnFoodForm | null, badCode: boolean) =>
+  form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
+
+function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFoodForm>) => void }) {
+  return (
+    <Section>
+      <FormRow label={t('Name')} htmlFor="of-name">
+        <TextField
+          id="of-name"
+          className="food-form-in"
+          value={form.name}
+          maxLength={200}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
+        />
+      </FormRow>
+      <FormRow label={t('Brand')} htmlFor="of-brand">
+        <TextField
+          id="of-brand"
+          className="food-form-in"
+          value={form.brand}
+          maxLength={120}
+          placeholder={t('Optional')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })}
+        />
+      </FormRow>
+      <FormRow label={t('Barcode')} htmlFor="of-bc">
+        <TextField
+          id="of-bc"
+          className="food-form-in"
+          value={form.barcode ?? ''}
+          inputMode="numeric"
+          maxLength={20}
+          placeholder={t('Optional')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: digitsOnly(e.target.value) || null })}
+        />
+      </FormRow>
+      <FormRow label={t('Category')} htmlFor="of-cat">
+        <TextField
+          id="of-cat"
+          className="food-form-in"
+          value={form.category}
+          maxLength={120}
+          placeholder={t('Optional')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ category: e.target.value })}
+        />
+      </FormRow>
+    </Section>
+  )
+}
+
+function NutritionFields({
+  form,
+  set,
+  unit,
+  reading,
+  doubtful,
+  settle,
+  setValue
+}: {
+  form: OwnFoodForm
+  set: (p: Partial<OwnFoodForm>) => void
+  unit: string
+  reading: boolean
+  doubtful: (k: Check) => boolean
+  settle: (k: Check) => void
+  setValue: (key: LabelKey, v: number | null) => void
+}) {
+  const eu = useFoodPrefs().energyUnit
+  const shownEnergy = (kcal: number | null | undefined) =>
+    kcal == null ? null : eu === 'kj' ? Math.round(energyIn(kcal, eu) * 10) / 10 : kcal
+  return (
+    <>
+      <h2 className="sect-t">{t('Nutrition')}</h2>
+      <div className="food-form-seg">
+        <Segmented<'g' | 'ml'>
+          value={form.basisUnit}
+          onChange={v => set({ basisUnit: v })}
+          options={[
+            { value: 'g', label: t('Solid (g)') },
+            { value: 'ml', label: t('Liquid (ml)') }
+          ]}
+        />
+        <Segmented<'100' | 'serving'>
+          value={form.per}
+          onChange={v => set({ per: v })}
+          options={[
+            { value: '100', label: t('Per 100 {0}', unit) },
+            { value: 'serving', label: t('Per serving') }
+          ]}
+        />
+      </div>
+      {/* not while the photo is read: what it says replaces these */}
+      <fieldset className="food-form-set" disabled={reading}>
+        <Section
+          footer={form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined}
+        >
+          {form.per === 'serving' && (
+            <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit} check={doubtful('serving')}>
+              <NumberField
+                id="of-ss"
+                className="food-form-n"
+                value={form.servingSize}
+                nullable
+                onChange={v => {
+                  settle('serving')
+                  set({ servingSize: v })
+                }}
+              />
+            </FormRow>
+          )}
+          {LABEL_FIELDS.map(f => (
+            <FormRow
+              key={f.key}
+              label={fieldLabel(f.key)}
+              htmlFor={'of-' + f.key}
+              unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
+              check={doubtful(f.key)}
+            >
+              {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
+              <NumberField
+                id={'of-' + f.key}
+                className="food-form-n"
+                value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
+                nullable
+                placeholder="–"
+                onChange={v =>
+                  setValue(
+                    f.key,
+                    f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
+                  )
+                }
+              />
+            </FormRow>
+          ))}
+        </Section>
+      </fieldset>
+    </>
+  )
+}
+
+function PortionFields({
+  form,
+  set,
+  unit
+}: {
+  form: OwnFoodForm
+  set: (p: Partial<OwnFoodForm>) => void
+  unit: string
+}) {
+  return (
+    <Section title={t('Portions')} footer={t('A serving and the package become choices when you log it.')}>
+      <FormRow label={t('Serving name')} htmlFor="of-sl">
+        <TextField
+          id="of-sl"
+          className="food-form-in"
+          value={form.servingLabel}
+          maxLength={80}
+          placeholder={t('serving')}
+          onChange={(e: ChangeEvent<HTMLInputElement>) => set({ servingLabel: e.target.value })}
+        />
+      </FormRow>
+      {form.per === '100' && (
+        <FormRow label={t('Serving size')} htmlFor="of-ss2" unit={unit}>
+          <NumberField
+            id="of-ss2"
+            className="food-form-n"
+            value={form.servingSize}
+            nullable
+            placeholder="–"
+            onChange={v => set({ servingSize: v })}
+          />
+        </FormRow>
+      )}
+      <FormRow label={t('Package size')} htmlFor="of-pkg" unit={unit}>
+        <NumberField
+          id="of-pkg"
+          className="food-form-n"
+          value={form.packageSize}
+          nullable
+          placeholder="–"
+          onChange={v => set({ packageSize: v })}
+        />
+      </FormRow>
+    </Section>
+  )
+}
+
+// What still keeps the food from saving.
+function ProblemNote({ problem, named }: { problem: ReturnType<typeof problemOf>; named: boolean }) {
+  return (
+    <>
+      {problem === 'energy' && named && (
+        <p className="muted small food-note">{t('Energy is needed: the label always states it.')}</p>
+      )}
+      {problem === 'barcode' && (
+        <p className="muted small food-note">{t('That is not a valid barcode. Check the digits and try again.')}</p>
+      )}
+      {problem === 'serving' && (
+        <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
+      )}
+    </>
+  )
+}
+
+// What the address says: the food, or a new one, and where it came from.
+function useOwnFoodRoute() {
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
   const isNew = !id || id === 'new'
@@ -164,13 +377,21 @@ export default function OwnFood() {
   const today = foodToday()
   const date = dayFrom(params.get('date'), today)
   const dayPath = date === today ? '/food' : `/food?date=${date}`
+  const back = backOf(scanned, scanCtx, toLog, dayPath, params)
+  return { id, params, isNew, scanned, scanCtx, toLog, date, back }
+}
+const openedForm = (isNew: boolean, scanned: string, food: Food | undefined): OwnFoodForm | null =>
+  isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
+
+export default function OwnFood() {
+  const nav = useNavigate()
+  const { id, params, isNew, scanned, scanCtx, toLog, date, back } = useOwnFoodRoute()
   const day = useDiaryDay(date)
-  const back = scanned ? barcodePath(scanned, scanCtx) : toLog ? dayPath : foodListPath(params, 'mine')
   const { data: food, error } = useQuery(
     trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
   )
   // the food as it was opened, until something is typed
-  const opened = isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
+  const opened = openedForm(isNew, scanned, food)
   const [edited, setEdited] = useState<OwnFoodForm | null>(() => (isNew ? keptFood() : null))
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
@@ -209,7 +430,7 @@ export default function OwnFood() {
   }
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
-  const problem = form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
+  const problem = problemOf(form, badCode)
 
   const save = async () => {
     if (!form || problem) return
@@ -242,9 +463,6 @@ export default function OwnFood() {
     }
   }
   const unit = form?.basisUnit ?? 'g'
-  const eu = useFoodPrefs().energyUnit
-  const shownEnergy = (kcal: number | null | undefined) =>
-    kcal == null ? null : eu === 'kj' ? Math.round(energyIn(kcal, eu) * 10) / 10 : kcal
   return (
     <div className="narrow food">
       <PageHeader back={back} from={t('Your foods')} title={isNew ? t('New food') : t('Edit food')} />
@@ -261,160 +479,21 @@ export default function OwnFood() {
               )}
             />
           )}
-          <Section>
-            <FormRow label={t('Name')} htmlFor="of-name">
-              <TextField
-                id="of-name"
-                className="food-form-in"
-                value={form.name}
-                maxLength={200}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
-              />
-            </FormRow>
-            <FormRow label={t('Brand')} htmlFor="of-brand">
-              <TextField
-                id="of-brand"
-                className="food-form-in"
-                value={form.brand}
-                maxLength={120}
-                placeholder={t('Optional')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ brand: e.target.value })}
-              />
-            </FormRow>
-            <FormRow label={t('Barcode')} htmlFor="of-bc">
-              <TextField
-                id="of-bc"
-                className="food-form-in"
-                value={form.barcode ?? ''}
-                inputMode="numeric"
-                maxLength={20}
-                placeholder={t('Optional')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ barcode: digitsOnly(e.target.value) || null })}
-              />
-            </FormRow>
-            <FormRow label={t('Category')} htmlFor="of-cat">
-              <TextField
-                id="of-cat"
-                className="food-form-in"
-                value={form.category}
-                maxLength={120}
-                placeholder={t('Optional')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ category: e.target.value })}
-              />
-            </FormRow>
-          </Section>
+          <DetailFields form={form} set={set} />
 
-          <h2 className="sect-t">{t('Nutrition')}</h2>
-          <div className="food-form-seg">
-            <Segmented<'g' | 'ml'>
-              value={form.basisUnit}
-              onChange={v => set({ basisUnit: v })}
-              options={[
-                { value: 'g', label: t('Solid (g)') },
-                { value: 'ml', label: t('Liquid (ml)') }
-              ]}
-            />
-            <Segmented<'100' | 'serving'>
-              value={form.per}
-              onChange={v => set({ per: v })}
-              options={[
-                { value: '100', label: t('Per 100 {0}', unit) },
-                { value: 'serving', label: t('Per serving') }
-              ]}
-            />
-          </div>
-          {/* not while the photo is read: what it says replaces these */}
-          <fieldset className="food-form-set" disabled={label.reading}>
-            <Section
-              footer={
-                form.per === 'serving' ? t('Saved per 100 {0}, worked out from the serving size.', unit) : undefined
-              }
-            >
-              {form.per === 'serving' && (
-                <FormRow label={t('Serving size')} htmlFor="of-ss" unit={unit} check={doubtful('serving')}>
-                  <NumberField
-                    id="of-ss"
-                    className="food-form-n"
-                    value={form.servingSize}
-                    nullable
-                    onChange={v => {
-                      settle('serving')
-                      set({ servingSize: v })
-                    }}
-                  />
-                </FormRow>
-              )}
-              {LABEL_FIELDS.map(f => (
-                <FormRow
-                  key={f.key}
-                  label={fieldLabel(f.key)}
-                  htmlFor={'of-' + f.key}
-                  unit={f.unit === 'kcal' ? energyUnitLabel() : f.unit}
-                  check={doubtful(f.key)}
-                >
-                  {/* the energy is typed in kcal or kJ, as the settings say, and kept in kcal */}
-                  <NumberField
-                    id={'of-' + f.key}
-                    className="food-form-n"
-                    value={f.key === 'energy' ? shownEnergy(form.values.energy) : (form.values[f.key] ?? null)}
-                    nullable
-                    placeholder="–"
-                    onChange={v =>
-                      setValue(
-                        f.key,
-                        f.key === 'energy' && v != null && eu === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : v
-                      )
-                    }
-                  />
-                </FormRow>
-              ))}
-            </Section>
-          </fieldset>
+          <NutritionFields
+            form={form}
+            set={set}
+            unit={unit}
+            reading={label.reading}
+            doubtful={doubtful}
+            settle={settle}
+            setValue={setValue}
+          />
 
-          <Section title={t('Portions')} footer={t('A serving and the package become choices when you log it.')}>
-            <FormRow label={t('Serving name')} htmlFor="of-sl">
-              <TextField
-                id="of-sl"
-                className="food-form-in"
-                value={form.servingLabel}
-                maxLength={80}
-                placeholder={t('serving')}
-                onChange={(e: ChangeEvent<HTMLInputElement>) => set({ servingLabel: e.target.value })}
-              />
-            </FormRow>
-            {form.per === '100' && (
-              <FormRow label={t('Serving size')} htmlFor="of-ss2" unit={unit}>
-                <NumberField
-                  id="of-ss2"
-                  className="food-form-n"
-                  value={form.servingSize}
-                  nullable
-                  placeholder="–"
-                  onChange={v => set({ servingSize: v })}
-                />
-              </FormRow>
-            )}
-            <FormRow label={t('Package size')} htmlFor="of-pkg" unit={unit}>
-              <NumberField
-                id="of-pkg"
-                className="food-form-n"
-                value={form.packageSize}
-                nullable
-                placeholder="–"
-                onChange={v => set({ packageSize: v })}
-              />
-            </FormRow>
-          </Section>
+          <PortionFields form={form} set={set} unit={unit} />
 
-          {problem === 'energy' && form.name.trim() && (
-            <p className="muted small food-note">{t('Energy is needed: the label always states it.')}</p>
-          )}
-          {problem === 'barcode' && (
-            <p className="muted small food-note">{t('That is not a valid barcode. Check the digits and try again.')}</p>
-          )}
-          {problem === 'serving' && (
-            <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
-          )}
+          <ProblemNote problem={problem} named={!!form.name.trim()} />
           <div style={{ height: 8 }} />
           <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
             {isNew ? t('Add to your foods') : t('Save')}

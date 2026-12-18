@@ -3,7 +3,7 @@
 // food when you train, read from the gym's workouts and plan, fixed weekdays, or your own week.
 // Saved on nutrition's server; the body weight is the gym's own. The check-in, and vitamins and
 // minerals, open from here.
-import { Fragment, useState } from 'react'
+import { Fragment, useState, type Dispatch, type SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -31,6 +31,7 @@ import { WeekSoFar } from '../components/FoodPlan.tsx'
 import FoodTop from '../components/FoodTop.tsx'
 import { LoadError } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
+import type { State } from '@forklift/core/model'
 import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
@@ -71,6 +72,182 @@ const WEEK = [1, 2, 3, 4, 5, 6, 0]
 type Vals = Record<Field, number | null>
 const valsOf = (t0: DayTargets | null): Vals => Object.fromEntries(FIELDS.map(([k]) => [k, t0?.[k] ?? null])) as Vals
 
+type Prefs = ReturnType<typeof useFoodPrefs>
+type Own = { p: number | null; c: number | null; f: number | null } | null
+type PerKg = { protein: number; fat: number }
+// energy and water are kept in kcal and ml, and typed in the units the settings say
+const shownIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
+  v == null
+    ? null
+    : k === 'energy'
+      ? Math.round(energyIn(v, prefs.energyUnit))
+      : k === 'water'
+        ? volumeIn(v, prefs.unitSystem)
+        : v
+const storedIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
+  v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
+const unitIn = (prefs: Prefs, k: Field, u: string): string =>
+  k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
+const savedPkOf = (user: ReturnType<typeof useFoodUser>): PerKg | null =>
+  user?.settings.macroPerKg
+    ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 }
+    : null
+const formFooter = (perKg: boolean, proteinPerKg: number | null) =>
+  perKg
+    ? t('Protein and fat follow your weight: the weekly check-in works out the grams again.')
+    : proteinPerKg
+      ? t('That is {0} g of protein per kg of body weight.', fmtNum(Math.round(proteinPerKg * 10) / 10))
+      : undefined
+function fitText(fit: NonNullable<ReturnType<typeof macroFit>>) {
+  if (fit.fits) return t('Protein, carbs and fat add up to {0}.', energyText(fit.sum))
+  return fit.off > 0
+    ? t('Protein, carbs and fat add up to {0} more than the energy.', energyText(Math.abs(fit.off)))
+    : t('Protein, carbs and fat add up to {0} less than the energy.', energyText(Math.abs(fit.off)))
+}
+// A macro's share of the energy.
+const shareText = (k: Field, kcal: number | null, v: number | null) =>
+  k === 'protein' || k === 'carbohydrate' ? pct(shareOf(kcal, v, 4)) : k === 'fat' ? pct(shareOf(kcal, v, 9)) : ''
+
+function PerKgRow({
+  weightKg,
+  unit,
+  on,
+  toggle
+}: {
+  weightKg: number | null
+  unit: 'kg' | 'lb'
+  on: boolean
+  toggle: (on: boolean) => void
+}) {
+  return (
+    <Row
+      title={t('Protein and fat per kg')}
+      subtitle={
+        weightKg
+          ? t('From your latest weigh-in, {0}', `${fmtNum(kgToUnit(weightKg, unit))} ${unit}`)
+          : t('Log a weigh-in first.')
+      }
+    >
+      <Switch checked={on} onChange={toggle} disabled={!weightKg && !on} />
+    </Row>
+  )
+}
+
+// The energy split into protein, carbs and fat by a preset, or by shares of your own.
+function SplitPresets({
+  own,
+  setOwn,
+  split
+}: {
+  own: Own
+  setOwn: Dispatch<SetStateAction<Own>>
+  split: (p: number, c: number, f: number) => void
+}) {
+  const ownSum = own ? (own.p ?? 0) + (own.c ?? 0) + (own.f ?? 0) : 0
+  return (
+    <div className="lrow food-presets">
+      <span className="lrow-s">{t('Split the energy')}</span>
+      <div className="chips">
+        {MACRO_PRESETS.map(p => (
+          <button key={p.id} type="button" className="chip" onClick={() => split(p.p, p.c, p.f)}>
+            {PRESET_NAME[p.id]!()}{' '}
+            <span className="muted">
+              {p.p}/{p.c}/{p.f}
+            </span>
+          </button>
+        ))}
+        <button
+          type="button"
+          className={'chip' + (own ? ' on' : '')}
+          aria-expanded={!!own}
+          onClick={() => setOwn(own ? null : { p: 30, c: 40, f: 30 })}
+        >
+          {t('Your own')}
+        </button>
+      </div>
+      {own && (
+        <div className="food-own">
+          {(['p', 'c', 'f'] as const).map(x => (
+            <label key={x} className="food-own-f">
+              <NumberField
+                className="food-t-in"
+                value={own[x]}
+                decimal={false}
+                nullable
+                onChange={v => setOwn(o => (o ? { ...o, [x]: v } : o))}
+              />
+              <span className="muted">% {x === 'p' ? t('Protein') : x === 'c' ? t('Carbs') : t('Fat')}</span>
+            </label>
+          ))}
+          <Button
+            size="sm"
+            variant="tinted"
+            disabled={ownSum !== 100}
+            onClick={() => own && split(own.p ?? 0, own.c ?? 0, own.f ?? 0)}
+          >
+            {ownSum === 100 ? t('Apply') : t('Adds up to {0} %', ownSum)}
+          </Button>
+        </div>
+      )}
+    </div>
+  )
+}
+
+// One target's row: grams per kg while protein and fat follow the weight, else the amount.
+function FieldRow({
+  k,
+  u,
+  pk,
+  vals,
+  kcal,
+  setPkField,
+  setField
+}: {
+  k: Field
+  u: string
+  pk: PerKg | null
+  vals: Vals
+  kcal: number | null
+  setPkField: (k: 'protein' | 'fat', v: number | null) => void
+  setField: (k: Field, v: number | null) => void
+}) {
+  const prefs = useFoodPrefs()
+  return (
+    <label className="lrow food-t-row">
+      <span className="lrow-m">
+        <span className="lrow-t">{label(k)}</span>
+      </span>
+      {pk && (k === 'protein' || k === 'fat') ? (
+        <>
+          <NumberField
+            className="food-t-in"
+            value={pk[k]}
+            nullable
+            onChange={v => setPkField(k, v)}
+            aria-label={`${label(k)} (g/kg)`}
+          />
+          <span className="food-t-u">g/kg</span>
+          <span className="food-t-pct">{vals[k] !== null ? `${fmtNum(vals[k]!)} g` : ''}</span>
+        </>
+      ) : (
+        <>
+          <NumberField
+            className="food-t-in"
+            value={shownIn(prefs, k, vals[k])}
+            nullable
+            decimal={false}
+            onChange={v => setField(k, storedIn(prefs, k, v))}
+            placeholder="–"
+            aria-label={`${label(k)} (${unitIn(prefs, k, u)})`}
+          />
+          <span className="food-t-u">{unitIn(prefs, k, u)}</span>
+          <span className="food-t-pct">{shareText(k, kcal, vals[k])}</span>
+        </>
+      )}
+    </label>
+  )
+}
+
 function TargetsForm({
   base,
   weightKg,
@@ -81,23 +258,7 @@ function TargetsForm({
   unit: 'kg' | 'lb'
 }) {
   const user = useFoodUser()
-  // energy and water are kept in kcal and ml, and typed in the units the settings say
-  const prefs = useFoodPrefs()
-  const shown = (k: Field, v: number | null): number | null =>
-    v == null
-      ? null
-      : k === 'energy'
-        ? Math.round(energyIn(v, prefs.energyUnit))
-        : k === 'water'
-          ? volumeIn(v, prefs.unitSystem)
-          : v
-  const stored = (k: Field, v: number | null): number | null =>
-    v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
-  const unitOf = (k: Field, u: string): string =>
-    k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
-  const savedPk = user?.settings.macroPerKg
-    ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 }
-    : null
+  const savedPk = savedPkOf(user)
   const initial = valsOf(base)
   const today = foodToday()
   // What is saved until something is typed: an answer that comes in later never undoes typing.
@@ -112,7 +273,6 @@ function TargetsForm({
   const kcal = vals.energy
   const dirty =
     JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
-  const ownSum = own ? (own.p ?? 0) + (own.c ?? 0) + (own.f ?? 0) : 0
   const fit = macroFit(kcal, vals.protein, vals.carbohydrate, vals.fat)
   const proteinPerKg = weightKg && vals.protein ? vals.protein / weightKg : null
 
@@ -170,126 +330,16 @@ function TargetsForm({
 
   return (
     <>
-      <Section
-        footer={
-          pk
-            ? t('Protein and fat follow your weight: the weekly check-in works out the grams again.')
-            : proteinPerKg
-              ? t('That is {0} g of protein per kg of body weight.', fmtNum(Math.round(proteinPerKg * 10) / 10))
-              : undefined
-        }
-      >
+      <Section footer={formFooter(!!pk, proteinPerKg)}>
         {FIELDS.map(([k, u]) => (
           <Fragment key={k}>
-            {k === 'protein' && (
-              <Row
-                title={t('Protein and fat per kg')}
-                subtitle={
-                  weightKg
-                    ? t('From your latest weigh-in, {0}', `${fmtNum(kgToUnit(weightKg, unit))} ${unit}`)
-                    : t('Log a weigh-in first.')
-                }
-              >
-                <Switch checked={!!pk} onChange={togglePk} disabled={!weightKg && !pk} />
-              </Row>
-            )}
-            {k === 'protein' && !!kcal && !pk && (
-              <div className="lrow food-presets">
-                <span className="lrow-s">{t('Split the energy')}</span>
-                <div className="chips">
-                  {MACRO_PRESETS.map(p => (
-                    <button key={p.id} type="button" className="chip" onClick={() => split(p.p, p.c, p.f)}>
-                      {PRESET_NAME[p.id]!()}{' '}
-                      <span className="muted">
-                        {p.p}/{p.c}/{p.f}
-                      </span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    className={'chip' + (own ? ' on' : '')}
-                    aria-expanded={!!own}
-                    onClick={() => setOwn(own ? null : { p: 30, c: 40, f: 30 })}
-                  >
-                    {t('Your own')}
-                  </button>
-                </div>
-                {own && (
-                  <div className="food-own">
-                    {(['p', 'c', 'f'] as const).map(x => (
-                      <label key={x} className="food-own-f">
-                        <NumberField
-                          className="food-t-in"
-                          value={own[x]}
-                          decimal={false}
-                          nullable
-                          onChange={v => setOwn(o => (o ? { ...o, [x]: v } : o))}
-                        />
-                        <span className="muted">% {x === 'p' ? t('Protein') : x === 'c' ? t('Carbs') : t('Fat')}</span>
-                      </label>
-                    ))}
-                    <Button
-                      size="sm"
-                      variant="tinted"
-                      disabled={ownSum !== 100}
-                      onClick={() => own && split(own.p ?? 0, own.c ?? 0, own.f ?? 0)}
-                    >
-                      {ownSum === 100 ? t('Apply') : t('Adds up to {0} %', ownSum)}
-                    </Button>
-                  </div>
-                )}
-              </div>
-            )}
-            <label className="lrow food-t-row">
-              <span className="lrow-m">
-                <span className="lrow-t">{label(k)}</span>
-              </span>
-              {pk && (k === 'protein' || k === 'fat') ? (
-                <>
-                  <NumberField
-                    className="food-t-in"
-                    value={pk[k]}
-                    nullable
-                    onChange={v => setPkField(k, v)}
-                    aria-label={`${label(k)} (g/kg)`}
-                  />
-                  <span className="food-t-u">g/kg</span>
-                  <span className="food-t-pct">{vals[k] !== null ? `${fmtNum(vals[k]!)} g` : ''}</span>
-                </>
-              ) : (
-                <>
-                  <NumberField
-                    className="food-t-in"
-                    value={shown(k, vals[k])}
-                    nullable
-                    decimal={false}
-                    onChange={v => setField(k, stored(k, v))}
-                    placeholder="–"
-                    aria-label={`${label(k)} (${unitOf(k, u)})`}
-                  />
-                  <span className="food-t-u">{unitOf(k, u)}</span>
-                  <span className="food-t-pct">
-                    {k === 'protein' || k === 'carbohydrate'
-                      ? pct(shareOf(kcal, vals[k], 4))
-                      : k === 'fat'
-                        ? pct(shareOf(kcal, vals[k], 9))
-                        : ''}
-                  </span>
-                </>
-              )}
-            </label>
+            {k === 'protein' && <PerKgRow weightKg={weightKg} unit={unit} on={!!pk} toggle={togglePk} />}
+            {k === 'protein' && !!kcal && !pk && <SplitPresets own={own} setOwn={setOwn} split={split} />}
+            <FieldRow k={k} u={u} pk={pk} vals={vals} kcal={kcal} setPkField={setPkField} setField={setField} />
           </Fragment>
         ))}
       </Section>
-      {fit && (
-        <p className={'sect-f food-fit' + (fit.fits ? '' : ' off')}>
-          {fit.fits
-            ? t('Protein, carbs and fat add up to {0}.', energyText(fit.sum))
-            : fit.off > 0
-              ? t('Protein, carbs and fat add up to {0} more than the energy.', energyText(Math.abs(fit.off)))
-              : t('Protein, carbs and fat add up to {0} less than the energy.', energyText(Math.abs(fit.off)))}
-        </p>
-      )}
+      {fit && <p className={'sect-f food-fit' + (fit.fits ? '' : ' off')}>{fitText(fit)}</p>}
       <Section
         footer={
           from < today
@@ -320,30 +370,27 @@ function TargetsForm({
 
 const pct = (v: number | null) => (v === null ? '' : `${v} %`)
 
-/** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
-function DayTargetsSection({ base }: { base: DayTargets | null }) {
-  const user = useFoodUser()
-  const eu = useFoodPrefs().energyUnit
-  const S = useStore(s => s.S)
-  const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
-  // the link between the two apps is gone: its days now come from the gym's own records
-  const source = c.source === 'opengym' ? 'gym' : c.source
-  const set = async (next: Partial<DayTargetsConf>) => {
-    try {
-      await patchSettings({ dayTargets: { ...c, source, ...next } })
-    } catch (e) {
-      toast((e as Error).message)
-    }
-  }
-  const custom = source === 'custom'
-  const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
-  const off = weekBalance(perDay)
-  // the gym's weekly plan says how many days a week; without one the setup's answer, else three
+// the gym's weekly plan says how many days a week; without one the setup's answer, else three
+function perWeekOf(
+  S: State,
+  c: DayTargetsConf,
+  source: DayTargetsConf['source'],
+  user: ReturnType<typeof useFoodUser>
+) {
   const planned = Object.values(S.week ?? {}).filter(v =>
     Array.isArray(v) ? v.length > 0 : typeof v === 'string' && v !== 'rest'
   ).length
-  const perWeek = source === 'weekdays' ? c.weekdays.length : planned || user?.settings.profile?.trainingDays || 3
-  const footer = !base?.energy
+  return source === 'weekdays' ? c.weekdays.length : planned || user?.settings.profile?.trainingDays || 3
+}
+function dayTargetsFooter(
+  base: DayTargets | null,
+  c: DayTargetsConf,
+  source: DayTargetsConf['source'],
+  off: number,
+  perWeek: number
+) {
+  const custom = source === 'custom'
+  return !base?.energy
     ? t('Set an energy target first.')
     : !c.enabled
       ? t('Off: every day has the same targets.')
@@ -362,6 +409,27 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
             energyText(restDayLess(c.extraKcal, perWeek)),
             perWeek
           )
+}
+
+/** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
+function DayTargetsSection({ base }: { base: DayTargets | null }) {
+  const user = useFoodUser()
+  const eu = useFoodPrefs().energyUnit
+  const S = useStore(s => s.S)
+  const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
+  // the link between the two apps is gone: its days now come from the gym's own records
+  const source = c.source === 'opengym' ? 'gym' : c.source
+  const set = async (next: Partial<DayTargetsConf>) => {
+    try {
+      await patchSettings({ dayTargets: { ...c, source, ...next } })
+    } catch (e) {
+      toast((e as Error).message)
+    }
+  }
+  const custom = source === 'custom'
+  const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
+  const off = weekBalance(perDay)
+  const footer = dayTargetsFooter(base, c, source, off, perWeekOf(S, c, source, user))
   // the steppers count in kcal or kJ; what is saved is whole kcal within nutrition's limits
   const inUnit = (kcal: number) => Math.round(energyIn(kcal, eu))
   const toKcal = (v: number | null, lo: number, hi: number) => Math.min(hi, Math.max(lo, kcalFrom(v ?? 0, eu)))
