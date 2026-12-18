@@ -24,6 +24,8 @@ import {
 } from '../lib/food-how.ts'
 import { targetsQuery, useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
+import type { AppRouterOutputs } from '../lib/trpc.ts'
+import type { State } from '@forklift/core/model'
 import { Row, Section } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { foodToday } from '@forklift/core/food-prefs'
@@ -97,17 +99,253 @@ function Block({ formula, children }: { formula?: ReactNode; children?: ReactNod
   )
 }
 
+// Back to where it was opened from.
+const backFrom = (from: string | null) =>
+  from === 'nutrients'
+    ? '/food/nutrients'
+    : from === 'checkin'
+      ? '/food/checkin'
+      : from === 'weight'
+        ? '/stats/food-weight'
+        : '/food/targets'
+type CheckIn = AppRouterOutputs['food']['checkIn']['get'] | undefined
+type TargetsInfo = AppRouterOutputs['food']['targets']['get'] | undefined
+type Profile = ReturnType<typeof bodyProfile>
+type Pace = NonNullable<CheckIn>['pace']
+// Resting energy, the activity factor and the sex term, once the profile says them.
+function formulaOf(p: Profile, kg: number | null, year: number) {
+  const bmr = p && kg ? (p.restingKcal ? p.restingKcal : restingKcal(p, kg, year)) : null
+  const factor = p ? activityFactor(p.everyday, p.trainingDays) : null
+  const term = p ? sexTerm(p.sex, p.calcAs) : -78
+  return { bmr, factor, term }
+}
+// Your own numbers for the formulas, where they are known.
+function numbersOf(user: ReturnType<typeof useFoodUser>, S: State, ci: CheckIn, tg: TargetsInfo, year: number) {
+  const p = bodyProfile(user?.settings.profile, S)
+  const kg = ci?.trendKg ?? latestWeightKg(S)
+  const perKg = user?.settings.macroPerKg ?? null
+  const { bmr, factor, term } = formulaOf(p, kg, year)
+  const pace = ci?.pace
+  const measured = ci?.ready ? ci.estimate : null
+  const targets = tg?.base ?? tg?.current ?? null
+  const proteinPerKg = perKg?.protein ?? (p ? PROTEIN_PER_KG[p.goal] : null)
+  return { p, kg, perKg, bmr, factor, term, pace, measured, targets, proteinPerKg }
+}
+type Numbers = ReturnType<typeof numbersOf>
+
+function RestingSection({
+  p,
+  kg,
+  bmr,
+  term,
+  year
+}: {
+  p: Profile
+  kg: Numbers['kg']
+  bmr: number | null
+  term: number
+  year: number
+}) {
+  return (
+    <Section
+      title={t('Resting energy')}
+      footer={
+        p?.restingKcal
+          ? t(
+              'The resting energy you had measured, from the targets questions. Empty it there to go back to the formula.'
+            )
+          : t('What your body burns lying still for a day: the Mifflin-St Jeor equation, with your trend weight.')
+      }
+    >
+      {p?.restingKcal ? (
+        <Block>
+          <p className="fnum-how-v">
+            <b>{kcal(p.restingKcal)}</b>
+          </p>
+        </Block>
+      ) : (
+        <Block formula={`10 × kg + 6.25 × cm − 5 × ${t('age')} ${signed(term)}`}>
+          {p && kg && bmr ? (
+            <p className="fnum-how-v">
+              10 × {n1(kg)} + 6.25 × {fmtNum(p.heightCm)} − 5 × {ageIn(p.birthYear, year)} {signed(term)} ={' '}
+              <b>{kcal(bmr)}</b>
+            </p>
+          ) : (
+            <p className="muted small">
+              {t('Answer the targets questions and log a weigh-in to see this with your numbers.')}
+            </p>
+          )}
+        </Block>
+      )}
+    </Section>
+  )
+}
+
+function NormalDaySection({
+  bmr,
+  factor,
+  measured
+}: {
+  bmr: number | null
+  factor: number | null
+  measured: Numbers['measured']
+}) {
+  return (
+    <Section
+      title={t('A normal day')}
+      footer={t('The formula is only the first guess. The measured value replaces it as soon as there is enough data.')}
+    >
+      <Block
+        formula={t(
+          'Resting energy times an activity factor: 1.25 mostly sitting, 1.4 some moving, 1.6 on your feet, plus 0.05 for each training day a week.'
+        )}
+      >
+        {bmr && factor && (
+          <p className="fnum-how-v">
+            {kcal(bmr)} × {fmtNum(Math.round(factor * 100) / 100)} = <b>{kcal(bmr * factor)}</b>
+          </p>
+        )}
+      </Block>
+      <Block
+        formula={t(
+          'After about two weeks of logging and a few weigh-ins the app measures instead: what you ate, minus the energy your trend weight gained or lost. Workouts, steps and a fast metabolism are all inside that number already.'
+        )}
+      >
+        <p className="fnum-how-v">
+          {measured ? (
+            <>
+              {t('Measured right now:')} <b>{kcal(measured.tdee)}</b> ·{' '}
+              {t('{0} % sure', Math.round(measured.confidence * 100))}
+            </>
+          ) : (
+            <span className="muted">{t('Not measured yet. Keep logging and weighing in.')}</span>
+          )}
+        </p>
+      </Block>
+    </Section>
+  )
+}
+
+function GoalSection({ pace }: { pace: Pace | undefined }) {
+  return (
+    <Section
+      title={t('Your goal')}
+      footer={t(
+        'The target never goes under a safe floor (1,200 to 1,500 kcal), and each check-in moves only halfway to the new number, so one odd week cannot swing it.'
+      )}
+    >
+      <Block
+        formula={t(
+          'Your pace in kg a week times 7,700 kcal (roughly one kg of body weight), spread over seven days. A pace in % of body weight is turned into kg with your trend weight first.'
+        )}
+      >
+        {pace && pace.kgPerWeek !== 0 && (
+          <p className="fnum-how-v">
+            {fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100)} kg × 7,700 ÷ 7 ={' '}
+            <b>
+              {pace.kgPerWeek > 0 ? '+' : '−'}
+              {kcal(Math.abs(paceKcalPerDay(pace.kgPerWeek)))}
+            </b>{' '}
+            {t('a day')}
+          </p>
+        )}
+        {pace?.reached && <p className="fnum-how-v">{t('You have reached your goal weight.')}</p>}
+      </Block>
+      <Block
+        formula={t(
+          'Soft landing: over the last stretch before your goal weight (four weeks at your pace, at least 1 kg) the pace fades with the distance left, down to a quarter. No cliff at the end.'
+        )}
+      >
+        {pace?.taper !== undefined && pace.fullKgPerWeek !== undefined && (
+          <p className="fnum-how-v">
+            {t(
+              'You are in that stretch: {0} kg a week instead of {1}.',
+              fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100),
+              fmtNum(Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100)
+            )}
+          </p>
+        )}
+      </Block>
+    </Section>
+  )
+}
+
+function MacroSection({
+  perKg,
+  kg,
+  proteinPerKg,
+  targets
+}: {
+  perKg: boolean
+  kg: Numbers['kg']
+  proteinPerKg: number | null
+  targets: Numbers['targets']
+}) {
+  return (
+    <Section
+      title={t('Protein, fat and carbs')}
+      footer={t('Protein counts 4 kcal per gram, carbs 4, fat 9, alcohol 7.')}
+    >
+      <Block
+        formula={
+          perKg
+            ? t(
+                'You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.'
+              )
+            : t(
+                'Protein per kg of body weight: 2.0 g when losing or doing both, 1.8 g when building, 1.6 g when keeping. Fat is a quarter of your energy and at least 0.6 g per kg. Carbs take what is left.'
+              )
+        }
+      >
+        {kg && proteinPerKg !== null && (
+          <p className="fnum-how-v">
+            {t('Protein')}: {n1(proteinPerKg)} g × {n1(kg)} kg = <b>{fmtNum(proteinGrams(proteinPerKg, kg))} g</b>
+          </p>
+        )}
+        {targets?.energy !== undefined && targets.protein !== undefined && targets.fat !== undefined && (
+          <p className="fnum-how-v">
+            {t('Carbs')}: ({fmtNum(targets.energy)} kcal − {fmtNum(targets.protein)} × 4 − {fmtNum(targets.fat)} × 9) ÷
+            4 = <b>{fmtNum(carbsLeft(targets.energy, targets.protein, targets.fat))} g</b>
+          </p>
+        )}
+      </Block>
+      <Block
+        formula={t(
+          'Fibre: 14 g per 1,000 kcal, at least 25 g. Water: 35 ml per kg of body weight, a bit more with many training days, between 1.5 and 4 litres.'
+        )}
+      />
+    </Section>
+  )
+}
+
+function SourcesSection() {
+  return (
+    <Section
+      title={t('Sources')}
+      footer={t('Starting points from published research, not medical advice. You can change every target by hand.')}
+    >
+      {SOURCES.map((s, i) => (
+        <div key={i} className="lrow fnum-how">
+          <p className="muted small">{SRC_TITLE[s.what]()}</p>
+          <p className="small">
+            {s.href ? (
+              <a href={s.href} target="_blank" rel="noreferrer noopener">
+                {s.cite}
+              </a>
+            ) : (
+              s.cite
+            )}
+          </p>
+        </div>
+      ))}
+    </Section>
+  )
+}
+
 export default function FoodHow() {
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const back =
-    params.get('from') === 'nutrients'
-      ? '/food/nutrients'
-      : params.get('from') === 'checkin'
-        ? '/food/checkin'
-        : params.get('from') === 'weight'
-          ? '/stats/food-weight'
-          : '/food/targets'
+  const back = backFrom(params.get('from'))
   const prefs = useFoodPrefs()
   const user = useFoodUser()
   const S = useStore(s => s.S)
@@ -116,16 +354,7 @@ export default function FoodHow() {
   const ci = useQuery(trpc.food.checkIn.get.queryOptions({ date: today })).data
   const tg = useQuery(targetsQuery(today)).data
 
-  const p = bodyProfile(user?.settings.profile, S)
-  const kg = ci?.trendKg ?? latestWeightKg(S)
-  const perKg = user?.settings.macroPerKg ?? null
-  const bmr = p && kg ? (p.restingKcal ? p.restingKcal : restingKcal(p, kg, year)) : null
-  const factor = p ? activityFactor(p.everyday, p.trainingDays) : null
-  const term = p ? sexTerm(p.sex, p.calcAs) : -78
-  const pace = ci?.pace
-  const measured = ci?.ready ? ci.estimate : null
-  const targets = tg?.base ?? tg?.current ?? null
-  const proteinPerKg = perKg?.protein ?? (p ? PROTEIN_PER_KG[p.goal] : null)
+  const { p, kg, perKg, bmr, factor, term, pace, measured, targets, proteinPerKg } = numbersOf(user, S, ci, tg, year)
 
   return (
     <div className="narrow food">
@@ -139,72 +368,9 @@ export default function FoodHow() {
         </p>
       )}
 
-      <Section
-        title={t('Resting energy')}
-        footer={
-          p?.restingKcal
-            ? t(
-                'The resting energy you had measured, from the targets questions. Empty it there to go back to the formula.'
-              )
-            : t('What your body burns lying still for a day: the Mifflin-St Jeor equation, with your trend weight.')
-        }
-      >
-        {p?.restingKcal ? (
-          <Block>
-            <p className="fnum-how-v">
-              <b>{kcal(p.restingKcal)}</b>
-            </p>
-          </Block>
-        ) : (
-          <Block formula={`10 × kg + 6.25 × cm − 5 × ${t('age')} ${signed(term)}`}>
-            {p && kg && bmr ? (
-              <p className="fnum-how-v">
-                10 × {n1(kg)} + 6.25 × {fmtNum(p.heightCm)} − 5 × {ageIn(p.birthYear, year)} {signed(term)} ={' '}
-                <b>{kcal(bmr)}</b>
-              </p>
-            ) : (
-              <p className="muted small">
-                {t('Answer the targets questions and log a weigh-in to see this with your numbers.')}
-              </p>
-            )}
-          </Block>
-        )}
-      </Section>
+      <RestingSection p={p} kg={kg} bmr={bmr} term={term} year={year} />
 
-      <Section
-        title={t('A normal day')}
-        footer={t(
-          'The formula is only the first guess. The measured value replaces it as soon as there is enough data.'
-        )}
-      >
-        <Block
-          formula={t(
-            'Resting energy times an activity factor: 1.25 mostly sitting, 1.4 some moving, 1.6 on your feet, plus 0.05 for each training day a week.'
-          )}
-        >
-          {bmr && factor && (
-            <p className="fnum-how-v">
-              {kcal(bmr)} × {fmtNum(Math.round(factor * 100) / 100)} = <b>{kcal(bmr * factor)}</b>
-            </p>
-          )}
-        </Block>
-        <Block
-          formula={t(
-            'After about two weeks of logging and a few weigh-ins the app measures instead: what you ate, minus the energy your trend weight gained or lost. Workouts, steps and a fast metabolism are all inside that number already.'
-          )}
-        >
-          <p className="fnum-how-v">
-            {measured ? (
-              <>
-                {t('Measured right now:')} <b>{kcal(measured.tdee)}</b> ·{' '}
-                {t('{0} % sure', Math.round(measured.confidence * 100))}
-              </>
-            ) : (
-              <span className="muted">{t('Not measured yet. Keep logging and weighing in.')}</span>
-            )}
-          </p>
-        </Block>
-      </Section>
+      <NormalDaySection bmr={bmr} factor={factor} measured={measured} />
 
       <Section title={t('Food and weight')}>
         <Block
@@ -225,79 +391,9 @@ export default function FoodHow() {
         />
       </Section>
 
-      <Section
-        title={t('Your goal')}
-        footer={t(
-          'The target never goes under a safe floor (1,200 to 1,500 kcal), and each check-in moves only halfway to the new number, so one odd week cannot swing it.'
-        )}
-      >
-        <Block
-          formula={t(
-            'Your pace in kg a week times 7,700 kcal (roughly one kg of body weight), spread over seven days. A pace in % of body weight is turned into kg with your trend weight first.'
-          )}
-        >
-          {pace && pace.kgPerWeek !== 0 && (
-            <p className="fnum-how-v">
-              {fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100)} kg × 7,700 ÷ 7 ={' '}
-              <b>
-                {pace.kgPerWeek > 0 ? '+' : '−'}
-                {kcal(Math.abs(paceKcalPerDay(pace.kgPerWeek)))}
-              </b>{' '}
-              {t('a day')}
-            </p>
-          )}
-          {pace?.reached && <p className="fnum-how-v">{t('You have reached your goal weight.')}</p>}
-        </Block>
-        <Block
-          formula={t(
-            'Soft landing: over the last stretch before your goal weight (four weeks at your pace, at least 1 kg) the pace fades with the distance left, down to a quarter. No cliff at the end.'
-          )}
-        >
-          {pace?.taper !== undefined && pace.fullKgPerWeek !== undefined && (
-            <p className="fnum-how-v">
-              {t(
-                'You are in that stretch: {0} kg a week instead of {1}.',
-                fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100),
-                fmtNum(Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100)
-              )}
-            </p>
-          )}
-        </Block>
-      </Section>
+      <GoalSection pace={pace} />
 
-      <Section
-        title={t('Protein, fat and carbs')}
-        footer={t('Protein counts 4 kcal per gram, carbs 4, fat 9, alcohol 7.')}
-      >
-        <Block
-          formula={
-            perKg
-              ? t(
-                  'You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.'
-                )
-              : t(
-                  'Protein per kg of body weight: 2.0 g when losing or doing both, 1.8 g when building, 1.6 g when keeping. Fat is a quarter of your energy and at least 0.6 g per kg. Carbs take what is left.'
-                )
-          }
-        >
-          {kg && proteinPerKg !== null && (
-            <p className="fnum-how-v">
-              {t('Protein')}: {n1(proteinPerKg)} g × {n1(kg)} kg = <b>{fmtNum(proteinGrams(proteinPerKg, kg))} g</b>
-            </p>
-          )}
-          {targets?.energy !== undefined && targets.protein !== undefined && targets.fat !== undefined && (
-            <p className="fnum-how-v">
-              {t('Carbs')}: ({fmtNum(targets.energy)} kcal − {fmtNum(targets.protein)} × 4 − {fmtNum(targets.fat)} × 9)
-              ÷ 4 = <b>{fmtNum(carbsLeft(targets.energy, targets.protein, targets.fat))} g</b>
-            </p>
-          )}
-        </Block>
-        <Block
-          formula={t(
-            'Fibre: 14 g per 1,000 kcal, at least 25 g. Water: 35 ml per kg of body weight, a bit more with many training days, between 1.5 and 4 litres.'
-          )}
-        />
-      </Section>
+      <MacroSection perKg={!!perKg} kg={kg} proteinPerKg={proteinPerKg} targets={targets} />
 
       <Section title={t('Training')}>
         <Block
@@ -321,25 +417,7 @@ export default function FoodHow() {
         />
       </Section>
 
-      <Section
-        title={t('Sources')}
-        footer={t('Starting points from published research, not medical advice. You can change every target by hand.')}
-      >
-        {SOURCES.map((s, i) => (
-          <div key={i} className="lrow fnum-how">
-            <p className="muted small">{SRC_TITLE[s.what]()}</p>
-            <p className="small">
-              {s.href ? (
-                <a href={s.href} target="_blank" rel="noreferrer noopener">
-                  {s.cite}
-                </a>
-              ) : (
-                s.cite
-              )}
-            </p>
-          </div>
-        ))}
-      </Section>
+      <SourcesSection />
     </div>
   )
 }
