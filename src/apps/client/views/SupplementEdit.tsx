@@ -173,11 +173,11 @@ const linesOf = (form: SupplementFormValues | null) =>
 function ProductFields({
   form,
   set,
-  autoFocus
+  focusName
 }: {
   form: SupplementFormValues
   set: (p: Partial<SupplementFormValues>) => void
-  autoFocus: boolean
+  focusName: boolean
 }) {
   return (
     <Section>
@@ -187,7 +187,7 @@ function ProductFields({
           className="food-form-in"
           value={form.name}
           maxLength={200}
-          autoFocus={autoFocus}
+          autoFocus={focusName}
           onChange={(e: ChangeEvent<HTMLInputElement>) => set({ name: e.target.value })}
         />
       </FormRow>
@@ -400,7 +400,7 @@ export default function SupplementEdit() {
           <p className="muted small food-note">
             {t('Copy the values from the label. The app never fills in a missing value and never suggests a dose.')}
           </p>
-          <ProductFields form={form} set={set} autoFocus={isNew && !label.scan} />
+          <ProductFields form={form} set={set} focusName={isNew && !label.scan} />
           <ServingFields form={form} set={set} />
 
           <MacroFields form={form} set={set} />

@@ -193,8 +193,8 @@ function SplitPresets({
   )
 }
 
-// One target's field: grams per kg while protein and fat follow the weight, else the amount.
-function FieldInput({
+// One target's row: grams per kg while protein and fat follow the weight, else the amount.
+function FieldRow({
   k,
   u,
   pk,
@@ -212,32 +212,39 @@ function FieldInput({
   setField: (k: Field, v: number | null) => void
 }) {
   const prefs = useFoodPrefs()
-  return pk && (k === 'protein' || k === 'fat') ? (
-    <>
-      <NumberField
-        className="food-t-in"
-        value={pk[k]}
-        nullable
-        onChange={v => setPkField(k, v)}
-        aria-label={`${label(k)} (g/kg)`}
-      />
-      <span className="food-t-u">g/kg</span>
-      <span className="food-t-pct">{vals[k] !== null ? `${fmtNum(vals[k]!)} g` : ''}</span>
-    </>
-  ) : (
-    <>
-      <NumberField
-        className="food-t-in"
-        value={shownIn(prefs, k, vals[k])}
-        nullable
-        decimal={false}
-        onChange={v => setField(k, storedIn(prefs, k, v))}
-        placeholder="–"
-        aria-label={`${label(k)} (${unitIn(prefs, k, u)})`}
-      />
-      <span className="food-t-u">{unitIn(prefs, k, u)}</span>
-      <span className="food-t-pct">{shareText(k, kcal, vals[k])}</span>
-    </>
+  return (
+    <label className="lrow food-t-row">
+      <span className="lrow-m">
+        <span className="lrow-t">{label(k)}</span>
+      </span>
+      {pk && (k === 'protein' || k === 'fat') ? (
+        <>
+          <NumberField
+            className="food-t-in"
+            value={pk[k]}
+            nullable
+            onChange={v => setPkField(k, v)}
+            aria-label={`${label(k)} (g/kg)`}
+          />
+          <span className="food-t-u">g/kg</span>
+          <span className="food-t-pct">{vals[k] !== null ? `${fmtNum(vals[k]!)} g` : ''}</span>
+        </>
+      ) : (
+        <>
+          <NumberField
+            className="food-t-in"
+            value={shownIn(prefs, k, vals[k])}
+            nullable
+            decimal={false}
+            onChange={v => setField(k, storedIn(prefs, k, v))}
+            placeholder="–"
+            aria-label={`${label(k)} (${unitIn(prefs, k, u)})`}
+          />
+          <span className="food-t-u">{unitIn(prefs, k, u)}</span>
+          <span className="food-t-pct">{shareText(k, kcal, vals[k])}</span>
+        </>
+      )}
+    </label>
   )
 }
 
@@ -328,12 +335,7 @@ function TargetsForm({
           <Fragment key={k}>
             {k === 'protein' && <PerKgRow weightKg={weightKg} unit={unit} on={!!pk} toggle={togglePk} />}
             {k === 'protein' && !!kcal && !pk && <SplitPresets own={own} setOwn={setOwn} split={split} />}
-            <label className="lrow food-t-row">
-              <span className="lrow-m">
-                <span className="lrow-t">{label(k)}</span>
-              </span>
-              <FieldInput k={k} u={u} pk={pk} vals={vals} kcal={kcal} setPkField={setPkField} setField={setField} />
-            </label>
+            <FieldRow k={k} u={u} pk={pk} vals={vals} kcal={kcal} setPkField={setPkField} setField={setField} />
           </Fragment>
         ))}
       </Section>
