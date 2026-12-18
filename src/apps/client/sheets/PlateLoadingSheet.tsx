@@ -23,6 +23,37 @@ import { barDefaultsSheet } from './BarDefaultsSheet.tsx'
 import { StackEditor } from './StackEditor.tsx'
 import { update, toast, ui } from './shared.ts'
 
+// What the picked way of loading means.
+const kindNote = (kind: string): string =>
+  kind === 'pairs'
+    ? t('Plates split over both sides of a bar.')
+    : kind === 'single'
+      ? t('One stack: a belt, a landmine, a plate-loaded machine, a sled.')
+      : t('No plate line under the sets.')
+
+// Where the base weight comes from, and how to go back to the default.
+function baseNote({
+  noBar,
+  bar,
+  explicit,
+  mine,
+  def
+}: {
+  noBar: boolean
+  bar: boolean
+  explicit: boolean
+  mine: boolean
+  def: string
+}): string {
+  if (noBar) return t('Plates are counted from 0. Turn this off for the default ({0}).', def)
+  if (!bar) return t('The machine or sled itself, before any plate goes on. 0 if it is all plates.')
+  return explicit
+    ? t('Set to 0 to go back to the default ({0}).', def)
+    : mine
+      ? t('Your bar for this type, set in Your bars.')
+      : t('Default for this bar type.')
+}
+
 /* ============================ plate loading ============================ */
 // One editor for every place an exercise's loading shows up (exercise detail, exercise config,
 // mid-workout sheet). Three things, all per exercise and display-only (core/plates.ts):
@@ -105,11 +136,7 @@ export function BarWeightEditor({ ex, cfg, extra }: { ex: Exercise; cfg?: Partia
         ]}
       />
       <div className="small dim" style={{ margin: '8px 0 12px' }}>
-        {kind === 'pairs'
-          ? t('Plates split over both sides of a bar.')
-          : kind === 'single'
-            ? t('One stack: a belt, a landmine, a plate-loaded machine, a sled.')
-            : t('No plate line under the sets.')}
+        {kindNote(kind)}
       </div>
       {kind !== 'none' && (
         <>
@@ -148,15 +175,7 @@ export function BarWeightEditor({ ex, cfg, extra }: { ex: Exercise; cfg?: Partia
             </div>
           )}
           <div className="small dim" style={{ marginBottom: bar ? 10 : 18 }}>
-            {noBar
-              ? t('Plates are counted from 0. Turn this off for the default ({0}).', fmtNum(def) + ' ' + st.unit)
-              : bar
-                ? explicit
-                  ? t('Set to 0 to go back to the default ({0}).', fmtNum(def) + ' ' + st.unit)
-                  : mine
-                    ? t('Your bar for this type, set in Your bars.')
-                    : t('Default for this bar type.')
-                : t('The machine or sled itself, before any plate goes on. 0 if it is all plates.')}
+            {baseNote({ noBar, bar, explicit, mine, def: fmtNum(def) + ' ' + st.unit })}
             {extra ? ' ' + extra : ''}
           </div>
           {/* The profile-wide side of it: one bar weight per type, for every exercise without its own. */}
