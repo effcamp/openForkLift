@@ -136,6 +136,204 @@ function unitGeometry(list: HTMLElement, exercises: Slot[]): UnitBox[] | null {
   return geometry.every(Boolean) ? (geometry as UnitBox[]) : null
 }
 
+function reducedMotion() {
+  try {
+    return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  } catch {
+    return false
+  }
+}
+
+/** Glides every row from where it was (`was`, by its flip key) to where it is now. */
+function glideRows(list: HTMLElement, was: Map<string | undefined, number>) {
+  const base = list.getBoundingClientRect()?.top || 0
+  for (const row of list.querySelectorAll<HTMLElement>('[data-flip-key]')) {
+    const from = was.get(row.dataset.flipKey)
+    const to = row.getBoundingClientRect()?.top - base
+    if (from == null || !Number.isFinite(to) || Math.abs(from - to) < 0.5 || typeof row.animate !== 'function') continue
+    row.animate([{ transform: `translateY(${from - to}px)` }, { transform: 'translateY(0)' }], {
+      duration: FLIP_MS,
+      easing: EASE
+    })
+  }
+}
+
+/** Every row's top, in the list's coordinates, by its flip key. */
+function rowTops(list: HTMLElement) {
+  const tops = new Map<string | undefined, number>()
+  const base = list.getBoundingClientRect()?.top || 0
+  for (const row of list.querySelectorAll<HTMLElement>('[data-flip-key]')) {
+    const top = row.getBoundingClientRect()?.top
+    if (Number.isFinite(top)) tops.set(row.dataset.flipKey, top - base)
+  }
+  return tops
+}
+
+function releaseCapture(gesture: Gesture | null) {
+  const target = gesture?.captureTarget
+  if (!gesture || !target?.releasePointerCapture) return
+  try {
+    target.releasePointerCapture(gesture.pointerId)
+  } catch {
+    /* already released */
+  }
+}
+
+/** Where the held unit is drawn and which slot it would land in, with the finger at x, y. */
+function dragPlacement(gesture: Gesture, listTop: number, x: number, y: number) {
+  // Every unit's place as it was when the row lifted, in the list's own coordinates: the units
+  // it passes slide out of its way, and measuring them again would read their slide as a move
+  // (a tall superset that slid past could then not be passed back, owner 2026-11-24).
+  const base = listTop
+  const geometry = gesture.geometry ?? []
+  const sourceTop = gesture.sourceTop ?? 0,
+    sourceBottom = gesture.sourceBottom ?? 0
+  const remaining = geometry.filter(unit => unit.position !== gesture.sourcePosition)
+  const moved = Math.hypot(x - gesture.startX, y - gesture.startY) > ROUTINE_DRAG_SLOP
+  const first = geometry[0],
+    last = geometry[geometry.length - 1]
+  if (!first || !last) return null
+  const height = sourceBottom - sourceTop
+  // It follows the finger, with a soft edge past the first and the last unit (as on every list).
+  const raw = y - base - (gesture.grabOffset ?? 0) - sourceTop
+  const low = first.top - sourceTop,
+    high = last.bottom - height - sourceTop
+  const band = (v: number) => (v * 60) / (60 + Math.abs(v))
+  const deltaY = raw < low ? low + band(raw - low) : raw > high ? high + band(raw - high) : raw
+  // The held unit's middle decides, as on every other list: it lands past each unit whose
+  // middle it has crossed (where the finger has it, so the soft edge never keeps it short).
+  const held = sourceTop + height / 2 + raw
+  const slot = moved
+    ? remaining.reduce((count, unit) => count + (held > unit.center ? 1 : 0), 0)
+    : gesture.sourcePosition
+  // The units it passes make room: they slide by its height plus the gap between rows.
+  const gap = geometry.length > 1 ? Math.max(0, (geometry[1]?.top ?? 0) - first.bottom) : 0
+  return { deltaY, slot, room: height + gap }
+}
+
+/** Lifts the pressed unit: the gesture keeps every unit's place from here on. */
+function pickUp(gesture: Gesture, list: HTMLElement, source: UnitBox, geometry: UnitBox[]) {
+  gesture.active = true
+  gesture.timer = null
+  gesture.sourcePosition = source.position
+  gesture.sourceUnit = source.unit
+  // In the list's coordinates from here on: a scroll under the finger moves the list, not the plan.
+  const base = list.getBoundingClientRect()?.top || 0
+  gesture.geometry = geometry.map(unit => ({
+    ...unit,
+    top: unit.top - base,
+    bottom: unit.bottom - base,
+    center: unit.center - base
+  }))
+  gesture.sourceTop = source.top - base
+  gesture.sourceBottom = source.bottom - base
+  gesture.grabOffset = gesture.lastY - source.top
+  gesture.targetSlot = source.position
+  gesture.scrollHost = scrollHostFor(list)
+  gesture.captureTarget = gesture.downTarget
+  try {
+    gesture.captureTarget.setPointerCapture?.(gesture.pointerId)
+  } catch {
+    /* unsupported */
+  }
+}
+
+/** The index of the row a press could lift, or null: not a button, a field or another pointer. */
+function pressedRow(event: PointerEvent, list: HTMLElement) {
+  if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return null
+  const target = event.target as Element | null
+  if (!target?.closest || target.closest('button:not([data-row-open]),a,input,textarea,select,[data-nodrag]'))
+    return null
+  const row = target.closest<HTMLElement>('[data-routine-row]')
+  if (!row || !list.contains(row)) return null
+  const sourceIndex = Number(row.dataset.exIndex)
+  return Number.isInteger(sourceIndex) ? sourceIndex : null
+}
+
+function clearTimer(gesture: Gesture | null) {
+  if (gesture?.timer != null) window.clearTimeout(gesture.timer)
+  if (gesture) gesture.timer = null
+}
+
+function newGesture(event: PointerEvent, sourceIndex: number, routineIdentity: unknown, exercises: Slot[]): Gesture {
+  return {
+    pointerId: event.pointerId,
+    sourceIndex,
+    downTarget: event.target as Element,
+    startX: event.clientX,
+    startY: event.clientY,
+    lastX: event.clientX,
+    lastY: event.clientY,
+    routineIdentity,
+    listIdentity: exercises,
+    snapshot: JSON.stringify(exercises),
+    active: false,
+    timer: null
+  }
+}
+
+/** A press not lifted yet: true once the finger has moved too far for a hold (it scrolls). */
+function slipped(gesture: Gesture, event: PointerEvent) {
+  if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > ROUTINE_DRAG_SLOP) {
+    clearTimer(gesture)
+    return true
+  }
+  gesture.lastX = event.clientX
+  gesture.lastY = event.clientY
+  return false
+}
+
+function isInside(list: HTMLElement, x: number, y: number) {
+  const rect = list.getBoundingClientRect()
+  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
+}
+
+/** Scrolls the list's host one step when the finger is near its edge; false when there is no step. */
+function scrollStep(gesture: Gesture) {
+  const host = gesture.scrollHost ?? window
+  const step = autoScrollStep(host, gesture.lastY)
+  if (!step) return false
+  if (host === window) window.scrollBy(0, step)
+  else (host as HTMLElement).scrollTop += step
+  return true
+}
+
+const noRowDrag = (event: Event) => {
+  if ((event.target as Element | null)?.closest?.('[data-routine-row]')) event.preventDefault()
+}
+
+/** Eats the one click a lift or a drop would otherwise send to the row under the finger. */
+function useClickGuard() {
+  const on = useRef(false)
+  const timer = useRef<number | undefined>(undefined)
+  useEffect(
+    () => () => {
+      on.current = false
+      window.clearTimeout(timer.current)
+    },
+    []
+  )
+  const set = (v: boolean) => {
+    on.current = v
+    window.clearTimeout(timer.current)
+  }
+  // The compatibility click lands synchronously after pointerup; anything
+  // later is a real tap, so the guard only needs to outlive that one event.
+  const afterDrop = () => {
+    set(true)
+    timer.current = window.setTimeout(() => {
+      on.current = false
+    }, 150)
+  }
+  const onClickCapture = (event: SyntheticEvent) => {
+    if (!on.current) return
+    set(false)
+    event.preventDefault()
+    event.stopPropagation()
+  }
+  return { set, afterDrop, onClickCapture }
+}
+
 function useRoutineReorder(
   routineIdentity: unknown,
   exercises: Slot[],
@@ -146,8 +344,7 @@ function useRoutineReorder(
   const exercisesRef = useRef(exercises)
   const routineIdentityRef = useRef(routineIdentity)
   const onDropRef = useRef(onDrop)
-  const suppressClickRef = useRef(false)
-  const suppressTimerRef = useRef<number | undefined>(undefined)
+  const guard = useClickGuard()
   const [drag, setDrag] = useState<DragView | null>(null)
   // Where every row was on screen as a drop landed (by exercise, not by index: the rows are
   // keyed by place), so the layout effect below glides each one from there (the same landing as
@@ -158,38 +355,11 @@ function useRoutineReorder(
   onDropRef.current = onDrop
   const hasRows = exercises.length > 0
 
-  useEffect(
-    () => () => {
-      suppressClickRef.current = false
-      window.clearTimeout(suppressTimerRef.current)
-    },
-    []
-  )
-
   useLayoutEffect(() => {
     const was = landing.current
     if (!was || !listRef.current) return
     landing.current = null
-    const reduce = (() => {
-      try {
-        return !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
-      } catch {
-        return false
-      }
-    })()
-    if (!reduce) {
-      const base = listRef.current.getBoundingClientRect()?.top || 0
-      for (const row of listRef.current.querySelectorAll<HTMLElement>('[data-flip-key]')) {
-        const from = was.get(row.dataset.flipKey)
-        const to = row.getBoundingClientRect()?.top - base
-        if (from == null || !Number.isFinite(to) || Math.abs(from - to) < 0.5 || typeof row.animate !== 'function')
-          continue
-        row.animate([{ transform: `translateY(${from - to}px)` }, { transform: 'translateY(0)' }], {
-          duration: FLIP_MS,
-          easing: EASE
-        })
-      }
-    }
+    if (!reducedMotion()) glideRows(listRef.current, was)
     requestAnimationFrame(() => requestAnimationFrame(() => setDrag(d => (d && d.quiet ? null : d))))
   })
 
@@ -203,23 +373,10 @@ function useRoutineReorder(
       if (frame != null) window.cancelAnimationFrame(frame)
       frame = null
     }
-    const clearTimer = (gesture: Gesture | null) => {
-      if (gesture?.timer != null) window.clearTimeout(gesture.timer)
-      if (gesture) gesture.timer = null
-    }
     const matchesSnapshot = (gesture: Gesture) =>
       routineIdentityRef.current === gesture.routineIdentity &&
       exercisesRef.current === gesture.listIdentity &&
       JSON.stringify(exercisesRef.current) === gesture.snapshot
-    const releaseCapture = (gesture: Gesture | null) => {
-      const target = gesture?.captureTarget
-      if (!gesture || !target?.releasePointerCapture) return
-      try {
-        target.releasePointerCapture(gesture.pointerId)
-      } catch {
-        /* already released */
-      }
-    }
     const finish = (gesture: Gesture | null, commit: boolean, x = gesture?.lastX ?? 0, y = gesture?.lastY ?? 0) => {
       if (!gesture || gestureRef.current !== gesture) return
       clearTimer(gesture)
@@ -227,25 +384,17 @@ function useRoutineReorder(
       gestureRef.current = null
       if (!gesture.active) return
       releaseCapture(gesture)
-      suppressClickRef.current = true
-      window.clearTimeout(suppressTimerRef.current)
-      // The compatibility click lands synchronously after pointerup; anything
-      // later is a real tap, so the guard only needs to outlive that one event.
-      suppressTimerRef.current = window.setTimeout(() => {
-        suppressClickRef.current = false
-      }, 150)
-      const tops = new Map<string | undefined, number>()
-      const base = list.getBoundingClientRect()?.top || 0
-      for (const row of list.querySelectorAll<HTMLElement>('[data-flip-key]')) {
-        const top = row.getBoundingClientRect()?.top
-        if (Number.isFinite(top)) tops.set(row.dataset.flipKey, top - base)
-      }
-      landing.current = tops
+      guard.afterDrop()
+      landing.current = rowTops(list)
       setDrag({ quiet: true })
-      const rect = list.getBoundingClientRect()
-      const inside = x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
       const geometry = unitGeometry(list, exercisesRef.current)
-      if (commit && inside && geometry && matchesSnapshot(gesture) && gesture.targetSlot !== gesture.sourcePosition) {
+      if (
+        commit &&
+        isInside(list, x, y) &&
+        geometry &&
+        matchesSnapshot(gesture) &&
+        gesture.targetSlot !== gesture.sourcePosition
+      ) {
         onDropRef.current(gesture.sourceIndex, gesture.targetSlot ?? gesture.sourceIndex)
       }
     }
@@ -254,46 +403,17 @@ function useRoutineReorder(
         if (gestureRef.current === gesture) finish(gesture, false)
         return
       }
-      // Every unit's place as it was when the row lifted, in the list's own coordinates: the units
-      // it passes slide out of its way, and measuring them again would read their slide as a move
-      // (a tall superset that slid past could then not be passed back, owner 2026-11-24).
-      const listRect = list.getBoundingClientRect()
-      const base = listRect.top
-      const geometry = gesture.geometry ?? []
-      const sourceTop = gesture.sourceTop ?? 0,
-        sourceBottom = gesture.sourceBottom ?? 0
-      const remaining = geometry.filter(unit => unit.position !== gesture.sourcePosition)
-      const moved = Math.hypot(x - gesture.startX, y - gesture.startY) > ROUTINE_DRAG_SLOP
-      const first = geometry[0],
-        last = geometry[geometry.length - 1]
-      if (!first || !last) return
-      const height = sourceBottom - sourceTop
-      // It follows the finger, with a soft edge past the first and the last unit (as on every list).
-      const raw = y - base - (gesture.grabOffset ?? 0) - sourceTop
-      const low = first.top - sourceTop,
-        high = last.bottom - height - sourceTop
-      const band = (v: number) => (v * 60) / (60 + Math.abs(v))
-      const deltaY = raw < low ? low + band(raw - low) : raw > high ? high + band(raw - high) : raw
-      // The held unit's middle decides, as on every other list: it lands past each unit whose
-      // middle it has crossed (where the finger has it, so the soft edge never keeps it short).
-      const held = sourceTop + height / 2 + raw
-      const slot = moved
-        ? remaining.reduce((count, unit) => count + (held > unit.center ? 1 : 0), 0)
-        : gesture.sourcePosition
-      if (slot !== gesture.targetSlot) vibrate(6)
+      const p = dragPlacement(gesture, list.getBoundingClientRect().top, x, y)
+      if (!p) return
+      if (p.slot !== gesture.targetSlot) vibrate(6)
       gesture.lastX = x
       gesture.lastY = y
-      gesture.targetSlot = slot
-      // The units it passes make room: they slide by its height plus the gap between rows.
-      const gap = geometry.length > 1 ? Math.max(0, (geometry[1]?.top ?? 0) - first.bottom) : 0
-      const room = height + gap
+      gesture.targetSlot = p.slot
       setDrag({
         first: gesture.sourceUnit?.[0],
         last: gesture.sourceUnit?.at(-1),
-        deltaY,
         source: gesture.sourcePosition,
-        slot,
-        room
+        ...p
       })
       if (schedule && frame == null) frame = window.requestAnimationFrame(runAutoScroll)
     }
@@ -301,11 +421,7 @@ function useRoutineReorder(
       frame = null
       const gesture = gestureRef.current
       if (!gesture?.active) return
-      const host = gesture.scrollHost ?? window
-      const step = autoScrollStep(host, gesture.lastY)
-      if (!step) return
-      if (host === window) window.scrollBy(0, step)
-      else (host as HTMLElement).scrollTop += step
+      if (!scrollStep(gesture)) return
       updateDrag(gesture, gesture.lastX, gesture.lastY, false)
       if (gestureRef.current === gesture) frame = window.requestAnimationFrame(runAutoScroll)
     }
@@ -321,65 +437,23 @@ function useRoutineReorder(
         finish(gesture, false)
         return
       }
-      gesture.active = true
-      gesture.timer = null
-      gesture.sourcePosition = source.position
-      gesture.sourceUnit = source.unit
-      // In the list's coordinates from here on: a scroll under the finger moves the list, not the plan.
-      const base = list.getBoundingClientRect()?.top || 0
-      gesture.geometry = geometry.map(unit => ({
-        ...unit,
-        top: unit.top - base,
-        bottom: unit.bottom - base,
-        center: unit.center - base
-      }))
-      gesture.sourceTop = source.top - base
-      gesture.sourceBottom = source.bottom - base
-      gesture.grabOffset = gesture.lastY - source.top
-      gesture.targetSlot = source.position
-      gesture.scrollHost = scrollHostFor(list)
-      gesture.captureTarget = gesture.downTarget
-      try {
-        gesture.captureTarget.setPointerCapture?.(gesture.pointerId)
-      } catch {
-        /* unsupported */
-      }
-      suppressClickRef.current = true
-      window.clearTimeout(suppressTimerRef.current)
+      pickUp(gesture, list, source, geometry)
+      guard.set(true)
       vibrate(12)
       updateDrag(gesture, gesture.lastX, gesture.lastY)
     }
     const onPointerDown = (event: PointerEvent) => {
       // a new touch is intentional — never let the post-drop guard eat its click
-      suppressClickRef.current = false
-      window.clearTimeout(suppressTimerRef.current)
+      guard.set(false)
       const current = gestureRef.current
       if (current) {
         if (event.pointerId !== current.pointerId) finish(current, false)
         return
       }
-      if (event.isPrimary === false || (event.pointerType === 'mouse' && event.button !== 0)) return
-      const target = event.target as Element | null
-      if (!target?.closest || target.closest('button:not([data-row-open]),a,input,textarea,select,[data-nodrag]'))
-        return
-      const row = target.closest<HTMLElement>('[data-routine-row]')
-      if (!row || !list.contains(row)) return
-      const sourceIndex = Number(row.dataset.exIndex)
-      if (!Number.isInteger(sourceIndex)) return
-      const gesture: Gesture = {
-        pointerId: event.pointerId,
-        sourceIndex,
-        downTarget: target,
-        startX: event.clientX,
-        startY: event.clientY,
-        lastX: event.clientX,
-        lastY: event.clientY,
-        routineIdentity: routineIdentityRef.current,
-        listIdentity: exercisesRef.current,
-        snapshot: JSON.stringify(exercisesRef.current),
-        active: false,
-        timer: null
-      }
+      const target = event.target as Element
+      const sourceIndex = pressedRow(event, list)
+      if (sourceIndex == null) return
+      const gesture = newGesture(event, sourceIndex, routineIdentityRef.current, exercisesRef.current)
       gestureRef.current = gesture
       // The grip, pressed with a mouse, picks the row up at once (#277): the hold exists so a
       // finger can still scroll the list, and a mouse scrolls with its wheel. preventDefault
@@ -396,13 +470,7 @@ function useRoutineReorder(
       const gesture = gestureRef.current
       if (!gesture || event.pointerId !== gesture.pointerId) return
       if (!gesture.active) {
-        if (Math.hypot(event.clientX - gesture.startX, event.clientY - gesture.startY) > ROUTINE_DRAG_SLOP) {
-          clearTimer(gesture)
-          gestureRef.current = null
-        } else {
-          gesture.lastX = event.clientX
-          gesture.lastY = event.clientY
-        }
+        if (slipped(gesture, event)) gestureRef.current = null
         return
       }
       event.preventDefault()
@@ -414,11 +482,8 @@ function useRoutineReorder(
       if (gesture.active) event.preventDefault()
       finish(gesture, gesture.active, event.clientX, event.clientY)
     }
-    const onPointerCancel = (event: PointerEvent) => {
-      const gesture = gestureRef.current
-      if (gesture && event.pointerId === gesture.pointerId) finish(gesture, false)
-    }
-    const onLostCapture = (event: PointerEvent) => {
+    // A cancel, or the capture lost: the press ends without a drop.
+    const onPointerLost = (event: PointerEvent) => {
       const gesture = gestureRef.current
       if (gesture && event.pointerId === gesture.pointerId) finish(gesture, false)
     }
@@ -435,9 +500,6 @@ function useRoutineReorder(
       if (gestureRef.current?.active && (event.target as Element | null)?.closest?.('[data-routine-row]'))
         event.preventDefault()
     }
-    const onDragStart = (event: Event) => {
-      if ((event.target as Element | null)?.closest?.('[data-routine-row]')) event.preventDefault()
-    }
 
     // Touch: the rows keep `touch-action: pan-y` so the list still scrolls with a finger, but once
     // a long-press has lifted a row the browser must not claim the vertical drag as a pan — it
@@ -447,47 +509,40 @@ function useRoutineReorder(
       if (gestureRef.current?.active) event.preventDefault()
     }
 
-    document.addEventListener('pointerdown', onPointerDown)
-    document.addEventListener('touchmove', onTouchMove, { passive: false })
-    document.addEventListener('pointermove', onPointerMove, { passive: false })
-    document.addEventListener('pointerup', onPointerUp, { passive: false })
-    document.addEventListener('pointercancel', onPointerCancel)
-    document.addEventListener('lostpointercapture', onLostCapture)
-    document.addEventListener('keydown', onKeyDown)
-    document.addEventListener('visibilitychange', onVisibility)
-    list.addEventListener('contextmenu', onContextMenu)
-    list.addEventListener('dragstart', onDragStart)
-    window.addEventListener('blur', cancelActive)
+    // Added and removed in this order.
+    const listeners: [EventTarget, string, EventListener, AddEventListenerOptions?][] = [
+      [document, 'pointerdown', onPointerDown as EventListener],
+      [document, 'touchmove', onTouchMove as EventListener, { passive: false }],
+      [document, 'pointermove', onPointerMove as EventListener, { passive: false }],
+      [document, 'pointerup', onPointerUp as EventListener, { passive: false }],
+      [document, 'pointercancel', onPointerLost as EventListener],
+      [document, 'lostpointercapture', onPointerLost as EventListener],
+      [document, 'keydown', onKeyDown as EventListener],
+      [document, 'visibilitychange', onVisibility],
+      [list, 'contextmenu', onContextMenu],
+      [list, 'dragstart', noRowDrag],
+      [window, 'blur', cancelActive]
+    ]
+    for (const [target, type, fn, options] of listeners) target.addEventListener(type, fn, options)
     return () => {
       const gesture = gestureRef.current
       clearTimer(gesture)
       clearFrame()
       gestureRef.current = null
       releaseCapture(gesture)
-      document.removeEventListener('pointerdown', onPointerDown)
-      document.removeEventListener('touchmove', onTouchMove)
-      document.removeEventListener('pointermove', onPointerMove)
-      document.removeEventListener('pointerup', onPointerUp)
-      document.removeEventListener('pointercancel', onPointerCancel)
-      document.removeEventListener('lostpointercapture', onLostCapture)
-      document.removeEventListener('keydown', onKeyDown)
-      document.removeEventListener('visibilitychange', onVisibility)
-      list.removeEventListener('contextmenu', onContextMenu)
-      list.removeEventListener('dragstart', onDragStart)
-      window.removeEventListener('blur', cancelActive)
+      for (const [target, type, fn] of listeners) target.removeEventListener(type, fn)
     }
   }, [hasRows, routineIdentity, exercises])
 
-  const onClickCapture = (event: SyntheticEvent) => {
-    if (!suppressClickRef.current) return
-    suppressClickRef.current = false
-    window.clearTimeout(suppressTimerRef.current)
-    event.preventDefault()
-    event.stopPropagation()
-  }
   // Whether a long press has picked a row up: the row's swipe stays out of the way while it has.
   const lifted = () => !!gestureRef.current?.active
-  return { listRef, drag: drag && !drag.quiet ? drag : null, quiet: !!drag?.quiet, onClickCapture, lifted }
+  return {
+    listRef,
+    drag: drag && !drag.quiet ? drag : null,
+    quiet: !!drag?.quiet,
+    onClickCapture: guard.onClickCapture,
+    lifted
+  }
 }
 
 /**
@@ -552,136 +607,181 @@ export function undoRemoveRoutineExercise({
   return true
 }
 
-export default function RoutineEdit() {
-  const nav = useNavigate()
-  const { id } = useParams()
-  const S = useStore(s => s.S)
-  const toast = useUI(s => s.toast)
-  const r = useRoutines().find(x => x.id === id)
-  // The routine in a draft state; this screen only writes while it exists.
-  const routineIn = (s: State) => s.routines.find(x => x.id === id) as Routine
-  useEffect(() => {
-    if (!r) nav('/plan')
-  }, [!!r])
-  // Editing here has no explicit "save" — every field change persists immediately. A single
-  // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion
-  // included: this still unmounts after the delete button navigates away.
-  useEffect(() => () => useStore.getState().autoBackupNow(), [])
-  const edit = (fn: ExUpdate) =>
-    editGymRecords((s: State) => {
-      fn(routineIn(s).ex)
-    })
-  const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
-    edit(exercises => {
-      reorderRoutineUnit(exercises, sourceIndex, targetSlot)
-    })
+// The routine in a draft state; this screen only writes while it exists.
+const routineIn = (s: State, id: string | undefined) => s.routines.find(x => x.id === id) as Routine
+const editEx = (id: string | undefined, fn: ExUpdate) =>
+  editGymRecords((s: State) => {
+    fn(routineIn(s, id).ex)
   })
-  if (!r) return null
-  const rex = r.ex as Slot[]
-  // The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
-  // whole neighbouring unit otherwise (core/history.ts moveRoutineEntry). Drag moves supersets whole.
-  const move = (i: number, dir: number) => {
-    // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.
-    if (!moveRoutineEntry(rex, i, dir)) return
-    edit(ex => {
-      const reordered = moveRoutineEntry(ex, i, dir)
-      if (!reordered) return
-      ex.splice(0, ex.length, ...reordered)
-      cleanupSg(ex)
-    })
-  }
-  // Replace (#110): the picker chooses what goes into slot `i`, and the slot keeps its sets, reps,
-  // weight and the rest (core/routines.ts replaceSlotExercise). "+" on a picker row replaces at
-  // once; tapping the row opens the new exercise's settings at those numbers first, the way the
-  // add flow does. One pick and the picker closes — it is a chooser here, not a stack you keep
-  // adding from. A slot that is no longer the exercise the sheet was opened on is left alone.
-  const replace = (i: number) => {
-    const openedOn = rex[i]?.id
-    const commit = (ex: Exercise, fn: (slot: Slot) => Slot) => {
-      picker.close()
-      let done = false
-      edit(x => {
-        if (x[i] && x[i].id === openedOn) {
-          x[i] = fn(x[i])
-          done = true
-        }
-      })
-      if (done) toast(t('Replaced with “{0}”', exerciseNameText(ex)))
-    }
-    const picker = exercisePicker(
-      (ex: Exercise, quick?: boolean) => {
-        // The slot and the history as they are now, not as this render saw them: a sync can land
-        // while the picker is open, and the new exercise's weight comes from its own sessions.
-        const live = useStore.getState().S
-        const slot = live.routines.find(x => x.id === id)?.ex[i]
-        if (!slot || slot.id !== openedOn) {
-          picker.close()
-          return
-        }
-        // "+" on the exercise that is already in the slot: nothing to replace, and no toast that
-        // says something was.
-        if (quick && ex.id === openedOn) {
-          picker.close()
-          return
-        }
-        if (quick) {
-          commit(ex, current => replaceSlotExercise(current, ex.id, live, r.id))
-          return
-        }
-        const next = replaceSlotExercise(slot, ex.id, live, r.id)
-        exConfigSheet(
-          ex,
-          next,
-          (cfg: Partial<Slot>) => commit(ex, current => ({ id: ex.id, sg: current.sg, ...cfg })),
-          null,
-          r,
-          null,
-          null,
-          t('Replace'),
-          { backups: true }
-        )
-      },
-      { title: t('Replace exercise'), like: openedOn, backups: rex[i]?.subs }
-    )
-  }
-  const toggleLink = (i: number) =>
-    edit(ex => {
-      if (i < 1) return
-      const cur = ex[i],
-        prev = ex[i - 1]
-      if (!cur || !prev) return
-      if (cur.sg && prev.sg && cur.sg === prev.sg) delete cur.sg
-      else {
-        const gid = prev.sg || 'sg' + uid()
-        prev.sg = gid
-        cur.sg = gid
-      }
-      cleanupSg(ex)
-    })
+const editRoutine = (id: string | undefined, fn: (r: Routine) => void) =>
+  editGymRecords((s: State) => {
+    fn(routineIn(s, id))
+  })
+const toast = (message: string) => useUI.getState().toast(message)
 
-  const addExercise = () =>
-    exercisePicker((ex: Exercise, quick?: boolean) => {
+// The arrows move one exercise (#377): inside its superset, out of it at the edge, and past a
+// whole neighbouring unit otherwise (core/history.ts moveRoutineEntry). Drag moves supersets whole.
+function moveEntry(id: string, rex: Slot[], i: number, dir: number) {
+  // Guard before update so a stale/boundary activation cannot trigger persistence or cleanup.
+  if (!moveRoutineEntry(rex, i, dir)) return
+  editEx(id, ex => {
+    const reordered = moveRoutineEntry(ex, i, dir)
+    if (!reordered) return
+    ex.splice(0, ex.length, ...reordered)
+    cleanupSg(ex)
+  })
+}
+
+// Replace (#110): the picker chooses what goes into slot `i`, and the slot keeps its sets, reps,
+// weight and the rest (core/routines.ts replaceSlotExercise). "+" on a picker row replaces at
+// once; tapping the row opens the new exercise's settings at those numbers first, the way the
+// add flow does. One pick and the picker closes — it is a chooser here, not a stack you keep
+// adding from. A slot that is no longer the exercise the sheet was opened on is left alone.
+function replaceSlot(r: Routine, rex: Slot[], i: number) {
+  const openedOn = rex[i]?.id
+  const commit = (ex: Exercise, fn: (slot: Slot) => Slot) => {
+    picker.close()
+    let done = false
+    editEx(r.id, x => {
+      if (x[i] && x[i].id === openedOn) {
+        x[i] = fn(x[i])
+        done = true
+      }
+    })
+    if (done) toast(t('Replaced with “{0}”', exerciseNameText(ex)))
+  }
+  const picker = exercisePicker(
+    (ex: Exercise, quick?: boolean) => {
+      // The slot and the history as they are now, not as this render saw them: a sync can land
+      // while the picker is open, and the new exercise's weight comes from its own sessions.
+      const live = useStore.getState().S
+      const slot = live.routines.find(x => x.id === r.id)?.ex[i]
+      // "+" on the exercise that is already in the slot: nothing to replace, and no toast that
+      // says something was.
+      if (!slot || slot.id !== openedOn || (quick && ex.id === openedOn)) {
+        picker.close()
+        return
+      }
       if (quick) {
-        edit(x => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
-        toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))
-      } else {
-        exConfigSheet(
-          ex,
-          null,
-          (cfg: Partial<Slot>) =>
-            edit(x => {
-              x.push({ id: ex.id, ...cfg })
-            }),
-          null,
-          r,
-          null,
-          null,
-          undefined,
-          { backups: true }
-        )
+        commit(ex, current => replaceSlotExercise(current, ex.id, live, r.id))
+        return
       }
-    })
+      const next = replaceSlotExercise(slot, ex.id, live, r.id)
+      exConfigSheet(
+        ex,
+        next,
+        (cfg: Partial<Slot>) => commit(ex, current => ({ id: ex.id, sg: current.sg, ...cfg })),
+        null,
+        r,
+        null,
+        null,
+        t('Replace'),
+        { backups: true }
+      )
+    },
+    { title: t('Replace exercise'), like: openedOn, backups: rex[i]?.subs }
+  )
+}
 
+function toggleLinkAt(id: string, i: number) {
+  editEx(id, ex => {
+    if (i < 1) return
+    const cur = ex[i],
+      prev = ex[i - 1]
+    if (!cur || !prev) return
+    if (cur.sg && prev.sg && cur.sg === prev.sg) delete cur.sg
+    else {
+      const gid = prev.sg || 'sg' + uid()
+      prev.sg = gid
+      cur.sg = gid
+    }
+    cleanupSg(ex)
+  })
+}
+
+function addExerciseTo(r: Routine) {
+  exercisePicker((ex: Exercise, quick?: boolean) => {
+    if (quick) {
+      editEx(r.id, x => x.push({ id: ex.id, ...pickedExerciseConfig(ex.id, undefined, useStore.getState().S) }))
+      toast(t('“{0}” added to {1}', exerciseNameText(ex), r.name))
+    } else {
+      exConfigSheet(
+        ex,
+        null,
+        (cfg: Partial<Slot>) =>
+          editEx(r.id, x => {
+            x.push({ id: ex.id, ...cfg })
+          }),
+        null,
+        r,
+        null,
+        null,
+        undefined,
+        { backups: true }
+      )
+    }
+  })
+}
+
+// Name, rest and how the group runs (lib/circuit.ts). A circuit's stations get one row per round,
+// so the session opens with the right number of sets to fill in.
+function saveGroup(id: string, sg: string, meta: GroupMeta) {
+  editEx(id, ex => {
+    setSupersetMeta(ex, sg, meta)
+    setCircuit(ex, sg, meta.circuit)
+    if (meta.circuit) {
+      const members = ex.filter(e => e.sg === sg)
+      const n = roundsPerStation(meta.circuit, members.length)
+      for (const e of members) e.sets = n
+    }
+    cleanupSg(ex)
+  })
+}
+
+// Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
+// run/walk program. Every exercise joins one group; Regular takes the clock off again.
+function pickRoutineType(id: string, rex: Slot[], units: number[][], routineType: string, v: string) {
+  if (v === routineType) return
+  if (v === 'regular') {
+    editEx(id, ex => {
+      restoreRegular(ex)
+      cleanupSg(ex)
+    })
+    return
+  }
+  // A run/walk program with nothing in it yet starts with a run.
+  const first = timedModeById(v)?.startsWith
+  if (!rex.length && first)
+    editEx(id, ex => {
+      ex.push({ id: first, ...pickedExerciseConfig(first, undefined, useStore.getState().S) })
+    })
+  else if (!rex.length) {
+    toast(t('Add an exercise first, then pick how it runs.'))
+    return
+  }
+  const live = useStore.getState().S.routines.find(x => x.id === id)?.ex
+  const sg = live?.find(e => e.sg)?.sg || 'sg' + uid()
+  const cfg = defaultCircuit(v)
+  editEx(id, ex => {
+    if (routineType === 'regular') rememberRegular(ex)
+    for (const e of ex) e.sg = sg
+  })
+  saveGroup(id, sg, {
+    ...supersetMeta(routineIn(useStore.getState().S, id).ex, units[0] || [0]),
+    circuit: cfg
+  })
+  // Straight to its numbers, which is what anyone picking a type wants to set next.
+  const ex2 = routineIn(useStore.getState().S, id).ex as Slot[]
+  const all = ex2.map((_, k) => k)
+  supersetSheet(
+    { ...supersetMeta(ex2, all), circuit: circuitOf(ex2, all) },
+    (meta: GroupMeta) => saveGroup(id, sg, meta),
+    { single: ex2.length < 2 }
+  )
+}
+
+/** The routine's exercises in units (a superset is one), and what the list draws from them. */
+function unitsOf(rex: Slot[]) {
   const units = supersetUnits(rex)
   // A group is a superset of two or more, or a circuit of any size (a one-exercise EMOM).
   const grouped = (u: number[]) => u.length > 1 || !!circuitOf(rex, u)
@@ -696,141 +796,52 @@ export default function RoutineEdit() {
   // Each exercise's unit, by the unit's place in the list (a superset is one unit): what slides
   // out of the way while one is held.
   const unitPos = new Map(units.flatMap((u, k) => u.map(idx => [idx, k])))
-  // Name, rest and how the group runs (lib/circuit.ts). A circuit's stations get one row per round,
-  // so the session opens with the right number of sets to fill in.
-  const saveGroup = (sg: string, meta: GroupMeta) =>
-    edit(ex => {
-      setSupersetMeta(ex, sg, meta)
-      setCircuit(ex, sg, meta.circuit)
-      if (meta.circuit) {
-        const members = ex.filter(e => e.sg === sg)
-        const n = roundsPerStation(meta.circuit, members.length)
-        for (const e of members) e.sets = n
-      }
-      cleanupSg(ex)
+  const inSS = new Set(units.filter(grouped).flat())
+  return { units, unitFirst, ssPos, unitOf, unitPos, inSS }
+}
+
+type Reorder = ReturnType<typeof useRoutineReorder>
+/** What every exercise row needs from the screen. */
+interface ListCtx extends ReturnType<typeof unitsOf> {
+  S: State
+  r: Routine
+  rex: Slot[]
+  reorder: Reorder
+  profile: ReturnType<typeof activeProfile>
+  swipe: boolean
+}
+
+export default function RoutineEdit() {
+  const nav = useNavigate()
+  const { id } = useParams()
+  const S = useStore(s => s.S)
+  const r = useRoutines().find(x => x.id === id)
+  useEffect(() => {
+    if (!r) nav('/plan')
+  }, [!!r])
+  // Editing here has no explicit "save" — every field change persists immediately. A single
+  // auto-backup on the way out (not per keystroke) covers the whole editing session, deletion
+  // included: this still unmounts after the delete button navigates away.
+  useEffect(() => () => useStore.getState().autoBackupNow(), [])
+  const reorder = useRoutineReorder(r, r?.ex || [], (sourceIndex, targetSlot) => {
+    editEx(id, exercises => {
+      reorderRoutineUnit(exercises, sourceIndex, targetSlot)
     })
-  const editSuperset = (i: number) => {
-    const sg = rex[i]?.sg
-    if (!sg) return
-    const u = unitOf.get(i) ?? []
-    supersetSheet({ ...supersetMeta(rex, u), circuit: circuitOf(rex, u) }, (meta: GroupMeta) => saveGroup(sg, meta), {
-      single: u.length < 2
-    })
-  }
+  })
+  if (!r) return null
+  const rex = r.ex as Slot[]
+  const u = unitsOf(rex)
   // What its exercises progress by, unless one says otherwise.
   const rule = r.prog || profileRule(S)
-  // Plan → routine → Routine type: the whole routine as one circuit, AMRAP, EMOM, intervals or the
-  // run/walk program. Every exercise joins one group; Regular takes the clock off again.
-  const allCircuit = rex.length > 0 && units.length === 1 ? circuitOf(rex, units[0]) : null
+  const allCircuit = rex.length > 0 && u.units.length === 1 ? circuitOf(rex, u.units[0]) : null
   const routineType = timedModeOf(allCircuit)?.id ?? 'regular'
-  const pickRoutineType = (v: string) => {
-    if (v === routineType) return
-    if (v === 'regular') {
-      edit(ex => {
-        restoreRegular(ex)
-        cleanupSg(ex)
-      })
-      return
-    }
-    // A run/walk program with nothing in it yet starts with a run.
-    const first = timedModeById(v)?.startsWith
-    if (!rex.length && first)
-      edit(ex => {
-        ex.push({ id: first, ...pickedExerciseConfig(first, undefined, useStore.getState().S) })
-      })
-    else if (!rex.length) {
-      toast(t('Add an exercise first, then pick how it runs.'))
-      return
-    }
-    const live = useStore.getState().S.routines.find(x => x.id === id)?.ex
-    const sg = live?.find(e => e.sg)?.sg || 'sg' + uid()
-    const cfg = defaultCircuit(v)
-    edit(ex => {
-      if (routineType === 'regular') rememberRegular(ex)
-      for (const e of ex) e.sg = sg
-    })
-    saveGroup(sg, {
-      ...supersetMeta(routineIn(useStore.getState().S).ex, units[0] || [0]),
-      circuit: cfg
-    })
-    // Straight to its numbers, which is what anyone picking a type wants to set next.
-    const ex2 = routineIn(useStore.getState().S).ex as Slot[]
-    supersetSheet(
-      {
-        ...supersetMeta(
-          ex2,
-          ex2.map((_, k) => k)
-        ),
-        circuit: circuitOf(
-          ex2,
-          ex2.map((_, k) => k)
-        )
-      },
-      (meta: GroupMeta) => saveGroup(sg, meta),
-      { single: ex2.length < 2 }
-    )
-  }
-  const inSS = new Set(units.filter(grouped).flat())
   const profile = activeProfile(S)
   const missingCount = profile ? rex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
-  const swipe = workoutControls(S).swipeSets
+  const ctx: ListCtx = { ...u, S, r, rex, reorder, profile, swipe: !!workoutControls(S).swipeSets }
 
   return (
     <div className="narrow">
-      <div className="hdr">
-        <button
-          className="iconbtn"
-          data-back="/plan"
-          data-tour="routine-back"
-          onClick={() => nav('/plan')}
-          aria-label={t('Lift')}
-        >
-          <Icon name="chevronLeft" />
-        </button>
-        <div style={{ flex: 1, margin: '0 12px' }}>
-          <input
-            className="input"
-            data-tour="routine-name"
-            aria-label={t('Routine name')}
-            defaultValue={r.name}
-            style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
-            onChange={e =>
-              editGymRecords((s: State) => {
-                routineIn(s).name = e.target.value.trim() || t('Routine')
-              })
-            }
-          />
-        </div>
-        {/* The star (#327, lib/routine-favs.ts): a favourite leads Plan's list and the Start sheet. */}
-        <button
-          className={'iconbtn fav-btn' + (isFavRoutine(r) ? ' on' : '')}
-          aria-pressed={isFavRoutine(r)}
-          data-routine-fav
-          aria-label={isFavRoutine(r) ? t('Remove from favourites') : t('Add to favourites')}
-          onClick={() => {
-            let on = false
-            editGymRecords((s: State) => {
-              on = toggleFavRoutine(s, r.id)
-            })
-            toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.'))
-          }}
-        >
-          <Icon name={isFavRoutine(r) ? 'starFill' : 'star'} />
-        </button>
-        <button
-          className="iconbtn"
-          aria-label={t('Pick an icon')}
-          onClick={() =>
-            glyphPicker(r.emoji, (g: string) =>
-              editGymRecords((s: State) => {
-                routineIn(s).emoji = g
-              })
-            )
-          }
-        >
-          <Icon name={glyphOf(r.emoji)} />
-        </button>
-      </div>
+      <RoutineHeader r={r} />
 
       <div className="sect-b" style={{ marginBottom: 16 }}>
         <SelectRow
@@ -839,8 +850,8 @@ export default function RoutineEdit() {
           sheetTitle={t('Progression')}
           value={rule}
           onChange={(v: string) =>
-            editGymRecords((s: State) => {
-              routineIn(s).prog = v
+            editRoutine(id, routine => {
+              routine.prog = v
             })
           }
           options={ruleOptions(S, rule)}
@@ -848,29 +859,11 @@ export default function RoutineEdit() {
         {/* Its folder in Plan (Q11): a block, a goal, or Archive. */}
         <RoutineFolderRow r={r} />
         {/* How the routine runs (lib/circuit.ts): set by set, or on the clock as one circuit. */}
-        <RoutineTypeRow value={routineType} onChange={pickRoutineType} />
-        {/* Two controls that read alike and are not (issue #294). Progression picks how this
-          routine's own targets move, and "No automatic progression" keeps them where they are.
-          This switch decides whether the routine's workouts count at all: a deload routine's
-          sessions open at its own numbers and are never the baseline the next regular session
-          progresses from (session-start.ts, history.ts entryExcluded). */}
-        <Row
-          icon="chartLineSlash"
-          iconTint="var(--orange)"
-          title={t('Deload routine')}
-          subtitle={t('Its workouts do not count toward progression. They still show in history and statistics.')}
-        >
-          <Switch
-            checked={r.excludeFromProgression === true}
-            onChange={(v: boolean) =>
-              editGymRecords((s: State) => {
-                const routine = routineIn(s)
-                if (v) routine.excludeFromProgression = true
-                else delete routine.excludeFromProgression
-              })
-            }
-          />
-        </Row>
+        <RoutineTypeRow
+          value={routineType}
+          onChange={(v: string) => pickRoutineType(r.id, rex, u.units, routineType, v)}
+        />
+        <DeloadRow r={r} />
       </div>
       <div className="small dim" style={{ margin: '-10px 2px 16px' }}>
         {r.excludeFromProgression
@@ -897,7 +890,7 @@ export default function RoutineEdit() {
         had to be scrolled to the bottom before anything could be added. */}
       <div className="row between plan-sec-h routine-ex-h">
         <h4 className="sec">{t('Exercises')}</h4>
-        <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={addExercise}>
+        <Button size="sm" variant="tinted" icon="plus" data-tour="routine-add" onClick={() => addExerciseTo(r)}>
           {t('Add exercise')}
         </Button>
       </div>
@@ -907,214 +900,9 @@ export default function RoutineEdit() {
           onClickCapture={reorder.onClickCapture}
           className={'list routine-list' + (reorder.drag ? ' is-reordering' : '')}
         >
-          {rex.map((e, i, all) => {
-            // An unresolvable id is shown rather than skipped — hiding it left an entry you
-            // could neither see nor delete, but that still turned up in the workout.
-            const ex = exOr(e.id)
-            const noEquip = profile && !exAvailable(S, ex)
-            const linkedPrev = i > 0 && e.sg && rex[i - 1]?.sg === e.sg
-            // At a superset's edge an arrow takes the exercise out of it rather than past a neighbour.
-            const leavesUp = inSS.has(i) && !linkedPrev
-            const leavesDown = inSS.has(i) && rex[i + 1]?.sg !== e.sg
-            const isDragging = !!reorder.drag && i >= (reorder.drag.first ?? 0) && i <= (reorder.drag.last ?? -1)
-            // A unit between where the held one was and where it would land slides out of its way.
-            const pos = unitPos.get(i) ?? -1,
-              d = reorder.drag
-            const slot = d?.slot ?? 0,
-              source = d?.source ?? 0,
-              room = d?.room ?? 0
-            const shift =
-              d && !isDragging
-                ? slot > source && pos > source && pos <= slot
-                  ? -room
-                  : slot < source && pos >= slot && pos < source
-                    ? room
-                    : 0
-                : 0
-            const flipKey = e.id + '#' + all.slice(0, i).filter(x => x.id === e.id).length
-            const removeHere = () => removeRoutineExercise(r.id, i)
-            // What the row's buttons are called (P4): the exercise, with its place in the routine when
-            // the same exercise is in it twice, so no two rows share a "Move up".
-            const rowName =
-              rex.filter(x => x.id === e.id).length > 1 ? `${i + 1}. ${exerciseNameText(ex)}` : exerciseNameText(ex)
-            // A tap anywhere on the row opens the exercise's sheet; its Remove is the keyboard's way
-            // to take it out. The row itself is no button (it holds the link and Move buttons, which a
-            // screen reader would lose inside one): the name is, a real <button> stretched over the row
-            // (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
-            // neither opens the sheet nor fills the row. The long press treats it as the row
-            // (data-row-open, useRoutineReorder).
-            const openEx = () =>
-              exConfigSheet(
-                ex,
-                e,
-                (cfg: Partial<Slot>) =>
-                  edit(x => {
-                    const c = x[i] as Slot
-                    x[i] = {
-                      id: c.id,
-                      sg: c.sg,
-                      ...(c.sg
-                        ? { sgName: c.sgName, sgRest: c.sgRest, ...(c.sgCircuit ? { sgCircuit: c.sgCircuit } : {}) }
-                        : {}),
-                      ...cfg
-                    }
-                    cleanupSg(x)
-                  }),
-                removeHere,
-                r,
-                null,
-                () => replace(i),
-                undefined,
-                { backups: true }
-              )
-            const item = (
-              <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
-                {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
-              long press stay the way in for a keyboard and a finger. */}
-                <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')}>
-                  <Icon name="grip" />
-                </span>
-                {ssPos.has(i) && (
-                  <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>
-                    {ssPos.get(i)}
-                  </span>
-                )}
-                <Thumb ex={ex} />
-                <button
-                  type="button"
-                  className="grow item-open tap-main"
-                  data-row-open
-                  aria-haspopup="dialog"
-                  onClick={openEx}
-                >
-                  <span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span>
-                  <span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S))}</span>
-                  {!!e.note && (
-                    <span className="small dim" style={{ marginTop: 2 }}>
-                      {e.note}
-                    </span>
-                  )}
-                </button>
-                {noEquip && (
-                  <span
-                    className="tag"
-                    style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }}
-                    title={t('Needs {0}, which isn’t in your active profile', t(ex.eq ?? ''))}
-                  >
-                    <Icon name="warning" />
-                  </span>
-                )}
-                {/* One rail (P4): the superset link beside the two move buttons, each a finger-sized
-              target (index.css .re-rail). The first exercise has nothing above to link to, so its
-              link cell stays empty and the arrows keep their place down the list. */}
-                <div className="re-rail">
-                  {i > 0 ? (
-                    <button
-                      className={'iconbtn re-link' + (linkedPrev ? ' on-ss' : '')}
-                      title={t('Superset with exercise above')}
-                      aria-label={nameIn(rowName, t('Superset with exercise above'))}
-                      aria-pressed={!!linkedPrev}
-                      onClick={() => toggleLink(i)}
-                    >
-                      <Icon name="link" />
-                    </button>
-                  ) : (
-                    <span className="re-link" aria-hidden="true" />
-                  )}
-                  <button
-                    className="vh re-up"
-                    aria-label={t('Move {0} up', said(rowName))}
-                    title={leavesUp ? t('Move out of the superset') : t('Move up')}
-                    disabled={!moveRoutineEntry(rex, i, -1)}
-                    onClick={() => move(i, -1)}
-                  >
-                    <Icon name="chevronUp" />
-                  </button>
-                  <button
-                    className="vh re-down"
-                    aria-label={t('Move {0} down', said(rowName))}
-                    title={leavesDown ? t('Move out of the superset') : t('Move down')}
-                    disabled={!moveRoutineEntry(rex, i, 1)}
-                    onClick={() => move(i, 1)}
-                  >
-                    <Icon name="chevronDown" />
-                  </button>
-                </div>
-              </div>
-            )
-            return (
-              <div
-                key={i}
-                data-routine-row
-                data-ex-index={i}
-                data-flip-key={flipKey}
-                data-tour={i === 0 ? 'routine-ex' : undefined}
-                className={'routine-drag-row' + (isDragging ? ' is-dragging' : '')}
-                style={
-                  reorder.quiet
-                    ? { transition: 'none' }
-                    : isDragging
-                      ? { transform: `translate3d(0, ${d?.deltaY}px, 0)`, scale: '1.02' }
-                      : d
-                        ? { transform: `translate3d(0, ${shift}px, 0)`, transition: `transform ${SLIDE_MS}ms ${EASE}` }
-                        : undefined
-                }
-              >
-                {unitFirst.has(i) &&
-                  (() => {
-                    const meta = supersetMeta(rex, unitOf.get(i) ?? [])
-                    return (
-                      <button
-                        type="button"
-                        className="ss-label ss-label-btn"
-                        onClick={() => editSuperset(i)}
-                        title={t('Name and rest of this superset')}
-                      >
-                        {(() => {
-                          const circ = circuitOf(rex, unitOf.get(i) ?? [])
-                          return circ ? (
-                            <>
-                              <Icon name="stopwatch" />
-                              <span className="ss-label-name">
-                                {meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <Icon name="link" />
-                              <span className="ss-label-name">{meta.name || t('Superset')}</span>
-                              {meta.rest > 0 && (
-                                <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>
-                              )}
-                            </>
-                          )
-                        })()}
-                        <Icon name="pencil" />
-                      </button>
-                    )
-                  })()}
-                {/* Swipe (v1.3.11, Settings → Swipe actions): toward the start takes the exercise out,
-            with an Undo; nothing on the other side. The long press still picks the row up to
-            reorder it (a press that has lifted keeps the swipe out), and the row's sheet keeps
-            Remove for a keyboard. Rows are keyed by index, so the row shuts when the count changes. */}
-                {swipe ? (
-                  <SwipeRow
-                    className="swrow-item"
-                    deleteLabel={t('Remove')}
-                    deleteName={t('Remove {0}', said(rowName))}
-                    deleteIcon="minus"
-                    closeKey={rex.length}
-                    canSwipe={() => !reorder.lifted()}
-                    onDelete={removeHere}
-                  >
-                    {item}
-                  </SwipeRow>
-                ) : (
-                  item
-                )}
-              </div>
-            )
-          })}
+          {rex.map((e, i) => (
+            <ExerciseRow key={i} ctx={ctx} e={e} i={i} />
+          ))}
         </div>
       ) : (
         <div className="empty">
@@ -1127,31 +915,363 @@ export default function RoutineEdit() {
 
       {/* Coverage of the routine as planned, so a gap shows up while you're building it
         rather than after a month of training around it. */}
-      {rex.length > 0 &&
-        (() => {
-          const load = loadOfRoutine(r)
-          const { worked } = rankOf(load)
-          return (
-            <div className="card" style={{ marginTop: 12 }}>
-              <h2>{t('What this session hits')}</h2>
-              <BodyMap load={load} body={S.body} hits={worked} />
-              <div className="mchips">
-                {worked.slice(0, 6).map(m => (
-                  <span key={m} className="mchip">
-                    {t(MUSCLE_NAME[m] ?? m)}
-                  </span>
-                ))}
-              </div>
-            </div>
-          )
-        })()}
+      {rex.length > 0 && <SessionHits r={r} body={S.body} />}
 
       <div className="small dim row" style={{ margin: '10px 2px', gap: 5 }}>
         <Icon name="link" style={{ fontSize: 'var(--fs-footnote)' }} />
         {t('Tap the link button on an exercise to superset it with the one above. You’ll do them back-to-back.')}
       </div>
-      {/* The routine's own actions (P4): one grouped list instead of three stacked buttons, and
-        Delete on its own below it, a red row that says what it removes. */}
+      <RoutineActions r={r} />
+    </div>
+  )
+}
+
+function RoutineHeader({ r }: { r: Routine }) {
+  const nav = useNavigate()
+  const fav = isFavRoutine(r)
+  return (
+    <div className="hdr">
+      <button
+        className="iconbtn"
+        data-back="/plan"
+        data-tour="routine-back"
+        onClick={() => nav('/plan')}
+        aria-label={t('Lift')}
+      >
+        <Icon name="chevronLeft" />
+      </button>
+      <div style={{ flex: 1, margin: '0 12px' }}>
+        <input
+          className="input"
+          data-tour="routine-name"
+          aria-label={t('Routine name')}
+          defaultValue={r.name}
+          style={{ fontWeight: 600, fontSize: 'var(--fs-title3)', letterSpacing: '-.021em' }}
+          onChange={e =>
+            editRoutine(r.id, routine => {
+              routine.name = e.target.value.trim() || t('Routine')
+            })
+          }
+        />
+      </div>
+      {/* The star (#327, lib/routine-favs.ts): a favourite leads Plan's list and the Start sheet. */}
+      <button
+        className={'iconbtn fav-btn' + (fav ? ' on' : '')}
+        aria-pressed={fav}
+        data-routine-fav
+        aria-label={fav ? t('Remove from favourites') : t('Add to favourites')}
+        onClick={() => {
+          let on = false
+          editGymRecords((s: State) => {
+            on = toggleFavRoutine(s, r.id)
+          })
+          toast(on ? t('Starred. It leads your routines now.') : t('No longer a favourite.'))
+        }}
+      >
+        <Icon name={fav ? 'starFill' : 'star'} />
+      </button>
+      <button
+        className="iconbtn"
+        aria-label={t('Pick an icon')}
+        onClick={() =>
+          glyphPicker(r.emoji, (g: string) =>
+            editRoutine(r.id, routine => {
+              routine.emoji = g
+            })
+          )
+        }
+      >
+        <Icon name={glyphOf(r.emoji)} />
+      </button>
+    </div>
+  )
+}
+
+/* Two controls that read alike and are not (issue #294). Progression picks how this routine's own
+   targets move, and "No automatic progression" keeps them where they are. This switch decides
+   whether the routine's workouts count at all: a deload routine's sessions open at its own numbers
+   and are never the baseline the next regular session progresses from (session-start.ts,
+   history.ts entryExcluded). */
+function DeloadRow({ r }: { r: Routine }) {
+  return (
+    <Row
+      icon="chartLineSlash"
+      iconTint="var(--orange)"
+      title={t('Deload routine')}
+      subtitle={t('Its workouts do not count toward progression. They still show in history and statistics.')}
+    >
+      <Switch
+        checked={r.excludeFromProgression === true}
+        onChange={(v: boolean) =>
+          editRoutine(r.id, routine => {
+            if (v) routine.excludeFromProgression = true
+            else delete routine.excludeFromProgression
+          })
+        }
+      />
+    </Row>
+  )
+}
+
+// A unit between where the held one was and where it would land slides out of its way.
+function shiftOf(d: DragView | null, isDragging: boolean, pos: number) {
+  if (!d || isDragging) return 0
+  const slot = d.slot ?? 0,
+    source = d.source ?? 0,
+    room = d.room ?? 0
+  if (slot > source && pos > source && pos <= slot) return -room
+  if (slot < source && pos >= slot && pos < source) return room
+  return 0
+}
+
+function rowStyle(reorder: Reorder, isDragging: boolean, shift: number) {
+  const d = reorder.drag
+  if (reorder.quiet) return { transition: 'none' }
+  if (isDragging) return { transform: `translate3d(0, ${d?.deltaY}px, 0)`, scale: '1.02' }
+  if (d) return { transform: `translate3d(0, ${shift}px, 0)`, transition: `transform ${SLIDE_MS}ms ${EASE}` }
+  return undefined
+}
+
+function ExerciseRow({ ctx, e, i }: { ctx: ListCtx; e: Slot; i: number }) {
+  const { r, rex, reorder } = ctx
+  // An unresolvable id is shown rather than skipped — hiding it left an entry you
+  // could neither see nor delete, but that still turned up in the workout.
+  const ex = exOr(e.id)
+  const d = reorder.drag
+  const isDragging = !!d && i >= (d.first ?? 0) && i <= (d.last ?? -1)
+  const shift = shiftOf(d, isDragging, ctx.unitPos.get(i) ?? -1)
+  const flipKey = e.id + '#' + rex.slice(0, i).filter(x => x.id === e.id).length
+  const removeHere = () => removeRoutineExercise(r.id, i)
+  // What the row's buttons are called (P4): the exercise, with its place in the routine when
+  // the same exercise is in it twice, so no two rows share a "Move up".
+  const rowName = rex.filter(x => x.id === e.id).length > 1 ? `${i + 1}. ${exerciseNameText(ex)}` : exerciseNameText(ex)
+  const item = <ExerciseItem ctx={ctx} e={e} i={i} ex={ex} rowName={rowName} removeHere={removeHere} />
+  return (
+    <div
+      data-routine-row
+      data-ex-index={i}
+      data-flip-key={flipKey}
+      data-tour={i === 0 ? 'routine-ex' : undefined}
+      className={'routine-drag-row' + (isDragging ? ' is-dragging' : '')}
+      style={rowStyle(reorder, isDragging, shift)}
+    >
+      {ctx.unitFirst.has(i) && <GroupLabel ctx={ctx} i={i} />}
+      {/* Swipe (v1.3.11, Settings → Swipe actions): toward the start takes the exercise out,
+            with an Undo; nothing on the other side. The long press still picks the row up to
+            reorder it (a press that has lifted keeps the swipe out), and the row's sheet keeps
+            Remove for a keyboard. Rows are keyed by index, so the row shuts when the count changes. */}
+      {ctx.swipe ? (
+        <SwipeRow
+          className="swrow-item"
+          deleteLabel={t('Remove')}
+          deleteName={t('Remove {0}', said(rowName))}
+          deleteIcon="minus"
+          closeKey={rex.length}
+          canSwipe={() => !reorder.lifted()}
+          onDelete={removeHere}
+        >
+          {item}
+        </SwipeRow>
+      ) : (
+        item
+      )}
+    </div>
+  )
+}
+
+// A tap anywhere on the row opens the exercise's sheet; its Remove is the keyboard's way
+// to take it out. The row itself is no button (it holds the link and Move buttons, which a
+// screen reader would lose inside one): the name is, a real <button> stretched over the row
+// (.tap-main, card dismiss pass), with the rail's buttons above it, so pressing Move up
+// neither opens the sheet nor fills the row. The long press treats it as the row
+// (data-row-open, useRoutineReorder).
+function openExercise(r: Routine, rex: Slot[], e: Slot, i: number, ex: Exercise, removeHere: () => void) {
+  exConfigSheet(
+    ex,
+    e,
+    (cfg: Partial<Slot>) =>
+      editEx(r.id, x => {
+        const c = x[i] as Slot
+        x[i] = {
+          id: c.id,
+          sg: c.sg,
+          ...(c.sg ? { sgName: c.sgName, sgRest: c.sgRest, ...(c.sgCircuit ? { sgCircuit: c.sgCircuit } : {}) } : {}),
+          ...cfg
+        }
+        cleanupSg(x)
+      }),
+    removeHere,
+    r,
+    null,
+    () => replaceSlot(r, rex, i),
+    undefined,
+    { backups: true }
+  )
+}
+
+function ExerciseItem({
+  ctx,
+  e,
+  i,
+  ex,
+  rowName,
+  removeHere
+}: {
+  ctx: ListCtx
+  e: Slot
+  i: number
+  ex: Exercise
+  rowName: string
+  removeHere: () => void
+}) {
+  const { S, r, rex, inSS, ssPos } = ctx
+  const noEquip = ctx.profile && !exAvailable(S, ex)
+  return (
+    <div className={'item tap-host' + (inSS.has(i) ? ' in-ss' : '')}>
+      {/* Shown on pointer devices only (index.css .routine-grip); the Move buttons and the
+              long press stay the way in for a keyboard and a finger. */}
+      <span className="routine-grip" data-drag-handle aria-hidden="true" title={t('Reorder exercises')}>
+        <Icon name="grip" />
+      </span>
+      {ssPos.has(i) && (
+        <span className="ss-pos" aria-label={t('Superset position {0}', ssPos.get(i))}>
+          {ssPos.get(i)}
+        </span>
+      )}
+      <Thumb ex={ex} />
+      <button
+        type="button"
+        className="grow item-open tap-main"
+        data-row-open
+        aria-haspopup="dialog"
+        onClick={() => openExercise(r, rex, e, i, ex, removeHere)}
+      >
+        <span className={`tt ${exerciseNameClass(ex)}`}>{exerciseNameFor(ex)}</span>
+        <span className="ss">{exLine(viewTarget(S, e.id, e), exUnitOf(S, e.id), speedUnitOf(S))}</span>
+        {!!e.note && (
+          <span className="small dim" style={{ marginTop: 2 }}>
+            {e.note}
+          </span>
+        )}
+      </button>
+      {noEquip && (
+        <span
+          className="tag"
+          style={{ color: 'var(--orange-ink)', borderColor: 'var(--orange)' }}
+          title={t('Needs {0}, which isn’t in your active profile', t(ex.eq ?? ''))}
+        >
+          <Icon name="warning" />
+        </span>
+      )}
+      <MoveRail ctx={ctx} e={e} i={i} rowName={rowName} />
+    </div>
+  )
+}
+
+/* One rail (P4): the superset link beside the two move buttons, each a finger-sized target
+   (index.css .re-rail). The first exercise has nothing above to link to, so its link cell stays
+   empty and the arrows keep their place down the list. */
+function MoveRail({ ctx, e, i, rowName }: { ctx: ListCtx; e: Slot; i: number; rowName: string }) {
+  const { r, rex, inSS } = ctx
+  const linkedPrev = i > 0 && e.sg && rex[i - 1]?.sg === e.sg
+  // At a superset's edge an arrow takes the exercise out of it rather than past a neighbour.
+  const leavesUp = inSS.has(i) && !linkedPrev
+  const leavesDown = inSS.has(i) && rex[i + 1]?.sg !== e.sg
+  return (
+    <div className="re-rail">
+      {i > 0 ? (
+        <button
+          className={'iconbtn re-link' + (linkedPrev ? ' on-ss' : '')}
+          title={t('Superset with exercise above')}
+          aria-label={nameIn(rowName, t('Superset with exercise above'))}
+          aria-pressed={!!linkedPrev}
+          onClick={() => toggleLinkAt(r.id, i)}
+        >
+          <Icon name="link" />
+        </button>
+      ) : (
+        <span className="re-link" aria-hidden="true" />
+      )}
+      <button
+        className="vh re-up"
+        aria-label={t('Move {0} up', said(rowName))}
+        title={leavesUp ? t('Move out of the superset') : t('Move up')}
+        disabled={!moveRoutineEntry(rex, i, -1)}
+        onClick={() => moveEntry(r.id, rex, i, -1)}
+      >
+        <Icon name="chevronUp" />
+      </button>
+      <button
+        className="vh re-down"
+        aria-label={t('Move {0} down', said(rowName))}
+        title={leavesDown ? t('Move out of the superset') : t('Move down')}
+        disabled={!moveRoutineEntry(rex, i, 1)}
+        onClick={() => moveEntry(r.id, rex, i, 1)}
+      >
+        <Icon name="chevronDown" />
+      </button>
+    </div>
+  )
+}
+
+function GroupLabel({ ctx, i }: { ctx: ListCtx; i: number }) {
+  const { r, rex, unitOf } = ctx
+  const u = unitOf.get(i) ?? []
+  const meta = supersetMeta(rex, u)
+  const circ = circuitOf(rex, u)
+  const editSuperset = () => {
+    const sg = rex[i]?.sg
+    if (!sg) return
+    supersetSheet({ ...meta, circuit: circ }, (m: GroupMeta) => saveGroup(r.id, sg, m), { single: u.length < 2 })
+  }
+  return (
+    <button
+      type="button"
+      className="ss-label ss-label-btn"
+      onClick={editSuperset}
+      title={t('Name and rest of this superset')}
+    >
+      {circ ? (
+        <>
+          <Icon name="stopwatch" />
+          <span className="ss-label-name">{meta.name ? `${meta.name} · ${circuitLine(circ)}` : circuitLine(circ)}</span>
+        </>
+      ) : (
+        <>
+          <Icon name="link" />
+          <span className="ss-label-name">{meta.name || t('Superset')}</span>
+          {meta.rest > 0 && <span className="dim">· {t('{0} rest after each round', fmtRest(meta.rest))}</span>}
+        </>
+      )}
+      <Icon name="pencil" />
+    </button>
+  )
+}
+
+function SessionHits({ r, body }: { r: Routine; body: State['body'] }) {
+  const load = loadOfRoutine(r)
+  const { worked } = rankOf(load)
+  return (
+    <div className="card" style={{ marginTop: 12 }}>
+      <h2>{t('What this session hits')}</h2>
+      <BodyMap load={load} body={body} hits={worked} />
+      <div className="mchips">
+        {worked.slice(0, 6).map(m => (
+          <span key={m} className="mchip">
+            {t(MUSCLE_NAME[m] ?? m)}
+          </span>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/* The routine's own actions (P4): one grouped list instead of three stacked buttons, and Delete on
+   its own below it, a red row that says what it removes. */
+function RoutineActions({ r }: { r: Routine }) {
+  const nav = useNavigate()
+  return (
+    <>
       <div className="sect-b re-acts">
         <button
           type="button"
@@ -1182,7 +1302,7 @@ export default function RoutineEdit() {
               danger: true,
               onConfirm: () => {
                 editGymRecords((s: State) => {
-                  if (id) deleteRoutine(s, id)
+                  deleteRoutine(s, r.id)
                 })
                 nav('/plan')
               }
@@ -1196,6 +1316,6 @@ export default function RoutineEdit() {
           </span>
         </button>
       </div>
-    </div>
+    </>
   )
 }
