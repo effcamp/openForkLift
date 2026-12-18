@@ -493,7 +493,7 @@ function Shell() {
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
-      <TabChrome noTabs={!!noTabs} authed={!!authed} pathname={loc.pathname} />
+      <TabChrome noTabs={noTabs} authed={!!authed} pathname={loc.pathname} />
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}
       <CircuitPlayer />

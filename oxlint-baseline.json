@@ -21,10 +21,10 @@
   },
   "src/apps/client/App.tsx": {
    "promise(always-return)": 2,
-   "react(exhaustive-effect-dependencies)": 5,
+   "react(exhaustive-effect-dependencies)": 4,
    "react(refs)": 5,
    "react(set-state-in-effect)": 1,
-   "react-hooks(exhaustive-deps)": 2,
+   "react-hooks(exhaustive-deps)": 1,
    "typescript(consistent-return)": 6,
    "typescript(no-floating-promises)": 3,
    "typescript(no-misused-promises)": 1,
@@ -925,8 +925,7 @@
    "typescript(consistent-return)": 1
   },
   "src/apps/client/lib/use-swipe-row.ts": {
-   "react(exhaustive-effect-dependencies)": 2,
-   "react(memo-dependencies)": 1,
+   "react(exhaustive-effect-dependencies)": 1,
    "react(refs)": 1,
    "react(set-state-in-effect)": 1,
    "typescript(consistent-return)": 1,
@@ -2496,10 +2495,6 @@
   }
  },
  "functions": {
-  "src/apps/client/App.tsx": {
-   "eslint(complexity)": "28",
-   "eslint(max-lines-per-function)": "244"
-  },
   "src/apps/client/components/CircuitCard.tsx": {
    "eslint(complexity)": "25"
   },
@@ -2559,39 +2554,6 @@
   "src/apps/client/components/WorkoutMedia.tsx": {
    "eslint(complexity)": "22 21"
   },
-  "src/apps/client/lib/media-ingest.ts": {
-   "eslint(complexity)": "32"
-  },
-  "src/apps/client/lib/media-sniff.ts": {
-   "eslint(complexity)": "32 27 23 22"
-  },
-  "src/apps/client/lib/media-store-fs.ts": {
-   "eslint(complexity)": "28",
-   "eslint(max-lines-per-function)": "212"
-  },
-  "src/apps/client/lib/media-store.ts": {
-   "eslint(max-lines-per-function)": "263"
-  },
-  "src/apps/client/lib/media-sync.ts": {
-   "eslint(complexity)": "80 27 23",
-   "eslint(max-lines-per-function)": "505"
-  },
-  "src/apps/client/lib/use-list-reorder.ts": {
-   "eslint(max-lines-per-function)": "284"
-  },
-  "src/apps/client/lib/use-swipe-row.ts": {
-   "eslint(complexity)": "23 23",
-   "eslint(max-lines-per-function)": "286"
-  },
-  "src/apps/client/lib/video-shrink.ts": {
-   "eslint(complexity)": "32"
-  },
-  "src/apps/client/scripts/app-icons.mjs": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/scripts/check-bundle-syntax.mjs": {
-   "eslint(complexity)": "27"
-  },
   "src/apps/client/sheets/CalendarSheet.tsx": {
    "eslint(complexity)": "29"
   },
@@ -2621,13 +2583,6 @@
   },
   "src/apps/client/sheets/WorkoutDetailSheet.tsx": {
    "eslint(max-lines-per-function)": "361"
-  },
-  "src/apps/client/store/record-server.test-helper.js": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/store/useUI.ts": {
-   "eslint(complexity)": "22",
-   "eslint(max-lines-per-function)": "365"
   },
   "src/apps/client/views/Assistants.tsx": {
    "eslint(complexity)": "22",

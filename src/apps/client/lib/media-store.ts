@@ -111,7 +111,7 @@ function defaultCanPlay(type: string): string {
 function holdCounter() {
   const held = new Map<string, number>() // hash → how many open editors hold it as their draft (hold)
   return {
-    hold(hashes: Iterable<string | null | undefined>): () => void {
+    hold: (hashes: Iterable<string | null | undefined>): (() => void) => {
       const hs = [...new Set(hashes)].filter((h): h is string => !!h)
       for (const h of hs) held.set(h, (held.get(h) || 0) + 1)
       let done = false
@@ -192,7 +192,7 @@ function urlCache(deps: UrlCacheDeps) {
   return {
     urls,
     revokeNow,
-    async url(hash: string): Promise<string | null> {
+    url: async (hash: string): Promise<string | null> => {
       await ready()
       const have = urls.get(hash)
       if (have) {
@@ -233,7 +233,7 @@ function urlCache(deps: UrlCacheDeps) {
       }
       return url
     },
-    release(hash: string): void {
+    release: (hash: string): void => {
       const u = urls.get(hash)
       if (!u) return
       u.refs = Math.max(0, u.refs - 1)

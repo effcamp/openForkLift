@@ -324,18 +324,23 @@ function swipeMayStart(e: Pointer, canSwipe: (() => boolean) | undefined): boole
 }
 
 // Timeouts the row cancels together when it resets or goes.
-function timersOf(timers: RefObject<ReturnType<typeof setTimeout>[]>) {
-  return {
-    later: (fn: () => void, ms: number) => {
-      const id = setTimeout(fn, ms)
-      timers.current.push(id)
-      return id
-    },
-    clearTimers: () => {
-      timers.current.forEach(clearTimeout)
-      timers.current = []
+function useTimers() {
+  // Made once, so the row's callbacks and effects can name them without running again.
+  const [timers] = useState(() => {
+    let pending: ReturnType<typeof setTimeout>[] = []
+    return {
+      later: (fn: () => void, ms: number) => {
+        const id = setTimeout(fn, ms)
+        pending.push(id)
+        return id
+      },
+      clearTimers: () => {
+        pending.forEach(clearTimeout)
+        pending = []
+      }
     }
-  }
+  })
+  return timers
 }
 
 // touchmove is attached by hand and not passive, so a locked sideways swipe can keep the page
@@ -352,7 +357,7 @@ function useSideSwipeHoldsPage(outerRef: RefObject<HTMLDivElement | null>, g: Re
     }
     el.addEventListener('touchmove', onTouchMove, { passive: false })
     return () => el.removeEventListener('touchmove', onTouchMove)
-  }, [])
+  }, [outerRef, g])
 }
 
 // Plays the hint's nudges one after the other; `peeking` holds the next one's timer while it plays.
@@ -391,13 +396,11 @@ export function useSwipeRow({
   const o = useRef(0) // current logical offset
   const busy = useRef(false) // an act is animating
   const peeking = useRef<ReturnType<typeof setTimeout> | null>(null) // the first-use hint's pending timer while it plays
-  const timers = useRef<ReturnType<typeof setTimeout>[]>([])
+  const { later, clearTimers } = useTimers()
   const anim = useRef<Animation | null>(null)
   const [openSide, setOpenSide] = useState<'delete' | 'copy' | null>(null)
   const props = useRef<Omit<SwipeRowOptions, 'closeKey'>>({})
   props.current = { canDelete, canCopy, canSwipe, onCommit, onBlocked, onStart }
-
-  const { later, clearTimers } = timersOf(timers)
 
   const paint = useCallback((off: number, ms = 0) => {
     const outer = outerRef.current,
@@ -426,7 +429,7 @@ export function useSwipeRow({
     paint(0)
     setOpenSide(null)
     if (shared.open?.el === outerRef.current) shared.open = null
-  }, [paint])
+  }, [paint, clearTimers])
 
   const close = useCallback(
     (instant = false) => {
@@ -521,7 +524,7 @@ export function useSwipeRow({
       anim.current?.cancel?.()
       if (shared.open?.el === outerRef.current) shared.open = null
     },
-    []
+    [clearTimers]
   )
 
   useSideSwipeHoldsPage(outerRef, g)
