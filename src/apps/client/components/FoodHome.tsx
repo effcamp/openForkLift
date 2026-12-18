@@ -22,6 +22,18 @@ import '../views/food.css'
 /** Whether this build and session can have the card at all. */
 export const foodOnHome = (): boolean => !DEMO
 
+type MacroLine = ReturnType<typeof macroLines>[number]
+
+// The card's line under its title: energy against the target, or how much so far.
+function energySub(energy: MacroLine, logged: boolean): string {
+  const kcal = energy.value == null ? null : (energy.atLeast ? '≥ ' : '') + energyNum(energy.value)
+  return !logged
+    ? t('Nothing logged yet')
+    : energy.target != null
+      ? t('{0} of {1}', kcal ?? '0', energyText(energy.target))
+      : energyText(energy.value ?? 0)
+}
+
 export default function FoodHome() {
   const nav = useNavigate()
   // the food day, with the person's day start; energy and water in the units of Settings → Food
@@ -34,12 +46,7 @@ export default function FoodHome() {
   const lines = macroLines(day.totals.combined, targets)
   const [energy, ...macros] = lines
   const logged = day.totals.combined.count > 0 || day.drinks.ml > 0
-  const kcal = energy!.value == null ? null : (energy!.atLeast ? '≥ ' : '') + energyNum(energy!.value)
-  const sub = !logged
-    ? t('Nothing logged yet')
-    : energy!.target != null
-      ? t('{0} of {1}', kcal ?? '0', energyText(energy!.target))
-      : energyText(energy!.value ?? 0)
+  const sub = energySub(energy!, logged)
   const water = waterProgress(day.drinks.ml, targets?.water)
   return (
     <div className="card tap-host food-home">
