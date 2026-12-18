@@ -3,7 +3,7 @@
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,
 // whether it counts toward the day's totals. Saved on nutrition's server.
-import { useEffect, useState, type ChangeEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
@@ -118,6 +118,78 @@ interface ProductProps {
   close: () => void
 }
 
+// When it is taken: the times of day, and on which days once there is a time.
+function ScheduleFields({
+  times,
+  setTimes,
+  days,
+  setDays
+}: {
+  times: string[]
+  setTimes: Dispatch<SetStateAction<string[]>>
+  days: number[]
+  setDays: Dispatch<SetStateAction<number[]>>
+}) {
+  return (
+    <>
+      <div className="muted small food-amount-h">{t('Times')}</div>
+      {/* each time is changed where it stands: what shows is what Save keeps (#362) */}
+      {times.map((tm, n) => (
+        <div key={n} className="food-portion food-time">
+          <TextField
+            type="time"
+            value={tm}
+            onChange={(e: ChangeEvent<HTMLInputElement>) => {
+              const v = e.target.value
+              setTimes(x => x.map((y, i) => (i === n ? v : y)))
+            }}
+            aria-label={t('Time')}
+          />
+          <button
+            type="button"
+            className="iconbtn"
+            aria-label={t('Remove {0}', tm)}
+            onClick={() => setTimes(x => x.filter((_, i) => i !== n))}
+          >
+            <Icon name="xmark" />
+          </button>
+        </div>
+      ))}
+      {!times.length && <p className="muted small food-note">{t('No set time: take it when you like.')}</p>}
+      <Button size="sm" icon="plus" onClick={() => setTimes(x => [...x, nextTime(x)])}>
+        {t('Add time')}
+      </Button>
+      {times.length > 0 && (
+        <>
+          <div className="muted small food-amount-h">{t('Days')}</div>
+          <div className="chips food-chips">
+            <button
+              type="button"
+              className={'chip nocap' + (days.length === 0 ? ' on' : '')}
+              aria-pressed={days.length === 0}
+              onClick={() => setDays([])}
+            >
+              {t('Every day')}
+            </button>
+            {WEEK.map(d => (
+              <button
+                key={d}
+                type="button"
+                className={'chip nocap' + (days.includes(d) ? ' on' : '')}
+                aria-pressed={days.includes(d)}
+                aria-label={t(DAYN[d])}
+                onClick={() => setDays(x => toggleDay(x, d))}
+              >
+                {t(DAYS[d])}
+              </button>
+            ))}
+          </div>
+        </>
+      )}
+    </>
+  )
+}
+
 /** A product: take it now, its label, and its place in the stack. */
 function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: ProductProps) {
   const [servings, setServings] = useState(item?.schedule?.servings ?? 1)
@@ -223,60 +295,7 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
 
       <details className="food-fold" open={manage}>
         <summary>{item ? t('Schedule') : t('Add to your supplements')}</summary>
-        <div className="muted small food-amount-h">{t('Times')}</div>
-        {/* each time is changed where it stands: what shows is what Save keeps (#362) */}
-        {times.map((tm, n) => (
-          <div key={n} className="food-portion food-time">
-            <TextField
-              type="time"
-              value={tm}
-              onChange={(e: ChangeEvent<HTMLInputElement>) => {
-                const v = e.target.value
-                setTimes(x => x.map((y, i) => (i === n ? v : y)))
-              }}
-              aria-label={t('Time')}
-            />
-            <button
-              type="button"
-              className="iconbtn"
-              aria-label={t('Remove {0}', tm)}
-              onClick={() => setTimes(x => x.filter((_, i) => i !== n))}
-            >
-              <Icon name="xmark" />
-            </button>
-          </div>
-        ))}
-        {!times.length && <p className="muted small food-note">{t('No set time: take it when you like.')}</p>}
-        <Button size="sm" icon="plus" onClick={() => setTimes(x => [...x, nextTime(x)])}>
-          {t('Add time')}
-        </Button>
-        {times.length > 0 && (
-          <>
-            <div className="muted small food-amount-h">{t('Days')}</div>
-            <div className="chips food-chips">
-              <button
-                type="button"
-                className={'chip nocap' + (days.length === 0 ? ' on' : '')}
-                aria-pressed={days.length === 0}
-                onClick={() => setDays([])}
-              >
-                {t('Every day')}
-              </button>
-              {WEEK.map(d => (
-                <button
-                  key={d}
-                  type="button"
-                  className={'chip nocap' + (days.includes(d) ? ' on' : '')}
-                  aria-pressed={days.includes(d)}
-                  aria-label={t(DAYN[d])}
-                  onClick={() => setDays(x => toggleDay(x, d))}
-                >
-                  {t(DAYS[d])}
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+        <ScheduleFields times={times} setTimes={setTimes} days={days} setDays={setDays} />
         <div className="lrow food-form-row">
           <span className="lrow-m">
             <span className="lrow-t">{t('Count in the day’s totals')}</span>
