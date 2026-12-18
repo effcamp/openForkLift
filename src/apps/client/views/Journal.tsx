@@ -316,6 +316,214 @@ const sameFilter = (a: NoteFilter, b: NoteFilter) => JSON.stringify(normFilter(a
 let lastFilter: NoteFilter = {}
 let lastFolder: string | null = null
 
+type Group = { key: string; items: Note[] }
+const dateChipText = (f: NoteFilter) =>
+  f.from || f.to
+    ? f.from && f.to
+      ? t('{0} to {1}', fmtDate(f.from), fmtDate(f.to))
+      : f.from
+        ? t('Since {0}', fmtDate(f.from))
+        : t('Until {0}', fmtDate(f.to))
+    : t('Any day')
+// Dated notes by month, then the ones that are true every time.
+function byMonth(shown: Note[]) {
+  const groups: Group[] = []
+  for (const n of shown) {
+    const key = n.d ? n.d.slice(0, 7) : 'always'
+    let g = groups.at(-1)
+    if (!g || g.key !== key) {
+      g = { key, items: [] }
+      groups.push(g)
+    }
+    g.items.push(n)
+  }
+  return groups
+}
+
+function FolderChips({
+  folders,
+  folder,
+  f,
+  unsaved,
+  allNotes,
+  openFolder,
+  saveFolder
+}: {
+  folders: Folder[]
+  folder: Folder | null
+  f: NoteFilter
+  unsaved: boolean
+  allNotes: () => void
+  openFolder: (fo: Folder) => void
+  saveFolder: () => void
+}) {
+  return (
+    <div className="chips jn-folders" role="toolbar" aria-label={t('Folders')}>
+      <button
+        type="button"
+        className={'chip nocap ichip' + (!folder && filterIsEmpty(f) ? ' on' : '')}
+        onClick={allNotes}
+      >
+        <Icon name="note" />
+        {t('All notes')}
+      </button>
+      {folders.map(fo => (
+        <button
+          key={fo.id}
+          type="button"
+          className={'chip nocap ichip' + (folder?.id === fo.id ? ' on' : '')}
+          aria-pressed={folder?.id === fo.id}
+          onClick={() => openFolder(fo)}
+        >
+          <Icon name="folder" />
+          {fo.name}
+          {folder?.id === fo.id && <Icon name="chevronDown" />}
+        </button>
+      ))}
+      {unsaved && folders.length < FOLDERS_MAX && (
+        <button type="button" className="chip nocap ichip jn-save" onClick={saveFolder}>
+          <Icon name="plus" />
+          {t('Save as folder')}
+        </button>
+      )}
+    </div>
+  )
+}
+
+function FilterChips({
+  f,
+  setFilter,
+  hasEx,
+  dateChip,
+  pickExercise,
+  pickDates
+}: {
+  f: NoteFilter
+  setFilter: (f: NoteFilter) => void
+  hasEx: boolean
+  dateChip: string
+  pickExercise: () => void
+  pickDates: () => void
+}) {
+  return (
+    <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')}>
+      <button
+        type="button"
+        className={'chip nocap ichip' + (f.exId ? ' on' : '')}
+        onClick={pickExercise}
+        disabled={!hasEx}
+      >
+        <Icon name="dumbbell" />
+        {f.exId ? exName(f.exId) : t('Any exercise')}
+        <Icon name="chevronDown" />
+      </button>
+      <button type="button" className={'chip nocap ichip' + (f.from || f.to ? ' on' : '')} onClick={pickDates}>
+        <Icon name="calendar" />
+        {dateChip}
+        <Icon name="chevronDown" />
+      </button>
+      <button
+        type="button"
+        className={'chip nocap ichip' + (f.media ? ' on' : '')}
+        aria-pressed={!!f.media}
+        onClick={() => setFilter({ ...f, media: !f.media })}
+      >
+        <Icon name="image" />
+        {t('With photos')}
+      </button>
+    </div>
+  )
+}
+
+function KindChips({
+  counts,
+  kinds,
+  toggleKind
+}: {
+  counts: ReturnType<typeof kindCounts>
+  kinds: Set<string>
+  toggleKind: (k: string) => void
+}) {
+  return (
+    <div className="chips jn-kinds" role="group" aria-label={t('Kind')}>
+      {NOTE_KINDS.filter((k: string) => counts[k] || kinds.has(k)).map((k: string) => (
+        <button
+          key={k}
+          type="button"
+          aria-pressed={kinds.has(k)}
+          className={'chip nocap ichip' + (kinds.has(k) ? ' on' : '')}
+          onClick={() => toggleKind(k)}
+        >
+          <Icon name={NOTE_KIND_ICON[k] as string} />
+          {t(NOTE_KIND_LABEL[k] ?? k)}
+          <span className="dim">{counts[k] || 0}</span>
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function NoteRow({ n }: { n: Note }) {
+  return (
+    <div className={'item jn-row jn-' + n.kind} {...tappable(() => noteSheet(n))}>
+      <span className="lrow-i jn-i" aria-hidden="true">
+        <Icon name={noteIcon(n)} />
+      </span>
+      <div className="grow">
+        <div className="tt">
+          <span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span>
+        </div>
+        <div className="jn-text">{n.text}</div>
+        {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
+      </div>
+      {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}
+    </div>
+  )
+}
+
+// The notes by month, or why there are none.
+function NoteList({
+  all,
+  shown,
+  groups,
+  allNotes
+}: {
+  all: Note[]
+  shown: Note[]
+  groups: Group[]
+  allNotes: () => void
+}) {
+  return !all.length ? (
+    <EmptyState
+      icon="note"
+      text={t('Nothing written down yet. A note on a set, a workout or a check-in lands here, all in one place.')}
+    />
+  ) : !shown.length ? (
+    <div className="empty small jn-none">
+      {t('No note matches. Loosen a filter or two.')}
+      <div style={{ height: 10 }} />
+      <Button size="sm" variant="tinted" onClick={allNotes}>
+        {t('Show all notes')}
+      </Button>
+    </div>
+  ) : (
+    groups.map(g => (
+      <section
+        key={g.key}
+        className="jn-group"
+        aria-label={g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}
+      >
+        <h4 className="sec">{g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}</h4>
+        <div className="list">
+          {g.items.map(n => (
+            <NoteRow key={n.key} n={n} />
+          ))}
+        </div>
+      </section>
+    ))
+  )
+}
+
 export default function Journal() {
   const S = useStore(s => s.S)
   const update = useStore(s => s.update)
@@ -432,27 +640,10 @@ export default function Journal() {
     })
   const pickDates = () =>
     ui().openSheet((close: () => void) => <DatesSheet filter={f} onChange={setFilter} close={close} />)
-  const dateChip =
-    f.from || f.to
-      ? f.from && f.to
-        ? t('{0} to {1}', fmtDate(f.from), fmtDate(f.to))
-        : f.from
-          ? t('Since {0}', fmtDate(f.from))
-          : t('Until {0}', fmtDate(f.to))
-      : t('Any day')
+  const dateChip = dateChipText(f)
   const unsaved = !filterIsEmpty(f) && (!folder || !sameFilter(folder.filter, f))
 
-  // Dated notes by month, then the ones that are true every time.
-  const groups: { key: string; items: Note[] }[] = []
-  for (const n of shown) {
-    const key = n.d ? n.d.slice(0, 7) : 'always'
-    let g = groups.at(-1)
-    if (!g || g.key !== key) {
-      g = { key, items: [] }
-      groups.push(g)
-    }
-    g.items.push(n)
-  }
+  const groups = byMonth(shown)
 
   return (
     <div className="narrow journal">
@@ -467,120 +658,28 @@ export default function Journal() {
       />
 
       {(folders.length > 0 || unsaved) && (
-        <div className="chips jn-folders" role="toolbar" aria-label={t('Folders')}>
-          <button
-            type="button"
-            className={'chip nocap ichip' + (!folder && filterIsEmpty(f) ? ' on' : '')}
-            onClick={allNotes}
-          >
-            <Icon name="note" />
-            {t('All notes')}
-          </button>
-          {folders.map(fo => (
-            <button
-              key={fo.id}
-              type="button"
-              className={'chip nocap ichip' + (folder?.id === fo.id ? ' on' : '')}
-              aria-pressed={folder?.id === fo.id}
-              onClick={() => openFolder(fo)}
-            >
-              <Icon name="folder" />
-              {fo.name}
-              {folder?.id === fo.id && <Icon name="chevronDown" />}
-            </button>
-          ))}
-          {unsaved && folders.length < FOLDERS_MAX && (
-            <button type="button" className="chip nocap ichip jn-save" onClick={saveFolder}>
-              <Icon name="plus" />
-              {t('Save as folder')}
-            </button>
-          )}
-        </div>
-      )}
-
-      <div className="chips jn-filters" role="toolbar" aria-label={t('Filter')}>
-        <button
-          type="button"
-          className={'chip nocap ichip' + (f.exId ? ' on' : '')}
-          onClick={pickExercise}
-          disabled={!exList.length}
-        >
-          <Icon name="dumbbell" />
-          {f.exId ? exName(f.exId) : t('Any exercise')}
-          <Icon name="chevronDown" />
-        </button>
-        <button type="button" className={'chip nocap ichip' + (f.from || f.to ? ' on' : '')} onClick={pickDates}>
-          <Icon name="calendar" />
-          {dateChip}
-          <Icon name="chevronDown" />
-        </button>
-        <button
-          type="button"
-          className={'chip nocap ichip' + (f.media ? ' on' : '')}
-          aria-pressed={!!f.media}
-          onClick={() => setFilter({ ...f, media: !f.media })}
-        >
-          <Icon name="image" />
-          {t('With photos')}
-        </button>
-      </div>
-      <div className="chips jn-kinds" role="group" aria-label={t('Kind')}>
-        {NOTE_KINDS.filter((k: string) => counts[k] || kinds.has(k)).map((k: string) => (
-          <button
-            key={k}
-            type="button"
-            aria-pressed={kinds.has(k)}
-            className={'chip nocap ichip' + (kinds.has(k) ? ' on' : '')}
-            onClick={() => toggleKind(k)}
-          >
-            <Icon name={NOTE_KIND_ICON[k] as string} />
-            {t(NOTE_KIND_LABEL[k] ?? k)}
-            <span className="dim">{counts[k] || 0}</span>
-          </button>
-        ))}
-      </div>
-
-      {!all.length ? (
-        <EmptyState
-          icon="note"
-          text={t('Nothing written down yet. A note on a set, a workout or a check-in lands here, all in one place.')}
+        <FolderChips
+          folders={folders}
+          folder={folder}
+          f={f}
+          unsaved={unsaved}
+          allNotes={allNotes}
+          openFolder={openFolder}
+          saveFolder={saveFolder}
         />
-      ) : !shown.length ? (
-        <div className="empty small jn-none">
-          {t('No note matches. Loosen a filter or two.')}
-          <div style={{ height: 10 }} />
-          <Button size="sm" variant="tinted" onClick={allNotes}>
-            {t('Show all notes')}
-          </Button>
-        </div>
-      ) : (
-        groups.map(g => (
-          <section
-            key={g.key}
-            className="jn-group"
-            aria-label={g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}
-          >
-            <h4 className="sec">{g.key === 'always' ? t('Kept on the exercise') : monthLabel(g.key)}</h4>
-            <div className="list">
-              {g.items.map(n => (
-                <div key={n.key} className={'item jn-row jn-' + n.kind} {...tappable(() => noteSheet(n))}>
-                  <span className="lrow-i jn-i" aria-hidden="true">
-                    <Icon name={noteIcon(n)} />
-                  </span>
-                  <div className="grow">
-                    <div className="tt">
-                      <span className={n.exId ? exerciseNameClass(exOr(n.exId)) : undefined}>{noteHead(n)}</span>
-                    </div>
-                    <div className="jn-text">{n.text}</div>
-                    {noteSub(n) && <div className="ss">{noteSub(n)}</div>}
-                  </div>
-                  {n.media && <Icon name="image" className="jn-media" aria-label={t('With photos')} />}
-                </div>
-              ))}
-            </div>
-          </section>
-        ))
       )}
+
+      <FilterChips
+        f={f}
+        setFilter={setFilter}
+        hasEx={exList.length > 0}
+        dateChip={dateChip}
+        pickExercise={pickExercise}
+        pickDates={pickDates}
+      />
+      <KindChips counts={counts} kinds={kinds} toggleKind={toggleKind} />
+
+      <NoteList all={all} shown={shown} groups={groups} allNotes={allNotes} />
     </div>
   )
 }
