@@ -37,6 +37,214 @@ type ConnectorToken = ApiToken & { connector: NonNullable<ApiToken['connector']>
 const open = (url: string) => window.open(url, '_blank', 'noopener')
 const POLL_MS = 5000
 
+type Assistant = NonNullable<ReturnType<typeof assistantById>>
+type Reach = ReturnType<typeof reachability>
+
+function AddressSection({
+  address,
+  reach,
+  copy,
+  qr,
+  setQr
+}: {
+  address: string
+  reach: Reach
+  copy: () => void
+  qr: boolean
+  setQr: (f: (v: boolean) => boolean) => void
+}) {
+  return (
+    <Section
+      title={t('Your server address')}
+      footer={
+        reach === 'public' ? (
+          t('Paste it where the app asks for a connector or MCP server URL.')
+        ) : (
+          <span className="as-warn">
+            {reach === 'http'
+              ? t(
+                  'This address is plain http. The assistants only connect over https, so put ForkLift behind https first.'
+                )
+              : t(
+                  'This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.'
+                )}
+          </span>
+        )
+      }
+    >
+      <div className="as-addr">
+        <code translate="no">{address}</code>
+        <div className="as-addr-b">
+          <Button size="sm" variant="tinted" icon="copy" onClick={copy}>
+            {t('Copy server address')}
+          </Button>
+          <Button size="sm" icon="qr" aria-expanded={qr} onClick={() => setQr(v => !v)}>
+            {qr ? t('Hide QR code') : t('QR code')}
+          </Button>
+        </div>
+        {qr && <QrCode value={address} />}
+      </div>
+    </Section>
+  )
+}
+
+function AssistantCards({
+  tokens,
+  pick,
+  setPick
+}: {
+  tokens: ApiToken[] | null
+  pick: string | null
+  setPick: (f: (p: string | null) => string | null) => void
+}) {
+  return (
+    <Section title={t('Pick your assistant')}>
+      <div className="as-cards" role="list">
+        {ASSISTANTS.map(a => {
+          const c = tokens ? connectionOf(tokens, a.id) : null
+          return (
+            <button
+              key={a.id}
+              type="button"
+              role="listitem"
+              className={'as-card' + (pick === a.id ? ' on' : '')}
+              aria-pressed={pick === a.id}
+              onClick={() => setPick(p => (p === a.id ? null : a.id))}
+            >
+              <span className="as-card-i" style={{ color: a.tint }} aria-hidden="true">
+                <Icon name="chat" />
+              </span>
+              <span className="as-card-t">{a.name}</span>
+              <span className="as-card-s">
+                {c?.used ? (
+                  <span className="as-ok">
+                    <Icon name="checkCircle" /> {t('Connected')}
+                  </span>
+                ) : a.limited ? (
+                  t('Where available')
+                ) : (
+                  t('Connector')
+                )}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+    </Section>
+  )
+}
+
+// Where the picked assistant's connection stands.
+function ConnStatus({ picked, conn }: { picked: Assistant; conn: ReturnType<typeof connectionOf> | null }) {
+  return (
+    <div className={'as-status' + (conn?.used ? ' ok' : '')} role="status" aria-live="polite">
+      {conn?.used ? (
+        <>
+          <Icon name="checkCircle" />
+          <span>
+            <b>{t('Connected via {0}', picked.name)}</b>
+            {t('Last used {0}', fmtAgo(conn.used))}
+          </span>
+        </>
+      ) : conn ? (
+        <>
+          <Icon name="hourglass" />
+          <span>
+            <b>{t('Signed in')}</b>
+            {t('Waiting for {0} to call. Ask it something about your training.', picked.name)}
+          </span>
+        </>
+      ) : (
+        <>
+          <Icon name="hourglass" />
+          <span>
+            <b>{t('Not connected yet')}</b>
+            {t('This turns green by itself once {0} has signed in and used ForkLift.', picked.name)}
+          </span>
+        </>
+      )}
+    </div>
+  )
+}
+
+// The picked assistant's plan, steps and buttons, and whether it has called yet.
+function PickedDetail({
+  picked,
+  conn,
+  copy,
+  checking,
+  check
+}: {
+  picked: Assistant
+  conn: ReturnType<typeof connectionOf> | null
+  copy: () => void
+  checking: boolean
+  check: () => void
+}) {
+  return (
+    <div className="as-detail">
+      <p className="as-plan">
+        <b>{t('What you need')}</b> {picked.plan()}
+      </p>
+      <ol className="as-steps">
+        {picked.steps().map((s, i) => (
+          <li key={i}>
+            <span className="as-n" aria-hidden="true">
+              {i + 1}
+            </span>
+            <span>{s}</span>
+          </li>
+        ))}
+      </ol>
+      <div className="as-btns">
+        <Button variant="primary" icon="link" onClick={() => open(picked.settingsUrl)}>
+          {t('Open {0}', picked.name)}
+        </Button>
+        <Button variant="tinted" icon="copy" onClick={copy}>
+          {t('Copy server address')}
+        </Button>
+      </div>
+      <ConnStatus picked={picked} conn={conn} />
+      {conn?.used ? (
+        <p className="as-try">{picked.tryIt()}</p>
+      ) : (
+        <Button size="sm" icon="reset" disabled={checking} onClick={check}>
+          {checking ? t('Checking…') : t('Test the connection')}
+        </Button>
+      )}
+    </div>
+  )
+}
+
+function ConnectedList({ connected, revoke }: { connected: ConnectorToken[]; revoke: (tok: ConnectorToken) => void }) {
+  return (
+    <Section
+      title={t('Connected assistants')}
+      footer={
+        connected.length
+          ? t('Each one sees and changes only what you allowed when it signed in.')
+          : t('None yet. The steps above take about a minute.')
+      }
+    >
+      {connected.map(tok => {
+        const a = assistantById(tok.connector.assistant)
+        return (
+          <Row
+            key={tok.id}
+            icon="chat"
+            iconTint={a?.tint || 'var(--grey)'}
+            title={a?.name || tok.connector.client || tok.name}
+            subtitle={[tokenLine(tok.scopes), tok.used ? t('Used {0}', fmtAgo(tok.used)) : t('Never used')].join(' · ')}
+            value={t('Disconnect')}
+            accessory="none"
+            onClick={() => revoke(tok)}
+          />
+        )
+      })}
+    </Section>
+  )
+}
+
 export default function Assistants() {
   const nav = useNavigate()
   const user = useStore(s => s.user)
@@ -123,158 +331,15 @@ export default function Assistants() {
         <Unavailable user={user} config={config} nav={nav} />
       ) : (
         <>
-          <Section
-            title={t('Your server address')}
-            footer={
-              reach === 'public' ? (
-                t('Paste it where the app asks for a connector or MCP server URL.')
-              ) : (
-                <span className="as-warn">
-                  {reach === 'http'
-                    ? t(
-                        'This address is plain http. The assistants only connect over https, so put ForkLift behind https first.'
-                      )
-                    : t(
-                        'This address only works on your home network. The assistant calls from the internet, so it needs a public https address, like a Cloudflare tunnel or a reverse proxy.'
-                      )}
-                </span>
-              )
-            }
-          >
-            <div className="as-addr">
-              <code translate="no">{address}</code>
-              <div className="as-addr-b">
-                <Button size="sm" variant="tinted" icon="copy" onClick={copy}>
-                  {t('Copy server address')}
-                </Button>
-                <Button size="sm" icon="qr" aria-expanded={qr} onClick={() => setQr(v => !v)}>
-                  {qr ? t('Hide QR code') : t('QR code')}
-                </Button>
-              </div>
-              {qr && <QrCode value={address} />}
-            </div>
-          </Section>
+          <AddressSection address={address} reach={reach} copy={copy} qr={qr} setQr={setQr} />
 
-          <Section title={t('Pick your assistant')}>
-            <div className="as-cards" role="list">
-              {ASSISTANTS.map(a => {
-                const c = tokens ? connectionOf(tokens, a.id) : null
-                return (
-                  <button
-                    key={a.id}
-                    type="button"
-                    role="listitem"
-                    className={'as-card' + (pick === a.id ? ' on' : '')}
-                    aria-pressed={pick === a.id}
-                    onClick={() => setPick(p => (p === a.id ? null : a.id))}
-                  >
-                    <span className="as-card-i" style={{ color: a.tint }} aria-hidden="true">
-                      <Icon name="chat" />
-                    </span>
-                    <span className="as-card-t">{a.name}</span>
-                    <span className="as-card-s">
-                      {c?.used ? (
-                        <span className="as-ok">
-                          <Icon name="checkCircle" /> {t('Connected')}
-                        </span>
-                      ) : a.limited ? (
-                        t('Where available')
-                      ) : (
-                        t('Connector')
-                      )}
-                    </span>
-                  </button>
-                )
-              })}
-            </div>
-          </Section>
+          <AssistantCards tokens={tokens} pick={pick} setPick={setPick} />
 
           {picked && (
-            <div className="as-detail" key={picked.id}>
-              <p className="as-plan">
-                <b>{t('What you need')}</b> {picked.plan()}
-              </p>
-              <ol className="as-steps">
-                {picked.steps().map((s, i) => (
-                  <li key={i}>
-                    <span className="as-n" aria-hidden="true">
-                      {i + 1}
-                    </span>
-                    <span>{s}</span>
-                  </li>
-                ))}
-              </ol>
-              <div className="as-btns">
-                <Button variant="primary" icon="link" onClick={() => open(picked.settingsUrl)}>
-                  {t('Open {0}', picked.name)}
-                </Button>
-                <Button variant="tinted" icon="copy" onClick={copy}>
-                  {t('Copy server address')}
-                </Button>
-              </div>
-              <div className={'as-status' + (conn?.used ? ' ok' : '')} role="status" aria-live="polite">
-                {conn?.used ? (
-                  <>
-                    <Icon name="checkCircle" />
-                    <span>
-                      <b>{t('Connected via {0}', picked.name)}</b>
-                      {t('Last used {0}', fmtAgo(conn.used))}
-                    </span>
-                  </>
-                ) : conn ? (
-                  <>
-                    <Icon name="hourglass" />
-                    <span>
-                      <b>{t('Signed in')}</b>
-                      {t('Waiting for {0} to call. Ask it something about your training.', picked.name)}
-                    </span>
-                  </>
-                ) : (
-                  <>
-                    <Icon name="hourglass" />
-                    <span>
-                      <b>{t('Not connected yet')}</b>
-                      {t('This turns green by itself once {0} has signed in and used ForkLift.', picked.name)}
-                    </span>
-                  </>
-                )}
-              </div>
-              {conn?.used ? (
-                <p className="as-try">{picked.tryIt()}</p>
-              ) : (
-                <Button size="sm" icon="reset" disabled={checking} onClick={check}>
-                  {checking ? t('Checking…') : t('Test the connection')}
-                </Button>
-              )}
-            </div>
+            <PickedDetail key={picked.id} picked={picked} conn={conn} copy={copy} checking={checking} check={check} />
           )}
 
-          <Section
-            title={t('Connected assistants')}
-            footer={
-              connected.length
-                ? t('Each one sees and changes only what you allowed when it signed in.')
-                : t('None yet. The steps above take about a minute.')
-            }
-          >
-            {connected.map(tok => {
-              const a = assistantById(tok.connector.assistant)
-              return (
-                <Row
-                  key={tok.id}
-                  icon="chat"
-                  iconTint={a?.tint || 'var(--grey)'}
-                  title={a?.name || tok.connector.client || tok.name}
-                  subtitle={[tokenLine(tok.scopes), tok.used ? t('Used {0}', fmtAgo(tok.used)) : t('Never used')].join(
-                    ' · '
-                  )}
-                  value={t('Disconnect')}
-                  accessory="none"
-                  onClick={() => revoke(tok)}
-                />
-              )
-            })}
-          </Section>
+          <ConnectedList connected={connected} revoke={revoke} />
           <p className="sect-f">
             {t('How it works and what each app needs:')}{' '}
             <a href={MCP_REMOTE_DOCS} target="_blank" rel="noopener noreferrer">

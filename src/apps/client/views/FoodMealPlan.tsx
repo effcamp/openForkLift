@@ -43,6 +43,124 @@ function Pick({ label, children }: { label: string; children: ReactNode }) {
   )
 }
 
+type Saved = NonNullable<ReturnType<typeof useSavedMeals>['data']>
+type Slot = { value: string; label: string }
+
+// One planned meal: its name and days, its place on the diary, and a way to take it off.
+function PlanLine({
+  p,
+  m,
+  slots,
+  slotName,
+  onRemove,
+  set
+}: {
+  p: MealPlanItem
+  m: Saved[number] | undefined
+  slots: Slot[]
+  slotName: (id: string) => string
+  onRemove: () => void
+  set: (change: Partial<MealPlanItem>) => void
+}) {
+  return (
+    <div className="lrow fnum-plan-line">
+      <div className="fnum-plan-top">
+        <span className="lrow-m">
+          <span className="lrow-t">{m?.name ?? '…'}</span>
+          <span className="lrow-s">
+            {[
+              slotName(p.slot),
+              daysText(p.days),
+              typeof m?.totals.totals.energy === 'number' ? energyText(m.totals.totals.energy) : null
+            ]
+              .filter(Boolean)
+              .join(' · ')}
+          </span>
+        </span>
+        <button
+          type="button"
+          className="iconbtn"
+          aria-label={t('Remove {0} from the plan', m?.name ?? '')}
+          onClick={onRemove}
+        >
+          <Icon name="trash" />
+        </button>
+      </div>
+      {slots.length > 0 && (
+        <Pick label={t('Meal')}>
+          <MenuButton title={t('Meal')} value={p.slot} options={slots} onChange={v => set({ slot: v })} />
+        </Pick>
+      )}
+      <DayChips days={p.days} onChange={d => set({ days: d })} label={t('Days')} />
+    </div>
+  )
+}
+
+// A saved meal, the diary meal it goes in and its days, or a word on how to save one first.
+function AddToPlan({
+  saved,
+  slots,
+  pick,
+  setMealId,
+  into,
+  setSlot,
+  days,
+  setDays,
+  full,
+  add
+}: {
+  saved: Saved
+  slots: Slot[]
+  pick: string
+  setMealId: (id: string) => void
+  into: string
+  setSlot: (id: string) => void
+  days: number[]
+  setDays: (d: number[]) => void
+  full: boolean
+  add: () => void
+}) {
+  return !saved.length ? (
+    <EmptyState
+      icon="calendar"
+      title={t('No saved meals yet')}
+      text={t('On the Food tab, open a meal with ⋯ and plan it from there.')}
+    />
+  ) : (
+    <div className="lrow fnum-plan-line">
+      <Pick label={t('Saved meal')}>
+        <MenuButton
+          title={t('Saved meal')}
+          value={pick}
+          options={saved.map(m => ({ value: m.id, label: m.name }))}
+          onChange={setMealId}
+        />
+      </Pick>
+      {slots.length > 0 && (
+        <Pick label={t('Meal')}>
+          <MenuButton title={t('Meal')} value={into} options={slots} onChange={setSlot} />
+        </Pick>
+      )}
+      <DayChips days={days} onChange={setDays} label={t('Days')} />
+      <Button variant="tinted" icon="plus" disabled={!pick || !into || full} onClick={add}>
+        {t('Add for {0}', daysText(days))}
+      </Button>
+    </div>
+  )
+}
+
+const firstId = (saved: Saved | undefined) => saved?.[0]?.id || ''
+const firstValue = (slots: Slot[]) => slots[0]?.value || ''
+// lines whose saved meal is gone (deleted from the add screen) are left out
+const planLines = (plan: MealPlanItem[], saved: Saved | undefined) =>
+  plan.flatMap(p => {
+    const m = saved?.find(x => x.id === p.mealId)
+    return m || !saved ? [{ p, m }] : []
+  })
+// opened from a saved meal, back is the saved meals
+const backTo = (from: string | null) =>
+  from ? { back: '/food/foods?view=meals', from: t('Saved meals') } : { back: '/food', from: t('Food') }
+
 export default function FoodMealPlan() {
   const today = foodToday()
   const day = useDiaryDay(today)
@@ -59,8 +177,8 @@ export default function FoodMealPlan() {
   const plan = user?.settings.mealPlan ?? []
   const slots = (day?.meals ?? []).map(m => ({ value: m.id, label: mealLabel(m) }))
   const slotName = (id: string) => slots.find(s => s.value === id)?.label ?? id
-  const pick = mealId || saved?.[0]?.id || ''
-  const into = slot || slots[0]?.value || ''
+  const pick = mealId || firstId(saved)
+  const into = slot || firstValue(slots)
   const save = async (next: MealPlanItem[]) => {
     try {
       await patchSettings({ mealPlan: next })
@@ -70,19 +188,11 @@ export default function FoodMealPlan() {
   }
   const set = (id: string, change: Partial<MealPlanItem>) =>
     void save(plan.map(p => (p.id === id ? { ...p, ...change } : p)))
-  // lines whose saved meal is gone (deleted from the add screen) are left out
-  const lines = plan.flatMap(p => {
-    const m = saved?.find(x => x.id === p.mealId)
-    return m || !saved ? [{ p, m }] : []
-  })
+  const lines = planLines(plan, saved)
 
   return (
     <div className="narrow food">
-      <PageHeader
-        back={from ? '/food/foods?view=meals' : '/food'}
-        from={from ? t('Saved meals') : t('Food')}
-        title={t('Meal plan')}
-      />
+      <PageHeader {...backTo(from)} title={t('Meal plan')} />
       {error && <div className="card food-error">{error.message}</div>}
       {(!user || !saved) && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {user && saved && (
@@ -94,78 +204,32 @@ export default function FoodMealPlan() {
               )}
             >
               {lines.map(({ p, m }) => (
-                <div key={p.id} className="lrow fnum-plan-line">
-                  <div className="fnum-plan-top">
-                    <span className="lrow-m">
-                      <span className="lrow-t">{m?.name ?? '…'}</span>
-                      <span className="lrow-s">
-                        {[
-                          slotName(p.slot),
-                          daysText(p.days),
-                          typeof m?.totals.totals.energy === 'number' ? energyText(m.totals.totals.energy) : null
-                        ]
-                          .filter(Boolean)
-                          .join(' · ')}
-                      </span>
-                    </span>
-                    <button
-                      type="button"
-                      className="iconbtn"
-                      aria-label={t('Remove {0} from the plan', m?.name ?? '')}
-                      onClick={() => void save(plan.filter(x => x.id !== p.id))}
-                    >
-                      <Icon name="trash" />
-                    </button>
-                  </div>
-                  {slots.length > 0 && (
-                    <Pick label={t('Meal')}>
-                      <MenuButton
-                        title={t('Meal')}
-                        value={p.slot}
-                        options={slots}
-                        onChange={v => set(p.id, { slot: v })}
-                      />
-                    </Pick>
-                  )}
-                  <DayChips days={p.days} onChange={d => set(p.id, { days: d })} label={t('Days')} />
-                </div>
+                <PlanLine
+                  key={p.id}
+                  p={p}
+                  m={m}
+                  slots={slots}
+                  slotName={slotName}
+                  onRemove={() => void save(plan.filter(x => x.id !== p.id))}
+                  set={change => set(p.id, change)}
+                />
               ))}
             </Section>
           )}
 
           <Section title={t('Add to the plan')}>
-            {!saved.length ? (
-              <EmptyState
-                icon="calendar"
-                title={t('No saved meals yet')}
-                text={t('On the Food tab, open a meal with ⋯ and plan it from there.')}
-              />
-            ) : (
-              <div className="lrow fnum-plan-line">
-                <Pick label={t('Saved meal')}>
-                  <MenuButton
-                    title={t('Saved meal')}
-                    value={pick}
-                    options={saved.map(m => ({ value: m.id, label: m.name }))}
-                    onChange={setMealId}
-                  />
-                </Pick>
-                {slots.length > 0 && (
-                  <Pick label={t('Meal')}>
-                    <MenuButton title={t('Meal')} value={into} options={slots} onChange={setSlot} />
-                  </Pick>
-                )}
-                <DayChips days={days} onChange={setDays} label={t('Days')} />
-                <Button
-                  variant="tinted"
-                  icon="plus"
-                  disabled={!pick || !into || plan.length >= MAX_PLAN}
-                  onClick={() => void save([...plan, { id: newPlanId(), mealId: pick, slot: into, days }])}
-                >
-                  {t('Add for {0}', daysText(days))}
-                </Button>
-              </div>
-            )}
+            <AddToPlan
+              saved={saved}
+              slots={slots}
+              pick={pick}
+              setMealId={setMealId}
+              into={into}
+              setSlot={setSlot}
+              days={days}
+              setDays={setDays}
+              full={plan.length >= MAX_PLAN}
+              add={() => void save([...plan, { id: newPlanId(), mealId: pick, slot: into, days }])}
+            />
           </Section>
         </>
       )}

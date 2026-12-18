@@ -214,10 +214,371 @@ function GoalSheet({
   )
 }
 
+type CheckIn = CheckInState
+type Basis = NonNullable<CheckIn['estimate']['basis']>
+
+function NotReady({ s }: { s: CheckIn }) {
+  return (
+    <div className="card food-first">
+      <b>{t('Not enough data yet')}</b>
+      {!!s.missing && s.missing.completeDays + s.missing.weighIns > 0 && (
+        <p className="muted small">
+          {t(
+            'Still needed in the last three weeks: {0} fully logged days and {1} weigh-ins.',
+            s.missing?.completeDays ?? 0,
+            s.missing?.weighIns ?? 0
+          )}
+        </p>
+      )}
+      {s.missing?.days !== undefined && (
+        <p className="small">
+          {tn(
+            'Log everything and weigh in each day, and it is ready in about {0} day.',
+            'Log everything and weigh in each day, and it is ready in about {0} days.',
+            s.missing.days
+          )}
+        </p>
+      )}
+      <p className="muted small">
+        {t(
+          'The check-in works out what you really burn from what you eat and how your weight moves. Log your days fully and weigh in a few times a week.'
+        )}
+      </p>
+    </div>
+  )
+}
+
+// What you burn, how sure it is, and how it moved.
+function BurnCard({ s, confText }: { s: CheckIn; confText: string }) {
+  const prefs = useFoodPrefs()
+  return (
+    <div className="card">
+      <div className="muted small">{t('You burn about')}</div>
+      <div className="food-big">
+        <b>{energyNum(s.estimate.tdee)}</b>{' '}
+        <span className="muted">
+          {energyUnitLabel()} {t('a day')}
+        </span>
+      </div>
+      <p className="muted small">
+        {t('Confidence: {0}. It started from {1}, the estimate from your answers.', confText, kcal(s.estimate.prior))}
+      </p>
+      {s.estimate.points.length > 1 && (
+        <div className="chart">
+          <LineChart
+            h={130}
+            unit={energyUnitLabel()}
+            color="var(--orange)"
+            ariaLabel={t('What you burn')}
+            points={s.estimate.points.map(p => ({
+              t: Date.parse(p.date + 'T12:00:00Z'),
+              y: Math.round(energyIn(p.tdee, prefs.energyUnit)),
+              d: p.date
+            }))}
+          />
+        </div>
+      )}
+    </div>
+  )
+}
+
+// Why: what you ate and what your weight did.
+function WhySection({ s, b, unit }: { s: CheckIn; b: Basis; unit: WeightUnit }) {
+  const nav = useNavigate()
+  return (
+    <Section
+      title={t('Why')}
+      footer={t('What you ate, minus what your weight says was stored or lost (7700 kcal per kg), is what you burned.')}
+    >
+      <Row
+        title={t('You ate')}
+        subtitle={t('{0} of {1} days fully logged', b.completeDays, b.days)}
+        value={kcal(b.meanIntake)}
+      />
+      <Row
+        title={t('Trend weight')}
+        subtitle={t('{0} weigh-ins', b.weighIns)}
+        value={
+          b.trendChangeKg === null
+            ? '–'
+            : `${b.trendChangeKg > 0 ? '+' : ''}${fmtNum(kgToUnit(b.trendChangeKg, unit))} ${unit}`
+        }
+      />
+      {b.observed !== undefined && Math.abs(b.observed - s.estimate.tdee) > 0.05 * s.estimate.tdee && (
+        <Row
+          title={t('These weeks alone say')}
+          subtitle={t('The estimate moves there step by step from {0}.', kcal(s.estimate.prior))}
+          value={kcal(b.observed)}
+        />
+      )}
+      {s.training && s.training.sessions > 0 && (
+        <Row
+          title={t('Training')}
+          subtitle={t(
+            '{0} sessions, roughly {1}, already inside what you burn',
+            s.training.sessions,
+            kcal(s.training.kcal)
+          )}
+        />
+      )}
+      <Row title={t('You burn')} value={<b>{kcal(s.estimate.tdee)}</b>} />
+      <Row
+        icon="scale"
+        title={t('Food and weight')}
+        subtitle={t('Week by week, and whether they match')}
+        accessory="chevron"
+        onClick={() => void nav('/stats/food-weight?from=checkin')}
+      />
+    </Section>
+  )
+}
+
+interface GoalProps {
+  s: CheckIn
+  pace: number
+  pctMode: boolean
+  bodyKg: number | null
+  paceText: (p: number) => string
+  setPace: (v: number) => void
+  patch: (next: CheckInSettings) => Promise<void>
+  taper: boolean
+  unit: WeightUnit
+  openGoal: () => void
+}
+function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper, unit, openGoal }: GoalProps) {
+  return (
+    <Section
+      title={t('Your goal')}
+      footer={s.pace.reached ? t('You reached your goal weight: the check-in now aims to hold it.') : undefined}
+    >
+      <SelectRow
+        icon="target"
+        title={t('Pace')}
+        value={pace}
+        options={PACES.map(p => ({
+          value: p,
+          label: paceText(p),
+          subtitle:
+            pctMode && p !== 0 && bodyKg
+              ? t('About {0} a week now', `${fmtNum(kgToUnit(Math.abs(p * bodyKg) / 100, unit))} ${unit}`)
+              : undefined
+        }))}
+        onChange={setPace}
+      />
+      <Row
+        title={t('Pace in')}
+        subtitle={
+          pctMode
+            ? t('A share of your weight slows down as the weight comes off.')
+            : t('A fixed amount a week, or a share of your body weight.')
+        }
+      >
+        <Segmented
+          value={pctMode ? 'pct' : 'kg'}
+          onChange={v => s && void patch(switchPaceUnit(v, s.pace.kgPerWeek, bodyKg))}
+          options={[
+            { value: 'kg' as const, label: unit },
+            { value: 'pct' as const, label: '%' }
+          ]}
+        />
+      </Row>
+      <Row
+        icon="scale"
+        title={t('Goal weight')}
+        value={s.goalKg != null ? `${fmtNum(kgToUnit(s.goalKg, unit))} ${unit}` : t('None')}
+        accessory="chevron"
+        onClick={openGoal}
+      />
+      {s.goalKg != null && pace !== 0 && (
+        <Row
+          title={t('Soft landing')}
+          subtitle={
+            s.pace.taper !== undefined
+              ? t(
+                  'Easing off near your goal: {0} a week now.',
+                  `${fmtNum(kgToUnit(Math.abs(s.pace.kgPerWeek), unit))} ${unit}`
+                )
+              : t('The pace eases off over the last weeks before your goal.')
+          }
+        >
+          <Switch checked={taper} onChange={v => void patch({ taper: v })} />
+        </Row>
+      )}
+      <Row
+        title={t('Pause the check-in')}
+        subtitle={t('For a holiday or a sick week: no new targets until you switch it back.')}
+      >
+        <Switch checked={s.paused} onChange={v => void patch({ paused: v })} />
+      </Row>
+    </Section>
+  )
+}
+
+// The targets the check-in proposes, against the ones you have now.
+function ProposalCard({
+  s,
+  proposal,
+  busy,
+  decide,
+  openEdit
+}: {
+  s: CheckIn
+  proposal: NonNullable<CheckIn['proposal']>
+  busy: boolean
+  decide: (action: 'accept' | 'skip') => Promise<void>
+  openEdit: () => void
+}) {
+  return (
+    <div className="card">
+      <b>{s.due ? t('New targets for this week') : t('A preview of next week')}</b>
+      <p className="muted small">
+        {proposal.steady
+          ? t('Your targets fit what you burn: nothing to change.')
+          : t(
+              'The maths asks for {0}; the targets move halfway there each week, so big changes come over two or three check-ins.',
+              kcal(proposal.raw)
+            )}
+      </p>
+      <table className="food-ci">
+        <thead>
+          <tr>
+            <th />
+            <th>{t('Now')}</th>
+            <th>{t('New')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {MACROS.map(k => (
+            <tr key={k}>
+              <th scope="row">{macroName(k)}</th>
+              <td className="muted">{k === 'energy' ? kcal(s.current.energy) : grams(s.current[k])}</td>
+              <td>
+                <b>{k === 'energy' ? kcal(proposal.energy) : grams(s.proposal![k])}</b>
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {!s.due && s.last && (
+        <p className="muted small">{t('The next check-in is due on {0}.', fmtDate(nextCheckIn(s.last.date), true))}</p>
+      )}
+      <div style={{ height: 10 }} />
+      <Button variant="primary" disabled={busy} onClick={() => void decide('accept')}>
+        {proposal.steady ? t('Keep my targets') : t('Use the new targets')}
+      </Button>
+      <div className="food-ci-btns">
+        <Button disabled={busy} onClick={openEdit}>
+          {t('Edit')}
+        </Button>
+        <Button variant="plain" disabled={busy} onClick={() => void decide('skip')}>
+          {t('Skip this week')}
+        </Button>
+      </div>
+    </div>
+  )
+}
+
+function History({ s }: { s: CheckIn }) {
+  return (
+    <Section title={t('Earlier check-ins')}>
+      {s.history.map(h => (
+        <Row
+          key={h.id}
+          title={fmtDate(h.date, true, true)}
+          subtitle={`${h.status === 'skipped' ? t('Skipped') : h.status === 'edited' ? t('Edited') : t('Accepted')} · ${t('burned {0}', kcal(h.tdee))}`}
+          value={h.applied?.energy ? kcal(h.applied.energy) : '–'}
+        />
+      ))}
+    </Section>
+  )
+}
+
+const paceTextOf = (p: number, pctMode: boolean, unit: WeightUnit) =>
+  p === 0
+    ? t('Hold my weight')
+    : pctMode
+      ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', fmtNum(Math.abs(p)))
+      : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', `${fmtNum(kgToUnit(Math.abs(p), unit))} ${unit}`)
+// The pace is kept in the unit it is shown in, and the other one cleared.
+const paceSetting = (pctMode: boolean, v: number): CheckInSettings =>
+  pctMode ? { pctPerWeek: v, kgPerWeek: undefined } : { kgPerWeek: v, pctPerWeek: undefined }
+function confTextOf(s: CheckIn | undefined) {
+  const conf = s ? confidenceLevel(s.estimate.confidence) : 'low'
+  return conf === 'high' ? t('high') : conf === 'mid' ? t('medium') : t('low')
+}
+const backTo = (fromTargets: boolean) =>
+  fromTargets ? { back: '/food/targets', from: t('Targets') } : { back: '/food', from: t('Food') }
+
+function openGoalSheet(s: CheckIn | undefined, unit: WeightUnit, setGoal: (v: number | null) => Promise<void>) {
+  return useUI
+    .getState()
+    .openSheet((close: () => void) => (
+      <GoalSheet
+        value={s?.goalKg != null ? kgToUnit(s.goalKg, unit) : null}
+        unit={unit}
+        onSave={v => void setGoal(v)}
+        close={close}
+      />
+    ))
+}
+
+function openEditSheet(s: CheckIn | undefined, decide: (action: 'edit', m: Required<Macros>) => Promise<void>) {
+  return (
+    s?.proposal &&
+    useUI.getState().openSheet((close: () => void) => (
+      <EditSheet
+        start={{
+          energy: s.proposal!.energy,
+          protein: s.proposal!.protein,
+          carbohydrate: s.proposal!.carbohydrate,
+          fat: s.proposal!.fat
+        }}
+        onSave={m => decide('edit', m)}
+        close={close}
+      />
+    ))
+  )
+}
+
+// The check-in once it has enough to go on: what you burn and why, your goal, and new targets.
+function Ready({
+  s,
+  confText,
+  unit,
+  goal,
+  busy,
+  decide,
+  openEdit
+}: {
+  s: CheckIn
+  confText: string
+  unit: WeightUnit
+  goal: Omit<GoalProps, 's' | 'unit'>
+  busy: boolean
+  decide: (action: 'accept' | 'skip') => Promise<void>
+  openEdit: () => void
+}) {
+  const b = s.estimate.basis
+  return (
+    <>
+      <BurnCard s={s} confText={confText} />
+
+      {b && <WhySection s={s} b={b} unit={unit} />}
+
+      {s.training && s.training.trends.length > 0 && (
+        <Strength training={s.training} pace={goal.pace} unit={unit} onSlow={goal.setPace} paceText={goal.paceText} />
+      )}
+
+      <GoalSection s={s} unit={unit} {...goal} />
+
+      {s.proposal && <ProposalCard s={s} proposal={s.proposal} busy={busy} decide={decide} openEdit={openEdit} />}
+    </>
+  )
+}
+
 export default function FoodCheckIn() {
   const nav = useNavigate()
   const fromTargets = useSearchParams()[0].get('from') === 'targets'
-  const prefs = useFoodPrefs()
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
   const today = foodToday()
@@ -259,300 +620,33 @@ export default function FoodCheckIn() {
 
   const pctMode = set.pctPerWeek !== undefined
   const bodyKg = s?.trendKg ?? null
-  const paceText = (p: number) =>
-    p === 0
-      ? t('Hold my weight')
-      : pctMode
-        ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', fmtNum(Math.abs(p)))
-        : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', `${fmtNum(kgToUnit(Math.abs(p), unit))} ${unit}`)
+  const paceText = (p: number) => paceTextOf(p, pctMode, unit)
   const pace = s ? paceNow(s.pace, set) : 0
-  const setPace = (v: number) =>
-    void patch(pctMode ? { pctPerWeek: v, kgPerWeek: undefined } : { kgPerWeek: v, pctPerWeek: undefined })
-  const conf = s ? confidenceLevel(s.estimate.confidence) : 'low'
-  const confText = conf === 'high' ? t('high') : conf === 'mid' ? t('medium') : t('low')
-  const b = s?.estimate.basis
-  const openGoal = () =>
-    useUI
-      .getState()
-      .openSheet((close: () => void) => (
-        <GoalSheet
-          value={s?.goalKg != null ? kgToUnit(s.goalKg, unit) : null}
-          unit={unit}
-          onSave={v => void setGoal(v)}
-          close={close}
-        />
-      ))
-  const openEdit = () =>
-    s?.proposal &&
-    useUI.getState().openSheet((close: () => void) => (
-      <EditSheet
-        start={{
-          energy: s.proposal!.energy,
-          protein: s.proposal!.protein,
-          carbohydrate: s.proposal!.carbohydrate,
-          fat: s.proposal!.fat
-        }}
-        onSave={m => decide('edit', m)}
-        close={close}
-      />
-    ))
-
+  const setPace = (v: number) => void patch(paceSetting(pctMode, v))
+  const confText = confTextOf(s)
+  const openGoal = () => openGoalSheet(s, unit, setGoal)
+  const openEdit = () => openEditSheet(s, decide)
   return (
     <div className="narrow food">
-      <PageHeader
-        back={fromTargets ? '/food/targets' : '/food'}
-        from={fromTargets ? t('Targets') : t('Food')}
-        title={t('Weekly check-in')}
-      />
+      <PageHeader {...backTo(fromTargets)} title={t('Weekly check-in')} />
       {error && !s && <LoadError error={error} retry={() => void refetch()} />}
       {!s && !error && <div className="muted food-loading">{t('Loading…')}</div>}
 
-      {s && !s.ready && (
-        <div className="card food-first">
-          <b>{t('Not enough data yet')}</b>
-          {!!s.missing && s.missing.completeDays + s.missing.weighIns > 0 && (
-            <p className="muted small">
-              {t(
-                'Still needed in the last three weeks: {0} fully logged days and {1} weigh-ins.',
-                s.missing?.completeDays ?? 0,
-                s.missing?.weighIns ?? 0
-              )}
-            </p>
-          )}
-          {s.missing?.days !== undefined && (
-            <p className="small">
-              {tn(
-                'Log everything and weigh in each day, and it is ready in about {0} day.',
-                'Log everything and weigh in each day, and it is ready in about {0} days.',
-                s.missing.days
-              )}
-            </p>
-          )}
-          <p className="muted small">
-            {t(
-              'The check-in works out what you really burn from what you eat and how your weight moves. Log your days fully and weigh in a few times a week.'
-            )}
-          </p>
-        </div>
-      )}
+      {s && !s.ready && <NotReady s={s} />}
 
       {s && s.ready && (
-        <>
-          <div className="card">
-            <div className="muted small">{t('You burn about')}</div>
-            <div className="food-big">
-              <b>{energyNum(s.estimate.tdee)}</b>{' '}
-              <span className="muted">
-                {energyUnitLabel()} {t('a day')}
-              </span>
-            </div>
-            <p className="muted small">
-              {t(
-                'Confidence: {0}. It started from {1}, the estimate from your answers.',
-                confText,
-                kcal(s.estimate.prior)
-              )}
-            </p>
-            {s.estimate.points.length > 1 && (
-              <div className="chart">
-                <LineChart
-                  h={130}
-                  unit={energyUnitLabel()}
-                  color="var(--orange)"
-                  ariaLabel={t('What you burn')}
-                  points={s.estimate.points.map(p => ({
-                    t: Date.parse(p.date + 'T12:00:00Z'),
-                    y: Math.round(energyIn(p.tdee, prefs.energyUnit)),
-                    d: p.date
-                  }))}
-                />
-              </div>
-            )}
-          </div>
-
-          {b && (
-            <Section
-              title={t('Why')}
-              footer={t(
-                'What you ate, minus what your weight says was stored or lost (7700 kcal per kg), is what you burned.'
-              )}
-            >
-              <Row
-                title={t('You ate')}
-                subtitle={t('{0} of {1} days fully logged', b.completeDays, b.days)}
-                value={kcal(b.meanIntake)}
-              />
-              <Row
-                title={t('Trend weight')}
-                subtitle={t('{0} weigh-ins', b.weighIns)}
-                value={
-                  b.trendChangeKg === null
-                    ? '–'
-                    : `${b.trendChangeKg > 0 ? '+' : ''}${fmtNum(kgToUnit(b.trendChangeKg, unit))} ${unit}`
-                }
-              />
-              {b.observed !== undefined && Math.abs(b.observed - s.estimate.tdee) > 0.05 * s.estimate.tdee && (
-                <Row
-                  title={t('These weeks alone say')}
-                  subtitle={t('The estimate moves there step by step from {0}.', kcal(s.estimate.prior))}
-                  value={kcal(b.observed)}
-                />
-              )}
-              {s.training && s.training.sessions > 0 && (
-                <Row
-                  title={t('Training')}
-                  subtitle={t(
-                    '{0} sessions, roughly {1}, already inside what you burn',
-                    s.training.sessions,
-                    kcal(s.training.kcal)
-                  )}
-                />
-              )}
-              <Row title={t('You burn')} value={<b>{kcal(s.estimate.tdee)}</b>} />
-              <Row
-                icon="scale"
-                title={t('Food and weight')}
-                subtitle={t('Week by week, and whether they match')}
-                accessory="chevron"
-                onClick={() => void nav('/stats/food-weight?from=checkin')}
-              />
-            </Section>
-          )}
-
-          {s.training && s.training.trends.length > 0 && (
-            <Strength training={s.training} pace={pace} unit={unit} onSlow={setPace} paceText={paceText} />
-          )}
-
-          <Section
-            title={t('Your goal')}
-            footer={s.pace.reached ? t('You reached your goal weight: the check-in now aims to hold it.') : undefined}
-          >
-            <SelectRow
-              icon="target"
-              title={t('Pace')}
-              value={pace}
-              options={PACES.map(p => ({
-                value: p,
-                label: paceText(p),
-                subtitle:
-                  pctMode && p !== 0 && bodyKg
-                    ? t('About {0} a week now', `${fmtNum(kgToUnit(Math.abs(p * bodyKg) / 100, unit))} ${unit}`)
-                    : undefined
-              }))}
-              onChange={setPace}
-            />
-            <Row
-              title={t('Pace in')}
-              subtitle={
-                pctMode
-                  ? t('A share of your weight slows down as the weight comes off.')
-                  : t('A fixed amount a week, or a share of your body weight.')
-              }
-            >
-              <Segmented
-                value={pctMode ? 'pct' : 'kg'}
-                onChange={v => s && void patch(switchPaceUnit(v, s.pace.kgPerWeek, bodyKg))}
-                options={[
-                  { value: 'kg' as const, label: unit },
-                  { value: 'pct' as const, label: '%' }
-                ]}
-              />
-            </Row>
-            <Row
-              icon="scale"
-              title={t('Goal weight')}
-              value={s.goalKg != null ? `${fmtNum(kgToUnit(s.goalKg, unit))} ${unit}` : t('None')}
-              accessory="chevron"
-              onClick={openGoal}
-            />
-            {s.goalKg != null && pace !== 0 && (
-              <Row
-                title={t('Soft landing')}
-                subtitle={
-                  s.pace.taper !== undefined
-                    ? t(
-                        'Easing off near your goal: {0} a week now.',
-                        `${fmtNum(kgToUnit(Math.abs(s.pace.kgPerWeek), unit))} ${unit}`
-                      )
-                    : t('The pace eases off over the last weeks before your goal.')
-                }
-              >
-                <Switch checked={set.taper !== false} onChange={v => void patch({ taper: v })} />
-              </Row>
-            )}
-            <Row
-              title={t('Pause the check-in')}
-              subtitle={t('For a holiday or a sick week: no new targets until you switch it back.')}
-            >
-              <Switch checked={s.paused} onChange={v => void patch({ paused: v })} />
-            </Row>
-          </Section>
-
-          {s.proposal && (
-            <div className="card">
-              <b>{s.due ? t('New targets for this week') : t('A preview of next week')}</b>
-              <p className="muted small">
-                {s.proposal.steady
-                  ? t('Your targets fit what you burn: nothing to change.')
-                  : t(
-                      'The maths asks for {0}; the targets move halfway there each week, so big changes come over two or three check-ins.',
-                      kcal(s.proposal.raw)
-                    )}
-              </p>
-              <table className="food-ci">
-                <thead>
-                  <tr>
-                    <th />
-                    <th>{t('Now')}</th>
-                    <th>{t('New')}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {MACROS.map(k => (
-                    <tr key={k}>
-                      <th scope="row">{macroName(k)}</th>
-                      <td className="muted">{k === 'energy' ? kcal(s.current.energy) : grams(s.current[k])}</td>
-                      <td>
-                        <b>{k === 'energy' ? kcal(s.proposal!.energy) : grams(s.proposal![k])}</b>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              {!s.due && s.last && (
-                <p className="muted small">
-                  {t('The next check-in is due on {0}.', fmtDate(nextCheckIn(s.last.date), true))}
-                </p>
-              )}
-              <div style={{ height: 10 }} />
-              <Button variant="primary" disabled={busy} onClick={() => void decide('accept')}>
-                {s.proposal.steady ? t('Keep my targets') : t('Use the new targets')}
-              </Button>
-              <div className="food-ci-btns">
-                <Button disabled={busy} onClick={openEdit}>
-                  {t('Edit')}
-                </Button>
-                <Button variant="plain" disabled={busy} onClick={() => void decide('skip')}>
-                  {t('Skip this week')}
-                </Button>
-              </div>
-            </div>
-          )}
-        </>
+        <Ready
+          s={s}
+          confText={confText}
+          unit={unit}
+          goal={{ pace, pctMode, bodyKg, paceText, setPace, patch, taper: set.taper !== false, openGoal }}
+          busy={busy}
+          decide={decide}
+          openEdit={openEdit}
+        />
       )}
 
-      {s && s.history.length > 0 && (
-        <Section title={t('Earlier check-ins')}>
-          {s.history.map(h => (
-            <Row
-              key={h.id}
-              title={fmtDate(h.date, true, true)}
-              subtitle={`${h.status === 'skipped' ? t('Skipped') : h.status === 'edited' ? t('Edited') : t('Accepted')} · ${t('burned {0}', kcal(h.tdee))}`}
-              value={h.applied?.energy ? kcal(h.applied.energy) : '–'}
-            />
-          ))}
-        </Section>
-      )}
+      {s && s.history.length > 0 && <History s={s} />}
       {s && (
         <Section>
           <Row

@@ -1474,7 +1474,7 @@
   "src/apps/client/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
    "typescript(no-misused-promises)": 2,
-   "typescript(no-non-null-assertion)": 6
+   "typescript(no-non-null-assertion)": 5
   },
   "src/apps/client/views/FoodHow.tsx": {
    "typescript(no-misused-promises)": 1
@@ -1587,8 +1587,7 @@
   "src/apps/client/views/OwnFood.tsx": {
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 5,
-   "typescript(no-non-null-assertion)": 1,
-   "typescript(no-unnecessary-type-assertion)": 1
+   "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/views/PermissionSteps.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
@@ -2494,38 +2493,6 @@
   }
  },
  "functions": {
-  "src/apps/client/views/Assistants.tsx": {
-   "eslint(complexity)": "22",
-   "eslint(max-lines-per-function)": "236"
-  },
-  "src/apps/client/views/Food.tsx": {
-   "eslint(complexity)": "31"
-  },
-  "src/apps/client/views/FoodBarcode.tsx": {
-   "eslint(complexity)": "24"
-  },
-  "src/apps/client/views/FoodCheckIn.tsx": {
-   "eslint(complexity)": "54",
-   "eslint(max-lines-per-function)": "340"
-  },
-  "src/apps/client/views/FoodHow.tsx": {
-   "eslint(complexity)": "50",
-   "eslint(max-lines-per-function)": "236"
-  },
-  "src/apps/client/views/FoodMealPlan.tsx": {
-   "eslint(complexity)": "29"
-  },
-  "src/apps/client/views/FoodSetup.tsx": {
-   "eslint(complexity)": "59",
-   "eslint(max-lines-per-function)": "343"
-  },
-  "src/apps/client/views/FoodTargets.tsx": {
-   "eslint(complexity)": "23 23",
-   "eslint(max-lines-per-function)": "239"
-  },
-  "src/apps/client/views/FoodWeight.tsx": {
-   "eslint(complexity)": "21"
-  },
   "src/apps/client/views/Home.tsx": {
    "eslint(complexity)": "100",
    "eslint(max-lines-per-function)": "527"
@@ -2542,10 +2509,6 @@
    "eslint(complexity)": "36 33",
    "eslint(max-lines-per-function)": "235 219"
   },
-  "src/apps/client/views/OwnFood.tsx": {
-   "eslint(complexity)": "39",
-   "eslint(max-lines-per-function)": "278"
-  },
   "src/apps/client/views/Plan.tsx": {
    "eslint(complexity)": "48 33 25",
    "eslint(max-lines-per-function)": "348"
@@ -2557,16 +2520,6 @@
   "src/apps/client/views/Settings.tsx": {
    "eslint(complexity)": "38 21",
    "eslint(max-lines-per-function)": "1745 315 231 213"
-  },
-  "src/apps/client/views/SupplementEdit.tsx": {
-   "eslint(complexity)": "23",
-   "eslint(max-lines-per-function)": "246"
-  },
-  "src/apps/client/views/Supplements.tsx": {
-   "eslint(complexity)": "23"
-  },
-  "src/apps/client/views/Tools.tsx": {
-   "eslint(complexity)": "32"
   }
  }
 }

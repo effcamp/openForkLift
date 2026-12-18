@@ -46,6 +46,79 @@ function stateOf(
   return q.error ? { kind: 'error', message: q.error.message } : { kind: 'looking' }
 }
 
+// Where the lookup stands, while it has no answer to show.
+function LookupNote({ state, code, retry }: { state: State; code: string | null; retry: () => void }) {
+  return (
+    <>
+      {state.kind === 'looking' && (
+        <div className="muted food-looking" role="status">
+          {t('Looking up {0}', code ?? '')}
+        </div>
+      )}
+      {state.kind === 'invalid' && (
+        <div className="muted small food-note" role="alert">
+          {t('That is not a valid barcode. Check the digits and try again.')}
+        </div>
+      )}
+      {state.kind === 'error' && (
+        <div className="food-note" role="alert">
+          <div className="muted small">{state.message}</div>
+          <Button size="sm" variant="tinted" onClick={retry}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
+    </>
+  )
+}
+
+// No product has this code: add it from its label or by hand, or look it up by name.
+function NotFound({
+  r,
+  newPath,
+  addPath,
+  retry
+}: {
+  r: Extract<BarcodeLookup, { status: 'not_found' }>
+  newPath: (barcode: string) => string
+  addPath: string
+  retry: () => void
+}) {
+  const nav = useNavigate()
+  return (
+    <EmptyState
+      icon="barcode"
+      title={t('No product has the barcode {0} yet.', r.barcode)}
+      text={
+        r.providerErrors.length
+          ? t('Open Food Facts could not be reached, so it may still know it. Try again, or add it from its label.')
+          : t('Add it from its label, and the next scan finds it.')
+      }
+    >
+      <div className="food-bc-acts">
+        <Button
+          variant="primary"
+          icon="camera"
+          onClick={e => startLabel(e.currentTarget, to => void nav(to), newPath(r.barcode))}
+        >
+          {t('Scan its label')}
+        </Button>
+        <Button variant="tinted" icon="plus" onClick={() => void nav(newPath(r.barcode))}>
+          {t('Add this product')}
+        </Button>
+        {r.providerErrors.length > 0 && (
+          <Button variant="tinted" onClick={retry}>
+            {t('Try again')}
+          </Button>
+        )}
+        <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
+          {t('Search by name')}
+        </Button>
+      </div>
+    </EmptyState>
+  )
+}
+
 export default function FoodBarcode() {
   const nav = useNavigate()
   const here = useLocation()
@@ -119,56 +192,10 @@ export default function FoodBarcode() {
     <div className="narrow food">
       <PageHeader back={dayPath} from={t('Food')} title={t('Barcode')} sub={code} />
 
-      {state.kind === 'looking' && (
-        <div className="muted food-looking" role="status">
-          {t('Looking up {0}', code ?? '')}
-        </div>
-      )}
-      {state.kind === 'invalid' && (
-        <div className="muted small food-note" role="alert">
-          {t('That is not a valid barcode. Check the digits and try again.')}
-        </div>
-      )}
-      {state.kind === 'error' && (
-        <div className="food-note" role="alert">
-          <div className="muted small">{state.message}</div>
-          <Button size="sm" variant="tinted" onClick={() => void lookup.refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
+      <LookupNote state={state} code={code} retry={() => void lookup.refetch()} />
       {r?.status === 'found' && <ProductCard food={r.food} onLog={log} />}
       {r?.status === 'not_found' && (
-        <EmptyState
-          icon="barcode"
-          title={t('No product has the barcode {0} yet.', r.barcode)}
-          text={
-            r.providerErrors.length
-              ? t('Open Food Facts could not be reached, so it may still know it. Try again, or add it from its label.')
-              : t('Add it from its label, and the next scan finds it.')
-          }
-        >
-          <div className="food-bc-acts">
-            <Button
-              variant="primary"
-              icon="camera"
-              onClick={e => startLabel(e.currentTarget, to => void nav(to), newPath(r.barcode))}
-            >
-              {t('Scan its label')}
-            </Button>
-            <Button variant="tinted" icon="plus" onClick={() => void nav(newPath(r.barcode))}>
-              {t('Add this product')}
-            </Button>
-            {r.providerErrors.length > 0 && (
-              <Button variant="tinted" onClick={() => void lookup.refetch()}>
-                {t('Try again')}
-              </Button>
-            )}
-            <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
-              {t('Search by name')}
-            </Button>
-          </div>
-        </EmptyState>
+        <NotFound r={r} newPath={newPath} addPath={addPath} retry={() => void lookup.refetch()} />
       )}
 
       {state.kind !== 'looking' && (

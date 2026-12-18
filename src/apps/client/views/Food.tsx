@@ -14,7 +14,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs } from '../store/useFood.ts'
+import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs, type FoodDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
@@ -45,7 +45,16 @@ import { PlannedDay, PlannedRow, WhatFits, type PlannedFor } from '../components
 import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
-import type { Companion, DayTargets, DiaryDay, DiaryEntry, NutrientTotals } from '@forklift/contract/food/types'
+import type {
+  Companion,
+  DayTargets,
+  DiaryDay,
+  DiaryEntry,
+  MealPlanItem,
+  NutrientTotals,
+  SavedMeal
+} from '@forklift/contract/food/types'
+import type { State } from '@forklift/core/model'
 import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
@@ -377,13 +386,112 @@ function CheckInDue() {
   )
 }
 
+// The saved meals planned for this day that are not logged yet, by the meal they go in.
+function plannedFor(onPlan: MealPlanItem[], savedMeals: SavedMeal[] | undefined, day: DiaryDay | null) {
+  const entries = day?.meals.flatMap(m => m.entries) ?? []
+  const planned: Record<string, PlannedFor> = {}
+  for (const p of onPlan) {
+    const meal = savedMeals?.find(x => x.id === p.mealId)
+    if (meal && day && !isLogged(p, entries)) (planned[p.slot] ??= []).push({ p, meal })
+  }
+  return planned
+}
+// With the water card off, a drink is added from the menu.
+const drinkItem = (S: State, date: string) =>
+  S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []
+
+function LoadState({
+  day,
+  error,
+  loading,
+  reload
+}: {
+  day: DiaryDay | null
+  error: string | null
+  loading: boolean
+  reload: () => void
+}) {
+  return (
+    <>
+      {error && !day && (
+        <div className="card food-error">
+          <div>{error}</div>
+          <div style={{ height: 10 }} />
+          <Button size="sm" icon="reset" onClick={reload}>
+            {t('Try again')}
+          </Button>
+        </div>
+      )}
+      {!day && loading && <div className="muted food-loading">{t('Loading…')}</div>}
+    </>
+  )
+}
+
+interface DayBodyProps {
+  day: DiaryDay
+  date: string
+  today: string
+  go: (d: string) => void
+  fd: FoodDay
+  before: DiaryDay | null
+  comp: Record<string, Companion[]>
+  planned: Record<string, PlannedFor>
+  swipe: ReturnType<typeof useDaySwipe>
+  meals: { id: string; name: string }[]
+}
+// The day once it is read: totals, meals, water, supplements and what fits.
+function DayBody({ day, date, today, go, fd, before, comp, planned, swipe, meals }: DayBodyProps) {
+  const S = useStore(s => s.S)
+  const { targets, targetsKnown, training, error } = fd
+  const prev = shiftDay(date, -1)
+  const repeat = repeatCount(day, before)
+  return (
+    <>
+      <Totals
+        day={day}
+        totals={day.totals.combined}
+        targets={targets}
+        targetsKnown={targetsKnown}
+        training={training}
+        swipe={swipe}
+      />
+      <TrainingChips date={date} />
+      {date > today && <PlannedDay />}
+      {date === today && <CheckInDue />}
+      <FoodMealGap date={date} today={today} go={go} />
+      {error && <div className="muted small food-note">{error}</div>}
+      <Waiting />
+      {repeat > 0 && (
+        <Button
+          variant="tinted"
+          icon="repeat"
+          className="food-repeat"
+          onClick={() => void copyInto({ fromDate: prev, toDate: date })}
+        >
+          {date === today
+            ? t('Repeat yesterday · {0}', foodsCount(repeat))
+            : t('Repeat the day before · {0}', foodsCount(repeat))}
+        </Button>
+      )}
+      <Meals key={date} day={day} date={date} before={before} comp={comp} planned={planned} />
+      <div style={{ height: 18 }} />
+      {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
+      <SupplementsToday date={date} />
+      {date === today && S.showFits !== false && (
+        <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />
+      )}
+    </>
+  )
+}
+
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const today = foodToday()
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
-  const { day, targets, targetsKnown, training, loading, error, reload } = useFoodDay(date)
+  const fd = useFoodDay(date)
+  const { day, loading, error, reload } = fd
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
   const prev = shiftDay(date, -1)
@@ -395,17 +503,11 @@ export default function Food() {
     trpc.food.diary.companions.queryOptions({ date }, { enabled: withFood, select: r => r.meals })
   )
   const comp = (withFood && companions) || {}
-  const repeat = repeatCount(day, before)
   // the meal plan: saved meals set to this weekday, each in its meal until eaten, skipped or the day is over
   useFoodPrefs()
   const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date, today)
   const savedMeals = useSavedMeals(onPlan.length > 0).data
-  const entries = day?.meals.flatMap(m => m.entries) ?? []
-  const planned: Record<string, PlannedFor> = {}
-  for (const p of onPlan) {
-    const meal = savedMeals?.find(x => x.id === p.mealId)
-    if (meal && day && !isLogged(p, entries)) (planned[p.slot] ??= []).push({ p, meal })
-  }
+  const planned = plannedFor(onPlan, savedMeals, day)
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
   const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
   const swipe = useDaySwipe(
@@ -416,7 +518,7 @@ export default function Food() {
   // what is not one of the day's meals: planning, and the settings
   const openMenu = (e: MouseEvent<HTMLButtonElement>) =>
     menuPopover(e.currentTarget, t('Food options'), [
-      ...(S.showWater === false ? [{ icon: 'glass', label: t('Add a drink'), onClick: () => drinkSheet(date) }] : []),
+      ...drinkItem(S, date),
       {
         icon: 'repeat',
         label: date === today ? t('Copy all of yesterday') : t('Copy all of the day before'),
@@ -446,53 +548,21 @@ export default function Food() {
       </FoodTop>
       <FoodDayBar date={date} today={today} go={go} />
 
-      {error && !day && (
-        <div className="card food-error">
-          <div>{error}</div>
-          <div style={{ height: 10 }} />
-          <Button size="sm" icon="reset" onClick={reload}>
-            {t('Try again')}
-          </Button>
-        </div>
-      )}
-      {!day && loading && <div className="muted food-loading">{t('Loading…')}</div>}
+      <LoadState day={day} error={error} loading={loading} reload={reload} />
 
       {day && (
-        <>
-          <Totals
-            day={day}
-            totals={day.totals.combined}
-            targets={targets}
-            targetsKnown={targetsKnown}
-            training={training}
-            swipe={swipe}
-          />
-          <TrainingChips date={date} />
-          {date > today && <PlannedDay />}
-          {date === today && <CheckInDue />}
-          <FoodMealGap date={date} today={today} go={go} />
-          {error && <div className="muted small food-note">{error}</div>}
-          <Waiting />
-          {repeat > 0 && (
-            <Button
-              variant="tinted"
-              icon="repeat"
-              className="food-repeat"
-              onClick={() => void copyInto({ fromDate: prev, toDate: date })}
-            >
-              {date === today
-                ? t('Repeat yesterday · {0}', foodsCount(repeat))
-                : t('Repeat the day before · {0}', foodsCount(repeat))}
-            </Button>
-          )}
-          <Meals key={date} day={day} date={date} before={before} comp={comp} planned={planned} />
-          <div style={{ height: 18 }} />
-          {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
-          <SupplementsToday date={date} />
-          {date === today && S.showFits !== false && (
-            <WhatFits date={date} totals={day.totals.combined} targets={targets} meals={meals} />
-          )}
-        </>
+        <DayBody
+          day={day}
+          date={date}
+          today={today}
+          go={go}
+          fd={fd}
+          before={before}
+          comp={comp}
+          planned={planned}
+          swipe={swipe}
+          meals={meals}
+        />
       )}
 
       {note && (
