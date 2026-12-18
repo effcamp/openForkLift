@@ -359,37 +359,44 @@ export async function probeVideo(
   }
 }
 
+// The container read and, for an MP4/MOV, scrubbed of where and by whom it was filmed, as a Blob
+// so the bytes are not kept while the browser probes it.
+function readVideo(
+  bytes: Uint8Array<ArrayBuffer>,
+  sniffedMime: string,
+  limits: MediaLimits
+): { blob: Blob; info: Mp4Info | WebmInfo; mime: string } {
+  if (sniffedMime === 'video/webm') {
+    const info = inspectWebm(bytes)
+    if (!info) throw new MediaError('unreadable')
+    return { blob: new Blob([bytes], { type: sniffedMime }), info, mime: sniffedMime }
+  }
+  const mp4 = inspectMp4(bytes)
+  if (!mp4) throw new MediaError('unreadable')
+  // The same rule as the server: a length it says is checked, an unknown one passes.
+  if (mp4.durationSec != null && mp4.durationSec > limits.videoSec + 1)
+    throw new MediaError('too-long', { sec: limits.videoSec })
+  let scrubbed: Uint8Array<ArrayBuffer>
+  try {
+    scrubbed = scrubMp4(bytes)
+  } catch {
+    throw new MediaError('unreadable')
+  }
+  const mime = mp4.brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
+  return { blob: new Blob([scrubbed], { type: mime }), info: mp4, mime }
+}
+
+// The length the file says, else the one the browser found, else unknown.
+function videoDuration(info: Mp4Info | WebmInfo, probe: VideoProbe | null): number | null {
+  if (info.durationSec != null && info.durationSec > 0) return info.durationSec
+  return probe && Number.isFinite(probe.duration) && probe.duration > 0 ? probe.duration : null
+}
+
 async function video(file: Blob, sniffed: Pick<Sniffed, 'mime'>, limits: MediaLimits, deps: Deps): Promise<Parts> {
   if (file.size > limits.videoMB * MB) throw new MediaError('too-large', { mb: limits.videoMB })
-  let bytes: Uint8Array<ArrayBuffer> | null = new Uint8Array(await file.arrayBuffer())
-  let info: Mp4Info | WebmInfo | null = null
-  let mime = sniffed.mime
-  if (mime === 'video/webm') {
-    info = inspectWebm(bytes)
-    if (!info) throw new MediaError('unreadable')
-  } else {
-    const mp4 = inspectMp4(bytes)
-    if (!mp4) throw new MediaError('unreadable')
-    info = mp4
-    // The same rule as the server: a length it says is checked, an unknown one passes.
-    if (mp4.durationSec != null && mp4.durationSec > limits.videoSec + 1)
-      throw new MediaError('too-long', { sec: limits.videoSec })
-    try {
-      bytes = scrubMp4(bytes)
-    } catch {
-      throw new MediaError('unreadable')
-    }
-    mime = mp4.brand === 'qt  ' ? 'video/quicktime' : 'video/mp4'
-  }
-  const blob = new Blob([bytes], { type: mime })
-  bytes = null
+  const { blob, info, mime } = readVideo(new Uint8Array(await file.arrayBuffer()), sniffed.mime, limits)
   const probe = await deps.probeVideo(blob, mime === 'video/quicktime' ? deps.playType(mime) : mime, deps)
-  const dur =
-    info.durationSec != null && info.durationSec > 0
-      ? info.durationSec
-      : probe && Number.isFinite(probe.duration) && probe.duration > 0
-        ? probe.duration
-        : null
+  const dur = videoDuration(info, probe)
   if (dur != null && dur > limits.videoSec + 1) throw new MediaError('too-long', { sec: limits.videoSec })
   const width = info.width || probe?.width || 0
   const height = info.height || probe?.height || 0

@@ -135,9 +135,7 @@ export async function shrinkVideo(
     video.src = url
     await once(video, 'loadedmetadata', 10000)
     const sec = video.duration
-    // Without a length there is no bitrate to aim for and no progress to show: keep it as it is.
-    if (!Number.isFinite(sec) || sec <= 0) return null
-    if (limits.videoSec != null && limits.videoSec > 0 && sec > limits.videoSec + 1) return null
+    if (!shrinkableLength(sec, limits)) return null
     const size = scaledSize(video.videoWidth, video.videoHeight)
     if (!size) return null
     const canvas = doc.createElement('canvas')
@@ -176,37 +174,57 @@ export async function shrinkVideo(
     const mime = type.split(';')[0] ?? type
     const out = new Blob(chunks, { type: mime })
     if (!out.size || out.size >= file.size) return null
-    // An old WebView may have no File constructor.
-    const File_ = globalThis.File as typeof File | undefined
-    return typeof File_ === 'function'
-      ? new File_([out], mime === 'video/mp4' ? 'video.mp4' : 'video.webm', { type: mime })
-      : out
+    return asFile(out, mime)
   } catch {
-    try {
-      if (rec && rec.state !== 'inactive') rec.stop()
-    } catch {
-      /* stopped */
-    }
+    stopRecorder(rec)
     return null
   } finally {
-    // See requestVideoFrameCallback above.
-    try {
-      if (video.cancelVideoFrameCallback && frame) video.cancelVideoFrameCallback(frame)
-      else if (frame) cancelAnimationFrame(frame)
-    } catch {
-      /* gone */
-    }
-    try {
-      video.pause()
-    } catch {
-      /* never played */
-    }
-    video.removeAttribute('src')
-    try {
-      video.load()
-    } catch {
-      /* nothing loaded */
-    }
+    releaseVideo(video, frame)
     URL.revokeObjectURL(url)
+  }
+}
+
+// Without a length there is no bitrate to aim for and no progress to show: keep it as it is;
+// nor one over the limit.
+function shrinkableLength(sec: number, limits: ShrinkLimits): boolean {
+  if (!Number.isFinite(sec) || sec <= 0) return false
+  return !(limits.videoSec != null && limits.videoSec > 0 && sec > limits.videoSec + 1)
+}
+
+// An old WebView may have no File constructor.
+function asFile(out: Blob, mime: string): Blob {
+  const File_ = globalThis.File as typeof File | undefined
+  return typeof File_ === 'function'
+    ? new File_([out], mime === 'video/mp4' ? 'video.mp4' : 'video.webm', { type: mime })
+    : out
+}
+
+function stopRecorder(rec: MediaRecorder | null): void {
+  try {
+    if (rec && rec.state !== 'inactive') rec.stop()
+  } catch {
+    /* stopped */
+  }
+}
+
+// Stops drawing and playing, and lets go of the file (the caller revokes its URL).
+function releaseVideo(video: HTMLVideoElement, frame: number): void {
+  // See requestVideoFrameCallback in shrinkVideo.
+  try {
+    if (video.cancelVideoFrameCallback && frame) video.cancelVideoFrameCallback(frame)
+    else if (frame) cancelAnimationFrame(frame)
+  } catch {
+    /* gone */
+  }
+  try {
+    video.pause()
+  } catch {
+    /* never played */
+  }
+  video.removeAttribute('src')
+  try {
+    video.load()
+  } catch {
+    /* nothing loaded */
   }
 }

@@ -12,6 +12,17 @@ const key = (kind, id) => kind + ':' + id
 const pageOrigin = () => { try { return location.origin && location.origin !== 'null' ? location.origin : '' } catch { return '' } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 
+// Whether a change is kept over the record it names: made on top of it, new, or made later.
+const wins = (c, cur) => (cur?.version || 0) === c.baseVersion || !cur || c.at >= (cur.at ?? -Infinity)
+// The record a kept change writes over `cur`.
+const written = (c, cur, version) => ({
+  kind: c.kind, id: c.id, version,
+  ord: c.ord !== undefined ? c.ord : (cur?.ord ?? null),
+  deleted: !!c.deleted,
+  data: c.deleted ? (cur?.data ?? null) : clone(c.data ?? null),
+  at: c.at,
+})
+
 export function recordServer(api, initial = null, { fallback } = {}) {
   let seq = 0
   const recs = new Map()   // key -> { kind, id, version, seq, ord, deleted, data, at }
@@ -55,11 +66,10 @@ export function recordServer(api, initial = null, { fallback } = {}) {
   function apply(changes) {
     return changes.map(c => {
       const cur = recs.get(key(c.kind, c.id)) || null
-      const onBase = (cur?.version || 0) === c.baseVersion
-      if (onBase || !cur || c.at >= (cur.at ?? -Infinity)) {
+      if (wins(c, cur)) {
         if (c.deleted && (!cur || cur.deleted)) return { opId: c.opId, status: 'ok', version: cur?.version || 0, seq: cur?.seq || 0 }
         const version = (cur?.version || 0) + 1
-        put({ kind: c.kind, id: c.id, version, ord: c.ord !== undefined ? c.ord : (cur?.ord ?? null), deleted: !!c.deleted, data: c.deleted ? (cur?.data ?? null) : clone(c.data ?? null), at: c.at })
+        put(written(c, cur, version))
         return { opId: c.opId, status: 'ok', version, seq }
       }
       const { at, ...record } = cur

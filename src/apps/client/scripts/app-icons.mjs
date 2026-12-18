@@ -140,6 +140,34 @@ export function drawArt(svg, size, { round = false } = {}) {
   return paint(svg, size, size, { round })
 }
 
+// Whether a canvas point survives the cut: a circle (`round`), a rounded square (`radius`), or all.
+function cutFor(w, h, round, radius) {
+  return (px, py) => {
+    if (round) { const dx = px - w / 2, dy = py - h / 2; return dx * dx + dy * dy <= (w / 2) * (w / 2) }
+    if (radius) {
+      const dx = Math.max(radius - px, px - (w - radius), 0), dy = Math.max(radius - py, py - (h - radius), 0)
+      return dx * dx + dy * dy <= radius * radius
+    }
+    return true
+  }
+}
+
+// The k x k samples of pixel (x, y): the colours of those the cut keeps, summed, and how many.
+function samplePixel(x, y, here, { k, keep, ox, oy, scale, back }) {
+  const sum = [0, 0, 0]
+  let inside = 0
+  for (let sy = 0; sy < k; sy++) for (let sx = 0; sx < k; sx++) {
+    const cx = x + (sx + 0.5) / k, cy = y + (sy + 0.5) / k
+    if (!keep(cx, cy)) continue
+    inside++
+    const px = (cx - ox) * scale, py = (cy - oy) * scale
+    const s = here.length ? here.find(sh => sh.hit(px, py)) : null
+    const c = s ? s.color(px, py) : back
+    sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]
+  }
+  return { sum, inside }
+}
+
 /**
  * The picture on a `w` x `h` canvas, 4x4 samples per pixel. Its 512 grid fills a `glyph` px square
  * in the middle (the whole canvas when square); past it the canvas takes the picture's backmost
@@ -153,15 +181,7 @@ export function paint(svg, w, h, { glyph = Math.min(w, h), round = false, radius
   const ox = (w - glyph) / 2, oy = (h - glyph) / 2
   const ch = round || radius || mask ? 4 : 3
   const out = Buffer.alloc(w * h * ch)
-  // Whether a canvas point survives the cut.
-  const keep = (px, py) => {
-    if (round) { const dx = px - w / 2, dy = py - h / 2; return dx * dx + dy * dy <= (w / 2) * (w / 2) }
-    if (radius) {
-      const dx = Math.max(radius - px, px - (w - radius), 0), dy = Math.max(radius - py, py - (h - radius), 0)
-      return dx * dx + dy * dy <= radius * radius
-    }
-    return true
-  }
+  const keep = cutFor(w, h, round, radius)
   for (let y = 0; y < h; y++) {
     // Only the shapes this pixel row can touch.
     const y0 = (y - oy) * scale, y1 = (y + 1 - oy) * scale
@@ -169,17 +189,7 @@ export function paint(svg, w, h, { glyph = Math.min(w, h), round = false, radius
     for (let x = 0; x < w; x++) {
       const x0 = (x - ox) * scale, x1 = (x + 1 - ox) * scale
       const here = x1 < 0 || x0 > 512 ? [] : row.filter(s => s.box[0] <= x1 && s.box[2] >= x0)
-      const sum = [0, 0, 0]
-      let inside = 0
-      for (let sy = 0; sy < k; sy++) for (let sx = 0; sx < k; sx++) {
-        const cx = x + (sx + 0.5) / k, cy = y + (sy + 0.5) / k
-        if (!keep(cx, cy)) continue
-        inside++
-        const px = (cx - ox) * scale, py = (cy - oy) * scale
-        const s = here.length ? here.find(sh => sh.hit(px, py)) : null
-        const c = s ? s.color(px, py) : back
-        sum[0] += c[0]; sum[1] += c[1]; sum[2] += c[2]
-      }
+      const { sum, inside } = samplePixel(x, y, here, { k, keep, ox, oy, scale, back })
       const o = (y * w + x) * ch
       if (mask) {
         out[o] = out[o + 1] = out[o + 2] = 255
