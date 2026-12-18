@@ -302,36 +302,34 @@ const noRowDrag = (event: Event) => {
   if ((event.target as Element | null)?.closest?.('[data-routine-row]')) event.preventDefault()
 }
 
-/** Eats the one click a lift or a drop would otherwise send to the row under the finger. */
+/** Eats the one click a lift or a drop would otherwise send to the row under the finger. The same
+ *  object for the screen's whole life, so the gesture's effect can hold it. */
 function useClickGuard() {
-  const on = useRef(false)
-  const timer = useRef<number | undefined>(undefined)
-  useEffect(
-    () => () => {
-      on.current = false
-      window.clearTimeout(timer.current)
-    },
-    []
-  )
-  const set = (v: boolean) => {
-    on.current = v
-    window.clearTimeout(timer.current)
-  }
-  // The compatibility click lands synchronously after pointerup; anything
-  // later is a real tap, so the guard only needs to outlive that one event.
-  const afterDrop = () => {
-    set(true)
-    timer.current = window.setTimeout(() => {
-      on.current = false
-    }, 150)
-  }
-  const onClickCapture = (event: SyntheticEvent) => {
-    if (!on.current) return
-    set(false)
-    event.preventDefault()
-    event.stopPropagation()
-  }
-  return { set, afterDrop, onClickCapture }
+  const [guard] = useState(() => {
+    let on = false
+    let timer: number | undefined
+    const set = (v: boolean) => {
+      on = v
+      window.clearTimeout(timer)
+    }
+    // The compatibility click lands synchronously after pointerup; anything
+    // later is a real tap, so the guard only needs to outlive that one event.
+    const afterDrop = () => {
+      set(true)
+      timer = window.setTimeout(() => {
+        on = false
+      }, 150)
+    }
+    const onClickCapture = (event: SyntheticEvent) => {
+      if (!on) return
+      set(false)
+      event.preventDefault()
+      event.stopPropagation()
+    }
+    return { set, afterDrop, onClickCapture }
+  })
+  useEffect(() => () => guard.set(false), [guard])
+  return guard
 }
 
 function useRoutineReorder(
@@ -532,7 +530,7 @@ function useRoutineReorder(
       releaseCapture(gesture)
       for (const [target, type, fn] of listeners) target.removeEventListener(type, fn)
     }
-  }, [hasRows, routineIdentity, exercises])
+  }, [hasRows, routineIdentity, exercises, guard])
 
   // Whether a long press has picked a row up: the row's swipe stays out of the way while it has.
   const lifted = () => !!gestureRef.current?.active
@@ -837,7 +835,7 @@ export default function RoutineEdit() {
   const routineType = timedModeOf(allCircuit)?.id ?? 'regular'
   const profile = activeProfile(S)
   const missingCount = profile ? rex.filter(e => !exAvailable(S, exOr(e.id))).length : 0
-  const ctx: ListCtx = { ...u, S, r, rex, reorder, profile, swipe: !!workoutControls(S).swipeSets }
+  const ctx: ListCtx = { ...u, S, r, rex, reorder, profile, swipe: workoutControls(S).swipeSets }
 
   return (
     <div className="narrow">
