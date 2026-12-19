@@ -32,6 +32,16 @@ describe('parseWidgetLink', () => {
     expect(parseWidgetLink('forklift://weigh-in?w=')).toEqual({ action: 'weigh-in' })
   })
 
+  it('reads the food reminders\' links (lib/food-reminders.ts)', () => {
+    expect(parseWidgetLink('forklift://food?open=supplements&date=2026-12-18')).toEqual({ to: '/food/supplements?date=2026-12-18' })
+    expect(parseWidgetLink('forklift://food?open=add&meal=lunch&date=2026-12-18')).toEqual({ to: '/food/add?date=2026-12-18&meal=lunch' })
+    expect(parseWidgetLink('forklift://food?date=2026-12-18')).toEqual({ to: '/food?date=2026-12-18' })
+    // a day that is not one, or a meal that cannot be one: left out
+    expect(parseWidgetLink('forklift://food?open=supplements&date=2026-02-30')).toEqual({ to: '/food/supplements' })
+    expect(parseWidgetLink('forklift://food?open=add&meal=../x')).toEqual({ to: '/food' })
+    expect(parseWidgetLink('forklift://food')).toEqual({ to: '/food' })
+  })
+
   it('takes at most 8 routines', () => {
     const ids = Array.from({ length: 20 }, (_, i) => 'r' + i).join(',')
     expect(parseWidgetLink('forklift://start?r=' + ids).ids).toHaveLength(8)

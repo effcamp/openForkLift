@@ -37,6 +37,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(BackupFolderPlugin.class);
         registerPlugin(BarIconsPlugin.class);
         registerPlugin(NudgeCheckPlugin.class);
+        registerPlugin(FoodRemindersPlugin.class);
         registerPlugin(AppSettingsPlugin.class);
         registerPlugin(WidgetBridgePlugin.class);
         registerPlugin(OrientationPlugin.class);

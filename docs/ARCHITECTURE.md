@@ -112,6 +112,12 @@ keeps the two in step.
   A form becomes an elemental amount only for exactly defined compounds
   (`src/packages/food/modules/supplements/compounds.ts`).
 - A food day is the person's local day, decided on the device.
+- Supplement and meal reminders ring on the phone alone, and their settings stay on it
+  (`lib/food-reminders.ts`). Which doses and meals are due is decided in
+  `src/packages/core/food-reminders.ts`. The app hands the next two weeks of reminders to the Android
+  shell (`FoodReminders.java`), which rings them one alarm at a time. Before it rings, it asks the
+  server whether the dose was taken or the meal logged. A *Mark as taken* or *Log it* tap calls the same
+  procedure the app would, with a retry key; a tap made offline is queued until the phone is online.
 
 ## Images and releases
 
