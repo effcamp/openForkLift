@@ -37,6 +37,7 @@ import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE } from './lib/mobile.ts'
+import FoodReminderSync from './components/FoodReminderSync.tsx'
 import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow } from './sheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
@@ -493,6 +494,8 @@ function Shell() {
           would ride along with the page for the length of it. Decides for itself when to show —
           including on the sign-in screen, when the server has just ended the session. */}
       <SyncBanner />
+      {/* The phone's supplement and meal reminders, kept in step with the food data (nothing shown). */}
+      {MOBILE && <FoodReminderSync />}
       <TabChrome noTabs={noTabs} authed={!!authed} pathname={loc.pathname} />
       <RestTimer />
       {/* A circuit's clock, the whole screen (lib/circuit.ts): opened from its card in the workout. */}

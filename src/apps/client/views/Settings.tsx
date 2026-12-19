@@ -117,6 +117,7 @@ import { AvatarFace, AvatarSection } from '../components/Avatar.tsx'
 import { reportProblem } from '../lib/report-problem.ts'
 import NetworkLogPage, { NetworkLogRow } from './NetworkLog.tsx'
 import ReminderSounds from '../components/ReminderSounds.tsx'
+import FoodReminderSettings from '../components/FoodReminderSettings.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
 import { backToFixedWeek } from '../lib/fixed-week.ts'
 import type { EquipProfile, State, WeightUnit } from '@forklift/core/model'
@@ -1443,10 +1444,12 @@ function AlertsPage({ p }: { p: PageCtx }) {
 }
 
 function RemindersPage({ p }: { p: PageCtx }) {
-  const { S, update, toast, android } = p
+  const { S, update, toast, android, user } = p
   return (
     <>
       <NotificationsCard S={S} update={update} toast={toast} />
+      {/* Supplement and meal reminders (components/FoodReminderSettings.tsx): the phone app, with a server for food. */}
+      {MOBILE && user && <FoodReminderSettings />}
       {/* Settings → Reminders → Sounds (components/ReminderSounds.tsx): the Android app only. */}
       {MOBILE && android && <ReminderSounds />}
     </>
