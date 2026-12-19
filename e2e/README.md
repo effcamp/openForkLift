@@ -52,6 +52,8 @@ So Docker must be running. The API seeds the food catalogue on its first start
   text models) fills in a new food, which is then logged.
 - `tests/recipe-ingredients.spec.ts`: a food logged at dinner goes into a new recipe from the diary at the
   amount eaten, and a typed barcode's product goes in from the barcode's screen, which comes back to the recipe as it was left.
+- `tests/meal-recipe.spec.ts`: a meal's ⋯ makes a recipe of its foods at the amounts eaten (a quick entry left out); saved
+  with its switch on, one portion takes the foods' place in the meal, and with it off the meal stays as it was.
 - `tests/meal-fold.spec.ts`: the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.
 - `tests/supplements.spec.ts`: a supplement's time is kept, and one taken shows on the diary.
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.

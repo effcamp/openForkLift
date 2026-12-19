@@ -160,6 +160,15 @@ export const markDuplicate = (id: string, duplicateOf: string | null) =>
   changing(trpcClient.food.foods.markDuplicate.mutate({ id, duplicateOf }))
 export const createRecipe = async (body: RecipeBody): Promise<Recipe> =>
   (await changing(trpcClient.food.recipes.create.mutate(body))).recipe
+/** A new recipe, one portion of which takes the place of `entryIds` in a meal: the server does both at once, or neither. */
+export async function createRecipeInMeal(
+  body: RecipeBody,
+  replace: { date: string; mealSlot: string; entryIds: string[] }
+): Promise<Recipe> {
+  const { recipe } = await changing(trpcClient.food.recipes.create.mutate({ ...body, replace }))
+  await diaryChanged(replace.date)
+  return recipe
+}
 export const updateRecipe = async (id: string, body: RecipeBody): Promise<Recipe> =>
   (await changing(trpcClient.food.recipes.update.mutate({ ...body, id }))).recipe
 export const deleteRecipe = (id: string) => changing(trpcClient.food.recipes.remove.mutate({ id }))
