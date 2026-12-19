@@ -3,30 +3,35 @@
 // in. A new recipe can start from a recipe page's link or a pasted list of ingredients: the server
 // reads it and matches each line to a food; lines it could not place wait below for you to find a
 // food for them. Used for a recipe (views/RecipeEdit.tsx) and for what went into one logged portion
-// (views/EntryRecipe.tsx).
-import { useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+// (views/EntryRecipe.tsx). An ingredient comes the ways a diary entry does (sheets/FoodPickerSheet.tsx):
+// for a barcode or a label the form is kept while their screens find the food (lib/recipe-draft.ts).
+import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { uid } from '@forklift/core/format'
 import { MACROS } from '../lib/food-day.ts'
-import { energyNum, energyUnitLabel, macroLabel, macroNum, measureText } from '../lib/food-labels.ts'
+import { energyNum, energyUnitLabel, foodsCount, macroLabel, macroNum, measureText } from '../lib/food-labels.ts'
 import { ALONE } from '../lib/food-queries.ts'
 import {
   computeRecipe,
   importErrorText,
   ingredientOf,
+  ingredientOfEntry,
   ingredientsOf,
   isLink,
   placeDraft,
   recipeBody,
   type Ingredient
 } from '../lib/recipe.ts'
+import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
 import { trpcClient } from '../lib/trpc.ts'
-import { foodPickerSheet } from './FoodPickerSheet.tsx'
+import { foodPickerSheet, type PickMore } from '../sheets.tsx'
+import { startBarcode, startLabel } from './FoodScan.ts'
 import Icon from './Icon.tsx'
 import IngredientRow from './IngredientRow.tsx'
 import { Button, NumberField, Section, TextArea, TextField } from './ui.tsx'
-import type { Food, Recipe, RecipeBody } from '@forklift/contract/food/types'
+import type { DiaryEntry, Food, Recipe, RecipeBody } from '@forklift/contract/food/types'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 
@@ -252,6 +257,65 @@ function SaveButtons({
   )
 }
 
+/**
+ * The form's address, and what it held when it left for a barcode's or a label's screen: back with
+ * ?draft=1, it starts from that (the found food added) instead of `start`.
+ */
+function useDraft(): { path: string; draft: RecipeDraft | null } {
+  const here = useLocation()
+  const nav = useNavigate()
+  const path = editorPath(here.pathname, here.search)
+  const back = new URLSearchParams(here.search).has('draft')
+  const [draft] = useState(() => (back ? draftFor(path) : null))
+  useEffect(() => {
+    if (!back) return
+    forgetDraft()
+    void nav(path, { replace: true })
+  }, [back, nav, path])
+  return { path, draft }
+}
+
+/** The ways to add an ingredient besides a search; `keep` is what the form holds, kept as it leaves. */
+function waysOf(
+  path: string,
+  keep: () => RecipeDraft,
+  addEntries: (es: DiaryEntry[]) => void,
+  nav: (to: string) => void
+): PickMore {
+  return {
+    entries: addEntries,
+    barcode: () => {
+      leaveRecipe(path, keep())
+      void startBarcode(nav, { date: null, meal: null, for: path })
+    },
+    label: (button, close) => {
+      leaveRecipe(path, keep())
+      startLabel(
+        button,
+        to => {
+          close()
+          nav(to)
+        },
+        '/food/foods/new?' + new URLSearchParams({ for: path }).toString()
+      )
+    }
+  }
+}
+
+/** What the form starts with: the draft it left, or else `start`, or else nothing. */
+function firstOf(draft: RecipeDraft | null, start: RecipeStart | null): RecipeDraft {
+  if (draft) return draft
+  if (!start) return { name: '', servings: 2, cooked: null, from: null, ings: [], unplaced: [] }
+  return {
+    name: start.name,
+    servings: start.servings,
+    cooked: start.cookedWeightG ?? null,
+    from: null,
+    ings: ingredientsOf(start),
+    unplaced: []
+  }
+}
+
 export default function RecipeEditor({
   start,
   once,
@@ -266,13 +330,16 @@ export default function RecipeEditor({
   save: (body: RecipeBody, recipe: boolean) => Promise<void>
   onDelete?: () => void
 }) {
-  const [name, setName] = useState(start?.name ?? '')
-  const [servings, setServings] = useState<number | null>(start?.servings ?? 2)
-  const [cooked, setCooked] = useState<number | null>(start?.cookedWeightG ?? null)
-  const [ings, setIngs] = useState<Ingredient[]>(() => (start ? ingredientsOf(start) : []))
+  const nav = useNavigate()
+  const { path, draft } = useDraft()
+  const first = firstOf(draft, start)
+  const [name, setName] = useState(first.name)
+  const [servings, setServings] = useState<number | null>(first.servings)
+  const [cooked, setCooked] = useState<number | null>(first.cooked)
+  const [ings, setIngs] = useState<Ingredient[]>(first.ings)
   const [source, setSource] = useState('')
-  const [from, setFrom] = useState<string | null>(null)
-  const [unplaced, setUnplaced] = useState<Unplaced[]>([])
+  const [from, setFrom] = useState<string | null>(first.from)
+  const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
 
@@ -282,6 +349,18 @@ export default function RecipeEditor({
     setIngs(s => [...s, ingredientOf(f, uid(), line)])
     if (line) setUnplaced(u => u.filter(x => x.line !== line))
   }
+
+  const addEntries = (es: DiaryEntry[]) => {
+    const more = es.flatMap(e => ingredientOfEntry(e, uid()) ?? [])
+    setIngs(s => [...s, ...more])
+    toast(t('Added {0}', foodsCount(more.length)))
+  }
+  const ways = waysOf(
+    path,
+    () => ({ name, servings, cooked, from, ings, unplaced }),
+    addEntries,
+    to => void nav(to)
+  )
 
   const read = async () => {
     const text = source.trim()
@@ -354,7 +433,11 @@ export default function RecipeEditor({
             onRemove={() => setIngs(s => s.filter(x => x.key !== i.key))}
           />
         ))}
-        <button type="button" className="lrow tap food-entry food-add-ing" onClick={() => foodPickerSheet(f => add(f))}>
+        <button
+          type="button"
+          className="lrow tap food-entry food-add-ing"
+          onClick={() => foodPickerSheet(f => add(f), '', ways)}
+        >
           <span className="lrow-i">
             <Icon name="plus" />
           </span>

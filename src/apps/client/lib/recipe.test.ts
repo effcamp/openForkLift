@@ -4,6 +4,7 @@ import {
   gramsOf,
   importErrorText,
   ingredientOf,
+  ingredientOfEntry,
   ingredientsOf,
   isLink,
   placeDraft,
@@ -210,5 +211,31 @@ describe('the editor', () => {
     expect(importErrorText({ code: 'no_recipe' })).toMatch(/No recipe found/)
     expect(importErrorText({ code: 'fetch_failed', status: 502 })).toMatch(/Could not open that page/)
     expect(importErrorText({ code: 'bad_url', status: 400 })).toMatch(/Could not open that page/)
+  })
+})
+
+describe('a food of the diary as an ingredient', () => {
+  const logged = {
+    foodId: 'f1',
+    name: 'Egg',
+    brand: null,
+    amount: 3,
+    unit: 'serving:p1',
+    equivalentQuantity: 150,
+    equivalentUnit: 'g',
+    snapshot: { source: 'usda', ...egg }
+  }
+  it('keeps the amount that was logged', () => {
+    expect(ingredientOfEntry(logged, 'k')).toMatchObject({ key: 'k', foodId: 'f1', amount: 3, unit: 'serving:p1' })
+  })
+  it('takes the weight when the portion is not the food’s any more', () => {
+    expect(ingredientOfEntry({ ...logged, unit: 'serving:gone' }, 'k')).toMatchObject({ amount: 150, unit: 'g' })
+  })
+  it('starts at the food’s own amount when nothing else fits', () => {
+    const lost = { ...logged, unit: 'serving:gone', equivalentQuantity: null, equivalentUnit: null }
+    expect(ingredientOfEntry(lost, 'k')).toMatchObject({ amount: 1, unit: 'serving:p1' })
+  })
+  it('has nothing to add for a recipe or a quick entry', () => {
+    expect(ingredientOfEntry({ ...logged, foodId: null }, 'k')).toBeNull()
   })
 })

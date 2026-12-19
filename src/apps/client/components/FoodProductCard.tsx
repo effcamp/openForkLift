@@ -44,7 +44,8 @@ export function ScoreBadges({ scores }: { scores: Food['scores'] }) {
   )
 }
 
-export function ProductCard({ food, onLog }: { food: Food; onLog: () => void }) {
+/** The product, and its button: Log, or what `action` says (adding it to a recipe). */
+export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => void; action?: string }) {
   const b = basisOf(food)
   const per = b.basisUnit === 'serving' ? null : nutrientsFor(b, 100, b.basisUnit)
   const scored = !!(nutriScoreOf(food.scores) || novaOf(food.scores))
@@ -72,7 +73,7 @@ export function ProductCard({ food, onLog }: { food: Food; onLog: () => void }) 
         )}
         <div style={{ height: 12 }} />
         <Button variant="primary" onClick={onLog}>
-          {t('Log')}
+          {action ?? t('Log')}
         </Button>
       </div>
       {scored && (
