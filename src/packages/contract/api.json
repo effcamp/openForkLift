@@ -133,6 +133,7 @@
 "exWeights": {"type":"object","additionalProperties":{"anyOf":[{"type":"object","properties":{"w":{"type":"number"}}},{"type":"undefined"}]}},
 "favEx": {"type":"array","items":{"type":"string"}},
 "foldMeals": {"type":"boolean"},
+"foodReminders": {"type":"object","properties":{"meals":{"type":"object","properties":{"breakfast":{"type":"object","properties":{"on":{"type":"boolean"},"time":{"type":"string"}}},"dinner":{"type":"object","properties":{"on":{"type":"boolean"},"time":{"type":"string"}}},"lunch":{"type":"object","properties":{"on":{"type":"boolean"},"time":{"type":"string"}}}}},"supplements":{"type":"boolean"}}},
 "heightCm": {"type":"number"},
 "hints": {"type":"object","additionalProperties":{"anyOf":[{"type":"boolean"},{"type":"undefined"}]}},
 "holdSound": {},
