@@ -4,7 +4,7 @@ import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { DEFAULT_FOOD_REMINDERS } from '@forklift/core/food-reminders'
-import { SETTINGS_KEY, useFoodReminders } from '../lib/food-reminders.ts'
+import { useStore } from '../store/useStore.ts'
 import FoodReminderSettings from './FoodReminderSettings.tsx'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
@@ -17,9 +17,10 @@ const render = async () => {
   return host
 }
 const sw = (label: string) => host.querySelector<HTMLElement>(`[aria-label="${label}"]`)
+const original = useStore.getState().S
 beforeEach(() => {
-  localStorage.removeItem(SETTINGS_KEY)
-  useFoodReminders.setState(structuredClone(DEFAULT_FOOD_REMINDERS), true)
+  const { foodReminders: _, ...S } = original
+  useStore.setState({ S })
 })
 afterEach(() => {
   act(() => root.unmount())
@@ -37,14 +38,25 @@ describe('food reminder settings', () => {
     expect(host.textContent).toMatch(/Only in the Android app/)
     expect(host.querySelector('input[type="time"]')).toBeNull()
   })
-  it('a meal switched on shows its time, and both are kept on this phone', async () => {
+  it('a meal switched on shows its time, and both are kept in the profile', async () => {
     await render()
     await act(async () => sw('Dinner reminder')?.click())
     const time = host.querySelector<HTMLInputElement>('input[aria-label="Dinner reminder time"]')
     expect(time?.value).toBe('19:30')
-    const kept = JSON.parse(localStorage.getItem(SETTINGS_KEY) ?? 'null') as typeof DEFAULT_FOOD_REMINDERS
-    expect(kept.meals.dinner).toEqual({ on: true, time: '19:30' })
+    const kept = () => useStore.getState().S.foodReminders
+    expect(kept()?.meals?.dinner).toEqual({ on: true, time: '19:30' })
     await act(async () => sw('Supplement reminders')?.click())
-    expect(useFoodReminders.getState().supplements).toBe(false)
+    expect(kept()?.supplements).toBe(false)
+    expect(sw('Supplement reminders')?.getAttribute('aria-checked')).toBe('false')
+  })
+  it('settings that arrive from another device show at once', async () => {
+    await render()
+    await act(async () =>
+      useStore.setState(s => ({
+        S: { ...s.S, foodReminders: { ...DEFAULT_FOOD_REMINDERS, meals: { lunch: { on: true, time: '12:15' } } } }
+      }))
+    )
+    expect(sw('Lunch reminder')?.getAttribute('aria-checked')).toBe('true')
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Lunch reminder time"]')?.value).toBe('12:15')
   })
 })
