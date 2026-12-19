@@ -1,0 +1,150 @@
+// What the phone's supplement and meal reminders say and do (lib/food-reminders.ts).
+import { describe, expect, it } from 'vitest'
+import { instantAt } from '@forklift/core/time'
+import { DEFAULT_FOOD_REMINDERS, type FoodReminderSettings } from '@forklift/core/food-reminders'
+import type { DiaryDay, StackItem } from '@forklift/contract/food/types'
+import { doseAmount, foodReminders, type ReminderInputs } from './food-reminders.ts'
+
+const TZ = 'America/Halifax'
+const NOW = instantAt('2026-12-18', '10:00', TZ)
+
+const mag = (over: Partial<StackItem> = {}): StackItem =>
+  ({
+    id: 'u1',
+    supplementId: 's-mag',
+    schedule: { times: ['21:30'], days: [], servings: 2 },
+    favourite: false,
+    countsTowardTotals: true,
+    active: true,
+    supplement: { id: 's-mag', name: 'Magnesium', brand: null, servingQuantity: 1, servingUnit: 'capsule' },
+    today: { doses: [{ time: '21:30', servings: 2, taken: false }], intakeCount: 0 },
+    ...over
+  }) as unknown as StackItem
+
+const emptyDay = (over: Record<string, unknown[]> = {}): DiaryDay =>
+  ({
+    date: '2026-12-18',
+    meals: ['breakfast', 'lunch', 'dinner', 'snacks'].map(id => ({ id, name: id, entries: over[id] ?? [] }))
+  }) as unknown as DiaryDay
+
+const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'].map(id => ({
+  id,
+  name: id.charAt(0).toUpperCase() + id.slice(1)
+}))
+
+const inputs = (over: Partial<ReminderInputs> = {}): ReminderInputs => ({
+  settings: DEFAULT_FOOD_REMINDERS,
+  today: '2026-12-18',
+  dayStartHour: 0,
+  stack: [mag()],
+  meals: MEALS,
+  mealPlan: [],
+  savedMeals: [],
+  day: null,
+  now: NOW,
+  tz: TZ,
+  ...over
+})
+
+describe('supplement reminders', () => {
+  it('name the supplement and its dose, and Mark as taken takes that dose of that day', () => {
+    const { reminders } = foodReminders(inputs())
+    const [r] = reminders
+    expect(r).toMatchObject({
+      key: 'dose:s-mag:2026-12-18:21:30',
+      date: '2026-12-18',
+      time: '21:30',
+      title: 'Time for Magnesium (2 capsules)',
+      body: 'Due at 21:30',
+      link: 'forklift://food?open=supplements&date=2026-12-18'
+    })
+    expect(r?.action).toEqual({
+      label: 'Mark as taken',
+      calls: [
+        {
+          proc: 'food.intakes.take',
+          input: {
+            supplementId: 's-mag',
+            date: '2026-12-18',
+            scheduledTime: '21:30',
+            servings: 2,
+            key: 'reminder:s-mag:2026-12-18:21:30'
+          }
+        }
+      ]
+    })
+    expect(r?.check).toEqual({
+      proc: 'food.stack.list',
+      input: { date: '2026-12-18' },
+      kind: 'dose',
+      supplementId: 's-mag',
+      time: '21:30'
+    })
+    // every day of the next two weeks
+    expect(reminders).toHaveLength(14)
+  })
+  it('a dose taken today is not reminded and comes off the shade', () => {
+    const taken = mag({ today: { doses: [{ time: '21:30', servings: 2, taken: true }], intakeCount: 1 } })
+    const { reminders, settled } = foodReminders(inputs({ stack: [taken] }))
+    expect(reminders[0]?.date).toBe('2026-12-19')
+    expect(settled).toEqual(['dose:s-mag:2026-12-18:21:30'])
+  })
+  it('none with supplement reminders off', () => {
+    const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
+    expect(foodReminders(inputs({ settings })).reminders).toEqual([])
+  })
+  it('says the dose as the label counts it', () => {
+    expect(doseAmount(1, { servingQuantity: 1, servingUnit: 'capsule' })).toBe('1 capsule')
+    expect(doseAmount(2, { servingQuantity: 1.5, servingUnit: 'scoop' })).toBe('3 scoops')
+    expect(doseAmount(1, { servingQuantity: 5, servingUnit: 'g' })).toBe('5 g')
+  })
+})
+
+describe('meal reminders', () => {
+  const lunchOn: FoodReminderSettings = {
+    supplements: false,
+    meals: { ...DEFAULT_FOOD_REMINDERS.meals, lunch: { on: true, time: '13:00' } }
+  }
+  it('without a plan: a plain reminder that opens the meal', () => {
+    const { reminders } = foodReminders(inputs({ settings: lunchOn, day: emptyDay() }))
+    expect(reminders[0]).toMatchObject({
+      key: 'meal:lunch:2026-12-18',
+      time: '13:00',
+      title: 'Log your lunch',
+      link: 'forklift://food?open=add&meal=lunch&date=2026-12-18',
+      action: null,
+      check: { proc: 'food.diary.day', input: { date: '2026-12-18' }, kind: 'meal', slot: 'lunch' }
+    })
+  })
+  it('with a plan: Log it logs the planned meal as the diary does', () => {
+    const mealPlan = [{ id: 'p1', mealId: 'm-oats', slot: 'lunch', days: [5] }]
+    const savedMeals = [{ id: 'm-oats', name: 'Oats' }]
+    const { reminders } = foodReminders(inputs({ settings: lunchOn, day: emptyDay(), mealPlan, savedMeals }))
+    // the 18th is a Friday (5): planned; the 19th is not
+    expect(reminders[0]).toMatchObject({
+      title: 'Did you have Oats?',
+      link: 'forklift://food?date=2026-12-18',
+      action: {
+        label: 'Log it',
+        calls: [
+          {
+            proc: 'food.savedMeals.log',
+            input: { id: 'm-oats', date: '2026-12-18', mealSlot: 'lunch', key: 'reminder:m-oats:2026-12-18:lunch' }
+          }
+        ]
+      }
+    })
+    expect(reminders[1]?.action).toBeNull()
+  })
+  it('a planned meal that was deleted is left out', () => {
+    const mealPlan = [{ id: 'p1', mealId: 'gone', slot: 'lunch', days: [5] }]
+    const { reminders } = foodReminders(inputs({ settings: lunchOn, day: emptyDay(), mealPlan }))
+    expect(reminders[0]?.action).toBeNull()
+  })
+  it('a meal logged today is not reminded today and comes off the shade', () => {
+    const day = emptyDay({ lunch: [{ id: 'e1' }] })
+    const { reminders, settled } = foodReminders(inputs({ settings: lunchOn, day }))
+    expect(reminders[0]?.date).toBe('2026-12-19')
+    expect(settled).toEqual(['meal:lunch:2026-12-18'])
+  })
+})

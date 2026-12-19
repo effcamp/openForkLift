@@ -9,6 +9,9 @@
 //   forklift://start?today=1 today's plan as the app has it (Assistant, the long-press shortcut)
 //   forklift://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
+//   forklift://food?date=D  the diary on that day; &open=supplements the supplements of that day,
+//                           &open=add&meal=M adding to that meal (the food reminders,
+//                           lib/food-reminders.ts)
 //
 // Android: the widget's PendingIntent, an explicit intent to MainActivity carrying the
 // same link as its data (OpenGymWidgetProvider.java). Capacitor's App plugin hands it to the page
@@ -18,6 +21,7 @@
 // start only starts routines the profile has, and still goes through the weigh-in step, a
 // weigh-in link only fills the sheet in, saved by a tap on Save, and Finish only opens its sheet.
 import { MOBILE } from './mobile.ts'
+import { isDay } from '@forklift/core/time'
 import { parseSpokenWeight, convertWeight, weightInRange } from './voice.ts'
 import type { State } from '@forklift/core/model'
 
@@ -42,6 +46,34 @@ export interface WidgetLinkDeps {
   finishSheet?: (() => void) | null
 }
 
+const search = (q: Record<string, string>): string => {
+  const s = new URLSearchParams(q).toString()
+  return s ? '?' + s : ''
+}
+
+/** forklift://weigh-in: the sheet, with a weight in when the link says one. */
+function weighInLink(q: URLSearchParams): WidgetTarget {
+  const w = parseSpokenWeight(q.get('w') || '')
+  if (!w) return { action: 'weigh-in' }
+  const u = (q.get('u') || '').toLowerCase()
+  return {
+    action: 'weigh-in',
+    w: w.w,
+    unit: w.unit || (u === 'lb' || u === 'lbs' ? 'lb' : u === 'kg' ? 'kg' : null)
+  }
+}
+
+/** forklift://food: the diary, the supplements or adding to a meal, on a day (the food reminders). */
+function foodLink(q: URLSearchParams): WidgetTarget {
+  const date = q.get('date')
+  const day: Record<string, string> = date && isDay(date) ? { date } : {}
+  const meal = q.get('meal') || ''
+  const open = q.get('open')
+  if (open === 'supplements') return { to: '/food/supplements' + search(day) }
+  if (open === 'add' && /^[a-z0-9_-]{1,32}$/i.test(meal)) return { to: '/food/add' + search({ ...day, meal }) }
+  return { to: '/food' + search(day) }
+}
+
 /** What a link asks for, or null for anything that is not one of ours. */
 export function parseWidgetLink(url: unknown): WidgetTarget | null {
   if (typeof url !== 'string') return null
@@ -54,16 +86,10 @@ export function parseWidgetLink(url: unknown): WidgetTarget | null {
       return { to: '/' }
     case 'stats':
       return { to: '/stats' }
-    case 'weigh-in': {
-      const w = parseSpokenWeight(q.get('w') || '')
-      if (!w) return { action: 'weigh-in' }
-      const u = (q.get('u') || '').toLowerCase()
-      return {
-        action: 'weigh-in',
-        w: w.w,
-        unit: w.unit || (u === 'lb' || u === 'lbs' ? 'lb' : u === 'kg' ? 'kg' : null)
-      }
-    }
+    case 'weigh-in':
+      return weighInLink(q)
+    case 'food':
+      return foodLink(q)
     case 'start': {
       const ids = (q.get('r') || '')
         .split(',')
