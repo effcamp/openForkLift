@@ -94,6 +94,26 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
+        <!-- Supplement and meal reminders (FoodReminders): the alarm, the tap on Mark as taken or
+             Log it, and what makes the alarm need setting again. System broadcasts and this app's
+             own PendingIntents only. The job sends a tap that found no connection, once there is
+             one; persisted, so it survives a reboot. -->
+        <receiver
+            android:name=".FoodReminderReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+                <action android:name="android.app.action.SCHEDULE_EXACT_ALARM_PERMISSION_STATE_CHANGED" />
+            </intent-filter>
+        </receiver>
+        <service
+            android:name=".FoodReminderJob"
+            android:permission="android.permission.BIND_JOB_SERVICE"
+            android:exported="false" />
+
         <!-- The app updating itself (AppUpdate, docs/design/APP_UPDATES.md): the job that installs a
              downloaded update, what the installer answers (an explicit intent), and that this app was
              replaced. -->

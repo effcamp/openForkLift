@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A capsule, for the supplement and meal reminders (FoodReminders) in the status bar: an alpha mask, so white. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <group
+        android:pivotX="12"
+        android:pivotY="12"
+        android:rotation="-45">
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M7.5,8.5h4v7h-4a3.5,3.5 0,0 1,0 -7z" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M12.5,8.5h4a3.5,3.5 0,0 1,0 7h-4z" />
+    </group>
+</vector>
