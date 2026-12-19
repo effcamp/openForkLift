@@ -25,7 +25,7 @@ export const MEAL_REMINDER_DELAY_MIN = 30
 /** How many days ahead the reminders are worked out. Opening the app works them out again. */
 export const FOOD_REMINDER_DAYS = 14
 
-/** The settings of the reminders (kept on the phone: lib/food-reminders.ts). */
+/** The settings of the reminders, as the profile keeps them once cleaned (S.foodReminders: lib/food-reminder-settings.ts). */
 export interface FoodReminderSettings {
   /** a reminder at each scheduled supplement dose */
   supplements: boolean
