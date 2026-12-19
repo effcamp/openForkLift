@@ -1,6 +1,7 @@
 // ⋯ on a meal of the diary: a small menu at the button. Copying the same meal from the day before is
 // one tap; copying it to other days and saving it each open a short sheet of their own. Planning is
-// part of saving, behind a switch: a planned meal is a saved one that waits on its weekdays.
+// part of saving, behind a switch: a planned meal is a saved one that waits on its weekdays. Make a
+// recipe opens a new recipe with the meal's foods in it.
 import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
@@ -155,6 +156,12 @@ export function mealMenu(button: HTMLElement, meal: DiaryMeal, date: string, cop
       icon: 'star',
       label: t('Save as meal'),
       onClick: () => void openSheet(close => <SaveMeal meal={meal} date={date} close={close} />)
+    },
+    // its foods at the amounts logged, in a new recipe that can then take their place (views/RecipeEdit.tsx)
+    meal.entries.some(e => e.foodId) && {
+      icon: 'note',
+      label: t('Make a recipe'),
+      onClick: () => nav('/food/recipes/new?' + new URLSearchParams({ meal: meal.id, date }).toString())
     }
   ])
 }

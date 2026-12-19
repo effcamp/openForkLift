@@ -5,6 +5,7 @@
 // food for them. Used for a recipe (views/RecipeEdit.tsx) and for what went into one logged portion
 // (views/EntryRecipe.tsx). An ingredient comes the ways a diary entry does (sheets/FoodPickerSheet.tsx):
 // for a barcode or a label the form is kept while their screens find the food (lib/recipe-draft.ts).
+// A new recipe can also start from a meal of the diary, and take its foods' place (RecipeFromMeal.tsx).
 import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
@@ -24,12 +25,14 @@ import {
   recipeBody,
   type Ingredient
 } from '../lib/recipe.ts'
+import { replacedEntries } from '../lib/recipe-meal.ts'
 import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { foodPickerSheet, type PickMore } from '../sheets.tsx'
 import { startBarcode, startLabel } from './FoodScan.ts'
 import Icon from './Icon.tsx'
 import IngredientRow from './IngredientRow.tsx'
+import { MealReplace, MealSkipped, type FromMeal } from './RecipeFromMeal.tsx'
 import { Button, NumberField, Section, TextArea, TextField } from './ui.tsx'
 import type { DiaryEntry, Food, Recipe, RecipeBody } from '@forklift/contract/food/types'
 
@@ -220,12 +223,15 @@ const recipeReady = (
 // Save (for this meal only, when it is one logged portion), save into the recipe too, delete.
 function SaveButtons({
   once,
+  label,
   busy,
   ready,
   submit,
   onDelete
 }: {
   once: { recipe: boolean } | undefined
+  /** what Save says, when it does more than save */
+  label?: string
   busy: boolean
   ready: boolean
   submit: (recipe: boolean) => Promise<void>
@@ -235,7 +241,7 @@ function SaveButtons({
     <>
       <div style={{ height: 8 }} />
       <Button variant="primary" onClick={() => void submit(!once)} disabled={busy || !ready}>
-        {once ? t('Save for this meal only') : t('Save')}
+        {once ? t('Save for this meal only') : (label ?? t('Save'))}
       </Button>
       {once?.recipe && (
         <>
@@ -302,9 +308,10 @@ function waysOf(
   }
 }
 
-/** What the form starts with: the draft it left, or else `start`, or else nothing. */
-function firstOf(draft: RecipeDraft | null, start: RecipeStart | null): RecipeDraft {
+/** What the form starts with: the draft it left, or else `start` or the meal's, or else nothing. */
+function firstOf(draft: RecipeDraft | null, start: RecipeStart | null, meal?: FromMeal): RecipeDraft {
   if (draft) return draft
+  if (meal) return meal.draft
   if (!start) return { name: '', servings: 2, cooked: null, from: null, ings: [], unplaced: [] }
   return {
     name: start.name,
@@ -319,6 +326,7 @@ function firstOf(draft: RecipeDraft | null, start: RecipeStart | null): RecipeDr
 export default function RecipeEditor({
   start,
   once,
+  meal,
   save,
   onDelete
 }: {
@@ -326,13 +334,18 @@ export default function RecipeEditor({
   start: RecipeStart | null
   /** one logged portion: its name stays, and it is saved for that meal, or into the recipe too */
   once?: { recipe: boolean }
-  /** Saves it and leaves; `recipe` when the recipe itself is to change. */
-  save: (body: RecipeBody, recipe: boolean) => Promise<void>
+  /** a new one made from a meal of the diary */
+  meal?: FromMeal
+  /**
+   * Saves it and leaves; `recipe` when the recipe itself is to change. `replace` are the meal's
+   * entries one portion of it is to take the place of, when the person chose that.
+   */
+  save: (body: RecipeBody, recipe: boolean, replace?: DiaryEntry[]) => Promise<void>
   onDelete?: () => void
 }) {
   const nav = useNavigate()
   const { path, draft } = useDraft()
-  const first = firstOf(draft, start)
+  const first = firstOf(draft, start, meal)
   const [name, setName] = useState(first.name)
   const [servings, setServings] = useState<number | null>(first.servings)
   const [cooked, setCooked] = useState<number | null>(first.cooked)
@@ -342,6 +355,8 @@ export default function RecipeEditor({
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
+  const [replace, setReplace] = useState(false)
+  const swap = meal && replace ? replacedEntries(ings, meal.entries) : null
 
   const calc = servings ? computeRecipe(ings, servings, cooked) : null
   const patch = (key: string, p: Partial<Ingredient>) => setIngs(s => s.map(x => (x.key === key ? { ...x, ...p } : x)))
@@ -389,7 +404,8 @@ export default function RecipeEditor({
     if (!ready || !servings) return
     setBusy(true)
     try {
-      await save(recipeBody(name, servings, cooked, ings, !start && from ? from : undefined), recipe)
+      const body = recipeBody(name, servings, cooked, ings, !start && from ? from : undefined)
+      await save(body, recipe, swap?.length ? swap : undefined)
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -413,7 +429,7 @@ export default function RecipeEditor({
     <>
       {!once && details}
 
-      {!start && (
+      {!start && !meal && (
         <ImportBox
           source={source}
           setSource={setSource}
@@ -447,6 +463,7 @@ export default function RecipeEditor({
         </button>
       </Section>
 
+      {meal && <MealSkipped meal={meal} />}
       {unplaced.length > 0 && <Unplaced unplaced={unplaced} add={add} setUnplaced={setUnplaced} />}
 
       {once && details}
@@ -460,7 +477,15 @@ export default function RecipeEditor({
         <p className="muted small food-note">{t('Add what goes in, and the numbers per portion show up here.')}</p>
       )}
 
-      <SaveButtons once={once} busy={busy} ready={ready} submit={submit} onDelete={onDelete} />
+      {meal && <MealReplace meal={meal} ings={ings} servings={servings} on={replace} setOn={setReplace} />}
+      <SaveButtons
+        once={once}
+        label={swap?.length ? t('Save and put it in {0}', meal?.label ?? '') : undefined}
+        busy={busy}
+        ready={ready}
+        submit={submit}
+        onDelete={onDelete}
+      />
     </>
   )
 }
