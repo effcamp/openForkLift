@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 // A recipe's ingredient comes the ways a diary entry does: from the foods of a day's meals at the
 // amounts logged, from what was logged lately, and from a barcode, whose screen adds the product and
-// comes back to the recipe as it was left.
+// comes back to the recipe as it was left. A meal's ⋯ makes a recipe of the meal itself, which can
+// then take its foods' place.
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -104,6 +105,7 @@ async function open(path = '/food/recipes/new?view=recipes') {
             <Route path="/food/barcode/:code" element={<FoodBarcode />} />
             <Route path="/food/foods/:id" element={<OwnFood />} />
             <Route path="/food/foods" element={<p>Recipes</p>} />
+            <Route path="/food" element={<p>Diary</p>} />
           </Routes>
           <Where />
           <Modals />
@@ -113,7 +115,7 @@ async function open(path = '/food/recipes/new?view=recipes') {
   )
 }
 const button = (name: string) =>
-  [...document.querySelectorAll<HTMLElement>('button, [role="button"], [role="checkbox"]')].find(
+  [...document.querySelectorAll<HTMLElement>('button, [role="button"], [role="checkbox"], [role="switch"]')].find(
     b => (b.getAttribute('aria-label') ?? b.textContent)?.trim() === name
   )
 const until = (check: () => void) =>
@@ -213,4 +215,41 @@ it('puts a food added from its label into the recipe that asked for it', async (
   await until(() => expect(at()).toBe('/food/recipes/new?view=recipes'))
   expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Curry')
   expect(amountOf('Curry paste')).toBeTruthy()
+})
+
+const FROM_MEAL = '/food/recipes/new?meal=dinner&date=2026-12-18'
+
+it('makes a recipe of a meal, and puts one portion of it in the meal instead of its foods', async () => {
+  await open(FROM_MEAL)
+  await until(() => expect(amountOf('Veggie mix')?.value).toBe('200'))
+  expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Veggie mix')
+  expect(document.querySelector<HTMLInputElement>('#rc-serv')?.value).toBe('1')
+  expect(document.body.textContent).toContain('Left out: Chicken noodles.')
+  await type(document.querySelector('#rc-name'), 'Veggie bowl')
+  await tap('Put it in Dinner instead of its foods')
+  await tap('Save and put it in Dinner')
+  await until(() => expect(created()).toBeTruthy())
+  expect(created()).toMatchObject({
+    name: 'Veggie bowl',
+    servings: 1,
+    ingredients: [{ foodId: VEG, amount: 200, unit: 'g' }],
+    replace: { date: '2026-12-18', mealSlot: 'dinner', entryIds: ['e1'] }
+  })
+  await until(() => expect(at()).toMatch(/^\/food(\?date=2026-12-18)?$/))
+})
+
+it('makes a recipe of a meal and leaves the meal as it was unless asked', async () => {
+  await open(FROM_MEAL)
+  await until(() => expect(amountOf('Veggie mix')).toBeTruthy())
+  expect(button('Put it in Dinner instead of its foods')?.getAttribute('aria-checked')).toBe('false')
+  await tap('Save')
+  await until(() => expect(created()).toBeTruthy())
+  expect(created()).not.toHaveProperty('replace')
+})
+
+it('cannot put the recipe in the meal once none of its foods is left in it', async () => {
+  await open(FROM_MEAL)
+  await until(() => expect(amountOf('Veggie mix')).toBeTruthy())
+  await act(async () => button('Remove Veggie mix')?.click())
+  await until(() => expect(button('Put it in Dinner instead of its foods')?.hasAttribute('disabled')).toBe(true))
 })
