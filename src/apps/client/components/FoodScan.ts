@@ -10,7 +10,10 @@ type Nav = (to: string) => void
 const toast = (msg: string) => useUI.getState().toast(msg)
 
 /** The barcode: scanned in the app, typed or read from a picture on the web (views/FoodBarcode.tsx). */
-export async function startBarcode(nav: Nav, ctx: { date: string | null; meal: string | null }): Promise<void> {
+export async function startBarcode(
+  nav: Nav,
+  ctx: { date: string | null; meal: string | null; for?: string | null }
+): Promise<void> {
   if (!canScan()) {
     nav(barcodePath(null, ctx))
     return

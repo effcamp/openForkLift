@@ -86,6 +86,18 @@ h2.lrow-m{margin:0;font:inherit}
 .food-describe-amt{display:flex;align-items:center;gap:8px;margin-top:6px;min-width:0}
 .food-describe-amt .muted{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .food-describe-n{max-width:7ch;flex:none}
+/* a recipe's ingredient sheet (sheets/FoodPickerSheet.tsx): Barcode and Label, then the foods of a day (sheets/DiaryPick.tsx) */
+.food-pick-ways{display:flex;gap:8px;margin:0 0 12px}
+.food-pick-ways>*{flex:1}
+.food-pick-day{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 4px}
+.food-pick-date{font-weight:600}
+.food-pick-meal{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:14px 0 6px}
+.food-pick-meal .sect-t{margin:0}
+.food-pick-list{list-style:none;padding:0}
+.food-pick-off .lrow-t,.food-pick-off .lrow-v{color:var(--label-2)}
+.food-pick-none{visibility:hidden}
+.food-pick-go{position:sticky;bottom:0;padding:12px 0 4px;background:var(--bg-el)}
+:root[data-theme="light"] .food-pick-go{background:var(--bg)}
 .food-chips .chip{display:inline-flex;flex-direction:row;align-items:center;gap:4px}
 .food-online-t{margin-top:18px}
 /* Your foods, categories (components/FoodList.tsx, views/OwnFood.tsx). */

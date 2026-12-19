@@ -126,9 +126,6 @@
    "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 6
   },
-  "src/apps/client/components/FoodPickerSheet.tsx": {
-   "jsx-a11y(no-autofocus)": 1
-  },
   "src/apps/client/components/FoodPlan.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(exhaustive-effect-dependencies)": 1,
