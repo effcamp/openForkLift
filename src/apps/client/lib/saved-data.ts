@@ -232,6 +232,7 @@ const SETTINGS: Record<string, Schema> = {
   queue,
   programme: maybeObj,
   reminder: maybeObj,
+  foodReminders: maybeObj,
   wc: maybeObj,
   hints: maybeObj,
   prefs: maybeObj,

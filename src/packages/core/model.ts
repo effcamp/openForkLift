@@ -419,6 +419,13 @@ export interface State {
   targetW?: number | null
   /** The training reminder (Settings → Reminders). */
   reminder?: { on?: boolean; time?: string; tz?: string | null; nudge?: boolean; tone?: string; [key: string]: unknown }
+  /** The supplement and meal reminders (Settings → Reminders; core/food-reminders.ts cleanFoodReminders).
+      Missing, or any part missing, is the default: supplements on, every meal off at its usual time. */
+  foodReminders?: {
+    supplements?: boolean
+    meals?: Partial<Record<'breakfast' | 'lunch' | 'dinner', { on?: boolean; time?: string }>>
+    [key: string]: unknown
+  }
   /** Phone only: a copy of the profile into a backup file each day. */
   autoBackup?: boolean
   /** Body measurements, one entry per day, oldest first (measurements.ts). */

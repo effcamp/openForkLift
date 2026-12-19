@@ -1,7 +1,8 @@
 // Keeps the phone's supplement and meal reminders (lib/food-reminders.ts) in step with the stack, the
 // diary, the meal plan and the settings: it reads them as the food screens do, and hands the
-// reminders over again whenever any of them changes (a dose taken, a meal logged, a schedule edited)
-// and when the app comes back to the front. Nothing on the web; nothing rendered.
+// reminders over again whenever any of them changes (a dose taken, a meal logged, a schedule edited,
+// the settings changed here or arriving from another device) and when the app comes back to the
+// front. Nothing on the web; nothing rendered.
 //
 // What it cannot read (offline, the server down) keeps what the phone has: it only hands over once
 // every answer it needs is there, and takes the reminders back only when they are switched off or
@@ -15,13 +16,8 @@ import { trpc } from '../lib/query.ts'
 import { dayQuery, userQuery } from '../lib/food-queries.ts'
 import { withPending } from '../lib/food-outbox.ts'
 import { remoteAuth } from '../lib/api.ts'
-import {
-  anyMealOn,
-  armFoodReminders,
-  clearFoodReminders,
-  foodReminders,
-  useFoodReminders
-} from '../lib/food-reminders.ts'
+import { anyMealOn, armFoodReminders, clearFoodReminders, foodReminders } from '../lib/food-reminders.ts'
+import { moveLegacyFoodReminders, useFoodReminders } from '../lib/food-reminder-settings.ts'
 
 /** Counts up each time the app comes back to the front, so "today" and the plan are asked again. */
 function useForeground(): number {
@@ -42,6 +38,10 @@ export default function FoodReminderSync() {
   const booted = useStore(s => s.ready)
   const signedIn = useStore(s => !!s.user)
   const settings = useFoodReminders()
+  // Settings this phone kept on its own before they were synced go into the profile, once it is loaded.
+  useEffect(() => {
+    if (booted) moveLegacyFoodReminders(useStore.getState().S, useStore.getState().update, localStorage)
+  }, [booted])
   // asked again on every render: coming back to the front renders, and so does a new day start
   useForeground()
   const dayStartHour = useFood(s => s.prefs.dayStartHour)

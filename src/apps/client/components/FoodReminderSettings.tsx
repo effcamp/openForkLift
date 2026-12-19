@@ -1,18 +1,13 @@
 // Settings, Reminders, Supplements and meals (lib/food-reminders.ts): a reminder at each supplement
 // dose, breakfast, lunch and dinner each on or off at a time of its own, and whether the phone lets
-// them ring at all. The phone app only: the reminders are this phone's notifications.
+// them ring at all. The phone app only: the reminders are phone notifications. The settings are in
+// the profile, so every phone signed in shares them; what the phone allows is each phone's own.
 import { useCallback, useEffect, useState } from 'react'
 import { t } from '@forklift/core/i18n'
 import { REMINDER_MEALS, type ReminderMeal } from '@forklift/core/food-reminders'
 import { openAppSettings } from '../lib/app-settings.ts'
-import {
-  askExact,
-  askNotify,
-  notifyState,
-  setFoodReminders,
-  useFoodReminders,
-  type NotifyState
-} from '../lib/food-reminders.ts'
+import { askExact, askNotify, notifyState, type NotifyState } from '../lib/food-reminders.ts'
+import { setFoodReminders, useFoodReminders } from '../lib/food-reminder-settings.ts'
 import { Button, Row, Section, Switch } from './ui.tsx'
 
 const MEAL_NAME: Record<ReminderMeal, () => string> = {

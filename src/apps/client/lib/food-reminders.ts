@@ -12,16 +12,13 @@
 // whether the dose is taken or the meal logged already (`check`), so something done on another
 // device does not ring.
 //
-// The settings are this phone's own (localStorage): the notifications only ever ring here, and a
-// second phone or the web app should not change what this one does. The app works the reminders
-// out again whenever what they depend on changes (components/FoodReminderSync.tsx).
-import * as z from 'zod/mini'
-import { create } from 'zustand'
+// The settings are in the profile (lib/food-reminder-settings.ts). The app works the reminders out
+// again whenever what they depend on changes, settings from another device included
+// (components/FoodReminderSync.tsx).
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { CONTRACT } from '@forklift/contract/breaking'
 import {
-  cleanFoodReminders,
   dueDoses,
   dueMeals,
   REMINDER_MEALS,
@@ -33,30 +30,9 @@ import {
 import type { DiaryDay, MealPlanItem, StackItem } from '@forklift/contract/food/types'
 import { MOBILE } from './mobile.ts'
 import { remoteAuth } from './api.ts'
-import { readStored } from './stored.ts'
 import { plannedOn } from './food-plan.ts'
 import { mealLabel } from './food-labels.ts'
 import { servingUnitLabel } from './supplement-labels.ts'
-
-export const SETTINGS_KEY = 'forklift_food_reminders'
-
-// ------------------------------------------------------------------- the settings --
-
-/** This phone's settings, as kept. */
-export const useFoodReminders = create<FoodReminderSettings>(() =>
-  cleanFoodReminders(readStored(z.unknown(), SETTINGS_KEY))
-)
-
-/** Changes the settings and keeps them on this phone. */
-export function setFoodReminders(change: (s: FoodReminderSettings) => FoodReminderSettings): void {
-  const next = cleanFoodReminders(change(useFoodReminders.getState()))
-  try {
-    localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
-  } catch {
-    /* storage blocked: it holds until the app restarts */
-  }
-  useFoodReminders.setState(next, true)
-}
 
 export const anyMealOn = (s: FoodReminderSettings): boolean => REMINDER_MEALS.some(m => s.meals[m].on)
 
