@@ -29,14 +29,16 @@ export async function foodBarcodeIn(picture: File): Promise<{ code: string; form
   return { code: found.value, format: formatOf(found.fmt) }
 }
 
-/** Where a barcode's screen is, keeping the day and meal the add flow was opened for. */
+/** Where a barcode's screen is, keeping the day and meal the add flow was opened for, or the recipe
+ *  it finds an ingredient for (lib/recipe-draft.ts). */
 export function barcodePath(
   code: string | null,
-  ctx: { date?: string | null; meal?: string | null; format?: string | null }
+  ctx: { date?: string | null; meal?: string | null; format?: string | null; for?: string | null }
 ): string {
   const q = new URLSearchParams()
   if (ctx.date) q.set('date', ctx.date)
   if (ctx.meal) q.set('meal', ctx.meal)
+  if (ctx.for) q.set('for', ctx.for)
   if (ctx.format && ctx.format !== 'unknown') q.set('format', ctx.format)
   const s = q.toString()
   return (code ? `/food/barcode/${encodeURIComponent(code)}` : '/food/barcode') + (s ? '?' + s : '')

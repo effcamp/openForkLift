@@ -5,7 +5,8 @@
 // The label can be photographed instead (lib/label-scan.ts): the form is then filled with what was
 // read, the photo beside it to compare, and the lines to look at twice marked.
 // A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
-// barcode's screen (FoodBarcode.tsx), which finds it now and logs it.
+// barcode's screen (FoodBarcode.tsx), which finds it now and logs it. Opened with ?for= (a recipe's
+// Label, lib/recipe-draft.ts), the saved food goes into that recipe instead.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -26,6 +27,7 @@ import { trpc } from '../lib/query.ts'
 import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/food-labels.ts'
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
+import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
@@ -155,11 +157,15 @@ type Check = LabelReading['check'][number]
 // from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
 const backOf = (
   scanned: string,
-  scanCtx: { date: string | null; meal: string | null },
+  scanCtx: { date: string | null; meal: string | null; for: string | null },
   toLog: boolean,
   dayPath: string,
   params: URLSearchParams
-) => (scanned ? barcodePath(scanned, scanCtx) : toLog ? dayPath : foodListPath(params, 'mine'))
+) => {
+  if (scanned) return barcodePath(scanned, scanCtx)
+  if (scanCtx.for) return backToRecipe(scanCtx.for)
+  return toLog ? dayPath : foodListPath(params, 'mine')
+}
 const problemOf = (form: OwnFoodForm | null, badCode: boolean) =>
   form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
 
@@ -371,7 +377,8 @@ function useOwnFoodRoute() {
   const isNew = !id || id === 'new'
   // from a barcode nobody knew: the way back, and where the saved food is logged, is its screen
   const scanned = isNew ? digitsOnly(params.get('barcode') ?? '') : ''
-  const scanCtx = { date: params.get('date'), meal: params.get('meal') }
+  // finding an ingredient: the recipe it goes into
+  const scanCtx = { date: params.get('date'), meal: params.get('meal'), for: isNew ? recipeFor(params) : null }
   // from the diary's +, Label: the food was photographed to be eaten, so saved, it is logged
   const toLog = isNew && params.get('log') === '1'
   const today = foodToday()
@@ -438,7 +445,9 @@ export default function OwnFood() {
     try {
       const body = { ...bodyFromForm(form, t('serving')), barcode: code || null }
       const saved = isNew ? await createFood(body) : await updateFood(id!, body)
-      toast(isNew ? t('Added to your foods') : t('Saved'))
+      const recipe = !(scanned && saved.barcode) && scanCtx.for
+      const added = recipe && addToDraft(recipe, saved)
+      toast(added ? t('Added to your foods and the recipe') : isNew ? t('Added to your foods') : t('Saved'))
       nav(scanned && saved.barcode ? barcodePath(saved.barcode, scanCtx) : back, { replace: true })
       if (toLog) {
         const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
@@ -465,7 +474,11 @@ export default function OwnFood() {
   const unit = form?.basisUnit ?? 'g'
   return (
     <div className="narrow food">
-      <PageHeader back={back} from={t('Your foods')} title={isNew ? t('New food') : t('Edit food')} />
+      <PageHeader
+        back={back}
+        from={scanCtx.for ? t('Recipe') : t('Your foods')}
+        title={isNew ? t('New food') : t('Edit food')}
+      />
       {error && <div className="card food-error">{error.message}</div>}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (

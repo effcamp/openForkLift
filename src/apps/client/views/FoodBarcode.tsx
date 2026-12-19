@@ -4,7 +4,8 @@
 // label (OwnFood.tsx, which comes back here to log it). In the app the code comes from the scanner
 // (lib/food-scan.ts); on the web, and whenever a scan will not read, it is typed or read from a
 // picture. /food/barcode
-// alone is the typed field.
+// alone is the typed field. Opened with ?for= it finds an ingredient for a recipe instead
+// (lib/recipe-draft.ts): the product goes into the recipe, not the diary.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -16,6 +17,7 @@ import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
 import { barcodePath, canScan, foodBarcodeIn, scanFoodBarcode } from '../lib/food-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { askPhoto } from '../lib/label-scan.ts'
+import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
 import { startLabel } from '../components/FoodScan.ts'
@@ -81,7 +83,8 @@ function NotFound({
 }: {
   r: Extract<BarcodeLookup, { status: 'not_found' }>
   newPath: (barcode: string) => string
-  addPath: string
+  /** search by name instead; none when finding a recipe's ingredient, whose own sheet searches */
+  addPath: string | null
   retry: () => void
 }) {
   const nav = useNavigate()
@@ -111,12 +114,36 @@ function NotFound({
             {t('Try again')}
           </Button>
         )}
-        <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
-          {t('Search by name')}
-        </Button>
+        {addPath && (
+          <Button variant="tinted" icon="magnifier" onClick={() => void nav(addPath)}>
+            {t('Search by name')}
+          </Button>
+        )}
       </div>
     </EmptyState>
   )
+}
+
+/** Where the screen was opened for: a day's meal, or a recipe (?for=), and the ways on from it. */
+function pathsOf(params: URLSearchParams) {
+  const today = foodToday()
+  const date = dayFrom(params.get('date'), today)
+  const mealParam = params.get('meal')
+  const meal: Record<string, string> = mealParam ? { meal: mealParam } : {}
+  const recipe = recipeFor(params)
+  const dayPath = date === today ? '/food' : `/food?date=${date}`
+  return {
+    date,
+    mealParam,
+    recipe,
+    ctx: { date: params.get('date'), meal: mealParam, for: recipe },
+    addPath: recipe ? null : '/food/add?' + new URLSearchParams({ date, ...meal }).toString(),
+    newPath: (barcode: string) =>
+      '/food/foods/new?' +
+      new URLSearchParams({ barcode, date, ...meal, ...(recipe ? { for: recipe } : {}) }).toString(),
+    dayPath,
+    back: recipe ? backToRecipe(recipe) : dayPath
+  }
 }
 
 export default function FoodBarcode() {
@@ -124,19 +151,12 @@ export default function FoodBarcode() {
   const here = useLocation()
   const { code: raw } = useParams()
   const [params] = useSearchParams()
-  const today = foodToday()
-  const date = dayFrom(params.get('date'), today)
-  const mealParam = params.get('meal')
+  const { date, mealParam, recipe, ctx, addPath, newPath, dayPath, back } = pathsOf(params)
   const format = formatOf(params.get('format'))
   const day = useDiaryDay(date) // the meals to log into
   const [typed, setTyped] = useState('')
   const [scanning, setScanning] = useState(false)
   const code = raw ? canonicalBarcode(raw, format) : null
-  const ctx = { date: params.get('date'), meal: mealParam }
-  const addPath = '/food/add?' + new URLSearchParams({ date, ...(mealParam ? { meal: mealParam } : {}) }).toString()
-  const newPath = (barcode: string) =>
-    '/food/foods/new?' + new URLSearchParams({ barcode, date, ...(mealParam ? { meal: mealParam } : {}) }).toString()
-  const dayPath = date === today ? '/food' : `/food?date=${date}`
 
   const lookup = useQuery(
     trpc.food.foods.barcode.queryOptions(
@@ -179,6 +199,12 @@ export default function FoodBarcode() {
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
   const log = () => {
     if (state.kind !== 'done' || state.r.status !== 'found') return
+    if (recipe) {
+      const added = addToDraft(recipe, state.r.food)
+      useUI.getState().toast(added ? t('Added to the recipe') : t('The recipe was closed. Open it and add this again.'))
+      void nav(back, { replace: true })
+      return
+    }
     logProduct(state.r.food, {
       date,
       meal: mealFor(meals, mealParam, new Date().getHours()),
@@ -190,10 +216,12 @@ export default function FoodBarcode() {
 
   return (
     <div className="narrow food">
-      <PageHeader back={dayPath} from={t('Food')} title={t('Barcode')} sub={code} />
+      <PageHeader back={back} from={recipe ? t('Recipe') : t('Food')} title={t('Barcode')} sub={code} />
 
       <LookupNote state={state} code={code} retry={() => void lookup.refetch()} />
-      {r?.status === 'found' && <ProductCard food={r.food} onLog={log} />}
+      {r?.status === 'found' && (
+        <ProductCard food={r.food} onLog={log} action={recipe ? t('Add to the recipe') : undefined} />
+      )}
       {r?.status === 'not_found' && (
         <NotFound r={r} newPath={newPath} addPath={addPath} retry={() => void lookup.refetch()} />
       )}

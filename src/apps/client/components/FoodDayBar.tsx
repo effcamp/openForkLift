@@ -9,7 +9,7 @@ import { foodCalendarSheet } from './FoodCalendar.tsx'
 import Icon from './Icon.tsx'
 
 /** "Today", "Yesterday", or the date. */
-function dayTitle(date: string, today: string): string {
+export function dayTitle(date: string, today: string): string {
   if (date === today) return t('Today')
   if (date === shiftDay(today, -1)) return t('Yesterday')
   if (date === shiftDay(today, 1)) return t('Tomorrow')
