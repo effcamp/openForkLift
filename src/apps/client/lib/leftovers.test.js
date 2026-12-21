@@ -4,6 +4,7 @@ import { leftoversOf, leftoversBefore, leadEntries, LEFTOVER_DAYS } from './left
 const TODAY = '2026-11-06'
 const base = (over = {}) => ({
   unit: 'kg',
+  offerUnfinished: true,
   routines: [
     { id: 'legs', name: 'Legs', ex: [{ id: '0043', sets: 3, reps: 5 }, { id: '0032', sets: 3, reps: 8 }, { id: '0585', sets: 2, reps: 12 }] },
     { id: 'core', name: 'Core', ex: [{ id: '0001', sets: 2, reps: 15 }] },
@@ -26,6 +27,12 @@ describe('leftovers', () => {
     expect(leftoversOf(base({ routines: [] }), TODAY)).toBeNull()
     const marked = base(); marked.workouts[0].entries = []
     expect(leftoversOf(marked, TODAY)).toBeNull()                 // ticked off as done, nothing logged
+  })
+  it('nothing unless it is switched on, also when never set (#483)', () => {
+    expect(leftoversOf(base({ offerUnfinished: false }), TODAY)).toBeNull()
+    const S = base(); delete S.offerUnfinished
+    expect(leftoversOf(S, TODAY)).toBeNull()
+    expect(leftoversBefore(S, TODAY, ['core'])).toBeNull()
   })
   it('offers a skipped lift, never cardio (#475)', () => {
     const S = base()

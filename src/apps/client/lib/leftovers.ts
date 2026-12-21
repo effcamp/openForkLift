@@ -3,6 +3,7 @@
 // nothing stored but which offer was answered (S.leftoverSeen, the workout's key), so a phone and
 // a laptop agree and an answered offer never comes back. A skipped lift is one of them; cardio never is: it
 // closes a session rather than opening the next one.
+// Off until switched on in Settings, Workout (#483): the next workout is simply the next routine.
 //
 //   leftoversOf(S, today)   { key, d, routines: [{ id, name }], ex: [{ rid, id }] } or null
 //   leftoversBefore(S, today, ids)   the same, minus the routines `ids` (the session about to
@@ -41,6 +42,7 @@ function lastWorkout(S: Profile, today: ISODate) {
 }
 
 export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {
+  if (S?.offerUnfinished !== true) return null
   const w = lastWorkout(S, today)
   // A workout short on time left out what it had no time for, and that is that (#476).
   if (!w || isShort(w) || daysBetween(w.d, today) > LEFTOVER_DAYS || S?.leftoverSeen === keyOf(w)) return null

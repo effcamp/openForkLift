@@ -36,4 +36,5 @@ week, records and the estimated 1RM. Beyond that it can help, never hurt:
 - **"Last time"** (`history.ts` `lastEntryFor`) passes over what was cut or missed, so the next rows open from the
   last full session. Cardio and carries have no aim to say when they were done in full, so they are always passed over.
 - **The deload suggestion** leaves short workouts out of both fortnights it compares.
-- **Leftovers**: what a short workout left out is never offered at the next one.
+- **Leftovers**: what a short workout left out is never offered at the next one, also with
+  *Offer unfinished exercises* on (Settings, Workout; off by default, #483).

@@ -386,6 +386,8 @@ export interface State {
   rulesOff?: string[] | null
   /** "Short on time" stays on for the next workouts, at these minutes, until it is switched off (short-session.ts). */
   shortMin?: number | null
+  /** Offer what the last workout skipped or didn't get to at the next one: only when true (the app's lib/leftovers.ts). */
+  offerUnfinished?: boolean
   /** The timed modes switched off in Settings: not offered any more (the app's lib/circuit/offered.ts). */
   timersOff?: string[] | null
   /** The default rest between sets, in seconds: accessories', and main lifts' (rest-defaults.ts). */

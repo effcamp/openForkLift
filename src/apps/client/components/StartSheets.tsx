@@ -35,8 +35,8 @@ export function startOrPreview(routineIds?: string | readonly string[] | null) {
   const ids = idsOf(routineIds)
   // Short on time stays on until it is switched off (#476), and never asks for more exercises.
   if (shortOnAt(S()) && startShort(ids)) return
-  // #985: the last session ended before its routine did. Asked once per such session, then the
-  // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
+  // #985: the last session ended before its routine did. Asked only when switched on (#483), once per
+  // such session, then the answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
   if (left) return askLeftovers(left, ids)
   if (S().previewStart === true && ids.length) {
