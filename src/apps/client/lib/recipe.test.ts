@@ -228,6 +228,21 @@ describe('a food of the diary as an ingredient', () => {
   it('keeps the amount that was logged', () => {
     expect(ingredientOfEntry(logged, 'k')).toMatchObject({ key: 'k', foodId: 'f1', amount: 3, unit: 'serving:p1' })
   })
+  it('takes the weight of a portion the person named, which a recipe is not saved with', () => {
+    const scoop = { id: 'u-1', label: 'My scoop', quantity: 32, unit: 'g' as const }
+    for (const source of ['usda', 'pending']) {
+      const snapshot = { ...logged.snapshot, source, servings: [scoop] }
+      const own = {
+        ...logged,
+        amount: 2,
+        unit: 'serving:u-1',
+        equivalentQuantity: null,
+        equivalentUnit: null,
+        snapshot
+      }
+      expect(ingredientOfEntry(own, 'k')).toMatchObject({ amount: 64, unit: 'g' })
+    }
+  })
   it('takes the weight when the portion is not the food’s any more', () => {
     expect(ingredientOfEntry({ ...logged, unit: 'serving:gone' }, 'k')).toMatchObject({ amount: 150, unit: 'g' })
   })
