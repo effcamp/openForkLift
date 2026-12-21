@@ -1241,8 +1241,7 @@
   "src/apps/client/store/profile/kept.ts": {
    "promise(always-return)": 1,
    "typescript(no-dynamic-delete)": 2,
-   "typescript(no-non-null-assertion)": 2,
-   "typescript(prefer-nullish-coalescing)": 5
+   "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/store/profile/merging.ts": {
    "unicorn(no-useless-fallback-in-spread)": 1

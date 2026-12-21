@@ -165,6 +165,9 @@ export interface Recs {
 export interface Stash extends KeptCopy {
   state: State
   adopt?: boolean
+  /** Where the copy stood with the server, so that only what was not sent goes there (applyStash). Missing in one
+      kept by an older version, or of a copy that never synced. */
+  sync?: Recs
 }
 
 export type Stashes = Record<string, Stash | undefined>
