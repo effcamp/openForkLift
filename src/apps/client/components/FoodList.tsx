@@ -328,8 +328,8 @@ function Recent({
       { enabled: often, select: r => r.items.map(food => ({ food })) }
     )
   )
-  // both come in one answer: a recipe's row does not push the others down later
-  const used = latest.data && !recipes.isPending ? byLastUse(latest.data, recipes.data ?? []) : undefined
+  // asked in one request; foods this device already has do not wait for the recipes
+  const used = latest.data && byLastUse(latest.data, recipes.data ?? [])
   const data = often ? most.data : used
   const { error } = often ? most : latest
   return (

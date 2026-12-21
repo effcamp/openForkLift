@@ -8,10 +8,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/utils/food-server.ts'
-import { queryClient } from '../lib/query.ts'
+import { queryClient, trpc } from '../lib/query.ts'
 import { useUI } from '../store/useUI.ts'
 import FoodList from './FoodList.tsx'
 import Modals from './Modals.tsx'
+import type { Food } from '@forklift/contract/food/types'
 
 const food = (id: string, name: string, more: object = {}) => ({
   id,
@@ -178,6 +179,13 @@ it('has the recipe logged lately among the recent foods, by when each was used',
   ])
   await more('Mashed potatoes', 'Edit')
   await until(() => expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recent'))
+})
+
+it('shows the recent foods it has at once, without waiting for the recipes', async () => {
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: [food('f1', 'Oats') as Food], recipes: [] })
+  s.online = false
+  await open()
+  expect(button('Log Oats, 100 g')).toBeTruthy()
 })
 
 it('logs a favourite and a recipe with one tap on their chip and one on +', async () => {
