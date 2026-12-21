@@ -14,13 +14,14 @@ import { exerciseNameText, fmtDate, fmtNum, todayISO } from '@forklift/core/form
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
 import { kgToUnit, perWeekText, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
-import { foodUser, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
-import { trpc } from '../lib/query.ts'
+import { checkInAnswered, foodUser, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
+import { queryClient, trpc } from '../lib/query.ts'
+import type { ApiError } from '../lib/api.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
-import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '@forklift/contract/food/types'
+import type { CheckInRow, CheckInSettings, CheckInState, LiftTrend, Macros } from '@forklift/contract/food/types'
 import { energyIn, foodPrefs, kcalFrom } from '@forklift/core/food-prefs'
 import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
 import { noonOf } from '@forklift/core/time'
@@ -150,6 +151,8 @@ function EditSheet({
             close()
           } catch (e) {
             toast((e as Error).message)
+            // nothing left to send again: today has its answer, and the page behind shows it
+            if ((e as ApiError).code === 'already_checked_in') close()
           } finally {
             setBusy(false)
           }
@@ -412,7 +415,14 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
   )
 }
 
-// The targets the check-in proposes, against the ones you have now.
+const statusText = (c: CheckInRow) =>
+  c.status === 'skipped' ? t('Skipped') : c.status === 'edited' ? t('Edited') : t('Accepted')
+// The server takes targets once a day (decideCheckIn in packages/food/modules/checkin/service.ts). A
+// day that was skipped can still take them.
+const answerToday = (s: CheckIn) => (s.last?.date === s.today && s.last.status !== 'skipped' ? s.last : null)
+
+// The targets the check-in proposes, against the ones you have now. Answered today, they are only a
+// look ahead: changing the targets again is for the Targets screen.
 function ProposalCard({
   s,
   proposal,
@@ -426,6 +436,7 @@ function ProposalCard({
   decide: (action: 'accept' | 'skip') => Promise<void>
   openEdit: () => void
 }) {
+  const answer = answerToday(s)
   return (
     <div className="card">
       <b>{s.due ? t('New targets for this week') : t('A preview of next week')}</b>
@@ -457,21 +468,26 @@ function ProposalCard({
           ))}
         </tbody>
       </table>
+      {answer && <p className="small">{t("Today's check-in: {0}.", statusText(answer))}</p>}
       {!s.due && s.last && (
         <p className="muted small">{t('The next check-in is due on {0}.', fmtDate(nextCheckIn(s.last.date), true))}</p>
       )}
-      <div style={{ height: 10 }} />
-      <Button variant="primary" disabled={busy} onClick={() => void decide('accept')}>
-        {proposal.steady ? t('Keep my targets') : t('Use the new targets')}
-      </Button>
-      <div className="food-ci-btns">
-        <Button disabled={busy} onClick={openEdit}>
-          {t('Edit')}
-        </Button>
-        <Button variant="plain" disabled={busy} onClick={() => void decide('skip')}>
-          {t('Skip this week')}
-        </Button>
-      </div>
+      {!answer && (
+        <>
+          <div style={{ height: 10 }} />
+          <Button variant="primary" disabled={busy} onClick={() => void decide('accept')}>
+            {proposal.steady ? t('Keep my targets') : t('Use the new targets')}
+          </Button>
+          <div className="food-ci-btns">
+            <Button disabled={busy} onClick={openEdit}>
+              {t('Edit')}
+            </Button>
+            <Button variant="plain" disabled={busy} onClick={() => void decide('skip')}>
+              {t('Skip this week')}
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   )
 }
@@ -483,7 +499,7 @@ function History({ s }: { s: CheckIn }) {
         <Row
           key={h.id}
           title={fmtDate(h.date, true, true)}
-          subtitle={`${h.status === 'skipped' ? t('Skipped') : h.status === 'edited' ? t('Edited') : t('Accepted')} · ${t('burned {0}', kcal(h.tdee))}`}
+          subtitle={`${statusText(h)} · ${t('burned {0}', kcal(h.tdee))}`}
           value={h.applied?.energy ? kcal(h.applied.energy) : '–'}
         />
       ))}
@@ -602,7 +618,23 @@ export default function FoodCheckIn() {
     return patching.current
   }
   const send = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
-    await trpcClient.food.checkIn.decide.mutate({ date: today, action, ...(targets ? { targets } : {}) })
+    try {
+      // the server lets a skip take the place of any answer, so one given on another device is looked for first
+      if (action === 'skip') {
+        const now = trpc.food.checkIn.get.queryOptions({ date: today }, { staleTime: 0, retry: false })
+        if (answerToday(await queryClient.query(now))) throw new Error(t('You already checked in today.'))
+      }
+      const { checkIn } = await trpcClient.food.checkIn.decide.mutate({
+        date: today,
+        action,
+        ...(targets ? { targets } : {})
+      })
+      checkInAnswered(today, checkIn)
+    } catch (e) {
+      // answered on another device, or taken though its answer got lost: the server says which
+      void targetsChanged()
+      throw e
+    }
     toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
     await targetsChanged()
   }

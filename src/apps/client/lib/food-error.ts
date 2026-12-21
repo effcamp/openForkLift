@@ -18,6 +18,7 @@ export function foodMessage(e: ApiError): string {
   if (code === 'server-old') return t('Your server has to be updated before you can change this.')
   if (status === 503 || notServed(e)) return t('The food diary is not available on this server yet.')
   if (status === 404) return t('That is not there any more.')
+  if (code === 'already_checked_in') return t('You already checked in today.')
   if (status < 500 && (code || status === 400))
     return t('The server did not take that. Check the amount and try again.')
   return t('Something went wrong. Try again.')
