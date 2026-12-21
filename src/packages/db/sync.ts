@@ -18,8 +18,8 @@
 
    Two at once (#192, #426): every write holds the profile's lock until it is committed, a push for one
    change at a time, so two pushes take turns change by change. Records are then committed in the
-   order of their `seq`, which is what lets a pull go on from the last one it saw without waiting for
-   anything. Whatever writes a record takes that lock first. */
+   order of their `seq`, which is what lets a pull go on from the last one it saw without taking the
+   lock. Whatever writes a record takes that lock first. */
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'

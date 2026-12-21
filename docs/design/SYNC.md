@@ -75,10 +75,11 @@ transaction:
 
 A device **pulls** with `changesSince(since)`: every record with `seq > since`, tombstones
 included, oldest first, in pages (`more`), and the `cursor` to ask from next time. A pull takes no
-lock and waits for nothing: a write takes its `seq` and is committed under the profile's lock, so
+lock, so it never waits for a write: a write takes its `seq` and is committed under the profile's lock, so
 records are committed in the order of their `seq`, and a pull that saw one has seen every one before it.
 Two writes that overlapped could be committed the other way round, and a pull in between then asked
-from past the one it had not got (#426). So anything that writes a record must take that lock first.
+from past the one it had not got (#426). So anything that writes a record must take that lock first. A
+transaction left idle for 30 seconds is ended by Postgres (`openDb`), so a frozen process cannot keep it.
 
 ## What the server reads
 

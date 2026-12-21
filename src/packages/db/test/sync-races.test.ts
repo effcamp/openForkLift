@@ -235,17 +235,19 @@ void test('a pull while two pushes overlap never moves past a change it did not 
   const hold = await holdWrites('overlap-1')
   let first: ReturnType<typeof applyChanges>
   let second: ReturnType<typeof applyChanges>
-  let page: Awaited<ReturnType<typeof changesSince>>
+  let page: Awaited<ReturnType<typeof changesSince>> | undefined
   try {
     first = applyChanges(db, [madeOn('one', 'overlap-1', 1000)])
     await hold.reached()
     second = applyChanges(db, [madeOn('two', 'overlap-2', 1000)])
     await hold.settledOrBehind(second)
-    page = await changesSince(db, since) // and it does not wait for either push
+    // It does not wait for either push.
+    page = await Promise.race([changesSince(db, since), new Promise<undefined>(r => setTimeout(r, 3000, undefined))])
   } finally {
     await hold.release()
   }
   await Promise.all([first, second])
+  assert.ok(page, 'the pull waited for a push')
   const next = await changesSince(db, page.cursor)
   assert.deepEqual([...page.records, ...next.records].map(r => r.id).sort(), ['overlap-1', 'overlap-2'])
 })
@@ -281,4 +283,9 @@ void test('devices pushing at once while another pulls: it gets every change, an
   } finally {
     await other.$client.end()
   }
+})
+
+void test('a transaction left open by a frozen process does not hold the lock for good', async () => {
+  const [set] = await db.$client`show idle_in_transaction_session_timeout`
+  assert.equal(set?.idle_in_transaction_session_timeout, '30s')
 })
