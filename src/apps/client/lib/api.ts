@@ -208,9 +208,7 @@ export async function gzipInit(init: RequestInit): Promise<RequestInit> {
 // JSON from a Cloudflare edge (cf-ray) or with Access's own markers, or any answer that ended on
 // Access's sign-in page (the redirect a request without a valid token gets).
 type Answered =
-  | { url?: string; status?: number; headers?: { get?: (k: string) => string | null } | null }
-  | null
-  | undefined
+  { url?: string; status?: number; headers?: { get?: (k: string) => string | null } | null } | null | undefined
 const header = (r: NonNullable<Answered>, k: string): string => {
   try {
     return (r.headers && typeof r.headers.get === 'function' && r.headers.get(k)) || ''
