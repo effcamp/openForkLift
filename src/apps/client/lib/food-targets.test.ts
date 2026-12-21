@@ -47,10 +47,17 @@ describe('macros', () => {
     expect(splitGrams(2000, 25, 45, 30)).toEqual({ protein: 125, carbohydrate: 225, fat: 67 })
   })
   it('sets protein and fat per kg, carbs take the rest', () => {
-    expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, 2400)).toEqual({ protein: 160, fat: 65, carbohydrate: 295 })
-    expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, null)).toEqual({ protein: 160, fat: 65 })
-    // one that is left empty has no grams, and the carbs cannot be worked out
-    expect(gramsPerKg({ protein: null, fat: 0.8 }, 80, 2400)).toEqual({ fat: 65 })
+    const none = { protein: null, fat: null }
+    expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, 2400, none)).toEqual({ protein: 160, fat: 65, carbohydrate: 295 })
+    expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, null, none)).toEqual({ protein: 160, fat: 65 })
+    // one that is left empty keeps its grams, and without any the carbs cannot be worked out
+    const emptied = { protein: null, fat: 0.8 }
+    expect(gramsPerKg(emptied, 80, 2400, { protein: 150, fat: 90 })).toEqual({
+      protein: 150,
+      fat: 65,
+      carbohydrate: 305
+    })
+    expect(gramsPerKg(emptied, 80, 2400, none)).toEqual({ protein: null, fat: 65 })
     expect(perKgFrom({ protein: 160, fat: null }, 80)).toEqual({ protein: 2, fat: 0.8 })
     expect(perKgFrom({ protein: 900, fat: 10 }, 80)).toEqual({ protein: 4, fat: 0.3 })
   })

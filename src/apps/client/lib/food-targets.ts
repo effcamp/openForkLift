@@ -70,19 +70,20 @@ export interface PerKg {
 
 /**
  * Grams from protein and fat per kg of body weight; carbohydrate takes what is left of the energy.
- * Without one of the two, that one and the carbohydrate stay out of the answer.
+ * One that does not follow the weight keeps the grams it has `now`.
  */
 export function gramsPerKg(
   pk: PerKg,
   weightKg: number,
-  kcal: number | null
-): { protein?: number; fat?: number; carbohydrate?: number } {
-  const protein = pk.protein === null ? undefined : round(pk.protein * weightKg, 5)
-  const fat = pk.fat === null ? undefined : round(pk.fat * weightKg, 5)
+  kcal: number | null,
+  now: { protein: number | null; fat: number | null }
+): { protein: number | null; fat: number | null; carbohydrate?: number } {
+  const protein = pk.protein === null ? now.protein : round(pk.protein * weightKg, 5)
+  const fat = pk.fat === null ? now.fat : round(pk.fat * weightKg, 5)
   return {
-    ...(protein === undefined ? {} : { protein }),
-    ...(fat === undefined ? {} : { fat }),
-    ...(kcal && protein !== undefined && fat !== undefined
+    protein,
+    fat,
+    ...(kcal && protein !== null && fat !== null
       ? { carbohydrate: round(Math.max(0, (kcal - protein * 4 - fat * 9) / 4), 5) }
       : {})
   }

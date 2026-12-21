@@ -300,7 +300,7 @@ function TargetsForm({
     if (!weightKg) return
     const next = perKgFrom({ protein: vals.protein, fat: vals.fat }, weightKg)
     setPk(next)
-    setVals(v => ({ ...v, ...gramsPerKg(next, weightKg, kcal) }))
+    setVals(v => ({ ...v, ...gramsPerKg(next, weightKg, kcal, v) }))
   }
   const setPkField = (k: 'protein' | 'fat', v: number | null) => {
     if (!pk) return
@@ -311,13 +311,13 @@ function TargetsForm({
     }
     const next = { ...pk, [k]: Math.min(k === 'protein' ? 4 : 2.5, v) }
     setPk(next)
-    if (weightKg && v >= (k === 'protein' ? 0.5 : 0.3)) setVals(s => ({ ...s, ...gramsPerKg(next, weightKg, kcal) }))
+    if (weightKg && v >= (k === 'protein' ? 0.5 : 0.3)) setVals(s => ({ ...s, ...gramsPerKg(next, weightKg, kcal, s) }))
   }
   const setField = (k: Field, v: number | null) =>
     setVals(s => {
       const out = { ...s, [k]: v }
       // with per-kg macros a new energy target moves the carbs; protein and fat stay
-      if (pk && weightKg && k === 'energy' && v) Object.assign(out, gramsPerKg(pk, weightKg, v))
+      if (pk && weightKg && k === 'energy' && v) Object.assign(out, gramsPerKg(pk, weightKg, v, s))
       return out
     })
 
