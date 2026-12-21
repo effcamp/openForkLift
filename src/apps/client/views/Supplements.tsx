@@ -227,9 +227,11 @@ function ScheduleFields({
             ))}
           </div>
           <p className="muted small food-note">
-            {snooze.length > 0
+            {snooze.length > 1
               ? t('On the reminder, Snooze is the shortest of these and More has the others.')
-              : t('No snooze: the reminder on your phone rings once.')}
+              : snooze.length === 1
+                ? t('The reminder on your phone has a Snooze button for this.')
+                : t('No snooze: the reminder on your phone rings once.')}
           </p>
         </>
       )}

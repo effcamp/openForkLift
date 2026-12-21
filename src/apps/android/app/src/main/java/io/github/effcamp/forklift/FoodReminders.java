@@ -217,7 +217,8 @@ final class FoodReminders {
 
     private static NotificationManager channel(Context ctx) {
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm != null && nm.getNotificationChannel(CHANNEL_ID) == null) {
+        if (nm != null) {
+            // Every time: for a channel that is there it only brings its name and description up to date.
             NotificationChannel ch = new NotificationChannel(CHANNEL_ID, ctx.getString(R.string.food_channel_name), NotificationManager.IMPORTANCE_HIGH);
             ch.setDescription(ctx.getString(R.string.food_channel_desc));
             nm.createNotificationChannel(ch);
@@ -259,7 +260,9 @@ final class FoodReminders {
         int id = FoodReminderPlan.notificationId(key);
         String title = r.optString("title", "");
         String link = r.optString("link", "");
-        Notification.Builder b = builder(ctx, title, rest ? text(config, "longer", "Snooze for how long?") : r.optString("body", ""), link, id)
+        String body = r.optString("body", "");
+        if (rest) body += "\n" + text(config, "longer", "Snooze for how long?");
+        Notification.Builder b = builder(ctx, title, body, link, id)
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setOnlyAlertOnce(rest);
         JSONObject action = r.optJSONObject("action");
         JSONArray calls = action == null ? null : action.optJSONArray("calls");

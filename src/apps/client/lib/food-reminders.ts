@@ -4,9 +4,9 @@
 // the next two weeks to the phone (android/.../FoodReminders.java), which rings them with the app
 // closed and sends their action itself:
 //   - a dose: "Magnesium", "2 capsules, due at 21:30", Take takes it as the supplements screen
-//     does (food.intakes.take, that dose of that day). Beside it are the snooze lengths the
-//     supplement offers: the phone rings the same dose again after one, on its own
-//     (FoodReminders.java snooze);
+//     does (food.intakes.take, that dose of that day). Beside it are Snooze, for the
+//     shortest length the supplement offers, and More, which asks for how long and shows the
+//     others: the phone rings the same dose again after one, on its own (FoodReminders.java snooze);
 //   - a meal with a planned meal in it: Log it logs the plan as the diary's planned row does
 //     (food.savedMeals.log); a meal with none: a plain reminder that opens the meal.
 // Each call carries a retry key of its own, so a tap the phone sends again (it found no
