@@ -5,7 +5,7 @@
 // what a past day shows.
 
 import { createHash } from 'node:crypto'
-import { and, asc, count, desc, eq, gte, inArray, isNotNull, lte, max, min, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, lte, max, min, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
@@ -328,13 +328,13 @@ export async function getDay(db: Db, user: User, date: string) {
 /** How far back "Most often" and the usual meals count. */
 export const FREQUENT_DAYS = 90
 
-/** How often each of these foods or recipes was logged lately, meal by meal: the app puts a meal's usual ones first (#456). */
-async function mealsOf(db: Db, userId: string, what: typeof diaryEntries.foodId | typeof diaryEntries.recipeId, ids: string[]) {
+/** How often each of these foods was logged lately, meal by meal: the app puts a meal's usual ones first (#456). */
+async function mealsOf(db: Db, userId: string, ids: string[]) {
   const rows = await db
-    .select({ id: what, meal: diaryEntries.mealSlot, times: count() })
+    .select({ id: diaryEntries.foodId, meal: diaryEntries.mealSlot, times: count() })
     .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, userId), inArray(what, ids), gte(diaryEntries.createdAt, sql`now() - make_interval(days => ${FREQUENT_DAYS})`)))
-    .groupBy(what, diaryEntries.mealSlot)
+    .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.foodId, ids), gte(diaryEntries.createdAt, sql`now() - make_interval(days => ${FREQUENT_DAYS})`)))
+    .groupBy(diaryEntries.foodId, diaryEntries.mealSlot)
   const by = new Map<string, Record<string, number>>()
   for (const { id, meal, times } of rows) if (id) by.set(id, { ...by.get(id), [meal]: times })
   return by
@@ -366,7 +366,7 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
         row_number() over (order by cooked desc nulls last, position) as nth_cooked
       from used
     )
-    select u.food_id, extract(epoch from u.at) * 1000 as used_at, l.amount, l.unit, l.meal_slot
+    select u.food_id, l.amount, l.unit, l.meal_slot
     from ranked u left join lateral (
       select amount, unit, meal_slot from diary_entries
       where user_id = ${userId} and food_id = u.food_id
@@ -379,26 +379,13 @@ export async function recentFoods(db: Db, userId: string, limit = 20) {
   if (!ids.length) return []
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
-  const meals = await mealsOf(db, userId, diaryEntries.foodId, ids)
+  const meals = await mealsOf(db, userId, ids)
   return recent.flatMap((r) => {
     const f = byId.get(r.food_id)
     if (!f) return []
     const last = r.unit === null ? null : { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }
-    return [{ ...foodDto(f), usedAt: Number(r.used_at), last, meals: meals.get(f.id) ?? {} }]
+    return [{ ...foodDto(f), last, meals: meals.get(f.id) ?? {} }]
   })
-}
-/** Recipes logged lately, newest first: only which, when and in which meals, as `recipes.list` has the rest. */
-export async function recentRecipes(db: Db, userId: string, limit = 20) {
-  const usedAt = max(diaryEntries.createdAt)
-  const rows = await db
-    .select({ id: diaryEntries.recipeId, usedAt })
-    .from(diaryEntries)
-    .where(and(eq(diaryEntries.userId, userId), isNotNull(diaryEntries.recipeId)))
-    .groupBy(diaryEntries.recipeId)
-    .orderBy(desc(usedAt))
-    .limit(limit)
-  const meals = await mealsOf(db, userId, diaryEntries.recipeId, rows.flatMap((r) => r.id ?? []))
-  return rows.flatMap((r) => (r.id && r.usedAt ? [{ id: r.id, usedAt: r.usedAt.getTime(), meals: meals.get(r.id) ?? {} }] : []))
 }
 
 /**
@@ -430,7 +417,7 @@ export async function frequentFoods(db: Db, userId: string, opts: { today: strin
   const ids = top.map((r) => r.food_id)
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
-  const meals = await mealsOf(db, userId, diaryEntries.foodId, ids)
+  const meals = await mealsOf(db, userId, ids)
   return top.flatMap((r) => {
     const f = byId.get(r.food_id)
     return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }, meals: meals.get(f.id) ?? {} }] : []
@@ -439,7 +426,7 @@ export async function frequentFoods(db: Db, userId: string, opts: { today: strin
 interface FrequentRow extends LastRow {
   times: number | string
 }
-type RecentRow = { food_id: string; used_at: number | string } & (Omit<LastRow, 'food_id'> | { amount: null; unit: null; meal_slot: null })
+type RecentRow = { food_id: string } & (Omit<LastRow, 'food_id'> | { amount: null; unit: null; meal_slot: null })
 interface LastRow {
   food_id: string
   amount: number | string

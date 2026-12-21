@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vitest'
 import {
-  byLastUse,
   describedItems,
   describedTotal,
   energyFromMacros,
@@ -11,11 +10,12 @@ import {
   quickNutrients,
   quickOf,
   tidySearches,
+  usualFirst,
   usualIn,
   withOwnServings
 } from './food-shortcuts.ts'
 import { equivalentOf } from './food-amount.ts'
-import type { Food, MyServing, NutritionBasis, Recipe } from '@forklift/contract/food/types'
+import type { Food, MyServing, NutritionBasis } from '@forklift/contract/food/types'
 
 const oats: NutritionBasis = {
   basisUnit: 'g',
@@ -182,22 +182,6 @@ describe('quickOf', () => {
   })
 })
 
-describe('byLastUse', () => {
-  it('puts the recipes logged between the foods used, newest first', () => {
-    const r = { id: 'r' } as Recipe
-    const [a, b] = [food('a', { usedAt: 30 }), food('b', { usedAt: 10 })]
-    expect(byLastUse({ items: [a, b], recipes: [{ id: 'r', usedAt: 20 }] }, [r], 'lunch')).toEqual([
-      { food: a },
-      { recipe: r },
-      { food: b }
-    ])
-  })
-  it('keeps the order of a server that does not say when', () => {
-    const [a, b] = [food('a'), food('b')]
-    expect(byLastUse({ items: [a, b] }, [], 'lunch')).toEqual([{ food: a }, { food: b }])
-  })
-})
-
 describe('usualIn', () => {
   it('is a meal the food goes into at least one time in four', () => {
     const milk = food('milk', { meals: { breakfast: 6, snacks: 2, dinner: 1 } })
@@ -214,22 +198,15 @@ describe('usualIn', () => {
 })
 
 describe('the order for a meal', () => {
-  const oats = food('oats', { usedAt: 10, meals: { breakfast: 5 } })
-  const rice = food('rice', { usedAt: 30, meals: { dinner: 2 } })
-  const salt = food('salt', { usedAt: 25, last: null, meals: {} })
-  const milk = food('milk', { usedAt: 5, meals: { breakfast: 3, dinner: 3 } })
-  const curry = { id: 'curry' } as Recipe
-  const recent = (meal: string) =>
-    byLastUse(
-      { items: [rice, salt, oats, milk], recipes: [{ id: 'curry', usedAt: 20, meals: { lunch: 1 } }] },
-      [curry],
-      meal
-    ).map(x => ('recipe' in x ? x.recipe : x.food).id)
+  const oats = food('oats', { meals: { breakfast: 5 } })
+  const rice = food('rice', { meals: { dinner: 2 } })
+  const salt = food('salt', { last: null, meals: {} })
+  const milk = food('milk', { meals: { breakfast: 3, dinner: 3 } })
+  const recent = (meal: string) => usualFirst([rice, salt, oats, milk], meal).map(f => f.id)
   it('has the usual ones of the meal first in Recent, and everything still there', () => {
-    expect(recent('breakfast')).toEqual(['oats', 'milk', 'rice', 'salt', 'curry'])
-    expect(recent('lunch')).toEqual(['curry', 'rice', 'salt', 'oats', 'milk'])
-    expect(recent('dinner')).toEqual(['rice', 'milk', 'salt', 'curry', 'oats'])
-    expect(recent('snacks')).toEqual(['rice', 'salt', 'curry', 'oats', 'milk'])
+    expect(recent('breakfast')).toEqual(['oats', 'milk', 'rice', 'salt'])
+    expect(recent('lunch')).toEqual(['rice', 'salt', 'oats', 'milk'])
+    expect(recent('dinner')).toEqual(['rice', 'milk', 'salt', 'oats'])
   })
   it('has the meal’s own list first in Most often, each food once with the count it came with', () => {
     const all = [food('rice', { times: 9, meals: { dinner: 9 } }), { ...milk, times: 6 }, { ...oats, times: 5 }]

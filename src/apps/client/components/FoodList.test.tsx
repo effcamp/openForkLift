@@ -159,33 +159,25 @@ it('logs a recent food again at the portion of last time', async () => {
   expect(into.done).not.toHaveBeenCalled()
 })
 
-it('has the recipe logged lately among the recent foods, by when each was used', async () => {
+it('has foods only in Recent, also from a server that still sends the recipes logged', async () => {
   s = serve({
     'food.foods.recent': () => ({
-      items: [food('f2', 'Veggie mix', { usedAt: 30, last: null }), food('f1', 'Oats', { usedAt: 10 })],
+      items: [food('f2', 'Veggie mix', { last: null }), food('f1', 'Oats')],
       recipes: [{ id: 'r1', usedAt: 20 }]
     })
   })
   await open()
-  await shows('Log Mashed potatoes, 1 portion')
-  const rows = [...host.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
-  expect(rows).toEqual(['Veggie mix', 'Mashed potatoes', 'Oats'])
   // one only put in a recipe so far starts at its own portion
-  await tap('Log Veggie mix, 100 g')
-  await tap('Log Mashed potatoes, 1 portion')
-  expect(await sent('food.diary.add', 2)).toMatchObject([
-    { foodId: 'f2', amount: 100, unit: 'g', sourceKind: 'recent' },
-    { recipeId: 'r1', amount: 1, unit: 'serving:portion', sourceKind: 'recipe' }
-  ])
-  await more('Mashed potatoes', 'Edit')
-  await until(() => expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recent'))
+  await shows('Log Veggie mix, 100 g')
+  const rows = [...host.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
+  expect(rows).toEqual(['Veggie mix', 'Oats'])
 })
 
 it('shows the recent foods it has without a connection', async () => {
-  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: [food('f1', 'Oats') as Food], recipes: [] })
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: [food('f1', 'Oats') as Food] })
   s.online = false
   await open()
-  await shows('Log Oats, 100 g')
+  await until(() => expect(button('Log Oats, 100 g')).toBeTruthy())
 })
 
 it('logs a favourite and a recipe with one tap on their chip and one on +', async () => {

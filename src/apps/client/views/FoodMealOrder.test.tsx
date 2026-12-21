@@ -14,10 +14,10 @@ import FoodAdd from './FoodAdd.tsx'
 import Foods from './Foods.tsx'
 
 const TODAY = '2026-12-21'
-const RICE = aFood(1, 'Rice', { usedAt: 30, times: 9, meals: { dinner: 9 } })
-const SOUP = aFood(2, 'Soup', { usedAt: 20, times: 6, meals: { lunch: 6 } })
-const OATS = aFood(3, 'Oats', { usedAt: 10, times: 5, meals: { breakfast: 5 } })
-const KIWI = aFood(4, 'Kiwi', { usedAt: 40, times: 2, meals: { breakfast: 2 } })
+const RICE = aFood(1, 'Rice', { times: 9, meals: { dinner: 9 } })
+const SOUP = aFood(2, 'Soup', { times: 6, meals: { lunch: 6 } })
+const OATS = aFood(3, 'Oats', { times: 5, meals: { breakfast: 5 } })
+const KIWI = aFood(4, 'Kiwi', { times: 2, meals: { breakfast: 2 } })
 let recent: Food[]
 
 let s: ReturnType<typeof serveFood>
@@ -47,13 +47,12 @@ beforeEach(() => {
       const named = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
       return { ...day, meals: Object.entries(named).map(([id, name]) => ({ ...day.meals[0], id, name })) }
     },
-    'food.foods.recent': () => ({ items: recent, recipes: [] }),
+    'food.foods.recent': () => ({ items: recent }),
     'food.foods.frequent': ({ meal }: { meal?: string }) => ({
       items: meal === 'breakfast' ? [OATS, KIWI] : meal ? [] : [RICE, SOUP, OATS]
     }),
     'food.foods.recentSearches': none,
     'food.favourites.list': none,
-    'food.recipes.list': none,
     'food.servings.list': none
   })
 })
@@ -111,7 +110,7 @@ it('only sorts Most often on the Foods tab, by the time of day', async () => {
 })
 
 it('sorts what the phone has without a connection, and never takes it away', async () => {
-  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent, recipes: [] })
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent })
   queryClient.setQueryData(trpc.food.foods.frequent.queryKey({ today: TODAY }), { items: recent })
   s.online = false
   await open(`/food/add?date=${TODAY}&meal=lunch`)
@@ -128,7 +127,7 @@ it('shows what the phone has when the server is slow, and does not move it for t
   const slow = new Promise<void>(r => (answer = r))
   const ask = globalThis.fetch
   vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => slow.then(() => ask(...a)))
-  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent, recipes: [] }, { updatedAt: 1 })
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent }, { updatedAt: 1 })
   recent = [KIWI, OATS, RICE, SOUP]
   await open(`/food/add?date=${TODAY}&meal=breakfast`)
   expect(rows()).toEqual([]) // nothing to tap yet that could move
@@ -141,7 +140,7 @@ it('shows what the phone has when the server is slow, and does not move it for t
 it('keeps the rows where they are when later data arrives, until the app is opened again', async () => {
   await open(`/food/add?date=${TODAY}&meal=breakfast`)
   await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
-  recent = [KIWI, { ...SOUP, meals: { breakfast: 3 }, usedAt: 35 }, OATS]
+  recent = [KIWI, { ...SOUP, meals: { breakfast: 3 } }, OATS]
   await act(() => queryClient.invalidateQueries(trpc.food.foods.recent.queryFilter()))
   await screen.until(() => expect(rows()).toEqual(['Oats', 'Soup', 'Kiwi']))
   await shown(true)

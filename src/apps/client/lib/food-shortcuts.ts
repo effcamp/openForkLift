@@ -9,9 +9,7 @@ import type {
   Food,
   MyServing,
   NutrientMap,
-  NutritionBasis,
-  RecentRecipe,
-  Recipe
+  NutritionBasis
 } from '@forklift/contract/food/types'
 
 /**
@@ -38,7 +36,7 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
 const USUAL_SHARE = 1 / 4
 
 /**
- * Whether a food or a recipe is usually logged in a meal. A food not logged lately, or from a server that
+ * Whether a food is usually logged in a meal. One not logged lately, or from a server that
  * does not count meals yet, goes by the meal it was logged in last. One only ever put in a recipe has none.
  */
 export function usualIn(x: Pick<Food, 'meals' | 'last'>, meal: string): boolean {
@@ -46,29 +44,11 @@ export function usualIn(x: Pick<Food, 'meals' | 'last'>, meal: string): boolean 
   return all ? (x.meals?.[meal] ?? 0) / all >= USUAL_SHARE : x.last?.mealSlot === meal
 }
 
-/** What is usual in the meal first, then the rest, each in the order it came. */
-const usualFirst = <T>(list: readonly T[], usual: (x: T) => boolean): T[] => [
-  ...list.filter(usual),
-  ...list.filter(x => !usual(x))
+/** The meal's usual foods first, then the rest, each in the order they came: all "Recent" needs for a meal. */
+export const usualFirst = (foods: readonly Food[], meal: string): Food[] => [
+  ...foods.filter(f => usualIn(f, meal)),
+  ...foods.filter(f => !usualIn(f, meal))
 ]
-
-/** A row of "Recent". */
-export type RecentItem = { food: Food } | { recipe: Recipe }
-
-/** The foods used and the recipes logged lately in one list, newest first, the meal's usual ones before the rest. */
-export function byLastUse(
-  r: { items: Food[]; recipes?: RecentRecipe[] },
-  mine: readonly Recipe[],
-  meal: string
-): RecentItem[] {
-  const foods = r.items.map(food => ({ at: food.usedAt ?? 0, usual: usualIn(food, meal), row: { food } }))
-  const recipes = (r.recipes ?? []).flatMap(({ id, usedAt, meals }) => {
-    const recipe = mine.find(x => x.id === id)
-    return recipe ? [{ at: usedAt, usual: usualIn({ meals }, meal), row: { recipe } }] : []
-  })
-  const newest = [...foods, ...recipes].sort((a, b) => b.at - a.at)
-  return usualFirst(newest, x => x.usual).map(x => x.row)
-}
 
 /**
  * "Most often" for a meal: what is logged most in it (`inMeal`, when that was asked for), then the
@@ -80,7 +60,7 @@ export function mostOften(all: readonly Food[], inMeal: readonly Food[], meal: s
     ...inMeal,
     ...usualFirst(
       all.filter(f => !first.has(f.id)),
-      f => usualIn(f, meal)
+      meal
     )
   ]
 }
