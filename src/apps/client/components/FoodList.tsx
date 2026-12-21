@@ -322,8 +322,8 @@ function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; 
   const own = useQuery(
     trpc.food.foods.frequent.queryOptions({ today, meal }, { enabled: enabled && !tab, select: r => r.items })
   )
-  const answered = [all, ...(tab ? [] : [own])].every(q => q.data || q.error)
-  const foods = answered && (all.data || own.data) ? mostOften(all.data ?? [], own.data ?? [], meal) : undefined
+  const answered = [all, ...(tab ? [] : [own])].every(q => (q.data ?? q.error) != null)
+  const foods = answered && (all.data ?? own.data) ? mostOften(all.data ?? [], own.data ?? [], meal) : undefined
   return { data: foods?.map(food => ({ food })), error: all.error }
 }
 

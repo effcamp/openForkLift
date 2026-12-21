@@ -19,7 +19,7 @@ export function useHeldOrder<T>(rows: T[] | undefined, idOf: (row: T) => string,
   const kept = held?.key === key ? held.ids : null
   const ids = rows?.map(idOf).join(' ')
   useEffect(() => {
-    if (ids === undefined || kept) return
+    if (ids === undefined || kept) return undefined
     const timer = setTimeout(() => setHeld({ key, ids: ids.split(' ') }), SETTLE_MS)
     return () => clearTimeout(timer)
   }, [ids, kept, key])

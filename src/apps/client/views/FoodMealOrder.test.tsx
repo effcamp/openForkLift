@@ -25,7 +25,6 @@ const screen = foodScreen()
 const open = (path: string) => screen.open(path, { '/food/add': <FoodAdd />, '/food/foods': <Foods /> })
 const clock = (time: string, day = TODAY) => vi.setSystemTime(instantAt(day, time))
 const rows = () => [...document.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
-const shows = (...names: string[]) => screen.until(() => expect(rows()).toEqual(names))
 const settle = () => act(async () => new Promise(r => setTimeout(r, SETTLE_MS + 100)))
 const shown = (hidden: boolean) =>
   act(async () => {
@@ -41,9 +40,8 @@ beforeEach(() => {
   s = serveFood({
     'food.diary.day': ({ date }: { date: string }) => {
       const day = aDay(date, [])
-      const [lunch] = day.meals
-      const more = (id: string, name: string) => ({ ...lunch!, id, name })
-      return { ...day, meals: [more('breakfast', 'Breakfast'), ...day.meals, more('snacks', 'Snacks')] }
+      const named = { breakfast: 'Breakfast', lunch: 'Lunch', dinner: 'Dinner', snacks: 'Snacks' }
+      return { ...day, meals: Object.entries(named).map(([id, name]) => ({ ...day.meals[0], id, name })) }
     },
     'food.foods.recent': () => ({ items: recent, recipes: [] }),
     'food.foods.frequent': ({ meal }: { meal?: string }) => ({
@@ -61,28 +59,28 @@ afterEach(() => {
 
 it('goes by the meal it was opened for, and sorts again when another is picked', async () => {
   await open(`/food/add?date=${TODAY}&meal=dinner`)
-  await shows('Rice', 'Soup', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Rice', 'Soup', 'Oats']))
   await screen.tap('Breakfast')
-  await shows('Oats', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
   await settle()
   await screen.tap('Lunch')
-  await shows('Soup', 'Rice', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Soup', 'Rice', 'Oats']))
 })
 
 it('starts on the meal of the time of day, and stays on it past 12:00', async () => {
   await open('/food/add')
   await screen.until(() => expect(screen.page()).toContain('Add to Breakfast'))
-  await shows('Oats', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
   clock('12:01')
   await screen.tap('Most often') // draws the page again
   await screen.tap('Most often')
   expect(screen.page()).toContain('Add to Breakfast')
-  await shows('Oats', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
   // back in the app after leaving it, it is lunch
   await shown(true)
   await shown(false)
   await screen.until(() => expect(screen.page()).toContain('Add to Lunch'))
-  await shows('Soup', 'Rice', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Soup', 'Rice', 'Oats']))
 })
 
 it('does not let the clock choose on another day', async () => {
@@ -94,15 +92,15 @@ it('does not let the clock choose on another day', async () => {
 it('has the meal’s own foods first in Most often, then the rest', async () => {
   await open(`/food/add?date=${TODAY}&meal=breakfast`)
   await screen.tap('Most often')
-  await shows('Oats', 'Kiwi', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Kiwi', 'Rice', 'Soup']))
   await screen.tap('Lunch')
-  await shows('Soup', 'Rice', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Soup', 'Rice', 'Oats']))
 })
 
 it('only sorts Most often on the Foods tab, by the time of day', async () => {
   await open('/food/foods')
   await screen.tap('Most often')
-  await shows('Oats', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
   expect(screen.page()).toContain('+ adds to Breakfast, today')
 })
 
@@ -111,19 +109,19 @@ it('sorts what the phone has without a connection', async () => {
   queryClient.setQueryData(trpc.food.foods.frequent.queryKey({ today: TODAY }), { items: recent })
   s.online = false
   await open(`/food/add?date=${TODAY}&meal=lunch`)
-  await shows('Soup', 'Rice', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Soup', 'Rice', 'Oats']))
   await screen.tap('Most often')
-  await shows('Soup', 'Rice', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Soup', 'Rice', 'Oats']))
 })
 
 it('keeps the rows where they are when later data arrives', async () => {
   await open(`/food/add?date=${TODAY}&meal=breakfast`)
-  await shows('Oats', 'Rice', 'Soup')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Rice', 'Soup']))
   await settle()
   recent = [KIWI, { ...SOUP, meals: { breakfast: 3 }, usedAt: 35 }, OATS]
   await act(() => queryClient.invalidateQueries(trpc.food.foods.recent.queryFilter()))
-  await shows('Oats', 'Soup', 'Kiwi')
+  await screen.until(() => expect(rows()).toEqual(['Oats', 'Soup', 'Kiwi']))
   await shown(true)
   await shown(false)
-  await shows('Kiwi', 'Soup', 'Oats')
+  await screen.until(() => expect(rows()).toEqual(['Kiwi', 'Soup', 'Oats']))
 })

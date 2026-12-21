@@ -84,6 +84,6 @@ export function mealFor(
   // until the day is read nobody knows its meals: the one asked for stands
   if (asked && (!meals.length || meals.some(m => m.id === asked))) return asked
   const main = REMINDER_MEALS.filter(id => !meals.length || meals.some(m => m.id === id))
-  if (date === now.day && main.length) return main.filter(id => reached(id, now)).at(-1) ?? main[0]!
+  if (date === now.day && main.length) return main.filter(id => reached(id, now)).at(-1) ?? (main[0] as string)
   return (meals.find(m => !isSnack(m)) ?? meals[0])?.id ?? 'breakfast'
 }
