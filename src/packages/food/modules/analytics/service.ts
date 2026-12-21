@@ -14,18 +14,12 @@ import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
-import { addDays, dayOf, isoWeek, weekdayOf } from '@forklift/core/time'
+import { addDays, dayOf, eachDay, isoWeek, weekdayOf } from '@forklift/core/time'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
 
 const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'alcohol']
-
-function eachDate(from: string, to: string): string[] {
-  const out: string[] = []
-  for (let day = from; day <= to; day = addDays(day, 1)) out.push(day)
-  return out
-}
 
 function pick(n: NutrientMap): NutrientMap {
   const out: NutrientMap = {}
@@ -93,7 +87,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
 
   const entriesBy = byDate(entries)
   const intakesBy = byDate(intakes)
-  const days: DayRow[] = eachDate(from, to).map((date) => {
+  const days: DayRow[] = eachDay(from, to).map((date) => {
     const list = entriesBy.get(date) ?? []
     const t = sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
     const supp = sumNutrients((intakesBy.get(date) ?? []).filter((i) => i.countsTowardTotals).map((i) => ({ nutrients: i.nutrients })))
@@ -233,7 +227,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
   const suppBy = byDate(intakes)
   // a range that ends today ends on the person's today (server/today.ts)
   const forDay = await dayTargetsResolver(db, user, clientToday(to))
-  return eachDate(from, to).map((date) => {
+  return eachDay(from, to).map((date) => {
     const food = foodBy.get(date) ?? []
     const supp = suppBy.get(date) ?? []
     const tg = forDay(targetsOn(targets, date), date).targets as Partial<Record<string, number>> | null

@@ -45,6 +45,8 @@ describe('history', () => {
     expect(gap.json.consistency.currentStreak).toBe(0)
   })
   it('averages over logged days only and labels them', async () => {
+    // the last day a date can be written: it used to be followed by itself for ever
+    expect((await run(alice, 'analytics.history', { from: '9999-12-31', to: '9999-12-31' })).status).toBe(200)
     const r = await run(alice, 'analytics.history', { from: '2026-10-05', to: '2026-10-11' })
     const week = r.json.weeks.find((w: { period: string }) => w.period === '2026-W41')
     expect(week.days).toBe(7)

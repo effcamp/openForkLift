@@ -8,6 +8,7 @@ import {
   dayOf,
   daysBetween,
   daysInMonth,
+  eachDay,
   instantAt,
   isClock,
   isDay,
@@ -88,6 +89,9 @@ describe.each(ZONES)('in %s', zone => {
     expect(addMonths('2026-12-31', 2)).toBe('2027-02-28')
     expect(daysInMonth('2028-02-10')).toBe(29)
     expect(daysInMonth('2026-12-01')).toBe(31)
+    expect(eachDay('2026-10-31', '2026-11-02')).toEqual(['2026-10-31', '2026-11-01', '2026-11-02'])
+    expect(eachDay('2026-11-02', '2026-11-01')).toEqual([])
+    expect(eachDay('9999-12-31', '9999-12-31')).toEqual(['9999-12-31']) // the next one is '+010000-01-01'
     expect(isoWeek('2026-10-05')).toBe('2026-W41')
     expect(isoWeek('2026-01-01')).toBe('2026-W01')
     expect(isoWeek('2027-01-01')).toBe('2026-W53')

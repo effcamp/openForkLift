@@ -5,15 +5,13 @@
 
 const DAY = 86_400_000
 
-/** The number an expression made of literals comes to ("30 * 24 * 3600e3"), or null. */
+const isProduct = node => node?.type === 'BinaryExpression' && node.operator === '*'
+/** The numbers written out in a product, multiplied: 86 400 000 for "n * 24 * 3600e3", 1 when there are none. */
 function constant(node) {
-  if (node?.type === 'Literal' && typeof node.value === 'number') return node.value
-  if (node?.type !== 'BinaryExpression' || node.operator !== '*') return null
-  const a = constant(node.left)
-  const b = constant(node.right)
-  return a == null || b == null ? null : a * b
+  if (isProduct(node)) return constant(node.left) * constant(node.right)
+  return node?.type === 'Literal' && typeof node.value === 'number' ? node.value : 1
 }
-const wholeDays = n => n != null && n !== 0 && n % DAY === 0
+const wholeDays = n => n !== 0 && n % DAY === 0
 
 const nameOf = member =>
   member?.type === 'MemberExpression'
@@ -28,8 +26,8 @@ const isNumber = (node, n) => node?.type === 'Literal' && node.value === n
 
 /** Text that is a day put together with a time ("iso + 'T12:00:00'"), or a day written out. */
 function dayText(node) {
-  if (node?.type === 'Literal') return typeof node.value === 'string' && /^\d{4}-\d{2}-\d{2}|^T\d{2}:\d{2}|-\d{2}T\d{2}:\d{2}/.test(node.value)
-  if (node?.type === 'TemplateLiteral') return node.quasis.some(q => /T\d{2}:\d{2}/.test(q.value.raw))
+  if (node?.type === 'Literal') return typeof node.value === 'string' && /^\d{4}-\d{2}-\d{2}|^T$|^T\d{2}:\d{2}|-\d{2}T\d{2}:\d{2}/.test(node.value)
+  if (node?.type === 'TemplateLiteral') return node.quasis.some((q, i) => /T\d{2}:\d{2}/.test(q.value.raw) || (i > 0 && q.value.raw === 'T'))
   if (node?.type === 'BinaryExpression' && node.operator === '+') return dayText(node.left) || dayText(node.right)
   return false
 }
@@ -48,17 +46,17 @@ const noHandMadeDays = {
       setter: '`{{name}}` moves a Date by hand. Use addDays, addMonths or instantAt (@forklift/core/time).',
       field: '`{{name}}` reads a calendar field off an instant. Use dayOf and weekdayOf (@forklift/core/time).',
       parts: 'A Date put together from its parts. Use a day (YYYY-MM-DD) with addDays, weekdayOf, daysInMonth or instantAt (@forklift/core/time).',
-      sql: '`current_date` is the day in the database session\'s zone. Pass the day in.'
+      sql: 'This is the day in the database session\'s zone. Pass the day in.'
     }
   },
   create(context) {
     const report = (node, messageId, data) => context.report({ node, messageId, data })
     return {
       Literal(node) {
-        if (typeof node.value === 'number' && wholeDays(node.value) && constant(node.parent) == null) report(node, 'span')
+        if (typeof node.value === 'number' && wholeDays(node.value) && !isProduct(node.parent)) report(node, 'span')
       },
       BinaryExpression(node) {
-        if (wholeDays(constant(node)) && constant(node.parent) == null) report(node, 'span')
+        if (isProduct(node) && wholeDays(constant(node)) && !isProduct(node.parent)) report(node, 'span')
       },
       NewExpression(node) {
         if (node.callee.type !== 'Identifier' || node.callee.name !== 'Date') return
@@ -78,7 +76,7 @@ const noHandMadeDays = {
         } else if (name === 'split' && isCallOf(on, 'toISOString')) report(node, 'slice')
       },
       TemplateElement(node) {
-        if (node.parent?.parent?.type === 'TaggedTemplateExpression' && /\bcurrent_date\b/i.test(node.value.raw)) report(node, 'sql')
+        if (node.parent?.parent?.type === 'TaggedTemplateExpression' && /\bcurrent_date\b|\bnow\(\)::date\b/i.test(node.value.raw)) report(node, 'sql')
       }
     }
   }

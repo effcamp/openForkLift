@@ -597,7 +597,7 @@
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/lib/health-sync.ts": {
-   "forklift(no-hand-made-days)": 5,
+   "forklift(no-hand-made-days)": 6,
    "promise(always-return)": 1,
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-non-null-assertion)": 1,

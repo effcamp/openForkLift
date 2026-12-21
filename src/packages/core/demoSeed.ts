@@ -4,7 +4,7 @@ import { uid } from './format.ts'
 import { modeOf } from './history.ts'
 import { emptyMeasurement, type MeasurementEntry } from './measurements.ts'
 import type { BodyCompRecord, Entry, Routine, SetRow, State, Weighin, Workout } from './model.ts'
-import { addDays, DAY_MS, daysBetween, instantAt, startOfWeek, today, weekdayOf } from './time.ts'
+import { addDays, DAY_MS, daysBetween, eachDay, instantAt, startOfWeek, today, weekdayOf } from './time.ts'
 
 // The three routines the demo trains on, push, pull and legs: [id, sets, reps] per exercise.
 const PPL: [string, string, [string, number, number][]][] = [
@@ -193,7 +193,7 @@ export function buildDemoState(): DemoState {
   const exWeights: Record<string, { w: number; d: string }> = {}
   const best: Record<string, number> = {}
 
-  for (let iso = start; iso <= tIso; iso = addDays(iso, 1)) {
+  for (const iso of eachDay(start, tIso)) {
     const weekday = weekdayOf(iso)
     const weekIdx = Math.floor(daysBetween(start, iso) / 7)
     const p = Math.min(1, weekIdx / WEEKS)

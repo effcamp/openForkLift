@@ -5,7 +5,7 @@
 // are not zero, moves are smoothed); the constants are our own and tested against simulated data.
 
 import { trendOf } from '@forklift/core/weight-trend'
-import { addDays } from '@forklift/core/time'
+import { eachDay } from '@forklift/core/time'
 
 export const KCAL_PER_KG = 7700
 const WINDOW = 21 // days of intake and trend slope behind each estimate
@@ -114,9 +114,7 @@ export function typicalDay(days: ExpDay[], prior: number): { intake: number; wei
 
 /** Fills the dates between first and last so the estimate can walk day by day. */
 export function consecutiveDays(from: string, to: string, by: Map<string, { intake?: number; weightKg?: number }>): ExpDay[] {
-  const out: ExpDay[] = []
-  for (let date = from; date <= to; date = addDays(date, 1)) out.push({ date, ...by.get(date) })
-  return out
+  return eachDay(from, to).map((date) => ({ date, ...by.get(date) }))
 }
 
 export interface CheckInInput {

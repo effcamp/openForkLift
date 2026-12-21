@@ -24,7 +24,7 @@ import { exerciseMuscleSnapshot } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
 import type { DbLoad, Entry, Exercise, SetRow, State, Workout } from './model.ts'
-import { dayOf, isDay, startOfDay } from './time.ts'
+import { dayOf, instantAt, isDay, startOfDay } from './time.ts'
 
 /**
  * A described set, as the caller sent it. The fields are checked here, not trusted: a tool's
@@ -545,7 +545,7 @@ function sessionSpan(S: Profile, input: LogInput, h: LogHead, now: number, timed
   const fallMin = Math.max(60, Math.ceil(timedMin))
   let span: Span
   if (input.start != null) {
-    const start = new Date(`${date}T${input.start}:00`).getTime()
+    const start = instantAt(date, input.start)
     let end = start + (dur ?? fallMin) * 60000
     if (dur == null && !past) end = Math.max(start, Math.min(end, now))
     span = { start, end }

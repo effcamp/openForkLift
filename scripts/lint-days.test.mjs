@@ -41,7 +41,11 @@ test('refuses a day worked out by hand', () => {
     'const DAY = 86400000',
     'const w = now - 7 * 86_400_000',
     'const m = 30 * 24 * 3600e3',
-    'sql`select 1 where date > current_date - 120`'
+    'sql`select 1 where date > current_date - 120`',
+    'sql`select now()::date`',
+    'const from = now - (known ? 2 : 30) * 24 * 3600e3',
+    'new Date(`${date}T${time}:00`)',
+    "new Date(date + 'T' + time + ':00')"
   ]
   assert.deepEqual(lines(bad), all(bad))
 })

@@ -78,6 +78,11 @@ export const addDays = (day: ISODate, n: number): ISODate => plain(day).add({ da
 export const daysBetween = (from: ISODate, to: ISODate): number =>
   plain(from).until(plain(to), { largestUnit: 'days' }).days
 
+/** Every day from `from` to `to`, both included; none when `to` is the earlier one. */
+export const eachDay = (from: ISODate, to: ISODate): ISODate[] =>
+  // Counted, not compared: past 9999-12-31 a day is written '+010000-01-01', which sorts first.
+  Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, i) => addDays(from, i))
+
 /** Days from 1970-01-01 to `day`, by the calendar: a day as a number, for a line through days or a rotation. */
 export const dayNumber = (day: ISODate): number => daysBetween('1970-01-01', day)
 
@@ -115,7 +120,17 @@ export function instantAt(day: ISODate, clock: ClockTime, tz: string = zoneHere(
 }
 
 /** Noon of a day in a zone: where something that has a day but no time sits on a time line. */
-export const noonOf = (day: ISODate, tz: string = zoneHere()): Millis => instantAt(day, '12:00', tz)
+export function noonOf(day: ISODate, tz: string = zoneHere()): Millis {
+  // Remembered: charts and imported history without times ask for the same days on every render.
+  const key = day + tz
+  let at = noons.get(key)
+  if (at === undefined) {
+    if (noons.size >= 20000) noons.clear()
+    noons.set(key, (at = instantAt(day, '12:00', tz)))
+  }
+  return at
+}
+const noons = new Map<string, Millis>()
 
 /** The instant a day begins in a zone: 00:00, or the first minute there is when the clocks skip it. */
 export const startOfDay = (day: ISODate, tz: string = zoneHere()): Millis => instantAt(day, '00:00', tz)

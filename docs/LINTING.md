@@ -83,10 +83,12 @@ everywhere, so calendar days and wall-clock times go through `src/packages/core/
 | `d.getDay()`, `new Date(y, m + 1, 0).getDate()` | `weekdayOf(day)`, `daysInMonth(day)` |
 | `new Date().toISOString().slice(0, 10)` | `today()`, `today(zone)`, `dayOf(ms, zone)` |
 | `30 * 24 * 3600e3` for a span of time | `30 * DAY_MS` |
+| `for (d = from; d <= to; …)` | `eachDay(from, to)` |
 | `current_date` in SQL | the day, passed in |
 
 `DAY_MS` is for how long something is kept or how far back from now something reaches, never for the
-next calendar day. Tests, scripts and `time.ts` itself are exempt.
+next calendar day. Tests, benchmarks, scripts and `time.ts` itself are exempt. The rule reads one
+expression at a time, so `new Date(day)` on a variable gets past it: don't.
 
 ## Format: Biome, TypeScript first
 

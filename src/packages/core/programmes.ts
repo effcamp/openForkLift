@@ -358,10 +358,10 @@ export function pauseProgramme(s: State, today: string = todayISO()): void {
 /** Resumes where it was paused: the start moves on by the whole weeks the pause lasted. */
 export function resumeProgramme(s: State, today: string = todayISO()): void {
   const run = s.programme
-  if (!isMap(run) || !isISO(run.pausedOn)) return
+  if (!isMap(run) || !isISO(run.pausedOn) || !isISO(run.startedOn)) return
   const gap = Math.max(0, weeksBetween(run.pausedOn, today, wsOf(s)))
   const { pausedOn: _pausedOn, ...rest } = run
-  s.programme = { ...rest, startedOn: addDays(String(run.startedOn), gap * 7) }
+  s.programme = { ...rest, startedOn: addDays(run.startedOn, gap * 7) }
 }
 
 /** Ends the programme and puts back the plan you had before it (weekdays, loop, mode). */
