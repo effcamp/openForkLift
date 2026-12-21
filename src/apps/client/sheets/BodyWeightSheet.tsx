@@ -116,6 +116,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
             onChange={e => {
               setTime(e.target.value)
               setTimeSet(true)
+              setDay(date) // a time typed is a time on the day shown
             }}
           />
         </label>

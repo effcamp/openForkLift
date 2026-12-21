@@ -110,7 +110,7 @@ it('targets being typed are kept', async () => {
     input?.dispatchEvent(new Event('input', { bubbles: true }))
   })
   server.online = false // the new day's targets cannot even be read
-  await pass(60_000)
+  await pass(65_000)
   expect(kcal()).toBe(input)
   expect(input?.value).toMatch(/2.?345/)
 })

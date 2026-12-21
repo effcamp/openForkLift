@@ -7,6 +7,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { activitiesOf } from '../lib/activities.ts'
 import { instantAt } from '@forklift/core/time'
+import { readingsOf } from '@forklift/core/weigh-ins'
 import type { DiaryEntry } from '@forklift/contract/food/types'
 import { bwSheet } from '../sheets.tsx'
 import DiaryPick from '../sheets/DiaryPick.tsx'
@@ -96,6 +97,19 @@ it('a weigh-in is logged on the new day, at its time', async () => {
   await tap('Save')
   expect(S().bodyweight?.map(b => b.d)).toEqual(['2026-12-19'])
   expect(host.querySelector<HTMLInputElement>('input[type="time"]')?.value).toBe('00:00')
+})
+
+it('a weigh-in with its time typed stays on the day it was typed on', async () => {
+  bwSheet()
+  await topSheet()
+  const time = host.querySelector('input[type="time"]')
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(time, '22:30')
+    time?.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  await pass(120_000)
+  await tap('Save')
+  expect(S().bodyweight?.map(b => [b.d, readingsOf(b)[0]?.at])).toEqual([['2026-12-18', '22:30']])
 })
 
 it('an activity is logged on the new day, and one opened for a day stays on it', async () => {
