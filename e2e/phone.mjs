@@ -28,13 +28,13 @@ const HELP = `  pnpm phone start [screen] [--label <name>]
 // Only one session at a time on a machine: the emulator takes about 5 GB of memory. The rules of the lock
 // are in scripts/phone-lock.mjs, the session's own process is phone-keeper.mjs.
 import { execFileSync, spawn } from 'node:child_process'
-import { readdirSync } from 'node:fs'
+import { readdirSync, rmSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ask, endMarked, hold, lockName, whenFree } from '../scripts/phone-lock.mjs'
 import { repoRoot } from './env.mjs'
 import { alarmsOf, findWords, notificationsOf, onScreen } from './phone-dumps.mjs'
-import { APP, CONSOLE_PORT, phoneOf, until } from './phone-device.mjs'
+import { APP, CONSOLE_PORT, phoneOf, scratch, until } from './phone-device.mjs'
 
 const lock = lockName()
 const show = (path) => relative(process.cwd(), path) || '.'
@@ -54,6 +54,7 @@ async function sweep() {
   const held = await hold(lock, () => ({ error: 'Clearing up after a session that was killed. Try again in a moment.' }))
   if (!held) return
   const ended = await endMarked(lock)
+  rmSync(scratch, { recursive: true, force: true })
   await held.release()
   if (ended) console.log(`Stopped ${ended} leftover processes of a session that was killed.`)
 }
@@ -93,7 +94,7 @@ function keeper(options) {
         resolve(m.ready)
       }
     })
-    child.on('exit', (code) => { if (code) stopWith(`The session's process ended (${code}).`) })
+    child.on('exit', (code, signal) => { if (code !== 0) stopWith(`The session's process ended (${signal ?? code}).`) })
   })
 }
 
@@ -273,7 +274,6 @@ async function reboot() {
 
 const commands = { start, stop, status, pw, adb, tap, screen, shot, notifications, alarms, time, zone, offline: connection(false), online: connection(true), kill, open, reboot }
 const [command, ...rest] = process.argv.slice(2)
-if (process.platform !== 'linux') stopWith('pnpm phone needs Linux with KVM.')
 if (!Object.hasOwn(commands, command ?? '')) stopWith(HELP)
 try {
   await commands[command](rest)

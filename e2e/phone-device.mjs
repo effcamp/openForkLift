@@ -3,9 +3,10 @@
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
+import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { MARK } from '../scripts/phone-lock.mjs'
+import { lockName, MARK } from '../scripts/phone-lock.mjs'
 import { repoRoot, session } from './env.mjs'
 
 const exec = promisify(execFile)
@@ -15,6 +16,10 @@ export const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 export const APP = 'io.github.effcamp.forklift.test' // the debug build
 const ACTIVITY = `${APP}/io.github.effcamp.forklift.MainActivity`
 export const sdk = process.env.ANDROID_HOME || '/opt/android-sdk'
+
+// The emulator's throwaway disk (over 1 GB) goes here, not in /tmp, which may be memory. Only the lock's
+// holder uses it, so whatever is in it at a start was left by a session that was killed.
+export const scratch = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), lockName())
 
 // Outside the ports adb looks through for emulators (5555 to 5585), and an adb server of the session's
 // own: neither a plain `adb` nor another tool finds this emulator, and this one never finds a phone.

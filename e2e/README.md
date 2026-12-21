@@ -27,6 +27,7 @@ pnpm run setup    # Chromium for Playwright, plus its system libraries (uses sud
 | `pnpm pw <command>` | Drive the session with the [Playwright CLI](https://github.com/microsoft/playwright-cli): `snapshot`, `click e12`, `fill e5 "80"`, `video-chapter "Title"`, … |
 | `pnpm browse stop` | Save everything to the session folder and close. |
 | `pnpm browse status` | Show this worktree's app URL and open session. |
+| `pnpm phone start` / `stop` / `status` | The same in the Android app, on an emulator ([below](#on-the-phone)). |
 
 A session folder, `.artifacts/sessions/<timestamp>-<label>/`, holds:
 
@@ -36,6 +37,41 @@ A session folder, `.artifacts/sessions/<timestamp>-<label>/`, holds:
 - `final.png`, `console.log`, `requests.txt`, and `app.log` when the session started the app
 
 Everything under `.artifacts/` is gitignored.
+
+## On the phone
+
+`pnpm phone` does in the Android app what `pnpm browse` does in the browser, for what only the phone
+shows: notifications, alarms, permissions, plugins, reboots. The emulator needs a one-time setup
+([docs/DEV_ENVIRONMENT.md](../docs/DEV_ENVIRONMENT.md#building-the-android-app)).
+
+| Command | What it does |
+|---|---|
+| `pnpm phone start [screen] [--label name]` | Build this worktree's debug APK, start the emulator and this worktree's API (or use the one that runs), install the app, sign it in, record, open the screen. `--wait` waits for the emulator, `--no-build` takes the APK that is there, `--ask` grants no permissions. |
+| `pnpm phone pw <command>` | `pnpm pw` for the app's page. |
+| `pnpm phone tap <words>`, `screen`, `shot [name]` | The whole screen: tap what says these words (`--shade`: in the notifications), list the words on it, take a picture. |
+| `pnpm phone notifications`, `alarms` | What the app shows and has set. |
+| `pnpm phone time <when>`, `zone <zone>` | Set the clock (`21:29:55`, `2026-04-21T21:29`, `+30m`, `real`) and the time zone. |
+| `pnpm phone offline`, `online`, `kill`, `open`, `reboot` | Take the network away, end the app's process, open the app (again), restart Android. |
+| `pnpm phone adb <arguments>` | Anything else, on this emulator only. |
+| `pnpm phone stop` | Save everything to the session folder, and stop everything the session started. |
+
+The session folder is like a browser's: `video.mp4`, `trace/`, `final.png`, `console.log`, `requests.txt`,
+and `logcat.txt`, `server.log` and the other logs. A reboot starts a `video-2.mp4`, and each new start of
+the app a `trace-2/`, `trace-3/`, ...
+
+How it works, and what it leaves alone:
+
+- **The phone** is a throwaway copy of the AVD `forklift` (made the first time; `E2E_AVD` takes another), so
+  nothing done on it lasts. It has ports and an adb server of its own: a plain `adb` doesn't see it,
+  and it never touches a real phone or an emulator started by hand.
+- **The API** is reached at `10.0.2.2`, over the emulator's network, so offline is really offline. Its clock is the
+  machine's, whatever `phone time` says.
+- **The lock** is one per user, for every checkout. A process of the session holds it (`phone-keeper.mjs`), and
+  the system frees it when that process ends, so a killed session blocks nobody: the next command clears
+  away what it left. The process also ends the session when its worktree is gone, or after two hours in which nobody
+  used it (`E2E_PHONE_IDLE_MINUTES`).
+- **Stopping** goes by a mark in the environment of everything a session starts (`scripts/phone-lock.mjs`),
+  never by name, port or a saved process id. A server or database that ran already is used and left running.
 
 ## What the specs run against
 
@@ -89,6 +125,8 @@ makes one first (`scripts/worktree.mjs`). It reads:
 | `E2E_BASE_URL` | `http://127.0.0.1:$E2E_PORT` | Browse an app that runs elsewhere |
 | `E2E_DEVICE` | `Pixel 7` | Device the browse session emulates |
 | `E2E_RECORD` | unset | Keep video and trace for every test |
+| `E2E_AVD` | `forklift` | Android virtual device `pnpm phone` runs a copy of |
+| `E2E_PHONE_IDLE_MINUTES` | `120` | How long a phone session nobody uses stays open |
 | `PLAYWRIGHT_CLI_SESSION` | `forklift-$E2E_PORT` | Browser session name for the CLI |
 
 ## In CI
@@ -103,7 +141,7 @@ uploaded as the `e2e-artifacts` workflow artifact.
 Each worktree runs its own app on its own port, and the Playwright CLI keeps a separate
 workspace per worktree (the `.playwright/` folder at the repo root holds its config), so several
 agents can check changes at the same time without touching each other's app, browser, cookies or
-recordings. What they do share is the machine's CPU and memory: on
+recordings. The emulator is the exception: one session at a time. What they do share is the machine's CPU and memory: on
 the dev machine, keep it to three or four at once.
 
 The Playwright CLI always runs from the repo root (`pnpm pw` takes care of that), because it

@@ -9,7 +9,7 @@ import { join } from 'node:path'
 import { endMarked, hold, lockName } from '../scripts/phone-lock.mjs'
 import { PASSWORD } from './device.ts'
 import { appDir, newSessionDir, repoRoot } from './env.mjs'
-import { ADB_SERVER_PORT, APP, CONSOLE_PORT, phoneOf, sdk, sleep, tidy, until } from './phone-device.mjs'
+import { ADB_SERVER_PORT, APP, CONSOLE_PORT, phoneOf, scratch, sdk, sleep, tidy, until } from './phone-device.mjs'
 
 process.chdir('/') // so that this process never stands in the way of removing its worktree
 const options = JSON.parse(process.argv[2])
@@ -34,10 +34,6 @@ const image = 'system-images;android-37.0;google_apis;x86_64'
 const androidDir = join(repoRoot, 'src/apps/android')
 const apk = join(androidDir, 'app/build/outputs/apk/debug/app-debug.apk')
 const apiPort = Number(process.env.GYM_API__PORT)
-// The emulator's throwaway disk (over 1 GB) goes here, not in /tmp, which may be memory. Only the lock's
-// holder uses it, so whatever is in it at a start was left by a session that was killed.
-const scratch = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), name)
-
 const tell = (message) => { if (process.connected) process.send(message) }
 function log(line) {
   if (session.dir && existsSync(session.dir)) appendFileSync(join(session.dir, 'phone.log'), `${new Date().toISOString()} ${line}\n`)

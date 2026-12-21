@@ -22,6 +22,7 @@ export const MARK = 'FORKLIFT_PHONE_SESSION'
  * it: a process in another one could not see the lock, and must not take this one's session for a leftover.
  */
 export function lockName() {
+  if (process.platform !== 'linux') throw new Error('pnpm phone needs Linux with KVM')
   const uid = process.getuid?.() ?? 0
   return process.env.FORKLIFT_PHONE_LOCK || `forklift-phone-${uid}-${/\d+/.exec(readlinkSync('/proc/self/ns/net'))?.[0]}`
 }
