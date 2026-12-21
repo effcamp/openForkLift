@@ -1,10 +1,20 @@
-// Two requests at once on a real Postgres (#192): a push sent twice, two token writes over one
-// revision, and a revision read while a device's change is not committed yet. Needs Docker.
+// Two requests at once on a real Postgres: a push sent twice, two token writes over one revision, and
+// a revision read while a device's change is not committed yet (#192); one record made on two devices,
+// and a pull while two pushes overlap (#426). Needs Docker.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { startPostgres } from '@forklift/test-postgres'
 import * as mod from '../index.ts'
-import { openDb, migrate, importProfile, loadProfile, applyChanges, currentCursor, writeDiff } from '../index.ts'
+import {
+  openDb,
+  migrate,
+  importProfile,
+  loadProfile,
+  applyChanges,
+  changesSince,
+  currentCursor,
+  writeDiff
+} from '../index.ts'
 import type { Change, Db } from '../index.ts'
 import { SAMPLE } from './sample.ts'
 
@@ -57,6 +67,18 @@ async function holdWrites(id: string) {
         await new Promise(r => setTimeout(r, 10))
       }
       throw new Error('no write was held')
+    },
+    /** Waits until `other` is answered, or waits for a lock behind the write that is held. */
+    settledOrBehind: async (other: Promise<unknown>) => {
+      let done = false
+      const mark = () => void (done = true)
+      other.then(mark, mark)
+      for (let i = 0; i < 200 && !done; i++) {
+        const rows = await gate.$client`select 1 from pg_locks where not granted`
+        if (rows.length > 1) return
+        await new Promise(r => setTimeout(r, 10))
+      }
+      if (!done) throw new Error('the other write neither ended nor waited')
     },
     release: async () => {
       await gate.$client`select pg_advisory_unlock(424242)`
@@ -154,4 +176,112 @@ void test("a revision to write over waits for a device's change that is not comm
   const [rev, S] = await reading
   assert.ok(pushed?.status === 'ok' && pushed.seq === rev)
   assert.ok((S.workouts as Named[]).some(w => w.id === 'slow'))
+})
+
+const madeOn = (device: string, id: string, at: number): Change => ({
+  opId: `${id}-${device}`,
+  kind: 'workout',
+  id,
+  baseVersion: 0,
+  at,
+  data: { id, d: '2026-12-09', name: device, entries: [] }
+})
+const nameOf = (data: unknown) => (data as Named).name
+
+// Neither device's record was there when the other one looked, so nothing told the second write
+// that it had an edit to compare itself with.
+void test('one record made on two devices at once: the older edit does not replace the newer one', async () => {
+  const hold = await holdWrites('made-twice')
+  let newer: ReturnType<typeof applyChanges>
+  let older: ReturnType<typeof applyChanges>
+  try {
+    newer = applyChanges(db, [madeOn('newer', 'made-twice', 2000)])
+    await hold.reached()
+    older = applyChanges(db, [madeOn('older', 'made-twice', 1000)])
+    await hold.settledOrBehind(older)
+  } finally {
+    await hold.release()
+  }
+  const [won] = await newer
+  const [lost] = await older
+  const made = (await changesSince(db, 0, 10_000)).records.find(r => r.id === 'made-twice')
+  assert.equal(nameOf(made?.data), 'newer')
+  assert.ok(won?.status === 'ok' && won.version === 1 && won.seq === made?.seq)
+  assert.ok(lost?.status === 'kept' && nameOf(lost.record.data) === 'newer', 'the older one hears what the record is')
+})
+
+void test('one record made on two devices at once: the newer edit coming second is a version of its own', async () => {
+  const hold = await holdWrites('made-again')
+  let older: ReturnType<typeof applyChanges>
+  let newer: ReturnType<typeof applyChanges>
+  try {
+    older = applyChanges(db, [madeOn('older', 'made-again', 1000)])
+    await hold.reached()
+    newer = applyChanges(db, [madeOn('newer', 'made-again', 2000)])
+    await hold.settledOrBehind(newer)
+  } finally {
+    await hold.release()
+  }
+  const [first] = await older
+  const [second] = await newer
+  assert.ok(first?.status === 'ok' && first.version === 1)
+  assert.ok(second?.status === 'ok' && second.version === 2, 'not the version the other device has the older edit as')
+  const made = (await changesSince(db, 0, 10_000)).records.find(r => r.id === 'made-again')
+  assert.equal(nameOf(made?.data), 'newer')
+})
+
+// The first push has its place in the sequence and is not committed; the second one takes the place
+// after it. A pull that got the second alone would ask from past the first ever after.
+void test('a pull while two pushes overlap never moves past a change it did not get', async () => {
+  const since = await currentCursor(db)
+  const hold = await holdWrites('overlap-1')
+  let first: ReturnType<typeof applyChanges>
+  let second: ReturnType<typeof applyChanges>
+  let page: Awaited<ReturnType<typeof changesSince>>
+  try {
+    first = applyChanges(db, [madeOn('one', 'overlap-1', 1000)])
+    await hold.reached()
+    second = applyChanges(db, [madeOn('two', 'overlap-2', 1000)])
+    await hold.settledOrBehind(second)
+    page = await changesSince(db, since) // and it does not wait for either push
+  } finally {
+    await hold.release()
+  }
+  await Promise.all([first, second])
+  const next = await changesSince(db, page.cursor)
+  assert.deepEqual([...page.records, ...next.records].map(r => r.id).sort(), ['overlap-1', 'overlap-2'])
+})
+
+void test('devices pushing at once while another pulls: it gets every change, and the newest edit of each', async () => {
+  const devices = 3
+  const other = openDb(pg.url)
+  const last = new Map<string, unknown>()
+  try {
+    let cursor = await currentCursor(db)
+    for (let i = 0; i < ROUNDS; i++) {
+      // Each device makes the same records in an order of its own, its edits of them at different times.
+      const pushes = Array.from({ length: devices }, (_, d) =>
+        applyChanges(
+          db,
+          Array.from({ length: 6 }, (_, n) => (n + d * 2) % 6).map(n =>
+            madeOn(`${d}`, `busy-${i}-${n}`, 1000 + ((d + n) % devices))
+          )
+        )
+      )
+      let pushing = true
+      const all = Promise.all(pushes).finally(() => (pushing = false))
+      const pull = async () => {
+        const page = await changesSince(other, cursor)
+        for (const r of page.records) last.set(r.id, r.data)
+        cursor = page.cursor
+      }
+      while (pushing) await pull()
+      await all
+      await pull()
+      for (let n = 0; n < 6; n++)
+        assert.equal((Number(nameOf(last.get(`busy-${i}-${n}`))) + n) % devices, devices - 1, `round ${i}, record ${n}`)
+    }
+  } finally {
+    await other.$client.end()
+  }
 })
