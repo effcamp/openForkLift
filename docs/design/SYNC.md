@@ -67,11 +67,18 @@ transaction:
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,
   so a device that lost the response can send its outbox again. Sent twice at once, the second
   waits for the first and gets its answer (#192).
+- **Two devices at once** take turns, one change at a time: each transaction holds the profile's lock
+  (an advisory lock) until it is committed. So a record made on two devices at the same moment is a
+  conflict like any other, and the later edit wins (#426).
 - **Not a change** (unknown kind, no id, a `map_entry` id without `<map>:`) comes back `invalid`,
   and the rest of the batch goes ahead.
 
 A device **pulls** with `changesSince(since)`: every record with `seq > since`, tombstones
-included, oldest first, in pages (`more`), and the `cursor` to ask from next time.
+included, oldest first, in pages (`more`), and the `cursor` to ask from next time. A pull takes no
+lock and waits for nothing: a write takes its `seq` and is committed under the profile's lock, so
+records are committed in the order of their `seq`, and a pull that saw one has seen every one before it.
+Two writes that overlapped could be committed the other way round, and a pull in between then asked
+from past the one it had not got (#426). So anything that writes a record must take that lock first.
 
 ## What the server reads
 

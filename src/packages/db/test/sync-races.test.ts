@@ -70,15 +70,13 @@ async function holdWrites(id: string) {
     },
     /** Waits until `other` is answered, or waits for a lock behind the write that is held. */
     settledOrBehind: async (other: Promise<unknown>) => {
-      let done = false
-      const mark = () => void (done = true)
-      other.then(mark, mark)
-      for (let i = 0; i < 200 && !done; i++) {
+      const ended = Promise.allSettled([other]).then(() => true)
+      for (let i = 0; i < 200; i++) {
+        if (await Promise.race([ended, new Promise(r => setTimeout(r, 10, false))])) return
         const rows = await gate.$client`select 1 from pg_locks where not granted`
         if (rows.length > 1) return
-        await new Promise(r => setTimeout(r, 10))
       }
-      if (!done) throw new Error('the other write neither ended nor waited')
+      throw new Error('the other write neither ended nor waited')
     },
     release: async () => {
       await gate.$client`select pg_advisory_unlock(424242)`
@@ -268,15 +266,14 @@ void test('devices pushing at once while another pulls: it gets every change, an
           )
         )
       )
-      let pushing = true
-      const all = Promise.all(pushes).finally(() => (pushing = false))
+      const pushed = Promise.all(pushes).then(() => true)
       const pull = async () => {
         const page = await changesSince(other, cursor)
         for (const r of page.records) last.set(r.id, r.data)
         cursor = page.cursor
       }
-      while (pushing) await pull()
-      await all
+      do await pull()
+      while (!(await Promise.race([pushed, Promise.resolve(false)])))
       await pull()
       for (let n = 0; n < 6; n++)
         assert.equal((Number(nameOf(last.get(`busy-${i}-${n}`))) + n) % devices, devices - 1, `round ${i}, record ${n}`)

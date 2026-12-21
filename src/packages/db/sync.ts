@@ -16,9 +16,10 @@
      an API token's write).
    - `writeProfile` writes a whole profile document as records, changing only what differs.
 
-   Two at once (#192): a write of the document holds the profile's lock alone, and changes share it,
-   so changes wait for a document's write and never for each other, but for one with the same
-   `opId`. Locks are taken in the order profile, `opId`, records. */
+   Two at once (#192, #426): every write holds the profile's lock until it is committed, a push for one
+   change at a time, so two pushes take turns change by change. Records are then committed in the
+   order of their `seq`, which is what lets a pull go on from the last one it saw without waiting for
+   anything. Whatever writes a record takes that lock first. */
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'
@@ -149,7 +150,8 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
   return { version, seq: Number(out!.seq) }
 }
 
-/** Waits for every write of records under way, and keeps new ones out until the transaction ends. */
+/** Waits for every write of records under way, and keeps new ones out until the transaction ends. A
+    statement of its own, so that the one after it sees what was committed meanwhile. */
 const lockProfile = (sql: TransactionSql) => sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
 
 /** Applies a batch of changes in order, each in its own transaction. */
@@ -164,11 +166,10 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
     // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
     const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
     const result = await db.$client.begin(async sql => {
-      // The same change sent twice at once: the second waits here, then finds the first one's answer.
-      // A statement of its own, so that the one after it sees what was committed meanwhile.
-      await sql`
-        select pg_advisory_xact_lock_shared(hashtext('forklift.gym.profile')),
-               pg_advisory_xact_lock(hashtext('forklift.sync.op'), hashtext(${c.opId}))`
+      // Whatever else is being written goes first: the same change sent twice, whose answer is then
+      // found below, and a new record made on another device, which could not be seen here before it
+      // was committed and would be written over, a later edit or not.
+      await lockProfile(sql)
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result
       const [cur = null] = await sql<
@@ -197,7 +198,8 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
 }
 
 /** Every record written after `since`, oldest first, at most `limit`; `cursor` is where to ask
-    from next, and `more` says whether there is more past it. */
+    from next, and `more` says whether there is more past it. One statement, so it sees the writes up
+    to a moment, and none is committed later with a `seq` before theirs (lockProfile). */
 export async function changesSince(
   db: Db,
   since: number,
