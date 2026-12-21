@@ -188,7 +188,7 @@ export function shortSession<E extends Entry>(S: Profile, entries: readonly E[],
     // Skipped by you earlier: it stays that way, and comes back with one set like the rest.
     if (isSkipped(e) && !e.sets.some(hasCompletedWork)) {
       if (onClock(idx) || isCardioEntry(e)) return e
-      const { skipped: _skipped, ...back } = e
+      const { skipped: _skipped, ...back } = e as Entry
       return { ...toOneSet(S, back), skipped: true }
     }
     if (!hasOpenSets(e)) return e
