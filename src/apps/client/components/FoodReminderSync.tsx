@@ -33,8 +33,8 @@ function useForeground(): number {
 }
 
 export default function FoodReminderSync() {
-  // Asked once the app has started: before that a paired phone has no server to ask yet, and a
-  // query that failed then would wait for the next screen to ask again.
+  // Once the app has started: before that the profile (these settings) and the pairing the reminders
+  // are handed over with (remoteAuth) are not read yet.
   const booted = useStore(s => s.ready)
   const signedIn = useStore(s => !!s.user)
   const settings = useFoodReminders()
