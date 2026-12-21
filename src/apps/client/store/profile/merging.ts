@@ -31,7 +31,9 @@ export function carryActive(
   const a = from?.active || null
   const fu = from?.unit || 'kg',
     tu = to?.unit || 'kg'
-  return !a || fu === tu ? (a as Workout | null) : (inUnitOf({ unit: fu, active: a }, to).active as Workout | null)
+  if (!a || fu === tu) return a as Workout | null
+  // With the exercises' own units, which convert exactly (core/units.ts).
+  return inUnitOf({ unit: fu, active: a, exUnit: from?.exUnit }, to).active as Workout | null
 }
 
 // Take the server's copy as this device's own, timestamp and all (see persist).

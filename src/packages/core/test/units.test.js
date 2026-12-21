@@ -144,3 +144,49 @@ describe('convertStateUnit: plate inventories', () => {
     expect(back.plates.kg).toMatchObject({ 20: 1, _ts: 60 })
   })
 })
+
+// A backup exercise with a plan of its own (`subCfg`, routine-backups.ts) kept its number under the new label (#501).
+describe('convertStateUnit: the plans of backup exercises', () => {
+  // 0314 stands in for the bench (0025); 0047 does too, and has a unit of its own.
+  const slot = (over = {}) => ({ id: '0025', sets: 3, reps: 5, weight: 225, subs: ['0314', '0047'], subCfg: {
+    '0314': { sets: 3, reps: 8, weight: 155, inc: 5, warmupRows: [{ w: 95, r: 5 }, { wp: 50, r: 5 }] },
+    '0047': { sets: 4, reps: 8, weight: 100, pyramidWeight: [90, 0] } }, ...over })
+  const S = { unit: 'lb', exUnit: { '0047': { unit: 'kg', _ts: 1 } },
+    routines: [{ id: 'r', ex: [slot()] }],
+    active: { id: 'a', entries: [{ id: '0025', sets: [], target: slot() }] },
+    workouts: [{ id: 'w', entries: [{ id: '0025', sets: [], target: slot() }] }] }
+  const plansOf = s => [s.routines[0].ex[0], s.active.entries[0].target, s.workouts[0].entries[0].target]
+
+  it('converts them in a routine, the running workout and a logged one, each by its own exercise', () => {
+    for (const plan of plansOf(convertStateUnit(S, 'kg'))) {
+      expect(plan.weight).toBe(102)
+      expect(plan.subs).toEqual(['0314', '0047'])
+      expect(plan.subCfg).toEqual({
+        '0314': { sets: 3, reps: 8, weight: 70.25, inc: 2.5, warmupRows: [{ w: 43, r: 5 }, { wp: 50, r: 5 }] },
+        // Shown in kg, so exact rather than on the plates: 100 lb is 45.359 kg, not 45.25.
+        '0047': { sets: 4, reps: 8, weight: 45.359, pyramidWeight: [40.823, 0] }
+      })
+    }
+    expect(plansOf(S)[0].subCfg['0314'].weight).toBe(155)   // the input is not mutated
+  })
+
+  it('does not take the unit of the exercise it stands in for', () => {
+    const own = { ...S, exUnit: { '0025': { unit: 'kg', _ts: 1 } } }
+    const [plan] = plansOf(convertStateUnit(own, 'kg'))
+    expect(plan.weight).toBe(102.058)
+    expect([plan.subCfg['0314'].weight, plan.subCfg['0047'].weight]).toEqual([70.25, 45.25])
+  })
+
+  it('gives the first number again after a switch there and back', () => {
+    const back = convertStateUnit(convertStateUnit(S, 'kg'), 'lb')
+    for (const plan of plansOf(back)) {
+      expect(plan.subCfg['0314']).toEqual(slot().subCfg['0314'])
+      expect(plan.subCfg['0047'].weight).toBeCloseTo(100, 2)
+    }
+  })
+
+  it('leaves a map that is not one, or a plan that is not one, as it is', () => {
+    for (const subCfg of [null, [], 'x', { '0314': null }])
+      expect(plansOf(convertStateUnit({ ...S, routines: [{ id: 'r', ex: [slot({ subCfg })] }] }, 'kg'))[0].subCfg).toEqual(subCfg)
+  })
+})
