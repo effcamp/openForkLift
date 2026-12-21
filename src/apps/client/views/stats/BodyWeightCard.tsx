@@ -10,13 +10,14 @@ import { weighInAt } from '@forklift/core/bodyweight'
 import { Button, Segmented } from '../../components/ui.tsx'
 import type { State } from '@forklift/core/model'
 import { rangeOptions, type WeighIn } from './common.ts'
+import { DAY_MS } from '@forklift/core/time'
 
 /** The range is the page's, so folding the card does not lose it. */
 export function BodyWeightCard({ S, range, setRange }: { S: State; range: number; setRange: (days: number) => void }) {
   const weighIns = useWeighIns() as WeighIn[]
   const now = Date.now()
   const bwPts = weighIns
-    .filter(b => range === 0 || weighInAt(b) > now - range * 86400000)
+    .filter(b => range === 0 || weighInAt(b) > now - range * DAY_MS)
     .map(b => ({ t: weighInAt(b), y: b.w, d: b.d }))
   const bwLine = useMemo(() => weightTrendPoints(weighIns), [weighIns])
   const bwTrend = bwPts.length ? bwLine.slice(-bwPts.length) : []

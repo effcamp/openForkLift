@@ -42,6 +42,14 @@ describe('DateField', () => {
   })
   afterEach(() => { act(() => { mounted.splice(0).forEach(r => r.unmount()) }); vi.useRealTimers() })
 
+  it('opens on today when the stored date does not exist', () => {
+    for (const initial of ['2025-13-01', '2026-02-30']) {
+      const p = openPicker(mount(<Harness initial={initial} />))
+      expect(p.querySelector('[aria-current="date"]').tabIndex).toBe(0)
+      document.body.innerHTML = ''
+    }
+  })
+
   it('shows the date the way the app writes it and keeps the ISO value', () => {
     const host = mount(<Harness initial="2026-08-25" />)
     const field = host.querySelector('[data-datefield]')

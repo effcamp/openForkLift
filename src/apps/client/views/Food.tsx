@@ -17,7 +17,7 @@ import { useUI } from '../store/useUI.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs, type FoodDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
-import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
+import { dayFrom, kcalOf, macroLines } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
@@ -54,6 +54,7 @@ import type {
   SavedMeal
 } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
+import { addDays } from '@forklift/core/time'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -256,7 +257,7 @@ function Meals({
   planned: Record<string, PlannedFor>
 }) {
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
-  const prev = shiftDay(date, -1)
+  const prev = addDays(date, -1)
   // every meal starts as one line (Settings → Food); the ones tapped are the other way until the day or the page is left
   const folded = useStore(s => s.S.foldMeals !== false)
   const [tapped, setTapped] = useState<readonly string[]>([])
@@ -397,7 +398,7 @@ interface DayBodyProps {
 function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: DayBodyProps) {
   const S = useStore(s => s.S)
   const { targets, targetsKnown, training, error } = fd
-  const prev = shiftDay(date, -1)
+  const prev = addDays(date, -1)
   const repeat = repeatCount(day, before)
   return (
     <>
@@ -448,7 +449,7 @@ export default function Food() {
   const { day, loading, error, reload } = fd
   const S = useStore(s => s.S)
   const note = dayNoteOf(S, date)
-  const prev = shiftDay(date, -1)
+  const prev = addDays(date, -1)
   // the day before, for "Repeat yesterday" and an empty meal's "Same as yesterday"
   const before = useDiaryDay(prev)
   // the meal plan: saved meals set to this weekday, each in its meal until eaten, skipped or the day is over
@@ -467,7 +468,7 @@ export default function Food() {
     setParams(rest, { replace: true })
   }, [params, setParams, today])
   const swipe = useDaySwipe(
-    step => go(shiftDay(date, step)),
+    step => go(addDays(date, step)),
     step => step < 0 || date < lastPlanDay(today)
   )
 

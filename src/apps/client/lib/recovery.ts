@@ -5,6 +5,7 @@ import { isWarmupRow, dropsOf, isSideSet } from '@forklift/core/workout-model'
 import { estimate1RM, REP_CAP } from '@forklift/core/onerm'
 import { rirOf, HARD_RIR } from './effort.ts'
 import type { Entry, SetRow, Workout } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 
 type Rec = Record<string, unknown>
 type MaybeRec = Rec | null | undefined
@@ -50,14 +51,14 @@ export const CARDIO_MINUTES_PER_SET = 30
 export const FATIGUE_MAX_SETS_PER_SESSION = 12
 // Computational bound for the stimulus scan, not a semantic cliff: after 30 days
 // even a 24h half-life muscle retains below 1e-9 of the stimulus.
-export const FATIGUE_SCAN_MS = 30 * 24 * 60 * 60 * 1000
+export const FATIGUE_SCAN_MS = 30 * DAY_MS
 // Capacity anchors and chronic exposure look further back than the stimulus scan:
 // a 90-day rolling best still knows the lifter's recent strength, and 28 days of
 // exposure is the chronic side of the acute:chronic pair. Sessions older than the
 // stimulus scan never emit stimulus themselves - they only inform these two.
-export const FATIGUE_RIR_WINDOW_MS = 90 * 24 * 60 * 60 * 1000
-export const FATIGUE_ACUTE_WINDOW_MS = 7 * 24 * 60 * 60 * 1000
-export const FATIGUE_CHRONIC_WINDOW_MS = 28 * 24 * 60 * 60 * 1000
+export const FATIGUE_RIR_WINDOW_MS = 90 * DAY_MS
+export const FATIGUE_ACUTE_WINDOW_MS = 7 * DAY_MS
+export const FATIGUE_CHRONIC_WINDOW_MS = 28 * DAY_MS
 // A far-from-failure set still moves blood and practices the lift: it costs no less
 // than this fraction of a hard set.
 export const FATIGUE_RIR_FLOOR_WEIGHT = 0.3
@@ -78,9 +79,9 @@ export const BODYWEIGHT_REF_LOAD = 75
 // absolute loads, more damage) recovers slower than upper body: 10RM
 // reproducibility data shows squat still down -6.6% at 36h while bench is -3.0%,
 // both fully back by 48-72h. Small/core muscles share the fast 24h lane.
-const FATIGUE_HL_24H = 24 * 60 * 60 * 1000
+const FATIGUE_HL_24H = DAY_MS
 const FATIGUE_HL_30H = 30 * 60 * 60 * 1000
-const FATIGUE_HL_48H = 48 * 60 * 60 * 1000
+const FATIGUE_HL_48H = 2 * DAY_MS
 const FATIGUE_HL_BY_MUSCLE: Readonly<Record<string, number | undefined>> = {
   trapezius: FATIGUE_HL_30H,
   deltoids: FATIGUE_HL_24H,
@@ -112,10 +113,10 @@ export function fatigueHalfLifeOf(slug: string): number {
 }
 
 /** Period after training during which retained strength remains at full value. */
-export const STRENGTH_FULL_MS = 1209600000
+export const STRENGTH_FULL_MS = 14 * DAY_MS
 
 /** Exponential half-life for retained strength after the full-retention period. */
-export const STRENGTH_HALF_LIFE_MS = 2419200000
+export const STRENGTH_HALF_LIFE_MS = 28 * DAY_MS
 
 /** Minimum retained-strength value for an untrained or fully detrained muscle. */
 export const STRENGTH_FLOOR = 0.5

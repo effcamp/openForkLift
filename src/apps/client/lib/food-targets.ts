@@ -4,6 +4,7 @@
 // its check-in page. The check-in's own maths (expenditure, the proposal, the soft landing) runs on
 // the server; these are what the screens work out while someone types. Pure, with a test beside it.
 import type { DayTargetsConf } from '@forklift/contract/food/types'
+import { addDays } from '@forklift/core/time'
 
 const round = (v: number, step: number) => Math.round(v / step) * step
 
@@ -32,7 +33,7 @@ export function bodyOk(
  * weeks, divided by four (at most 7). Null when there is none, so the question keeps its default.
  */
 export function trainingDaysFromLog(days: string[], today: string): number | null {
-  const from = shift(today, -27)
+  const from = addDays(today, -27)
   const n = new Set(days.filter(d => d >= from && d <= today)).size
   return n ? Math.min(7, Math.round(n / 4)) : null
 }
@@ -177,10 +178,4 @@ export function slowerPace(verdict: 'slipping' | 'holding' | 'climbing' | null, 
 export const confidenceLevel = (c: number): 'high' | 'mid' | 'low' => (c >= 0.75 ? 'high' : c >= 0.4 ? 'mid' : 'low')
 
 /** The day a check-in is due again, a week after the last one. */
-export const nextCheckIn = (last: string): string => shift(last, 7)
-
-function shift(iso: string, n: number): string {
-  const d = new Date(iso + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + n)
-  return d.toISOString().slice(0, 10)
-}
+export const nextCheckIn = (last: string): string => addDays(last, 7)

@@ -6,12 +6,12 @@ import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import { shiftDay } from '../lib/food-day.ts'
 import { energyNum, foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { dayTitle } from '../components/FoodDayBar.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Check } from '../components/ui.tsx'
 import type { DiaryEntry, DiaryMeal } from '@forklift/contract/food/types'
+import { addDays } from '@forklift/core/time'
 
 const canAdd = (e: DiaryEntry) => !!e.foodId
 
@@ -101,7 +101,7 @@ export default function DiaryPick({ onAdd }: { onAdd: (entries: DiaryEntry[]) =>
   const meals = (day?.meals ?? []).filter(m => m.entries.length > 0)
   const chosen = meals.flatMap(m => m.entries).filter(e => picked.has(e.id))
   const go = (n: number) => {
-    const to = shiftDay(date, n)
+    const to = addDays(date, n)
     setDate(to === today ? null : to)
     setPicked(new Set())
   }

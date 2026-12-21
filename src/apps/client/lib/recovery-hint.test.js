@@ -24,6 +24,11 @@ const hint = (S, now = NOW) => recoveryHint(S, { now, today: TODAY, fatigue: fat
 const HISTORY = [legs(12), upper(10), legs(6), upper(4), legs(1)]
 
 describe('recoveryHint', () => {
+  it('leaves out a workout whose start is no moment, instead of failing', () => {
+    const odd = { ...legs(2), id: 'odd', start: 1.79e18, end: 1.79e18 + 1 }
+    expect(hint(state([...HISTORY, odd]))).toEqual(hint(state(HISTORY)))
+  })
+
   it('freestyle: the region still recovering, and the other one as the idea for today', () => {
     const h = hint(state(HISTORY))
     expect(h).toEqual({ kind: 'split', region: 'legs', day: '2026-10-27' })

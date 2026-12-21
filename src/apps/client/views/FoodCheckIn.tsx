@@ -23,6 +23,7 @@ import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '@forklift/contract/food/types'
 import { energyIn, foodPrefs, kcalFrom } from '@forklift/core/food-prefs'
 import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
+import { noonOf } from '@forklift/core/time'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -271,7 +272,7 @@ function BurnCard({ s, confText }: { s: CheckIn; confText: string }) {
             color="var(--orange)"
             ariaLabel={t('What you burn')}
             points={s.estimate.points.map(p => ({
-              t: Date.parse(p.date + 'T12:00:00Z'),
+              t: noonOf(p.date),
               y: Math.round(energyIn(p.tdee, prefs.energyUnit)),
               d: p.date
             }))}

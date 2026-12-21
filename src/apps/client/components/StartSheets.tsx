@@ -17,6 +17,7 @@ import { leftoversBefore, type Leftovers } from '../lib/leftovers.ts'
 import { Button, Row } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
 import type { Routine, State } from '@forklift/core/model'
+import { weekdayOf } from '@forklift/core/time'
 
 /** A session as Start builds it (lib/session-merge.ts). */
 type BuiltSession = ReturnType<typeof buildCombinedEntries>
@@ -126,7 +127,7 @@ function StartPicker({ close }: { close: () => void }) {
       {sessions.length > 0 && (
         <>
           <h4 className="sec">
-            {t('Today')} · {t(DAYN[new Date(today + 'T12:00:00').getDay()] ?? '')}
+            {t('Today')} · {t(DAYN[weekdayOf(today)] ?? '')}
           </h4>
           <div className="list menu-list start-today" style={{ marginBottom: 14 }}>
             {sessions.map((s, i) => (

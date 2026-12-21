@@ -16,6 +16,7 @@
 import { sessionEnd } from '@forklift/core/finish-workout'
 import { hasCompletedWork } from '@forklift/core/workout-model'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 
 type ReadStore = Pick<Storage, 'getItem'>
 type Store = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
@@ -65,7 +66,7 @@ export const FORGOTTEN_KEY = 'gym_forgotten_v1'
 export const FORGOTTEN_STATE_KEY = 'gym_forgotten_state_v1'
 // Reopen: the workout as it was before it ended by itself, for 24 hours, this device only.
 export const REOPEN_KEY = 'gym_reopen_v1'
-export const REOPEN_MS = 24 * 3600 * 1000
+export const REOPEN_MS = DAY_MS
 
 export const ASK_CHOICES: readonly number[] = Object.freeze([30, 45, 60, 90, 0])
 export const GRACE_CHOICES: readonly number[] = Object.freeze([2, 5, 10])

@@ -11,17 +11,9 @@ import { useStore } from '../store/useStore.ts'
 import type { State } from '@forklift/core/model'
 import { t } from '@forklift/core/i18n'
 import { DAYS, fmtNum, todayISO } from '@forklift/core/format'
-import { mealFor, shiftDay } from '../lib/food-day.ts'
+import { mealFor } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import {
-  ON_TARGET_KCAL,
-  PROTEIN_GAP,
-  candidatesOf,
-  mondayOf,
-  remaining,
-  weekSoFar,
-  whatFits
-} from '../lib/food-fits.ts'
+import { ON_TARGET_KCAL, PROTEIN_GAP, candidatesOf, remaining, weekSoFar, whatFits } from '../lib/food-fits.ts'
 import { skipOn, toggleDay } from '../lib/food-plan.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, energyText } from '../lib/food-labels.ts'
@@ -30,6 +22,7 @@ import { queryClient, trpc } from '../lib/query.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { DayTargets, Food, MealPlanItem, NutrientTotals, SavedMeal } from '@forklift/contract/food/types'
+import { addDays, startOfWeek } from '@forklift/core/time'
 import '../views/food-numbers.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -132,8 +125,8 @@ export function WhatFits({
 
 /** The week so far against the target, Monday to yesterday: room for a bigger weekend, or a heads-up. */
 export function WeekSoFar({ today }: { today: string }) {
-  const from = mondayOf(today)
-  const to = shiftDay(today, -1)
+  const from = startOfWeek(today)
+  const to = addDays(today, -1)
   const { data: days } = useQuery(
     // Monday and Tuesday have under two whole days before them
     trpc.food.analytics.history.queryOptions({ from, to }, { enabled: from < to, select: r => r.days })

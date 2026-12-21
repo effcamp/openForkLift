@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { fmtDate, todayISO, isoOf, uid } from '@forklift/core/format'
+import { fmtDate, todayISO, uid } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
 import { navToWorkout } from '../lib/nav.ts'
 import { workoutMediaOf } from '@forklift/core/media-refs'
@@ -15,6 +15,7 @@ import { MAX_DURATION_MIN, endsInFuture } from '@forklift/core/workout-date'
 import type { Exercise, Workout, Routine } from '@forklift/core/model'
 import { type PickerOpts, exercisePicker } from './ExercisePicker.tsx'
 import { toast, ui, S, update } from './shared.ts'
+import { addDays } from '@forklift/core/time'
 
 /* ============================ log a past workout ============================ */
 // The same screen as a live session, pointed at another day. `backfill` on the active
@@ -29,13 +30,11 @@ interface PastInitial {
 }
 function LogPastWorkout({ initial, close }: { initial: PastInitial | null; close: () => void }) {
   const st = useStore(s => s.S)
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
   const planned = ([] as string[])
     .concat(initial?.routineIds || [])
     .map(id => st.routines.find(r => r.id === id))
     .filter((r): r is Routine => !!r)
-  const [date, setDate] = useState(initial?.iso || isoOf(yesterday))
+  const [date, setDate] = useState(initial?.iso || addDays(todayISO(), -1))
   const [time, setTime] = useState('18:00')
   const [dur, setDur] = useState(60)
   const [routineId, setRoutineId] = useState(planned.length > 1 ? PLANNED_DAY : planned[0]?.id || '')
