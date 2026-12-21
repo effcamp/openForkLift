@@ -12,7 +12,7 @@ import { applyStash, keepDeviceCopy } from './kept.ts'
 import { adopt, carryActive, mergeInto } from './merging.ts'
 import { markOwed } from './owed.ts'
 import { recordPull } from './push-pull.ts'
-import { loadRecs, saveRecs, serverDoc } from './records.ts'
+import { loadRecs, saveTaken, serverDoc } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import type { AdoptMark, AdoptResult, AskDeviceData, Session } from './types.ts'
@@ -135,12 +135,12 @@ async function reread(a: Adoption) {
   }
 }
 
-// A setting the server holds and this app could not read has its default here, which is not to
-// go over it.
+// The copy made of the server's is in place, and what the sync knows is saved with it. A setting the server holds
+// and this app could not read has its default here, which is not to go over it.
 function besideUnread(ctx: Ctx) {
   const r = loadRecs(ctx)
   r.known = knownBesideUnread(ctx.get().S, r.known)
-  saveRecs(ctx)
+  saveTaken(ctx)
 }
 
 function takeServer({ ctx, state }: Adoption) {
@@ -165,6 +165,7 @@ async function intoEmptyProfile(a: Adoption): Promise<AdoptResult> {
   const push = hasData(S0) && (!a.alwaysAsk || a.sameAccount || (await askAbout(a, localExtras(S0, null))))
   if (gone(a)) return STALE
   releaseAdopt(ctx)
+  saveTaken(ctx) // nothing is there yet that this copy could lack
   if (hasData(ctx.get().S) && !push) {
     if (a.asked) await keepDeviceCopy(ctx)
     if (gone(a)) return STALE

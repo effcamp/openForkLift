@@ -28,14 +28,20 @@ export function withOwnEdits(mine: State, own: Recs, theirs: State, r: Recs): { 
   const to = inUnitWith(theirs, lead)
   const known = { ...r.known }
   const noted = to === theirs ? { ...r.edits } : convertEdits(theirs, to, { ...r, edits: r.edits ?? {}, defaults: DEF })
-  // Of those on their way, the ones sent as they were before the edit here.
-  const older = (key: string, at: number) => r.inflight?.some(c => keyOf(c.kind, c.id) === key && c.at < at)
+  // Of those on their way, the ones sent as they were before the edit here. Or `mine` has sent the record and not heard
+  // the answer: that batch goes no further, and the server may have it, so taking it back is an edit as well.
+  const sent = (batch: Recs['inflight'], key: string, before = Infinity) =>
+    batch?.some(c => keyOf(c.kind, c.id) === key && c.at < before)
   for (const { key, edit, base, patch } of edits) {
     if (base) known[key] = base
     else drop(known, key)
     const l = converted.get(key)
     if (l) patch.data = l.data
-    noted[key] = { ...edit, h: l?.h ?? '', ...(older(key, edit.at) ? { again: true } : {}) }
+    noted[key] = {
+      ...edit,
+      h: l?.h ?? '',
+      ...(sent(r.inflight, key, edit.at) || sent(own.inflight, key) ? { again: true } : {})
+    }
   }
   const patches = edits.map(e => e.patch)
   const S = asState(

@@ -5,7 +5,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { withOwnEdits } from './own-edits.ts'
-import { loadRecs, neverSynced, putRecs, saveEdits } from './records.ts'
+import { loadRecs, neverSynced, putRecs, saveRecs } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { say } from './say.ts'
 import { newSession } from './session.ts'
@@ -147,6 +147,7 @@ export function claimSaved(ctx: Ctx) {
 function savedRecs(ctx: Ctx, own: Recs): Recs | null {
   const wasUnsaved = ctx.recsUnsaved
   ctx.recsUnsaved = false
+  ctx.recsText = null // read anew, also what this tab saved itself: `own` may know more by now than that copy has
   const r = loadRecs(ctx)
   const apart = !!r.wid && !readWidLine().includes(r.wid)
   if (r.server === own.server && !neverSynced(r) && !apart) return r
@@ -171,7 +172,7 @@ function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
   r.edits = edits
   if (sameCopy(S, theirs)) showSaved(ctx, S, theirs, mine)
   else persist(ctx, S, true, true, false)
-  saveEdits(ctx)
+  saveRecs(ctx)
   return true
 }
 
@@ -242,6 +243,9 @@ export function ownerChanged(ctx: Ctx) {
   ctx.handedOver = true
   const user = ctx.get().user
   ctx.set({ ...(user && user.id !== owner ? { user: null } : {}), S })
+  // Nor is what is known in memory, also when the same account comes back.
+  ctx.recs = null
+  ctx.recsUnsaved = false
   // The copy in memory is no longer the one the requests in flight were made for.
   newSession(ctx)
   takeSaved(ctx)

@@ -10,13 +10,14 @@ import { DEF, asState, clone } from './defaults.ts'
 import { recsAfterMending } from './loading.ts'
 import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
-import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveEdits, saveRecs } from './records.ts'
+import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveRecs } from './records.ts'
 import { live, persist, stopTimer } from './saving.ts'
 import { checked, tellSetAside } from './set-aside.ts'
-import { ownerNow, readOwner } from './storage.ts'
-import { type User } from './types.ts'
+import { ownerNow, readOwner, recsShape } from './storage.ts'
+import { type Recs, type User } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
+import * as z from 'zod/mini'
 
 // Mobile build: whose copy the file mirror (lib/mobile.ts, opengym-state.json) holds, and which
 // one — { owner, ts }, written after it (saveMirror). A device fact, so never inside S.
@@ -32,10 +33,17 @@ export function saveMirror(ctx: Ctx) {
     .then(async () => {
       const S = live(ctx)
       const owner = readOwner() // unknown: the file is then nobody's
+      const sync = recsBeside(ctx)
       await nativeSave(S)
-      await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0 })
+      await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0, ...(sync && { sync }) })
     })
     .catch(() => {}))
+}
+
+// What the sync knows of the copy in memory, when localStorage has no room for it (#453): beside the file, or the
+// next start would take what was only pulled since for edits made here.
+function recsBeside({ recs, recsUnsaved }: Ctx): Recs | null {
+  return recsUnsaved && recs && !recs.ahead ? clone(recs) : null
 }
 
 // Mobile build: mirror the state into a file in the app's data directory (survives WebView
@@ -86,13 +94,15 @@ export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undef
     /* setUser writes it again */
   }
   ctx.seenOwner = readOwner()
-  takeMirror(ctx, saved)
+  takeMirror(ctx, saved, of?.sync)
   markOwed(ctx, true)
 }
 
 interface MirrorOwner {
   owner?: string | null
   ts?: number
+  /** Where the file's copy stands with the server, when localStorage could not keep that (recsBeside). */
+  sync?: unknown
 }
 
 /** The owner file says this copy was written, all of it, for this account. */
@@ -101,15 +111,26 @@ function isWhole(of: MirrorOwner | null, who: string, saved: Partial<State>) {
 }
 
 /** The file's copy in place of the one here, with the stamp it came with: what differs was edited here, no
-    later than that, and localStorage lost it. */
-export function takeMirror(ctx: Ctx, saved: Partial<State>) {
+    later than that, and localStorage lost it. Unless the file says itself what of it is still to go (`sync`). */
+export function takeMirror(ctx: Ctx, saved: Partial<State>, sync?: unknown) {
   const prev = ctx.get().S
   const { state, broken } = checked(ctx, saved, 'file')
   const file = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   const { S, rest } = broken.length ? mendFile(ctx, prev, file, { saved, broken }) : { S: file, rest: [] }
   persist(ctx, S, false, false)
+  if (!broken.length && goesOnFrom(ctx, sync)) return
   noteChange(ctx, prev, ctx.get().S, { at: changedAt(ctx) })
   if (rest.length) noteLeftOvers(ctx, rest)
+}
+
+function goesOnFrom(ctx: Ctx, sync: unknown): boolean {
+  if (!ctx.get().user || !z.safeParse(recsShape, sync).success) return false
+  const recs = sync as Recs
+  const r = loadRecs(ctx, true)
+  if (recs.owner !== r.owner || recs.server !== r.server) return false
+  putRecs(r, recs)
+  saveRecs(ctx)
+  return true
 }
 
 // The file's copy where some of it could not be read (#452). That is no edit, and no deletion: each record that lost
@@ -174,7 +195,7 @@ function noteLeftOvers(ctx: Ctx, rest: Broken[]) {
     const e = r.edits?.[key]
     if (lost && !gone && e && !e.again) r.edits = { ...r.edits, [key]: { at: DEFAULT_AT, h: e.h } }
   }
-  saveEdits(ctx)
+  saveRecs(ctx)
 }
 
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the

@@ -46,6 +46,7 @@ export function forgetSync(ctx: Ctx) {
     /* nothing to keep */
   }
   ctx.recs = null
+  ctx.recsUnsaved = false
 }
 
 // Everything a sign-out leaves behind on this device, whichever way it was triggered. The owner
