@@ -55,6 +55,7 @@ export const TEXT_MAX = 1000
 //   calories      and the sets as segments, only for a workout of at most ENERGY_SPAN_MS: a longer
 //                 one (forgotten, left running overnight) is written with its real start and end,
 //                 as the log has it, but without them
+// oxlint-disable-next-line forklift/no-hand-made-days -- a fixed instant in UTC, the same for everyone
 export const EPOCH_MS = Date.parse('2001-01-01T00:00:00Z')
 export const MAX_SESSION_MS = 7 * DAY_MS
 export const ENERGY_SPAN_MS = DAY_MS

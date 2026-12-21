@@ -544,7 +544,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/lib/health-connect.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-base-to-string)": 2,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
