@@ -19,14 +19,14 @@ import org.json.JSONObject;
  * A reminder, as the app hands it over (lib/food-reminders.ts):
  *   { key, date: "YYYY-MM-DD", time: "HH:MM", title, body, link,
  *     action: { label, calls: [{ proc, input }] } | null,
- *     snooze: [{ minutes, label }],
+ *     snooze: [{ minutes, label }], settings: { label, link } | absent,
  *     check: { proc, input, kind: "dose", supplementId, time } | { proc, input, kind: "meal", slot } | null }
  *
  * The snoozed ones are kept by key, each with the reminder whole: the app hands over nothing whose
  * time has gone, and it must not need the app to ring again.
  *   { [key]: { at: ms, reminder } }
  * `at` is a moment, not a wall-clock time: half an hour from now is that in any zone. What the
- * reminder asks and sends still names the day its dose is for, so one snoozed past midnight counts
+ * reminder asks and sends still names the day its dose or meal is for, so one snoozed past midnight counts
  * on the day it was due.
  */
 final class FoodReminderPlan {
@@ -53,6 +53,25 @@ final class FoodReminderPlan {
         }
     }
 
+    /**
+     * What a reminder that went out is remembered by. A dose's key has its time in it; a meal's has
+     * not, so the time is added: moved to later on the day it rang already, it rings again then.
+     */
+    static String firedKey(JSONObject r) {
+        String key = r.optString("key");
+        JSONObject check = r.optJSONObject("check");
+        return isMeal(check) ? key + ":" + r.optString("time") : key;
+    }
+
+    /** Whether it went out. The bare key of a meal is how the app remembered one before it added the time. */
+    private static boolean gone(JSONObject fired, JSONObject r) {
+        return fired.has(firedKey(r)) || fired.has(r.optString("key"));
+    }
+
+    private static boolean isMeal(JSONObject check) {
+        return check != null && "meal".equals(check.optString("kind"));
+    }
+
     static long instantOf(JSONObject r, ZoneId zone) {
         return r == null ? -1 : instantOf(r.optString("date", ""), r.optString("time", ""), zone);
     }
@@ -62,7 +81,7 @@ final class FoodReminderPlan {
         List<JSONObject> out = new ArrayList<>();
         for (JSONObject r : list(reminders)) {
             long at = instantOf(r, zone);
-            if (at < 0 || fired.has(r.optString("key"))) continue;
+            if (at < 0 || gone(fired, r)) continue;
             if (at <= now + EARLY_MS && at > now - LATE_MS) out.add(r);
         }
         Collections.sort(out, (a, b) -> Long.compare(instantOf(a, zone), instantOf(b, zone)));
@@ -74,7 +93,7 @@ final class FoodReminderPlan {
         List<String> out = new ArrayList<>();
         for (JSONObject r : list(reminders)) {
             long at = instantOf(r, zone);
-            if (at >= 0 && at <= now - LATE_MS && !fired.has(r.optString("key"))) out.add(r.optString("key"));
+            if (at >= 0 && at <= now - LATE_MS && !gone(fired, r)) out.add(firedKey(r));
         }
         return out;
     }
@@ -84,7 +103,7 @@ final class FoodReminderPlan {
         long best = -1;
         for (JSONObject r : list(reminders)) {
             long at = instantOf(r, zone);
-            if (at < 0 || at <= now - LATE_MS || fired.has(r.optString("key"))) continue;
+            if (at < 0 || at <= now - LATE_MS || gone(fired, r)) continue;
             if (best < 0 || at < best) best = at;
         }
         return best < 0 ? -1 : Math.max(best, now);
@@ -137,12 +156,12 @@ final class FoodReminderPlan {
     }
 
     /** The snoozed reminders after a handover: without those done in the app and those no longer scheduled. */
-    static JSONObject snoozedAfter(JSONObject snoozed, JSONArray settled, JSONArray doses) {
+    static JSONObject snoozedAfter(JSONObject snoozed, JSONArray settled, JSONArray scheduled) {
         JSONObject out = new JSONObject();
         for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
             String k = it.next();
             JSONObject s = snoozed.optJSONObject(k);
-            if (s == null || has(settled, k) || !scheduled(s.optJSONObject("reminder"), doses)) continue;
+            if (s == null || has(settled, k) || !scheduled(s.optJSONObject("reminder"), scheduled)) continue;
             try {
                 out.put(k, s);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
@@ -151,14 +170,16 @@ final class FoodReminderPlan {
     }
 
     /**
-     * Whether a dose's reminder is still one of the doses the app says are scheduled
-     * ("supplementId:HH:MM"; none while supplement reminders are off). A handover from an app
-     * without the list (null) says nothing against it.
+     * Whether a reminder is still one of those the app says are scheduled: a dose at its time
+     * ("dose:supplementId:HH:MM"), a meal at any time ("meal:slot"); neither while its reminders are
+     * off. A handover from an app without the list (null) says nothing against it.
      */
-    static boolean scheduled(JSONObject reminder, JSONArray doses) {
+    static boolean scheduled(JSONObject reminder, JSONArray scheduled) {
         JSONObject check = reminder == null ? null : reminder.optJSONObject("check");
         if (check == null) return false;
-        return doses == null || has(doses, check.optString("supplementId") + ":" + check.optString("time"));
+        String ref = isMeal(check) ? "meal:" + check.optString("slot")
+                : "dose:" + check.optString("supplementId") + ":" + check.optString("time");
+        return scheduled == null || has(scheduled, ref);
     }
 
     private static boolean has(JSONArray a, String value) {
@@ -167,9 +188,10 @@ final class FoodReminderPlan {
     }
 
     /**
-     * The snooze lengths that get a button. Android shows three, and the action (Take) is always one
-     * of them: the shortest length stands beside it as Snooze, with More (hasMore) in the last place
-     * when there are others, which shows the notification again with those (`rest`).
+     * The snooze lengths that get a button. Android shows three, and the action (Take, Log it) is
+     * always one of them when there is one: the shortest length stands beside it as Snooze, with More
+     * (hasMore) in the last place when there are others, which shows the notification again with those
+     * (`rest`).
      */
     static List<JSONObject> snoozeButtons(JSONObject r, boolean rest) {
         List<JSONObject> all = new ArrayList<>();
@@ -196,6 +218,12 @@ final class FoodReminderPlan {
     static boolean hasMore(JSONObject r, boolean rest) {
         JSONArray options = r.optJSONArray("snooze");
         return !rest && options != null && options.length() > 1;
+    }
+
+    /** Whether the button to the reminder's time shows: behind More, where one of the three is free. */
+    static boolean hasSettings(JSONObject r, boolean rest) {
+        return rest && r.optJSONObject("settings") != null
+                && snoozeButtons(r, true).size() + (r.optJSONObject("action") == null ? 0 : 1) < 3;
     }
 
     /** The keys that went out, without those older than REMEMBER_MS. */

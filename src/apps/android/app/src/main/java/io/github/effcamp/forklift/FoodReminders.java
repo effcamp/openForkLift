@@ -47,12 +47,12 @@ import org.json.JSONObject;
  * - Before it rings, a reminder asks the server whether it is done already (a dose taken or a meal
  *   logged on another device). No answer: it rings.
  * - A reminder goes out once, ever: what went out is remembered for two days, whatever the app
- *   hands over again in that time. One that comes out settled in the app (the dose taken there) is
- *   taken off the shade.
- * - A dose can be snoozed for the lengths its supplement offers. The phone keeps the reminder with
- *   the moment it rings again, beside what went out; the same alarm rings it, after the same
- *   question to the server. A dose taken in the app or no longer scheduled, or supplement
- *   reminders switched off, ends it.
+ *   hands over again in that time (a meal moved to later that day is a new one). One that comes out
+ *   settled in the app (the dose taken there, the meal logged) is taken off the shade.
+ * - One can be snoozed: a dose for the lengths its supplement offers, a meal for 15, 30 or 60
+ *   minutes. The phone keeps the reminder with the moment it rings again, beside what went out; the
+ *   same alarm rings it, after the same question to the server. A dose taken or a meal logged in the
+ *   app, a dose no longer scheduled, or its reminders switched off, ends it.
  * - A tap on the action goes to the server as the app's own call would (the same procedure, the
  *   same retry key, so it counts once however often it is sent). Without a connection it waits and
  *   FoodReminderJob sends it once there is one.
@@ -61,6 +61,9 @@ final class FoodReminders {
     static final String CHANNEL_ID = "food-reminders";
     static final int JOB_ID = 46_302;
     private static final int ALARM_CODE = 46_301;
+    private static final int WINDOW_CODE = 46_303;
+    /** The shortest window Android gives an alarm that may not be exact. */
+    private static final long WINDOW_MS = 10 * 60_000L;
     private static final String PREFS = "forklift_food_reminders";
     private static final int TIMEOUT_MS = 4_000;
     /** How long a receiver spends on the network before it shows the reminder or keeps the tap. */
@@ -107,17 +110,17 @@ final class FoodReminders {
         if (sealed == null) return false;
         synchronized (LOCK) {
             prefs(ctx).edit().putString("iv", sealed[0]).putString("config", sealed[1]).apply();
-            settle(ctx, config.optJSONArray("settled"), config.optJSONArray("doses"));
+            settle(ctx, config.optJSONArray("settled"), config.optJSONArray("scheduled"));
         }
         if (queue(prefs(ctx)).length() > 0) scheduleFlush(ctx);
         return true;
     }
 
-    /** Done in the app since they rang (a dose taken there): off the shade, and not snoozed any more. */
-    static void settle(Context ctx, JSONArray settled, JSONArray doses) {
+    /** Done in the app since they rang (a dose taken, a meal logged there): off the shade, and not snoozed any more. */
+    static void settle(Context ctx, JSONArray settled, JSONArray scheduled) {
         synchronized (LOCK) {
             SharedPreferences p = prefs(ctx);
-            p.edit().putString("snoozed", FoodReminderPlan.snoozedAfter(json(p, "snoozed"), settled, doses).toString()).apply();
+            p.edit().putString("snoozed", FoodReminderPlan.snoozedAfter(json(p, "snoozed"), settled, scheduled).toString()).apply();
         }
         for (int i = 0; settled != null && i < settled.length(); i++) {
             String key = settled.optString(i, "");
@@ -136,12 +139,17 @@ final class FoodReminders {
 
     // ---------------------------------------------------------------- the alarm
 
-    private static PendingIntent alarmIntent(Context ctx) {
+    private static PendingIntent alarmIntent(Context ctx, int code) {
         Intent i = new Intent(ctx, FoodReminderReceiver.class).setAction(FoodReminderReceiver.ALARM);
-        return PendingIntent.getBroadcast(ctx, ALARM_CODE, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+        return PendingIntent.getBroadcast(ctx, code, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Sets the alarm for the soonest reminder still to go out, or takes it away when there is none. */
+    /**
+     * Sets the alarm for the soonest reminder still to go out, or takes it away when there is none.
+     * Without the permission for exact alarms (off on a new install) there are two: the one that also
+     * rings while the phone sleeps may come up to an hour late, so another, which does not, keeps it
+     * within ten minutes while the phone is awake. Whichever comes second finds the reminder gone out.
+     */
     static void arm(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
@@ -159,13 +167,16 @@ final class FoodReminders {
             // Without the server's address nothing rings, a snoozed one either.
             long again = config == null ? -1 : FoodReminderPlan.nextSnoozed(json(p, "snoozed"), now);
             if (again >= 0 && (at < 0 || again < at)) at = again;
-            PendingIntent pi = alarmIntent(ctx);
+            PendingIntent pi = alarmIntent(ctx, ALARM_CODE);
+            PendingIntent window = alarmIntent(ctx, WINDOW_CODE);
+            am.cancel(window);
             if (at < 0) {
                 am.cancel(pi);
             } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
                 am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
             } else {
                 am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+                am.setWindow(AlarmManager.RTC_WAKEUP, at, WINDOW_MS, window);
             }
         }
     }
@@ -182,7 +193,7 @@ final class FoodReminders {
             JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), now);
             due = FoodReminderPlan.due(reminders, fired, now, ZoneId.systemDefault());
             // Marked before it is shown: an alarm that comes again meanwhile finds it gone out.
-            for (JSONObject r : due) put(fired, r.optString("key"), now);
+            for (JSONObject r : due) put(fired, FoodReminderPlan.firedKey(r), now);
             SharedPreferences.Editor e = p.edit().putString("fired", fired.toString());
             if (config != null) {
                 JSONObject snoozed = json(p, "snoozed");
@@ -294,6 +305,11 @@ final class FoodReminders {
                     .putExtra("reminder", r.toString());
             b.addAction(new Notification.Action.Builder(null, text(config, "more", "More"), tap(ctx, i, id)).build());
         }
+        if (FoodReminderPlan.hasSettings(r, rest)) {
+            JSONObject settings = r.optJSONObject("settings");
+            PendingIntent there = open(ctx, settings.optString("link", ""), id);
+            b.addAction(new Notification.Action.Builder(null, settings.optString("label", "Settings"), there).build());
+        }
         try {
             nm.notify(id, b.build());
         } catch (SecurityException ignored) { /* notifications not allowed */ }
@@ -326,7 +342,7 @@ final class FoodReminders {
         show(ctx, config(ctx), new JSONObject(reminder), true);
     }
 
-    /** A tap on a snooze button: this dose rings again that long from now, whatever the app does meanwhile. */
+    /** A tap on a snooze button: this dose or meal rings again that long from now, whatever the app does meanwhile. */
     static void snooze(Context ctx, String reminder, int minutes) throws JSONException {
         JSONObject r = new JSONObject(reminder);
         int id = FoodReminderPlan.notificationId(r.getString("key"));
@@ -335,7 +351,7 @@ final class FoodReminders {
         synchronized (LOCK) {
             config = config(ctx);
             // Signed out, switched off or taken off the schedule since it rang: it does not ring again.
-            if (config == null || !FoodReminderPlan.scheduled(r, config.optJSONArray("doses"))) {
+            if (config == null || !FoodReminderPlan.scheduled(r, config.optJSONArray("scheduled"))) {
                 cancel(ctx, id);
                 return;
             }

@@ -196,14 +196,14 @@ public class FoodReminderPlanTest {
         long tap = at("2026-12-18", "12:00", HALIFAX);
         JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), dose("a", "s1"), 15, tap);
         snoozed = FoodReminderPlan.snooze(snoozed, dose("b", "s2"), 15, tap);
-        JSONArray both = new JSONArray().put("s1:12:00").put("s2:12:00");
+        JSONArray both = new JSONArray().put("dose:s1:12:00").put("dose:s2:12:00");
         assertEquals(2, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), both).length());
         // taken
         JSONObject left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray().put("a"), both);
         assertFalse(left.has("a"));
         assertTrue(left.has("b"));
         // moved to 13:00 (paused and taken off the stack look the same)
-        left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), new JSONArray().put("s1:13:00").put("s2:12:00"));
+        left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), new JSONArray().put("dose:s1:13:00").put("dose:s2:12:00"));
         assertFalse(left.has("a"));
         assertTrue(left.has("b"));
         // supplement reminders off
@@ -252,6 +252,53 @@ public class FoodReminderPlanTest {
         assertTrue(FoodReminderPlan.settled(check, answer("{\"meals\":[{\"id\":\"lunch\",\"entries\":[{\"id\":\"e\"}]}]}")));
         assertTrue(FoodReminderPlan.settled(check, answer("{\"meals\":[{\"id\":\"dinner\",\"entries\":[]}]}")));
         assertFalse(FoodReminderPlan.settled(check, answer("{}")));
+    }
+
+    /** The lunch reminder of the 18th, as the app hands it over; `planned`: with Log it. */
+    private static JSONObject lunch(String time, boolean planned) throws Exception {
+        return reminder("meal:lunch:2026-12-18", "2026-12-18", time)
+                .put("action", planned ? new JSONObject().put("label", "Log it") : JSONObject.NULL)
+                .put("snooze", new JSONArray("[{\"minutes\":15},{\"minutes\":30},{\"minutes\":60}]"))
+                .put("settings", new JSONObject().put("label", "Settings").put("link", "forklift://food?open=reminders"))
+                .put("check", new JSONObject().put("kind", "meal").put("slot", "lunch"));
+    }
+
+    @Test
+    public void aSnoozedMealRingsAgainUnlessItWasLogged() throws Exception {
+        long tap = at("2026-12-18", "13:05", HALIFAX);
+        JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), lunch("13:00", false), 30, tap);
+        assertEquals(tap + 30 * 60_000L, FoodReminderPlan.nextSnoozed(snoozed, tap));
+        JSONObject check = FoodReminderPlan.dueSnoozed(snoozed, tap + 30 * 60_000L).get(0).getJSONObject("check");
+        assertFalse(FoodReminderPlan.settled(check, answer("{\"meals\":[{\"id\":\"lunch\",\"entries\":[]}]}")));
+        assertTrue(FoodReminderPlan.settled(check, answer("{\"meals\":[{\"id\":\"lunch\",\"entries\":[{\"id\":\"e\"}]}]}")));
+        // logged in the app, or its reminder switched off, ends the snooze; another time for it does not
+        JSONArray on = new JSONArray().put("dose:s1:13:00").put("meal:lunch");
+        assertEquals(1, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), on).length());
+        assertEquals(0, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray().put("meal:lunch:2026-12-18"), on).length());
+        assertEquals(0, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), new JSONArray().put("meal:dinner")).length());
+    }
+
+    @Test
+    public void aMealMovedToLaterAfterItRangRingsAtTheNewTimeToo() throws Exception {
+        long rang = at("2026-12-18", "13:00", HALIFAX);
+        JSONObject fired = new JSONObject().put(FoodReminderPlan.firedKey(lunch("13:00", false)), rang);
+        assertEquals(-1, FoodReminderPlan.next(list(lunch("13:00", false)), fired, rang, HALIFAX));
+        long later = at("2026-12-18", "14:00", HALIFAX);
+        assertEquals(later, FoodReminderPlan.next(list(lunch("14:00", false)), fired, rang, HALIFAX));
+        assertEquals(1, FoodReminderPlan.due(list(lunch("14:00", false)), fired, later, HALIFAX).size());
+        // one that rang before an update of the app, remembered without its time, does not ring again
+        JSONObject before = new JSONObject().put("meal:lunch:2026-12-18", rang);
+        assertTrue(FoodReminderPlan.due(list(lunch("13:00", false)), before, rang + 60_000L, HALIFAX).isEmpty());
+        // a dose's key has its time
+        assertEquals("dose:s1:2026-12-18:23:30", FoodReminderPlan.firedKey(lateDose()));
+    }
+
+    @Test
+    public void theWayToTheReminderTimeShowsWhereAButtonIsFree() throws Exception {
+        assertFalse(FoodReminderPlan.hasSettings(lunch("13:00", false), false));
+        assertTrue(FoodReminderPlan.hasSettings(lunch("13:00", false), true));
+        assertFalse(FoodReminderPlan.hasSettings(lunch("13:00", true), true));
+        assertFalse(FoodReminderPlan.hasSettings(lateDose(), true));
     }
 
     @Test

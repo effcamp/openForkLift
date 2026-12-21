@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { instantAt } from '@forklift/core/time'
 import { DEFAULT_FOOD_REMINDERS, type FoodReminderSettings } from '@forklift/core/food-reminders'
 import type { DiaryDay, StackItem } from '@forklift/contract/food/types'
-import { doseAmount, foodReminders, type ReminderInputs } from './food-reminders.ts'
+import type { OutboxItem } from './food-outbox.ts'
+import { doseAmount, foodReminders, reminderMeals, type ReminderInputs } from './food-reminders.ts'
 
 const TZ = 'America/Halifax'
 const NOW = instantAt('2026-12-18', '10:00', TZ)
@@ -102,11 +103,11 @@ describe('supplement reminders', () => {
     expect(labels([])).toEqual([])
   })
   it('names the doses still scheduled, so the phone drops a snoozed one that is not', () => {
-    expect(foodReminders(inputs()).doses).toEqual(['s-mag:21:30'])
-    expect(foodReminders(inputs({ stack: [mag({ active: false })] })).doses).toEqual([])
-    expect(foodReminders(inputs({ stack: [mag({ schedule: null })] })).doses).toEqual([])
+    expect(foodReminders(inputs()).scheduled).toEqual(['dose:s-mag:21:30'])
+    expect(foodReminders(inputs({ stack: [mag({ active: false })] })).scheduled).toEqual([])
+    expect(foodReminders(inputs({ stack: [mag({ schedule: null })] })).scheduled).toEqual([])
     const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
-    expect(foodReminders(inputs({ settings })).doses).toEqual([])
+    expect(foodReminders(inputs({ settings })).scheduled).toEqual([])
   })
   it('none with supplement reminders off', () => {
     const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
@@ -130,9 +131,15 @@ describe('meal reminders', () => {
       key: 'meal:lunch:2026-12-18',
       time: '13:00',
       title: 'Log your lunch',
+      body: 'Nothing is logged for lunch yet.',
       link: 'forklift://food?open=add&meal=lunch&date=2026-12-18',
       action: null,
-      snooze: [],
+      snooze: [
+        { minutes: 15, label: '15 min' },
+        { minutes: 30, label: '30 min' },
+        { minutes: 60, label: '60 min' }
+      ],
+      settings: { label: 'Settings', link: 'forklift://food?open=reminders' },
       check: { proc: 'food.diary.day', input: { date: '2026-12-18' }, kind: 'meal', slot: 'lunch' }
     })
   })
@@ -166,5 +173,24 @@ describe('meal reminders', () => {
     const { reminders, settled } = foodReminders(inputs({ settings: lunchOn, day }))
     expect(reminders[0]?.date).toBe('2026-12-19')
     expect(settled).toEqual(['meal:lunch:2026-12-18'])
+  })
+  it('names the meals reminded, so the phone drops a snoozed one switched off or taken out of the diary', () => {
+    expect(foodReminders(inputs({ settings: lunchOn, day: emptyDay() })).scheduled).toEqual(['meal:lunch'])
+    const meals = MEALS.filter(m => m.id !== 'lunch')
+    expect(foodReminders(inputs({ settings: lunchOn, day: emptyDay(), meals })).scheduled).toEqual([])
+  })
+  it('calls a meal by the name you gave it', () => {
+    const meals = MEALS.map(m => (m.id === 'lunch' ? { ...m, name: 'Big BBQ' } : m))
+    const [r] = foodReminders(inputs({ settings: lunchOn, day: emptyDay(), meals })).reminders
+    expect(r).toMatchObject({ title: 'Log your Big BBQ', body: 'Nothing is logged for Big BBQ yet.' })
+    expect(reminderMeals(meals).map(m => m.name)).toEqual(['Breakfast', 'Big BBQ', 'Dinner'])
+  })
+  it("yesterday's meal logged after midnight without a connection ends its snooze", () => {
+    const add = (date: string, mealSlot: string) =>
+      ({ op: 'add', key: 'k', name: 'Oats', at: NOW, body: { date, mealSlot } }) as unknown as OutboxItem
+    const outbox = [add('2026-12-17', 'lunch'), add('2026-12-17', 'snacks'), add('2026-12-18', 'dinner')]
+    expect(foodReminders(inputs({ settings: lunchOn, day: emptyDay(), outbox })).settled).toEqual([
+      'meal:lunch:2026-12-17'
+    ])
   })
 })

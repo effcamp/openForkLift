@@ -124,7 +124,8 @@ keeps the two in step.
   synced profile (`S.foodReminders`, `lib/food-reminder-settings.ts`), so every phone shares them; what
   Android allows (notifications, ringing on the minute) is each phone's own. Which doses and meals are
   due is decided in `src/packages/core/food-reminders.ts`. The app hands the next two weeks of reminders to the Android
-  shell (`FoodReminders.java`), which rings them one alarm at a time. Before it rings, it asks the
+  shell (`FoodReminders.java`), which rings them one alarm at a time: on the minute if Android lets the app
+  set exact alarms, else within ten minutes, or up to an hour late while the phone sleeps. Before it rings, it asks the
   server whether the dose was taken or the meal logged. A *Take* or *Log it* tap calls the same
   procedure the app would, with a retry key; a tap made offline is queued until the phone is online.
 - A supplement's reminder can be snoozed for the lengths that supplement offers (15, 30 and 60 minutes
@@ -134,6 +135,10 @@ keeps the two in step.
   (`snooze` in `user_supplements`). A pending snooze is only on the phone that was tapped: a moment in
   time, kept through a reboot, an update and a change of zone, and rung after the same question to the
   server. A dose snoozed past midnight still counts on the day it was due.
+- A meal's reminder has the same buttons, always with 15, 30 and 60 minutes: *Log it* first when the meal
+  plan has something for it, else *Snooze* and *More*, whose free third button, *Settings*, opens the
+  reminder times. A snooze stays the reminder of its own meal and day, past the next meal or midnight. The
+  times are set in Settings, Food, beside the meals; Settings, Reminders leads there.
 
 ## Images and releases
 

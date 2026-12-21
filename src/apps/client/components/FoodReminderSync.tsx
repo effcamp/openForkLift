@@ -55,7 +55,8 @@ export default function FoodReminderSync() {
             meals: settingsOf.mealSlots ?? day.data?.meals ?? [],
             mealPlan: settingsOf.mealPlan ?? [],
             savedMeals: saved.data ?? [],
-            day: meals ? withPending(day.data ?? null, outbox, today) : null
+            day: meals ? withPending(day.data ?? null, outbox, today) : null,
+            outbox
           })
         )
       }, 400)

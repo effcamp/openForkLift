@@ -1,4 +1,4 @@
-// Supplement and meal reminders on the phone (Settings, Reminders, Supplements and meals).
+// Supplement and meal reminders on the phone (Settings, Reminders; the meals' in Settings, Food).
 //
 // What is due comes from core/food-reminders.ts; this file words it, says what a tap does, and hands
 // the next two weeks to the phone (android/.../FoodReminders.java), which rings them with the app
@@ -8,7 +8,9 @@
 //     shortest length the supplement offers, and More, which asks for how long and shows the
 //     others: the phone rings the same dose again after one, on its own (FoodReminders.java snooze);
 //   - a meal with a planned meal in it: Log it logs the plan as the diary's planned row does
-//     (food.savedMeals.log); a meal with none: a plain reminder that opens the meal.
+//     (food.savedMeals.log); a meal with none: a plain reminder that opens the meal. Both have Snooze
+//     and More, for 15, 30 or 60 minutes; where More leaves a button free it is Settings, which opens
+//     the reminder times.
 // Each call carries a retry key of its own, so a tap the phone sends again (it found no
 // connection, or its answer was lost) counts once. Before ringing, the phone asks the server
 // whether the dose is taken or the meal logged already (`check`), so something done on another
@@ -24,6 +26,7 @@ import {
   dueDoses,
   dueMeals,
   REMINDER_MEALS,
+  SNOOZE_CHOICES,
   snoozeLengths,
   type DueDose,
   type DueMeal,
@@ -31,6 +34,7 @@ import {
   type ReminderMeal
 } from '@forklift/core/food-reminders'
 import type { DiaryDay, MealPlanItem, StackItem } from '@forklift/contract/food/types'
+import type { OutboxItem } from './food-outbox.ts'
 import { MOBILE } from './mobile.ts'
 import { remoteAuth } from './api.ts'
 import { plannedOn } from './food-plan.ts'
@@ -38,6 +42,16 @@ import { mealLabel } from './food-labels.ts'
 import { servingUnitLabel } from './supplement-labels.ts'
 
 export const anyMealOn = (s: FoodReminderSettings): boolean => REMINDER_MEALS.some(m => s.meals[m].on)
+
+const isReminderMeal = (id: string): id is ReminderMeal => (REMINDER_MEALS as readonly string[]).includes(id)
+
+/** The diary's meals that can have a reminder, in its order and by the names they have there. All of them until the diary's are read. */
+export const reminderMeals = (
+  slots: { id: string; name: string }[] | null | undefined
+): { id: ReminderMeal; name: string }[] =>
+  (slots ?? REMINDER_MEALS.map(id => ({ id, name: '' }))).flatMap(m =>
+    isReminderMeal(m.id) ? [{ id: m.id, name: mealLabel(m) }] : []
+  )
 
 // ----------------------------------------------------------------- what the phone gets --
 
@@ -55,8 +69,10 @@ export interface NativeReminder {
   body: string
   link: string
   action: { label: string; calls: ReminderCall[] } | null
-  /** the snooze lengths, shortest first: that one is Snooze, the others are behind More; none for a meal or with snooze off */
+  /** the snooze lengths, shortest first: that one is Snooze, the others are behind More; none with snooze off */
   snooze: { minutes: number; label: string }[]
+  /** where the reminder's time is set: a button behind More when there is room for one */
+  settings?: { label: string; link: string }
   check:
     | { proc: string; input: Record<string, unknown>; kind: 'dose'; supplementId: string; time: string }
     | { proc: string; input: Record<string, unknown>; kind: 'meal'; slot: string }
@@ -65,6 +81,13 @@ export interface NativeReminder {
 export const doseKey = (supplementId: string, date: string, time: string): string =>
   `dose:${supplementId}:${date}:${time}`
 export const mealKey = (slot: string, date: string): string => `meal:${slot}:${date}`
+
+/** What the phone knows a scheduled reminder by from day to day (Handover's `scheduled`). */
+const doseRef = (supplementId: string, time: string): string => `dose:${supplementId}:${time}`
+const mealRef = (slot: string): string => `meal:${slot}`
+
+const snoozeOptions = (lengths: readonly number[]): NativeReminder['snooze'] =>
+  lengths.map(minutes => ({ minutes, label: t('{0} min', minutes) }))
 
 /** "2 capsules": the servings of a dose times what one serving is. */
 export function doseAmount(servings: number, s: { servingQuantity: number; servingUnit: string }): string {
@@ -101,7 +124,7 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
         }
       ]
     },
-    snooze: snoozeLengths(item.snooze).map(minutes => ({ minutes, label: t('{0} min', minutes) })),
+    snooze: snoozeOptions(snoozeLengths(item.snooze)),
     check: {
       proc: 'food.stack.list',
       input: { date: d.date },
@@ -112,27 +135,35 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
   }
 }
 
+/** A meal's name inside a sentence: "lunch", but one of your own as you wrote it. */
+const inSentence = (meal: { id: string; name: string }): string => {
+  const name = mealLabel(meal)
+  return name.toLowerCase() === meal.id ? name.toLowerCase() : name
+}
+
 function mealReminder(d: DueMeal, mealName: string, saved: Map<string, string>): NativeReminder {
   const planned = d.planned.filter(id => saved.has(id))
   const base = {
     key: mealKey(d.slot, d.date),
     date: d.date,
     time: d.time,
-    snooze: [],
+    snooze: snoozeOptions(SNOOZE_CHOICES),
+    settings: { label: t('Settings'), link: 'forklift://food?open=reminders' },
     check: { proc: 'food.diary.day', input: { date: d.date }, kind: 'meal' as const, slot: d.slot }
   }
   if (!planned.length)
     return {
       ...base,
-      title: t('Log your {0}', mealName.toLowerCase()),
-      body: t('Nothing is logged for {0} yet today.', mealName.toLowerCase()),
+      title: t('Log your {0}', mealName),
+      // not "today": a snoozed one can ring after midnight
+      body: t('Nothing is logged for {0} yet.', mealName),
       link: `forklift://food?open=add&meal=${d.slot}&date=${d.date}`,
       action: null
     }
   return {
     ...base,
     title: t('Did you have {0}?', names(planned.map(id => saved.get(id) ?? ''))),
-    body: t('Planned for {0}. Log it from here, or tap to open the diary.', mealName.toLowerCase()),
+    body: t('Planned for {0}. Log it from here, or tap to open the diary.', mealName),
     link: `forklift://food?date=${d.date}`,
     action: {
       label: t('Log it'),
@@ -157,6 +188,8 @@ export interface ReminderInputs {
   savedMeals: { id: string; name: string }[]
   /** today's diary, with what waits to be sent (null while meal reminders are off) */
   day: DiaryDay | null
+  /** what waits on this phone to be sent: a meal of an earlier day in it is done too */
+  outbox?: OutboxItem[]
   now?: number
   tz?: string
 }
@@ -166,45 +199,71 @@ export interface Handover {
   reminders: NativeReminder[]
   /** done today: off the shade, and no longer snoozed */
   settled: string[]
-  /** the doses scheduled, "supplementId:HH:MM", none with supplement reminders off: any other one snoozed does not ring again */
-  doses: string[]
+  /** the doses scheduled ("dose:supplementId:HH:MM") and the meals reminded ("meal:lunch"), none of what is switched off: any other one snoozed does not ring again */
+  scheduled: string[]
+}
+
+/** One kind's part of the handover, each reminder with when it rings. */
+interface Part {
+  due: { at: number; r: NativeReminder }[]
+  settled: string[]
+  scheduled: string[]
+}
+const windowOf = (i: ReminderInputs) => ({ today: i.today, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) })
+
+function doseReminders(i: ReminderInputs, stack: StackItem[]): Part {
+  const out: Part = { due: [], settled: [], scheduled: [] }
+  const byId = new Map(stack.map(s => [s.supplementId, s]))
+  for (const d of dueDoses(stack, windowOf(i))) {
+    const item = byId.get(d.supplementId)
+    if (item) out.due.push({ at: d.at, r: doseReminder(d, item) })
+  }
+  for (const item of stack) {
+    if (item.active) for (const time of item.schedule?.times ?? []) out.scheduled.push(doseRef(item.supplementId, time))
+    for (const d of item.today.doses) if (d.taken) out.settled.push(doseKey(item.supplementId, i.today, d.time))
+  }
+  return out
+}
+
+function mealReminders(i: ReminderInputs, day: DiaryDay): Part {
+  const out: Part = { due: [], settled: [], scheduled: [] }
+  const logged = day.meals.filter(m => m.entries.length > 0).map(m => m.id)
+  const saved = new Map(i.savedMeals.map(m => [m.id, m.name]))
+  const due = dueMeals(i.settings, {
+    ...windowOf(i),
+    meals: i.meals.map(m => m.id),
+    loggedToday: logged,
+    planned: (date: string, slot: ReminderMeal) =>
+      plannedOn(i.mealPlan, date, i.today)
+        .filter(p => p.slot === slot)
+        .map(p => p.mealId)
+  })
+  for (const d of due) {
+    const meal = i.meals.find(m => m.id === d.slot)
+    if (meal) out.due.push({ at: d.at, r: mealReminder(d, inSentence(meal), saved) })
+  }
+  for (const { id } of reminderMeals(i.meals)) if (i.settings.meals[id].on) out.scheduled.push(mealRef(id))
+  for (const id of logged) if (isReminderMeal(id)) out.settled.push(mealKey(id, i.today))
+  // Yesterday's dinner, snoozed past midnight and logged since without a connection: the server can't say so.
+  for (const x of i.outbox ?? [])
+    if (x.op === 'add' && x.body.date < i.today && isReminderMeal(x.body.mealSlot))
+      out.settled.push(mealKey(x.body.mealSlot, x.body.date))
+  return out
 }
 
 export function foodReminders(i: ReminderInputs): Handover {
-  const w = { today: i.today, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) }
-  const out: { at: number; r: NativeReminder }[] = []
-  const settled: string[] = []
-  const doses: string[] = []
-  if (i.settings.supplements && i.stack) {
-    const byId = new Map(i.stack.map(s => [s.supplementId, s]))
-    for (const d of dueDoses(i.stack, w)) {
-      const item = byId.get(d.supplementId)
-      if (item) out.push({ at: d.at, r: doseReminder(d, item) })
-    }
-    for (const item of i.stack) {
-      if (item.active) for (const time of item.schedule?.times ?? []) doses.push(`${item.supplementId}:${time}`)
-      for (const d of item.today.doses) if (d.taken) settled.push(doseKey(item.supplementId, i.today, d.time))
-    }
+  const parts = [
+    ...(i.settings.supplements && i.stack ? [doseReminders(i, i.stack)] : []),
+    ...(anyMealOn(i.settings) && i.day ? [mealReminders(i, i.day)] : [])
+  ]
+  return {
+    reminders: parts
+      .flatMap(p => p.due)
+      .sort((a, b) => a.at - b.at)
+      .map(x => x.r),
+    settled: parts.flatMap(p => p.settled),
+    scheduled: parts.flatMap(p => p.scheduled)
   }
-  if (anyMealOn(i.settings) && i.day) {
-    const logged = i.day.meals.filter(m => m.entries.length > 0).map(m => m.id)
-    const saved = new Map(i.savedMeals.map(m => [m.id, m.name]))
-    const due = dueMeals(i.settings, {
-      ...w,
-      meals: i.meals.map(m => m.id),
-      loggedToday: logged,
-      planned: (date: string, slot: ReminderMeal) =>
-        plannedOn(i.mealPlan, date, i.today)
-          .filter(p => p.slot === slot)
-          .map(p => p.mealId)
-    })
-    for (const d of due) {
-      const meal = i.meals.find(m => m.id === d.slot)
-      if (meal) out.push({ at: d.at, r: mealReminder(d, mealLabel(meal), saved) })
-    }
-    for (const id of logged) if ((REMINDER_MEALS as readonly string[]).includes(id)) settled.push(mealKey(id, i.today))
-  }
-  return { reminders: out.sort((a, b) => a.at - b.at).map(x => x.r), settled, doses }
 }
 
 // ------------------------------------------------------------------- the phone --
