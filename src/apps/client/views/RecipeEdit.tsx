@@ -81,7 +81,8 @@ export default function RecipeEdit() {
           key={recipe?.id ?? 'new'}
           start={recipe}
           save={async body => {
-            if (recipe) await updateRecipe(recipe.id, body)
+            // its notes are not in the form (they hold the page it was read from): they stay
+            if (recipe) await updateRecipe(recipe.id, { ...body, notes: recipe.notes })
             else await createRecipe(body)
             toast(recipe ? t('Saved') : t('Recipe saved'))
             void nav(back, { replace: true })

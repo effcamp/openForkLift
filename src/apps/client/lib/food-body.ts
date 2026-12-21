@@ -9,6 +9,12 @@ export const weightUnitOf = (S: unknown): WeightUnit => ((S as { unit?: unknown 
 
 export const kgToUnit = (kg: number, unit: WeightUnit): number =>
   Math.round((unit === 'lb' ? kg * LB_PER_KG : kg) * 10) / 10
+/**
+ * A pace in kg a week as it reads: "0.25 kg", to a hundredth, since the choices are a quarter apart
+ * and a tenth would call 0.25 "0.3".
+ */
+export const perWeekText = (kg: number, unit: WeightUnit): string =>
+  `${Math.round((unit === 'lb' ? kg * LB_PER_KG : kg) * 100) / 100} ${unit}`
 export const unitToKg = (v: number, unit: WeightUnit): number => (unit === 'lb' ? v / LB_PER_KG : v)
 
 /** The body weight now, in kg: the weigh-ins of the last 60 days (core/bodyweight.ts), else null. */

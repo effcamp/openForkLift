@@ -43,8 +43,8 @@ export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): s
   return parts.length ? '+ ' + parts.join(', ') : null
 }
 
-/** Says a dose was taken, with Undo; a dose taken already says so. */
-export async function takeWithToast(run: () => Promise<Intake>): Promise<void> {
+/** Says a dose was taken, with Undo; a dose taken already says so. Answers whether it is taken now. */
+export async function takeWithToast(run: () => Promise<Intake>): Promise<boolean> {
   try {
     const intake = await run()
     toast(t('Marked as taken'), {
@@ -53,8 +53,11 @@ export async function takeWithToast(run: () => Promise<Intake>): Promise<void> {
         untake(intake).catch(e => toast((e as Error).message))
       }
     })
+    return true
   } catch (e) {
-    toast((e as { code?: string }).code === 'already_taken' ? t('Already taken for this time') : (e as Error).message)
+    const already = (e as { code?: string }).code === 'already_taken'
+    toast(already ? t('Already taken for this time') : (e as Error).message)
+    return already
   }
 }
 

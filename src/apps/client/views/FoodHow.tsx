@@ -201,7 +201,7 @@ function NormalDaySection({
       >
         {bmr && factor && (
           <p className="fnum-how-v">
-            {kcal(bmr)} × {fmtNum(Math.round(factor * 100) / 100)} = <b>{kcal(bmr * factor)}</b>
+            {kcal(bmr)} × {Math.round(factor * 100) / 100} = <b>{kcal(bmr * factor)}</b>
           </p>
         )}
       </Block>
@@ -240,7 +240,7 @@ function GoalSection({ pace }: { pace: Pace | undefined }) {
       >
         {pace && pace.kgPerWeek !== 0 && (
           <p className="fnum-how-v">
-            {fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100)} kg × 7,700 ÷ 7 ={' '}
+            {Math.round(Math.abs(pace.kgPerWeek) * 100) / 100} kg × 7,700 ÷ 7 ={' '}
             <b>
               {pace.kgPerWeek > 0 ? '+' : '−'}
               {kcal(Math.abs(paceKcalPerDay(pace.kgPerWeek)))}
@@ -259,8 +259,8 @@ function GoalSection({ pace }: { pace: Pace | undefined }) {
           <p className="fnum-how-v">
             {t(
               'You are in that stretch: {0} kg a week instead of {1}.',
-              fmtNum(Math.round(Math.abs(pace.kgPerWeek) * 100) / 100),
-              fmtNum(Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100)
+              Math.round(Math.abs(pace.kgPerWeek) * 100) / 100,
+              Math.round(Math.abs(pace.fullKgPerWeek) * 100) / 100
             )}
           </p>
         )}

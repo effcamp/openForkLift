@@ -65,9 +65,15 @@ export async function takeDose(
   scheduledTime: string | null,
   servings: number
 ): Promise<Intake> {
-  const { intake } = await take(item, date, scheduledTime, servings)
-  await dosesChanged(date)
-  return intake
+  try {
+    const { intake } = await take(item, date, scheduledTime, servings)
+    await dosesChanged(date)
+    return intake
+  } catch (e) {
+    // taken on another device: it is still open on this one's screen
+    if ((e as { code?: string }).code === 'already_taken') await dosesChanged(date)
+    throw e
+  }
 }
 /** Every dose on the list, one after the other, then the day is read once. */
 export async function takeDoses(
