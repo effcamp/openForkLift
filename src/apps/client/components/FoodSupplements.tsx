@@ -10,6 +10,7 @@ import { fmtNum } from '@forklift/core/format'
 import { doseCount, dosesByTime, dueDoses, extraIntakes, type Dose } from '../lib/supplements.ts'
 import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
+import { useSave } from '../lib/use-save.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { Intake, Supplement } from '@forklift/contract/food/types'
@@ -43,8 +44,21 @@ export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): s
   return parts.length ? '+ ' + parts.join(', ') : null
 }
 
-/** Says a dose was taken, with Undo; a dose taken already says so. Answers whether it is taken now. */
+/** The second tap of a double tap has landed by then; one after it is meant. */
+const DOUBLE_TAP_MS = 500
+
+/**
+ * Says a dose was taken, with Undo; a dose taken already says so. Answers whether it is taken now,
+ * and if so not before a double tap is over: the server is often faster than its second tap, which
+ * would then take the next dose, or one of the supplement under a sheet that just closed.
+ */
 export async function takeWithToast(run: () => Promise<Intake>): Promise<boolean> {
+  const tapped = new Promise(r => setTimeout(r, DOUBLE_TAP_MS))
+  const taken = await takeAndSay(run)
+  if (taken) await tapped
+  return taken
+}
+async function takeAndSay(run: () => Promise<Intake>): Promise<boolean> {
   try {
     const intake = await run()
     toast(t('Marked as taken'), {
@@ -59,6 +73,16 @@ export async function takeWithToast(run: () => Promise<Intake>): Promise<boolean
     toast(already ? t('Already taken for this time') : (e as Error).message)
     return already
   }
+}
+
+/** "Take": a double tap takes one dose, another tap after it the next. */
+export function TakeButton({ take }: { take: () => Promise<Intake> }) {
+  const { save, busy } = useSave({ mutationFn: () => takeWithToast(take) })
+  return (
+    <Button size="xs" variant="tinted" disabled={busy} onClick={() => save()}>
+      {t('Take')}
+    </Button>
+  )
 }
 
 const Taken = () => (
@@ -82,7 +106,6 @@ function ExtraRow({ i }: { i: Intake }) {
 }
 
 function DoseRow({ d, date, intake }: { d: Dose; date: string; intake?: Intake }) {
-  const take = () => takeWithToast(() => takeDose(d.item, date, d.time, d.servings))
   return (
     <div className="lrow food-dose">
       <span className="lrow-m">
@@ -90,13 +113,7 @@ function DoseRow({ d, date, intake }: { d: Dose; date: string; intake?: Intake }
         <span className="lrow-s">{doseText(intake?.servings ?? d.servings, d.item.supplement)}</span>
         {intake && <span className="lrow-s">{addsText(intake)}</span>}
       </span>
-      {d.taken ? (
-        <Taken />
-      ) : (
-        <Button size="xs" variant="tinted" onClick={take}>
-          {t('Take')}
-        </Button>
-      )}
+      {d.taken ? <Taken /> : <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />}
     </div>
   )
 }

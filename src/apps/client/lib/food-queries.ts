@@ -11,7 +11,6 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
 import { keptDay } from './food-days.ts'
-import { t } from '@forklift/core/i18n'
 import type {
   CheckInRow,
   CheckInState,
@@ -166,19 +165,12 @@ export const knownOnly = (m: object) => m as Record<string, number>
 export const setTargets = (effectiveFrom: string, targets: DayTargets) =>
   trpcClient.food.targets.set.mutate({ effectiveFrom, targets: knownOnly(targets) })
 
-/**
- * Answers the check-in. The server lets a skip take the place of any answer, so one given on another
- * device is looked for first.
- */
+/** Answers the check-in; refused with `already_checked_in` once today has an answer with targets. */
 export async function answerCheckIn(
   date: string,
   action: 'accept' | 'edit' | 'skip',
   targets?: Required<Macros>
 ): Promise<void> {
-  if (action === 'skip') {
-    const now = food.checkIn.get.queryOptions({ date }, { staleTime: 0, retry: false })
-    if (todaysAnswer(await queryClient.query(now))) throw new Error(t('You already checked in today.'))
-  }
   const { checkIn } = await trpcClient.food.checkIn.decide.mutate({ date, action, ...(targets ? { targets } : {}) })
   checkInAnswered(date, checkIn)
 }

@@ -10,18 +10,23 @@ import RecipeEdit from './RecipeEdit.tsx'
 const BEANS = aFood(1, 'Beans')
 const LINK = 'https://example.com/chili'
 const SOURCE = 'A link or a list of ingredients'
+/** Set to hold back what was read, as a slow page does. */
+let slow: Promise<void> | null
 const serve = () =>
   serveFood({
     'food.me.get': () => ({ user: { id: 'u', energyUnit: 'kcal', unitSystem: 'metric', settings: {} } }),
-    'food.recipes.import': ({ url }: { url?: string }) => ({
-      name: 'Chili',
-      servings: 4,
-      url: url ?? null,
-      ingredients: [
-        { line: '400 g beans', query: 'beans', food: BEANS, amount: 400, unit: 'g' },
-        { line: 'a pinch of luck', query: 'luck', food: null, amount: null, unit: 'g' }
-      ]
-    }),
+    'food.recipes.import': async ({ url }: { url?: string }) => {
+      await slow
+      return {
+        name: 'Chili',
+        servings: 4,
+        url: url ?? null,
+        ingredients: [
+          { line: '400 g beans', query: 'beans', food: BEANS, amount: 400, unit: 'g' },
+          { line: 'a pinch of luck', query: 'luck', food: null, amount: null, unit: 'g' }
+        ]
+      }
+    },
     'food.recipes.create': (b: RecipeBody) => ({ recipe: aRecipe(9, b.name, [[BEANS, 400]], { id: id(9) }) })
   })
 
@@ -30,6 +35,7 @@ const screen = foodScreen()
 const open = () => screen.open('/food/recipes/new?view=recipes', { '/food/recipes/:id': <RecipeEdit /> })
 
 beforeEach(() => {
+  slow = null
   s = serve()
 })
 
@@ -62,6 +68,21 @@ it('keeps a name given before, and what was in the recipe already', async () => 
   expect(await screen.value('Name')).toBe('My chili')
   expect(s.sent('food.recipes.import')).toEqual([{ text: '400 g beans' }, { text: '400 g beans' }])
   await screen.get('Amount of Beans', 1)
+})
+
+it('keeps a name typed while the page is being read', async () => {
+  let answer = () => {}
+  slow = new Promise(r => {
+    answer = r
+  })
+  await open()
+  await screen.type(SOURCE, LINK)
+  await screen.tap('Read the page')
+  await screen.type('Name', 'My chili')
+  answer()
+  await screen.until(() => expect(screen.said()).toBe('Found a food for 1 of 2 lines'))
+  expect(await screen.value('Name')).toBe('My chili')
+  expect(await screen.value('Portions')).toBe('4')
 })
 
 it('a page that cannot be read says so until the link is changed', async () => {

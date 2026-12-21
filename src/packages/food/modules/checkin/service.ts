@@ -180,8 +180,6 @@ export async function decideCheckIn(db: Db, user: User, today: string, input: z.
   const state = await checkInState(db, user, today)
   if (!state.ready || !state.proposal) throw new HttpError(409, 'not_ready', 'Not enough data for a check-in yet')
   if (input.action === 'edit' && !input.targets) throw new HttpError(400, 'targets_required', 'Send the edited targets')
-  // once a day: accepting twice would move the targets halfway again on the same data
-  if (input.action !== 'skip' && state.last?.date === today && state.last.status !== 'skipped') throw new HttpError(409, 'already_checked_in', 'You already checked in today')
   const { energy, protein, carbohydrate, fat } = state.proposal
   const proposed: MacroTargets = { energy, protein, carbohydrate, fat }
   const applied: MacroTargets | null = input.action === 'accept' ? proposed : input.action === 'edit' ? input.targets! : null
@@ -199,7 +197,15 @@ export async function decideCheckIn(db: Db, user: User, today: string, input: z.
     kcalPerKg: KCAL_PER_KG,
   }
   const values = { userId: user.id, date: today, tdee: state.estimate.tdee, trendKg: state.trendKg, previous: state.current, proposed, applied, explanation, status: (input.action === 'accept' ? 'accepted' : input.action === 'edit' ? 'edited' : 'skipped') as 'accepted' | 'edited' | 'skipped' }
-  const [row] = await db.insert(checkIns).values(values).onConflictDoUpdate({ target: [checkIns.userId, checkIns.date], set: values }).returning()
+  // Once a day: accepting twice would move the targets halfway again on the same data, and a skip would
+  // hide that they moved. Only a skipped day takes another answer. The database decides, so of two
+  // devices answering at the same moment one is refused.
+  const [row] = await db
+    .insert(checkIns)
+    .values(values)
+    .onConflictDoUpdate({ target: [checkIns.userId, checkIns.date], set: values, setWhere: eq(checkIns.status, 'skipped') })
+    .returning()
+  if (!row) throw new HttpError(409, 'already_checked_in', 'You already checked in today')
   // accepted targets are ordinary targets from today on; fibre, water and the rest stay as they were
   if (applied) await setTargets(db, user.id, { effectiveFrom: today, targets: { ...state.current, ...applied } })
   return row
