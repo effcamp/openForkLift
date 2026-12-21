@@ -26,7 +26,7 @@ import {
   pendingChanges,
   sentHash
 } from './record-sync.ts'
-import type { Change, Edit, Edits, Known, KnownRecord, Local } from './record-sync.ts'
+import type { Change, Edit, Edits, Known, KnownRecord, Local, SyncedRecord } from './record-sync.ts'
 import type { Broken } from './saved-data.ts'
 
 type Doc = Record<string, unknown>
@@ -110,7 +110,8 @@ export function noteEdits(
     const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
     const e = edits[key]
     const last = e?.h === (before ? hashOf(before.data) : '') ? e : undefined
-    const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
+    // With a switch before it still on its way, what waits is converted too, and is to go out the other way.
+    const byUnit = converted && sent.has(key) && key !== 'setting:unitSet' && !sent.has('setting:unit')
     const again = !!last?.again || (sent.has(key) && !byUnit)
     if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
     else next[key] = entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again)
@@ -179,6 +180,27 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
     else if (sent.has(key) || (differs(l, known[key]) && !isDefault(l, known[key], defaults)))
       out[key] = { at: sent.get(key) ?? DEFAULT_AT, h: l.h }
     else drop(out, key)
+  }
+  return out
+}
+
+/** The edits once a unit switch made on another device has come in with `records`: it wrote every record with a
+    weight in it anew, at the time of the switch, and that is no edit. So one it was all that happened to since
+    (`converts`: the record has weights, and the next version is the one after what was known) has the edit made
+    here made after it. */
+export function editsPastSwitch(
+  { known, edits, inflight }: Standing,
+  records: SyncedRecord[],
+  converts: (r: SyncedRecord) => boolean,
+  at: number
+): Edits {
+  const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
+  const out: Edits = { ...edits }
+  for (const r of records) {
+    const key = keyOf(r.kind, r.id)
+    const e = edits[key]
+    if (e && e.at > DEFAULT_AT && !r.deleted && r.version === (known[key]?.v ?? Number.NaN) + 1 && converts(r))
+      out[key] = entry({ at }, e.h, sent.has(key))
   }
   return out
 }

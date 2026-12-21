@@ -1,5 +1,6 @@
 import {
   convertEdits,
+  editsPastSwitch,
   correctTimes,
   editedAgain,
   firstEdits,
@@ -13,6 +14,7 @@ import {
   fromRecords,
   keyOf,
   knownAfterConversion,
+  localRecords,
   type Edits,
   type Known,
   type SyncedRecord
@@ -216,6 +218,15 @@ export function inPulledUnit(S: State, got: SyncedRecord[]): State {
   return convertStateUnit(S, to)
 }
 
+// Whether a switch of the unit writes this record anew. `to`: the other unit than the one it is in.
+function hasWeights(r: SyncedRecord, to: 'kg' | 'lb'): boolean {
+  const { S, known } = fromRecords([r])
+  if (!S) return false
+  const one = asState(Object.assign(clone(DEF), S, { unit: to === 'kg' ? 'lb' : 'kg' }))
+  const hash = (of: State) => localRecords(of, known).get(keyOf(r.kind, r.id))?.h
+  return hash(convertStateUnit(one, to)) !== hash(one)
+}
+
 /** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
 export function noteSettled(ctx: Ctx, { kind, id }: Pick<SyncedRecord, 'kind' | 'id'>, version: number) {
   const key = keyOf(kind, id)
@@ -257,7 +268,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = neverSynced(r)
   const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
-  const { got, held } = notSettledSince(fresh, known, r.known, settled)
+  const { got, held } = adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
@@ -265,7 +276,10 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
+    if (base !== S) {
+      const edits = editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => hasWeights(x, S.unit || 'kg'), serverNow(ctx))
+      r.edits = convertEdits(S, base, { ...r, known: converted, edits, defaults: DEF })
+    }
     const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,
