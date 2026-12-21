@@ -20,12 +20,12 @@
 // Copy: three tones, one title and four lines each. The line is chosen by the date, so a day
 // always gets the same one and consecutive days rotate.
 // They are in push-copy.ts, which the server reads too.
-import { isoOf } from './format.ts'
 import { effectiveRoutineIds } from './history.ts'
 import { queueLiveOn } from './queue.ts'
 import { excusedOn } from './day-notes.ts'
 import type { NudgeTone } from './push-copy.ts'
 import type { State } from './model.ts'
+import { addDays, dayNumber } from './time.ts'
 
 export { NUDGE_COPY } from './push-copy.ts'
 export type { NudgeTone } from './push-copy.ts'
@@ -59,11 +59,7 @@ export function nudgeWindowOpen(reminderTime: string | null | undefined, hhmm: s
   return at != null && now >= at && now <= LATEST
 }
 
-const dayBefore = (iso: string): string => {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() - 1)
-  return isoOf(d)
-}
+const dayBefore = (iso: string): string => addDays(iso, -1)
 const logged = (S: State, iso: string): boolean => (S.workouts || []).some(w => w?.d === iso)
 const norm = (S: Partial<State> | null | undefined): State => ({
   ...S,
@@ -102,4 +98,4 @@ export function nudgeFor(state: Partial<State> | null | undefined, iso: string):
 }
 
 /** The day's line index: by date, so a day keeps its line and consecutive days rotate. */
-export const lineIndex = (iso: string, n: number): number => Math.floor(Date.parse(iso + 'T00:00:00Z') / 86400000) % n
+export const lineIndex = (iso: string, n: number): number => dayNumber(iso) % n

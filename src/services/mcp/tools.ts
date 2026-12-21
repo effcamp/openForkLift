@@ -37,6 +37,7 @@ import {
   normalizeMeasurementsState,
   sameMeasurementKind
 } from '@forklift/core/measurements'
+import { addDays, dayOf, isDay, startOfDay, today, weekdayOf } from '@forklift/core/time'
 import { t } from './i18n.ts'
 import { McpError } from './api-client.ts'
 import type { Slot } from './labels.ts'
@@ -94,25 +95,15 @@ const fail = (code: string, message: string) => new McpError(code, message)
 
 /* ---------- helpers ---------- */
 
-// A 'YYYY-MM-DD' the calendar actually has. The regex alone let 2026-02-30 through, and
-// new Date('2026-02-30T12:00:00') rolls over to March 2 — so preview_session answered for
-// March 2 while echoing February 30 back as the date it had answered for. Round-trip the string
-// through the same local-noon construction the handlers use and insist it comes back unchanged;
-// as a zod refine that is a -32602 at the SDK boundary instead of a confident wrong answer.
-const localIso = (d: Date) =>
-  d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-const todayIso = () => localIso(new Date())
+// A 'YYYY-MM-DD' the calendar actually has. The regex alone let 2026-02-30 through, and a Date rolls
+// that over to March 2, so preview_session answered for March 2 while echoing February 30 back as the
+// date it had answered for. As a zod refine this is a -32602 at the SDK boundary instead of a
+// confident wrong answer. Days are the profile's: state.ts puts the process in its zone first.
 export const isoDate = () =>
   z
     .string()
     .regex(/^\d{4}-\d{2}-\d{2}$/, t('date_format'))
-    .refine(
-      v => {
-        const d = new Date(v + 'T12:00:00')
-        return !Number.isNaN(d.getTime()) && localIso(d) === v
-      },
-      { message: t('invalid_date') }
-    )
+    .refine(isDay, { message: t('invalid_date') })
 
 // A custom exercise lives in S.customEx and is merged into EXIDX by registerCustom() at
 // store load (useStore.ts:54). The MCP server deliberately never calls it: http.ts serves
@@ -327,26 +318,20 @@ export const getRoutine = defineTool({
   }
 })
 
-// A date window is whole local days: midnight of `from` up to the midnight after `to`.
-const midnightOf = (iso: string, plus = 0) => {
-  const [y = NaN, m = NaN, d = NaN] = iso.split('-').map(Number)
-  return new Date(y, m - 1, d + plus).getTime()
-}
-
 /** The instants muscle_balance counts from and up to: a date window, or a period ending today. */
 function balanceWindow(dated: boolean, from: string | undefined, to: string | undefined, period: string | undefined) {
-  const now = new Date()
-  const midnightDaysBack = (n: number) => new Date(now.getFullYear(), now.getMonth(), now.getDate() - n).getTime()
+  // Whole local days: from midnight of the first up to the midnight after the last.
+  const midnightDaysBack = (n: number) => startOfDay(addDays(today(), -n))
   const cutoff = dated
     ? from
-      ? midnightOf(from)
+      ? startOfDay(from)
       : Number.NEGATIVE_INFINITY
     : period === 'week'
       ? midnightDaysBack(6)
       : period === 'month'
         ? midnightDaysBack(29)
         : Number.NEGATIVE_INFINITY
-  const until = dated ? midnightOf(to || todayIso(), 1) : Number.POSITIVE_INFINITY
+  const until = dated ? startOfDay(addDays(to || today(), 1)) : Number.POSITIVE_INFINITY
   return { cutoff, until }
 }
 
@@ -359,14 +344,8 @@ export const getWeekPlan = defineTool({
   handler: () => {
     const S = stateOf()
     if (!S) return noState()
-    const today = new Date()
-    const isoToday =
-      today.getFullYear() +
-      '-' +
-      String(today.getMonth() + 1).padStart(2, '0') +
-      '-' +
-      String(today.getDate()).padStart(2, '0')
-    const todayWd = today.getDay()
+    const isoToday = today()
+    const todayWd = weekdayOf(isoToday)
     const routines = S.routines || []
     const nameOf = (id: string | undefined) => routines.find(x => x.id === id)?.name || null
     // A weekday holds a routine-id list (combine routines); older states hold one id.
@@ -386,14 +365,12 @@ export const getWeekPlan = defineTool({
       return ids.length ? 'weekday' : 'rest'
     }
     const days = Array.from({ length: 7 }, (_, i) => {
-      const d = new Date(today.getFullYear(), today.getMonth(), today.getDate() + i, 12)
-      const iso =
-        d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
+      const iso = addDays(isoToday, i)
       const ids = effectiveRoutineIds(S, iso, isoToday)
       return {
         date: iso,
-        weekday: d.getDay(),
-        weekday_name: DAY_NAMES[d.getDay()],
+        weekday: weekdayOf(iso),
+        weekday_name: DAY_NAMES[weekdayOf(iso)],
         routine_ids: ids,
         routine_names: ids.map(nameOf),
         planned_by: plannedBy(iso, ids)
@@ -456,7 +433,7 @@ export const listWorkouts = defineTool({
     const lim = Math.min(Math.max(limit || 25, 1), 200)
     // `to` is documented as defaulting to today, and had no default at all. A row dated in the
     // future — another device with a wrong clock — was listed first as the most recent session.
-    const hi = to || todayIso()
+    const hi = to || today()
     const all = (S.workouts || []).slice().sort((a, b) => (b.d || '').localeCompare(a.d || ''))
     const matching = all.filter(w => {
       if (from && w.d < from) return false
@@ -578,7 +555,7 @@ export const getBodyweight = defineTool({
     if (!S) return noState()
     const goal = S.targetW || null
     // Same documented default as list_workouts: a future-dated weigh-in is not "latest".
-    const hi = to || todayIso()
+    const hi = to || today()
     const bw = (S.bodyweight ?? [])
       .filter(b => {
         if (from && b.d < from) return false
@@ -693,7 +670,7 @@ export const getMeasurements = defineTool({
     if (from && to && from > to) throw fail('EINVAL', t('from_after_to', { from, to }))
     const S = stateOf()
     if (!S) return noState()
-    const hi = to || todayIso()
+    const hi = to || today()
     // The pass the screen runs first: rows completed, readings checked and rounded, and two rows
     // for one date folded into one, so a backup's duplicate day is not read as a change.
     const state = normalizeMeasurementsState({
@@ -832,11 +809,11 @@ export const muscleBalance = defineTool({
     const { worked, missed } = rankOf(load)
     const levels: Record<string, unknown> = levelsOf(load)
     return {
-      ...(dated ? { from: from || null, to: to || todayIso() } : { period }),
+      ...(dated ? { from: from || null, to: to || today() } : { period }),
       // Local, like every other date this API reports (get_week_plan.today, every workout date).
       // toISOString() reads UTC, so late in the evening west of Greenwich the reported cutoff was
       // the day AFTER the one the filter used, and east of Greenwich the day before.
-      cutoff_iso: cutoff === Number.NEGATIVE_INFINITY ? null : localIso(new Date(cutoff)),
+      cutoff_iso: cutoff === Number.NEGATIVE_INFINITY ? null : dayOf(cutoff),
       workouts_in_period: workouts.length,
       worked: worked.map(slug => ({
         slug,
@@ -996,14 +973,7 @@ export const previewSession = defineTool({
   handler: ({ routine_id, date }) => {
     const S = stateOf()
     if (!S) return noState()
-    const now = new Date()
-    const iso =
-      date ||
-      now.getFullYear() +
-        '-' +
-        String(now.getMonth() + 1).padStart(2, '0') +
-        '-' +
-        String(now.getDate()).padStart(2, '0')
+    const iso = date || today()
 
     let r: ProfileRoutine | undefined
     if (routine_id) {
@@ -1119,9 +1089,9 @@ export const getProgramme = defineTool({
         }
       })
     })
-    const st = programmeStatus(S, todayIso())
+    const st = programmeStatus(S, today())
     return {
-      today: todayIso(),
+      today: today(),
       running: st
         ? {
             id: st.programme.id,

@@ -14,27 +14,12 @@ import { dayTargetsResolver } from '../account/dayTargets'
 import { clientToday } from '@/server/today'
 import { DRI_CODES, driStatus, referenceBody, referenceFor, referencePerson } from '@/lib/nutrients/dri'
 import { DRINKS_SLOT, waterMl } from '../diary/service'
+import { addDays, dayOf, eachDay, isoWeek, weekdayOf } from '@forklift/core/time'
 
 /** the portion labels of an entry's food in one string ("500 ml", "1 can"): tells a drink that is measured in grams */
 const SERVING_LABELS = sql<string>`coalesce((select string_agg(s->>'label', ' ') from jsonb_array_elements(case when jsonb_typeof(${diaryEntries.snapshot}->'servings') = 'array' then ${diaryEntries.snapshot}->'servings' else '[]'::jsonb end) s), '')`
 
 const TRACKED: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'sugars', 'saturated_fat', 'sodium', 'potassium', 'calcium', 'magnesium', 'iron', 'zinc', 'vitamin_c', 'vitamin_d', 'vitamin_b12', 'caffeine', 'alcohol']
-
-function eachDate(from: string, to: string): string[] {
-  const out: string[] = []
-  for (let t = Date.parse(from + 'T00:00:00Z'); t <= Date.parse(to + 'T00:00:00Z'); t += 86_400_000) out.push(new Date(t).toISOString().slice(0, 10))
-  return out
-}
-
-/** ISO week key, e.g. 2026-W41 (weeks start on Monday). */
-export function isoWeek(date: string): string {
-  const d = new Date(date + 'T00:00:00Z')
-  const day = (d.getUTCDay() + 6) % 7
-  d.setUTCDate(d.getUTCDate() - day + 3)
-  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4))
-  const week = 1 + Math.round(((d.getTime() - firstThursday.getTime()) / 86_400_000 - 3 + ((firstThursday.getUTCDay() + 6) % 7)) / 7)
-  return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`
-}
 
 function pick(n: NutrientMap): NutrientMap {
   const out: NutrientMap = {}
@@ -102,7 +87,7 @@ export async function history(db: Db, user: User, from: string, to: string) {
 
   const entriesBy = byDate(entries)
   const intakesBy = byDate(intakes)
-  const days: DayRow[] = eachDate(from, to).map((date) => {
+  const days: DayRow[] = eachDay(from, to).map((date) => {
     const list = entriesBy.get(date) ?? []
     const t = sumNutrients(list.map((e) => ({ nutrients: e.nutrients, flags: e.flags })))
     const supp = sumNutrients((intakesBy.get(date) ?? []).filter((i) => i.countsTowardTotals).map((i) => ({ nutrients: i.nutrients })))
@@ -206,12 +191,12 @@ function supplementsDue(
   supp: RingIntake[],
   date: string,
 ): { due: number; taken: number } {
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
+  const weekday = weekdayOf(date)
   let due = 0
   let taken = 0
   for (const s of stack) {
     const sch = s.schedule
-    if (!s.active || !sch?.times.length || s.createdAt.toISOString().slice(0, 10) > date) continue
+    if (!s.active || !sch?.times.length || dayOf(s.createdAt.getTime(), 'UTC') > date) continue
     if (sch.days.length && !sch.days.includes(weekday)) continue
     due += sch.times.length
     taken += Math.min(sch.times.length, supp.filter((x) => x.supplementId === s.supplementId).length)
@@ -242,7 +227,7 @@ export async function rings(db: Db, user: User, from: string, to: string): Promi
   const suppBy = byDate(intakes)
   // a range that ends today ends on the person's today (server/today.ts)
   const forDay = await dayTargetsResolver(db, user, clientToday(to))
-  return eachDate(from, to).map((date) => {
+  return eachDay(from, to).map((date) => {
     const food = foodBy.get(date) ?? []
     const supp = suppBy.get(date) ?? []
     const tg = forDay(targetsOn(targets, date), date).targets as Partial<Record<string, number>> | null
@@ -355,7 +340,7 @@ export async function nutrientSources(db: Db, user: User, code: NutrientCode, pe
   const own = user.settings.nutrientRefs?.[code]
   const ref = base && own ? { ...base, value: own } : base
   if (!ref || ref.limit) throw new HttpError(400, 'invalid_nutrient', 'No sources list for this nutrient')
-  const since = new Date(Date.parse(today + 'T12:00:00Z') - 120 * 86_400_000).toISOString().slice(0, 10)
+  const since = addDays(today, -120)
   const entries = await db
     .select({ foodId: diaryEntries.foodId, name: diaryEntries.name, nutrients: diaryEntries.nutrients })
     .from(diaryEntries)

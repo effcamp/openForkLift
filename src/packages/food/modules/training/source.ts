@@ -3,6 +3,7 @@
 // records, which the gym API plugs in with useTrainingSource.
 import type { Db } from '@/db'
 import { plannedDays, workoutSummaries, type GymTrainingState, type WorkoutSummary } from './summary'
+import { clientToday } from '@/server/today'
 
 export interface TrainingSource {
   /** The gym's state with the finished workouts from `from` to `to`; without `entries` only their days and times. */
@@ -28,7 +29,7 @@ export function useTrainingSource(source: TrainingSource | null) {
  * Finished workouts from `from` to `to` as day summaries, and the plan from `today`. `entries: false`
  * is enough to know the days (training-day targets) and spares reading every set.
  */
-export async function training(db: Db, userId: string, from: string, to: string, { entries = true, today = new Date().toISOString().slice(0, 10) }: { entries?: boolean; today?: string } = {}): Promise<Training> {
+export async function training(db: Db, userId: string, from: string, to: string, { entries = true, today = clientToday(null) }: { entries?: boolean; today?: string } = {}): Promise<Training> {
   if (!current) return { linked: false, workouts: [], plan: {} }
   // the 400-day cutoff of workoutSummaries counts back from `to`
   const state = await current.state(db, userId, from, to, { entries })

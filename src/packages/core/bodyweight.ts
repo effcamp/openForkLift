@@ -3,7 +3,7 @@
 // following is the week's mean — the one a single weigh-in on the card cannot give you.
 import { weekKey } from './format.ts'
 import { addWeighIn, readingsOf, readingAt, timeOf, type WeighInState } from './weigh-ins.ts'
-import { addDays, dayOf, instantAt, isDay, isInstant } from './time.ts'
+import { addDays, DAY_MS, dayNumber, dayOf, isDay, isInstant } from './time.ts'
 
 /** One day of the weigh-in log as these helpers read it (weigh-ins.ts WeighInDay). */
 export interface BwEntry {
@@ -139,7 +139,7 @@ export function bodyweightAt(
   const lo = firstAfter(pts, t)
   const before = pts[lo - 1] ?? null,
     after = pts[lo] ?? null
-  const limit = maxGapDays * 86400000
+  const limit = maxGapDays * DAY_MS
   const nearB = before && t - before.t <= limit ? before : null
   const nearA = after && after.t - t <= limit ? after : null
   if (nearB?.t === t) return nearB.w
@@ -165,9 +165,6 @@ export function logWeighIn(s: WeighInState, w: unknown, at: number = Date.now())
 export const RATE_WINDOW_DAYS = 21
 export const RATE_MIN_WEIGHINS = 6
 export const RATE_MIN_SPAN_DAYS = 10
-const DAY = 86400000
-// A calendar day as a count of days (since 1970-01-01, by the calendar, not the clock).
-const dayNumber = (d: string): number => (isDay(d) ? instantAt(d, '12:00', 'UTC') / DAY : NaN)
 
 /**
  * The trend of the weigh-ins in the `days` up to `now`, in the weigh-ins' own unit per week and
@@ -185,7 +182,7 @@ export function weightRate(
     from = addDays(to, -(days - 1))
   const pts = listOf(bodyweight)
     .filter((b): b is BwEntry & { d: string } => !!b?.d && b.d >= from && b.d <= to && Number(b.w) > 0)
-    .map(b => ({ x: dayNumber(b.d), y: Number(b.w) }))
+    .map(b => ({ x: isDay(b.d) ? dayNumber(b.d) : NaN, y: Number(b.w) }))
   const n = pts.length
   const span = n ? Math.max(...pts.map(p => p.x)) - Math.min(...pts.map(p => p.x)) : 0
   if (n < RATE_MIN_WEIGHINS || span < RATE_MIN_SPAN_DAYS - 0.5) return { enough: false, n }

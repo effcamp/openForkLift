@@ -11,6 +11,7 @@ import { HttpError } from './http-error.ts'
 import type { CallFood, FoodOp } from '@forklift/contract/food/ops'
 import type { FoodConfig } from '@forklift/env/food'
 import type { ApiConfig } from './config.ts'
+import { DAY_MS } from '@forklift/core/time'
 
 /** Which export: null for what the request leaves out. */
 export interface ExportAsked {
@@ -101,7 +102,7 @@ async function fillCatalogue(mod: Bundle, config: ApiConfig, log: Log): Promise<
       .catch((e: unknown) =>
         log.error(`gym-api: Open Food Facts products were not loaded (tomorrow tries again): ${why(e)}`)
       )
-  setInterval(() => void refresh(), 86_400_000).unref()
+  setInterval(() => void refresh(), DAY_MS).unref()
   await refresh()
 }
 
