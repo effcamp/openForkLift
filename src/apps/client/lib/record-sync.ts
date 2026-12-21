@@ -25,7 +25,15 @@
    The numbers of a copy are in one unit, kg or lb, and a switch of it can reach the server after records other
    devices wrote in the old one (#442). Such a record comes with its data in this copy's unit beside it
    (`ours`): that goes into the copy, and up as what a switch converted (DEFAULT_AT), so no edit loses to it. */
-import { LIST_KINDS, OTHER_UNIT, joinProfile, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
+import {
+  LIST_KINDS,
+  OTHER_UNIT,
+  joinProfile,
+  listIds,
+  patchProfile,
+  placeList,
+  splitProfile
+} from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
 import type { Broken } from './saved-data.ts'
 
@@ -262,6 +270,11 @@ export const sentHash = (c: Change) => (c.deleted ? '' : hashOf(c.data))
 /** The server did not write this change, because its numbers are in the unit the profile is no longer in. */
 export const inOldUnit = (r: ChangeResult) => r.status === 'invalid' && r.error === OTHER_UNIT
 
+// Not weighed yet: it goes again in the unit the pull before this has brought, as the edit it was.
+function goesAgain(c: Change, left: Edits): void {
+  left[keyOf(c.kind, c.id)] ??= { at: c.at, h: sentHash(c) }
+}
+
 /** What of a record goes into this copy. */
 const oursOf = (r: SyncedRecord) => ('ours' in r ? r.ours : r.data)
 /** What is noted when the server's record is taken: nothing, or that it is still to go there converted. */
@@ -344,11 +357,7 @@ export function applyResults(
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
     if (answeredBefore(c, r)) return
-    if (inOldUnit(r)) {
-      // Not weighed yet: it goes again in the unit the pull before this has brought, as the edit it was.
-      left[key] ??= { at: c.at, h: sentHash(c) }
-      return
-    }
+    if (inOldUnit(r)) return goesAgain(c, left)
     const again = editedSince(key)
     if ((r.status === 'kept' && again) || convertsYet(c, r, localOf(key), out)) return
     // One that differs from what was sent without being a later edit (converted) is still to go.

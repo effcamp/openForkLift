@@ -354,22 +354,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
-    const base = inPulledUnit(S, got)
-    if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
-    const unit = pulledUnit(got)
-    if (unit?.convert && !ownSwitch(r, unit)) {
-      const from = otherUnit(unit.to)
-      Object.assign(
-        r,
-        editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, (x, back) => turnedOver(S, x, back ? unit.to : from))
-      )
-    }
-    const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
-    const read = readableRecords(ctx, got)
-    // A unit chosen elsewhere comes in with them, and this copy is in that one then.
-    const to = unit && (adopt || !unitPending(r, base)) ? unit.to : undefined
-    const out = applyPulled(base, converted, inOurUnit(r, base, read, to), {
+    const { base, known: converted, records } = overUnits(ctx, r, got, adopt)
+    const out = applyPulled(base, converted, records, {
       adopt,
       defaults: DEF,
       inflight: r.inflight,
@@ -386,6 +372,27 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   r.cursor = Math.max(r.cursor, Math.min(since, held - 1))
   saveRecs(ctx)
   return true
+}
+
+// Before the records a pull brought (`got`) are taken in, a switch of the unit among them is carried out: on this copy
+// (`base`), on what is known and noted of its records, and on those records that are in another unit than it is then.
+function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], adopt: boolean) {
+  const S = ctx.get().S
+  const base = inPulledUnit(S, got)
+  if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
+  const unit = pulledUnit(got)
+  if (unit?.convert && !ownSwitch(r, unit)) {
+    const from = otherUnit(unit.to)
+    Object.assign(
+      r,
+      editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, (x, back) => turnedOver(S, x, back ? unit.to : from))
+    )
+  }
+  const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
+  if (base !== S) r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF })
+  // A unit chosen elsewhere comes in with them, and this copy is in that one then.
+  const to = unit && (adopt || !unitPending(r, base)) ? unit.to : undefined
+  return { base, known, records: inOurUnit(r, base, readableRecords(ctx, got), to) }
 }
 
 // Another tab may have settled a record while this one's pull was on its way, which only shows in what is

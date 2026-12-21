@@ -221,8 +221,8 @@ function onlyConverted(h: string, e: Edit, k: KnownRecord | undefined, c: Change
   return !!c && !c.deleted && !!e.again && (h === sentHash(c) || h === turned({ kind: c.kind, id: c.id, data: c.data }))
 }
 
-/** What is noted once a unit switch made on another device has come in with `records`: it wrote every record with a
-    weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
+/** What is noted once a unit switch made on another device has come in with `records`: with an older version of the
+    app it wrote every record with a weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
     since the version an edit here was made on (or since what is on its way, for a later one), that edit is one of
     the version the switch made. The server then takes it, and an edit made after the switch still wins over it.
     `turned`: the hash of a record's data once it goes over to the unit switched to, or back from it (`back`). */

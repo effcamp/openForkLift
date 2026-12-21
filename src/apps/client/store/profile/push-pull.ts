@@ -38,6 +38,7 @@ import { say } from './say.ts'
 import { syncFromSaved } from './tabs.ts'
 import type { Recs, Session } from './types.ts'
 import { t } from '@forklift/core/i18n'
+import { type State } from '@forklift/core/model'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
@@ -59,23 +60,30 @@ export async function recordPush(ctx: Ctx, tok: Session) {
     if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(ctx, tok))) return
     // Edits made on a clock that was put back: the server's is asked first, or they would go out too old.
     if ([...(r.inflight ?? []), ...Object.values(r.edits ?? {})].some(isEarly) && !(await pullRecords(ctx, tok))) return
-    // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
-    let unitSaid = true
-    for (let pass = 0; pass < 200; pass++) {
-      const batch = r.inflight || nextBatch(ctx, r, unitSaid)
-      if (!batch.length) break
-      const answer = await sendBatch(ctx, tok, r, batch)
-      if (!answer) return
-      // The unit is another one there, and no pull says so (a server put back from a backup): sent as it is, or
-      // nothing would ever go out again.
-      const { S } = ctx.get()
-      if (answer === 'old unit' && !unitPending(r, S) && batch.some(c => c.unit === (S.unit || 'kg'))) unitSaid = false
-    }
-    pushLanded(ctx)
+    if (await sendPending(ctx, tok, r)) pushLanded(ctx)
   } catch (e) {
     if (isCurrent(ctx, tok)) pushFailed(ctx, e)
   }
 }
+
+// False when this account or server was left meanwhile.
+async function sendPending(ctx: Ctx, tok: Session, r: Recs): Promise<boolean> {
+  let unitSaid = true
+  // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
+  for (let pass = 0; pass < 200; pass++) {
+    const batch = r.inflight || nextBatch(ctx, r, unitSaid)
+    if (!batch.length) break
+    const answer = await sendBatch(ctx, tok, r, batch)
+    if (!answer) return false
+    if (answer === 'old unit' && unitUnheard(r, ctx.get().S, batch)) unitSaid = false
+  }
+  return true
+}
+
+// `batch` was refused for its unit, and no pull says that the profile is in another one (a server put back from a
+// backup). The changes go as they are then, or nothing would ever go out again.
+const unitUnheard = (r: Recs, S: State, batch: Change[]) =>
+  !unitPending(r, S) && batch.some(c => c.unit === (S.unit || 'kg'))
 
 // The first of what is to go, each change with the time of its own edit. What of the edits is none of it is
 // settled, and forgotten. `unitSaid`: each says which unit it is in, but the switch of it.
@@ -86,7 +94,8 @@ function nextBatch(ctx: Ctx, r: Recs, unitSaid: boolean): Change[] {
   r.edits = noteSent(edits, pending, batch)
   if (!batch.length && Object.keys(edits).length) saveEdits(ctx)
   const { unit = 'kg' } = ctx.get().S
-  const says = (c: Change) => unitSaid && !c.deleted && !(c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet'))
+  const says = (c: Change) =>
+    unitSaid && !c.deleted && !(c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet'))
   return batch.map(c => (says(c) ? { ...c, unit } : c))
 }
 
@@ -129,7 +138,9 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)
   const S = ctx.get().S
-  const results = kept.map(x => (x.status === 'kept' ? { ...x, record: inOurUnit(r, S, [x.record])[0]! } : x))
+  const results = kept.map(x =>
+    x.status === 'kept' ? { ...x, record: inOurUnit(r, S, [x.record])[0] ?? x.record } : x
+  )
   takeRecords(ctx, applyResults(S, r.known, sent, results, r.edits))
   batch.forEach((c, i) => {
     const x = kept[i]

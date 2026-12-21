@@ -131,7 +131,8 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
   const table = sql(TABLE_NAMES[c.kind])
   const version = (cur?.version || 0) + 1
   const deleted = !!c.deleted
-  const data = deleted ? (cur?.data ?? null) : (c.data ?? null)
+  // A deleted record stays as it was, in the unit it was in.
+  const { data = null, unit = null } = (deleted ? cur : c) ?? {}
   const ord = c.ord !== undefined ? c.ord : (cur?.ord ?? null)
   // A map entry's columns come from its id and may not be null, which Postgres checks on the row to
   // insert even when the record is there and only updated: a deletion needs them too.
@@ -148,7 +149,7 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
     edited_at: Math.max(c.at, Number(cur?.edited_at ?? c.at)),
     deleted_at: deleted ? now : null,
     data: data === null ? null : JSON.stringify(data),
-    unit: deleted ? (cur?.unit ?? null) : (c.unit ?? null),
+    unit,
     updated_at: now,
     ...cols
   }
@@ -180,6 +181,13 @@ async function relabel(sql: TransactionSql, unit: string | null): Promise<void> 
 }
 const relabels = (c: Change) =>
   c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false
+
+/** Writes a change to a profile in `unit`. */
+async function writeIn(sql: TransactionSql, unit: string | null, c: Change, cur: Row | null) {
+  const written = await write(sql, { ...c, unit: c.unit ?? unit }, cur)
+  if (relabels(c)) await relabel(sql, unit)
+  return written
+}
 
 /** Applies a batch of changes in order, each in its own transaction. */
 export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<ChangeResult[]> {
@@ -217,10 +225,7 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
           r = cur
             ? { opId: c.opId, status: 'ok', version: cur.version, seq: Number(cur.seq) }
             : { opId: c.opId, status: 'ok', version: 0, seq: 0 }
-        } else {
-          r = { opId: c.opId, status: 'ok', ...(await write(sql, { ...c, unit: c.unit ?? unit }, cur)) }
-          if (relabels(c)) await relabel(sql, unit)
-        }
+        } else r = { opId: c.opId, status: 'ok', ...(await writeIn(sql, unit, c, cur)) }
       } else {
         r = { opId: c.opId, status: 'kept', record: toRecord(c.kind, cur) }
       }

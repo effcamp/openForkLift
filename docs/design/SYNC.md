@@ -34,12 +34,12 @@ workout's `data`. Every table has the same bookkeeping: `version` (the record's 
 count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
 device asks for everything past the `seq` it has), `ord` (the item's place in its list),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
-(the record as the app knows it), and `edited_at` (when the device made the last edit, ms; empty for
-a record from the import). The lifted columns are rewritten from `data` on every write.
+(the record as the app knows it), `unit` (kg or lb: what the weights in `data` are in), and `edited_at`
+(when the device made the last edit, ms; empty for a record from the import). The lifted columns are rewritten from `data` on every write.
 
 ## On the server (`src/packages/db/sync.ts`)
 
-A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted? }`, each made
+A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted?, unit? }`, each made
 on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
 transaction:
 
@@ -59,6 +59,14 @@ transaction:
   it had not edited, and the server has a newer version of, is taken from the server; only what the
   server still has in the old unit goes up converted. Otherwise a correction made after the switch
   would be undone by a device that slept through both.
+- **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
+  write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
+  the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
+  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it: whoever switches learns so what
+  another device wrote just before, converts it, and sends it back. Until then the number is in the old
+  unit on the server, and the record says so. "Keep the numbers, change the label" (`unitSet.convert` false)
+  puts every record in the new unit as it stands. A change without `unit`, from an older app, is taken to be in
+  the profile's; an older server ignores the field and says no unit, and then all of this is as it was before.
 - **A default is not a choice**: a setting an update added starts at its default on each device
   (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
   fills the record in when there is none and loses to whatever another device chose; a pulled value is
@@ -124,16 +132,18 @@ batch sent without an answer yet, which goes again as it is so the server answer
     answer does not settle it. If the batch lost, the record stays as it is here and goes out next, still on
     the version it was made on, so the server weighs the two edits by their times. That holds for an edit
     that puts back what was there before, too. Put back before anything was sent, it is no edit.
-  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch from another
-    device, mending a broken record, another tab's copy. What only such a switch converted here goes out with
-    time 0, so it loses to any edit it meets. When the hash no longer matches, the time is not used, and the
+  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch made here or on
+    another device, mending a broken record, another tab's copy. What only a switch converted goes out with
+    time 0, so it loses to any edit it meets, and the server keeps the time of the record's last edit. Of a switch
+    made here only the setting is an edit (`noteSwitch`): stamped anew, every record looked edited at the switch,
+    and won over a later edit another device had not sent yet, or over one this device had not got yet (#442). When the hash no longer matches, the time is not used, and the
     change goes out as made when the copy last changed (`_ts`).
-  - A device that switches the unit writes every record with a weight in it anew, at that time. That is no edit
-    either: where the server's record is only the converted form of the version an edit here was made on (told by
+  - A device with an older version of the app that switches the unit writes every record with a weight in it anew,
+    at that time. That is no edit either: where the server's record is only the converted form of the version an edit here was made on (told by
     hash, `turned`), the edit moves onto the version the switch made and keeps its time (`editsPastSwitch`). The
     server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
     had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
-    wins over an edit made here between the two (#442).
+    wins over an edit made here between the two.
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from

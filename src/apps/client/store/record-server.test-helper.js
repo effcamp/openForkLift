@@ -70,19 +70,23 @@ export function recordServer(api, initial = null, { fallback } = {}) {
     /** A server from before a change said its unit: it writes whatever comes, and says no unit. */
     anyUnit: false,
   }
+  // Its weights are in the unit the profile is no longer in.
+  const inOldUnit = (c) => !server.anyUnit && !!c.unit && c.unit !== (profileUnit() ?? c.unit)
+  function take(c, cur) {
+    const version = (cur?.version || 0) + 1
+    put(written({ ...c, unit: server.anyUnit ? undefined : profileUnit() }, cur, version))
+    if (c.id === 'unitSet' && c.data?.convert === false) relabel(profileUnit())
+    return { version, seq }
+  }
   // A device's changes, answered as POST /api/gym/sync does.
   function apply(changes) {
     return changes.map(c => {
-      const unit = profileUnit()
-      if (!server.anyUnit && c.unit && unit && unit !== c.unit) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
+      if (inOldUnit(c)) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
       const cur = recs.get(key(c.kind, c.id)) || null
       if (wins(c, cur)) {
         if (c.deleted && cur?.deleted) cur.at = Math.max(c.at, cur.at ?? 0)
         if (c.deleted && (!cur || cur.deleted)) return { opId: c.opId, status: 'ok', version: cur?.version || 0, seq: cur?.seq || 0 }
-        const version = (cur?.version || 0) + 1
-        put(written({ ...c, unit: server.anyUnit ? undefined : c.unit ?? unit }, cur, version))
-        if (c.id === 'unitSet' && c.data?.convert === false) relabel(unit)
-        return { opId: c.opId, status: 'ok', version, seq }
+        return { opId: c.opId, status: 'ok', ...take(c, cur) }
       }
       const { at, ...record } = cur
       return { opId: c.opId, status: 'kept', record: clone(record) }

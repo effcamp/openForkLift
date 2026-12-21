@@ -2133,7 +2133,6 @@
   "src/packages/db/sync.ts": {
    "typescript(no-explicit-any)": 1,
    "typescript(no-non-null-assertion)": 7,
-   "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(no-unsafe-assignment)": 2,
    "typescript(no-unsafe-call)": 4,

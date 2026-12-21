@@ -89,13 +89,15 @@ export async function importProfile(db: Db, S: Record<string, unknown>): Promise
     for (const [kind, list] of byKind) {
       const t = TABLES[kind]
       for (let i = 0; i < list.length; i += 500) {
-        await tx
-          .insert(t)
-          .values(
-            list
-              .slice(i, i + 500)
-              .map(r => ({ id: r.id, ord: r.ord, data: r.data ?? null, unit, ...liftColumns(kind, r.id, r.data) })) as never
-          )
+        await tx.insert(t).values(
+          list.slice(i, i + 500).map(r => ({
+            id: r.id,
+            ord: r.ord,
+            data: r.data ?? null,
+            unit,
+            ...liftColumns(kind, r.id, r.data)
+          })) as never
+        )
       }
     }
     return true

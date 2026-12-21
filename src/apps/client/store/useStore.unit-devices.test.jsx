@@ -18,7 +18,7 @@ import { twoDevices } from './two-devices.test-helper.js'
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
 
-let clock, a, b, server, history, close, reach
+let clock, devices, a, b, server, history
 const later = (ms = 10_000) => { clock += ms }
 const weightOf = (S, id) => S.workouts.find(w => w.id === id)?.entries[0].sets[0].w
 const noteOf = (S, id) => S.workouts.find(w => w.id === id)?.note
@@ -33,12 +33,13 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) // a push waits to be asked for
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   localStorage.clear()
-  ;({ a, b, server, history, close, reach } = await twoDevices(wire, () => clock, { workouts: [workout('w1', 100, 'first'), workout('w2', 60, 'other', '2026-12-02')] }))
+  devices = await twoDevices(wire, () => clock, { workouts: [workout('w1', 100, 'first'), workout('w2', 60, 'other', '2026-12-02')] })
+  ;({ a, b, server, history } = devices)
   history.length = 0
   later()
 })
 afterEach(() => {
-  close()
+  devices.close()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })
@@ -205,6 +206,17 @@ it('switched here and back without a connection, while the other device switched
   expect([doc.unit, noteOf(doc, 'w1'), weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['kg', 'theirs', 110, 60])
 })
 
+it('only the label switched here: what the other device wrote before it keeps its number too', async () => {
+  await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
+  await b.push()
+  later()
+  await a.setUnit('lb', { convert: false })
+  await a.pull()
+  await b.update(S => { S.workouts.push(workout('w4', 90, 'newer', '2026-12-04')) })
+  const doc = await settle()
+  expect([doc.unit, ...['w1', 'w3', 'w4'].map(id => weightOf(doc, id))]).toEqual(['lb', 100, 100, 90])
+})
+
 it('a server put back from a backup, in the other unit: a change still goes out', async () => {
   await a.setUnit('lb')
   later()
@@ -224,7 +236,8 @@ it('a server from before a change said its unit takes it all the same', async ()
 })
 
 // In orders nobody thought of. Every edit has a time of its own, so what each record ends as is known: what the
-// last edit of it left, whichever device that was made on, in the unit switched to last.
+// last edit of it left, whichever device that was made on, in the unit switched to last. More of them with
+// VITE_SWEEP (some 200 at a time: each one loads the app several times, and memory runs out) and VITE_SWEEP_FROM.
 describe('any order', () => {
   async function play(seed) {
     let x = seed
@@ -236,7 +249,7 @@ describe('any order', () => {
       d.answer = (path, opts) => new Promise((resolve, reject) => {
         const lose = () => reject(new Error('offline'))
         d.onWay.push({ lose, go: async () => {
-          const got = await reach(path, opts)
+          const got = await devices.reach(path, opts)
           if (got.records) {
             const records = got.records.slice(0, pages)
             Object.assign(got, { records, more: got.records.length > pages, cursor: records.at(-1)?.seq ?? got.cursor })
@@ -262,7 +275,6 @@ describe('any order', () => {
       last.set(id, { note, kg })
       return d.update(edit(id, note, typed(d, kg)))
     }
-    const T = import.meta.env.VITE_TRACE ? (...m) => console.log(...m) : () => {}
     for (let i = 0; i < 60; i++) {
       clock += 20_000 // an answer is so late that it says nothing of the clock (clockOffset)
       const d = [a, b][rnd(2)]
@@ -281,7 +293,6 @@ describe('any order', () => {
         d.onWay.length = 0
         await d.restart()
       }
-      { const W = import.meta.env.VITE_TRACE; const r = d.recs(); T(i, d.name, 'act', act, d.S.unit, weightOf(d.S, W), noteOf(d.S, W), 'known', r.known['setting:unit']?.v, r.known['workout:' + W]?.v, 'e', JSON.stringify([r.edits['setting:unit']?.at, r.edits['workout:' + W]]), 'there', JSON.stringify(r.unitThere), 'fly', r.inflight?.length, 'cur', r.cursor, 'set', JSON.stringify(d.S.unitSet?.at), JSON.stringify(server.recs.get('setting:unitSet')?.data), server.recs.get('setting:unitSet')?.at, server.recs.get('setting:unit')?.at, '| srv', server.recs.get('setting:unit')?.data, server.recs.get('setting:unit')?.version, server.recs.get('setting:unit')?.seq, JSON.stringify(((x) => x && [x.version, x.seq, x.at, x.deleted, x.data.note, x.data.entries[0].sets[0].w])(server.recs.get('workout:' + W)))) }
     }
     for (const d of [a, b]) {
       while (d.onWay.length) await d.on(() => d.onWay.shift().go())
