@@ -26,23 +26,12 @@ import {
 } from '@forklift/core/format'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
+import { addDays, addMonths, daysInMonth, startOfWeek, weekdayOf } from '@forklift/core/time'
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const pad = (n: number) => String(n).padStart(2, '0')
 const isoOf = (y: number, m: number, d: number) => y + '-' + pad(m + 1) + '-' + pad(d)
 const monthKey = (y: number, m: number) => y + '-' + pad(m + 1)
-// Day arithmetic at local noon, so a DST switch can never move it to the day before.
-const addDays = (iso: string, n: number) => {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + n)
-  return isoOf(d.getFullYear(), d.getMonth(), d.getDate())
-}
-const addMonths = (iso: string, n: number) => {
-  const [y = 0, m = 1, d = 1] = iso.split('-').map(Number)
-  const first = new Date(y, m - 1 + n, 1, 12)
-  const last = new Date(first.getFullYear(), first.getMonth() + 1, 0).getDate()
-  return isoOf(first.getFullYear(), first.getMonth(), Math.min(d, last))
-}
 const clamp = (iso: string, min: string | undefined, max: string | undefined) =>
   min && iso < min ? min : max && iso > max ? max : iso
 
@@ -74,8 +63,8 @@ function keyTarget(key: string, shift: boolean, focusIso: string, ws: number): s
   if (step) return addDays(focusIso, step)
   if (key === 'PageUp') return addMonths(focusIso, shift ? -12 : -1)
   if (key === 'PageDown') return addMonths(focusIso, shift ? 12 : 1)
-  if (key === 'Home') return addDays(focusIso, -weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
-  if (key === 'End') return addDays(focusIso, 6 - weekDayOffset(new Date(focusIso + 'T12:00:00').getDay(), ws))
+  if (key === 'Home') return startOfWeek(focusIso, ws)
+  if (key === 'End') return addDays(startOfWeek(focusIso, ws), 6)
   return null
 }
 
@@ -154,8 +143,8 @@ function dayCells({
   onFocusDay: (iso: string) => void
   onPickDay: (iso: string) => void
 }): ReactNode[] {
-  const offset = weekDayOffset(new Date(y, m, 1).getDay(), ws)
-  const daysIn = new Date(y, m + 1, 0).getDate()
+  const offset = weekDayOffset(weekdayOf(isoOf(y, m, 1)), ws)
+  const daysIn = daysInMonth(isoOf(y, m, 1))
   const cells: ReactNode[] = []
   for (let i = 0; i < offset; i++) cells.push(<div key={'e' + i} />)
   for (let d = 1; d <= daysIn; d++) {
@@ -231,9 +220,10 @@ export function DatePicker({
     onPick(iso)
   }
   const showMonth = (yy: number, mm: number) => {
-    const d = new Date(yy, mm, 1, 12)
-    const ny = d.getFullYear(),
-      nm = d.getMonth()
+    // `mm` may be one before January or after December
+    const first = addMonths(isoOf(yy, 0, 1), mm)
+    const ny = +first.slice(0, 4),
+      nm = +first.slice(5, 7) - 1
     setCur({ y: ny, m: nm })
     setFocusIso(clamp(focusIso.slice(0, 7) === monthKey(ny, nm) ? focusIso : isoOf(ny, nm, 1), min, max))
   }

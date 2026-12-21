@@ -12,6 +12,7 @@ import { lastPlanDay } from '../lib/food-plan.ts'
 import { useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { DatePicker, type DayMark } from './DateField.tsx'
+import { daysInMonth } from '@forklift/core/time'
 
 function FoodCalendar({ date, onPick, close }: { date: string; onPick: (day: string) => void; close: () => void }) {
   const today = todayISO()
@@ -49,10 +50,7 @@ function FoodCalendar({ date, onPick, close }: { date: string; onPick: (day: str
 }
 
 /** The last day of a 'YYYY-MM' month. */
-function lastOf(month: string): string {
-  const [y = 0, m = 1] = month.split('-').map(Number)
-  return `${month}-${new Date(y, m, 0).getDate()}`
-}
+const lastOf = (month: string): string => `${month}-${daysInMonth(month + '-01')}`
 
 export const foodCalendarSheet = (date: string, onPick: (day: string) => void) =>
   useUI.getState().openSheet((close: () => void) => <FoodCalendar date={date} onPick={onPick} close={close} />)

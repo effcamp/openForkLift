@@ -121,6 +121,7 @@ import FoodReminderSettings from '../components/FoodReminderSettings.tsx'
 import DisplayRows from '../components/DisplayRows.tsx'
 import { backToFixedWeek } from '../lib/fixed-week.ts'
 import type { EquipProfile, State, WeightUnit } from '@forklift/core/model'
+import { noonOf } from '@forklift/core/time'
 
 /** What the store's update takes, and the toast. */
 type Update = (fn: (s: State) => void) => void
@@ -167,7 +168,9 @@ const foodPreview = (p: { energyUnit?: string; unitSystem?: string }) =>
 // "Mon" / "Sun", for the Plan & schedule row's preview.
 const shortWeekday = (day: number) => {
   try {
-    return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' }).format(new Date(2024, 0, day === 0 ? 7 : 1))
+    return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' }).format(
+      noonOf(day === 0 ? '2024-01-07' : '2024-01-01')
+    )
   } catch {
     return day === 0 ? 'Sun' : 'Mon'
   }

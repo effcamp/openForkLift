@@ -18,6 +18,7 @@ import { stampWorkout } from '@forklift/core/sync-merge'
 import { isoOf } from '@forklift/core/format'
 import { addWeighIn, readingsOf, timeOf, hashId, type WeighInDay, type WeighInState } from '@forklift/core/weigh-ins'
 import type { BodyCompRecord, State, Workout } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 
 /** A record read from the health hub, before it is checked (HealthRead.java). */
 export interface HubRecord {
@@ -284,8 +285,8 @@ export function bodyCompSummary(store: Partial<BodyStore> | null | undefined): B
     const list = Array.isArray(had) ? had : []
     const latest = list.at(-1)
     if (!latest) continue
-    const want = latest.t - 30 * 24 * 3600e3
-    const older = list.filter(x => x.t <= latest.t - 7 * 24 * 3600e3)
+    const want = latest.t - 30 * DAY_MS
+    const older = list.filter(x => x.t <= latest.t - 7 * DAY_MS)
     const base = older.reduce<BodyPoint | null>(
       (best, x) => (!best || Math.abs(x.t - want) < Math.abs(best.t - want) ? x : best),
       null

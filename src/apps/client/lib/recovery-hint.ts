@@ -23,8 +23,8 @@ import { t } from '@forklift/core/i18n'
 import { DAYN, fmtDate, todayISO } from '@forklift/core/format'
 import { activityStimuli } from './activities.ts'
 import type { Routine, State, Workout } from '@forklift/core/model'
+import { DAY_MS, dayOf, daysBetween, weekdayOf } from '@forklift/core/time'
 
-const DAY = 86400000
 export const HINT_NEGLECT_DAYS = 7
 // A group counts as "your" training once it had work in this window; older is a choice.
 export const HINT_HABIT_DAYS = 60
@@ -59,13 +59,6 @@ export const GROUPS: Record<HintGroup, string[]> = {
   shoulders: ['front-delts', 'side-delts', 'rear-delts']
 }
 
-const iso = (ms: number): string => {
-  const x = new Date(ms)
-  return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, '0')}-${String(x.getDate()).padStart(2, '0')}`
-}
-const daysBetween = (a: string, b: string): number =>
-  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / DAY)
-
 /** When each muscle last had a real set of work (one effective set or more): slug → ms. */
 export function lastWorked(workouts: readonly Workout[] | null | undefined): Record<string, number> {
   const out: Record<string, number> = {}
@@ -99,9 +92,9 @@ function neglectedGroups(last: Record<string, number>, now: number, today: strin
   return (Object.entries(GROUPS) as [HintGroup, string[]][])
     .map(([group, slugs]) => {
       const at = Math.max(...slugs.map(m => last[m] || 0))
-      return { group, at, days: (at > 0 ? daysBetween(iso(at), today) : null) as number }
+      return { group, at, days: (at > 0 ? daysBetween(dayOf(at), today) : null) as number }
     })
-    .filter(g => g.at > now - HINT_HABIT_DAYS * DAY && g.days >= HINT_NEGLECT_DAYS)
+    .filter(g => g.at > now - HINT_HABIT_DAYS * DAY_MS && g.days >= HINT_NEGLECT_DAYS)
     .sort((a, b) => b.days - a.days)
 }
 type Neglected = { group: HintGroup; at: number; days: number }
@@ -146,7 +139,11 @@ function plannedHint(
  */
 export function recoveryHint(
   S: State | null | undefined,
-  { now = Date.now(), today = iso(now), fatigue = {} }: { now?: number; today?: string; fatigue?: Fatigue | null } = {}
+  {
+    now = Date.now(),
+    today = dayOf(now),
+    fatigue = {}
+  }: { now?: number; today?: string; fatigue?: Fatigue | null } = {}
 ): RecoveryHint | null {
   if (!S || S.recoveryHint === false || S.recoveryHintDay === today || S.active) return null
   const workouts = Array.isArray(S.workouts) ? S.workouts : []
@@ -154,7 +151,7 @@ export function recoveryHint(
   const last = lastWorkedAll(S, workouts, now)
   const lastDay = (slugs: readonly string[]): string | null => {
     const at = Math.max(...slugs.map(m => last[m] || 0))
-    return at > 0 ? iso(at) : null
+    return at > 0 ? dayOf(at) : null
   }
   const recovering = (Object.keys(REGIONS) as Region[]).filter(r => regionFatigued(fatigue, r))
   // A group left alone: worked within the habit window, not for 7+ days. The longest gap first.
@@ -177,7 +174,7 @@ function hintDue(workouts: Workout[], now: number, today: string): boolean {
   if (workouts.some(w => w?.d === today)) return false
   const recent = workouts.filter(w => {
     const at = workoutAt(w)
-    return at > now - 30 * DAY && at <= now
+    return at > now - 30 * DAY_MS && at <= now
   })
   return recent.length >= HINT_MIN_RECENT_WORKOUTS
 }
@@ -201,9 +198,9 @@ function freestyleHint(
 // "from Tuesday": the day a region was worked last, as a weekday within the week, else a date.
 export function hintDay(day: string | null | undefined, today: string = todayISO()): string {
   if (!day) return ''
-  const n = Math.round((new Date(today + 'T12:00:00').getTime() - new Date(day + 'T12:00:00').getTime()) / 86400000)
+  const n = daysBetween(day, today)
   if (n === 1) return t('yesterday')
-  if (n > 1 && n < 7) return t(DAYN[new Date(day + 'T12:00:00').getDay()])
+  if (n > 1 && n < 7) return t(DAYN[weekdayOf(day)])
   return fmtDate(day)
 }
 

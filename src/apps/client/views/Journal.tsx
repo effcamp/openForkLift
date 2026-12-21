@@ -6,7 +6,7 @@ import { useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass, dateLocale } from '@forklift/core/i18n'
 import { exOr } from '@forklift/core/exercises'
-import { fmtDate, todayISO, isoOf, uid } from '@forklift/core/format'
+import { fmtDate, todayISO, uid } from '@forklift/core/format'
 import { tappable, useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
   collectNotes,
@@ -37,6 +37,7 @@ import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.tsx'
 import type { EquipProfile, State, Workout } from '@forklift/core/model'
+import { addDays, noonOf } from '@forklift/core/time'
 
 type Note = JournalNote
 type Folder = JournalFolder
@@ -60,7 +61,7 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = (id: string): string => exerciseNameFor(exOr(id))
 const monthLabel = (ym: string) =>
-  new Date(ym + '-15T12:00:00').toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
+  new Date(noonOf(ym + '-15')).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
 const noteIcon = (n: Note) => (n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]) as string
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n: Note) {
@@ -213,11 +214,7 @@ function DatesSheet({
   const [from, setFrom] = useState(filter.from || '')
   const [to, setTo] = useState(filter.to || '')
   const today = todayISO()
-  const back = (days: number) => {
-    const d = new Date()
-    d.setDate(d.getDate() - days)
-    return isoOf(d)
-  }
+  const back = (days: number) => addDays(today, -days)
   const pick = (f: string | null, tt: string | null) => {
     onChange({ ...filter, from: f || undefined, to: tt || undefined })
     close()

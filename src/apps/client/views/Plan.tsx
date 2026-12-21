@@ -55,6 +55,7 @@ import { libraryCountText } from '../lib/hidden-exercises.ts'
 import { backToFixedWeek } from '../lib/fixed-week.ts'
 import { rememberPlanView, usePlanView } from '../lib/plan-view.ts'
 import type { Rotation, Routine, State } from '@forklift/core/model'
+import { weekdayOf } from '@forklift/core/time'
 
 // Lift's Exercises view is the library screen, fetched the first time it is opened (App.tsx
 // loads it lazily as well).
@@ -473,7 +474,7 @@ function Schedule({ S, update, nav, mode }: { S: State; update: Update; nav: Nav
   const loopReorder = useListReorder(seq.length, (from, to) => setSeq(moved(seq, from, to)))
 
   const ws = weekStartOf(S)
-  const todayDow = new Date().getDay()
+  const todayDow = weekdayOf(todayISO())
 
   return (
     <>

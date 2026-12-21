@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type JSX, type MouseEvent, type RefObject, type TouchEvent } from 'react'
 import { fmtNum, fmtDate, MONTHS, isoOf } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
+import { addMonths, dayOf, isInstant, startOfDay } from '@forklift/core/time'
 
 /** One point: when (ms), the value, its day if known, a mark (0 to 1) and a tooltip note. */
 export interface ChartPoint {
@@ -183,13 +184,13 @@ function geometry(o: {
 
 // The month ticks along the bottom: a month each, or start, middle and end on a short span.
 function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
-  const d0 = new Date(t0),
-    d1 = new Date(t1)
   const ticks: Tick[] = []
-  let m = new Date(d0.getFullYear(), d0.getMonth() + 1, 1)
-  while (m <= d1) {
-    ticks.push({ t: +m, txt: t(MONTHS[m.getMonth()] ?? '') })
-    m = new Date(m.getFullYear(), m.getMonth() + 1, 1)
+  if (!isInstant(t0) || !isInstant(t1)) return ticks
+  const monthOf = (day: string) => t(MONTHS[+day.slice(5, 7) - 1] ?? '')
+  let m = addMonths(dayOf(t0).slice(0, 8) + '01', 1)
+  while (startOfDay(m) <= t1) {
+    ticks.push({ t: startOfDay(m), txt: monthOf(m) })
+    m = addMonths(m, 1)
   }
   if (ticks.length === 0 && !single) {
     // Start, middle and end. A span of a day or two gives the same date twice ("16 Oct | 17 Oct |
@@ -197,10 +198,10 @@ function timeTicks(t0: number, t1: number, single: boolean): Tick[] {
     // and a span inside one day gets one date, in the middle.
     for (let i = 0; i <= 2; i++) {
       const tv = t0 + ((t1 - t0) * i) / 2,
-        dd = new Date(tv)
+        day = dayOf(tv)
       const tk: Tick = {
         t: tv,
-        txt: dd.getDate() + ' ' + t(MONTHS[dd.getMonth()] ?? ''),
+        txt: +day.slice(8) + ' ' + monthOf(day),
         anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle'
       }
       if (ticks[ticks.length - 1]?.txt === tk.txt) {
@@ -281,8 +282,7 @@ function hoverPoints(g: Geo, points: ChartPoint[], first: ChartPoint) {
   const rightByDay = new Map(rightPts.map(p => [isoAt(p), p]))
   const hoverDays = new Set(hoverSource.map(isoAt))
   const trendByDay = new Map(smooth?.map(p => [isoAt(p), p.y]))
-  const showYear =
-    new Set([...hoverDays, ...rightByDay.keys()].map(iso => new Date(iso + 'T12:00:00').getFullYear())).size > 1
+  const showYear = new Set([...hoverDays, ...rightByDay.keys()].map(iso => iso.slice(0, 4))).size > 1
   const hoverPts: HoverPoint[] = hoverSource.map(p => {
     const r = rightByDay.get(isoAt(p))
     return {
@@ -328,7 +328,7 @@ function spokenChart({
   const last = pts[pts.length - 1] ?? first
   const withUnit = (v: number, u = unit) => fmtNum(v) + (u ? ' ' + u : '')
   const day = (p: ChartPoint, withYear = showYear) => fmtDate(isoAt(p), true, withYear)
-  const yearOf = (p: ChartPoint) => new Date(isoAt(p) + 'T12:00:00').getFullYear()
+  const yearOf = (p: ChartPoint) => isoAt(p).slice(0, 4)
   const ends = (a: ChartPoint, b: ChartPoint, say: (p: ChartPoint) => string) =>
     a === b ? say(a) : t('{0} to {1}', say(a), say(b))
   // One line: date and value together, since nothing else anchors the value to a day.

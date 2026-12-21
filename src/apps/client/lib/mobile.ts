@@ -9,7 +9,7 @@
 // Like the demo build, MOBILE is replaced at build time, so all of this folds away in
 // web bundles; the Capacitor plugins are only ever imported behind it.
 import { t, tn } from '@forklift/core/i18n'
-import { isoOf, todayISO } from '@forklift/core/format'
+import { todayISO } from '@forklift/core/format'
 import { effectiveRoutineIds } from '@forklift/core/history'
 import { NUDGE_COPY, lineIndex, nudgeFor, nudgeMinute, toneOf } from '@forklift/core/nudge'
 import { excusedOn } from '@forklift/core/day-notes'
@@ -23,6 +23,7 @@ import {
 } from '@forklift/core/checkin-reminder'
 import type { Routine, State } from '@forklift/core/model'
 import type * as Fs from '@capacitor/filesystem'
+import { addDays, dayOf, instantAt, isClock } from '@forklift/core/time'
 
 /** The profile as these reminders read it: S.reminder is the workout reminder's settings. */
 type Profile = State & { reminder?: { on?: boolean; nudge?: boolean; time?: string; tone?: unknown } | null }
@@ -188,6 +189,17 @@ export const REMINDER_WINDOW_DAYS = 60
 const REMINDER_ID_BASE = 1000
 const LEGACY_REMINDER_IDS = Array.from({ length: 7 }, (_, d) => ({ id: 100 + d }))
 
+// Minutes after midnight as 'HH:MM'.
+const clockAt = (min: number): string =>
+  String(Math.floor(min / 60)).padStart(2, '0') + ':' + String(min % 60).padStart(2, '0')
+
+// The reminder's time as 'HH:MM', 08:00 when none is set, null when it is not a time.
+const reminderClock = (time: string | undefined): string | null => {
+  const [h = NaN, m = NaN] = (time || '08:00').split(':').map(Number)
+  const clock = clockAt(h * 60 + m)
+  return isClock(clock) ? clock : null
+}
+
 // Pure date expansion for the native reminder. `now` is injectable so the calendar boundary,
 // completed-day suppression, and today's past-time rule stay deterministic in tests.
 // The day's routines by name, or a count past two; null on a day with none.
@@ -211,14 +223,12 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
   const routines = Array.isArray(S.routines) ? S.routines : []
   const completed = new Set((S.workouts || []).map(w => w.d))
   const state = { ...S, routines, week: S.week || {}, dayPlan: S.dayPlan || {} }
-  const [hour, minute] = (r.time || '08:00').split(':').map(Number)
-  if (hour === undefined || minute === undefined || !Number.isInteger(hour) || !Number.isInteger(minute)) return []
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  const clock = reminderClock(r.time)
+  if (!clock) return []
+  const today = dayOf(now.getTime())
   const notifications: DayNotification[] = []
   for (let offset = 0; offset < REMINDER_WINDOW_DAYS; offset++) {
-    const day = new Date(date)
-    day.setDate(date.getDate() + offset)
-    const iso = isoOf(day)
+    const iso = addDays(today, offset)
     // A day you noted as sick or away (core/day-notes.ts) is off the hook, reminder included.
     if (completed.has(iso) || excusedOn(S, iso)) continue
     // A weekday can hold several routines; name them all, or fall back to a count. Each day is
@@ -226,8 +236,7 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
     // so it is reminded every day (the app re-syncs these after every workout and on open).
     const label = routinesLabel(state, routines, iso)
     if (label == null) continue
-    const at = new Date(day)
-    at.setHours(hour, minute, 0, 0)
+    const at = new Date(instantAt(iso, clock))
     if (at <= now) continue
     notifications.push({
       id: REMINDER_ID_BASE + offset,
@@ -253,20 +262,17 @@ export function buildNudgeNotifications(S: Profile | null | undefined, now: Date
   if (at == null) return []
   const routines = Array.isArray(S.routines) ? S.routines : []
   const copy = NUDGE_COPY[toneOf(r)]
-  const date = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 12)
+  const today = dayOf(now.getTime())
   const notifications: DayNotification[] = []
   for (let offset = 0; offset < NUDGE_WINDOW_DAYS; offset++) {
-    const day = new Date(date)
-    day.setDate(date.getDate() + offset)
-    const iso = isoOf(day)
+    const iso = addDays(today, offset)
     // a session on screen right now is today's workout in the making, not a miss
     if (offset === 0 && S.active) continue
     const ids = nudgeFor(S, iso)
     if (!ids) continue
     const names = ids.map(id => routines.find(x => x.id === id)?.name).filter(Boolean)
     const label = names.length && names.length <= 2 ? names.join(' + ') : tn('{0} routine', '{0} routines', ids.length)
-    const when = new Date(day)
-    when.setHours(Math.floor(at / 60), at % 60, 0, 0)
+    const when = new Date(instantAt(iso, clockAt(at)))
     if (when <= now) continue
     notifications.push({
       id: NUDGE_ID_BASE + offset,

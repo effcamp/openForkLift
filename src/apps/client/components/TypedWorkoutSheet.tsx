@@ -30,6 +30,7 @@ import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import DateField from './DateField.tsx'
 import { Button, Row, Stepper } from './ui.tsx'
 import type { Exercise, State } from '@forklift/core/model'
+import { addDays } from '@forklift/core/time'
 
 const PROBLEM: Record<string, ((r: TypedRow) => string) | undefined> = {
   name: () => t('Start the line with the exercise, then the sets.'),
@@ -94,11 +95,7 @@ export function TypedWorkout({
 }) {
   const S = useStore(s => s.S)
   const toast = useUI(s => s.toast)
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
-  const iso = (d: Date) =>
-    d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-  const [date, setDate] = useState(initial?.date || iso(yesterday))
+  const [date, setDate] = useState(initial?.date || addDays(todayISO(), -1))
   const [time, setTime] = useState(initial?.time || '18:00')
   const [dur, setDur] = useState<number>(initial?.dur || 60)
   const [text, setText] = useState('')

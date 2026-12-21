@@ -14,6 +14,7 @@ import { activeKcal, bodyKgFor } from './active-energy.ts'
 import { workoutSegments } from './health-segments.ts'
 import type { Segment } from './health-segments.ts'
 import type { Entry, Exercise, State, Workout } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 
 type Profile = Partial<State> | null | undefined
 /** A workout as Health Connect gets it (HealthConnectPlugin.java). */
@@ -54,8 +55,7 @@ export const TEXT_MAX = 1000
 //   calories      and the sets as segments, only for a workout of at most ENERGY_SPAN_MS: a longer
 //                 one (forgotten, left running overnight) is written with its real start and end,
 //                 as the log has it, but without them
-export const EPOCH_MS = 978307200000
-export const DAY_MS = 24 * 3600e3
+export const EPOCH_MS = Date.UTC(2001, 0, 1)
 export const MAX_SESSION_MS = 7 * DAY_MS
 export const ENERGY_SPAN_MS = DAY_MS
 export const MAX_KCAL = 20000

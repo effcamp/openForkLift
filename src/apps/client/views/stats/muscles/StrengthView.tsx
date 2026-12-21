@@ -13,6 +13,7 @@ import { isWarmupRow } from '@forklift/core/workout-model'
 import type { State, Workout } from '@forklift/core/model'
 import { type PerMuscle, profileBodyweightKg, round1 } from '../common.ts'
 import type { MusclePick } from './muscle-pick.ts'
+import { DAY_MS } from '@forklift/core/time'
 
 const STRENGTH_LEVELS = [
   { at: STRENGTH_FLOOR, level: 0 },
@@ -48,7 +49,7 @@ function latestMuscleTraining(workouts: Workout[]) {
  * @returns {number} Non-negative whole weeks, including zero for ages under seven days.
  */
 function weeksSinceTraining(now: number, lastTrained: number) {
-  return Math.max(0, Math.floor((now - lastTrained) / 86400000 / 7))
+  return Math.max(0, Math.floor((now - lastTrained) / DAY_MS / 7))
 }
 
 function StrengthLegend() {
@@ -129,7 +130,7 @@ function DetrainedMuscles({ strength, workouts, now }: { strength: PerMuscle; wo
   const detrained = worked.filter((slug: string) => (strength[slug] ?? 0) < 1)
   if (!detrained.length) return null
   const vol90 = loadOfWorkouts(
-    workouts.filter(w => workoutAt(w) > now - 90 * 86400000),
+    workouts.filter(w => workoutAt(w) > now - 90 * DAY_MS),
     null
   )
   return (

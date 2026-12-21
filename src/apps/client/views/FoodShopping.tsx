@@ -10,12 +10,12 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { copyText } from '../lib/clipboard.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { trpc } from '../lib/query.ts'
-import { shiftDay } from '../lib/food-day.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { useFoodPrefs } from '../store/useFood.ts'
+import { addDays } from '@forklift/core/time'
 import './food.css'
 import './food-numbers.css'
 
@@ -72,7 +72,7 @@ export default function FoodShopping() {
           title={t('Nothing planned yet')}
           text={t('Go to tomorrow on the Food tab and add what you will eat. It shows up here, added up.')}
         >
-          <Button variant="tinted" icon="chevronRight" onClick={() => nav(`/food?date=${shiftDay(today, 1)}`)}>
+          <Button variant="tinted" icon="chevronRight" onClick={() => nav(`/food?date=${addDays(today, 1)}`)}>
             {t('Plan tomorrow')}
           </Button>
         </EmptyState>

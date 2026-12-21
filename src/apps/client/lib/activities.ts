@@ -22,6 +22,7 @@
 import { NOTE_MAX } from '@forklift/core/history'
 import { hashId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
+import { DAY_MS, dayOf, noonOf } from '@forklift/core/time'
 
 export const SPORTS = [
   'run',
@@ -229,8 +230,6 @@ export function activityTotals(
 
 /* ---------------------------------------------------------------- recovery ---- */
 
-const localNoon = (iso: string): number => new Date(iso + 'T12:00:00').getTime()
-
 /**
  * What lib/recovery.ts fatigueOf takes as `activities`: one item per activity of the last
  * `windowMs`, { timestamp, sets: { slug: hard-set equivalents } }. The session's end, if it has
@@ -239,12 +238,12 @@ const localNoon = (iso: string): number => new Date(iso + 'T12:00:00').getTime()
 export function activityStimuli(
   S: Maybe<Partial<State>>,
   now: number = Date.now(),
-  windowMs: number = 30 * 86400e3
+  windowMs: number = 30 * DAY_MS
 ): { timestamp: number; sets: Record<string, number> }[] {
   if (S?.activityRecovery === false) return []
   const out: { timestamp: number; sets: Record<string, number> }[] = []
   for (const a of activitiesOf(S)) {
-    const ts = a.at != null && a.at > 0 ? a.at + a.min * 60e3 : localNoon(a.d)
+    const ts = a.at != null && a.at > 0 ? a.at + a.min * 60e3 : noonOf(a.d)
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other
     const scale = (load.sets * a.min) / 30
@@ -295,11 +294,6 @@ function overlapsWorkout(S: Maybe<Partial<State>>, start: number, end: number): 
   return false
 }
 
-const isoLocal = (t: number): string => {
-  const d = new Date(t)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
-
 /**
  * One workout record from the health store (`{ id, sport, start, end, title?, km?, origin?, clientId? }`)
  * as an activity, or null when it is not one: ForkLift's own, strength or gym cardio, a walk, under
@@ -321,7 +315,7 @@ export function activityFromHealth(
   if (min < 5) return null
   if (overlapsWorkout(S, start, end)) return null
   return readActivity({
-    d: isoLocal(start),
+    d: dayOf(start),
     sport: isSport(sport) ? sport : 'other',
     min,
     at: start,

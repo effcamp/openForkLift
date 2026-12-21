@@ -1,5 +1,6 @@
 import { t } from '@forklift/core/i18n'
 import { LB_TO_KG } from '../../lib/recovery.ts'
+import { DAY_MS } from '@forklift/core/time'
 import type { State } from '@forklift/core/model'
 
 /** One weigh-in (S.bodyweight). */
@@ -21,7 +22,7 @@ export const rangeOptions = () => [
 ]
 // Where a range starts, in ms. Worked out once per pick rather than from each render's clock, so
 // the memoised chart arrays below keep their identity (LineChart drops its hover on a new one).
-export const rangeStart = (days: number) => (days ? Date.now() - days * 86400000 : 0)
+export const rangeStart = (days: number) => (days ? Date.now() - days * DAY_MS : 0)
 
 // The user's own last registered bodyweight, in kg: the body-mass part of a bodyweight
 // exercise's load for fatigue and for estimated effort, so both read the same set the same way.

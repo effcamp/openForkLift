@@ -9,6 +9,7 @@ import { weeklyWeights } from '@forklift/core/bodyweight'
 import { bwDeltaColor } from './GoalSheet.tsx'
 import { WeighInRow } from './WeighInRow.tsx'
 import { ui } from './shared.ts'
+import { isDay, noonOf } from '@forklift/core/time'
 
 /* ============================ weigh-ins ============================ */
 // Every weigh-in, week by week (Discord 'Weight'): each week under its mean and how far that
@@ -24,7 +25,8 @@ function WeighIns() {
     () =>
       [...weeks]
         .reverse()
-        .map(w => ({ t: new Date(w.key + 'T12:00:00').getTime(), y: Math.round(w.avg * 100) / 100, d: w.key })),
+        .filter(w => isDay(w.key))
+        .map(w => ({ t: noonOf(w.key), y: Math.round(w.avg * 100) / 100, d: w.key })),
     [weeks]
   )
   const n = useMemo(() => allReadings(st.bodyweight).length, [st.bodyweight])

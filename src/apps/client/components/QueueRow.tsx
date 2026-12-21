@@ -1,11 +1,12 @@
 import { queueView, queueRemaining } from '@forklift/core/queue'
 import { effectiveRoutineIds } from '@forklift/core/history'
-import { fmtDate, isoOf } from '@forklift/core/format'
+import { fmtDate } from '@forklift/core/format'
 import { workoutsOn } from '@forklift/core/backfill'
 import { t } from '@forklift/core/i18n'
 import { sequenceOf, isSimpleSequence } from '@forklift/core/rotation'
 import Icon from './Icon.tsx'
 import type { ISODate, Routine, State, Workout } from '@forklift/core/model'
+import { addDays } from '@forklift/core/time'
 
 /** One session of the week's queue (core/queue.ts queueView). */
 interface QueueItem {
@@ -32,9 +33,7 @@ interface QueueView {
 function nextPlannedDay(S: State, today: ISODate): { iso: ISODate; ids: string[] } | null {
   const due = queueRemaining(S, today)
   for (let i = 0; i < 28; i++) {
-    const d = new Date(today + 'T12:00:00')
-    d.setDate(d.getDate() + i)
-    const iso = isoOf(d)
+    const iso = addDays(today, i)
     const trained = (workoutsOn(S, iso) as Workout[]).flatMap(w =>
       Array.isArray(w.routineIds) ? w.routineIds : [w.routineId]
     )

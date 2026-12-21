@@ -9,13 +9,14 @@ import { t } from '@forklift/core/i18n'
 import { fmtDate, todayISO } from '@forklift/core/format'
 import { nextDays } from '../lib/food-copy.ts'
 import { daysCount, foodsCount, mealLabel } from '../lib/food-labels.ts'
-import { MAX_PLAN, newPlanId, weekdayOf } from '../lib/food-plan.ts'
+import { MAX_PLAN, newPlanId } from '../lib/food-plan.ts'
 import { foodUser } from '../lib/food-queries.ts'
 import { nav } from '../lib/nav.ts'
 import { menuPopover } from '../sheets.tsx'
 import { DayChips } from './FoodPlan.tsx'
 import { Button, Row, Switch, TextField } from './ui.tsx'
 import type { DiaryEntry, DiaryMeal } from '@forklift/contract/food/types'
+import { weekdayOf } from '@forklift/core/time'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
 const says = (e: unknown) => toast((e as Error).message)

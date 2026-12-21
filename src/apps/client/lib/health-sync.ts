@@ -15,7 +15,6 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
-import { isoOf } from '@forklift/core/format'
 import { MOBILE, isAndroid, readJsonFile, writeJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
 import { isOn } from '@forklift/core/modules'
@@ -27,6 +26,7 @@ import type { BodyStore } from './health-read.ts'
 import type { VitalsRead, VitalsStore } from './vitals.ts'
 import type { Exercise, State, Workout } from '@forklift/core/model'
 import { dateBodyComp } from './body-fat.ts'
+import { addDays, DAY_MS, dayOf } from '@forklift/core/time'
 
 type Maybe<T> = T | null | undefined
 type GetState = () => Maybe<State>
@@ -388,20 +388,20 @@ export function initHealthSync(getState: GetState, apply: Apply | null = null): 
 
 // How long after a workout its heart rate is still looked for: Garmin and Fitbit hand theirs to
 // the hub when the watch next syncs, which can be hours later.
-export const HR_WINDOW_MS = 24 * 3600e3
+export const HR_WINDOW_MS = DAY_MS
 // Between two reads of the same thing, at most this often while the app is in use, and this often
 // when it comes back to the foreground.
 const READ_EVERY_MS = 10 * 60e3
 const RESUME_EVERY_MS = 2 * 60e3
 // The first read of weigh-ins goes this far back (what Health Connect gives without the history
 // permission); later ones from the newest seen, minus a margin for a scale that syncs late.
-export const WEIGHT_FIRST_MS = 30 * 24 * 3600e3
+export const WEIGHT_FIRST_MS = 30 * DAY_MS
 // With Health Connect's history permission (Android, idea from #801) the first read goes back a
 // year instead, so a scale's weigh-ins from before ForkLift arrive too. Asked for with the weight;
 // refused, the read simply stays at 30 days.
-export const WEIGHT_HISTORY_MS = 365 * 24 * 3600e3
-const WEIGHT_MARGIN_MS = 2 * 24 * 3600e3
-const SEEN_KEEP_MS = 60 * 24 * 3600e3
+export const WEIGHT_HISTORY_MS = 365 * DAY_MS
+const WEIGHT_MARGIN_MS = 2 * DAY_MS
+const SEEN_KEEP_MS = 60 * DAY_MS
 
 // What a reading brought in here says about where it came from (a profile may hold 'ah', Apple Health).
 const src = 'hc'
@@ -696,10 +696,10 @@ async function readVitalsDays(r: ReadPass) {
   const { h, now, p } = r
   try {
     const known = Object.keys(h.vitals?.days || {}).length > 0
-    const from = isoOf(new Date(now - (known ? 2 : 30) * 24 * 3600e3))
+    const from = addDays(dayOf(now), known ? -2 : -30)
     const res = await p.HC.readVitals({ from })
     lastVitalsRead = now
-    h.vitals = mergeVitals(h.vitals, res || {}, { from, today: isoOf(new Date(now)) })
+    h.vitals = mergeVitals(h.vitals, res || {}, { from, today: dayOf(now) })
   } catch (e) {
     if (!r.error) r.fail(e)
   }
