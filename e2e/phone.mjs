@@ -83,18 +83,23 @@ function keeper(options) {
     })
     // Not inherited: `pnpm phone start | tail` would wait for the whole session to end.
     child.stderr.pipe(process.stderr)
+    let answered = false
+    const answer = (s) => {
+      answered = true
+      resolve(s)
+    }
     child.on('message', (m) => {
       if (m.line) console.log(m.line)
-      if (m.taken) resolve(false)
-      if (m.failed) child.once('exit', () => process.exit(1))
+      if (m.taken) answer(false)
       if (m.ready) {
         child.disconnect()
         child.stderr.destroy()
         child.unref()
-        resolve(m.ready)
+        answer(m.ready)
       }
     })
-    child.on('exit', (code, signal) => { if (code !== 0) stopWith(`The session's process ended (${signal ?? code}).`) })
+    // It has said why, and cleared up after itself, unless it was killed.
+    child.on('exit', (code, signal) => { if (!answered) stopWith(signal || code ? `The session's process ended (${signal ?? code}).` : 'No session was started.') })
   })
 }
 

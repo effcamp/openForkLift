@@ -219,6 +219,11 @@ async function save() {
   await step('the system log', async () => appendFileSync(join(session.dir, 'logcat.txt'), await phone.adb(['logcat', '-d'])))
 }
 
+async function leave() {
+  await lock.release()
+  process.exit()
+}
+
 /** Saves what there is, ends everything the session started, and lets go of the lock. */
 function close() {
   closing ??= (async () => {
@@ -231,10 +236,7 @@ function close() {
     const keeps = session.dir && existsSync(session.dir)
     if (keeps) tidy(session.dir)
     // the answer to who asked goes out first
-    setTimeout(async () => {
-      await lock.release()
-      process.exit()
-    }, 200)
+    setTimeout(() => void leave(), 200)
     return { dir: session.dir, files: keeps ? readdirSync(session.dir) : [], trouble }
   })()
   return closing
@@ -262,7 +264,6 @@ process.on('SIGHUP', () => {})
 const fail = (e) => {
   if (closing) return
   log(e instanceof Error ? e.message : String(e))
-  tell({ failed: e instanceof Error ? e.message : String(e) })
   void close()
 }
 process.on('uncaughtException', fail)
