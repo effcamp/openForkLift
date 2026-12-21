@@ -3,7 +3,7 @@
 
 import { lastAcrossRoutines } from '../history.ts'
 import { gymSplitView } from '../gym-split.ts'
-import { CUT_WHY, FIRST_WHY, keptWeight, liftOf } from './lift.ts'
+import { againWhy, FIRST_WHY, keptWeight, liftOf } from './lift.ts'
 import { climbsReps, countStalls, isNewPlan } from './sessions.ts'
 import { setsReached, withoutLoad } from './bodyweight.ts'
 import type { ExCfg } from '../model.ts'
@@ -73,7 +73,7 @@ function newPlanWhy({ S, cfg, routine, mode }: Lift, last: PastSession, rule: Pr
  */
 function sameAgain(lift: TrainedLift, rule: ProgressionRule): Prescription {
   const { cfg, last, w, mode, policy } = lift
-  const again = { policy, kind: 'hold' as const, why: CUT_WHY }
+  const again = { policy, kind: 'hold' as const, why: againWhy(last) }
   if (mode === 'time') return { ...again, sec: last.goal || cfg.sec }
   const reps = last.goal || cfg.reps || undefined
   if (!(w > 0) && climbsReps(cfg)) {

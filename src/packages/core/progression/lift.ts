@@ -30,8 +30,10 @@ import type {
 } from './types.ts'
 
 export const FIRST_WHY: Why = ['Nothing logged yet, so this session sets the baseline.']
-/** Said of a target that stays because sets were cut (cut-sets.ts). */
-export const CUT_WHY: Why = ['Sets were cut last time, so the same target again.']
+// Said of a target that stays because sets were cut (cut-sets.ts), or the workout was short on time.
+const CUT_WHY: Why = ['Sets were cut last time, so the same target again.']
+const SHORT_WHY: Why = ['Last time was a short workout, so the same target again.']
+export const againWhy = (last: PastSession): Why => (last.short ? SHORT_WHY : CUT_WHY)
 
 export function liftOf(S: ProgState, cfg: ExCfg & { id: string }, routine: RoutineRef, rule: ProgressionRule): Lift {
   const mode = modeOf(cfg)

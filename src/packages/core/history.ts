@@ -39,7 +39,7 @@ import {
   dropsOf,
   clustersOf
 } from './workout-model.ts'
-import { isSkipped } from './cut-sets.ts'
+import { isSkipped, saysNothing } from './cut-sets.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { backoffSetsOf } from './effort-target.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
@@ -611,6 +611,9 @@ export interface LastEntry {
  * routine that has never trained the exercise falls back to its last session anywhere, so a new
  * or copied routine starts from what you actually lift rather than from nothing. With "Last time
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
+ *
+ * What was cut or missed in a workout done short on time is passed over (cut-sets.ts saysNothing), so the next
+ * one opens from the last full session. With no other session to go by it is still the last one.
  */
 export function lastEntryFor(S: State, exId: string, rid?: Maybe<string>): LastEntry | null {
   // An exercise kept per gym (#988, gym-split.ts) reads only this gym's (or brand's) sessions.
@@ -624,6 +627,7 @@ export function lastEntryFor(S: State, exId: string, rid?: Maybe<string>): LastE
 
 function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | null {
   const workouts = S.workouts || []
+  let short: LastEntry | null = null
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]
     if (!w) continue
@@ -649,7 +653,7 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
       // session is one the lifter set up) so "start from your last session" can carry them
       // over. `sets` stays work-only: every existing caller reads what it always read.
       const warmups = en.sets.filter(isWarmupRow)
-      return {
+      const found: LastEntry = {
         d: w.d,
         sets: done,
         target: en.target || null,
@@ -657,9 +661,11 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
         ...(en.planned ? { planned: en.planned } : {}),
         ...(warmups.length ? { warmups } : {})
       }
+      if (!saysNothing(w, en)) return found
+      short ??= found
     }
   }
-  return null
+  return short
 }
 
 /**

@@ -7,7 +7,7 @@
 import { repStep } from '../../history.ts'
 import { nextRung } from '../../ladders.ts'
 import { normalizeRepRange } from '../../rep-range.ts'
-import { CUT_WHY, FIRST_WHY, keptWeight } from '../lift.ts'
+import { againWhy, FIRST_WHY, keptWeight } from '../lift.ts'
 import type { Lift, Prescription, ProgressionRule } from '../types.ts'
 
 export const LADDER_TOP = 12
@@ -53,7 +53,7 @@ function rungOf(lift: Lift): Prescription {
   const weight = load > 0 ? { weight: load } : {}
   // An odd goal (stamped before this step, or from a plain range) rounds down to a whole pair.
   const goal = Math.max(range.repsMin, Math.min(range.reps, Math.floor((last.goal || range.repsMin) / k) * k))
-  if (last.neutral) return { policy, kind: 'hold', ...weight, reps: goal, why: CUT_WHY }
+  if (last.neutral) return { policy, kind: 'hold', ...weight, reps: goal, why: againWhy(last) }
   if (!last.ok)
     return { policy, kind: 'hold', ...weight, reps: goal, why: ['Not every set made {0} yet. Same again.', goal] }
   if (goal >= range.reps) return topOfRung(lift, weight, range.reps)

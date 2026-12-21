@@ -36,6 +36,12 @@ export function isCompoundEx(idOrCfg: Maybe<string | ExCfg>): boolean {
   return COMPOUND.test(n) && !ISOLATION.test(n)
 }
 
+/** Stretches, mobility, rehab and cardio: work that is not about how hard a set is. */
+export const isSoftEx = (id: string): boolean => {
+  const ex = exerciseOf(id)
+  return !!ex && (SOFT_CATS.has(ex.cat ?? '') || ex.bp === 'cardio')
+}
+
 /** What you said the exercise is, or null when its name decides. */
 export function liftKindOf(S: Maybe<Partial<State>>, ref: Ref): LiftKind | null {
   const id = idOf(ref)

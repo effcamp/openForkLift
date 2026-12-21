@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { finishedCut, liveRows } from './cut-sets.ts'
+import { finishedCut, isShort, liveRows } from './cut-sets.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -246,6 +246,8 @@ export function buildCompletedWorkout(
     prs,
     ...(allNoProg ? { excludeFromProgression: true } : {}),
     ...(sessionNote ? { note: sessionNote } : {}),
+    // Done short on time (short-session.ts): the minutes picked.
+    ...(isShort(active) ? { short: active.short } : {}),
     // Circuits, AMRAPs, EMOMs and intervals run on the clock (lib/circuit.ts runResult): rounds,
     // the AMRAP score, the round times, so the history can show them and the next run compare.
     ...(Array.isArray(active.circuits) && active.circuits.length

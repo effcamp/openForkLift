@@ -1,0 +1,145 @@
+import { describe, expect, it } from 'vitest'
+import { EXDB, isAssisted } from '../exercises.ts'
+import { buildCompletedWorkout } from '../finish-workout.ts'
+import { nextPrescription } from '../progression.ts'
+import { buildSessionEntries } from '../session-start.ts'
+import { shortSession } from '../short-session.ts'
+import { isWarmupRow } from '../workout-model.ts'
+
+// A workout short on time (#476) under every rule: it can help, never hurt. Every session is built, cut short,
+// lifted and saved the way the app does it, and the next one is built from the log.
+const MAIN = '0025'
+const ACCESSORY = '0198'
+const BODY = '0662'
+const ASSISTED = EXDB.find(e => isAssisted(e.id)).id
+const R = '2026-02-'
+
+function rig(cfg) {
+  const routine = { id: 'r', name: 'A', ex: [cfg] }
+  let st = { unit: 'kg', workouts: [], exWeights: {}, routines: [routine] }
+  const next = (as = cfg) => nextPrescription(st, as, as === cfg ? routine : { ...routine, ex: [as] })
+  const save = (entries, mark, lift) => {
+    const sets = e => e.sets.map(s => (isWarmupRow(s) ? { ...s, done: true } : lift(s)))
+    const d = R + String(st.workouts.length + 1).padStart(2, '0')
+    const active = { id: d, d, start: 1, routineIds: ['r'], entries: entries.map(e => ({ ...e, rid: 'r', sets: sets(e) })), ...mark }
+    st = { ...st, workouts: [...st.workouts, buildCompletedWorkout(active, { end: 1000 })] }
+  }
+  return {
+    next,
+    full: (lift = hit) => save(buildSessionEntries(st, routine), {}, lift),
+    short: (lift = hit) =>
+      save(shortSession(st, buildSessionEntries(st, routine), { minutes: 30, estimate: () => 1, clocked: () => false }), { short: 30 }, lift)
+  }
+}
+const hit = s => ({ ...s, done: true })
+const plus = n => s => ({ ...s, done: true, ...(s.sec ? { sec: s.sec + 10 * n } : { r: s.r + n }) })
+const under = s => ({ ...s, done: true, ...(s.sec ? { sec: s.sec - 10 } : { r: s.r - 3 }) })
+const lighter = s => ({ ...s, done: true, w: (s.w || 0) - 10 })
+const heavier = s => ({ ...s, done: true, w: (s.w || 0) + 10 })
+const aim = ({ weight, reps, sec, sets, rowReps, rest }) => ({ weight, reps, sec, sets, rowReps, rest })
+
+const RULES = {
+  linear: { sets: 3, reps: 8, weight: 60, inc: 2.5, prog: 'linear' },
+  greyskull: { sets: 3, reps: 8, weight: 60, inc: 2.5, prog: 'greyskull' },
+  double: { sets: 3, reps: 10, repsMin: 8, weight: 60, inc: 2.5, prog: 'double' },
+  steady: { sets: 3, reps: 10, repsMin: 8, weight: 60, inc: 2.5, prog: 'steady' },
+  triple: { sets: 3, setsMax: 5, reps: 10, repsMin: 8, weight: 60, inc: 2.5, prog: 'triple' },
+  density: { sets: 3, reps: 8, weight: 60, inc: 2.5, prog: 'density', restSec: 120, restMin: 60 },
+  time: { sets: 3, sec: 30, mode: 'time', prog: 'time' },
+  ladder: { id: BODY, sets: 3, reps: 12, repsMin: 5, prog: 'ladder' },
+  bodyweight: { id: BODY, sets: 3, reps: 10, prog: 'linear' },
+  assisted: { id: ASSISTED, sets: 3, reps: 8, weight: 40, inc: 5, prog: 'linear' }
+}
+const CASES = Object.entries(RULES).flatMap(([name, cfg]) =>
+  cfg.id ? [[name, cfg]] : [[`${name}, a main lift`, { ...cfg, id: MAIN }], [`${name}, an accessory`, { ...cfg, id: ACCESSORY }]]
+)
+
+describe.each(CASES)('short workouts under %s', (_name, cfg) => {
+  // The target the first short workout was built with, and what follows whatever happens in them.
+  const after = (...shorts) => {
+    const r = rig(cfg)
+    r.full()
+    const asked = r.next()
+    for (const s of shorts) r.short(s)
+    const next = r.next()
+    r.full()
+    return { asked, next, then: r.next() }
+  }
+  const same = ({ asked, next }) => {
+    const planned = { weight: cfg.weight, reps: cfg.reps, sec: cfg.sec }
+    for (const k of ['weight', 'reps', 'sec']) expect(next[k] ?? planned[k] ?? 0).toBe(asked[k] ?? planned[k] ?? 0)
+    if (asked.rowReps) expect(next.rowReps).toEqual(asked.rowReps)
+    if (asked.rest) expect(next.rest).toBe(asked.rest)
+  }
+
+  it('ask for the same again after a week of them, whatever was done', () => {
+    for (const week of [[hit, hit, hit], [plus(6), plus(6), plus(6)], [under, under, under, under], [plus(6), under, hit]])
+      same(after(...week))
+  })
+
+  it('leave a weight changed on the day out of it', () => {
+    if (!cfg.weight) return
+    same(after(lighter, lighter))
+    same(after(heavier, heavier))
+  })
+
+  it('do not hold up the next full session', () => {
+    const { next, then } = after(plus(6), under)
+    expect(aim(then)).not.toEqual(aim(next))
+    expect(then.kind).not.toBe('deload')
+  })
+})
+
+describe('a main lift planned with one top set', () => {
+  const one = { id: MAIN, sets: 1, reps: 5, weight: 60, inc: 2.5, prog: 'linear', backoffSets: { sets: 2, pct: 15, reps: 8 } }
+
+  it('earns its raise on a good day, and loses nothing on a bad one', () => {
+    const good = rig(one)
+    good.full()
+    good.short()
+    expect(good.next()).toMatchObject({ kind: 'up', weight: 65 })
+    for (const bad of [under, lighter]) {
+      const r = rig(one)
+      r.full()
+      for (let i = 0; i < 4; i++) r.short(bad)
+      expect(r.next()).toMatchObject({ kind: 'hold', weight: 62.5, reps: 5 })
+      expect(r.next().why[0]).toMatch(/short workout/)
+    }
+  })
+
+  it('keeps a streak of misses as it was', () => {
+    const r = rig({ ...one, backoffSets: undefined })
+    r.full()
+    r.full(under)
+    r.full(under)
+    r.short(under)
+    expect(r.next().kind).toBe('hold')
+    r.full(under)
+    expect(r.next().kind).toBe('deload')
+  })
+})
+
+describe('a short workout', () => {
+  it('has its undulating day, and is no measure of the weights', () => {
+    const cfg = { id: ACCESSORY, sets: 3, reps: 8, weight: 60, inc: 2.5, prog: 'undulating' }
+    const next = lift => {
+      const r = rig(cfg)
+      for (let i = 0; i < 3; i++) r.full()
+      r.short(lift)
+      return r.next()
+    }
+    expect(next(hit).dup).toBe(1)
+    for (const lift of [plus(8), under, heavier]) expect(aim(next(lift))).toEqual(aim(next(hit)))
+  })
+
+  it('opens an edited plan at the reps that were asked for', () => {
+    const cfg = { ...RULES.double, id: ACCESSORY, reps: 15 }
+    const r = rig(cfg)
+    r.full(s => ({ ...s, r: 9, done: true }))
+    const asked = r.next().reps
+    for (const lift of [plus(6), under]) {
+      r.short(lift)
+      expect(r.next({ ...cfg, reps: 16 })).toMatchObject({ weight: 60, reps: asked })
+    }
+  })
+})
