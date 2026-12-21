@@ -15,7 +15,7 @@ import { EXIDX, canonicalExId } from '@forklift/core/exercises'
 import { kgToUnit, perWeekText, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
 import { checkInAnswered, foodUser, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
-import { trpc } from '../lib/query.ts'
+import { queryClient, trpc } from '../lib/query.ts'
 import type { ApiError } from '../lib/api.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
@@ -619,6 +619,11 @@ export default function FoodCheckIn() {
   }
   const send = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
     try {
+      // the server lets a skip take the place of any answer, so one given on another device is looked for first
+      if (action === 'skip') {
+        const now = trpc.food.checkIn.get.queryOptions({ date: today }, { staleTime: 0, retry: false })
+        if (answerToday(await queryClient.query(now))) throw new Error(t('You already checked in today.'))
+      }
       const { checkIn } = await trpcClient.food.checkIn.decide.mutate({
         date: today,
         action,

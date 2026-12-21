@@ -80,7 +80,9 @@ const ANSWERS = ['Use the new targets', 'Edit', 'Skip this week']
 /** Which of the three answers can be tapped. */
 const offered = async () => {
   await screen.until(() => expect(screen.page()).toContain('Protein150 g160 g'))
-  return ANSWERS.filter(screen.has)
+  const can: string[] = []
+  for (const a of ANSWERS) if (screen.has(a) && (await screen.can(a))) can.push(a)
+  return can
 }
 
 beforeEach(() => {
@@ -120,7 +122,7 @@ it('skips a week without touching the targets', async () => {
   // a skipped day can still take them
   await screen.until(() => expect(screen.page()).toContain('A preview of next week'))
   expect(screen.page()).not.toContain("Today's check-in")
-  expect(await offered()).toEqual(ANSWERS)
+  await screen.until(async () => expect(await offered()).toEqual(ANSWERS))
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
   expect(current.energy).toBe(2310)
@@ -169,7 +171,7 @@ it('a proposal that could not be taken is still there', async () => {
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.said()).toBe(BROKE))
   expect(await screen.can('Use the new targets')).toBe(true)
-  expect(await offered()).toEqual(ANSWERS)
+  await screen.until(async () => expect(await offered()).toEqual(ANSWERS))
   expect(current.energy).toBe(2200)
 })
 
@@ -179,7 +181,7 @@ it('without a connection the answers stay, and work once it is back', async () =
   s.online = false
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.said()).toBe(OFFLINE))
-  expect(await offered()).toEqual(ANSWERS)
+  await screen.until(async () => expect(await offered()).toEqual(ANSWERS))
   s.online = true
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
@@ -216,6 +218,27 @@ it('an answer given on another device takes the place of the buttons', async () 
   expect(s.sent('food.checkIn.decide')).toEqual([])
 })
 
+it('a skip does not undo an answer given on another device', async () => {
+  await open()
+  await offered()
+  decide('accept')
+  await screen.tap('Skip this week')
+  await screen.until(() => expect(screen.said()).toBe('You already checked in today.'))
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(answered?.status).toBe('accepted')
+  expect(ANSWERS.filter(screen.has)).toEqual([])
+})
+
+it('a skip without a connection is not sent, and can be tapped again', async () => {
+  await open()
+  await offered()
+  s.online = false
+  await screen.tap('Skip this week')
+  await screen.until(() => expect(screen.said()).toBe(OFFLINE))
+  await screen.until(async () => expect(await offered()).toEqual(ANSWERS))
+  expect(answered).toBeNull()
+})
+
 it('closes the sheet when the answer was given on another device meanwhile', async () => {
   await open()
   await screen.tap('Edit')
@@ -232,7 +255,7 @@ it('offers the answers again on a later day', async () => {
   answered = { ...decide('accept'), date: addDays(todayISO(), -1) }
   current = { ...current, protein: 150 }
   await open()
-  expect(await offered()).toEqual(ANSWERS)
+  await screen.until(async () => expect(await offered()).toEqual(ANSWERS))
   expect(screen.page()).toContain('A preview of next week')
   expect(screen.page()).not.toContain("Today's check-in")
 })
