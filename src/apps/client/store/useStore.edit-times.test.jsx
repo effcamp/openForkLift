@@ -595,6 +595,39 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(await ends()).toEqual(['kg', 'w1 corrected 100', 'w2 other 100'])
   })
 
+  it.each(['kg', 'lb'])('an edit here from before it stays with an exercise that is always in %s', async unit => {
+    there(S => { S.exUnit = { bench: { unit, _ts: 1 } } })
+    await store().pullState()
+    link = 'deaf'
+    await here(note('one'))
+    link = 'down'
+    quietly(note('two'))
+    quietly(noteOther('mine'))
+    lbThere()
+    await ends()
+    expect(store().S.workouts.map(w => w.note)).toEqual(['two', 'mine'])
+  })
+
+  it('an edit made after it stays, also when there was no room for its time', async () => {
+    link = 'down'
+    lbThere()
+    const set = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === 'gym_records') throw new Error('full'); set(k, v) })
+    quietly(note('corrected'))
+    expect(full.mock.calls.some(([k]) => k === 'gym_records')).toBe(true)
+    full.mockRestore()
+    expect(await ends()).toEqual(['lb', 'w1 corrected 221', 'w2 other 221'])
+  })
+
+  it('an edit taken back while its push waited for an answer stays taken back', async () => {
+    link = 'deaf'
+    await here(note('one'))
+    link = 'down'
+    quietly(note('first'))
+    lbThere()
+    expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
+  })
+
   it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
     link = 'down'
     await store().setUnit('lb')

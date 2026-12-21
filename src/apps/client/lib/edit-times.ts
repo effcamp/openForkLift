@@ -4,7 +4,7 @@
    has settled the record.
 
    - noteEdits: a change to the copy, from what it was to what it is.
-   - firstEdits: a copy with changes from before the times were kept.
+   - firstEdits, withUntimed: changes with no time kept, from before there were any or not saved.
    - convertEdits, editsAfterMending: the copy changed without an edit, and the edits stay what they were.
    - noteSent: a batch goes out, and what is edited from here on is a later edit (`again`).
    - correctTimes: this device's clock turned out to be wrong.
@@ -176,6 +176,22 @@ export function firstEdits(S: Doc, { known, inflight, defaults }: Omit<Standing,
       if (out[key]) out[key].at = c.at
     } else if (out[key] || (!h && !known[key]))
       out[key] = switched > c.at && h ? { at: c.at, h } : { at, h, again: true }
+  }
+  return out
+}
+
+/** The edits with one for every change `edits` says nothing of, made at `at`: before the copy is converted, or such
+    a change could not be told from what only the switch changed. */
+export function withUntimed(S: Doc, { known, edits, inflight, defaults }: Standing, at: number): Edits {
+  const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c]))
+  const out: Edits = { ...edits }
+  for (const c of pendingChanges(S, known, at, () => '', { defaults, edits })) {
+    const key = keyOf(c.kind, c.id)
+    const h = sentHash(c)
+    if (c.at === DEFAULT_AT || edits[key]?.h === h) continue
+    const s = sent.get(key)
+    if (s && sentHash(s) === h) out[key] = { at: s.at, h }
+    else out[key] = { at, h, ...(s ? { again: true } : {}) }
   }
   return out
 }

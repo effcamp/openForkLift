@@ -7,7 +7,7 @@ import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
-import { loadRecs, neverSynced, saveEdits } from './records.ts'
+import { loadRecs, neverSynced, putRecs, saveEdits } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { say } from './say.ts'
 import { newSession } from './session.ts'
@@ -157,7 +157,8 @@ function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
   // Saved beside another copy than this one, what is known says nothing of what this one lacks.
   const apart = !!r.wid && !readWidLine().includes(r.wid)
   if (r.server !== own.server || neverSynced(r) || apart) {
-    ctx.recs = own
+    if (ctx.recs && r.server === own.server) putRecs(ctx.recs, own)
+    else ctx.recs = own
     ctx.recsUnsaved = wasUnsaved
     return false
   }
@@ -170,12 +171,14 @@ function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
   const converted = localRecords(convertStateUnit(mine, unit), own.known)
   const known = { ...r.known }
   const noted = { ...r.edits }
+  // Of those on their way, the ones sent as they were before the edit here.
+  const older = (key: string, at: number) => r.inflight?.some(c => keyOf(c.kind, c.id) === key && c.at < at)
   for (const { key, edit, base, patch } of edits) {
     if (base) known[key] = base
     else drop(known, key)
     const l = converted.get(key)
     if (l) patch.data = l.data
-    noted[key] = { ...edit, h: l?.h ?? '' }
+    noted[key] = { ...edit, h: l?.h ?? '', ...(older(key, edit.at) ? { again: true } : {}) }
   }
   const patches = edits.map(e => e.patch)
   const to = convertStateUnit(theirs, unit)

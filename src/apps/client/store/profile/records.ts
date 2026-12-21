@@ -6,6 +6,7 @@ import {
   firstEdits,
   isEarly,
   noteEdits,
+  withUntimed,
   type EditTime
 } from '../../lib/edit-times.ts'
 import { LIST_KINDS, joinProfile, splitProfile, type ProfileRecord } from '../../lib/profile-records.ts'
@@ -148,14 +149,17 @@ export function loadRecs(ctx: Ctx, unpaired = false): Recs {
     /* none */
   }
   const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null, edits: {} }
-  // The same object while the account and server stay: a push or pull holding it sees what the
-  // others it runs into (takeRecords, a count) read and write.
-  if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) {
-    const r = ctx.recs as unknown as Record<string, unknown>
-    for (const k of Object.keys(r)) delete r[k]
-    Object.assign(ctx.recs, next)
-  } else ctx.recs = next
+  if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) putRecs(ctx.recs, next)
+  else ctx.recs = next
   return ctx.recs
+}
+
+/** What the sync knows, in the same object while the account and server stay: a push or pull holding it sees what
+    the others it runs into (takeRecords, a count) read and write. */
+export function putRecs(into: Recs, from: Recs) {
+  const r = into as unknown as Record<string, unknown>
+  for (const k of Object.keys(r)) delete r[k]
+  Object.assign(into, from)
 }
 
 // Never ahead of the saved copy: with the copy's last save refused (storage full), a restart
@@ -240,7 +244,9 @@ function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): b
 function turnedOver(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): string {
   const part = joinProfile([{ kind: r.kind, id: r.id, ord: 0, data: r.data }])
   const none = Object.fromEntries(Object.values(LIST_KINDS).map(field => [field, []]))
-  const turned = convertStateUnit(asState({ ...S, ...none, ...part, unit: from }), from === 'kg' ? 'lb' : 'kg')
+  // `part` has every map, most of them empty: the units of the exercises are this copy's.
+  const exUnit = { ...(S.exUnit as Doc), ...(part.exUnit as Doc) }
+  const turned = convertStateUnit(asState({ ...S, ...none, ...part, exUnit, unit: from }), from === 'kg' ? 'lb' : 'kg')
   const own = Object.fromEntries(Object.keys(part).map(field => [field, (turned as Doc)[field]]))
   return hashOf(splitProfile(own).find(x => x.kind === r.kind && x.id === r.id)?.data)
 }
@@ -303,6 +309,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   if (got.length) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
+    if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
     const unit = pulledUnit(got)
     if (unit?.convert && !ownSwitch(r, unit)) {
       const from = unit.to === 'kg' ? 'lb' : 'kg'

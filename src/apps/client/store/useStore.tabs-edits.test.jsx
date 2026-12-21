@@ -232,6 +232,17 @@ describe('the same record edited in both, the later edit stays', () => {
     expect(await ends()).toEqual(['later', 'later', 'later'])
   })
 
+  it('with no room for the later one, and the earlier one on its way and lost to another device', async () => {
+    edit(1, first('earlier'))
+    tell()
+    there(first('theirs'))
+    clock += 1000
+    await withNoRoom(() => edit(0, first('later')))
+    await tabs[1].getState().pushState()
+    edit(1, S => { S.restSec = 45 })
+    expect(await ends()).toEqual(['later', 'later', 'later'])
+  })
+
   it.each([['an edit', first('later'), 'later'], ['a deletion', S => { S.workouts.shift() }, undefined]])('%s, with more saves since than are remembered', async (_, mut, want) => {
     edit(0, first('earlier'))
     tell()
@@ -239,6 +250,35 @@ describe('the same record edited in both, the later edit stays', () => {
     for (let i = 0; i < 25; i++) edit(1, S => { S.restSec = 100 + i })
     expect(await ends()).toEqual([want, want, want])
   })
+})
+
+it('a push under way in a tab with no room goes on from where it was, when the other tab saves', async () => {
+  server.write({ ...server.doc(), workouts: [...server.doc().workouts, workout('w3', 'third', '2026-12-03')] }, clock)
+  await settle()
+  server.posts.length = 0
+  const whole = wire.answer
+  let land
+  let push
+  await withNoRoom(async () => {
+    tabs[0].getState().update(S => { S.workouts[0].note = 'mine' })
+    clock += 1000
+    wire.answer = async (...a) => { const answer = await whole(...a); return new Promise(resolve => { land = () => resolve(answer) }) }
+    push = tabs[0].getState().pushState()
+    await flush()
+  })
+  wire.answer = whole
+  there(S => { S.workouts[1].note = 'theirs'; S.workouts.pop() })
+  clock += 1000
+  tabs[1].getState().update(S => { S.restSec = 45 })
+  tell()
+  // Closed: what is left to send is the first tab's.
+  tabs.pop().setState({ user: null, ready: false })
+  clock += 1000
+  land()
+  await push
+  await settle()
+  for (const S of everywhere()) expect([...S]).toEqual([['w1', 'mine'], ['w2', 'theirs'], ['rest', 45]])
+  expect(server.sent().length).toBeLessThan(20)
 })
 
 describe('any order', () => {
