@@ -99,13 +99,7 @@ export async function diaryChanged(...dates: string[]): Promise<void> {
     food.checkIn.pathFilter()
   )
   // Totals are the server's to work out (unknown stays unknown): the day is read again, not summed here.
-  await now(
-    food.diary.gaps.pathFilter(),
-    ...[...new Set(dates)].flatMap(date => [
-      food.diary.day.queryFilter({ date }),
-      food.diary.companions.queryFilter({ date })
-    ])
-  )
+  await now(food.diary.gaps.pathFilter(), ...[...new Set(dates)].map(date => food.diary.day.queryFilter({ date })))
 }
 /** A meal with nothing in it was explained: another day may count now. */
 export async function gapsChanged(): Promise<void> {

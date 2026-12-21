@@ -186,7 +186,7 @@ h2.lrow-m{margin:0;font:inherit}
 .food-supp-line .menu-btn{align-self:flex-start;max-width:100%}
 .food-supp-name{display:flex;align-items:center;gap:5px;min-width:0}
 .food-supp-name .food-star{flex:none;width:14px;height:14px}
-/* Logging again (area 2): repeat the day before, an empty meal's offer, "usually with", the meal menu. */
+/* Logging again (area 2): repeat the day before, an empty meal's offer, the meal menu. */
 .food-repeat{margin-top:14px}
 .food-offer .lrow-t{color:var(--acc-ink)}
 .food-offer-i{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:var(--acc-soft);color:var(--acc-ink)}
