@@ -250,6 +250,37 @@ describe('boot when the server refuses the pairing token', () => {
   })
 })
 
+describe('no room in the WebView\'s storage any more (#453)', () => {
+  it('what was edited before and since is sent after a restart, and what another device added stays', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const pullsOnly = (path, method, init) => (method === 'POST' && path.startsWith('/api/gym/sync') ? refusing() : srv.handle(path, method, init))
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    h.server = pullsOnly
+    useStore.getState().update(s => { s.workouts[0].name = 'before' })
+    srv.write({ ...srv.doc(), workouts: [...srv.doc().workouts, workout('theirs', '2026-09-11')] })
+    const set = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_state_v1') throw new Error('full')
+      set(k, v)
+    })
+    await useStore.getState().pullState()
+    useStore.getState().update(s => { s.workouts.push(workout('since', '2026-09-12')) })
+    await sleep(900)                                      // the file mirror's debounce
+    expect(full.mock.calls.some(([k]) => k === 'gym_state_v1')).toBe(true)
+    full.mockRestore()
+
+    useStore.setState({ user: null, ready: false })
+    h.server = srv.handle
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(srv.doc().workouts.map(x => [x.id, x.name])).toEqual([['w1', 'before'], ['theirs', undefined], ['since', undefined]])
+    expect(useStore.getState().S.workouts).toEqual(srv.doc().workouts)
+    expect(srv.sent().filter(c => c.deleted)).toEqual([])
+  })
+})
+
 describe('a phone an earlier version already unpaired', () => {
   const week = () => ({ ...clone(SERVER_STATE), _ts: 3000, _rev: undefined, restSec: 60, routines: [routine('push', 15), routine('new-plan', 8)], workouts: [workout('w1', '2026-09-10'), workout('w-week', '2026-09-18')] })
 

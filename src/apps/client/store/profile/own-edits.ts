@@ -37,7 +37,11 @@ export function withOwnEdits(mine: State, own: Recs, theirs: State, r: Recs): { 
     else drop(known, key)
     const l = converted.get(key)
     if (l) patch.data = l.data
-    noted[key] = { ...edit, h: l?.h ?? '', ...(sent(r.inflight, key, edit.at) || sent(own.inflight, key) ? { again: true } : {}) }
+    noted[key] = {
+      ...edit,
+      h: l?.h ?? '',
+      ...(sent(r.inflight, key, edit.at) || sent(own.inflight, key) ? { again: true } : {})
+    }
   }
   const patches = edits.map(e => e.patch)
   const S = asState(

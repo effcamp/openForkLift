@@ -290,6 +290,7 @@ it('an edit saved in one tab is not lost when the other has no room for what it 
   there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
   await withNoRoom(() => tabs[0].getState().pullState())
   for (const t of tabs.splice(0)) t.setState({ user: null, ready: false })
+  for (const a of listening.splice(0)) window.removeEventListener(...a) // a closed tab hears nothing
   await openTab()
   wire.answer = whole
   await settle()

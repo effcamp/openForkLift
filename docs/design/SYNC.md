@@ -165,6 +165,12 @@ batch sent without an answer yet, which goes again as it is so the server answer
   puts its own unsettled edits onto it, with their times and the versions they were made on (`takeWithOwnEdits`);
   a record the other tab edited later stays as that one left it. `gym_records` says which save it belongs to
   (`wid`): beside another copy it says nothing of what that copy lacks, and the two are merged instead.
+- **No room for the copy** (#453): `gym_records` is never saved ahead of the copy, or a restart would count what the
+  older copy lacks as deleted. While the copy's save is refused, both stay as they were saved last and the rest waits in
+  memory (`saveRecs`), so a restart goes on from there, with the edits that were not sent by then. The same while what
+  was read off the server is waiting for the copy made of it: a sign-in's question, "Merge them in" (`takeKnown`,
+  `saveTaken`). The other way round, a copy saved without `gym_records` (the app was closed between the two writes) has
+  edits without a time: they get the one of that copy at the first edit or sync after the start (`noteUntimed`).
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it
