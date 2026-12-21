@@ -3,6 +3,7 @@
 // The layers and their order come from scripts/env.mjs, the same loader the dev scripts use:
 // .env < main checkout's .env.local < this checkout's .env.local < the shell. The app under test
 // is the gym frontend, so it gets the GYM_WEB scope (GYM_WEB__API_TARGET reaches Vite as API_TARGET).
+import { mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { forScope, loadLayers } from '../scripts/env.mjs'
@@ -11,6 +12,15 @@ import { ensureWorktreeEnv } from '../scripts/worktree.mjs'
 export const e2eDir = dirname(fileURLToPath(import.meta.url))
 export const repoRoot = resolve(e2eDir, '..')
 export const artifactsDir = join(e2eDir, '.artifacts')
+export const sessionsDir = join(artifactsDir, 'sessions')
+
+/** Makes the folder of a recorded session, in the browser or on the phone: <timestamp>-<label>. */
+export function newSessionDir(label) {
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
+  const dir = join(sessionsDir, [stamp, label.replace(/[^\w.-]+/g, '-')].filter(Boolean).join('-'))
+  mkdirSync(dir, { recursive: true })
+  return dir
+}
 
 // Every worktree runs its own app on its own port, so agents can validate in parallel. E2E_PORT
 // comes from the worktree's port block in .env.local (scripts/worktree.mjs, made here if missing)

@@ -355,8 +355,9 @@ The repo is meant to be public, and done properly:
 - **Checking changes in the app**: Playwright in `e2e/`, on a phone-sized Chromium. Agents drive
   the running app with the Playwright CLI and record a video and trace of the session
   (`pnpm browse`, skill `validate-in-browser`); scripted specs run with `pnpm test`. Each
-  worktree gets its own app port and browser session, so agents can check in parallel. Android
-  (the app's WebView through Playwright's `_android` API) comes after the APK pipeline. See issue 12.
+  worktree gets its own app port and browser session, so agents can check in parallel. What only
+  the phone shows is checked the same way on an Android emulator, one session at a time (`pnpm phone`,
+  e2e/README.md). See issues 12 and 38.
 - **Tooling**: pnpm, enforced, with one workspace and one lockfile (decided 2026-12-13; see
   docs/DEV_ENVIRONMENT.md#pnpm), TypeScript everywhere new. Dependabot for updates, weekly with a
   7-day cooldown, and pnpm's `minimumReleaseAge` holds hand installs to the same week (decided

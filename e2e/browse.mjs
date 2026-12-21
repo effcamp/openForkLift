@@ -19,11 +19,10 @@ import { execFileSync, spawn } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { closeSync, existsSync, mkdirSync, openSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync } from 'node:fs'
 import { join, relative } from 'node:path'
-import { appCommand, appDir, artifactsDir, baseURL, repoRoot, session } from './env.mjs'
+import { appCommand, appDir, artifactsDir, baseURL, newSessionDir, repoRoot, session, sessionsDir } from './env.mjs'
 
 const require = createRequire(import.meta.url)
 const cliPath = require.resolve('@playwright/cli/playwright-cli.js')
-const sessionsDir = join(artifactsDir, 'sessions')
 const cliOutDir = join(artifactsDir, 'cli')
 const stateFile = join(sessionsDir, 'current.json')
 const appPidFile = join(artifactsDir, 'app.pid')
@@ -80,10 +79,6 @@ function readState() {
   return existsSync(stateFile) ? JSON.parse(readFileSync(stateFile, 'utf8')) : null
 }
 
-function stamp() {
-  return new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15)
-}
-
 function show(path) {
   return relative(process.cwd(), path) || '.'
 }
@@ -99,9 +94,7 @@ async function start(args) {
   const headed = headedAt >= 0 && args.splice(headedAt, 1).length > 0
   const path = args[0] || '/'
 
-  const name = [stamp(), label.replace(/[^\w.-]+/g, '-')].filter(Boolean).join('-')
-  const dir = join(sessionsDir, name)
-  mkdirSync(dir, { recursive: true })
+  const dir = newSessionDir(label)
 
   const startedApp = await ensureApp(join(dir, 'app.log'))
   cli(['open', `--device=${device}`, ...(headed ? ['--headed'] : [])], { quiet: true })
