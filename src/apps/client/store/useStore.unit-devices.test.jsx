@@ -383,6 +383,56 @@ it('an exercise with a unit of its own, set together with the workout: converted
   expect(weightOf(await settle(), 'w3')).toBe(77.1618)
 })
 
+// #501: the plan of a backup exercise sits inside the plan of the one it stands in for.
+describe('a backup exercise with a plan of its own', () => {
+  const slot = (kg, backupKg) => ({ id: 'bench', sets: 3, reps: 5, weight: kg, subs: ['press'], subCfg: { press: { sets: 3, reps: 8, weight: backupKg } } })
+  const plans = S => S.routines.map(r => [r.id, r.ex[0].weight, r.ex[0].subCfg.press.weight])
+  const routine = (id, kg, backupKg) => S => { S.routines = [...(S.routines || []), { id, name: id, ex: [slot(kg, backupKg)] }] }
+
+  it('switched on one device: both hold the same numbers, and the first ones after switching back on the other', async () => {
+    await b.update(routine('r1', 100, 70))
+    await b.push()
+    await a.pull()
+    later()
+    b.link = 'down'
+    await b.update(S => { routine('r2', 80, 60)(S); S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(100, 70) }] } })
+    later()
+    await a.setUnit('lb')
+    await settle()
+    for (const S of [a.S, b.S, server.doc()]) expect(plans(S)).toEqual([['r1', LB(100), LB(70)], ['r2', LB(80), LB(60)]])
+    expect(b.S.active.entries[0].target).toEqual(slot(LB(100), LB(70)))
+    later()
+    await b.setUnit('kg')
+    await settle()
+    for (const S of [a.S, b.S, server.doc()]) expect(plans(S)).toEqual([['r1', 100, 70], ['r2', 80, 60]])
+    expect(b.S.active.entries[0].target).toEqual(slot(100, 70))
+  })
+
+  it('a backup file in the other unit: what it is merged with and the running workout go over to its unit', async () => {
+    const file = JSON.parse(JSON.stringify(a.S))
+    await a.setUnit('lb')
+    later()
+    await a.update(S => { routine('r1', LB(100), LB(70))(S); S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(LB(100), LB(70)) }] } })
+    await a.push()
+    later()
+    const held = server.doc()
+    await a.on(s => { s.importBackup(file, { mergeWith: { state: held, rev: 0 } }) })
+    expect([a.S.unit, plans(a.S)]).toEqual(['kg', [['r1', 100, 70]]])
+    expect(a.S.active.entries[0].target).toEqual(slot(100, 70))
+  })
+
+  // The units of the exercises were left behind when only the running workout was converted.
+  it('a backup file in the other unit: a backup shown in a unit of its own is converted exactly in the running workout', async () => {
+    const file = JSON.parse(JSON.stringify(a.S))
+    await a.setUnit('lb')
+    later()
+    await a.update(S => { S.exUnit = { press: { unit: 'lb', _ts: clock } }; S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(LB(100), 45) }] } })
+    later()
+    await a.on(s => { s.importBackup(file) })
+    expect(a.S.active.entries[0].target).toEqual(slot(100, 20.4117))
+  })
+})
+
 it('a sign-in meets a record still in the old unit: converted, and an edit of it there is right too', async () => {
   await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
   await b.push()

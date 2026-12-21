@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { editCompletedSession, saveWorkoutEdit, editLeftEmpty, deleteEditedWorkout, editChangesNothing } from './session-edit.ts'
 import { mergeStates } from '@forklift/core/sync-merge'
+import { convertStateUnit } from '@forklift/core/units'
 import { entryExcluded, lastEntryFor } from '@forklift/core/history'
 
 const entry = (w, id = '0025') => ({ id, sets: [{ w, r: 5, done: true }], target: { mode: 'reps' } })
@@ -25,6 +26,18 @@ describe('saved workout editing', () => {
     expect(saved).not.toHaveProperty('editingWorkoutId')
     expect(reloaded.active).toBeNull()
     expect(reloaded.routines).toEqual(routines)
+  })
+
+  // Held against the number from before the switch, the editor's body weight read as changed by hand (#501).
+  it('a unit switch with the editor open is no edit of the body weight', () => {
+    const state = fixture()
+    state.unit = 'kg'
+    state.workouts[0].bw = 80
+    editCompletedSession(state, 'workout')
+    const lb = convertStateUnit(state, 'lb')
+    lb.workouts[0].bw = 180   // corrected on another device meanwhile
+    lb.active.entries[0].sets[0].w = 90
+    expect(saveWorkoutEdit(lb).bw).toBe(180)
   })
 
   it('saves added exercises and sets without persisting a live prescription', () => {
