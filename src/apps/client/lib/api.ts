@@ -26,10 +26,25 @@ export const IS_ANDROID = /Android/.test(navigator.userAgent)
 // same-origin cookies, so remoteBase/remoteToken stay empty and api() behaves exactly as before.
 let remoteBase = ''
 let remoteToken: string | null = null
+// Which server that is, the phone reads from its own storage as it starts (store/profile/boot.ts).
+// A screen can be up and asking before then: the account is remembered in localStorage, and a tap on
+// a reminder opens a food screen at once. Until the start has said which server, or that there is
+// none, "not connected" would be a guess, and nothing asks again after it (#422): a request waits.
+let pairingKnown = false
+let pairingRead = () => {}
+const readingPairing = new Promise<void>(resolve => {
+  pairingRead = resolve
+})
+/** Says which server this phone is paired with; without one (`''`), that it has none. */
 export function setRemoteAuth(base: string | null | undefined, token: string | null | undefined): void {
   remoteBase = base || ''
   remoteToken = token || null
+  pairingKnown = true
+  pairingRead()
 }
+/** A phone's request with no server to go to: refused, or made once the phone knows its server. */
+const withoutServer = <R>(request: () => Promise<R>): Promise<R> =>
+  pairingKnown ? Promise.reject(notPaired()) : readingPairing.then(request)
 // A Cloudflare Access service token (lib/cf-access.ts): sent only to the origin it was entered
 // for, never on a same-origin request, where the browser's own Access session cookie already
 // does the job, and never to a server that merely happens to be paired or typed in.
@@ -106,7 +121,7 @@ function send<R>(
   // server, which answers ANY path, PUT included, with index.html and a 200, so a push "landed"
   // there and the change was marked as synced while the server never saw it. status 0, not
   // undefined: this is not "offline", and the store must not show it as such.
-  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
+  if (MOBILE && !remoteBase) return withoutServer(() => send(path, init, timeout, read))
   const headers: Headers_ = Object.assign(
     { 'Content-Type': 'application/json' },
     init.headers as Headers_ | undefined,
@@ -418,13 +433,10 @@ async function refusedWith(r: Response): Promise<Error> {
  */
 export async function apiBlob(
   path: string,
-  {
-    expectSize,
-    idleMs = 30000,
-    fetchImpl = globalThis.fetch
-  }: { expectSize?: number; idleMs?: number; fetchImpl?: typeof fetch } = {}
+  opts: { expectSize?: number; idleMs?: number; fetchImpl?: typeof fetch } = {}
 ): Promise<Blob> {
-  if (MOBILE && !remoteBase) throw notPaired()
+  if (MOBILE && !remoteBase) return withoutServer(() => apiBlob(path, opts))
+  const { expectSize, idleMs = 30000, fetchImpl = globalThis.fetch } = opts
   const max = typeof expectSize === 'number' && expectSize >= 0 ? expectSize + 1024 : Infinity
   const ctl = typeof AbortController === 'function' ? new AbortController() : null
   const watch = idleWatch(idleMs, ctl)
@@ -470,19 +482,15 @@ export function apiUpload(
   path: string,
   blob: Blob,
   mime: string,
-  {
-    onProgress,
-    idleMs = 60000,
-    XHR = globalThis.XMLHttpRequest,
-    headers = null
-  }: {
+  opts: {
     onProgress?: (loaded: number, total: number) => void
     idleMs?: number
     XHR?: typeof XMLHttpRequest
     headers?: Headers_ | null
   } = {}
 ): Promise<ApiBody> {
-  if (MOBILE && !remoteBase) return Promise.reject(notPaired())
+  if (MOBILE && !remoteBase) return withoutServer(() => apiUpload(path, blob, mime, opts))
+  const { onProgress, idleMs = 60000, XHR = globalThis.XMLHttpRequest, headers = null } = opts
   return new Promise((resolve, reject) => {
     const xhr = new XHR()
     let timer: ReturnType<typeof setTimeout> | undefined
