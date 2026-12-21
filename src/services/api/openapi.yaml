@@ -121,14 +121,17 @@ tags:
       ordinary scoped API token, made when the person approves it on the consent screen.
   - name: nutrition
     description: The food export. Everything else of food is a tRPC procedure (`food.*`, trpc/food/router.ts).
+  - name: health
+    description: The health records as a file, for a scoped token. The rest of them is `tokenHealth.*`.
   - name: trpc
     description: >-
       Everything else the app and the MCP server call, as tRPC procedures (src/services/api/trpc/router.ts):
       queries are GET with `?input=` (JSON), mutations POST with a JSON body, and either takes a
       batch (`/api/trpc/auth.me,system.config?batch=1`). Each procedure's input is a Zod schema with
       a description of every field; the router is their reference, not this file. A refusal answers
-      with its status, its message, and its code in `error.data.appCode`. The `tokenData.*`
-      procedures take a scoped token (docs/API_TOKENS.md) and nothing else does.
+      with its status, its message, and its code in `error.data.appCode`. The `token….*`
+      procedures (`tokenData`, `tokenFood`, `tokenHealth`, `tokenReports`) and the health records' export take a
+      scoped token (docs/API_TOKENS.md), and nothing else does.
 
 security:
   - cookieAuth: []
@@ -496,6 +499,45 @@ paths:
         '403': { description: Only the owner has nutrition data. }
         '429': { description: Too many exports (`rate_limited`). }
         '503': { description: The nutrition API is not built or not ready yet (`nutrition-not-ready`). }
+  /api/health-records/export:
+    get:
+      tags: [health]
+      operationId: healthRecordsExport
+      summary: The health records, as a file for a script
+      description: |
+        Every record the token may see that is still on the phone, one JSON object a line (NDJSON), by type
+        and then by time: `id`, `type`, `app`, `start`, `end`, `data`, with the values as Health Connect
+        named them (docs/HEALTH_DATA.md). Streamed, so months fit. Takes a scoped token only
+        (docs/API_TOKENS.md): with Health data every type but cycle tracking, with Cycle tracking those.
+        Two at once. A download that fails half way is cut off, never ended as if it were whole.
+      security: [{ scopedToken: [] }]
+      parameters:
+        - name: type
+          in: query
+          description: "Record types, separated by commas, such as `HeartRate,SleepSession`. All the token may see when left out."
+          schema: { type: string }
+        - name: from
+          in: query
+          description: "A day (`YYYY-MM-DD`) or a time (`YYYY-MM-DDTHH:MM`, in the profile's zone unless it names an offset): records that start from then on."
+          schema: { type: string }
+        - name: to
+          in: query
+          description: "A day, included, or a time, not included."
+          schema: { type: string }
+        - name: app
+          in: query
+          description: Only the records of this app, by package name.
+          schema: { type: string }
+      responses:
+        '200':
+          description: The records, gzipped when the client accepts it.
+          content:
+            application/x-ndjson: { schema: { type: string } }
+        '400': { description: No such type, or not a day or time. }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { description: The token does not hold that data (`scope`), or its owner is not the server's. }
+        '429': { description: Too many reads or exports at once, with `Retry-After`. }
+        '503': { description: The database took too long (`too-long`). Ask for a shorter range. }
   /api/nudge-check:
     get:
       tags: [meta]
@@ -917,6 +959,11 @@ components:
         **`__Host-gymsid`** (host-locked, Secure); the unprefixed `gymsid` is what a
         plain-http `localhost` instance uses. HttpOnly + SameSite=Lax; browser clients
         never handle the value directly.
+    scopedToken:
+      type: http
+      scheme: bearer
+      description: >-
+        A token from Settings, API tokens (`ogt_…`), for one program (docs/API_TOKENS.md).
     bearerAuth:
       type: http
       scheme: bearer
