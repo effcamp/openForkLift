@@ -22,7 +22,7 @@
 import { NOTE_MAX } from '@forklift/core/history'
 import { hashId } from '@forklift/core/weigh-ins'
 import type { State } from '@forklift/core/model'
-import { DAY_MS, dayOf, noonOf } from '@forklift/core/time'
+import { DAY_MS, dayOf, isDay, noonOf } from '@forklift/core/time'
 
 export const SPORTS = [
   'run',
@@ -243,7 +243,7 @@ export function activityStimuli(
   if (S?.activityRecovery === false) return []
   const out: { timestamp: number; sets: Record<string, number> }[] = []
   for (const a of activitiesOf(S)) {
-    const ts = a.at != null && a.at > 0 ? a.at + a.min * 60e3 : noonOf(a.d)
+    const ts = a.at != null && a.at > 0 ? a.at + a.min * 60e3 : isDay(a.d) ? noonOf(a.d) : NaN
     if (!(ts <= now) || now - ts > windowMs) continue
     const load = SPORT_LOAD[a.sport] || SPORT_LOAD.other
     const scale = (load.sets * a.min) / 30

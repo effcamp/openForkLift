@@ -37,7 +37,7 @@ import { Button, SearchField, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { menuSheet, confirmSheet, workoutDetailSheet, exerciseHistorySheet, dayNoteSheet } from '../sheets.tsx'
 import type { EquipProfile, State, Workout } from '@forklift/core/model'
-import { addDays, noonOf } from '@forklift/core/time'
+import { addDays, isDay, noonOf } from '@forklift/core/time'
 
 type Note = JournalNote
 type Folder = JournalFolder
@@ -61,7 +61,10 @@ const ui = () => useUI.getState()
 const store = () => useStore.getState()
 const exName = (id: string): string => exerciseNameFor(exOr(id))
 const monthLabel = (ym: string) =>
-  new Date(noonOf(ym + '-15')).toLocaleDateString(dateLocale(), { month: 'long', year: 'numeric' })
+  new Date(isDay(ym + '-15') ? noonOf(ym + '-15') : NaN).toLocaleDateString(dateLocale(), {
+    month: 'long',
+    year: 'numeric'
+  })
 const noteIcon = (n: Note) => (n.kind === 'day' && n.tag ? DAY_NOTE_ICON[n.tag] : NOTE_KIND_ICON[n.kind]) as string
 // The note's heading: its exercise, its workout, its quick pick or its kind.
 function noteHead(n: Note) {

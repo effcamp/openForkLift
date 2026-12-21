@@ -26,7 +26,7 @@ import {
 } from '@forklift/core/format'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
-import { addDays, addMonths, daysInMonth, startOfWeek, weekdayOf } from '@forklift/core/time'
+import { addDays, addMonths, daysInMonth, isDay, startOfWeek, weekdayOf } from '@forklift/core/time'
 
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -190,7 +190,7 @@ export function DatePicker({
 }: DatePickerOpts & { close: () => void }) {
   const ws = weekStartOf(useStore(s => s.S))
   const today = todayISO()
-  const start = clamp(value && ISO.test(value) ? value : today, min, max)
+  const start = clamp(value && isDay(value) ? value : today, min, max)
   const [cur, setCur] = useState(() => ({ y: +start.slice(0, 4), m: +start.slice(5, 7) - 1 }))
   const [view, setView] = useState<'days' | 'months'>('days')
   const [focusIso, setFocusIso] = useState(start)

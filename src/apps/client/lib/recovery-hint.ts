@@ -23,7 +23,7 @@ import { t } from '@forklift/core/i18n'
 import { DAYN, fmtDate, todayISO } from '@forklift/core/format'
 import { activityStimuli } from './activities.ts'
 import type { Routine, State, Workout } from '@forklift/core/model'
-import { DAY_MS, dayOf, daysBetween, weekdayOf } from '@forklift/core/time'
+import { DAY_MS, dayOf, daysBetween, isInstant, weekdayOf } from '@forklift/core/time'
 
 export const HINT_NEGLECT_DAYS = 7
 // A group counts as "your" training once it had work in this window; older is a choice.
@@ -64,7 +64,7 @@ export function lastWorked(workouts: readonly Workout[] | null | undefined): Rec
   const out: Record<string, number> = {}
   for (const w of workouts || []) {
     const at = workoutAt(w)
-    if (!Number.isFinite(at)) continue
+    if (!isInstant(at)) continue
     const load = loadOfWorkouts([w])
     for (const [slug, v] of Object.entries(load)) if (v >= 1 && !((out[slug] ?? NaN) >= at)) out[slug] = at
   }
