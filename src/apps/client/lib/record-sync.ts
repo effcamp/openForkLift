@@ -45,6 +45,9 @@ export interface Edit {
   again?: true
   /** `at` was before the server's last answer, given at this time: this device's clock was put back. */
   early?: number
+  /** What the version it was made on (`v`) is after a switch to the other unit (its hash): a device that switches
+      writes the record anew, which is no edit of it. */
+  turned?: { v: number; h: string }
 }
 export type Edits = Record<string, Edit>
 export interface SyncedRecord {

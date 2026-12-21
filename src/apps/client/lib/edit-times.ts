@@ -86,6 +86,8 @@ function recordsIn(S: Doc, fields: string[], known: Known, maps: ReadonlySet<str
 export interface EditTime extends Pick<Edit, 'at' | 'early'> {
   /** By a switch of the unit made here, which edits nothing: what is on its way stays the edit it is. */
   converted?: boolean
+  /** The hash of what a record of the copy before the edit is after a switch to the other unit. */
+  turned?: (r: ProfileRecord) => string
 }
 
 /** The edits after this copy went from `prev` to `S` at `at`: every record that differs was edited then.
@@ -94,7 +96,7 @@ export function noteEdits(
   prev: Doc,
   S: Doc,
   { known, edits, inflight, defaults = {} }: Standing,
-  { at, early, converted = false }: EditTime
+  { at, early, converted = false, turned }: EditTime
 ): Edits {
   const fields = [...new Set([...Object.keys(prev), ...Object.keys(S)])].filter(
     f => prev[f] !== S[f] && isRecordField(f)
@@ -114,7 +116,14 @@ export function noteEdits(
     const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
     const again = !!last?.again || (sent.has(key) && !byUnit)
     if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
-    else next[key] = entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again)
+    else {
+      const k = known[key]
+      const base = before && k && turned && hashOf(before.data) === k.h ? { v: k.v, h: turned(before) } : e?.turned
+      next[key] = {
+        ...entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again),
+        ...(base && { turned: base })
+      }
+    }
   }
   for (const [key, r] of now) {
     const before = was.get(key)
@@ -184,24 +193,32 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
   return out
 }
 
-/** The edits once a unit switch made on another device has come in with `records`: it wrote every record with a
+/** What is noted once a unit switch made on another device has come in with `records`: it wrote every record with a
     weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
-    since it was known (`onlySwitched`), the edit made here counts as made after it: at `at`, when the server
-    said so. */
+    since the version an edit here was made on (or since what is on its way, for a later one), that edit is one of
+    the version the switch made. The server then takes it, and an edit made after the switch still wins over it.
+    `turned`: the hash of a record's data in the unit switched to. */
 export function editsPastSwitch(
   { known, edits, inflight }: Standing,
   records: SyncedRecord[],
-  onlySwitched: (r: SyncedRecord, k: KnownRecord) => boolean,
-  at: number
-): Edits {
-  const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
-  const out: Edits = { ...edits }
+  turned: (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>) => string
+): Omit<Standing, 'defaults'> {
+  const next = { known: { ...known }, edits: { ...edits }, inflight: inflight && [...inflight] }
   for (const [key, r] of latestOf(records)) {
     const [e, k] = [edits[key], known[key]]
-    if (!e || !k || e.at === DEFAULT_AT || e.at >= at || r.deleted || r.version <= k.v || !onlySwitched(r, k)) continue
-    out[key] = entry({ at }, e.h, sent.has(key))
+    if (!e || !k || e.at === DEFAULT_AT || r.deleted || r.version <= k.v) continue
+    const h = hashOf(r.data)
+    const at = inflight?.findIndex(c => keyOf(c.kind, c.id) === key) ?? -1
+    const c = inflight?.[at]
+    const onSent =
+      !!c && !c.deleted && !!e.again && [sentHash(c), turned({ kind: c.kind, id: c.id, data: c.data })].includes(h)
+    if (h !== k.h && !(e.turned?.v === k.v && e.turned.h === h) && !onSent) continue
+    next.known[key] = { v: r.version, h, o: r.ord }
+    next.edits[key] = { ...e, ...(c ? { again: true } : {}) }
+    // Whatever that batch is answered, it is about an older version.
+    if (c && next.inflight) next.inflight[at] = { ...c, seen: r.version }
   }
-  return out
+  return next
 }
 
 /** What this copy holds edited and not settled, as changes to put onto another copy, each on the version it was
@@ -243,7 +260,8 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
     const key = keyOf(c.kind, c.id)
     const h = sentHash(c)
     if (c.at === DEFAULT_AT && (sent.has(c) || edits[key]?.h !== h)) continue
-    out[key] = entry(c, h, !sent.has(c) && edits[key]?.h === h && !!edits[key].again)
+    const e = edits[key]
+    out[key] = { ...entry(c, h, !sent.has(c) && e?.h === h && !!e.again), ...(e?.turned && { turned: e.turned }) }
   }
   return out
 }
@@ -251,7 +269,12 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
 /** The edits when all of them were made once more, at `time`. */
 export function editedAgain(edits: Edits, inflight: Change[] | null, time: EditTime): Edits {
   const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
-  return Object.fromEntries(Object.entries(edits).map(([key, e]) => [key, entry(time, e.h, sent.has(key))]))
+  return Object.fromEntries(
+    Object.entries(edits).map(([key, e]) => [
+      key,
+      { ...entry(time, e.h, sent.has(key)), ...(e.turned && { turned: e.turned }) }
+    ])
+  )
 }
 
 type Timed = Pick<Edit, 'at' | 'early'>

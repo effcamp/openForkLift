@@ -157,6 +157,8 @@ export interface Recs {
   inflight: Change[] | null
   /** When what the server has not settled was edited here; missing in what an older version saved. */
   edits?: Edits
+  /** The write of the saved copy (gym_state_wid) this goes with. */
+  wid?: string | null
 }
 
 /** A copy kept aside for an account (STASH_KEY). */

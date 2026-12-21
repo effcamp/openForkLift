@@ -8,16 +8,17 @@ import {
   noteEdits,
   type EditTime
 } from '../../lib/edit-times.ts'
+import { LIST_KINDS, joinProfile, splitProfile, type ProfileRecord } from '../../lib/profile-records.ts'
 import {
   applyPulled,
   clockOffset,
   fromRecords,
+  hashOf,
   keyOf,
   knownAfterConversion,
-  localRecords,
+  type Change,
   type Edits,
   type Known,
-  type KnownRecord,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
 import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
@@ -102,7 +103,8 @@ export function noteChange(ctx: Ctx, prev: State, S: State, how: Partial<EditTim
 }
 
 function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditTime> = {}): Edits {
-  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { ...editTime(ctx, r), ...how })
+  const turned = (x: ProfileRecord) => turnedOver(prev, x, prev.unit || 'kg')
+  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { ...editTime(ctx, r), turned, ...how })
 }
 
 // Now, as the time of an edit. Before the server's last answer or an edit made earlier, this device's clock was
@@ -166,6 +168,7 @@ export function saveRecs(ctx: Ctx) {
       ctx.recsUnsaved = true
       return
     }
+    if (ctx.recs) ctx.recs.wid = ctx.seenWid
     const text = JSON.stringify(ctx.recs)
     localStorage.setItem(RECORDS_KEY, text)
     ctx.recsText = text
@@ -232,16 +235,24 @@ function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): b
   return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
 }
 
-// Whether all that happened to this record since it was last `known` is a switch to `unit`: turned back, it is what
-// it was. Not every weight in lb comes back from kg as itself; there, the next version that has weights is one, if this
-// copy is still in lb (`here`: the switch is one for it too).
-function onlySwitched(r: SyncedRecord, k: KnownRecord, unit: 'kg' | 'lb', here: boolean): boolean {
-  const { S, known } = fromRecords([r])
-  if (!S) return false
-  const one = asState(Object.assign(clone(DEF), S, { unit }))
-  const hash = (of: State) => localRecords(of, known).get(keyOf(r.kind, r.id))?.h
-  const [is, was] = [hash(one), hash(convertStateUnit(one, unit === 'kg' ? 'lb' : 'kg'))]
-  return is === k.h || was === k.h || (here && unit === 'kg' && is !== was && r.version === k.v + 1)
+// The hash of a record of `S` once its data goes over from one unit to the other. The exercises with a unit of
+// their own are read in `S`.
+function turnedOver(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): string {
+  const part = joinProfile([{ kind: r.kind, id: r.id, ord: 0, data: r.data }])
+  const none = Object.fromEntries(Object.values(LIST_KINDS).map(field => [field, []]))
+  const turned = convertStateUnit(asState({ ...S, ...none, ...part, unit: from }), from === 'kg' ? 'lb' : 'kg')
+  const own = Object.fromEntries(Object.keys(part).map(field => [field, (turned as Doc)[field]]))
+  return hashOf(splitProfile(own).find(x => x.kind === r.kind && x.id === r.id)?.data)
+}
+
+/** An edit made since `c` was sent is one of the version that made there. */
+export function noteBase(ctx: Ctx, r: Recs, c: Change, version: number) {
+  const key = keyOf(c.kind, c.id)
+  const e = r.edits?.[key]
+  if (!e || c.deleted || r.known[key]?.v !== version) return
+  const S = ctx.get().S
+  const h = turnedOver(S, { kind: c.kind, id: c.id, data: c.data }, S.unit || 'kg')
+  r.edits = { ...r.edits, [key]: { ...e, turned: { v: version, h } } }
 }
 
 /** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
@@ -264,7 +275,6 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const read: SyncedRecord[] = []
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
-  let readAt = askedAt // what was written later is not in it
   const known = r.known // as it was when this pull was asked for: never changed in place
   let since = r.cursor,
     res: PullAnswer
@@ -274,7 +284,6 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
       res = await timed(ctx, () => pullPage(since))
       if (!isCurrent(ctx, tok)) return false
       read.push(...(res.records || []))
-      readAt = Number(res.now) || askedAt
       since = res.cursor
     } while (res.more)
   } finally {
@@ -294,15 +303,15 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   if (got.length) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
-    const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
     const unit = pulledUnit(got)
-    if (unit?.convert && !ownSwitch(r, unit))
-      r.edits = editsPastSwitch(
-        { ...r, edits: r.edits ?? {} },
-        got,
-        (x, k) => onlySwitched(x, k, unit.to, base !== S),
-        readAt
+    if (unit?.convert && !ownSwitch(r, unit)) {
+      const from = unit.to === 'kg' ? 'lb' : 'kg'
+      Object.assign(
+        r,
+        editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => turnedOver(S, x, from))
       )
+    }
+    const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
     if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
     const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
