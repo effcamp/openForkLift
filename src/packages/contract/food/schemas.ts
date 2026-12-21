@@ -54,6 +54,7 @@ export const daysInput = z.object({
 })
 export const rangeSchema = daysInput
   .refine(r => r.from <= r.to, 'from must be before to')
+  // oxlint-disable-next-line forklift/no-hand-made-days -- both at midnight UTC, so exact; this package has no core
   .refine(r => (Date.parse(r.to) - Date.parse(r.from)) / 86_400_000 <= 731, 'Range is limited to two years')
 
 // --------------------------------------------------------------------- diary --

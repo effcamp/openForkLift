@@ -1,6 +1,7 @@
 // Which days of the diary count as fully logged. The estimate of what someone burns lives on them: a
 // forgotten dinner that passes as a light day makes the burn look lower than it is.
 import { mealsToLog } from '@forklift/core/food-prefs'
+import { addDays } from '@forklift/core/time'
 
 export interface DiaryDayFacts {
   kcal: number
@@ -21,9 +22,6 @@ const LOOK_BACK = 28
 /** With fewer logged days than this behind it, a day is expected to have every main meal. */
 const ENOUGH_DAYS = 7
 
-const DAY = 86_400_000
-const shift = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
-
 /**
  * The meals a day should have: the main ones, less those the person seldom logs (someone who never
  * eats breakfast is not asked about it every day). Told from the four weeks before the day, by a
@@ -33,7 +31,7 @@ export function expectedMeals(date: string, days: ReadonlyMap<string, DiaryDayFa
   const main = mealsToLog(slots).map((m) => m.id)
   const before: DiaryDayFacts[] = []
   for (let n = 1; n <= LOOK_BACK; n++) {
-    const d = days.get(shift(date, -n))
+    const d = days.get(addDays(date, -n))
     if (d) before.push(d)
   }
   if (before.length < ENOUGH_DAYS) return main

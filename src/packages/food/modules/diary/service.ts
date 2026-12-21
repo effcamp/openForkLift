@@ -20,6 +20,7 @@ import { foodDto, getFood } from '../foods/service'
 import { getOwnRecipe, snapshotFromMade, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
 import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema, updateSavedMealSchema } from '@forklift/contract/food/schemas'
+import { addDays } from '@forklift/core/time'
 
 export type DiaryEntry = typeof diaryEntries.$inferSelect
 
@@ -351,7 +352,7 @@ export const FREQUENT_DAYS = 90
  * (#61, idea by @Borgna02).
  */
 export async function frequentFoods(db: Db, userId: string, opts: { today: string; meal?: string; limit?: number }) {
-  const from = new Date(Date.parse(opts.today + 'T12:00:00Z') - FREQUENT_DAYS * 86_400_000).toISOString().slice(0, 10)
+  const from = addDays(opts.today, -FREQUENT_DAYS)
   const inMeal = opts.meal ? sql`and meal_slot = ${opts.meal}` : sql``
   const res = (await db.execute(sql`
     with counted as (
