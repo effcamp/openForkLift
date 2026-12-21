@@ -114,11 +114,16 @@ export interface FinishOpts {
 export const finishWorkoutNow = (opts?: unknown) =>
   doFinishWorkout(opts && typeof opts === 'object' && !('nativeEvent' in opts && opts.nativeEvent) ? opts : undefined)
 function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
+  // Before the circuit below takes its unfinished rounds away: they are cut too.
+  if (cutOpen)
+    useStore.getState().update(s => {
+      if (s.active) s.active.entries = withOpenSetsCut(s.active).entries
+    })
   // A circuit's clock still running (store/useCircuit.ts) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()
-  if (!st.active) return
-  const A = cutOpen ? withOpenSetsCut(st.active) : st.active
+  const A = st.active
+  if (!A) return
   const past = !!A.backfill
   // A workout logged into the past is held against the history before it, the way an edit of a
   // saved one is (rebuildPrHistory, below): it gains a badge it leads with, and a later session

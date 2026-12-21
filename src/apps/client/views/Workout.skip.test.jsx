@@ -8,6 +8,7 @@ import { upcomingSets } from '../lib/live-activity.ts'
 import { nextSetAfter } from '../lib/rest-next.ts'
 import { nextOpenSet } from '../lib/workout-keys.ts'
 import { workoutShape } from '../store/profile/saving.ts'
+import { useCircuit } from '../store/useCircuit.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import Workout from './Workout.tsx'
@@ -129,6 +130,15 @@ describe('Skip in the exercise menu', () => {
     expect(menuOf(unit(0)).map(el => el.querySelector('.tt').textContent)).not.toContain('Skip')
   })
 
+  it('waits for a circuit whose clock is running', () => {
+    open([lift('1001', [false, false], { sg: 'a' }), lift('1002', [false, false], { sg: 'a' })])
+    useCircuit.setState({ run: { unit: [0, 1], ended: false } })
+    skipIn(screen.querySelectorAll('.ss-ex')[0])
+    act(() => useCircuit.setState({ run: null }))
+    expect(A().entries[0]).not.toHaveProperty('skipped')
+    expect(useUI.getState().toastMsg).toMatch(/End the circuit/)
+  })
+
   it('leaves a superset to its partner', () => {
     open([lift('1001', [false, false], { sg: 'a' }), lift('1002', [false, false], { sg: 'a' }), lift('1003')])
     skipIn(screen.querySelectorAll('.ss-ex')[0])
@@ -150,8 +160,10 @@ describe('Skip in the exercise menu', () => {
   it('keeps the rest going into the next exercise, and ends it when nothing is left', () => {
     open([lift('1001', [true, false]), lift('1002')])
     act(() => useUI.getState().startRest(90, 0, { forSet: 0 }))
+    const rebook = vi.spyOn(useUI.getState(), 'rebookRest')
     skipIn(unit(0))
     expect(useUI.getState().timer).toBeTruthy()
+    expect(rebook).toHaveBeenCalled()          // its alert names the set it leads to now
     skipIn(unit(1))
     expect(useUI.getState().timer).toBeNull()
     expect([...screen.querySelectorAll('.btn.primary')].map(b => b.textContent)).toContain('Finish workout')

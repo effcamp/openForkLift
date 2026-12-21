@@ -3,6 +3,7 @@ import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import { useStore } from './useStore.ts'
 import { useCircuit, circuitUnitAt, restoreCircuit } from './useCircuit.ts'
 import { useUI } from './useUI.ts'
+import { finishWorkoutNow } from '../sheets.tsx'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { PREP_SEC } from '../lib/circuit.ts'
 
@@ -99,5 +100,18 @@ describe('the circuit player\'s clock', () => {
     const A = useStore.getState().S.active
     expect(A.circuits[0]).toMatchObject({ rounds: 1, ended: 'stopped' })
     expect(A.entries[0].sets.length).toBe(1)
+  })
+
+  // #475: out of time, so the rounds the clock never reached are cut, not missed.
+  it('a finish out of time cuts the rounds that were left', () => {
+    const cfg = { mode: 'circuit', rounds: 3 }
+    seed(cfg, [entry('a', 'g', cfg, rows(3), { sets: 3 })])
+    useCircuit.getState().openAt(0); useCircuit.getState().start()
+    useCircuit.getState().done()
+    vi.setSystemTime(1_000_030); useCircuit.getState().done()
+    finishWorkoutNow({ cutOpen: true })
+    const [saved] = useStore.getState().S.workouts.at(-1).entries
+    expect(saved.sets).toHaveLength(1)
+    expect(saved.cut).toBe(2)
   })
 })

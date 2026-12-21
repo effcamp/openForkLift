@@ -6,6 +6,7 @@ import { exerciseNameText } from '@forklift/core/format'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import { markerAfterSkip } from '@forklift/core/supersetFlow'
+import { useCircuit } from '../../../store/useCircuit.ts'
 import { useUI } from '../../../store/useUI.ts'
 import type { Active, Live } from '../types.ts'
 import type { Flow } from './flow.ts'
@@ -19,7 +20,9 @@ function stopTimers(idx: number, workLeft: boolean) {
   stopHoldOf(idx)
   if (ui.countIn?.owner?.idx === idx) ui.stopCountIn()
   const rest = ui.timer
-  if (rest && (!workLeft || (rest.kind === 'switch' && rest.forIdx === idx))) ui.stopRest()
+  if (!rest) return
+  if (!workLeft || (rest.kind === 'switch' && rest.forIdx === idx)) ui.stopRest()
+  else ui.rebookRest()
 }
 
 /** Whether exercise `idx` can be skipped: in a session being done, with a set still open. */
@@ -29,6 +32,12 @@ export function skipExercise(flow: Flow, idx: number) {
   const A = liveState().active
   const entry = A.entries[idx]
   if (!entry || !canSkip(A, idx)) return
+  // The clock of a circuit knows its stations from the start.
+  const run = useCircuit.getState().run
+  if (run && !run.ended && run.unit.includes(idx)) {
+    toast(t('End the circuit first, then skip it.'))
+    return
+  }
   const { id: activeId, cur: was } = A
   update((s: Live) => {
     const { active } = s
@@ -59,11 +68,12 @@ function undoSkip({ activeId, idx, id, cur }: { activeId: Active['id']; idx: num
     delete entry.skipped
     if (still && cur < A.entries.length) A.cur = cur
   }, true)
+  useUI.getState().rebookRest()
 }
 
 /** Brings a skipped exercise back with its sets as they were. It becomes the current one only when the
  *  current one has nothing left to do. */
-export const bringBack = (idx: number) =>
+export const bringBack = (idx: number) => {
   update((s: Live) => {
     const { active } = s
     const entry = active.entries[idx]
@@ -72,3 +82,5 @@ export const bringBack = (idx: number) =>
     delete entry.skipped
     if (!busy && !active.backfill && hasOpenSets(entry)) active.cur = idx
   }, true)
+  useUI.getState().rebookRest()
+}

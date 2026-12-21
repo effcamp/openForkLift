@@ -16,7 +16,7 @@ function rig(cfg) {
   const routine = { id: 'r', name: 'A', ex: [cfg] }
   let day = 0
   let st = { unit: 'kg', workouts: [], exWeights: {}, routines: [routine] }
-  const next = () => nextPrescription(st, cfg, routine)
+  const next = (as = cfg) => nextPrescription(st, as, as === cfg ? routine : { ...routine, ex: [as] })
   const hit = s => ({ ...s, done: true })
   return {
     next,
@@ -131,6 +131,25 @@ describe('a session with a set cut', () => {
     const before = r.next()
     r.train({ cut: [0] })
     expect(r.next()).toMatchObject({ kind: 'hold', weight: before.weight, reps: 5 })
+  })
+
+  // The set that was cut may have been the heaviest one, and a heavier one is your own choice.
+  it('never asks for less than it did, whichever set was cut', () => {
+    const r = rig(RULES.linear)
+    r.train()                                       // 62.5 next
+    r.train({ cut: [2], lift: (s, k) => ({ ...s, w: 55 + k * 2.5, done: true }) })
+    expect(r.next()).toMatchObject({ kind: 'hold', weight: 62.5 })
+    r.train({ cut: [2], lift: s => ({ ...s, w: 70, done: true }) })
+    expect(r.next()).toMatchObject({ kind: 'hold', weight: 70 })
+  })
+
+  it('leaves the weight it asked for to a plan edited afterwards', () => {
+    const r = rig(RULES.linear)
+    r.train()
+    r.train()
+    r.train({ cut: [2] })                           // at 65
+    expect(r.next({ ...RULES.linear, sets: 4 })).toMatchObject({ weight: 65, reps: 5 })
+    expect(r.next({ ...RULES.linear, sets: 4 }).why[0]).toMatch(/Plan changed/)
   })
 
   it('has its undulating day, and the weights stay with the last full sessions', () => {

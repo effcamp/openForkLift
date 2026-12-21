@@ -152,6 +152,7 @@ export interface UIState {
   resumeRest: () => void
   addRest: (sec: number) => void
   shiftRestOwner: (at: number, delta: number) => void
+  rebookRest: () => void
   followNativeRest: (ev: { endsAt: number; left: number; total: number; paused?: boolean }) => void
   backdateRest: (startedAt: number) => void
   stopRest: () => void
@@ -700,6 +701,7 @@ function restSlice(
   | 'resumeRest'
   | 'addRest'
   | 'shiftRestOwner'
+  | 'rebookRest'
   | 'followNativeRest'
   | 'backdateRest'
   | 'stopRest'
@@ -802,6 +804,16 @@ function restSlice(
       const endsAt = tm.endsAt + sec * 1000
       set({ timer: { ...tm, left, total, endsAt } })
       bookRestEnd(endsAt, total, tm.kind)
+    },
+    // What comes after the rest changed (an exercise skipped, or brought back): its end is booked again, with
+    // the set it now leads to.
+    rebookRest() {
+      const tm = get().timer
+      if (!tm || tm.ready || tm.kind === 'switch') return
+      const { autoNext: _was, ...rest } = tm
+      const next = autoPeek()
+      set({ timer: { ...rest, ...(next ? { autoNext: next.label } : {}) } })
+      if (!tm.paused) bookRestEnd(tm.endsAt, tm.total, tm.kind)
     },
     // The active list changed shape (an exercise removed or inserted at `at`): keep the rest
     // pointing at the same exercise. Returns nothing; the caller decides whether to stop instead.

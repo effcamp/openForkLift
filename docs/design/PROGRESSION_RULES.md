@@ -31,7 +31,7 @@ running entry that was skipped has `skipped: true` and keeps its rows; a finishe
 planned sets were cut. Warm-ups, back-off sets and sets added on top of the plan never count.
 
 - The session is judged by the sets that were done. When each met its aim it is **neutral**: the next
-  target is the same weight, reps, sets and rest, and in a row of misses it is as if it was not there. It
+  target is the weight it asked for (or more, when more was lifted), the same reps, sets and rest, and in a row of misses it is as if it was not there. It
   never raises the weight either, since the missing sets are what would have said so.
 - A done set that fell short makes it a miss, as without the cut. So does a set that is still there and
   unticked, which is why *Finish early?* offers **Ran out of time**: it cuts what is left.
