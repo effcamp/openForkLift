@@ -11,6 +11,9 @@
 // the workouts of the last day and the weigh-ins since the last read (30 days the first time), so
 // no background or history permission is asked for. What it decides is in lib/health-read.ts.
 //
+// Sending everything in Health Connect to the server is not here but in lib/health-upload.ts, with a
+// switch and permissions of its own.
+//
 // The web build never gets here (MOBILE is a build-time flag).
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
@@ -25,6 +28,7 @@ import { speedUnitOf } from '@forklift/core/speed'
 import type { SessionRecord, Written } from './health-connect.ts'
 import type { BodyStore } from './health-read.ts'
 import type { VitalsRead, VitalsStore } from './vitals.ts'
+import type { AppRouterInputs } from './trpc.ts'
 import type { Exercise, State, Workout } from '@forklift/core/model'
 import { dateBodyComp } from './body-fat.ts'
 
@@ -77,8 +81,8 @@ interface PermissionAnswer {
 }
 /** A thrown plugin error carries a code. */
 type CodedError = Maybe<{ code?: unknown }>
-/** HealthConnectPlugin.java, as this file calls it. */
-interface HealthPlugin {
+/** HealthConnectPlugin.java, as this file and lib/health-upload.ts call it. */
+export interface HealthPlugin {
   status(): Promise<HubStatus>
   openSettings(): Promise<void>
   requestPermissions(o?: { read: string[]; write: string[] }): Promise<PermissionAnswer>
@@ -92,6 +96,39 @@ interface HealthPlugin {
   readBody(o: { since: number }): Promise<{ records?: unknown } | null>
   readVitals(o: { from: string }): Promise<VitalsRead | null>
   readWorkouts(o: { since: number }): Promise<{ records?: unknown } | null>
+  // Everything, for the server (lib/health-upload.ts), a record type at a time.
+  exportTypes(): Promise<{ types: string[]; history: boolean; historyKnown: boolean }>
+  exportToken(o: { type: string }): Promise<{ token: string }>
+  exportPage(o: { type: string; size: number; page?: string }): Promise<ExportedPage>
+  exportChanges(o: { type: string; token: string }): Promise<ExportedChanges>
+  exportSteps(o: { from: string; source: string }): Promise<ExportedSteps>
+}
+/** A record as Java writes it out (HealthExport.java) and health.upload takes it. */
+export type ExportedRecord = AppRouterInputs['health']['upload']['records'][number]
+export interface ExportedPage {
+  records: ExportedRecord[]
+  /** Records that are there but can't be read (HealthLenient.java). */
+  skipped: number
+  /** Where the next, older page starts; null after the last one. */
+  page: string | null
+  /** Steps only: the first local day these records are of. */
+  oldestDay?: string
+}
+export type ExportedChanges =
+  | { expired: true }
+  | {
+      expired: false
+      records: ExportedRecord[]
+      skipped: number
+      deleted: string[]
+      token: string
+      more: boolean
+      oldestDay?: string
+    }
+export interface ExportedSteps {
+  records: ExportedRecord[]
+  deleted: string[]
+  next: string | null
 }
 
 export const HEALTH_FILE = 'opengym-health.json'
@@ -122,7 +159,7 @@ const OFF: HealthFile = {
 // Wrapped in an object, as in rest-alert.ts: a Capacitor plugin proxy answers `then`, so a
 // promise resolved with the bare proxy never settles.
 let pluginP: Promise<{ HC: HealthPlugin } | null> | null = null
-const plugin = () =>
+export const plugin = () =>
   pluginP ||
   (pluginP = (async () => {
     if (!(await isAndroid())) return null

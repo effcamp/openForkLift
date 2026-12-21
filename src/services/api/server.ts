@@ -42,7 +42,7 @@ import { excusedOn } from '@forklift/core/day-notes'
 import { nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
-import type { UsageCount } from '@forklift/db'
+import type { HealthBatch, UsageCount } from '@forklift/db'
 import { cleaner, createFiling } from './report-filing.ts'
 import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_DAYS } from './tokens.ts'
 import { createGrants, clientHostAllowed, ALL_SCOPES } from './grants.ts'
@@ -2282,6 +2282,17 @@ function oauthRoutes(): Record<string, Route> {
 // the answer goes out (`settled`, json()).
 type Session = NonNullable<ReturnType<typeof sessionOf>>
 const notSignedIn = () => new HttpError(401, 'not signed in')
+// A failed query's error can quote the row it failed on, and the 500 it becomes is logged: for health
+// records only the database's code goes on.
+async function healthDb<T>(query: Promise<T>): Promise<T> {
+  try {
+    return await query
+  } catch (e) {
+    const code = e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : 'no code'
+    // oxlint-disable-next-line preserve-caught-error -- the cause is what must not reach the log
+    throw new Error(`health records: the database refused (${code})`)
+  }
+}
 const ops = {
   /** Resolves once the save in flight, if any, has finished (json() waits the same way). */
   settled: async (): Promise<void> => {
@@ -2336,6 +2347,16 @@ const ops = {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner can send usage counts')
     if (config.USAGE_STATS) await DATABASE.mod.addUsage(DATABASE.db, client, counts, usageDay(user))
     return { ok: true as const }
+  },
+
+  /** What the phone read from Health Connect (docs/HEALTH_DATA.md), the owner's, each under its own id. */
+  healthCursors(user: User, source: string) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner has health data')
+    return healthDb(DATABASE.mod.healthCursors(DATABASE.db, user.id, source))
+  },
+  healthUpload(user: User, batch: HealthBatch) {
+    if (!isOwner(user)) throw new HttpError(403, 'only the owner has health data')
+    return healthDb(DATABASE.mod.uploadHealth(DATABASE.db, user.id, batch))
   },
 
   // `version` and `food` are for whatever updates the server (#272): is the new release the one that
