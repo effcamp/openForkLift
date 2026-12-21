@@ -56,18 +56,28 @@ public class NudgeCheckJob extends JobService {
                 String date = entry.optString("date", "");
                 JSONObject answer = ask(server, date, headers);
                 List<Integer> ids = NudgeCheck.idsToCancel(entry, answer);
-                if (!ids.isEmpty()) NudgeCheck.cancelScheduled(ctx, ids);
+                if (!ids.isEmpty()) {
+                    synchronized (NudgeCheck.LOCK) {
+                        NudgeCheck.cancelScheduled(ctx, ids);
+                    }
+                }
                 if (answer != null && Boolean.TRUE.equals(answer.opt("done"))) settled.add(date);
             }
         }
         // A day settled is not checked again; the rest is asked about again closer to its time.
-        JSONArray left = new JSONArray();
-        for (JSONObject e : NudgeCheck.upcoming(config, System.currentTimeMillis())) {
-            if (!settled.contains(e.optString("date", ""))) left.put(e);
+        // Read again: while the server answered, the app may have handed over new days or none, or the
+        // phone changed zone.
+        synchronized (NudgeCheck.LOCK) {
+            config = NudgeCheck.load(ctx);
+            if (config == null) return;
+            JSONArray left = new JSONArray();
+            for (JSONObject e : NudgeCheck.upcoming(config, System.currentTimeMillis())) {
+                if (!settled.contains(e.optString("date", ""))) left.put(e);
+            }
+            config.put("entries", left);
+            NudgeCheck.save(ctx, config);
+            NudgeCheck.schedule(ctx, config);
         }
-        config.put("entries", left);
-        NudgeCheck.save(ctx, config);
-        NudgeCheck.schedule(ctx, config);
     }
 
     /** The server's answer, or null for anything that is not a 200 with JSON. */
