@@ -234,6 +234,7 @@ function FieldRow({
             value={pk[k]}
             nullable
             onChange={v => setPkField(k, v)}
+            placeholder="–"
             aria-label={`${label(k)} (g/kg)`}
           />
           <span className="food-t-u">g/kg</span>
