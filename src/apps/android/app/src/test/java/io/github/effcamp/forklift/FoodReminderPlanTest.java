@@ -219,18 +219,30 @@ public class FoodReminderPlanTest {
     }
 
     @Test
-    public void theSnoozeButtonsLeaveRoomForMarkAsTaken() throws Exception {
+    public void theSnoozeButtonsLeaveRoomForTheAction() throws Exception {
         JSONObject three = lateDose();
         assertEquals(List.of(15), minutes(FoodReminderPlan.snoozeButtons(three, false)));
         assertTrue(FoodReminderPlan.hasMore(three, false));
         assertEquals(List.of(30, 60), minutes(FoodReminderPlan.snoozeButtons(three, true)));
         assertFalse(FoodReminderPlan.hasMore(three, true));
         JSONObject two = new JSONObject().put("snooze", new JSONArray("[{\"minutes\":30},{\"minutes\":60}]"));
-        assertEquals(List.of(30, 60), minutes(FoodReminderPlan.snoozeButtons(two, false)));
-        assertFalse(FoodReminderPlan.hasMore(two, false));
+        assertEquals(List.of(30), minutes(FoodReminderPlan.snoozeButtons(two, false)));
+        assertTrue(FoodReminderPlan.hasMore(two, false));
+        assertEquals(List.of(60), minutes(FoodReminderPlan.snoozeButtons(two, true)));
+        JSONObject one = new JSONObject().put("snooze", new JSONArray("[{\"minutes\":30}]"));
+        assertEquals(List.of(30), minutes(FoodReminderPlan.snoozeButtons(one, false)));
+        assertFalse(FoodReminderPlan.hasMore(one, false));
         // off, and a reminder kept by the app from before there was a snooze
         assertTrue(FoodReminderPlan.snoozeButtons(new JSONObject().put("snooze", new JSONArray()), false).isEmpty());
         assertTrue(FoodReminderPlan.snoozeButtons(new JSONObject(), false).isEmpty());
+    }
+
+    @Test
+    public void aTitleTooLongForItsLineIsInTheTextAsWell() {
+        String name = "Magnesium bisglycinate 200 mg";
+        assertEquals("1 scoop", FoodReminderPlan.bigText(name, "1 scoop", 1f));
+        assertEquals(name + "\n1 scoop", FoodReminderPlan.bigText(name, "1 scoop", 1.5f));
+        assertEquals(name + " with zinc\n1 scoop", FoodReminderPlan.bigText(name + " with zinc", "1 scoop", 1f));
     }
 
     @Test
