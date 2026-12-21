@@ -59,6 +59,16 @@ jobs:
           - { name: client 2/4, run: pnpm -C src/apps/client exec vitest run --shard=2/4 }
           - { name: client 3/4, run: pnpm -C src/apps/client exec vitest run --shard=3/4 }
           - { name: client 4/4, run: pnpm -C src/apps/client exec vitest run --shard=4/4 }
+          # The runner is in UTC, where a date bug can hide: the same tests again in the other two zones of
+          # `pnpm test:tz`, one west of UTC and one east of it with a half-hour clock change (issue #92).
+          - name: time zone America/Halifax
+            zones: America/Halifax
+            run: &tz |
+              s=0
+              pnpm -C src/packages/core test:tz || s=1
+              pnpm -C src/apps/client test:tz || s=1
+              exit $s
+          - { name: time zone Australia/Lord_Howe, zones: Australia/Lord_Howe, run: *tz }
           - name: food
             run: pnpm -C src/packages/food test
           # Playwright smoke specs on a phone-sized Chromium (e2e/README.md). Chromium itself comes
@@ -83,6 +93,8 @@ jobs:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('e2e/package.json') }} # it pins Playwright's version
       - run: ${{ matrix.run }}
+        env:
+          TZ_ZONES: ${{ matrix.zones }}
       - name: Keep the e2e report, videos and traces
         if: failure() && matrix.name == 'e2e'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

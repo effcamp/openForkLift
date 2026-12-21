@@ -107,7 +107,8 @@ No dev → staging → prod chain; two long-lived branches are enough for one pe
   (also from the GitHub app on the phone). In order, and each step only if everything before it passed:
   1. **plan**: work out the version (below); check that `main` merges into `release` cleanly and that
      the merge's files are exactly `main`'s. Nothing to release → stop.
-  2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards.
+  2. **checks**: format check, lint, typecheck and unit tests of every package; the gym frontend suite in 4 shards,
+     and core's and the app's again in two other time zones.
      The same checks run on every PR (`checks.yml` is the one list).
   3. **images**: build each service image and push it to GHCR as `:X.Y.Z` (below).
   4. **publish**: create the merge commit on `release`, tag it `vX.Y.Z`, push both atomically, publish
