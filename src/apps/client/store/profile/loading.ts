@@ -1,5 +1,5 @@
 import { editsAfterMending } from '../../lib/edit-times.ts'
-import { knownAfterMending, patchRecords, sentBeforeMending } from '../../lib/record-sync.ts'
+import { knownAfterMending, patchRecords, sentBeforeMending, strays, withNameless } from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
 import { saveUnsaved, setAside, setAsideText } from '../../lib/set-aside.ts'
 import { stateJson } from '../../lib/state-json.ts'
@@ -20,9 +20,11 @@ export function takeAsideAtStart(): number {
 
 // What the sync knew at the start, when it was saved with an earlier copy than the one that is there (noteUntimed).
 let behindAtStart: Pick<Recs, 'wid'> | null = null
-export function takeBehindAtStart() {
-  const r = behindAtStart
-  behindAtStart = null
+// The same in step with the copy as it was mended, when storage had no room for it.
+let unsavedAtStart: Recs | null = null
+export function takeRecsAtStart() {
+  const r = { behind: behindAtStart, unsaved: unsavedAtStart }
+  behindAtStart = unsavedAtStart = null
   return r
 }
 
@@ -68,8 +70,10 @@ export function forgetRecords() {
 }
 
 /** A copy as it was mended (`mended`), with what was on its way of the records that lost something, and what the sync
-    knows of it (`r`) in step with that: nothing left out is a deletion, and the next pull is of the whole profile. */
-export function recsAfterMending(mended: State, r: Recs, broken: Broken[]): { S: State; recs: Recs } {
+    knows of it (`r`) in step with that: nothing left out is a deletion, and the next pull is of the whole profile.
+    `stray`: its rows that lost their name without looking broken (strays). */
+export function recsAfterMending(mended: State, r: Recs, was: Broken[], stray?: string[]): { S: State; recs: Recs } {
+  const broken = withNameless(mended, r, was, stray)
   const sent = sentBeforeMending(broken, r.inflight).filter(
     c =>
       !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }]).broken
@@ -78,7 +82,7 @@ export function recsAfterMending(mended: State, r: Recs, broken: Broken[]): { S:
   const S = sent.length ? asState(patchRecords(mended, sent, r.known)) : mended
   const restored = new Set(sent.map(c => c.kind + ':' + c.id))
   const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
-  const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken)
+  const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken, restored)
   return { S, recs: { ...r, known, edits, cursor: 0 } }
 }
 
@@ -91,22 +95,45 @@ export function mendRecords(mended: State, broken: Broken[]): State {
   try {
     const held = localStorage.getItem(RECORDS_KEY)
     const r = parseAs(recsShape, held) as Recs | null
-    if (r && r.wid !== readWid()) behindAtStart = { wid: r.wid }
     if (held && !r) forgetRecords()
-    else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
-      const inStep = recsAfterMending(mended, r, broken)
+    const inStep = r && mendedWith(mended, r, broken)
+    if (inStep) {
       S = inStep.S
-      localStorage.setItem(RECORDS_KEY, JSON.stringify(inStep.recs))
+      if (!saveMended(inStep.recs)) return S
     }
-    if (broken.length) {
-      const was = localStorage.getItem(KEY)
-      localStorage.setItem(KEY, stateJson(S))
-      // A smaller copy may have made the room. If not, the copy as it was is the only place the
-      // originals are kept: it stays there until the next change is saved (tellSetAside says so).
-      if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
-    }
+    if (broken.length || S !== mended) saveMendedCopy(S)
   } catch {
     /* storage refused: the copy in memory is the mended one, and the next save tries again */
   }
   return S
+}
+
+// The copy with what the sync knows, where that is this account's and one of the two has something to mend.
+function mendedWith(mended: State, r: Recs, broken: Broken[]) {
+  const behind = r.wid !== readWid()
+  if (behind || !r.edits) behindAtStart = { wid: r.wid }
+  if (r.owner !== ownerNow()) return null
+  // Of a copy saved later than that, a row it does not know may as well be new.
+  const stray = behind || !r.edits ? [] : strays(mended, r, broken)
+  if (!broken.length && !stray.length && !Object.values(r.known).some(k => k.unread)) return null
+  return recsAfterMending(mended, { ...r, edits: r.edits ?? {} }, broken, stray)
+}
+
+function saveMendedCopy(S: State) {
+  const was = localStorage.getItem(KEY)
+  localStorage.setItem(KEY, stateJson(S))
+  // A smaller copy may have made the room. If not, the copy as it was is the only place the
+  // originals are kept: it stays there until the next change is saved (tellSetAside says so).
+  if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
+}
+
+// Refused, it is kept in memory, and the copy as it was stays beside what storage has: the next start mends it again.
+function saveMended(recs: Recs): boolean {
+  try {
+    localStorage.setItem(RECORDS_KEY, JSON.stringify(recs))
+    return true
+  } catch {
+    unsavedAtStart = recs
+    return false
+  }
 }

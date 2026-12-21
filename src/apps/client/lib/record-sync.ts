@@ -529,6 +529,46 @@ export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Kn
   }
 }
 
+/** What the sync noted of this copy's records. */
+type Noted = { known: Known; edits?: Edits; inflight?: Change[] | null }
+const sentKeys = (inflight: Change[] | null | undefined) =>
+  (inflight ?? []).filter(c => !c.deleted).map(c => keyOf(c.kind, c.id))
+
+/** The list rows of a copy (`S`, as mended) that the sync knows nothing of, though every edit of that copy was noted:
+    each lost its name, or part of it. */
+export function strays(S: Doc, { known, edits = {}, inflight }: Noted, broken: Broken[]): string[] {
+  const heard = new Set([...Object.keys(known), ...Object.keys(edits), ...sentKeys(inflight)])
+  const names = Object.entries(LIST_KINDS).flatMap(([kind, field]) => {
+    const list = S[field]
+    return Array.isArray(list) ? listIds(list).map(id => keyOf(kind, id)) : []
+  })
+  const gone = broken.filter(b => b.gone && b.lost && !b.whole && isListKey(b.key)).map(b => b.key)
+  return [...new Set([...names, ...gone])].filter(key => !heard.has(key))
+}
+const isListKey = (key: string) => listKinds.has(splitKey(key).kind)
+
+/** `broken`, with what it leaves unsaid when a list has a row that lost its name: a row known by nothing but its place
+    ('#3'), or one of `stray`. Which record that was cannot be told, so it may be any that the copy (`S`) has no more:
+    all of those are lost, but the ones noted as deleted here. */
+export function withNameless(
+  S: Doc,
+  { known, edits = {}, inflight }: Noted,
+  broken: Broken[],
+  stray: string[] = []
+): Broken[] {
+  const nameless = broken.filter(b => b.lost && !b.whole && isListKey(b.key) && /:#\d+$/.test(b.key)).map(b => b.key)
+  const kinds = new Set([...nameless, ...stray].map(key => splitKey(key).kind))
+  if (!kinds.size) return broken
+  const lost = (key: string, gone: boolean): Broken => ({ key, data: null, why: 'no name', lost: true, gone })
+  const told = new Set(broken.map(b => b.key))
+  const local = localRecords(S, known)
+  const missing = [...new Set([...Object.keys(known), ...sentKeys(inflight)])].filter(
+    key => kinds.has(splitKey(key).kind) && !local.has(key) && !told.has(key) && edits[key]?.h !== ''
+  )
+  const left = stray.filter(key => local.has(key) && !told.has(key))
+  return [...broken, ...missing.map(key => lost(key, true)), ...left.map(key => lost(key, false))]
+}
+
 /** What a batch on its way to the server (`inflight`) still holds of the records that mending lost
     something of: the last good edit of them, to put back in the copy. Otherwise a pull would bring
     the server's older one here, and that would then go out over the edit. */

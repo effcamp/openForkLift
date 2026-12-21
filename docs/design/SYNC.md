@@ -150,6 +150,12 @@ batch sent without an answer yet, which goes again as it is so the server answer
     the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
   - A record that cannot be read in that file (#452) is no edit and no deletion. It stays as localStorage has it, with
     the edit of it that waits there; one that is not there either comes back from the server (`mendFile`, `phone-file.ts`).
+  - The same for one that cannot be read in localStorage, where there is no other copy (`recsAfterMending`, `loading.ts`):
+    it comes back from the server. A row that lost its id (#489) may be any record the copy has no more, so all of
+    those in its list come back, but the ones noted as deleted here (`withNameless`). A row that only lost its name, and
+    not its day, is told by the sync knowing nothing of it although every edit was noted (`strays`); it stays, beside
+    the record it was. What is left of a broken record the sync does not know yet goes up with time 0: written where the server has
+    none, and never over another.
   - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
     It also chooses the unit then, as a switch does, whichever switch the backup remembers.
   - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
