@@ -62,9 +62,9 @@ export interface NativeReminder {
     | { proc: string; input: Record<string, unknown>; kind: 'meal'; slot: string }
 }
 
-export const doseKey = (supplementId: string, foodDate: string, time: string): string =>
-  `dose:${supplementId}:${foodDate}:${time}`
-export const mealKey = (slot: string, foodDate: string): string => `meal:${slot}:${foodDate}`
+export const doseKey = (supplementId: string, date: string, time: string): string =>
+  `dose:${supplementId}:${date}:${time}`
+export const mealKey = (slot: string, date: string): string => `meal:${slot}:${date}`
 
 /** "2 capsules": the servings of a dose times what one serving is. */
 export function doseAmount(servings: number, s: { servingQuantity: number; servingUnit: string }): string {
@@ -79,12 +79,12 @@ const names = (list: string[]): string =>
 function doseReminder(d: DueDose, item: StackItem): NativeReminder {
   const s = item.supplement
   return {
-    key: doseKey(d.supplementId, d.foodDate, d.time),
+    key: doseKey(d.supplementId, d.date, d.time),
     date: d.date,
     time: d.time,
     title: t('Time for {0} ({1})', s.name, doseAmount(d.servings, s)),
     body: s.brand ? t('{0}, due at {1}', s.brand, d.time) : t('Due at {0}', d.time),
-    link: `forklift://food?open=supplements&date=${d.foodDate}`,
+    link: `forklift://food?open=supplements&date=${d.date}`,
     action: {
       label: t('Mark as taken'),
       calls: [
@@ -92,10 +92,10 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
           proc: 'food.intakes.take',
           input: {
             supplementId: d.supplementId,
-            date: d.foodDate,
+            date: d.date,
             scheduledTime: d.time,
             servings: d.servings,
-            key: `reminder:${d.supplementId}:${d.foodDate}:${d.time}`
+            key: `reminder:${d.supplementId}:${d.date}:${d.time}`
           }
         }
       ]
@@ -103,7 +103,7 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
     snooze: snoozeLengths(item.snooze).map(minutes => ({ minutes, label: t('Snooze {0} min', minutes) })),
     check: {
       proc: 'food.stack.list',
-      input: { date: d.foodDate },
+      input: { date: d.date },
       kind: 'dose',
       supplementId: d.supplementId,
       time: d.time
@@ -114,30 +114,30 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
 function mealReminder(d: DueMeal, mealName: string, saved: Map<string, string>): NativeReminder {
   const planned = d.planned.filter(id => saved.has(id))
   const base = {
-    key: mealKey(d.slot, d.foodDate),
+    key: mealKey(d.slot, d.date),
     date: d.date,
     time: d.time,
     snooze: [],
-    check: { proc: 'food.diary.day', input: { date: d.foodDate }, kind: 'meal' as const, slot: d.slot }
+    check: { proc: 'food.diary.day', input: { date: d.date }, kind: 'meal' as const, slot: d.slot }
   }
   if (!planned.length)
     return {
       ...base,
       title: t('Log your {0}', mealName.toLowerCase()),
       body: t('Nothing is logged for {0} yet today.', mealName.toLowerCase()),
-      link: `forklift://food?open=add&meal=${d.slot}&date=${d.foodDate}`,
+      link: `forklift://food?open=add&meal=${d.slot}&date=${d.date}`,
       action: null
     }
   return {
     ...base,
     title: t('Did you have {0}?', names(planned.map(id => saved.get(id) ?? ''))),
     body: t('Planned for {0}. Log it from here, or tap to open the diary.', mealName.toLowerCase()),
-    link: `forklift://food?date=${d.foodDate}`,
+    link: `forklift://food?date=${d.date}`,
     action: {
       label: t('Log it'),
       calls: planned.map(id => ({
         proc: 'food.savedMeals.log',
-        input: { id, date: d.foodDate, mealSlot: d.slot, key: `reminder:${id}:${d.foodDate}:${d.slot}` }
+        input: { id, date: d.date, mealSlot: d.slot, key: `reminder:${id}:${d.date}:${d.slot}` }
       }))
     }
   }
@@ -146,9 +146,7 @@ function mealReminder(d: DueMeal, mealName: string, saved: Map<string, string>):
 /** What the reminders are worked out from: the server's answers, as the screens have them. */
 export interface ReminderInputs {
   settings: FoodReminderSettings
-  /** today's food day and its start (core/food-prefs.ts) */
   today: string
-  dayStartHour: number
   /** the stack, with today's doses (null while supplement reminders are off or it is not read yet) */
   stack: StackItem[] | null
   /** the diary's meals and the meal plan, from the food settings */
@@ -172,7 +170,7 @@ export interface Handover {
 }
 
 export function foodReminders(i: ReminderInputs): Handover {
-  const w = { today: i.today, dayStartHour: i.dayStartHour, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) }
+  const w = { today: i.today, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) }
   const out: { at: number; r: NativeReminder }[] = []
   const settled: string[] = []
   const doses: string[] = []

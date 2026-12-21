@@ -16,7 +16,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs, type FoodDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
@@ -54,7 +54,6 @@ import type {
   SavedMeal
 } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -265,7 +264,7 @@ function Meals({
     open: folded === tapped.includes(id),
     toggle: () => setTapped(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]))
   })
-  const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
+  const again = date === todayISO() ? t('Same as yesterday') : t('Same as the day before')
   return (
     <div className="food-meals">
       {day.meals.map(m => {
@@ -327,7 +326,7 @@ function Meals({
 function CheckInDue() {
   const nav = useNavigate()
   const { data: due } = useQuery(
-    trpc.food.checkIn.get.queryOptions({ date: foodToday() }, { select: s => s.due && !!s.proposal })
+    trpc.food.checkIn.get.queryOptions({ date: todayISO() }, { select: s => s.due && !!s.proposal })
   )
   if (!due) return null
   return (
@@ -442,7 +441,7 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = foodToday()
+  const today = todayISO()
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
   const fd = useFoodDay(date)

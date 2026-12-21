@@ -63,7 +63,7 @@ export const weekdayOf = (date: string): number => new Date(date + 'T12:00:00Z')
 
 /**
  * What the plan still puts on this date, in plan order. Nothing once the day is over (#332): what
- * was not eaten then is no longer waiting. `today` is the food day (foodToday).
+ * was not eaten then is no longer waiting. `today` is this device's day.
  */
 export function plannedOn(plan: MealPlanItem[] | null | undefined, date: string, today: string): MealPlanItem[] {
   if (date < today) return []

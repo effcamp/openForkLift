@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
-import { foodToday, mealsToLog } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
+import { mealsToLog } from '@forklift/core/food-prefs'
 import { loggedDay } from '../lib/food-calendar.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { lastPlanDay } from '../lib/food-plan.ts'
@@ -13,7 +14,7 @@ import { trpc } from '../lib/query.ts'
 import { DatePicker, type DayMark } from './DateField.tsx'
 
 function FoodCalendar({ date, onPick, close }: { date: string; onPick: (day: string) => void; close: () => void }) {
-  const today = foodToday()
+  const today = todayISO()
   const [month, setMonth] = useState(date.slice(0, 7))
   const meals = mealsToLog(useFoodUser()?.settings.mealSlots ?? [])
   const { data } = useQuery(trpc.food.diary.logged.queryOptions({ from: `${month}-01`, to: lastOf(month) }))

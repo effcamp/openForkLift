@@ -4,8 +4,7 @@
 import { useState } from 'react'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
-import { foodToday } from '@forklift/core/food-prefs'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { shiftDay } from '../lib/food-day.ts'
 import { energyNum, foodsCount, mealLabel } from '../lib/food-labels.ts'
@@ -88,14 +87,15 @@ function MealPick({
 
 /** A day of the diary to pick foods from; `onAdd` takes the picked ones, in the order of the day. */
 export default function DiaryPick({ onAdd }: { onAdd: (entries: DiaryEntry[]) => void }) {
-  const today = foodToday()
-  const [date, setDate] = useState(today)
+  const today = todayISO()
+  const [dateSet, setDate] = useState<string | null>(null)
+  const date = dateSet ?? today
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
   const day = useDiaryDay(date)
   const meals = (day?.meals ?? []).filter(m => m.entries.length > 0)
   const chosen = meals.flatMap(m => m.entries).filter(e => picked.has(e.id))
   const go = (n: number) => {
-    setDate(d => shiftDay(d, n))
+    setDate(shiftDay(date, n))
     setPicked(new Set())
   }
   return (

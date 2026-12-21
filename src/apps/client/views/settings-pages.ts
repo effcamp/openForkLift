@@ -32,8 +32,8 @@ export const PAGES: Partial<Record<string, Page>> = {
   units: { title: 'Units', icon: 'ruler', tint: 'var(--teal)' },
   equipment: { title: 'Equipment', icon: 'kettlebell', tint: 'var(--indigo)' },
   look: { title: 'Look & Home', icon: 'palette', tint: 'var(--purple)' },
-  // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts, the
-  // day start and the export. They live on the server, so only with one.
+  // The food diary's settings (views/FoodSettings.tsx): meals, kcal or kJ, imperial amounts,
+  // and the export. They live on the server, so only with one.
   food: { title: 'Food', icon: 'apple', tint: 'var(--green)' },
   // Settings → Integrations (v1.4.4): the directory of what ForkLift talks to (views/Integrations.tsx).
   integrations: { title: 'Integrations', icon: 'plug', tint: 'var(--indigo)' },

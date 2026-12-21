@@ -50,7 +50,7 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 
 | Procedure | What it answers |
 |---|---|
-| `tokenFood.settings` | the hour a food day starts, and the meals of the day |
+| `tokenFood.settings` | the meals of the day |
 | `tokenFood.day` | a day's meals, drinks, supplements, totals and targets |
 | `tokenFood.history` | each day of a range, supplements that count included, with its targets |
 | `tokenFood.targets` | the targets of a day, the ones set, and every change |

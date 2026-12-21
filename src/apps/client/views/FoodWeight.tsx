@@ -8,8 +8,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useFoodPrefs } from '../store/useFood.ts'
 import { t, tn } from '@forklift/core/i18n'
-import { fmtDate, fmtNum } from '@forklift/core/format'
-import { energyIn, foodToday } from '@forklift/core/food-prefs'
+import { fmtDate, fmtNum, todayISO } from '@forklift/core/format'
+import { energyIn } from '@forklift/core/food-prefs'
 import { instantAt } from '@forklift/core/time'
 import { answerOf, changeText, fatText, leftOut, leftOutText, weekNote } from '../lib/food-weight.ts'
 import { LB_PER_KG, kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
@@ -229,7 +229,7 @@ export default function FoodWeight() {
   const fromCheckIn = useSearchParams()[0].get('from') === 'checkin'
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
-  const { data, error, refetch } = useQuery(foodWeightQuery(foodToday()))
+  const { data, error, refetch } = useQuery(foodWeightQuery(todayISO()))
   const [range, setRange] = useState(91)
   const days = useMemo(() => (range ? data?.days.slice(-range) : data?.days) ?? [], [data, range])
   const start = days[0]?.date ?? ''

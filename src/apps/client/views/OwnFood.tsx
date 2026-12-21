@@ -35,7 +35,8 @@ import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
 import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
-import { energyIn, foodToday, KJ_PER_KCAL } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
+import { energyIn, KJ_PER_KCAL } from '@forklift/core/food-prefs'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
@@ -381,7 +382,7 @@ function useOwnFoodRoute() {
   const scanCtx = { date: params.get('date'), meal: params.get('meal'), for: isNew ? recipeFor(params) : null }
   // from the diary's +, Label: the food was photographed to be eaten, so saved, it is logged
   const toLog = isNew && params.get('log') === '1'
-  const today = foodToday()
+  const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const dayPath = date === today ? '/food' : `/food?date=${date}`
   const back = backOf(scanned, scanCtx, toLog, dayPath, params)

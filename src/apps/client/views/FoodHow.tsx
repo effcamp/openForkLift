@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { latestWeightKg } from '../lib/food-body.ts'
 import {
   PROTEIN_PER_KG,
@@ -28,7 +28,6 @@ import type { AppRouterOutputs } from '../lib/trpc.ts'
 import type { State } from '@forklift/core/model'
 import { Row, Section } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-numbers.css'
 
@@ -349,7 +348,7 @@ export default function FoodHow() {
   const prefs = useFoodPrefs()
   const user = useFoodUser()
   const S = useStore(s => s.S)
-  const today = foodToday()
+  const today = todayISO()
   const year = Number(today.slice(0, 4))
   const ci = useQuery(trpc.food.checkIn.get.queryOptions({ date: today })).data
   const tg = useQuery(targetsQuery(today)).data
