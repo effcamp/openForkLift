@@ -31,7 +31,7 @@ import FoodTop from '../components/FoodTop.tsx'
 import { LoadError } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { energyIn, energyStep, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
+import { energyIn, energyStep, kcalFrom, kcalTyped, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import { addDays } from '@forklift/core/time'
 import './food.css'
@@ -85,7 +85,7 @@ const shownIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
         ? volumeIn(v, prefs.unitSystem)
         : v
 const storedIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
-  v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
+  v == null ? null : k === 'energy' ? kcalTyped(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
 const unitIn = (prefs: Prefs, k: Field, u: string): string =>
   k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
 const savedPkOf = (user: ReturnType<typeof useFoodUser>): PerKg | null =>
@@ -310,7 +310,7 @@ function TargetsForm({
     const targets: DayTargets = {}
     for (const [k] of FIELDS) {
       const v = vals[k]
-      if (v !== null) targets[k] = v
+      if (v !== null) targets[k] = k === 'energy' ? Math.round(v) : v
     }
     setBusy(true)
     try {

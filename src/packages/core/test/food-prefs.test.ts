@@ -9,6 +9,7 @@ import {
   glassesMl,
   isProteinMeal,
   kcalFrom,
+  kcalTyped,
   mealsChanged,
   mealsToSave,
   mlFrom,
@@ -39,6 +40,14 @@ describe('energy', () => {
     expect(kcalFrom(2000.4, 'kcal')).toBe(2000)
     expect(energyStep('kj')).toBe(200)
     expect(energyStep('kcal')).toBe(50)
+  })
+})
+
+describe('energy while it is typed', () => {
+  it('reads back as the number typed, at every key', () => {
+    for (const unit of ['kj', 'kcal'] as const)
+      for (const v of [1, 10, 100, 101, 1000, 8371, 10000])
+        expect(Math.round(energyIn(kcalTyped(v, unit), unit))).toBe(v)
   })
 })
 
