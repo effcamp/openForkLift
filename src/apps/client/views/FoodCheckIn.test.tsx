@@ -12,14 +12,15 @@ const PROPOSAL = { energy: 2310, protein: 160, carbohydrate: 240, fat: 70, raw: 
 
 let user: FoodUser
 let current: Macros
-let proposal: CheckInState['proposal']
+/** This week's answer, once there is one. */
+let answered: CheckInState['last']
 /** Set to hold back the answers to changed settings, as a slow connection does. */
 let slow: Promise<void> | null
 
 const state = (): CheckInState => ({
   today: todayISO(),
   ready: true,
-  due: true,
+  due: !answered,
   paused: user.settings.checkIn?.paused ?? false,
   goalKg: null,
   training: null,
@@ -27,9 +28,10 @@ const state = (): CheckInState => ({
   trendKg: 80,
   pace: { kgPerWeek: user.settings.checkIn?.kgPerWeek ?? 0, reached: false },
   current,
-  proposal,
+  // as the server: a proposal is there after the answer too, for next week
+  proposal: PROPOSAL,
   missing: null,
-  last: null,
+  last: answered,
   history: []
 })
 const serve = () =>
@@ -43,8 +45,11 @@ const serve = () =>
     },
     'food.checkIn.get': () => state(),
     'food.checkIn.decide': ({ action, targets }: { action: string; targets?: Macros }) => {
-      if (action !== 'skip') current = targets ?? PROPOSAL
-      proposal = null
+      const { energy, protein, carbohydrate, fat } = targets ?? PROPOSAL
+      const applied = action === 'skip' ? null : { energy, protein, carbohydrate, fat }
+      const status = action === 'skip' ? 'skipped' : action === 'edit' ? 'edited' : 'accepted'
+      answered = { id: 'c1', date: todayISO(), tdee: 2600, status, applied, previous: current }
+      current = applied ?? current
       return { ok: true }
     }
   })
@@ -61,7 +66,7 @@ beforeEach(() => {
     settings: { checkIn: { kgPerWeek: -0.5, taper: false } }
   }
   current = { energy: 2200, protein: 150, carbohydrate: 230, fat: 65 }
-  proposal = PROPOSAL
+  answered = null
   slow = null
   s = serve()
   useStore.setState(st => ({ S: { ...st.S, unit: 'kg' } }))
@@ -72,8 +77,9 @@ it('takes the new targets', async () => {
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.said()).toBe('New targets saved.'))
   expect(s.sent('food.checkIn.decide')).toEqual([{ date: todayISO(), action: 'accept' }])
-  // answered: it is not asked again
-  await screen.until(() => expect(screen.has('Use the new targets')).toBe(false))
+  // answered for this week, and the new targets are the ones there are now
+  await screen.until(() => expect(screen.page()).toContain('A preview of next week'))
+  expect(screen.page()).toContain('Energy2,310 kcal2,310 kcal')
 })
 
 it('skips a week without touching the targets', async () => {
