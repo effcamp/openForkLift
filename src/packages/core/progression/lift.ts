@@ -17,9 +17,21 @@ import {
 } from './steps.ts'
 import { sessionsFor } from './sessions.ts'
 import type { ExCfg } from '../model.ts'
-import type { Lift, Maybe, Prescription, ProgressionRule, ProgState, RoutineRef, TrainedLift, Why } from './types.ts'
+import type {
+  Lift,
+  Maybe,
+  PastSession,
+  Prescription,
+  ProgressionRule,
+  ProgState,
+  RoutineRef,
+  TrainedLift,
+  Why
+} from './types.ts'
 
 export const FIRST_WHY: Why = ['Nothing logged yet, so this session sets the baseline.']
+/** Said of a target that stays because sets were cut (cut-sets.ts). */
+export const CUT_WHY: Why = ['Sets were cut last time, so the same target again.']
 
 export function liftOf(S: ProgState, cfg: ExCfg & { id: string }, routine: RoutineRef, rule: ProgressionRule): Lift {
   const mode = modeOf(cfg)
@@ -47,6 +59,16 @@ export function liftOf(S: ProgState, cfg: ExCfg & { id: string }, routine: Routi
     // routine has none yet (issue #216), see sessionsFor.
     sessions: sessionsFor(S, cfg.id, cfg, routine?.id).filter(s => s.mode === mode)
   }
+}
+
+/**
+ * The weight a session with sets cut leaves standing (sessions.ts `neutral`): what it asked for, or more when
+ * more was lifted. Never less, since the set that was cut may have been the heaviest one.
+ */
+export function keptWeight({ assisted }: Lift, { weight: lifted, target }: PastSession): number {
+  const asked = target.weight ?? 0
+  if (!(lifted > 0) || !(asked > 0)) return Math.max(lifted, asked)
+  return assisted ? Math.min(lifted, asked) : Math.max(lifted, asked)
 }
 
 /** The rep range of a rule that climbs one: the plan's, or around what was last asked for. */

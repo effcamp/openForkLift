@@ -1,3 +1,4 @@
+import { withOpenSetsCut } from '@forklift/core/cut-sets'
 import { useCircuit } from '../store/useCircuit.ts'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
@@ -43,20 +44,31 @@ export function finishWorkout() {
     return
   }
   if (done < total) {
-    confirmSheet({
-      title: t('Finish early?'),
-      message: tn(
-        '{0} set still unchecked. Finish the workout now?',
-        '{0} sets still unchecked. Finish the workout now?',
-        total - done
-      ),
-      confirmText: t('Finish workout'),
-      onConfirm: doFinishWorkout
-    })
+    menuSheet({ title: t('Finish early?'), subtitle: uncheckedText(total - done), items: earlyWaysOut() })
     return
   }
   doFinishWorkout()
 }
+const uncheckedText = (left: number) =>
+  tn('{0} set still unchecked. Finish the workout now?', '{0} sets still unchecked. Finish the workout now?', left)
+// With sets still open there are two ways to save (#475): as it stands, where an unchecked set is a missed
+// one, or with those sets cut (core/cut-sets.ts), for whoever ran out of time.
+const earlyWaysOut = () => [
+  {
+    icon: 'flag',
+    accent: true,
+    label: t('Finish and save'),
+    sub: t('Unchecked sets count as missed'),
+    onClick: doFinishWorkout
+  },
+  {
+    icon: 'timer',
+    accent: true,
+    label: t('Ran out of time'),
+    sub: t('Cuts what is left and saves. Nothing counts as missed'),
+    onClick: () => doFinishWorkout({ cutOpen: true })
+  }
+]
 // The workout screen's Finish pill (v1.3.11): one sheet with both ways out, Finish and save or
 // Discard. It says what finishWorkout's confirm would have said about sets still unchecked, so
 // the save needs no second question. `onDiscard` is the screen's own discard, with its confirm.
@@ -75,14 +87,15 @@ export function finishWorkoutSheet({ onDiscard }: { onDiscard?: () => void } = {
     subtitle: !done
       ? t('You haven’t checked off any sets. Finish the workout anyway?')
       : done < total
-        ? tn(
-            '{0} set still unchecked. Finish the workout now?',
-            '{0} sets still unchecked. Finish the workout now?',
-            total - done
-          )
+        ? uncheckedText(total - done)
         : null,
     sections: [
-      { items: [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }] },
+      {
+        items:
+          done > 0 && done < total
+            ? earlyWaysOut()
+            : [{ icon: 'flag', accent: true, label: t('Finish and save'), onClick: doFinishWorkout }]
+      },
       { items: [onDiscard && { icon: 'trash', danger: true, label: t('Discard workout'), onClick: onDiscard }] }
     ]
   })
@@ -94,11 +107,18 @@ export function finishWorkoutSheet({ onDiscard }: { onDiscard?: () => void } = {
 export interface FinishOpts {
   end?: number
   auto?: string | false
+  /** The sets still open are cut rather than missed. */
+  cutOpen?: boolean
 }
 // A click event, when it arrives as the argument of an onClick, is not FinishOpts.
 export const finishWorkoutNow = (opts?: unknown) =>
   doFinishWorkout(opts && typeof opts === 'object' && !('nativeEvent' in opts && opts.nativeEvent) ? opts : undefined)
-function doFinishWorkout({ end: endAt, auto }: FinishOpts = {}) {
+function doFinishWorkout({ end: endAt, auto, cutOpen }: FinishOpts = {}) {
+  // Before the circuit below takes its unfinished rounds away: they are cut too.
+  if (cutOpen)
+    useStore.getState().update(s => {
+      if (s.active) s.active.entries = withOpenSetsCut(s.active).entries
+    })
   // A circuit's clock still running (store/useCircuit.ts) stops first, so its result is saved too.
   useCircuit.getState().wrapUp()
   const st = S()

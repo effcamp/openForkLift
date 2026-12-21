@@ -16,13 +16,17 @@ import { t } from '@forklift/core/i18n'
 import { type State, type Workout } from '@forklift/core/model'
 
 // What moves a running workout (persist): it starts or ends, an exercise or a set comes or goes, a
-// set or one side of it is ticked. Weights, reps and the rest of what is typed are left out.
+// set or one side of it is ticked, an exercise is skipped. Weights, reps and the rest of what is typed are left out.
 export function workoutShape(a: Workout | null | undefined) {
   return a
     ? JSON.stringify([
         a.id,
         a.start,
-        (a.entries || []).map(e => [e.id, (e.sets || []).map(x => [!!x.done, !!x.sides?.L?.done, !!x.sides?.R?.done])])
+        (a.entries || []).map(e => [
+          e.id,
+          (e.sets || []).map(x => [!!x.done, !!x.sides?.L?.done, !!x.sides?.R?.done]),
+          !!e.skipped
+        ])
       ])
     : null
 }

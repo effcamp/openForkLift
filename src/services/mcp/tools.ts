@@ -144,6 +144,8 @@ export function entryView(
     body_part: ex.bp || null,
     mode,
     target: e.target ?? null,
+    // Planned sets cut for time: not done, and not a miss for progression either.
+    ...((e.cut ?? 0) > 0 ? { sets_cut: e.cut } : {}),
     sets: (e.sets || []).map((s: SetRow) => ({
       done: !!s.done,
       // Cardio in the profile's speed unit (mph on an lb profile that never chose), as the app shows it.

@@ -1,9 +1,11 @@
 // Under the list: add an exercise, the session's note, and Finish.
+import { isSkipped } from '@forklift/core/cut-sets'
 import { t } from '@forklift/core/i18n'
 import Icon from '../../../components/Icon.tsx'
 import { Button } from '../../../components/ui.tsx'
 import { canMoveActiveWorkoutUnit } from '../../../lib/active-workout-order.ts'
 import { finishWorkout, sessionNoteSheet, swapActiveWorkoutExercise } from '../../../sheets.tsx'
+import type { LiveEntry } from '../types.ts'
 import { addExercise } from './add-exercise.ts'
 import type { Flow } from './flow.ts'
 import { moveUnitAt } from './moves.ts'
@@ -64,18 +66,20 @@ function CurrentButtons({ w, flow, working }: { w: Session; flow: Flow; working:
   )
 }
 
-// Finish is a full-width primary button once every set is done; before that it is the quiet
+// Finish is a full-width primary button once every set is done or its exercise skipped; before that it is the quiet
 // "Finish workout early" line, since the header's Finish already covers the early way out.
 function FinishButton({ A, editing }: Session) {
-  const done = A.entries.filter(allDone).length
-  const all = A.entries.length > 0 && done === A.entries.length
+  const entries: LiveEntry[] = A.entries
+  const asked = entries.filter(e => !isSkipped(e))
+  const done = asked.filter(allDone).length
+  const all = A.entries.length > 0 && done === asked.length
   return (
     <button className={all ? 'btn primary' : 'btn ghost dim'} onClick={finishWorkout}>
       {editing
         ? t('Save changes')
         : all
           ? t('Finish workout')
-          : t('Finish workout early · {0} exercises', done + '/' + A.entries.length)}
+          : t('Finish workout early · {0} exercises', done + '/' + asked.length)}
     </button>
   )
 }

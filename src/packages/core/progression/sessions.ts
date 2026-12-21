@@ -13,6 +13,7 @@ import {
 import { isAssisted, isLoadedEq } from '../exercises.ts'
 import { isWarmupRow, isSideSet, isRestPauseSet } from '../workout-model.ts'
 import { backoffAt } from '../backoff.ts'
+import { judgedRows } from '../cut-sets.ts'
 import { overTarget, rpeOf, rpeTargetOf } from '../effort-target.ts'
 import type { Entry, ExCfg, SetRow } from '../model.ts'
 import type { Maybe, PastSession, Planned, ProgressionRule, ProgState, SessionRead } from './types.ts'
@@ -79,7 +80,7 @@ function loadOf(entry: Maybe<Pick<Entry, 'id'>>, sets: readonly SetRow[]): numbe
   return loaded.length ? Math.min(...loaded) : 0
 }
 
-type Logged = Pick<Entry, 'id' | 'sets' | 'target'>
+type Logged = Pick<Entry, 'id' | 'sets' | 'target' | 'cut'>
 
 const highest = (v: readonly number[]): number => Math.max(0, ...v)
 const lowest = (v: readonly number[]): number => (v.length ? Math.min(...v) : 0)
@@ -99,7 +100,7 @@ export function readSession(entry: Maybe<Logged>, fallback?: Maybe<Cfg>): Sessio
   // Warm-up rows are prep, not the session: one filtered read beats guarding every consumer
   // below (an undone warm-up otherwise poisons `ok` forever and its reps drag `low`/`count`).
   // Back-off sets after the top ones (effort-target.ts) are extra work: the top sets decide.
-  const logged = (entry?.sets ?? []).filter(s => !isWarmupRow(s) && !s.backoff)
+  const logged = judgedRows(entry?.sets)
   if (mode === 'time') return { mode, target, ...readHolds(entry, target, logged) }
   if (mode === 'reps' && entry?.target && target.intensifier?.type === 'restpause')
     return { mode, target, ...readRestPause(entry, target, logged) }
@@ -122,21 +123,45 @@ type Read = Omit<SessionRead, 'mode' | 'target'>
  * logged before v1.2.2, has no target of its own: slicing those to today's set count reads the
  * working weight off the warm-up end of a session nobody planned that way, and the next
  * prescription then starts again from there.
+ *
+ * Sets cut for time (`entry.cut`, cut-sets.ts) are not asked for: the ones done are judged by themselves,
+ * and `cut` says how many rows are not there for it. A row still there and never ticked is one of them
+ * only as far as the count goes (a per-side set cut with one side done); beyond it, it is a miss as ever.
  */
-function plannedSets(entry: Maybe<Logged>, logged: SetRow[], planned: number): { sets: SetRow[]; enough: boolean } {
+interface PlannedSets {
+  sets: SetRow[]
+  enough: boolean
+  cut: number
+}
+function plannedSets(entry: Maybe<Logged>, logged: SetRow[], planned: number, rowsPerSet: number = 1): PlannedSets {
+  const cut = Math.max(0, Number(entry?.cut) || 0) * rowsPerSet
+  const rows = cut > 0 ? withoutCut(logged, cut - Math.max(0, planned - logged.length)) : logged
+  const missing = Math.max(0, planned - rows.length)
   return {
-    sets: entry?.target ? logged.slice(0, Math.max(1, planned)) : logged,
-    enough: logged.length >= planned
+    sets: entry?.target ? rows.slice(0, Math.max(1, planned)) : rows,
+    enough: missing === 0,
+    cut: missing <= cut ? missing : 0
   }
 }
+
+// The rows without the last `n` that were never ticked.
+function withoutCut(rows: SetRow[], n: number): SetRow[] {
+  const open = rows.filter(s => !s.done)
+  const off = new Set(n > 0 ? open.slice(-n) : [])
+  return rows.filter(s => !off.has(s))
+}
+
+/** What a session with rows cut says besides its numbers; nothing for every other one. */
+const cutRead = (cut: number, metAims: boolean): Pick<SessionRead, 'cut' | 'neutral'> =>
+  cut > 0 ? { cut, ...(metAims ? { neutral: true as const } : {}) } : {}
 
 function readHolds(entry: Maybe<Logged>, target: Cfg, logged: SetRow[]): Read {
   // A timed per-side hold doubles its row count (buildWorkSets: one set on the plan becomes an
   // L row and an R row). `target.sets` is still the plan's pre-doubling number, so it has to
   // double here too, or the read stops after the first side's rows and the other side's holds
   // never reach `ok`/`held`/`best`.
-  const rows = target.sets || logged.length
-  const { sets, enough } = plannedSets(entry, logged, isPerSide(target) ? rows * 2 : rows)
+  const perSet = isPerSide(target) ? 2 : 1
+  const { sets, enough, cut } = plannedSets(entry, logged, (target.sets || logged.length) * perSet, perSet)
   const goal = target.sec || 0
   const held = sets.map(s => (s.done ? s.sec || 0 : 0))
   return {
@@ -144,7 +169,11 @@ function readHolds(entry: Maybe<Logged>, target: Cfg, logged: SetRow[]): Read {
     held,
     weight: loadOf(entry, sets),
     best: highest(held),
-    ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal)
+    ok: goal > 0 && enough && held.length > 0 && held.every(h => h >= goal),
+    ...cutRead(
+      cut,
+      held.every(h => h >= goal)
+    )
   }
 }
 
@@ -188,22 +217,31 @@ const rowGoalsOf = (entry: Maybe<Logged>, target: Cfg): number[] | null =>
 // stepped down from the top set as logged. Taking a back-off set lighter to get its reps is
 // not the sequence done, so it reads like a set short of its reps. Only a session that was
 // built with back-off sets carries the step; every other session asks nothing here.
-function heavyEnough(entry: Maybe<Logged>, sets: readonly SetRow[], eased: boolean): (s: SetRow, k: number) => boolean {
+// With sets cut, a row may be any of the ones it could have been, so it is held to the lightest of them.
+function heavyEnough(
+  entry: Maybe<Logged>,
+  sets: readonly SetRow[],
+  eased: boolean,
+  cut: number
+): (s: SetRow, k: number) => boolean {
   const step = entry?.target ? Number(entry.target.backoffStep) || 0 : 0
   const top = step > 0 && sets[0] && !eased ? Number(sets[0].w) || 0 : 0
-  return (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k, step) - 0.05
+  return (s, k) => !(top > 0) || k === 0 || (Number(s.w) || 0) >= backoffAt(top, k + cut, step) - 0.05
 }
 
 function readReps(entry: Maybe<Logged>, target: Cfg, logged: SetRow[], byReps: boolean): Read {
   const rowGoals = byReps ? rowGoalsOf(entry, target) : null
-  const { sets, enough } = plannedSets(entry, logged, rowGoals ? rowGoals.length : target.sets || logged.length)
+  const planned = rowGoals ? rowGoals.length : target.sets || logged.length
+  const { sets, enough, cut } = plannedSets(entry, logged, planned)
   const goal = rowGoals ? Math.max(...rowGoals) : target.reps || 0
   // The first rated set says how hard the weight was: it is the fresh one. A set meant to go to
   // failure says nothing about that.
   const rpe = rpeOf(sets.find(s => s.done && !s.failure && rpeOf(s) != null))
   // Sets taken lighter because the first one felt too hard (effort-target.ts) did what they were asked.
-  const heavy = heavyEnough(entry, sets, overTarget(rpe, rpeTargetOf(entry?.target)))
+  const heavy = heavyEnough(entry, sets, overTarget(rpe, rpeTargetOf(entry?.target)), cut)
   const reps = sets.map((s, k) => (s.done && heavy(s, k) ? s.r || 0 : 0))
+  // Which set was cut is not kept, so a row answers for the lowest aim it could have had.
+  const aim = (k: number): number => (rowGoals ? Math.min(...rowGoals.slice(k, k + cut + 1)) : goal)
   return {
     goal,
     reps,
@@ -212,7 +250,11 @@ function readReps(entry: Maybe<Logged>, target: Cfg, logged: SetRow[], byReps: b
     low: lowest(reps),
     amrap: reps.at(-1) ?? 0, // Greyskull's final set
     ok: goal > 0 && enough && reps.length > 0 && reps.every((r, k) => r >= (rowGoals?.[k] ?? goal)),
-    ...(rpe != null ? { rpe } : {})
+    ...(rpe != null ? { rpe } : {}),
+    ...cutRead(
+      cut,
+      reps.every((r, k) => r >= aim(k))
+    )
   }
 }
 
@@ -282,11 +324,10 @@ export function runBefore(
  *   - An edit of the plan (issue #275): misses against the old sets and reps say nothing about the
  *     new ones. Only sessions that both carry their plan can show one.
  *   - What the rule counts as progress all the same (`progressed`).
+ * A session with sets cut and the rest done is not there at all: it neither adds a miss nor ends the streak.
  */
-export function countStalls(
-  sessions: readonly (SessionRead & { planned?: Planned })[],
-  rule?: ProgressionRule
-): number {
+export function countStalls(log: readonly (SessionRead & { planned?: Planned })[], rule?: ProgressionRule): number {
+  const sessions = log.filter(s => !s.neutral)
   let n = 0
   for (let i = sessions.length - 1; i >= 0; i--) {
     const cur = sessions[i]

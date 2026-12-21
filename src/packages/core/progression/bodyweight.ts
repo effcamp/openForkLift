@@ -28,16 +28,20 @@ export function withoutLoad(lift: TrainedLift): Prescription | null {
   }
 }
 
-function climb({ cfg, last, policy }: TrainedLift): Prescription {
-  const goal = last.goal || cfg.reps || 0
-  // The set count this has reached: the plan's, or more once the ceiling below added sets.
-  // Read off the last session's target, or the added set lasted one session and the next
-  // clean one dropped back to the plan's count (issue #33 means it to stay). Only a session
-  // that stamped its plan can say so: this plan, or it would have started over (next.ts). An older
-  // one's target may hold a set count from a plan cut since, and it would be kept for good.
+// The set count this has reached: the plan's, or more once the ceiling below added sets.
+// Read off the last session's target, or the added set lasted one session and the next
+// clean one dropped back to the plan's count (issue #33 means it to stay). Only a session
+// that stamped its plan can say so: this plan, or it would have started over (next.ts). An older
+// one's target may hold a set count from a plan cut since, and it would be kept for good.
+export function setsReached({ cfg, last }: Pick<TrainedLift, 'cfg' | 'last'>): { reached: number; sets?: number } {
   const planSets = Math.max(1, cfg.sets || 1)
   const reached = last.planned ? Math.max(planSets, last.target?.sets || 0) : planSets
-  const keep = reached > planSets ? { sets: reached } : {}
+  return reached > planSets ? { reached, sets: reached } : { reached }
+}
+
+function climb({ cfg, last, policy }: TrainedLift): Prescription {
+  const goal = last.goal || cfg.reps || 0
+  const { reached, ...keep } = setsReached({ cfg, last })
   if (!last.ok || goal <= 0)
     return {
       policy,

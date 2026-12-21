@@ -1,5 +1,6 @@
 // The ways a session ends early: discarding it, or ticking everything at once.
 import { markAllSetsDone } from '@forklift/core/backfill'
+import { liveRows } from '@forklift/core/cut-sets'
 import { t } from '@forklift/core/i18n'
 import type { SetRow, State } from '@forklift/core/model'
 import { confirmSheet, workoutCompleteSheet } from '../../../sheets.tsx'
@@ -43,7 +44,7 @@ export const markAllDone = (flow: Flow) => {
 }
 
 export const setsLeft = (entries: LiveEntry[]) =>
-  entries.reduce((n: number, e: LiveEntry) => n + (e.sets || []).filter((s: SetRow) => !s.done).length, 0)
+  entries.reduce((n: number, e: LiveEntry) => n + liveRows(e).filter((s: SetRow) => !s.done).length, 0)
 // The same tick in a live session, for whoever logs after training (Discord "Tick a whole
 // day's training in one go"). It asks first, since one stray tap would otherwise tick a whole
 // workout, and the toast can put the sets back the way they were. No rest timer starts: the

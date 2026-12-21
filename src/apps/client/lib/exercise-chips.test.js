@@ -36,6 +36,13 @@ describe('exercise chips (#323)', () => {
     expect(exerciseChips(null, 0)).toEqual([])
   })
 
+  it('says an exercise was skipped, and leaves a superset to its other members (#475)', () => {
+    const off = (sets, extra) => ex(sets, { skipped: true, ...extra })
+    expect(exerciseChips([off([true, false])], 0)[0]).toMatchObject({ state: 'skipped', fill: 1 })
+    expect(exerciseChips([off([false], { sg: 'a' }), ex([true, false], { sg: 'a' })], 1)[0]).toMatchObject({ state: 'partial', fill: 0.5 })
+    expect(exerciseChips([off([false], { sg: 'a' }), ex([true], { sg: 'a' })], 1)[0].state).toBe('done')
+  })
+
   it('gives each chip a fill: ticked work sets over work sets, warm-ups left out', () => {
     const fills = entries => exerciseChips(entries, 0).map(c => c.fill)
     expect(fills([ex([false, false, false])])).toEqual([0])

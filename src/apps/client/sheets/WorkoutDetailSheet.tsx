@@ -216,6 +216,11 @@ function EntryRow({ st, w, e, time }: { st: State; w: Workout; e: Entry; time: n
             {fmtDur(Math.max(time!, 60000))}
           </span>
         )}
+        {(e.cut ?? 0) > 0 && (
+          <span className="small dim" style={{ marginTop: 3 }}>
+            {tn('{0} set cut', '{0} sets cut', e.cut ?? 0)}
+          </span>
+        )}
         {e.note && (
           <span className="small dim" style={{ marginTop: 3 }}>
             {e.notePin && (

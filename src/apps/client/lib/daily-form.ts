@@ -23,6 +23,7 @@
 // (lib/session-noprog.ts), so an easy day neither moves the next targets up nor counts as a miss.
 // The header's "Don't count for progression" shows it and can turn it back on.
 import { applyAdapt } from './session-changes.ts'
+import { isSkipped } from '@forklift/core/cut-sets'
 import { isWarmupRow, hasCompletedWork } from '@forklift/core/workout-model'
 import { setSessionNoProg } from './session-noprog.ts'
 import { isOn } from '@forklift/core/modules'
@@ -150,7 +151,7 @@ export function sleepRatingOf(hours: unknown): number | null {
 }
 
 const openWork = (entry: Entry | null | undefined) =>
-  (entry?.sets || []).filter(s => !isWarmupRow(s) && !hasCompletedWork(s))
+  (isSkipped(entry) ? [] : entry?.sets || []).filter(s => !isWarmupRow(s) && !hasCompletedWork(s))
 
 /**
  * The changes "go lighter" makes to `active`, in the Coach's change format (lib/session-changes.ts):

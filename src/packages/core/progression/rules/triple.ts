@@ -45,7 +45,9 @@ function tripleActive(session: Maybe<SessionRead>): number {
   const rows = session?.target?.rowReps
   const reps = session?.reps ?? []
   if (!Array.isArray(rows) || !rows.length) return session?.low || 0
-  if (rows.every(r => r === rows[0])) return Math.min(...rows.map((_, k) => reps[k] || 0))
+  // Sets cut for time (cut-sets.ts) are not there to be the weakest.
+  const asked = rows.slice(0, rows.length - (session?.cut ?? 0))
+  if (rows.every(r => r === rows[0])) return asked.length ? Math.min(...asked.map((_, k) => reps[k] || 0)) : 0
   return reps[rows.length - 1] || 0
 }
 const sameRows = (a: Maybe<SessionRead>, b: Maybe<SessionRead>): boolean =>
@@ -174,6 +176,11 @@ export const triple: ProgressionRule = {
     const { setsMin } = tripleSetsOf(cfg)
     const reps = restartReps(cfg, last, from)
     return { ...from.held, reps, sets: setsMin, rowReps: Array<number>(setsMin).fill(reps) }
+  },
+  again({ cfg, last }) {
+    const { setsMin, setsMax } = tripleSetsOf(cfg)
+    const rowReps = tripleRowsOf(last, setsMin, setsMax, repRangeOf(cfg))
+    return { reps: rowReps[0], sets: rowReps.length, rowReps }
   },
   // It asks for less than the top as well, one set at a time once sets are being added, so more of
   // the number it is moving (tripleActive) is progress, against the sessions that asked for the same

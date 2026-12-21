@@ -214,7 +214,7 @@ function draftRecord(active: Workout, current: Workout, key: string): Workout {
     const merged: Entry = { ...clone(logged[i]!), ...entry }
     delete merged.plan
     delete merged.carried
-    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned'])
+    for (const k of ['note', 'notePin', 'noProg', 'muscleSnapshot', 'rid', 'planned', 'cut'])
       if (!(k in entry)) delete merged[k]
     return merged
   })

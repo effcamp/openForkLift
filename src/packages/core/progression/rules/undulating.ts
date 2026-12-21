@@ -76,7 +76,9 @@ function dayOf(lift: Lift): Prescription | null {
   const all = sessionsFor(S, cfg.id, cfg, null).filter(s => s.mode === 'reps')
   const dup = dupDayIndex(all)
   const reps = dupReps(cfg, DUP_DAYS[dup])
-  const max = recentEstimatedMax(all, isPerSide(cfg))
+  // A session with sets cut (cut-sets.ts) had its day, but its fewer, fresher sets are no measure of the max.
+  const judged = all.filter(s => !s.neutral)
+  const max = recentEstimatedMax(judged.length ? judged : all, isPerSide(cfg))
   if (max == null || !(max > 0)) {
     if (all.length && !((all.at(-1)?.weight ?? 0) > 0)) return null
     return { policy, kind: 'first', dup, reps, why: FIRST_WHY }
