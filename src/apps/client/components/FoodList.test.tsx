@@ -45,7 +45,7 @@ const savedMeal = {
   ],
   totals: { totals: { energy: 466 }, flags: {}, missing: {}, count: 2 }
 }
-const serve = () =>
+const serve = (more: Parameters<typeof fakeServer>[0] = {}) =>
   fakeServer({
     'food.foods.recent': () => ({ items: [food('f1', 'Oats', { last: { amount: 60, unit: 'g' } })] }),
     'food.foods.recentSearches': () => ({ items: ['skyr'] }),
@@ -70,7 +70,8 @@ const serve = () =>
     'food.recipes.remove': () => ({ ok: true }),
     'food.foods.create': () => ({ food: food('f8', 'My whey (copy)') }),
     'food.diary.add': () => ({ entry: { id: 'e1', date: '2026-12-15' } }),
-    'food.diary.remove': () => ({ ok: true })
+    'food.diary.remove': () => ({ ok: true }),
+    ...more
   })
 
 let s: ReturnType<typeof serve>
@@ -155,6 +156,28 @@ it('logs a recent food again at the portion of last time', async () => {
     { date: '2026-12-15', mealSlot: 'dinner', foodId: 'f1', amount: 60, unit: 'g', sourceKind: 'recent' }
   ])
   expect(into.done).not.toHaveBeenCalled()
+})
+
+it('has the recipe logged lately among the recent foods, by when each was used', async () => {
+  s = serve({
+    'food.foods.recent': () => ({
+      items: [food('f2', 'Veggie mix', { usedAt: 30, last: null }), food('f1', 'Oats', { usedAt: 10 })],
+      recipes: [{ ...recipe, usedAt: 20 }]
+    })
+  })
+  await open()
+  await shows('Log Mashed potatoes, 1 portion')
+  const rows = [...host.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
+  expect(rows).toEqual(['Veggie mix', 'Mashed potatoes', 'Oats'])
+  // one only put in a recipe so far starts at its own portion
+  await tap('Log Veggie mix, 100 g')
+  await tap('Log Mashed potatoes, 1 portion')
+  expect(await sent('food.diary.add', 2)).toMatchObject([
+    { foodId: 'f2', amount: 100, unit: 'g', sourceKind: 'recent' },
+    { recipeId: 'r1', amount: 1, unit: 'serving:portion', sourceKind: 'recipe' }
+  ])
+  await more('Mashed potatoes', 'Edit')
+  await until(() => expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recent'))
 })
 
 it('logs a favourite and a recipe with one tap on their chip and one on +', async () => {

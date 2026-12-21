@@ -9,7 +9,9 @@ import type {
   Food,
   MyServing,
   NutrientMap,
-  NutritionBasis
+  NutritionBasis,
+  RecentRecipe,
+  Recipe
 } from '@forklift/contract/food/types'
 
 /**
@@ -30,6 +32,16 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
     out.push(q)
   })
   return out.slice(0, max)
+}
+
+/** A row of "Recent". */
+export type RecentItem = { food: Food } | { recipe: Recipe }
+
+/** The foods used and the recipes logged lately in one list, newest first. */
+export function byLastUse(r: { items: Food[]; recipes?: RecentRecipe[] }): RecentItem[] {
+  const foods = r.items.map(food => ({ at: food.usedAt ?? 0, row: { food } }))
+  const recipes = (r.recipes ?? []).map(recipe => ({ at: recipe.usedAt, row: { recipe } }))
+  return [...foods, ...recipes].sort((a, b) => b.at - a.at).map(x => x.row)
 }
 
 /** What is named with every word of a search, in any order: "oats pro" finds "Protein overnight oats". */

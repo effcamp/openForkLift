@@ -41,7 +41,9 @@ export interface Food {
   defaultServingId: string | null
   packageQuantity: number | null
   packageUnit: 'g' | 'ml' | null
-  /** recent foods: the portion logged last time */
+  /** recent foods: when it was last logged or put in a recipe (epoch ms) */
+  usedAt?: number
+  /** recent foods: the portion logged last time; none for one only ever put in a recipe */
   last?: { amount: number; unit: string; mealSlot?: string } | null
   /** frequent foods: how often it was logged lately */
   times?: number
@@ -647,6 +649,9 @@ export interface Recipe {
     weightG: number | null
   }
 }
+
+/** A recipe logged lately, and when (epoch ms). */
+export type RecentRecipe = Recipe & { usedAt: number }
 
 /** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */
 export interface RecipeBody {

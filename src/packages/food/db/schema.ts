@@ -335,6 +335,8 @@ export const recipeIngredients = nutrition.table(
     amount: real('amount').notNull(),
     unit: text('unit').notNull(),
     snapshot: jsonb('snapshot').$type<FoodSnapshot>().notNull(),
+    /** when the food was put in the recipe, for "Recent": saving the recipe again keeps it */
+    createdAt: createdAt(),
   },
   (t) => [index('recipe_ingredients_recipe_idx').on(t.recipeId)],
 )
