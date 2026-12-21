@@ -62,8 +62,7 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
     await create(herb, { name: 'Ashwagandha', amount: 600, unit: 'mg', amountBasis: 'ingredient' })
   ]
 
-  const mine = page.getByRole('region', { name: 'Your supplements' })
-  const product = (name: string) => mine.getByRole('button', { name: new RegExp(name) })
+  const product = (name: string) => page.getByRole('button', { name: new RegExp(name) })
   const sheet = page.getByRole('dialog').last()
   await openApp(page, `/#/food/supplements?date=${DAY}`, product(collagen))
   await product(collagen).click()
@@ -97,6 +96,8 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
     if (name === herb) await expect(sheet.getByText(/^Nothing on this label counts in the totals/)).toBeVisible()
     await sheet.getByRole('button', { name: 'Take now' }).click()
     await expect(page.getByRole('dialog')).toHaveCount(0)
+    // it is listed once, as taken (issue #455)
+    await expect(product(name)).toContainText('Taken')
   }
 
   const day = page.getByRole('region', { name: 'Supplements', exact: true })

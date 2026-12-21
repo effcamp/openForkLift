@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useIntakes, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
-import { doseCount, dosesByTime, dueDoses, extraIntakes, type Dose } from '../lib/supplements.ts'
+import { doseCount, dosesByTime, dueDoses, extraIntakes, intakeOf, type Dose } from '../lib/supplements.ts'
 import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
 import { useSave } from '../lib/use-save.ts'
@@ -45,15 +45,15 @@ export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): s
 }
 
 /** The second tap of a double tap has landed by then; one after it is meant. */
-const DOUBLE_TAP_MS = 500
+export const DOUBLE_TAP_MS = 500
+const doubleTapOver = () => new Promise<void>(r => setTimeout(r, DOUBLE_TAP_MS))
 
 /**
  * Says a dose was taken, with Undo; a dose taken already says so. Answers whether it is taken now,
  * and if so not before a double tap is over: the server is often faster than its second tap, which
  * would then take the next dose, or one of the supplement under a sheet that just closed.
  */
-export async function takeWithToast(run: () => Promise<Intake>): Promise<boolean> {
-  const tapped = new Promise(r => setTimeout(r, DOUBLE_TAP_MS))
+export async function takeWithToast(run: () => Promise<Intake>, tapped = doubleTapOver()): Promise<boolean> {
   const taken = await takeAndSay(run)
   if (taken) await tapped
   return taken
@@ -75,9 +75,12 @@ async function takeAndSay(run: () => Promise<Intake>): Promise<boolean> {
   }
 }
 
-/** "Take": a double tap takes one dose, another tap after it the next. */
-export function TakeButton({ take }: { take: () => Promise<Intake> }) {
-  const { save, busy } = useSave({ mutationFn: () => takeWithToast(take) })
+/**
+ * "Take": a double tap takes one dose, another tap after it the next. `hold` keeps a list as it is
+ * for as long, and answers when it moves again.
+ */
+export function TakeButton({ take, hold }: { take: () => Promise<Intake>; hold?: () => Promise<void> }) {
+  const { save, busy } = useSave({ mutationFn: () => takeWithToast(take, hold?.()) })
   return (
     <Button size="xs" variant="tinted" disabled={busy} onClick={() => save()}>
       {t('Take')}
@@ -113,7 +116,7 @@ function DoseRow({ d, date, intake }: { d: Dose; date: string; intake?: Intake }
         <span className="lrow-s">{doseText(intake?.servings ?? d.servings, d.item.supplement)}</span>
         {intake && <span className="lrow-s">{addsText(intake)}</span>}
       </span>
-      {d.taken ? <Taken /> : <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />}
+      {d.taken || intake ? <Taken /> : <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />}
     </div>
   )
 }
@@ -175,12 +178,7 @@ export function SupplementsToday({ date }: { date: string }) {
           </div>
           <div className="sect-b">
             {g.doses.map(d => (
-              <DoseRow
-                key={d.item.id + d.time}
-                d={d}
-                date={date}
-                intake={intakes.find(i => i.supplementId === d.item.supplementId && i.scheduledTime === d.time)}
-              />
+              <DoseRow key={d.item.id + d.time} d={d} date={date} intake={intakeOf(d, intakes)} />
             ))}
           </div>
         </div>
