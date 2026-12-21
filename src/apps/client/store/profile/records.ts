@@ -265,8 +265,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S)
-      r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
+    if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
     const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,
