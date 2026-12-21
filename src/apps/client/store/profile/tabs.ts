@@ -161,7 +161,7 @@ export function syncFromSaved(ctx: Ctx) {
     ctx.set({ S: merged })
     return
   }
-  persist(ctx, merged, true)
+  persist(ctx, merged, true, true, false) // each tab notes its own edits
 }
 
 // The owner check in setUser only runs in the tab that signs in. Another tab of the same

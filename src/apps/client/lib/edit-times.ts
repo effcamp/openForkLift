@@ -1,0 +1,226 @@
+/* When each record was last edited here (#440, #443). A conflict goes to the later edit, so a change has
+   to go out with the time of its own edit: with the time of the last edit of anything, an old change won
+   over a newer one from another device. The times are kept beside `known` (gym_records) until the server
+   has settled the record.
+
+   - noteEdits: a change to the copy, from what it was to what it is.
+   - firstEdits: a copy with changes from before the times were kept.
+   - convertEdits, editsAfterMending: the copy changed without an edit, and the edits stay what they were.
+   - noteSent: a batch goes out, and what is edited from here on is a later edit (`again`).
+   - correctTimes: this device's clock turned out to be wrong.
+
+   An entry holds the hash of what its edit left, so one the copy moved on from in another way (an
+   older copy put back, another tab's merged in) is not read as the time of what is there now. */
+import { isRecordField, LIST_KINDS, listIds, placeList, splitProfile } from './profile-records.ts'
+import type { Kind, ProfileRecord } from './profile-records.ts'
+import {
+  DEFAULT_AT,
+  differs,
+  editOf,
+  hashOf,
+  isDefault,
+  keyOf,
+  knownMaps,
+  localRecords,
+  pendingChanges,
+  sentHash
+} from './record-sync.ts'
+import type { Change, Edit, Edits, Known, Local } from './record-sync.ts'
+import type { Broken } from './saved-data.ts'
+
+type Doc = Record<string, unknown>
+
+/** What the edits are read beside: what the server has settled, and what is on its way. */
+export interface Standing {
+  known: Known
+  edits: Edits
+  inflight: Change[] | null
+  defaults?: Doc
+}
+
+// The same data whatever the order of its keys; a key holding undefined is no key, as in hashOf.
+function sameData(a: unknown, b: unknown): boolean {
+  if (a === b) return true
+  if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
+  let n = 0
+  for (const k in a) {
+    const v = (a as Doc)[k]
+    if (v === undefined) continue
+    n++
+    if (!sameData(v, (b as Doc)[k])) return false
+  }
+  for (const k in b) if ((b as Doc)[k] !== undefined) n--
+  return n === 0
+}
+
+interface Placed extends ProfileRecord {
+  key: string
+}
+/** The records of some of a copy's fields, each list item with the place the server has it at, or should. */
+function recordsIn(S: Doc, fields: string[], known: Known, maps: ReadonlySet<string>): Map<string, Placed> {
+  const part: Doc = {}
+  const places = new Map<Kind, Map<string, number>>()
+  for (const f of fields) if (f in S) part[f] = S[f]
+  for (const [kind, field] of Object.entries(LIST_KINDS) as [Kind, string][]) {
+    const list = part[field]
+    if (Array.isArray(list))
+      places.set(
+        kind,
+        placeList(listIds(list), id => known[keyOf(kind, id)]?.o)
+      )
+  }
+  const out = new Map<string, Placed>()
+  for (const r of splitProfile(part, maps)) {
+    const key = keyOf(r.kind, r.id)
+    const placed = places.get(r.kind)
+    out.set(key, { ...r, key, ord: placed ? (placed.get(r.id) ?? known[key]?.o ?? null) : null })
+  }
+  return out
+}
+
+/** The edits after this copy went from `prev` to `S` at `at`: every record that differs was edited then.
+    One put back as the server has it, and never sent otherwise, is no edit any more. `converted`: by a
+    switch of the unit made here, which edits nothing: what is on its way stays the edit it is. */
+export function noteEdits(
+  prev: Doc,
+  S: Doc,
+  { known, edits, inflight, defaults = {} }: Standing,
+  { at, early, converted = false }: { at: number; early?: number; converted?: boolean }
+): Edits {
+  const fields = [...new Set([...Object.keys(prev), ...Object.keys(S)])].filter(
+    f => prev[f] !== S[f] && isRecordField(f)
+  )
+  if (!fields.length) return edits
+  const maps = knownMaps(known)
+  const was = recordsIn(prev, fields, known, maps)
+  const now = recordsIn(S, fields, known, maps)
+  const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
+  const kept = sameOrder(was, now)
+  let next = edits
+  const note = (key: string, before: Placed | undefined, r: Placed | undefined) => {
+    if (next === edits) next = { ...edits }
+    const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
+    const e = edits[key]
+    const last = e && e.h === (before ? hashOf(before.data) : '') ? e : undefined
+    const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
+    const again = !!last?.again || (sent.has(key) && !byUnit)
+    const k = known[key]
+    const settled = l ? !differs(l, k) || isDefault(l, k, defaults) : !k || !!k.unread
+    if (settled && !again) delete next[key]
+    else {
+      const made = byUnit && last?.again ? last : early === undefined ? { at } : { at, early }
+      next[key] = entry(made, l?.h ?? '', again)
+    }
+  }
+  for (const [key, r] of now) {
+    const before = was.get(key)
+    if (!before || (before.ord !== r.ord && !kept.has(r.kind)) || !sameData(before.data, r.data)) note(key, before, r)
+  }
+  for (const [key, before] of was) if (!now.has(key)) note(key, before, undefined)
+  return next
+}
+
+/** The lists whose items stand in the order they did: one added or taken off moves none of the others, though the
+    place worked out for another may change with it. */
+function sameOrder(was: Map<string, Placed>, now: Map<string, Placed>): Set<Kind> {
+  const order = (kind: Kind, of: Map<string, Placed>, other: Map<string, Placed>) =>
+    [...of.values()].filter(r => r.kind === kind && other.has(r.key)).map(r => r.key)
+  const kept = (Object.keys(LIST_KINDS) as Kind[]).filter(kind => {
+    const before = order(kind, was, now)
+    return order(kind, now, was).every((key, i) => key === before[i])
+  })
+  return new Set(kept)
+}
+
+const entry = ({ at, early }: Pick<Edit, 'at' | 'early'>, h: string, again: boolean): Edit => ({
+  at,
+  h,
+  ...(again ? { again } : {}),
+  ...(early === undefined ? {} : { early })
+})
+
+/** The edits of a copy from before their times were kept: whatever it has not sent, last changed at `at`. What
+    is on its way was edited again when the copy has something else by now, unless a unit switch since then
+    may be what changed it. */
+export function firstEdits(S: Doc, { known, inflight, defaults }: Omit<Standing, 'edits'>, at: number): Edits {
+  const out: Edits = {}
+  const local = localRecords(S, known)
+  for (const c of pendingChanges(S, known, at, () => '', { defaults, movedAt: at }))
+    if (c.at !== DEFAULT_AT) out[keyOf(c.kind, c.id)] = { at, h: sentHash(c) }
+  const switched = Number((S.unitSet as { at?: unknown } | undefined)?.at) || 0
+  for (const c of inflight ?? []) {
+    const key = keyOf(c.kind, c.id)
+    const h = local.get(key)?.h ?? ''
+    if (h === sentHash(c)) {
+      if (out[key]) out[key].at = c.at
+    } else if (out[key] || (!h && !known[key]))
+      out[key] = switched > c.at && h ? { at: c.at, h } : { at, h, again: true }
+  }
+  return out
+}
+
+/** The edits after a unit switch made on another device was carried out on this copy: they stay the edits they
+    were, and what only that changed goes up as changed `at` now. `known` is as knownAfterConversion leaves it. */
+export function convertEdits(
+  before: Doc,
+  after: Doc,
+  { known, edits, inflight, defaults = {} }: Standing,
+  at: number
+): Edits {
+  const was = localRecords(before, known)
+  const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c.at]))
+  const out: Edits = { ...edits }
+  for (const [key, l] of localRecords(after, known)) {
+    const old = was.get(key)
+    if (old?.h === l.h) continue
+    const e = editOf(edits, key, old)
+    if (e) out[key] = { ...e, h: l.h }
+    else if (differs(l, known[key]) && !isDefault(l, known[key], defaults))
+      out[key] = { at: sent.get(key) ?? at, h: l.h }
+    else delete out[key]
+  }
+  return out
+}
+
+/** The edits after this copy (`S`) was mended on load. An edit whose record lost nothing is still that edit; of
+    the others the record says nothing any more, and what went back in for them (`restored`) is on its way. */
+export function editsAfterMending(S: Doc, known: Known, edits: Edits, broken: Broken[]): Edits {
+  const local = localRecords(S, known)
+  const out: Edits = { ...edits }
+  for (const b of broken)
+    for (const key of b.whole ? Object.keys(edits).filter(k => k.startsWith(b.key)) : [b.key]) {
+      const l = local.get(key)
+      const e = out[key]
+      if (!e) continue
+      if (l && !b.whole && !b.lost && !b.gone && e.h === hashOf(b.data)) out[key] = { ...e, h: l.h }
+      else delete out[key]
+    }
+  return out
+}
+
+/** The edits as `batch`, the first of `pending`, goes out: nothing in it was edited since. */
+export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edits {
+  const sent = new Set(batch)
+  const out: Edits = {}
+  for (const c of pending) {
+    const key = keyOf(c.kind, c.id)
+    const h = sentHash(c)
+    if (c.at === DEFAULT_AT) continue
+    out[key] = entry(c, h, !sent.has(c) && edits[key]?.h === h && !!edits[key].again)
+  }
+  return out
+}
+
+type Timed = Pick<Edit, 'at' | 'early'>
+/** Whether a time was read off a clock that had been put back, and the server's has not been asked since. */
+export const isEarly = (x: Timed) => x.early !== undefined
+
+/** The times that cannot be right moved by as much as this device's clock turned out to be off (`moved`), now
+    that the server's says `now`: one in the future, and one from before an answer the edit came after. Where
+    that does not fit either, the edit was made at some time until now. */
+export function correctTimes<T extends Timed>(x: T, moved: number, now: number): T {
+  if (!isEarly(x) && x.at <= now) return x
+  const { early = 0, ...rest } = x
+  const at = x.at + moved
+  return { ...rest, at: at >= early && at <= now ? at : now } as T
+}

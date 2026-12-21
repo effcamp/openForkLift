@@ -1,9 +1,11 @@
+import { convertEdits, correctTimes, firstEdits, isEarly, noteEdits } from '../../lib/edit-times.ts'
 import {
   applyPulled,
   clockOffset,
   fromRecords,
   keyOf,
   knownAfterConversion,
+  type Edits,
   type Known,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
@@ -15,7 +17,8 @@ import { carryActive } from './merging.ts'
 import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
-import { CLOCK_KEY, RECORDS_KEY, parseStored } from './storage.ts'
+import { syncFromSaved } from './tabs.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, parseStored } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -32,14 +35,63 @@ export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => P
   const res = await call()
   const off = clockOffset(res?.now, sent, Date.now())
   if (off !== null) {
+    const moved = off - ctx.clockSkew
     ctx.clockSkew = off
+    ctx.heard = res.now as number
     try {
       localStorage.setItem(CLOCK_KEY, String(off))
+      localStorage.setItem(HEARD_KEY, String(ctx.heard))
     } catch {
       /* kept for this run only */
     }
+    clockMoved(ctx, moved)
   }
   return res
+}
+
+// This device's clock was changed since the server's was last read: the edits it was wrong for get their
+// times put right, as far as one can tell which those are.
+function clockMoved(ctx: Ctx, moved: number) {
+  if (!ctx.get().user) return
+  const r = loadRecs(ctx)
+  const early = [...(r.inflight ?? []), ...Object.values(r.edits ?? {})].some(isEarly)
+  if (!early && Math.abs(moved) < 1000) return // the round trip's, not the clock's
+  const now = serverNow(ctx)
+  if (r.inflight) r.inflight = r.inflight.map(c => correctTimes(c, moved, now))
+  if (r.edits)
+    r.edits = Object.fromEntries(Object.entries(r.edits).map(([key, e]) => [key, correctTimes(e, moved, now)]))
+  saveEdits(ctx)
+}
+
+/** When this copy was last changed, on the server's clock: no change in it was made later. */
+export function changedAt(ctx: Ctx, S: State = ctx.get().S) {
+  const at = (Number(S._ts) || 0) + ctx.clockSkew
+  const now = serverNow(ctx)
+  return S._ts && at <= now ? at : now
+}
+
+/** The times of a copy an older version of the app left: it kept none. */
+export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
+  if (r.edits) return
+  r.edits = firstEdits(S, { ...r, defaults: DEF }, changedAt(ctx, S))
+  saveEdits(ctx)
+}
+
+// The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
+export function noteChange(ctx: Ctx, prev: State, S: State, converted = false) {
+  if (!ctx.get().user) return
+  const r = loadRecs(ctx)
+  noteUntimed(ctx, r, prev)
+  const was = r.edits
+  r.edits = editsAfter(ctx, r, prev, S, converted)
+  if (r.edits === was) return
+  saveEdits(ctx)
+}
+
+function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, converted = false): Edits {
+  const at = serverNow(ctx)
+  const early = at < ctx.heard ? ctx.heard : undefined
+  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { at, early, converted })
 }
 
 export function loadRecs(ctx: Ctx): Recs {
@@ -53,7 +105,7 @@ export function loadRecs(ctx: Ctx): Recs {
   } catch {
     /* none */
   }
-  const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null }
+  const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null, edits: {} }
   // The same object while the account and server stay: a push or pull holding it sees what the
   // others it runs into (takeRecords, a count) read and write.
   if (ctx.recs && ctx.recs.owner === owner && ctx.recs.server === server) {
@@ -81,21 +133,33 @@ export function saveRecs(ctx: Ctx) {
   }
 }
 
+/** The times of the edits saved. With the copy's own save refused they wait in memory: what is saved of the
+    records is still in step with the older copy that is saved, and its edits are not to be lost with it. */
+export function saveEdits(ctx: Ctx) {
+  if (ctx.storeLag) ctx.recsUnsaved = true
+  else saveRecs(ctx)
+}
+
 export function newOpId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 }
 
-export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; changed: boolean }) {
-  ctx.recs!.known = out.known
+export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; edits: Edits; changed: boolean }) {
+  const r = ctx.recs!
+  r.known = out.known
+  r.edits = out.edits
   if (!out.changed) return
   const next = asState(Object.assign(clone(DEF), out.S))
   next.active = carryActive(ctx.get().S, next)
   // A pass of this app's rotation that the records coming in left complete (each device finished
   // a session of it) starts its next pass here, as the finish that completed it would have
   // (core/rotation.ts), and that goes to the server like any change.
+  const { queue, rotation } = next
+  const before = { ...next, queue: queue && clone(queue), rotation: rotation && clone(rotation) }
   const refill = refillIfComplete(next)
   if (refill) next.edited = { ...(next.edited || {}), queue: Math.max(Date.now(), highestStamp(next) + 1) }
-  persist(ctx, next, refill, refill)
+  persist(ctx, next, refill, refill, false)
+  if (refill) r.edits = editsAfter(ctx, r, before, next)
 }
 
 // A unit switch that converts, made on another device: this copy's numbers go over to the new
@@ -129,8 +193,10 @@ export function noteSettled(ctx: Ctx, { kind, id }: Pick<SyncedRecord, 'kind' | 
 // versions from a lower number again, and its records are to be taken.
 export async function pullRecords(ctx: Ctx, tok: Session) {
   const r = loadRecs(ctx)
+  noteUntimed(ctx, r)
   const read: SyncedRecord[] = []
   const settled = new Map<string, number>()
+  const askedAt = serverNow(ctx)
   let since = r.cursor,
     res: PullAnswer
   ctx.settled.add(settled)
@@ -144,6 +210,9 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   } finally {
     ctx.settled.delete(settled)
   }
+  // As storage has it by now: another tab may have edited something.
+  syncFromSaved(ctx)
+  loadRecs(ctx)
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = !r.cursor && !Object.keys(r.known).length && !r.inflight
@@ -154,11 +223,15 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   if (got.length) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
-    const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got)
+    const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
+    if (base !== S)
+      r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF }, serverNow(ctx))
     const out = applyPulled(base, known, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,
-      inflight: r.inflight
+      inflight: r.inflight,
+      edits: r.edits,
+      askedAt
     })
     r.inflight = out.inflight
     takeRecords(ctx, base === S ? out : { ...out, changed: true })

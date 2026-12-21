@@ -1,5 +1,6 @@
 import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
+import { isEarly, noteSent } from '../../lib/edit-times.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { type Change, applyResults, countPending, knownForReplace, pendingChanges } from '../../lib/record-sync.ts'
 import { pushBatch } from '../../lib/sync-transport.ts'
@@ -8,13 +9,15 @@ import { type Ctx } from './context.ts'
 import { DEF } from './defaults.ts'
 import { markOwed } from './owed.ts'
 import {
+  changedAt,
   loadRecs,
   newOpId,
   noteSettled,
+  noteUntimed,
   pullRecords,
+  saveEdits,
   saveRecs,
   serverDoc,
-  serverNow,
   takeRecords,
   timed
 } from './records.ts'
@@ -22,12 +25,14 @@ import { stopTimer } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
+import { syncFromSaved } from './tabs.ts'
 import type { Recs, Session } from './types.ts'
 import { t } from '@forklift/core/i18n'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
   const r = loadRecs(ctx)
+  noteUntimed(ctx, r)
   const force = ctx.forceNext,
     asReplace = ctx.replaceRev
   ctx.forceNext = false
@@ -40,11 +45,11 @@ export async function recordPush(ctx: Ctx, tok: Session) {
       saveRecs(ctx)
     }
     if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(ctx, tok))) return
+    // Edits made on a clock that was put back: the server's is asked first, or they would go out too old.
+    if ([...(r.inflight ?? []), ...Object.values(r.edits ?? {})].some(isEarly) && !(await pullRecords(ctx, tok))) return
     // Each pass settles what it sent, so this ends; the cap only stops a bug from looping.
     for (let pass = 0; pass < 200; pass++) {
-      const batch =
-        r.inflight ||
-        pendingChanges(ctx.get().S, r.known, ctx.lastEditAt || serverNow(ctx), newOpId, { defaults: DEF }).slice(0, 500)
+      const batch = r.inflight || nextBatch(ctx, r)
       if (!batch.length) break
       if (!(await sendBatch(ctx, tok, r, batch))) return
     }
@@ -52,6 +57,17 @@ export async function recordPush(ctx: Ctx, tok: Session) {
   } catch (e) {
     if (isCurrent(ctx, tok)) pushFailed(ctx, e)
   }
+}
+
+// The first of what is to go, each change with the time of its own edit. What of the edits is none of it is
+// settled, and forgotten.
+function nextBatch(ctx: Ctx, r: Recs): Change[] {
+  const edits = r.edits ?? {}
+  const pending = pendingChanges(ctx.get().S, r.known, changedAt(ctx), newOpId, { defaults: DEF, edits })
+  const batch = pending.slice(0, 500)
+  r.edits = noteSent(edits, pending, batch)
+  if (!batch.length && Object.keys(edits).length) saveEdits(ctx)
+  return batch
 }
 
 // A replace (a reset, a backup import, a sign-in that keeps this device's copy): what this
@@ -72,10 +88,14 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
 async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Promise<boolean> {
   r.inflight = batch
   saveRecs(ctx)
-  const res = await timed(ctx, () => pushBatch(batch.map(({ seen: _, ...c }) => c)))
+  const res = await timed(ctx, () => pushBatch(batch.map(({ seen: _, early: _early, ...c }) => c)))
   if (!isCurrent(ctx, tok)) return false
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
+  // As storage has it by now: another tab may have edited something, or heard this answer first.
+  syncFromSaved(ctx)
+  loadRecs(ctx)
+  if (r.inflight?.[0]?.opId !== batch[0]!.opId) return true
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
@@ -83,7 +103,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // With what a pull took of these records while they waited (applyPulled).
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)
-  takeRecords(ctx, applyResults(ctx.get().S, r.known, sent, kept))
+  takeRecords(ctx, applyResults(ctx.get().S, r.known, sent, kept, r.edits))
   batch.forEach((c, i) => {
     const x = kept[i]
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
@@ -115,7 +135,7 @@ export async function recordPull(ctx: Ctx, tok: Session) {
   if (!(await pullRecords(ctx, tok))) return
   const r = loadRecs(ctx)
   // A batch without an answer goes again even when what it sent was taken back since.
-  if (r.inflight || countPending(ctx.get().S, r.known)) await ctx.get().pushState()
+  if (r.inflight || countPending(ctx.get().S, r.known, r.edits)) await ctx.get().pushState()
   else {
     markOwed(ctx, false)
     confirmed(ctx)

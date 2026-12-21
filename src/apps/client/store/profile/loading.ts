@@ -1,3 +1,4 @@
+import { editsAfterMending } from '../../lib/edit-times.ts'
 import { knownAfterMending, patchRecords, sentBeforeMending } from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
 import { saveUnsaved, setAside, setAsideText } from '../../lib/set-aside.ts'
@@ -77,7 +78,8 @@ export function mendRecords(mended: State, broken: Broken[]): State {
       if (sent.length) S = asState(patchRecords(S, sent, r.known))
       const restored = new Set(sent.map(c => c.kind + ':' + c.id))
       const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
-      localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, cursor: 0 }))
+      const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken)
+      localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, edits, cursor: 0 }))
     }
     if (broken.length) {
       const was = localStorage.getItem(KEY)

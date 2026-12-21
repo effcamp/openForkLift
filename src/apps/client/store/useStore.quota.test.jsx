@@ -62,4 +62,21 @@ describe('a full storage never lets the marker run ahead of the saved copy', () 
     expect(ids(srv.doc())).toEqual(['b1', 'b2', 'w1'])
     expect(srv.doc().restSec).toBe(45)
   })
+
+  it('nor the times of edits: one saved before the storage was full goes up after a restart', async () => {
+    let m = await openApp()
+    const clock = vi.spyOn(Date, 'now')
+    const at = Date.now()
+    server({ ...clone(m.DEF), _ts: 100, workouts: [w('w1'), w('w2')], _rev: 1 })
+    await m.useStore.getState().pullState()
+    m.useStore.getState().update(s => { s.workouts[0].note = 'saved' })
+    full = true
+    clock.mockReturnValue(at + 60_000)
+    m.useStore.getState().update(s => { s.workouts[0].note = 'not saved'; s.workouts[1].note = 'nor this' })
+    m = await openApp()
+    full = false
+    await m.useStore.getState().pullState()
+    clock.mockRestore()
+    expect(srv.doc().workouts.map(x => x.note)).toEqual(['saved', undefined])
+  })
 })

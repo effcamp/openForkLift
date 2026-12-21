@@ -1,4 +1,4 @@
-import { type Change, type Known } from '../../lib/record-sync.ts'
+import { type Change, type Edits, type Known } from '../../lib/record-sync.ts'
 import type { listSetAside } from '../../lib/set-aside.ts'
 import { type State, type Workout } from '@forklift/core/model'
 import { type Doc, type LocalExtras } from '@forklift/core/sync-merge'
@@ -155,6 +155,8 @@ export interface Recs {
   cursor: number
   known: Known
   inflight: Change[] | null
+  /** When what the server has not settled was edited here; missing in what an older version saved. */
+  edits?: Edits
 }
 
 /** A copy kept aside for an account (STASH_KEY). */

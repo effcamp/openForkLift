@@ -5,7 +5,7 @@ import { hasData } from './defaults.ts'
 import { keepAside } from './kept.ts'
 import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
-import { serverNow } from './records.ts'
+import { noteChange } from './records.ts'
 import { say } from './say.ts'
 import { KEY, WID_KEY, WID_OWNER_KEY, readOwner, storedOwed } from './storage.ts'
 import { joinSaved, takeSaved } from './tabs.ts'
@@ -53,14 +53,19 @@ export function refuseStale(ctx: Ctx, S: State) {
 // read (core/sync-merge.ts) build on it. A copy merely adopted from the server or the file mirror
 // keeps the stamp it came with: re-stamping a read would make an unchanged copy look newer than
 // a real change made on another device. A change is never stamped before the copy it builds on.
-export function persist(ctx: Ctx, S: State, push = true, stamp = true) {
+//
+// `edit`: what differs from the copy it replaces was changed here, now (lib/edit-times.ts), and not
+// brought by a pull or another tab.
+export function persist(ctx: Ctx, S: State, push = true, stamp = true, edit = stamp) {
   if (ctx.sandbox) {
     ctx.set({ S })
     return
   }
   if (refuseStale(ctx, S)) return
   const { owed } = metaOf(ctx) // the copy being replaced; the new one owes what it owed
-  const joined = joinSaved(ctx, S, ctx.get()?.S)
+  const prev = ctx.get()?.S
+  const mine = S
+  const joined = joinSaved(ctx, S, prev)
   if (joined) S = joined
   // A join holds another tab's changes, which this copy then owes the server too.
   if (stamp || joined) S._ts = Math.max(Date.now(), Number(S._ts) || 0)
@@ -75,6 +80,7 @@ export function persist(ctx: Ctx, S: State, push = true, stamp = true) {
   if (!saved) saveOwed(ctx, true)
   const moved = workoutMoved(ctx, S)
   ctx.set({ S })
+  if (edit && prev) noteChange(ctx, prev, mine)
   // A copy that replaces the last one wholesale and keeps an older stamp — adopted from the
   // server — goes to the file at once. Until it does, the file holds the copy it replaced,
   // which looks newer, and a start in between would take that one back (restoreFromMirror).
@@ -120,7 +126,6 @@ function writeCopy(ctx: Ctx, S: State): boolean {
 // A change on its way to the server. Before boot has pulled, the copy in hand may be older than the
 // server's: a push now would send changes on records it has not seen. It waits for finishBoot.
 function sendEdit(ctx: Ctx) {
-  ctx.lastEditAt = serverNow(ctx)
   if (!ctx.get().user) return
   if (ctx.get().ready) pushSoon(ctx)
   else ctx.pushPending = true

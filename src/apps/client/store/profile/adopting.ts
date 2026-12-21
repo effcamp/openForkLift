@@ -75,7 +75,8 @@ export async function runAdopt(
 // meanwhile stays deleted.
 async function rejoin(a: Adoption): Promise<AdoptResult> {
   const { ctx, tok } = a
-  const had = countPending(ctx.get().S, loadRecs(ctx).known) > 0
+  const r = loadRecs(ctx)
+  const had = countPending(ctx.get().S, r.known, r.edits) > 0
   releaseAdopt(ctx)
   try {
     await recordPull(ctx, tok)

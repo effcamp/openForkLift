@@ -134,7 +134,8 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
     id: c.id,
     version,
     ord,
-    edited_at: c.at,
+    // Made on top of the edit before it, so never older: an item only placed anew comes with 0.
+    edited_at: Math.max(c.at, Number(cur?.edited_at ?? c.at)),
     deleted_at: deleted ? now : null,
     data: data === null ? null : JSON.stringify(data),
     updated_at: now,

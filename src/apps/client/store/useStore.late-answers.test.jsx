@@ -161,10 +161,10 @@ describe('a pull answered after this device pushed', () => {
 
   // The pull was read before the push arrived, and is here before the push's answer: that answer is the later.
   it.each([
-    ['a deletion taken back, answered', () => drop('w1'), () => restore(), true, 'second'],
-    ['a deletion taken back, unheard', () => drop('w1'), () => restore(), false, 'second'],
-    ['an edit taken back, answered', () => edit('w1', 'mine'), () => edit('w1', 'first'), true, 'second'],
-    ['an edit taken back, unheard', () => edit('w1', 'mine'), () => edit('w1', 'first'), false, 'second'],
+    ['a deletion taken back, answered', () => drop('w1'), () => restore(), true, 'first'],
+    ['a deletion taken back, unheard', () => drop('w1'), () => restore(), false, 'first'],
+    ['an edit taken back, answered', () => edit('w1', 'mine'), () => edit('w1', 'first'), true, 'first'],
+    ['an edit taken back, unheard', () => edit('w1', 'mine'), () => edit('w1', 'first'), false, 'first'],
     ['an edit on to what they chose too', () => edit('w1', 'mine'), () => edit('w1', 'second'), true, 'second'],
   ])('and what was done here after that push stays: %s', async (_, first, then, answered, now) => {
     const pull = await slowPull()

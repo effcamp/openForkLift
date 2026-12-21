@@ -20,7 +20,7 @@ const written = (c, cur, version) => ({
   ord: c.ord !== undefined ? c.ord : (cur?.ord ?? null),
   deleted: !!c.deleted,
   data: c.deleted ? (cur?.data ?? null) : clone(c.data ?? null),
-  at: c.at,
+  at: Math.max(c.at, cur?.at ?? 0),
 })
 
 export function recordServer(api, initial = null, { fallback } = {}) {
@@ -58,7 +58,7 @@ export function recordServer(api, initial = null, { fallback } = {}) {
         account (`owner`) on a server (`base`: the page's own origin, as a browser's store has it). */
     markInStep(owner, base = pageOrigin()) {
       const { known } = fromRecords([...recs.values()].map(({ at, ...r }) => r))
-      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null }))
+      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null, edits: {} }))
     },
     /** Makes the next requests fail: (err) => throw err, or null to stop. */
     failing: null,

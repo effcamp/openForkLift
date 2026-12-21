@@ -41,7 +41,7 @@ export function recsSynced(r: Recs) {
 export function localChanged(ctx: Ctx) {
   if (!ctx.get()?.user) return false
   const r = loadRecs(ctx)
-  return recsSynced(r) ? countPending(ctx.get().S, r.known) > 0 : hasData(ctx.get().S)
+  return recsSynced(r) ? countPending(ctx.get().S, r.known, r.edits) > 0 : hasData(ctx.get().S)
 }
 
 // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
@@ -73,6 +73,6 @@ export function unsyncedChanges(ctx: Ctx) {
     const owed = owes(ctx)
     return { owed: owed || media > 0, count: owed ? null : 0, ...withMedia }
   }
-  const count = countPending(ctx.get().S, r.known)
+  const count = countPending(ctx.get().S, r.known, r.edits)
   return { owed: count > 0 || media > 0, count, ...withMedia }
 }

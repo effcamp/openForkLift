@@ -247,3 +247,19 @@ void test('a record of every kind can be deleted, and its tombstone reaches the 
   const [row] = await db.$client`select map, key from gym.map_entries where id = 'exWeights:bench'`
   assert.deepEqual({ ...row }, { map: 'exWeights', key: 'bench' })
 })
+
+// An item placed anew because another took its place goes out with 0 (the app's lib/record-sync.ts): no edit.
+void test('a change on the current version never makes the record look older than its last edit', async () => {
+  const w8 = { ...w3, id: 'w8' }
+  const send = (opId: string, baseVersion: number, at: number, ord: number, name: string) =>
+    applyChanges(db, [{ opId, kind: 'workout', id: 'w8', baseVersion, at, ord, data: { ...w8, name } }]).then(
+      r => r[0]!
+    )
+  await send('place-1', 0, 3000, 8, 'Edited')
+  const placed = await send('place-2', 1, 0, 9, 'Edited')
+  assert.ok(placed.status === 'ok' && placed.version === 2)
+  assert.equal((await send('place-3', 1, 2000, 8, 'Older')).status, 'kept')
+  assert.equal((await send('place-4', 1, 3500, 8, 'Later')).status, 'ok')
+  // Placing it is on a version that is no longer there: the edit stays.
+  assert.equal((await send('place-5', 2, 0, 10, 'Edited')).status, 'kept')
+})

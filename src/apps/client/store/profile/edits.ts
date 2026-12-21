@@ -6,6 +6,7 @@ import { AUTO_BACKUP_SOON_MS, gainedWorkoutMedia } from './backups.ts'
 import { type Ctx } from './context.ts'
 import { clone } from './defaults.ts'
 import { draftOf } from './draft.ts'
+import { noteChange } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { highestStamp, stampChange } from '@forklift/core/sync-merge'
 import { convertStateUnit } from '@forklift/core/units'
@@ -84,6 +85,7 @@ export function setUnit(ctx: Ctx, to: 'kg' | 'lb', { convert = true }: { convert
   if ((S0.unit || 'kg') === to) return null
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })
   S.unitSet = { at: Math.max(Date.now(), highestStamp(S0) + 1), convert }
-  persist(ctx, S, true)
+  persist(ctx, S, true, true, false)
+  noteChange(ctx, S0, S, convert)
   return convert && ctx.get().ready ? ctx.get().pushState() : null
 }
