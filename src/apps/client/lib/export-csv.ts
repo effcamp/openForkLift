@@ -2,7 +2,10 @@
 //
 // One row per set, the shape every other app's importer reads (Strong, Hevy and the like), so a
 // file from here opens in Excel or Sheets and moves to another app without a converter. Numbers
-// are written with a dot and no grouping, dates as ISO: a spreadsheet in any locale reads the columns right. The
+// are written with a dot and no grouping, dates as ISO: a spreadsheet in any locale reads the columns right.
+// Times are this device's, without an offset, since a spreadsheet and other apps read
+// "2026-12-14 18:30" as a time and "2026-12-14T18:30-04:00" as text; how far they are from UTC has
+// two columns of its own at the end, where a reader that goes by position never looks. The
 // `exercise_id` column says which exercise a row is for certain: the name is for people.
 //
 // Body weight and measurements are a second file. They are one row per day, not per set, and a
@@ -22,6 +25,7 @@ import { hasLevel } from '@forklift/core/incline'
 import type { MeasurementEntry, MeasurementState } from '@forklift/core/measurements'
 import type { Reading } from '@forklift/core/weigh-ins'
 import type { Entry, Exercise, SetRow, State, Workout } from '@forklift/core/model'
+import { isInstant, offsetOf } from '@forklift/core/time'
 
 /** The profile as the export reads it. */
 type CsvState = State & MeasurementState
@@ -58,7 +62,9 @@ export const WORKOUT_COLUMNS = [
   'set_note',
   'tempo',
   'bands',
-  'set_color'
+  'set_color',
+  'start_utc_offset',
+  'end_utc_offset'
 ]
 
 /** One CSV field, RFC 4180: quoted when it holds a comma, a quote or a line break. */
@@ -86,6 +92,10 @@ const stamp = (ms: unknown): string => {
   const d = new Date(ms)
   return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
 }
+
+// 'UTC-04:00', the UTC in front so that no spreadsheet makes a sum of it. Each end has its own: a
+// workout over a clock change starts with one offset and ends with the other.
+const offset = (ms: unknown): string => (isInstant(ms) && ms ? 'UTC' + offsetOf(ms) : '')
 
 /**
  * A cardio set's distance, as short as it can be: speed × minutes is 4.708333 km for 25 minutes at
@@ -140,14 +150,11 @@ export function workoutRows(S: CsvState, { from = null, to = null }: CsvRange = 
   for (const w of workoutsIn(S, from, to)) {
     // Superset tags are random ids; in a spreadsheet 1, 2, 3 per workout reads better and says the same.
     const groups = new Map<string, number>()
-    const head: Cell[] = [
-      workoutDay(w) ?? '',
-      stamp(w.start),
-      (w.end ?? 0) > (w.start ?? 0) ? stamp(w.end) : '',
-      w.name || '',
-      w.note || ''
-    ]
+    const end = (w.end ?? 0) > (w.start ?? 0) ? w.end : null
+    const head: Cell[] = [workoutDay(w) ?? '', stamp(w.start), stamp(end), w.name || '', w.note || '']
+    const first = rows.length
     for (const e of w.entries || []) entryRows(S, e, head, groups, unit, rows)
+    for (const row of rows.slice(first)) row.push(offset(w.start), offset(end))
   }
   return rows
 }

@@ -54,7 +54,7 @@ export function CsvExportSheet({ close }: { close: () => void }) {
     <>
       <h3>{t('Export as spreadsheet (CSV)')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {t('One row per set, for Excel, Sheets, your coach or another app. ForkLift reads it back too.')}
+        {t('One row per set, for Excel, Sheets, your coach or another app.')}
       </div>
       <Segmented
         value={range}
