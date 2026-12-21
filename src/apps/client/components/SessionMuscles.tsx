@@ -22,7 +22,10 @@ const NAMES: Record<string, string | undefined> = MUSCLE_NAME
 // the exercises or their ticks change, not when a weight is typed.
 const tickKey = (entries: readonly Entry[] | null | undefined) =>
   (entries ?? [])
-    .map(e => e.id + ':' + (e.sets || []).map(s => (isWarmupRow(s) ? 'w' : s.done ? '1' : '0')).join(''))
+    .map(
+      e =>
+        e.id + (e.skipped ? '-' : ':') + (e.sets || []).map(s => (isWarmupRow(s) ? 'w' : s.done ? '1' : '0')).join('')
+    )
     .join('|')
 
 export function useSessionLoad(entries: readonly Entry[] | null | undefined): SessionLoad {

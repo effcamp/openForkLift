@@ -130,6 +130,7 @@ const entry = z.looseObject({
   n: text,
   note: text,
   topW: num,
+  cut: num,
   target: z.optional(z.nullable(cfg)),
   planned: z.optional(z.nullable(cfg))
 })

@@ -1,4 +1,5 @@
 // What a ticked set leads to: which rest starts, and which exercise is next.
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { setSpanAt, supersetUnits } from '@forklift/core/history'
 import type { SetRow } from '@forklift/core/model'
 import { pyramidRestFor } from '@forklift/core/pyramid'
@@ -56,7 +57,7 @@ function afterTick(S: Live, idx: number, i: number): After {
   const A = S.active
   const units = supersetUnits(A.entries)
   const unit = units.find(u => u.includes(idx))
-  const unitDone = !!unit?.every((ui: number) => A.entries[ui]!.sets.every((x: SetRow) => x.done))
+  const unitDone = !!unit?.every((ui: number) => !hasOpenSets(A.entries[ui]))
   const nextUnit = unitDone ? nextUnfinishedUnit(A.entries, units, idx) : null
   const at = { A, idx, i, unit, unitDone, nextUnit, workoutDone: unitDone && !nextUnit }
   return { ...at, rest: restEarned(S, at) }

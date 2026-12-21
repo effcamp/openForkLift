@@ -326,10 +326,7 @@ export function runBefore(
  *   - What the rule counts as progress all the same (`progressed`).
  * A session with sets cut and the rest done is not there at all: it neither adds a miss nor ends the streak.
  */
-export function countStalls(
-  log: readonly (SessionRead & { planned?: Planned })[],
-  rule?: ProgressionRule
-): number {
+export function countStalls(log: readonly (SessionRead & { planned?: Planned })[], rule?: ProgressionRule): number {
   const sessions = log.filter(s => !s.neutral)
   let n = 0
   for (let i = sessions.length - 1; i >= 0; i--) {

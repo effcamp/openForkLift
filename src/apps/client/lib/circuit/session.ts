@@ -11,7 +11,12 @@ import type { Station } from './types.ts'
  * step: the hold is done once per side, so one station per round would run it once. `slot` and
  * `slots` say where each side's row sits in the round, which is how logStation writes two rows.
  */
-type SessionEntry = { id?: string; sets?: Record<string, unknown>[]; target?: Record<string, unknown> | null }
+type SessionEntry = {
+  id?: string
+  sets?: Record<string, unknown>[]
+  target?: Record<string, unknown> | null
+  skipped?: boolean
+}
 export function stationsOf(
   entries: readonly (SessionEntry | null | undefined)[] | null | undefined,
   unit: readonly number[] | null | undefined,
@@ -20,6 +25,7 @@ export function stationsOf(
   const out: Station[] = []
   for (const idx of unit ?? []) {
     const e: SessionEntry = entries?.[idx] ?? {}
+    if (e.skipped) continue
     const rows = (e.sets ?? []).filter(s => !isWarmupRow(s))
     const target = e.target ?? {}
     const mode = modeOf ? modeOf({ ...target, id: e.id }) : textOf(target.mode || 'reps')
@@ -103,12 +109,13 @@ export function logStation(
 
 /** The work rows a finished run left unticked go: the circuit is over, nothing is owed. */
 export function trimUnlogged(
-  entries: readonly ({ sets?: Record<string, unknown>[] } | null | undefined)[] | null | undefined,
+  entries: readonly ({ sets?: Record<string, unknown>[]; skipped?: boolean } | null | undefined)[] | null | undefined,
   unit: readonly number[] | null | undefined
 ): void {
   for (const idx of unit ?? []) {
     const e = entries?.[idx]
-    if (!e || !Array.isArray(e.sets)) continue
+    // A skipped one keeps its rows, to come back with.
+    if (!e || e.skipped || !Array.isArray(e.sets)) continue
     e.sets = e.sets.filter(s => isWarmupRow(s) || s.done)
   }
 }

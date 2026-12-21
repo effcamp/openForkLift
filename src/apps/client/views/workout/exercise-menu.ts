@@ -2,7 +2,7 @@
 // leads with the handful you reach for at the gym (note, swap, warm-up, rest, history) and folds the rest
 // under More: the exercise's settings, the how-to, the order of the session and the progression toggle.
 // Remove stays last, on its own.
-import { t, exerciseNameClass, exerciseNameFor } from '@forklift/core/i18n'
+import { t, tn, exerciseNameClass, exerciseNameFor } from '@forklift/core/i18n'
 import { EXIDX } from '@forklift/core/exercises'
 import { exerciseNameText, fmtDate } from '@forklift/core/format'
 import { defaultRest } from '@forklift/core/rest-defaults'
@@ -67,6 +67,20 @@ function restText({ S, entry }: Block): string {
   return own ? fmtRest(own) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
 }
 
+// Off for today (#475): its open sets are cut, which counts as neither done nor missed.
+function skipItem({ entry, props }: Block) {
+  if (!props.onSkip) return null
+  const done = entry.sets.filter(s => s.done).length
+  return {
+    icon: 'skipForward',
+    label: t('Skip'),
+    sub: done
+      ? tn('Keeps the {0} set you did, cuts the rest', 'Keeps the {0} sets you did, cuts the rest', done)
+      : t('Not today. It doesn’t count as missed'),
+    onClick: props.onSkip
+  }
+}
+
 function gymItems(b: Block, { lastDay }: MenuFacts) {
   const { entry, entryIdx, props } = b
   const { onSwap, onKeepWarmups, onRest } = props
@@ -77,6 +91,7 @@ function gymItems(b: Block, { lastDay }: MenuFacts) {
       sub: entry.note || undefined,
       onClick: () => exerciseNoteSheet(entryIdx)
     },
+    skipItem(b),
     onSwap && { icon: 'swap', label: t('Swap exercise'), onClick: onSwap, disabled: props.busy },
     ...backupItems(b),
     sidesItem(b),

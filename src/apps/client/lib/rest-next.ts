@@ -1,6 +1,7 @@
 // The set a rest is for, in one line for the notification at its end (QOL Q6): "Bench press,
 // 80 kg × 8", "Plank, 45 s", "Treadmill, 20 min", in the unit the exercise is shown in.
 import { isWarmupRow, isSideSet } from '@forklift/core/workout-model'
+import { isSkipped } from '@forklift/core/cut-sets'
 import { modeOf, supersetUnits } from '@forklift/core/history'
 import { fmtNum, exerciseNameText } from '@forklift/core/format'
 import { t, tn } from '@forklift/core/i18n'
@@ -23,6 +24,7 @@ export function nextSetAfter(
   const entries = active?.entries || []
   if (!entries.length) return null
   const firstOpen = (idx: number): { idx: number; i: number } | null => {
+    if (isSkipped(entries[idx])) return null
     const i = (entries[idx]?.sets || []).findIndex(notDone)
     return i >= 0 ? { idx, i } : null
   }

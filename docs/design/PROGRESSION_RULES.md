@@ -14,13 +14,36 @@ known by name in its own file only.
    work out their day here.
 2. Nothing logged yet: the plan as it stands, or `first`.
 3. The plan was edited, or the session comes from another routine: start over from the plan, or `restart`.
-4. Nothing to load (a push-up logged at 0): reps, then sets (`bodyweight.ts`).
-5. `next`: the rule itself, from the last session.
+4. The last session had sets cut and the ones done met their aims: the same target again
+   ([Sets cut for time](#sets-cut-for-time)).
+5. Nothing to load (a push-up logged at 0): reps, then sets (`bodyweight.ts`).
+6. `next`: the rule itself, from the last session.
 
 Sessions that fell short in a row are counted in `sessions.ts`; `progressed` lets a rule say that one
 still moved forward. `lift.ts` has what most rules share: a raise and a deload on the weights you can
 load (dumbbells you own, a machine's stack, an assistance machine, where less help is harder), the
 Epley deload and the effort target.
+
+## Sets cut for time
+
+Skipping an exercise and taking a planned set off it are choices, not misses (#475, `cut-sets.ts`). A
+running entry that was skipped has `skipped: true` and keeps its rows; a finished one says in `cut` how many
+planned sets were cut. Warm-ups, back-off sets and sets added on top of the plan never count.
+
+- The session is judged by the sets that were done. When each met its aim it is **neutral**: the next
+  target is the same weight, reps, sets and rest, and in a row of misses it is as if it was not there. It
+  never raises the weight either, since the missing sets are what would have said so.
+- A done set that fell short makes it a miss, as without the cut. So does a set that is still there and
+  unticked, which is why *Finish early?* offers **Ran out of time**: it cuts what is left.
+- Which set was cut is not stored. With different aims per set (triple progression, descending weights) a
+  set is held to the lowest one it could have been.
+- After a neutral session the next full one is judged as usual. Undulating days move on to the next day,
+  with the estimated max from the sessions without a cut.
+- A rule that moves more than weight, reps and seconds says in `again` what stays: triple progression its
+  sets and their aims, shorter rests its rest. The skill ladder, which is only `before`, handles it there.
+- An exercise skipped before its first set is not in the finished workout, so it has no say at all.
+
+A session without `cut` reads as it always did: fewer sets than planned is a miss.
 
 ## Adding a rule
 
@@ -28,7 +51,7 @@ Epley deload and the effort target.
    `description`, `modes` and `next` are required. `linear.ts` is the shortest complete example.
 2. Add it to the list in `rules/index.ts`, where the app should show it.
 3. Test it in `src/packages/core/test/`: a clean session, a missed one, a deload, the first session and an
-   edited plan.
+   edited plan. Add it to `progression.cut-sets.test.js` too, which runs every rule with a set cut.
 
 That is all, unless the rule has a setting of its own (triple progression's most sets, the shortest rest).
 Then it also needs a field in `model.ts`, a value for `setting` in `types.ts` and its input in

@@ -2,6 +2,7 @@
 // a key, drives the session on a screen nobody wants to touch mid-set: a Raspberry Pi on the
 // gym wall, a laptop on the bench. Space or Enter ticks the next set; ← and → go to the previous
 // or next exercise. Only the decisions live here; views/workout/screen/use-keys.ts listens and acts on them.
+import { isSkipped } from '@forklift/core/cut-sets'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import { nextUnfinishedUnit } from '@forklift/core/supersetFlow'
 import { isSideSet, sidesApart } from '@forklift/core/workout-model'
@@ -93,7 +94,7 @@ export function nextOpenSet(
   const order = [...unit.slice(pos), ...unit.slice(0, pos), ...(nextUnfinishedUnit(entries, units, at) || [])]
   for (const idx of order) {
     const sets = entries[idx]?.sets
-    const list = Array.isArray(sets) ? sets : []
+    const list = Array.isArray(sets) && !isSkipped(entries[idx] as Entry | null) ? sets : []
     const i = list.findIndex(s => !s?.done)
     if (i < 0) continue
     const set = list[i]
