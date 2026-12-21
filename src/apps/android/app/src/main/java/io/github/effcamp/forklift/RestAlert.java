@@ -372,6 +372,7 @@ public final class RestAlert {
             // same few milliseconds, and whichever came first decided. So this end is not
             // claimed here, and the page's tone (RestAlertPlugin.tone) still gets to ring it.
             boolean inFront = RestAlertPlugin.appInFront();
+            long ended = bookedAt;
             if (!claim(at, inFront)) {
                 // In front, or the page rang this end on screen: the card is all that is left.
                 // Otherwise the countdown and the alarm both reached it and the other one rings.
@@ -393,6 +394,8 @@ public final class RestAlert {
             // the same sound as Settings → Sound picks for the page (RestTone.render).
             boolean play = intent.getBooleanExtra("sound", true);
             if (play) playSound(ctx, toneOf(intent));
+            // Log set tapped while the tone played: that rest's countdown is up already, and stays.
+            boolean nextRest = bookedAt > 0 && bookedAt != ended;
             // A chain of holds that run themselves goes on with the page asleep: its next alert.
             chainNext(ctx, intent);
             // The countdown card is the foreground-service notification. Drop it once the
@@ -400,7 +403,7 @@ public final class RestAlert {
             // frozen. Not before the tone: the service is what keeps this process in the
             // foreground, and a process that has just dropped out of it can be frozen or cut
             // off mid-tone with the screen off.
-            stopCountdown(ctx);
+            if (!nextRest) stopCountdown(ctx);
         } finally {
             if (cpu != null && cpu.isHeld()) cpu.release();
         }
@@ -460,7 +463,8 @@ public final class RestAlert {
     /**
      * The rest-over alert. With the workout card there to stay (`cardStays`) it is only a pop-up:
      * Android takes it away by itself, also with this process gone, and the card with Log set is
-     * the one left to swipe (#477). Without the card it stays until it is tapped or swiped.
+     * the one left to swipe (#477). Without the card it stays, until it is tapped or swiped or the
+     * next rest begins.
      */
     @SuppressWarnings("deprecation")
     private static boolean showNotification(Context ctx, Intent intent, boolean alarmBuzz, boolean cardStays) {

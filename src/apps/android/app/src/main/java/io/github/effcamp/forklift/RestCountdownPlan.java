@@ -23,7 +23,7 @@ final class RestCountdownPlan {
 
     /**
      * How long the rest-over alert is up when the workout card stays behind it: longer than the
-     * about five seconds Android shows a pop-up, short enough to be gone when the shade is opened.
+     * about five seconds Android shows a pop-up, short enough that it is seldom in the way after.
      */
     static final long POP_UP_MS = 10_000;
 
