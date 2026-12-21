@@ -28,6 +28,7 @@
 // With form data: a low fortnight plus numbers that did not climb suggests a deload. Without it,
 // falling numbers alone do. Never more often than once in MIN_GAP weeks, and only as a question.
 import { weekKey, weekStartOf, todayISO } from './format.ts'
+import { isShort } from './cut-sets.ts'
 import { estimate1RM } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
@@ -277,7 +278,8 @@ function bestByFortnight(S: Profile, today: string) {
   const recent = new Map<string, number>(),
     before = new Map<string, number>()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
-    if (!w || !isISO(w.d) || w.noProg === true) continue
+    // A workout short on time has other sets: fewer of them, some to failure. Neither fortnight is judged by it.
+    if (!w || !isISO(w.d) || w.noProg === true || isShort(w)) continue
     const age = daysBetween(w.d, today)
     if (age < 0 || age >= 28) continue
     const into = age < 14 ? recent : before

@@ -108,7 +108,7 @@
   "src/apps/client/components/DescribeSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 3,
-   "typescript(no-non-null-assertion)": 3
+   "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/components/ExerciseAliases.tsx": {
    "jsx-a11y(no-autofocus)": 2,

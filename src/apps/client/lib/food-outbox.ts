@@ -1,15 +1,24 @@
 // Food logged without a connection: a diary write that cannot
 // reach the server waits here, on the device, and is sent in order once it can. An entry still
-// waiting shows in its meal as "Waiting to send", without numbers: the server works those out.
+// waiting shows in its meal as "Waiting to send", without numbers: the server works those out. It keeps
+// what its food's amounts are measured in, so that amount can be used again before it is sent (a recipe).
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
 // the food once when it is sent again (nutrition's server/idempotency.ts).
 import * as z from 'zod/mini'
 import { notServed } from './food-error.ts'
 import { setAside, setAsideText } from './set-aside.ts'
-import type { DiaryDay, DiaryEntry, EntryPatch, NewEntry, QuickEntryBody } from '@forklift/contract/food/types'
+import type {
+  DiaryDay,
+  DiaryEntry,
+  EntryPatch,
+  NewEntry,
+  NutritionBasis,
+  QuickEntryBody
+} from '@forklift/contract/food/types'
 
 export type OutboxItem =
-  | { op: 'add'; key: string; body: NewEntry; name: string; at: number }
+  /** `basis` is the food's portions and numbers, for this device only; an add from an older version has none */
+  | { op: 'add'; key: string; body: NewEntry; name: string; basis?: NutritionBasis; at: number }
   | { op: 'update'; key: string; id: string; patch: EntryPatch; date: string; at: number }
   | { op: 'delete'; key: string; id: string; date: string; at: number }
 
@@ -29,9 +38,10 @@ export function enqueueAdd(
   body: NewEntry,
   name: string,
   key: string,
+  basis?: NutritionBasis,
   at = Date.now()
 ): OutboxItem[] {
-  return [...list, { op: 'add', key, body, name, at }]
+  return [...list, { op: 'add', key, body, name, ...(basis ? { basis } : {}), at }]
 }
 
 /** A change to an entry. One still waiting to be sent is changed where it waits. */
@@ -90,10 +100,7 @@ export function pendingEntry(x: Extract<OutboxItem, { op: 'add' }>): DiaryEntry 
       brand: null,
       // a quick entry is one before the server has it too
       source: b.custom ? 'custom' : 'pending',
-      basisUnit: 'serving',
-      nutrients: {},
-      servings: [],
-      defaultServingId: null
+      ...(x.basis ?? { basisUnit: 'serving', nutrients: {}, servings: [], defaultServingId: null })
     } as unknown as DiaryEntry['snapshot'],
     pending: true
   }

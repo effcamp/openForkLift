@@ -228,12 +228,35 @@ describe('a food of the diary as an ingredient', () => {
   it('keeps the amount that was logged', () => {
     expect(ingredientOfEntry(logged, 'k')).toMatchObject({ key: 'k', foodId: 'f1', amount: 3, unit: 'serving:p1' })
   })
+  it('takes the weight of a portion the person named, which a recipe is not saved with', () => {
+    const scoop = { id: 'u-1', label: 'My scoop', quantity: 32, unit: 'g' as const }
+    for (const source of ['usda', 'pending']) {
+      const snapshot = { ...logged.snapshot, source, servings: [scoop] }
+      const own = {
+        ...logged,
+        amount: 2,
+        unit: 'serving:u-1',
+        equivalentQuantity: null,
+        equivalentUnit: null,
+        snapshot
+      }
+      expect(ingredientOfEntry(own, 'k')).toMatchObject({ amount: 64, unit: 'g' })
+    }
+  })
   it('takes the weight when the portion is not the food’s any more', () => {
     expect(ingredientOfEntry({ ...logged, unit: 'serving:gone' }, 'k')).toMatchObject({ amount: 150, unit: 'g' })
   })
   it('starts at the food’s own amount when nothing else fits', () => {
     const lost = { ...logged, unit: 'serving:gone', equivalentQuantity: null, equivalentUnit: null }
     expect(ingredientOfEntry(lost, 'k')).toMatchObject({ amount: 1, unit: 'serving:p1' })
+  })
+  it('keeps the amount of one waiting to be sent, also when its unit is not known here', () => {
+    const waiting = { ...logged, equivalentQuantity: null, equivalentUnit: null }
+    const unknown = { source: 'pending', basisUnit: 'serving' as const, nutrients: {}, servings: [] }
+    const ing = ingredientOfEntry({ ...waiting, amount: 40, unit: 'g', snapshot: unknown }, 'k')
+    expect(ing).toMatchObject({ amount: 40, unit: 'g' })
+    // and is not saved with numbers it does not have
+    expect(computeRecipe(ing ? [ing] : [], 1)).toBe('unit')
   })
   it('has nothing to add for a recipe or a quick entry', () => {
     expect(ingredientOfEntry({ ...logged, foodId: null }, 'k')).toBeNull()

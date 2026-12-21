@@ -2,6 +2,7 @@ import { CircuitResults } from '../components/CircuitCard.tsx'
 import { Fragment, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords } from '../store/gym-records.ts'
+import { isShort } from '@forklift/core/cut-sets'
 import { exUnitOf, exUnitTag, viewEntry } from '@forklift/core/ex-unit'
 import { EXIDX, isAssisted } from '@forklift/core/exercises'
 import { workoutGymLabel } from '../lib/gym-inventory.ts'
@@ -322,6 +323,7 @@ function summaryLine(st: State, w: Workout, kcal: ReturnType<typeof workoutKcal>
     ...(workoutGymLabel(st, w) ? [workoutGymLabel(st, w)] : []),
     ...durPart(w.end! - w.start!),
     fmtVol(sessionVolume(w, st), st.unit),
+    ...(isShort(w) ? [t('Short, {0} min', w.short)] : []),
     ...(w.bw ? [fmtWeight(w.bw, st.unit)] : []),
     ...(kcal
       ? [

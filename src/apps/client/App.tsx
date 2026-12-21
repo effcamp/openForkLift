@@ -40,7 +40,8 @@ import { MOBILE } from './lib/mobile.ts'
 import { useToday } from './lib/today.ts'
 import FoodReminderSync from './components/FoodReminderSync.tsx'
 import { isOn } from '@forklift/core/modules'
-import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow } from './sheets.tsx'
+import { exitWorkoutEdit, bwSheet, finishWorkoutNow } from './sheets.tsx'
+import { startFromWidget } from './components/StartSheets.tsx'
 import { BrandMark } from './components/BrandLogo.tsx'
 import TabBar from './components/TabBar.tsx'
 import ScrollTopButton from './components/ScrollTopButton.tsx'
@@ -650,7 +651,7 @@ export default function App() {
       getS: () => useStore.getState().S,
       nav,
       navToWorkout,
-      startFlow,
+      startFlow: startFromWidget,
       bwSheet,
       todayIds: todayRoutineIds,
       finishSheet: requestLiveFinish

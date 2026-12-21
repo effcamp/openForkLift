@@ -44,6 +44,8 @@ export interface SessionRead {
   cut?: number
   /** Sets were cut and the ones done met their aims: neither a hit nor a miss (next.ts sameAgain). */
   neutral?: true
+  /** Neutral because the workout was short on time: its numbers are the ones it asked for (sessions.ts readShort). */
+  short?: true
 }
 /** A session of one exercise, with the day, the routine it came from and the plan it was built from (sessionsFor). */
 export interface PastSession extends SessionRead {

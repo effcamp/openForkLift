@@ -23,6 +23,20 @@ describe('last time and next time on the finish summary (#324)', () => {
     expect(row.next).toBeTruthy()
     expect(row.next.w).toBeGreaterThanOrEqual(60)
   })
+  it('holds a workout short on time against the best set, and the next full one against the last full one (#476)', () => {
+    const st = workouts => ({ unit: 'kg', routines: [routine], workouts, exWeights: {} })
+    const full = workout('w1', '2026-10-01', [set(75, 5), set(85, 3), set(60, 10)])
+    const short = sets => {
+      const w = workout('w2', '2026-10-03', sets, { short: 30 })
+      w.entries[0].cut = 2
+      return w
+    }
+    const trend = (...all) => finishCompare(st(all), all.at(-1))[0].trend
+    expect(trend(full, short([set(80, 3)]))).toBe(-1)
+    expect(trend(full, short([set(85, 3)]))).toBe(0)
+    const next = workout('w3', '2026-10-05', [set(85, 3), set(60, 5), set(60, 5)])
+    expect(trend(full, short([set(85, 9)]), next)).toBe(trend(full, next))
+  })
   it('a first time has no last, and a workout out of progression has no next', () => {
     const now = workout('w1', '2026-10-03', [set(60, 5)], { noProg: true })
     const [row] = finishCompare({ unit: 'kg', routines: [routine], workouts: [now] }, now)

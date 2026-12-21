@@ -24,6 +24,8 @@ export interface AmountChoice {
   amount: number
   unit: string
   meal: string
+  /** what the unit is one of: the food's portions, with the person's own */
+  basis: NutritionBasis
 }
 
 interface Props extends ItemActions {
@@ -219,7 +221,7 @@ function AmountSheet({
     if (!amount || amount <= 0) return
     setBusy(true)
     try {
-      await onSave({ amount, unit, meal })
+      await onSave({ amount, unit, meal, basis })
       close()
     } catch (e) {
       useUI.getState().toast((e as Error).message)

@@ -467,6 +467,14 @@ describe('list_workouts', () => {
     expect(call('get_workout', { workout_id: 'w1' }).sets_planned).toBe(6)
   })
 
+  test('a workout done short on time says so, and for how long', () => {
+    const at = (d, extra) => ({ id: 's' + d, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T10:25:00'), name: 'S', entries: [], ...extra })
+    S.workouts = [at('2026-07-06', { short: 30 }), at('2026-07-03')]
+    _seedStateForTests(S)
+    expect(call('list_workouts').workouts.map(w => w.short_on_time_minutes)).toEqual([30, undefined])
+    expect(call('get_workout', { workout_id: 's2026-07-06' }).short_on_time_minutes).toBe(30)
+  })
+
   // Equipment per gym (#808): a workout says which gym it was done at, one from before says nothing.
   test('a workout names the gym it was done at', () => {
     const at = d => ({ id: 'g' + d, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'), name: 'S', entries: [] })

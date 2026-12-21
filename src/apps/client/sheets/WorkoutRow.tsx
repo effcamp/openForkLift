@@ -2,7 +2,8 @@ import { useStore } from '../store/useStore.ts'
 import { workoutGymLabel } from '../lib/gym-inventory.ts'
 import { fmtDate, fmtVol, durPart } from '@forklift/core/format'
 import { sessionVolume, setsDone } from '@forklift/core/history'
-import { tn } from '@forklift/core/i18n'
+import { isShort } from '@forklift/core/cut-sets'
+import { t, tn } from '@forklift/core/i18n'
 import { workoutMediaCount } from '../components/WorkoutMedia.tsx'
 import Icon from '../components/Icon.tsx'
 import { glyphOf } from '../lib/glyphs.ts'
@@ -28,7 +29,8 @@ export function WorkoutRow({ w, onClick, tour }: { w: Workout; onClick: () => vo
             fmtDate(w.d, true),
             ...durPart(w.end! - w.start!),
             tn('{0} set', '{0} sets', setsDone(w)),
-            fmtVol(sessionVolume(w, st), st.unit)
+            fmtVol(sessionVolume(w, st), st.unit),
+            ...(isShort(w) ? [t('Short')] : [])
           ].join(' · ')}
         </div>
         {gym && (

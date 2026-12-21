@@ -34,6 +34,11 @@ describe('leftovers', () => {
     S.workouts[0].entries.push(...['0032', '0585', '0001'].map(id => ({ id, sets: [] })))
     expect(leftoversOf(S, TODAY)).toBeNull()
   })
+  it('offers nothing after a workout short on time, whatever it left out (#476)', () => {
+    const S = base()
+    S.workouts[0].short = 30
+    expect(leftoversOf(S, TODAY)).toBeNull()
+  })
   it('reads the newest workout only: a later session supersedes the early finish', () => {
     const S = base(); S.workouts.push({ id: 'w2', d: '2026-11-06', start: 5, routineIds: [], entries: [] })
     expect(leftoversOf(S, TODAY)).toBeNull()
