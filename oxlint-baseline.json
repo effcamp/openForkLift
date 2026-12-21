@@ -1832,14 +1832,11 @@
   "src/apps/client/views/workout/screen/UnitCard.tsx": {
    "typescript(no-non-null-assertion)": 13
   },
-  "src/apps/client/views/workout/screen/WorkoutHeader.tsx": {
-   "typescript(no-non-null-assertion)": 1
-  },
   "src/apps/client/views/workout/screen/add-exercise.ts": {
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/workout/screen/after-tick.ts": {
-   "typescript(no-non-null-assertion)": 5
+   "typescript(no-non-null-assertion)": 4
   },
   "src/apps/client/views/workout/screen/block-props.ts": {
    "typescript(no-non-null-assertion)": 1
