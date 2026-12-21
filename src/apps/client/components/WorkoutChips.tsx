@@ -4,7 +4,7 @@ import type { Entry } from '@forklift/core/model'
 import Icon from './Icon.tsx'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
-import { exerciseChips } from '../lib/exercise-chips.ts'
+import { type ChipState, exerciseChips } from '../lib/exercise-chips.ts'
 import { revealChip } from '../lib/use-sheet-keyboard.ts'
 import { t } from '@forklift/core/i18n'
 
@@ -23,7 +23,7 @@ export interface WorkoutChip {
   key: string
   unit: number[]
   n: number
-  state: 'done' | 'partial' | 'todo'
+  state: ChipState
   fill: number
   current: boolean
 }
@@ -31,7 +31,8 @@ export interface WorkoutChip {
 const STATE_WORD: Record<WorkoutChip['state'], () => string> = {
   done: () => t('Finished'),
   partial: () => t('Started'),
-  todo: () => t('Not started yet')
+  todo: () => t('Not started yet'),
+  skipped: () => t('Skipped')
 }
 
 export default function WorkoutChips({

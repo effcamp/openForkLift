@@ -21,6 +21,7 @@ import {
   exNoteFor
 } from '@forklift/core/history'
 import { viewRow, exUnitTag, exUnitOf } from '@forklift/core/ex-unit'
+import { hasOpenSets, isSkipped, liveRows } from '@forklift/core/cut-sets'
 import { hasCompletedWork, isWarmupRow } from '@forklift/core/workout-model'
 import { elapsedMs } from '@forklift/core/workout-pause'
 import { speedUnitOf, fmtSpeed } from '@forklift/core/speed'
@@ -138,7 +139,7 @@ function partnerOf(A: Active, idx: number): string {
   const unit = supersetUnits(A.entries).find(u => u.includes(idx))
   return unit && unit.length > 1
     ? unit
-        .filter(i => i !== idx)
+        .filter(i => i !== idx && !isSkipped(A.entries[i]))
         .map(i => exName(A.entries[i]!))
         .join(' + ')
     : ''
@@ -150,8 +151,11 @@ function nextNameOf(A: Active, idx: number): string {
   const at = units.findIndex(u => u.includes(idx))
   for (let k = at + 1; k < units.length; k++) {
     const u = units[k]!
-    if (u.some(i => (A.entries[i]?.sets || []).some(s => !s?.done)))
-      return u.map(i => exName(A.entries[i]!)).join(' + ')
+    if (u.some(i => hasOpenSets(A.entries[i])))
+      return u
+        .filter(i => !isSkipped(A.entries[i]))
+        .map(i => exName(A.entries[i]!))
+        .join(' + ')
   }
   return ''
 }
@@ -342,7 +346,7 @@ const SESSION_TILES: Record<string, ((c: SessionCtx) => unknown) | undefined> = 
     let done = 0,
       total = 0
     for (const e of A.entries || [])
-      for (const s of e?.sets || []) {
+      for (const s of liveRows(e)) {
         total++
         if (s?.done) done++
       }

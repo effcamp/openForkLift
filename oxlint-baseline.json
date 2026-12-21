@@ -423,10 +423,6 @@
    "eslint(no-control-regex)": 1
   },
   "src/apps/client/lib/exercise-chips.ts": {
-   "typescript(no-unsafe-argument)": 1,
-   "typescript(no-unsafe-call)": 1,
-   "typescript(no-unsafe-member-access)": 3,
-   "typescript(no-unsafe-return)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/exercise-history.ts": {
@@ -621,7 +617,7 @@
    "typescript(no-base-to-string)": 2,
    "typescript(no-non-null-assertion)": 3,
    "typescript(no-unnecessary-type-conversion)": 1,
-   "typescript(prefer-nullish-coalescing)": 5,
+   "typescript(prefer-nullish-coalescing)": 4,
    "unicorn(no-useless-fallback-in-spread)": 2
   },
   "src/apps/client/lib/machine-kinds.test.js": {
@@ -1844,7 +1840,7 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/workout/screen/after-tick.ts": {
-   "typescript(no-non-null-assertion)": 6
+   "typescript(no-non-null-assertion)": 5
   },
   "src/apps/client/views/workout/screen/block-props.ts": {
    "typescript(no-non-null-assertion)": 1
@@ -1889,7 +1885,7 @@
    "typescript(no-unsafe-assignment)": 1
   },
   "src/apps/client/views/workout/screen/tick.ts": {
-   "typescript(no-non-null-assertion)": 7,
+   "typescript(no-non-null-assertion)": 6,
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/workout/screen/use-keys.ts": {

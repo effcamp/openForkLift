@@ -27,6 +27,13 @@ describe('leftovers', () => {
     const marked = base(); marked.workouts[0].entries = []
     expect(leftoversOf(marked, TODAY)).toBeNull()                 // ticked off as done, nothing logged
   })
+  it('offers a skipped lift, never cardio (#475)', () => {
+    const S = base()
+    S.routines[0].ex.push({ id: 'my-run', mode: 'cardio', min: 20, speed: 8 })
+    expect(leftoversOf(S, TODAY).ex.map(x => x.id)).toEqual(['0032', '0585', '0001'])
+    S.workouts[0].entries.push(...['0032', '0585', '0001'].map(id => ({ id, sets: [] })))
+    expect(leftoversOf(S, TODAY)).toBeNull()
+  })
   it('reads the newest workout only: a later session supersedes the early finish', () => {
     const S = base(); S.workouts.push({ id: 'w2', d: '2026-11-06', start: 5, routineIds: [], entries: [] })
     expect(leftoversOf(S, TODAY)).toBeNull()

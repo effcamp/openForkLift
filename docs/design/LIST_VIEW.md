@@ -24,6 +24,14 @@ There is no setting for it; `collapseCompleted` in an older profile is not read.
 when it would stand under the header or low on the screen (`revealCur`), judged by where it will stand, as
 the rows slide to their places (`lib/use-list-reorder.ts`).
 
+## Skipping (#475)
+
+⋯ → **Skip** takes an exercise off for today in one tap, with an Undo (`screen/skip-exercise.ts`). It stays in
+the list as one greyed line, and a tap on it brings it back with its sets as they were. The marker moves on as
+after a last set; in a superset the others carry on. A circuit whose clock runs is ended first. Nothing that asks for the next set, the live
+notification among it, sees its open sets (`packages/core/cut-sets.ts`). What it means for progression:
+[PROGRESSION_RULES.md](PROGRESSION_RULES.md#sets-cut-for-time).
+
 ## The exercise card
 
 One exercise's card is `views/workout/ExerciseBlock.tsx`, which only puts its parts in order:

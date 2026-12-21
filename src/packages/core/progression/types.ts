@@ -40,6 +40,10 @@ export interface SessionRead {
   amrap?: number
   /** The effort of the first rated set, as RPE. */
   rpe?: number
+  /** Planned rows that are not there because their sets were cut (cut-sets.ts). */
+  cut?: number
+  /** Sets were cut and the ones done met their aims: neither a hit nor a miss (next.ts sameAgain). */
+  neutral?: true
 }
 /** A session of one exercise, with the day, the routine it came from and the plan it was built from (sessionsFor). */
 export interface PastSession extends SessionRead {
@@ -120,6 +124,8 @@ export interface ProgressionRule {
   first?: (lift: Lift) => Omit<Prescription, 'policy' | 'kind' | 'why'>
   /** The first session of an edited or borrowed plan; left out, the plan's reps at the held weight. */
   restart?: (lift: Lift & { last: PastSession }, from: Restart) => Omit<Prescription, 'policy' | 'kind' | 'why'>
+  /** What the rule moves besides weight, reps and seconds, as the last session had it: what stays after a session with a set cut (next.ts sameAgain). */
+  again?: (lift: TrainedLift) => Partial<Prescription>
   /** A session that fell short but still moved forward does not count as stuck. */
   progressed?: (sessions: readonly SessionRead[], i: number) => boolean
   /** The next session, from the last one. */

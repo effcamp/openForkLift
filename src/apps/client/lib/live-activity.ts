@@ -30,6 +30,7 @@ import { isAndroid } from './mobile.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { t } from '@forklift/core/i18n'
 import { exerciseNameText, fmtNum } from '@forklift/core/format'
+import { isSkipped, liveRows } from '@forklift/core/cut-sets'
 import { setLabel, supersetUnits, fmtSec, fmtMetres } from '@forklift/core/history'
 import { viewRow, exUnitTag, exUnitOf, inEntryUnit } from '@forklift/core/ex-unit'
 import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
@@ -266,7 +267,7 @@ export function upcomingSets(S: Maybe<Partial<State>>): UpcomingSet[] {
     for (let r = 0; r < rounds; r++) {
       const inRound = unit.filter(i => {
         const s = A.entries[i]?.sets?.[r]
-        return s && !s.done
+        return s && !s.done && !isSkipped(A.entries[i])
       })
       inRound.forEach((i, k) => {
         const restAfter = k === inRound.length - 1 ? warmupRestSecFor(A.entries[i], r, rest, S.warmupRestSec) : 0
@@ -542,7 +543,7 @@ function setCounts(A: Workout): { done: number; total: number } {
   let done = 0,
     total = 0
   for (const e of A.entries)
-    for (const s of e?.sets || []) {
+    for (const s of liveRows(e)) {
       total++
       if (s?.done) done++
     }

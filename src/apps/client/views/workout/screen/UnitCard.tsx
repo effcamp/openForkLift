@@ -1,6 +1,7 @@
 // One exercise or superset in the workout's list: its header line, and its sets or, folded, one line each.
 import { circuitLine } from '../../../lib/circuit-copy.ts'
 import { circuitOf } from '../../../lib/circuit.ts'
+import { isSkipped } from '@forklift/core/cut-sets'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '@forklift/core/i18n'
@@ -18,6 +19,7 @@ import { pairAt, unpairAt } from './entry-edits.ts'
 import type { Flow } from './flow.ts'
 import { focusUnit } from './moves.ts'
 import { allDone, doneSets, type Session } from './session.ts'
+import { bringBack } from './skip-exercise.ts'
 import type { Folding } from './use-folding.ts'
 import type { ListScroll } from './use-list-scroll.ts'
 
@@ -47,12 +49,39 @@ const supersetTitle = (entries: LiveEntry[], u: number[]) => {
     : t('Superset · do these back-to-back, rest when done')
 }
 
+// A skipped exercise (#475): one greyed line whose tap brings it back with its sets as they were.
+function SkippedLine({ entry, onBack }: { entry: LiveEntry; onBack: () => void }) {
+  const ex = exOr(entry.id)
+  const done = doneSets(entry)
+  return (
+    <button
+      type="button"
+      className="wl-summary wl-skipped"
+      title={t('Bring it back')}
+      aria-label={nameIn(exerciseNameText(ex), t('Skipped')) + '. ' + t('Bring it back')}
+      onClick={onBack}
+    >
+      <span className="row between" style={{ gap: 8 }}>
+        <span className={exerciseNameClass(ex)} style={{ fontWeight: 600 }}>
+          {exerciseNameFor(ex)}
+        </span>
+        <span className="row" style={{ gap: 6, flex: 'none' }}>
+          {done > 0 && <span className="muted small wl-left">{tn('{0} set', '{0} sets', done)}</span>}
+          <span className="tag">{t('Skipped')}</span>
+        </span>
+      </span>
+      <span className="muted small">{t('Tap to bring it back')}</span>
+    </button>
+  )
+}
+
 function UnitHead({ w, fold, reorder, working, at }: UnitProps) {
   const { A, units, unitKeys, cur } = w
   const u = units[at]!
   const key = unitKeys[at]!
   const open = fold.isOpen(key)
   const label = labelOf(w, at)
+  const off = u.every(idx => isSkipped(A.entries[idx]))
   const name = u.map((idx: number) => exerciseNameText(exOr(A.entries[idx]!.id))).join(' + ')
   return (
     <div className="wl-hd" {...(working ? {} : reorder.press(at))}>
@@ -70,26 +99,28 @@ function UnitHead({ w, fold, reorder, working, at }: UnitProps) {
         )}
         <span className="muted small">{label}</span>
       </span>
-      <span className="row" style={{ gap: 6 }}>
-        {/* One of each per exercise down the list, so each says which (P4): "Exercise 2 / 5: Set current". */}
-        {u.includes(cur) ? (
-          <span className="tag acc">{t('Current')}</span>
-        ) : (
-          <button className="chip" aria-label={nameIn(label, t('Set current'))} onClick={() => focusUnit(u[0]!)}>
-            {t('Set current')}
+      {!off && (
+        <span className="row" style={{ gap: 6 }}>
+          {/* One of each per exercise down the list, so each says which (P4): "Exercise 2 / 5: Set current". */}
+          {u.includes(cur) ? (
+            <span className="tag acc">{t('Current')}</span>
+          ) : (
+            <button className="chip" aria-label={nameIn(label, t('Set current'))} onClick={() => focusUnit(u[0]!)}>
+              {t('Set current')}
+            </button>
+          )}
+          <button
+            type="button"
+            className="iconbtn wl-fold"
+            aria-expanded={open}
+            aria-controls={'workout-unit-' + u.join('-')}
+            aria-label={nameIn(label, open ? t('Collapse') : t('Open'))}
+            onClick={() => fold.setOpen([key], !open)}
+          >
+            <Icon name={open ? 'chevronUp' : 'chevronDown'} />
           </button>
-        )}
-        <button
-          type="button"
-          className="iconbtn wl-fold"
-          aria-expanded={open}
-          aria-controls={'workout-unit-' + u.join('-')}
-          aria-label={nameIn(label, open ? t('Collapse') : t('Open'))}
-          onClick={() => fold.setOpen([key], !open)}
-        >
-          <Icon name={open ? 'chevronUp' : 'chevronDown'} />
-        </button>
-      </span>
+        </span>
+      )}
     </div>
   )
 }
@@ -104,7 +135,9 @@ function FoldedUnit({ entries, onOpen }: { entries: LiveEntry[]; onOpen: () => v
           <span className={exerciseNameClass(exOr(e.id))} style={{ fontWeight: 600 }}>
             {exerciseNameFor(exOr(e.id))}
           </span>
-          {allDone(e) ? (
+          {isSkipped(e) ? (
+            <span className="tag">{t('Skipped')}</span>
+          ) : allDone(e) ? (
             <span className="tag acc nocap">
               <Icon name="check" />
               {tn('{0} set', '{0} sets', e.sets.length)}
@@ -144,11 +177,15 @@ function SupersetUnit({ w, flow, list, working, at }: UnitProps) {
         return (
           <div key={idx} ref={el => list.bindEx(entry, el)} className="ss-ex" data-exidx={idx}>
             {k > 0 && <div className="ss-amp">+</div>}
-            <ExerciseBlock
-              compact
-              onSetRowRef={(setIdx: number, el: HTMLElement | null) => list.bindSet(entry, setIdx, el)}
-              {...blockProps(w, flow, idx, working)}
-            />
+            {isSkipped(entry) ? (
+              <SkippedLine entry={entry} onBack={() => bringBack(idx)} />
+            ) : (
+              <ExerciseBlock
+                compact
+                onSetRowRef={(setIdx: number, el: HTMLElement | null) => list.bindSet(entry, setIdx, el)}
+                {...blockProps(w, flow, idx, working)}
+              />
+            )}
           </div>
         )
       })}
@@ -175,9 +212,11 @@ export function UnitCard(p: UnitProps) {
   const key = w.unitKeys[at]!
   const open = fold.isOpen(key)
   const Sets = u.length > 1 ? SupersetUnit : SingleUnit
+  const members = u.map(idx => w.A.entries[idx]!)
+  const off = members.every(isSkipped)
   return (
     <section
-      className={'wl-unit' + (u.includes(w.cur) ? ' cur' : '')}
+      className={'wl-unit' + (u.includes(w.cur) && !off ? ' cur' : '')}
       data-exidx={u[0]}
       data-unit-key={u.join('-')}
       data-reorder-row
@@ -186,13 +225,24 @@ export function UnitCard(p: UnitProps) {
     >
       <UnitHead {...p} />
       <div id={'workout-unit-' + u.join('-')}>
-        {open ? (
+        {off ? (
+          members.map((entry, k) => (
+            <SkippedLine
+              key={entry.occurrenceId ?? entry.id}
+              entry={entry}
+              onBack={() => {
+                bringBack((u[0] ?? 0) + k)
+                fold.setOpen([key], true)
+              }}
+            />
+          ))
+        ) : open ? (
           <>
             <CircuitCard unit={u} />
             <Sets {...p} />
           </>
         ) : (
-          <FoldedUnit entries={u.map(idx => w.A.entries[idx]!)} onOpen={() => fold.setOpen([key], true)} />
+          <FoldedUnit entries={members} onOpen={() => fold.setOpen([key], true)} />
         )}
       </div>
     </section>

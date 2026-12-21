@@ -22,7 +22,7 @@ function tapInTopSheet(text) {
   const root = createRoot(host)
   mounted.push(root)
   act(() => root.render(sheet.render(() => useUI.getState().closeSheet(sheet.id))))
-  const target = [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
+  const target = [...host.querySelectorAll('button, .menu-item')].find(b => (text instanceof RegExp ? text.test(b.textContent.trim()) : b.textContent.trim() === text))
   expect(target, text).toBeTruthy()
   act(() => { target.click() })
 }
@@ -75,7 +75,7 @@ describe('finishing while a timed hold runs', () => {
     useUI.getState().startWork(45, 'Plank', held)
 
     act(() => finishWorkout())
-    tapInTopSheet('Finish workout')
+    tapInTopSheet(/^Finish and save/)
 
     expect(S().active).toBeNull()
     expect(useUI.getState().work).toBeNull()
@@ -108,6 +108,30 @@ describe('the Finish sheet', () => {
     tapItem(host, 'Finish and save')
     expect(S().active).toBeNull()
     expect(S().workouts).toHaveLength(1)
+  })
+
+  // #475: out of time is not a miss. What is left is cut, and the workout says how much.
+  it.each([['the header', () => finishWorkoutSheet({ onDiscard: vi.fn() })], ['the button under the list', () => finishWorkout()]])(
+    'offers "Ran out of time" from %s, which cuts what is left', (_from, open) => {
+      install([{ w: 40, r: 5, done: true }, { w: 40, r: 5 }, { w: 40, r: 5 }])
+      act(open)
+      const host = sheetText()
+      expect(host.textContent).toContain('2 sets still unchecked')
+      tapItem(host, 'Ran out of time')
+      expect(S().active).toBeNull()
+      const [saved] = S().workouts[0].entries
+      expect(saved.cut).toBe(2)
+      expect(saved.sets).toHaveLength(1)
+      expect(saved).not.toHaveProperty('skipped')
+    })
+
+  it('saves unchecked sets as before with Finish and save', () => {
+    install([{ w: 40, r: 5, done: true }, { w: 40, r: 5 }])
+    act(() => finishWorkoutSheet({ onDiscard: vi.fn() }))
+    tapItem(sheetText(), 'Finish and save')
+    const [saved] = S().workouts[0].entries
+    expect(saved).not.toHaveProperty('cut')
+    expect(saved.sets).toHaveLength(2)
   })
 
   it('keeps the early-finish wording as its message, and Discard calls the screen\'s own discard', () => {

@@ -13,6 +13,7 @@
 // the time it is applied the session may have moved on (a set ticked, an exercise added on
 // the watch), so each change finds its exercise again first (resolveEntry) and is marked stale
 // when it cannot: never applied to whatever now sits at that index.
+import { isSkipped } from '@forklift/core/cut-sets'
 import { isWarmupRow, isSideSet, syncSideAggregate, hasCompletedWork } from '@forklift/core/workout-model'
 import { supersetUnits, modeOf, barFloor, liveReramp } from '@forklift/core/history'
 import { insertionIndexAfterCurrentUnit } from '@forklift/core/supersetFlow'
@@ -59,8 +60,10 @@ type Maybe<T> = T | null | undefined
 /** The store draft with a session running. */
 type Live = State & { active: Workout }
 
-const openWorkIdx = (entry: Maybe<Pick<Entry, 'sets'>>): number[] =>
-  (entry?.sets || []).map((s, i) => (!isWarmupRow(s) && !hasCompletedWork(s) ? i : -1)).filter(i => i >= 0)
+const openWorkIdx = (entry: Maybe<Pick<Entry, 'sets' | 'skipped'>>): number[] =>
+  (isSkipped(entry) ? [] : entry?.sets || [])
+    .map((s, i) => (!isWarmupRow(s) && !hasCompletedWork(s) ? i : -1))
+    .filter(i => i >= 0)
 const hasLogged = (entry: Maybe<Pick<Entry, 'sets'>>): boolean => (entry?.sets || []).some(s => hasCompletedWork(s))
 const strip = (row: Maybe<SetRow>): SetRow => {
   const {

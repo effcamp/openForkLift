@@ -1,5 +1,6 @@
 // Ticking a set: the one place it happens, whether you tap the circle, hold a set to its end, press a key or
 // use the lock screen. What comes after the tick (the rest, the next exercise) is in after-tick.ts.
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { entryDbLoad } from '@forklift/core/dumbbells'
 import { exView } from '@forklift/core/ex-unit'
 import { isAssisted } from '@forklift/core/exercises'
@@ -106,9 +107,7 @@ function writeTick(at: TickAt, quiet: boolean): Ticked {
     // follows a finished exercise, and any exercise can be worked on, so judging
     // the marker's unit here declared the workout complete after one set elsewhere.
     const units = supersetUnits(A.entries)
-    const unitDone = unitOf(units, at.idx).every((ui: number) =>
-      (ui === at.idx ? e : A.entries[ui]!).sets.every((x: SetRow) => x.done)
-    )
+    const unitDone = unitOf(units, at.idx).every((ui: number) => !hasOpenSets(ui === at.idx ? e : A.entries[ui]))
     if (unitDone) out.workoutDone = !nextUnfinishedUnit(A.entries, units, at.idx)
     if (!e.sets.every((x: SetRow) => x.done)) return
     out.exDone = true

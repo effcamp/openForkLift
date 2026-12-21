@@ -1,5 +1,6 @@
 // Every change to one exercise of the open workout from the screen around it: a typed number, a set or a
 // warm-up more, a pair. (What a set's own menu changes is in ../edits.ts.)
+import { noteCut } from '@forklift/core/cut-sets'
 import { inclineFrom, levelFrom } from '@forklift/core/incline'
 import { settleSpeed } from '@forklift/core/distance'
 import { ownedWeightsFor } from '@forklift/core/dumbbells'
@@ -28,7 +29,7 @@ import {
 import { followSet } from '../../../lib/live-effort.ts'
 import { rerampOpen } from '../reramp.ts'
 import type { Live, LiveEntry } from '../types.ts'
-import { liveState, update } from './live.ts'
+import { isEditing, liveState, update } from './live.ts'
 
 // An exercise with a unit of its own (#657) is changed in that unit, as it is shown and typed:
 // a weight from its row, a cascade, an added set or warm-up, the watch's numbers.
@@ -109,7 +110,10 @@ export const addSet = (idx: number) =>
 
 export const removeSet = (idx: number) =>
   mutEntry(idx, (e: LiveEntry) => {
-    e.sets = removeLastSet(e.sets)
+    const was = e.sets
+    e.sets = removeLastSet(was)
+    // A planned set taken off is one cut, not one missed. (A saved workout being edited keeps its own count.)
+    if (!isEditing()) noteCut(e, was.slice(e.sets.length))
   })
 
 export const addWarmup = (idx: number) =>
