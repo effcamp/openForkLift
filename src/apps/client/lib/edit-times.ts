@@ -38,8 +38,11 @@ export interface Standing {
   defaults?: Doc
 }
 
-// The same data whatever the order of its keys; a key holding undefined is no key, as in hashOf.
+// The same data whatever the order of its keys, most often the very same text; a key holding undefined is no key, as in hashOf.
 function sameData(a: unknown, b: unknown): boolean {
+  return a === b || JSON.stringify(a) === JSON.stringify(b) || sameInside(a, b)
+}
+function sameInside(a: unknown, b: unknown): boolean {
   if (a === b) return true
   if (!a || !b || typeof a !== 'object' || typeof b !== 'object' || Array.isArray(a) !== Array.isArray(b)) return false
   let n = 0
@@ -47,7 +50,7 @@ function sameData(a: unknown, b: unknown): boolean {
     const v = (a as Doc)[k]
     if (v === undefined) continue
     n++
-    if (!sameData(v, (b as Doc)[k])) return false
+    if (!sameInside(v, (b as Doc)[k])) return false
   }
   for (const k in b) if ((b as Doc)[k] !== undefined) n--
   return n === 0

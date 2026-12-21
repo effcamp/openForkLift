@@ -101,7 +101,8 @@ async function settle() {
   expect(store().unsyncedChanges().count).toBe(0)
   const doc = server.doc()
   expect([store().S.workouts, store().S.restSec, store().S.unit]).toEqual([doc.workouts, doc.restSec, doc.unit])
-  expect(recs()).toMatchObject({ edits: {}, inflight: null, cursor: server.cursor() })
+  expect(recs()).toMatchObject({ inflight: null, cursor: server.cursor() })
+  expect(recs().edits ?? {}).toEqual({})
   const posts = server.posts.length
   await store().pullState()
   expect(server.posts.length).toBe(posts)

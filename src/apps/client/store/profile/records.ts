@@ -18,7 +18,7 @@ import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { syncFromSaved } from './tabs.ts'
-import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, parseStored } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -101,7 +101,11 @@ export function loadRecs(ctx: Ctx): Recs {
   if (ctx.recsUnsaved && mine(ctx.recs)) return ctx.recs
   let saved: Recs | null = null
   try {
-    saved = parseStored<Recs>(RECORDS_KEY)
+    const text = localStorage.getItem(RECORDS_KEY)
+    // Every change reads it: what is in memory stands while no other tab has written since.
+    if (text && text === ctx.recsText && mine(ctx.recs)) return ctx.recs
+    ctx.recsText = text
+    saved = JSON.parse(text ?? 'null') as Recs | null
   } catch {
     /* none */
   }
@@ -126,7 +130,9 @@ export function saveRecs(ctx: Ctx) {
       ctx.recsUnsaved = true
       return
     }
-    localStorage.setItem(RECORDS_KEY, JSON.stringify(ctx.recs))
+    const text = JSON.stringify(ctx.recs)
+    localStorage.setItem(RECORDS_KEY, text)
+    ctx.recsText = text
     ctx.recsUnsaved = false
   } catch {
     ctx.recsUnsaved = true /* kept in memory; the next save tries again */

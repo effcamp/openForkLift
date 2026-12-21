@@ -84,6 +84,8 @@ export interface Ctx {
   storeLag: boolean
   /** What this device last agreed with the server about each record (records.ts). */
   recs: Recs | null
+  /** `recs` as storage last had it from this tab, to tell whether another has written it. */
+  recsText: string | null
   /** Storage refused `recs`: only then is the copy in memory the one that counts. */
   recsUnsaved: boolean
   /** The server's clock minus this device's, as the last sync measured it. Kept, so an edit made offline after
@@ -136,6 +138,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   meta: new WeakMap(),
   storeLag: false,
   recs: null,
+  recsText: null,
   recsUnsaved: false,
   clockSkew: readClock(CLOCK_KEY),
   heard: readClock(HEARD_KEY)
