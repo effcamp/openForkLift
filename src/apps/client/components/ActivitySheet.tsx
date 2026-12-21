@@ -67,7 +67,9 @@ function ActivityLog({ id = null, day = null, close }: ActivityLogProps) {
   const had = id ? (activitiesOf(S) as Activity[]).find(a => a.id === id) : null
   const [sport, setSport] = useState(had?.sport || 'run')
   const [min, setMin] = useState<number>(had?.min || (SPORT_PRESETS[1] ?? 60))
-  const [d, setD] = useState(had?.d || day || todayISO())
+  // today until a day is picked, the new one when the sheet is still open after midnight
+  const [dSet, setD] = useState(had?.d || day)
+  const d = dSet || todayISO()
   const [note, setNote] = useState(had?.note || '')
   const noteRef = useRef<HTMLTextAreaElement>(null)
   const onNoteFocus = useSheetKeyboard(noteRef)

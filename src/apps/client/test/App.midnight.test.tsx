@@ -22,7 +22,10 @@ beforeEach(() => {
   vi.useFakeTimers()
   vi.setSystemTime(instantAt('2026-12-18', '23:59'))
   window.scrollTo = () => {}
-  server = fakeServer({})
+  server = fakeServer({
+    'food.me.get': () => ({ user: { id: 'f1', settings: { mealSlots: [{ id: 'lunch', name: 'Lunch' }] } } }),
+    'food.targets.get': () => ({ base: { energy: 2000 }, current: { energy: 2000 }, day: null, history: [] })
+  })
   useStore.setState({
     S: structuredClone(DEF),
     user: { id: 'u1', name: 'Tester' },
@@ -77,4 +80,37 @@ it('Home shows the new day', async () => {
   await pass(60_000)
   expect(marked()).toContain('19')
   expect(DAYN[weekdayOf('2026-12-19')]).toBe('Saturday')
+})
+
+it('the diary opened on today by its date goes on being today', async () => {
+  await open('#/food?date=2026-12-18')
+  expect(window.location.hash).toBe('#/food')
+  await pass(60_000)
+  expect(host.querySelector('.food-daybar-d')?.textContent).toBe('Today')
+  expect(days()).toContain('2026-12-19')
+})
+
+it('a day tapped in a calendar open since yesterday is that day', async () => {
+  await open('#/food')
+  await act(async () => host.querySelector<HTMLElement>('.food-daybar-c')?.click())
+  await pass(60_000)
+  const day = [...document.querySelectorAll<HTMLElement>('[role="dialog"] button')].find(b => b.textContent === '18')
+  await act(async () => day?.click())
+  await pass(1000)
+  expect(host.querySelector('.food-daybar-d')?.textContent).toBe('Yesterday')
+})
+
+it('targets being typed are kept', async () => {
+  await open('#/food/targets')
+  const kcal = () => host.querySelector<HTMLInputElement>('.food-targets input, .food input')
+  const input = kcal()
+  expect(input?.value).toMatch(/2.?000/)
+  await act(async () => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')?.set?.call(input, '2345')
+    input?.dispatchEvent(new Event('input', { bubbles: true }))
+  })
+  server.online = false // the new day's targets cannot even be read
+  await pass(60_000)
+  expect(kcal()).toBe(input)
+  expect(input?.value).toMatch(/2.?345/)
 })

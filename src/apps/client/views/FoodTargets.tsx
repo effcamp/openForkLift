@@ -4,7 +4,7 @@
 // Saved on nutrition's server; the body weight is the gym's own. The check-in, and vitamins and
 // minerals, open from here.
 import { Fragment, useState, type Dispatch, type SetStateAction } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -532,7 +532,8 @@ export default function FoodTargets() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
   const today = todayISO()
-  const targetsQ = useQuery(targetsQuery(today))
+  // At midnight the last answer stays until the new day's is read, so the form keeps what was typed.
+  const targetsQ = useQuery({ ...targetsQuery(today), placeholderData: keepPreviousData })
   const userQ = useQuery(userQuery())
   const info = targetsQ.data
   const error = (!info && targetsQ.error) || (!userQ.data && userQ.error)

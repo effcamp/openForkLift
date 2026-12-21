@@ -9,7 +9,7 @@
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -457,7 +457,15 @@ export default function Food() {
   const savedMeals = useSavedMeals(onPlan.length > 0).data
   const planned = plannedFor(onPlan, savedMeals, day)
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
-  const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
+  // today as it is at the tap: the calendar can have been open since yesterday
+  const go = (d: string) => setParams(d === todayISO() ? {} : { date: d }, { replace: true })
+  // opened on today by its date (a reminder does): today it stays, also after midnight
+  useEffect(() => {
+    if (params.get('date') !== today) return
+    const rest = new URLSearchParams(params)
+    rest.delete('date')
+    setParams(rest, { replace: true })
+  }, [params, setParams, today])
   const swipe = useDaySwipe(
     step => go(shiftDay(date, step)),
     step => step < 0 || date < lastPlanDay(today)

@@ -91,6 +91,11 @@ export default function DiaryPick({ onAdd }: { onAdd: (entries: DiaryEntry[]) =>
   const [dateSet, setDate] = useState<string | null>(null)
   const date = dateSet ?? today
   const [picked, setPicked] = useState<Set<string>>(() => new Set())
+  // the first pick settles the day: past midnight it does not move away from under the foods picked
+  const pick: typeof setPicked = change => {
+    setDate(date)
+    setPicked(change)
+  }
   const day = useDiaryDay(date)
   const meals = (day?.meals ?? []).filter(m => m.entries.length > 0)
   const chosen = meals.flatMap(m => m.entries).filter(e => picked.has(e.id))
@@ -118,7 +123,7 @@ export default function DiaryPick({ onAdd }: { onAdd: (entries: DiaryEntry[]) =>
       {!day && <div className="muted food-loading">{t('Loading…')}</div>}
       {day && meals.length === 0 && <div className="muted small food-note">{t('Nothing logged on this day.')}</div>}
       {meals.map(m => (
-        <MealPick key={m.id} meal={m} picked={picked} setPicked={setPicked} />
+        <MealPick key={m.id} meal={m} picked={picked} setPicked={pick} />
       ))}
       {meals.length > 0 && (
         <div className="food-pick-go">

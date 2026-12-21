@@ -120,7 +120,7 @@ queryClient.getQueryCache().subscribe(e => {
 })
 
 /**
- * The person's food settings, for a screen that shows energy, amounts or "today": re-renders when
+ * The person's food settings, for a screen that shows energy or amounts: re-renders when
  * they change, and reads nutrition's user if nothing has yet.
  */
 export function useFoodPrefs(): FoodPrefs {
