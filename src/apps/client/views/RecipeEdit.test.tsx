@@ -123,20 +123,25 @@ const Where = () => {
 }
 const at = () => host.querySelector('output')?.textContent
 
+/** The routes get the location handed to them, as in App.tsx: inside, the router calls every navigation a POP. */
+const Screens = () => (
+  <Routes location={useLocation()}>
+    <Route path="/food/recipes/:id" element={<RecipeEdit />} />
+    <Route path="/food/barcode" element={<FoodBarcode />} />
+    <Route path="/food/barcode/:code" element={<FoodBarcode />} />
+    <Route path="/food/foods/:id" element={<OwnFood />} />
+    <Route path="/food/add" element={<FoodAdd />} />
+    <Route path="/food/foods" element={<p>Recipes</p>} />
+    <Route path="/food" element={<p>Diary</p>} />
+  </Routes>
+)
+
 async function open(path = '/food/recipes/new?view=recipes') {
   await act(async () =>
     root.render(
       <QueryClientProvider client={queryClient}>
         <MemoryRouter initialEntries={[path]}>
-          <Routes>
-            <Route path="/food/recipes/:id" element={<RecipeEdit />} />
-            <Route path="/food/barcode" element={<FoodBarcode />} />
-            <Route path="/food/barcode/:code" element={<FoodBarcode />} />
-            <Route path="/food/foods/:id" element={<OwnFood />} />
-            <Route path="/food/add" element={<FoodAdd />} />
-            <Route path="/food/foods" element={<p>Recipes</p>} />
-            <Route path="/food" element={<p>Diary</p>} />
-          </Routes>
+          <Screens />
           <Where />
           <Modals />
         </MemoryRouter>
@@ -351,6 +356,15 @@ it('comes back from the barcode’s screen with Android’s back as it was left'
   await until(() => expect(at()).toBe(NEW_IN('lunch')))
   expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Noodle bowl')
   expect(localStorage.getItem('forklift.food.recipeDraft')).toBeNull()
+})
+
+it('starts a new recipe empty when an earlier one was left behind', async () => {
+  // a scan that was cancelled, and the recipe then given up
+  leaveRecipe(NEW_IN('lunch'), { name: 'Given up', servings: 4, cooked: null, from: null, ings: [], unplaced: [] })
+  await newWhileAdding('lunch')
+  await until(() => expect(document.querySelector('#rc-name')).toBeTruthy())
+  expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('')
+  expect(document.querySelector<HTMLInputElement>('#rc-serv')?.value).toBe('2')
 })
 
 it('offers the meal’s foods as they are now, and keeps the portions that were set', async () => {

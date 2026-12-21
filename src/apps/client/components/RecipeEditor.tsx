@@ -8,7 +8,7 @@
 // A new recipe can also start from a meal of the diary, or be offered its foods, and take their place
 // (RecipeFromMeal.tsx).
 import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { uid } from '@forklift/core/format'
@@ -267,23 +267,29 @@ function SaveButtons({
   )
 }
 
+/** The router state of a form left for a barcode's or a label's screen. */
+const LEFT = 'recipe-left'
+
 /**
  * The form's address, and what it held when it left for a barcode's or a label's screen: back with
  * ?draft=1, it starts from that (the found food added) instead of `start`. So it does when Android's
- * back left that screen, which comes to the address as it was.
+ * back left that screen: `leave` marks the form's place in the history, and only that place gets it back.
  */
-function useDraft(): { path: string; draft: RecipeDraft | null } {
+function useDraft(): { path: string; draft: RecipeDraft | null; leave: (to: string) => void } {
   const here = useLocation()
   const nav = useNavigate()
   const path = editorPath(here.pathname, here.search)
   const back = new URLSearchParams(here.search).has('draft')
-  const popped = useNavigationType() === NavigationType.Pop
-  const [draft] = useState(() => (back || popped ? draftFor(path) : null))
+  const [draft] = useState(() => (back || here.state === LEFT ? draftFor(path) : null))
   useEffect(() => {
     if (draft) forgetDraft()
     if (back) void nav(path, { replace: true })
   }, [back, draft, nav, path])
-  return { path, draft }
+  const leave = (to: string) => {
+    void nav(path, { replace: true, state: LEFT })
+    void nav(to)
+  }
+  return { path, draft, leave }
 }
 
 /** The ways to add an ingredient besides a search; `keep` is what the form holds, kept as it leaves. */
@@ -348,8 +354,7 @@ export default function RecipeEditor({
   save: (body: RecipeBody, recipe: boolean, replace?: DiaryEntry[]) => Promise<void>
   onDelete?: () => void
 }) {
-  const nav = useNavigate()
-  const { path, draft } = useDraft()
+  const { path, draft, leave } = useDraft()
   const first = firstOf(draft, start, meal)
   const [name, setName] = useState(first.name)
   const [servings, setServings] = useState<number | null>(first.servings)
@@ -361,7 +366,7 @@ export default function RecipeEditor({
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
   // portions typed or read from a page stay when the meal's foods come in
-  const portionsGiven = useRef(false)
+  const portionsGiven = useRef(first.servings !== 2) // 2 is where an empty form starts
   const givePortions = (v: number | null) => {
     portionsGiven.current = true
     setServings(v)
@@ -387,12 +392,7 @@ export default function RecipeEditor({
     // the meal is one portion
     if (!portionsGiven.current) setServings(d.servings)
   }
-  const ways = waysOf(
-    path,
-    () => ({ name, servings, cooked, from, ings, unplaced }),
-    addEntries,
-    to => void nav(to)
-  )
+  const ways = waysOf(path, () => ({ name, servings, cooked, from, ings, unplaced }), addEntries, leave)
 
   const running = useRef(false)
   const reading = useSave(
