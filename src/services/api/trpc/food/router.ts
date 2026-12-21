@@ -181,8 +181,7 @@ export const foodRouter = router({
       .query(({ ctx, input }) => ctx.food('foods.search', input)),
     recent: food
       .meta({
-        description:
-          'The foods logged or put in a recipe lately, newest first, each with the portion logged last, and the recipes logged lately.'
+        description: 'The foods logged or put in a recipe lately, newest first, each with the portion logged last.'
       })
       .query(({ ctx }) => ctx.food('foods.recent')),
     frequent: food

@@ -1,4 +1,4 @@
-// "Recent" (#458): the foods logged or put in a recipe, and the recipes logged, by when that was.
+// "Recent" (#458): the foods logged or put in a recipe, by when that was.
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { sql } from 'drizzle-orm'
 import { freshDb, run, runMigration, signUp, type Person } from '../helpers'
@@ -16,15 +16,14 @@ const food = (sourceId: string, name: string): NormalizedFood => ({
   ingredientsText: null, imageUrl: null, imageLicense: null, license: 'CC0-1.0', attribution: 'USDA', sourceUrl: null, language: 'en',
   qualityFlags: [], sourceUpdatedAt: null,
 })
-const log = async (what: { foodId: string } | { recipeId: string }, amount = 100, unit = 'g') => {
-  const r = await run(ola, 'diary.add', { date: D, mealSlot: 'dinner', ...what, amount, unit })
+const log = async (what: { foodId: string } | { recipeId: string }, amount = 100, unit = 'g', mealSlot = 'dinner') => {
+  const r = await run(ola, 'diary.add', { date: D, mealSlot, ...what, amount, unit })
   expect(r.status).toBe(200)
 }
 const body = (name: string, ids: string[]) => ({ name, servings: 4, ingredients: ids.map((foodId) => ({ foodId, amount: 500, unit: 'g' })) })
 const cook = async (name: string, ids: string[]) => ((await run(ola, 'recipes.create', body(name, ids))).json as { recipe: { id: string } }).recipe.id
 const recent = async (who = ola) => (await run(who, 'foods.recent')).json as {
-  items: { name: string; usedAt: number; last: { amount: number; unit: string; mealSlot: string } | null }[]
-  recipes: { id: string; usedAt: number }[]
+  items: { name: string; last: { amount: number; unit: string; mealSlot: string } | null; meals: Record<string, number> }[]
 }
 const names = async () => (await recent()).items.map((f) => f.name)
 
@@ -40,7 +39,6 @@ afterAll(() => h.close())
 describe('recent foods', () => {
   it('has a food that was only put in a recipe, without a portion logged', async () => {
     await log({ foodId: oats }, 60)
-    const before = Date.now()
     await cook('Veggie noodles', [veg, noodles])
     const { items } = await recent()
     expect(items.map((f) => [f.name, f.last])).toEqual([
@@ -48,7 +46,6 @@ describe('recent foods', () => {
       ['Noodles', null],
       ['Oats', { amount: 60, unit: 'g', mealSlot: 'dinner' }],
     ])
-    expect(Math.abs(items[0].usedAt - before)).toBeLessThan(60_000)
   })
 
   it('keeps the portion eaten of a food that then goes into a recipe', async () => {
@@ -74,15 +71,22 @@ describe('recent foods', () => {
     expect(await names()).toEqual(['Oats', 'Veggie mix', 'Noodles', 'Salt'])
   })
 
-  it('has the recipe that was logged, and leaves its ingredients where they were', async () => {
+  it('has foods only: a logged recipe is not in it, and leaves its ingredients where they were', async () => {
     const id = await cook('Veggie noodles', [veg])
-    expect((await recent()).recipes).toEqual([])
     await log({ foodId: oats })
     await log({ recipeId: id }, 1, 'serving')
-    const r = await recent()
-    expect(r.items.map((f) => f.name)).toEqual(['Oats', 'Veggie mix'])
-    expect(r.recipes).toMatchObject([{ id }])
-    expect(r.recipes[0].usedAt).toBeGreaterThan(r.items[0].usedAt)
+    expect(await names()).toEqual(['Oats', 'Veggie mix'])
+  })
+
+  it('counts the meals each was logged in lately, and none for what was only cooked with', async () => {
+    await cook('Veggie noodles', [veg])
+    for (const slot of ['breakfast', 'breakfast', 'snacks']) await log({ foodId: oats }, 60, 'g', slot)
+    await log({ foodId: salt })
+    await h.db.execute(sql`update nutrition.diary_entries set created_at = now() - interval '91 days' where food_id = ${salt}`)
+    const { items } = await recent()
+    expect(items.map((f) => [f.name, f.meals])).toEqual([['Oats', { breakfast: 2, snacks: 1 }], ['Veggie mix', {}], ['Salt', {}]])
+    const often = (await run(ola, 'foods.frequent', { today: D })).json as { items: object[] }
+    expect(often.items).toMatchObject([{ name: 'Oats', times: 3, meals: { breakfast: 2, snacks: 1 } }])
   })
 
   it('does not count an ingredient as eaten', async () => {
@@ -115,10 +119,9 @@ describe('recent foods', () => {
 
   it('shows nobody else’s, and forgets a recipe that is deleted', async () => {
     const id = await cook('Veggie noodles', [veg])
-    await log({ recipeId: id }, 1, 'serving')
-    expect(await recent(await signUp('bo'))).toEqual({ items: [], recipes: [] })
+    expect(await recent(await signUp('bo'))).toEqual({ items: [] })
     await run(ola, 'recipes.remove', { id })
-    expect(await recent()).toEqual({ items: [], recipes: [] })
+    expect(await recent()).toEqual({ items: [] })
   })
 
   it('dates the ingredients there were by when their recipe was last saved', async () => {
@@ -126,6 +129,7 @@ describe('recent foods', () => {
     await h.db.execute(sql`update recipes set updated_at = '2026-12-01T12:00:00Z' where id = ${id}`)
     await h.db.execute(sql`alter table nutrition.recipe_ingredients drop column created_at`)
     await runMigration(h.db, '0031_ingredient_added.sql')
-    expect((await recent()).items[0].usedAt).toBe(Date.parse('2026-12-01T12:00:00Z'))
+    const rows = (await h.db.execute(sql`select extract(epoch from created_at)::int as at from nutrition.recipe_ingredients where recipe_id = ${id}`)) as unknown as { rows: { at: number }[] }
+    expect(rows.rows).toEqual([{ at: Date.parse('2026-12-01T12:00:00Z') / 1000 }])
   })
 })
