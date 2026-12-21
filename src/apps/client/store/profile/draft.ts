@@ -9,9 +9,20 @@ import { clone } from './defaults.ts'
 // what reads them by identity — the stamps (sync-merge stampChange), the watch's ready sessions,
 // a component's selector — sees them as unchanged, which they are. `done()` turns the fields still
 // untouched into plain values; until then reading one copies it, as clone() would have.
+//
+// The history is copied a workout at a time, and each one that comes out as it went in is handed back as the
+// old state's own object too: correcting one workout of a thousand then leaves the others the objects they
+// were, for the sync as well, which reads the others' hashes and edits by them (lib/edit-times.ts).
 export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
   const S = {} as Record<string, unknown>
   const old = prev as Record<string, unknown>
+  const history = new Map<string, unknown>()
+  const copyHistory = (v: unknown[]) =>
+    v.map(w => {
+      const text = JSON.stringify(w) ?? 'null'
+      if (w && typeof w === 'object') history.set(text, w)
+      return JSON.parse(text) as unknown
+    })
   const plain = (k: string, value: unknown) =>
     Object.defineProperty(S, k, { value, writable: true, enumerable: true, configurable: true })
   for (const k of Object.keys(prev)) {
@@ -25,7 +36,7 @@ export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
       enumerable: true,
       configurable: true,
       get() {
-        const c = clone(v)
+        const c = k === 'workouts' && Array.isArray(v) ? copyHistory(v) : clone(v)
         plain(k, c)
         return c
       },
@@ -38,6 +49,12 @@ export function draftOf<T extends object>(prev: T): { S: T; done(): T } {
     S: S as T,
     done() {
       for (const k of Object.keys(S)) if (Object.getOwnPropertyDescriptor(S, k)?.get) plain(k, old[k])
+      const { workouts } = S
+      if (history.size && Array.isArray(workouts))
+        plain(
+          'workouts',
+          workouts.map((w: unknown) => (w && typeof w === 'object' ? (history.get(JSON.stringify(w)) ?? w) : w))
+        )
       return S as T
     }
   }

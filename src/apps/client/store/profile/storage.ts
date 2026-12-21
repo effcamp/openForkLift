@@ -27,13 +27,20 @@ export const KEY = 'gym_state_v1'
 // replaced it). Nothing reads it; it is only removed, so a device that still has one sheds it.
 export const OLD_SYNC_KEY = 'gym_sync'
 
-export const RECORDS_KEY = 'gym_records' // per-record sync: { owner, server, cursor, known, inflight } (lib/record-sync.ts)
+export const RECORDS_KEY = 'gym_records' // per-record sync: { owner, server, cursor, known, inflight, edits } (lib/record-sync.ts)
 
 // The server's clock minus this device's, as the last sync measured it (lib/record-sync.ts clockOffset).
 export const CLOCK_KEY = 'gym_clock_offset'
 
+// The server's clock in its last answer: an edit made after it is not from before it (lib/edit-times.ts).
+export const HEARD_KEY = 'gym_clock_heard'
+
 // Which write of the saved copy this is: a tab finds another tab's write by it (persist, joinSaved).
 export const WID_KEY = 'gym_state_wid'
+
+// The last writes that one was made on top of, itself at the end: two tabs that save in the same moment do not
+// see each other's, and the later copy then lacks what the other one saved (syncFromSaved).
+export const WID_LINE_KEY = 'gym_state_wids'
 
 // Whose copy that write was: the owner (gym_owner) the writing tab held, '' for a guest's. A tab
 // joins only a copy written under the owner it holds itself (joinSaved, syncFromSaved).
@@ -111,6 +118,16 @@ export function readWid() {
     return localStorage.getItem(WID_KEY)
   } catch {
     return null
+  }
+}
+
+/** The writes the saved copy holds, as far back as they are kept; none when it does not say. */
+export function readWidLine(): string[] {
+  try {
+    const line = (localStorage.getItem(WID_LINE_KEY) ?? '').split(' ')
+    return line.at(-1) === readWid() ? line : []
+  } catch {
+    return []
   }
 }
 

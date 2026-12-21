@@ -14,7 +14,8 @@ import {
   writeProfile,
   writeDiff,
   splitProfile,
-  KINDS
+  KINDS,
+  OTHER_UNIT
 } from '../index.ts'
 import type { Db } from '../index.ts'
 import { SAMPLE } from './sample.ts'
@@ -246,4 +247,90 @@ void test('a record of every kind can be deleted, and its tombstone reaches the 
   assert.equal(gone.filter(r => r.deleted).length, all.length)
   const [row] = await db.$client`select map, key from gym.map_entries where id = 'exWeights:bench'`
   assert.deepEqual({ ...row }, { map: 'exWeights', key: 'bench' })
+})
+
+// An item placed anew because another took its place goes out with 0 (the app's lib/record-sync.ts): no edit.
+void test('a change on the current version never makes the record look older than its last edit', async () => {
+  const w8 = { ...w3, id: 'w8' }
+  const send = (opId: string, baseVersion: number, at: number, ord: number, name: string) =>
+    applyChanges(db, [{ opId, kind: 'workout', id: 'w8', baseVersion, at, ord, data: { ...w8, name } }]).then(r => r[0])
+  await send('place-1', 0, 3000, 8, 'Edited')
+  const placed = await send('place-2', 1, 0, 9, 'Edited')
+  assert.ok(placed?.status === 'ok' && placed.version === 2)
+  assert.equal((await send('place-3', 1, 2000, 8, 'Older'))?.status, 'kept')
+  assert.equal((await send('place-4', 1, 3500, 8, 'Later'))?.status, 'ok')
+  // Placing it is on a version that is no longer there: the edit stays.
+  assert.equal((await send('place-5', 2, 0, 10, 'Edited'))?.status, 'kept')
+})
+
+void test('a record deleted twice is deleted since the last time: an edit made in between does not bring it back', async () => {
+  const send = (opId: string, baseVersion: number, at: number, rest: { deleted: true } | { data: unknown }) =>
+    applyChanges(db, [{ opId, kind: 'workout', id: 'w12', baseVersion, at, ord: 9, ...rest }]).then(r => r[0])
+  const w12 = { ...w3, id: 'w12' }
+  await send('twice-1', 0, 1000, { data: w12 })
+  assert.equal((await send('twice-2', 1, 2000, { deleted: true }))?.status, 'ok')
+  const again = await send('twice-3', 1, 4000, { deleted: true })
+  assert.ok(again?.status === 'ok' && again.version === 2)
+  assert.equal((await send('twice-4', 1, 3000, { data: { ...w12, name: 'Between' } }))?.status, 'kept')
+  assert.equal((await send('twice-5', 1, 5000, { data: { ...w12, name: 'After' } }))?.status, 'ok')
+})
+
+void test('a record says which unit it was written in, and a change in the unit the profile is no longer in is not written', async () => {
+  const at = Date.now()
+  const w = (id: string, kg: number) => ({ ...w3, id, entries: [{ id: 'squat', sets: [{ w: kg, r: 5 }] }] })
+  const find = async (kind: string, id: string) =>
+    (await changesSince(db, 0, 5000)).records.find(r => r.kind === kind && r.id === id)
+  const versionOf = async (kind: string, id: string) => (await find(kind, id))?.version ?? 0
+  const unitOf = async (id: string) => (await find('workout', id))?.unit
+  await writeProfile(db, { ...SAMPLE, workouts: [w('u1', 100), w('u2', 60)] }, 1000)
+  const from = await currentCursor(db)
+  const change = (opId: string, kind: 'workout' | 'setting', id: string, baseVersion: number, rest: object) => ({
+    opId,
+    kind,
+    id,
+    baseVersion,
+    at,
+    ...rest
+  })
+
+  // A switch of the unit, and one of the two workouts converted: only that one is in the new unit.
+  const [unit] = await applyChanges(db, [
+    change('unit-1', 'setting', 'unit', await versionOf('setting', 'unit'), { data: 'lb' }),
+    change('unit-2', 'setting', 'unitSet', 0, { data: { at, convert: true } }),
+    change('unit-3', 'workout', 'u1', await versionOf('workout', 'u1'), { at: 0, data: w('u1', 220.5), unit: 'lb' })
+  ])
+  assert.equal(unit?.status, 'ok')
+  assert.equal(await unitOf('u1'), 'lb')
+  assert.equal(await unitOf('u2'), 'kg')
+
+  // A device that has not heard of it: not written and not remembered, so the same change goes in after a switch back.
+  const late = change('unit-4', 'workout', 'u3', 0, { data: w('u3', 80), unit: 'kg' })
+  assert.deepEqual(await applyChanges(db, [late]), [{ opId: 'unit-4', status: 'invalid', error: OTHER_UNIT }])
+  assert.equal(await find('workout', 'u3'), undefined)
+  // An older app says no unit: written, as being in the profile's.
+  await applyChanges(db, [change('unit-5', 'workout', 'u4', 0, { data: w('u4', 90) })])
+  assert.equal(await unitOf('u4'), 'lb')
+  // A record deleted stays in the unit it was in.
+  await applyChanges(db, [change('unit-6', 'workout', 'u2', await versionOf('workout', 'u2'), { deleted: true })])
+  assert.equal(await unitOf('u2'), 'kg')
+
+  // Only the label is switched: every number is in that unit as it stands, and nothing is written anew for it.
+  const seq = (await find('workout', 'u1'))?.seq
+  await applyChanges(db, [
+    change('unit-7', 'setting', 'unit', await versionOf('setting', 'unit'), { data: 'kg' }),
+    change('unit-8', 'setting', 'unitSet', await versionOf('setting', 'unitSet'), { data: { at, convert: false } })
+  ])
+  const all = (await changesSince(db, from, 5000)).records
+  assert.deepEqual([...new Set(all.map(r => r.unit))], ['kg'])
+  assert.equal(all.find(r => r.id === 'u1')?.seq, seq)
+  assert.equal((await applyChanges(db, [late]))[0]?.status, 'ok')
+})
+
+void test('a document written whole is in its own unit', async () => {
+  const unitsOf = async () => [...new Set((await changesSince(db, 0, 5000)).records.map(r => r.unit))]
+  const S = await loadProfile(db)
+  await writeDiff(db, S, { ...S, unit: 'lb' })
+  assert.deepEqual(await unitsOf(), ['lb'])
+  await writeProfile(db, { ...S, unit: 'kg' })
+  assert.deepEqual(await unitsOf(), ['kg'])
 })

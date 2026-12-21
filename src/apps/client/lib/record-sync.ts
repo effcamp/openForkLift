@@ -13,10 +13,27 @@
      cursor stays before it (`held`) and the next pull brings it again. On the first pull (`adopt`)
      the server's records win, and what only this device has goes up after.
 
+   Each record's own last edit has its time (`edits`, lib/edit-times.ts), and that is the `at` its
+   change goes out with. A record edited after a batch with it was sent (`again`) is not settled by
+   that batch's answer: it stays as it is here, and goes out next, with its own time, on the version
+   it was made on, so that the server weighs it too (#440, #443).
+
    A setting an update added starts at its default here (the store's DEF), which nobody chose:
    `defaults` tells those apart. It is sent as the oldest edit there can be, so any choice made
-   on another device stays, and a pulled one is taken. */
-import { LIST_KINDS, joinProfile, listIds, patchProfile, placeList, splitProfile } from './profile-records.ts'
+   on another device stays, and a pulled one is taken.
+
+   The numbers of a copy are in one unit, kg or lb, and a switch of it can reach the server after records other
+   devices wrote in the old one (#442). Such a record comes with its data in this copy's unit beside it
+   (`ours`): that goes into the copy, and up as what a switch converted (DEFAULT_AT), so no edit loses to it. */
+import {
+  LIST_KINDS,
+  OTHER_UNIT,
+  joinProfile,
+  listIds,
+  patchProfile,
+  placeList,
+  splitProfile
+} from './profile-records.ts'
 import type { Kind, RecordPatch } from './profile-records.ts'
 import type { Broken } from './saved-data.ts'
 
@@ -29,6 +46,22 @@ export interface KnownRecord {
   unread?: boolean
 }
 export type Known = Record<string, KnownRecord>
+/** The last edit made here of a record, for as long as the server has not settled it. */
+export interface Edit {
+  /** When, on the server's clock. */
+  at: number
+  /** The record as that edit left it (its hash, '' once deleted): an entry this copy no longer matches
+      says nothing of it. */
+  h: string
+  /** Made after a batch with the record was sent: that batch's answer does not settle it. */
+  again?: true
+  /** `at` was before the server's last answer, given at this time: this device's clock was put back. */
+  early?: number
+  /** What the version it was made on (`v`) is after a switch to the other unit (its hash): a device that switches
+      writes the record anew, which is no edit of it. */
+  turned?: { v: number; h: string }
+}
+export type Edits = Record<string, Edit>
 export interface SyncedRecord {
   kind: Kind
   id: string
@@ -37,8 +70,12 @@ export interface SyncedRecord {
   ord: number | null
   deleted: boolean
   data: unknown
+  /** The unit the weights in it are in, where the server knows. */
+  unit?: string
   /** Set on this device: there is no reading its data (lib/saved-data.ts checkRecords). */
   unread?: boolean
+  /** Set on this device: its data in this copy's unit, where the server has it in the other one. */
+  ours?: unknown
 }
 export interface Change {
   opId: string
@@ -49,8 +86,12 @@ export interface Change {
   ord?: number | null
   data?: unknown
   deleted?: boolean
+  /** The unit the weights in it are in: the server does not write it once the profile is in the other. */
+  unit?: 'kg' | 'lb'
   /** This device's own note, never sent: the version a pull took of the record while this waited for its answer. */
   seen?: number
+  /** As Edit's, never sent either. */
+  early?: number
 }
 export type ChangeResult =
   | { opId: string; status: 'ok'; version: number; seq: number }
@@ -58,7 +99,7 @@ export type ChangeResult =
   | { opId: string; status: 'invalid'; error: string }
 
 type Doc = Record<string, unknown>
-interface Local {
+export interface Local {
   kind: Kind
   id: string
   data: unknown
@@ -72,9 +113,11 @@ export const keyOf = (kind: string, id: string) => kind + ':' + id
     as it answered, `sent` and `got` this device's around the request, so the guess is off by at
     most half the round trip. A conflict goes to the later edit (src/packages/db sync.ts), so a phone
     whose clock is wrong would win or lose it for no reason; its edits are stamped on the server's
-    clock instead. Null when the answer has no clock or was too slow to tell much. */
-export function clockOffset(now: unknown, sent: number, got: number): number | null {
-  if (typeof now !== 'number' || !Number.isFinite(now) || !(got >= sent) || got - sent > 10_000) return null
+    clock instead. An answer that took too long to tell much leaves it at `was`, unless that cannot be right
+    any more. Null when the answer has no clock, or this device's was put back meanwhile. */
+export function clockOffset(now: unknown, sent: number, got: number, was = 0): number | null {
+  if (typeof now !== 'number' || !Number.isFinite(now) || !(got >= sent)) return null
+  if (got - sent > 10_000 && was >= now - got && was <= now - sent) return was
   return Math.round(now - (sent + got) / 2)
 }
 const listKinds = new Set<string>(Object.keys(LIST_KINDS))
@@ -116,7 +159,7 @@ export function hashOf(data: unknown): string {
 // The maps the server holds entries of. A newer version of the app may have added one this version
 // does not know: taken for a setting, its entries would be missing here and go out as deletions.
 const ENTRY = keyOf('map_entry', '')
-function knownMaps(known: Known): Set<string> {
+export function knownMaps(known: Known): Set<string> {
   const out = new Set<string>()
   for (const key of Object.keys(known))
     if (key.startsWith(ENTRY)) out.add(key.slice(ENTRY.length, key.indexOf(':', ENTRY.length)))
@@ -124,7 +167,7 @@ function knownMaps(known: Known): Set<string> {
 }
 
 /** This copy's records, each list item with the place it should have among those the server knows. */
-function localRecords(S: Doc, known: Known): Map<string, Local> {
+export function localRecords(S: Doc, known: Known): Map<string, Local> {
   const out = new Map<string, Local>()
   const places = new Map<string, Map<string, number>>()
   for (const [kind, field] of Object.entries(LIST_KINDS)) {
@@ -143,41 +186,75 @@ function localRecords(S: Doc, known: Known): Map<string, Local> {
   return out
 }
 
-const differs = (l: Local, k: KnownRecord | undefined) => !k || k.h !== l.h || (listKinds.has(l.kind) && k.o !== l.ord)
+export const differs = (l: Local, k: KnownRecord | undefined) =>
+  !k || k.h !== l.h || (listKinds.has(l.kind) && k.o !== l.ord)
 
-// When a default was "chosen": before every real edit, so it loses any conflict on the server.
-const DEFAULT_AT = 0
+// When a default was "chosen", an item was placed anew only because its place was taken, or a record was only
+// converted to the other unit: before every real edit, so it loses any conflict on the server, and the server
+// keeps the time of the record's last edit.
+export const DEFAULT_AT = 0
 /** A setting this device never had from the server nor sent, still at its default. */
-const isDefault = (l: Local, k: KnownRecord | undefined, defaults: Doc) =>
+export const isDefault = (l: Local, k: KnownRecord | undefined, defaults: Doc) =>
   !k && l.kind === 'setting' && Object.hasOwn(defaults, l.id) && hashOf(defaults[l.id]) === l.h
 
-/** What this copy holds differently from what the server last confirmed, as changes made at `at`. */
+/** What is noted of a record's last edit, if this copy still holds it as that edit left it. */
+export function editOf(edits: Edits, key: string, l: Pick<Local, 'h'> | undefined): Edit | undefined {
+  const e = edits[key]
+  return e?.h === (l?.h ?? '') ? e : undefined
+}
+
+/** Takes a key out of one of these maps. */
+export const drop = (map: Known | Edits, key: string) => Reflect.deleteProperty(map, key)
+
+const splitKey = (key: string) => {
+  const at = key.indexOf(':')
+  return { kind: key.slice(0, at) as Kind, id: key.slice(at + 1) }
+}
+
+type Times = Pick<Change, 'at' | 'early'>
+const timeOf = ({ at, early }: Edit): Times => (early === undefined ? { at } : { at, early })
+
+interface Untimed {
+  /** When a change that `edits` says nothing of was made. */
+  at: number
+  /** The same for one that is only of the place in the list. Two devices that each added an item gave both the
+      same place, and giving one of them another is no edit. */
+  movedAt?: number
+}
+function whenMade(l: Local, k: KnownRecord | undefined, defaults: Doc, { at, movedAt = DEFAULT_AT }: Untimed): Times {
+  if (isDefault(l, k, defaults)) return { at: DEFAULT_AT }
+  return { at: k?.h === l.h ? movedAt : at }
+}
+
+// What this copy does not have and the server does, or may have soon: made here, sent, and deleted before the answer.
+function goneHere(local: Map<string, Local>, known: Known, edits: Edits): string[] {
+  const there = Object.keys(known).filter(key => !known[key]?.unread)
+  const onWay = Object.keys(edits).filter(key => !known[key] && editOf(edits, key, undefined))
+  return [...there, ...onWay].filter(key => !local.has(key))
+}
+
+/** What this copy holds differently from what the server last confirmed, as changes made when `edits` says, or
+    at `at` where it says nothing. An edit that put back what `known` has, after another was sent, is one too. */
 export function pendingChanges(
   S: Doc,
   known: Known,
   at: number,
   newId: () => string,
-  { defaults = {} }: { defaults?: Doc } = {}
+  { defaults = {}, edits = {}, movedAt }: { defaults?: Doc; edits?: Edits; movedAt?: number } = {}
 ): Change[] {
   const local = localRecords(S, known)
   const out: Change[] = []
   for (const [key, l] of local) {
     const k = known[key]
-    if (!differs(l, k)) continue
-    const madeAt = isDefault(l, k, defaults) ? DEFAULT_AT : at
-    out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, at: madeAt, ord: l.ord, data: l.data })
+    const e = editOf(edits, key, l)
+    if (!differs(l, k) && !e) continue
+    const when = e ? timeOf(e) : whenMade(l, k, defaults, { at, movedAt })
+    out.push({ opId: newId(), kind: l.kind, id: l.id, baseVersion: k?.v || 0, ...when, ord: l.ord, data: l.data })
   }
-  for (const [key, k] of Object.entries(known)) {
-    if (local.has(key) || k.unread) continue
-    const at0 = key.indexOf(':')
-    out.push({
-      opId: newId(),
-      kind: key.slice(0, at0) as Kind,
-      id: key.slice(at0 + 1),
-      baseVersion: k.v,
-      at,
-      deleted: true
-    })
+  for (const key of goneHere(local, known, edits)) {
+    const e = editOf(edits, key, undefined)
+    const baseVersion = known[key]?.v || 0
+    out.push({ opId: newId(), ...splitKey(key), baseVersion, ...(e ? timeOf(e) : { at }), deleted: true })
   }
   // The unit first: another device that pulls between two batches of a switch then converts its own
   // copy before it meets a record already in the new unit.
@@ -187,6 +264,25 @@ export function pendingChanges(
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
+/** What an entry of `edits` says (`h`) of a record as `c` sent it. */
+export const sentHash = (c: Change) => (c.deleted ? '' : hashOf(c.data))
+
+/** The server did not write this change, because its numbers are in the unit the profile is no longer in. */
+export const inOldUnit = (r: ChangeResult) => r.status === 'invalid' && r.error === OTHER_UNIT
+
+// Not weighed yet: it goes again in the unit the pull before this has brought, as the edit it was.
+function goesAgain(c: Change, left: Edits): void {
+  left[keyOf(c.kind, c.id)] ??= { at: c.at, h: sentHash(c) }
+}
+
+/** What of a record goes into this copy. */
+const oursOf = (r: SyncedRecord) => ('ours' in r ? r.ours : r.data)
+/** What is noted when the server's record is taken: nothing, or that it is still to go there converted. */
+function noteTaken(edits: Edits, key: string, r: SyncedRecord): void {
+  const h = hashOf(oursOf(r))
+  if (!r.deleted && !r.unread && h !== hashOf(r.data)) edits[key] = { at: DEFAULT_AT, h }
+}
+
 // The answer is older than what a pull took of the record since: a batch sent again gets the first answer it
 // got, whatever was written on top. One that is newer counts: that pull was read before the change arrived.
 function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
@@ -194,26 +290,81 @@ function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
   return r.status === 'invalid' || (r.status === 'ok' ? r.version : r.record.version) <= seen
 }
 
-/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
+// A record only converted to the unit switched to elsewhere lost to one that holds what it was converted from, and
+// has only been given another place: that place is taken, and it is still to be converted, on that version. With the
+// same place, somebody chose just that value anew.
+function convertsYet(
+  c: Change,
+  r: ChangeResult,
+  l: Local | undefined,
+  { known: next, edits: left, patches }: { known: Known; edits: Edits; patches: RecordPatch[] }
+): boolean {
+  if (!l || r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
+  const key = keyOf(c.kind, c.id)
+  const k = next[key]
+  const { ord, version } = r.record
+  if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h || ord === k.o) return false
+  next[key] = { ...k, v: version, o: ord }
+  left[key] ??= { at: DEFAULT_AT, h: sentHash(c) }
+  patches.push({ kind: c.kind, id: c.id, ord, data: l.data })
+  return true
+}
+
+// A change lost: the server's record in its place.
+function takeWinner(c: Change, rec: SyncedRecord, next: Known, patches: RecordPatch[]): void {
+  const key = keyOf(c.kind, c.id)
+  if (rec.deleted && !c.deleted && c.kind === 'setting' && c.at === DEFAULT_AT) {
+    // The store fills the default in again, so taking the deletion would only send it once more.
+    next[key] = { v: rec.version, h: hashOf(c.data), o: null }
+    return
+  }
+  if (rec.deleted) {
+    drop(next, key)
+    patches.push({ kind: c.kind, id: c.id, deleted: true })
+    return
+  }
+  if (rec.unread) {
+    // Nothing to take over it: what this copy has stays, and goes up again once it is edited.
+    next[key] = c.deleted
+      ? { v: rec.version, h: hashOf(rec.data), o: rec.ord, unread: true }
+      : { v: rec.version, h: hashOf(c.data), o: c.ord ?? null }
+    return
+  }
+  next[key] = { v: rec.version, h: hashOf(rec.data), o: rec.ord }
+  patches.push({ kind: c.kind, id: c.id, ord: rec.ord, data: oursOf(rec) })
+}
+
+/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy, unless it was
+    edited here since (`edits`): that edit is still to be weighed, on the version it was made on. */
 export function applyResults(
   S: Doc,
   known: Known,
   sent: Change[],
-  results: ChangeResult[]
-): { S: Doc; known: Known; changed: boolean } {
+  results: ChangeResult[],
+  edits: Edits = {}
+): { S: Doc; known: Known; changed: boolean; edits: Edits } {
   const next: Known = { ...known }
+  const left: Edits = { ...edits }
   const patches: RecordPatch[] = []
   // Sent before this copy lost it to a mending: still not here, so still no deletion.
   let here: Map<string, Local> | null = null
-  const missing = (key: string) => !!known[key]?.unread && !(here ??= localRecords(S, known)).has(key)
+  const localOf = (key: string) => (here ??= localRecords(S, known)).get(key)
+  const missing = (key: string) => !!known[key]?.unread && !localOf(key)
+  const out = { known: next, edits: left, patches }
+  const editedSince = (key: string) => !!edits[key]?.again && !!editOf(edits, key, localOf(key))
   sent.forEach((c, i) => {
     const r = results[i]
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
     if (answeredBefore(c, r)) return
+    if (inOldUnit(r)) return goesAgain(c, left)
+    const again = editedSince(key)
+    if ((r.status === 'kept' && again) || convertsYet(c, r, localOf(key), out)) return
+    // One that differs from what was sent without being a later edit (converted) is still to go.
+    if (!again && (r.status === 'kept' || edits[key]?.h === sentHash(c))) drop(left, key)
     if (r.status === 'ok' || r.status === 'invalid') {
       // Invalid: the server will never take it, so it is not sent again until it changes.
-      if (c.deleted) delete next[key]
+      if (c.deleted) drop(next, key)
       else
         next[key] = {
           v: r.status === 'ok' ? r.version : known[key]?.v || 0,
@@ -223,29 +374,11 @@ export function applyResults(
         }
       return
     }
-    const rec = r.record
-    if (rec.deleted && !c.deleted && c.at === DEFAULT_AT) {
-      // The store fills the default in again, so taking the deletion would only send it once more.
-      next[key] = { v: rec.version, h: hashOf(c.data), o: null }
-      return
-    }
-    if (rec.deleted) {
-      delete next[key]
-      patches.push({ kind: c.kind, id: c.id, deleted: true })
-      return
-    }
-    if (rec.unread) {
-      // Nothing to take over it: what this copy has stays, and goes up again once it is edited.
-      next[key] = c.deleted
-        ? { v: rec.version, h: hashOf(rec.data), o: rec.ord, unread: true }
-        : { v: rec.version, h: hashOf(c.data), o: c.ord ?? null }
-      return
-    }
-    next[key] = { v: rec.version, h: hashOf(rec.data), o: rec.ord }
-    patches.push({ kind: c.kind, id: c.id, ord: rec.ord, data: rec.data })
+    takeWinner(c, r.record, next, patches)
+    noteTaken(left, key, r.record)
   })
-  if (!patches.length) return { S, known: next, changed: false }
-  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+  if (!patches.length) return { S, known: next, changed: false, edits: left }
+  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true, edits: left }
 }
 
 const holds = (r: SyncedRecord, c: Change) => (c.deleted ? r.deleted : !r.deleted && hashOf(c.data) === hashOf(r.data))
@@ -260,19 +393,22 @@ function keepsLocal(
   k: KnownRecord | undefined,
   r: SyncedRecord,
   defaults: Doc,
-  sent: Change | undefined
+  sent: Change | undefined,
+  edited: boolean
 ): boolean {
   const own = !!sent && !k?.unread && r.version > (k?.v ?? 0) && holds(r, sent)
-  const pending = l ? (differs(l, k) || own) && !isDefault(l, k, defaults) : (!!k && !k.unread) || own
-  const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
-  return pending && !agrees
+  const pending = edited || (l ? (differs(l, k) || own) && !isDefault(l, k, defaults) : (!!k && !k.unread) || own)
+  return pending && !agrees(l, r)
 }
+
+const agrees = (l: Local | undefined, r: SyncedRecord) =>
+  !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(oursOf(r)), o: r.ord })
 
 // The server's copy of a record taken: what is known of it, and the change to the profile.
 // One that does not read here (`unread`) is only noted, never applied.
 function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Known, patches: RecordPatch[]): void {
   if (r.deleted) {
-    delete next[key]
+    drop(next, key)
     if (l) patches.push({ kind: r.kind, id: r.id, deleted: true })
     return
   }
@@ -281,8 +417,31 @@ function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Kn
     return
   }
   next[key] = { v: r.version, h: hashOf(r.data), o: r.ord }
-  if (!l || l.h !== next[key].h || (listKinds.has(r.kind) && l.ord !== r.ord))
-    patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
+  if (!agrees(l, r)) patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: oursOf(r) })
+}
+
+const byKey = (batch: Change[] | null) => new Map(batch?.map(c => [keyOf(c.kind, c.id), c]))
+export const latestOf = (records: SyncedRecord[]) => new Map(records.map(r => [keyOf(r.kind, r.id), r]))
+
+// The record is taken because the server had the same as an edit left here. That edit still counts when something
+// else may have come between: what was sent before it (`c`, also when only a unit switch made it differ since), or what was written there after this was read and
+// before the edit.
+const stillCounts = (
+  e: Edit | undefined,
+  c: Change | undefined,
+  l: Local | undefined,
+  r: SyncedRecord,
+  askedAt: number
+) => !!e && agrees(l, r) && ((!!c && (!!e.again || sentHash(c) !== e.h)) || e.at > askedAt)
+
+/** What applyPulled reads the records beside. */
+interface PullOptions {
+  adopt?: boolean
+  defaults?: Doc
+  inflight?: Change[] | null
+  edits?: Edits
+  /** When the records were asked for. */
+  askedAt?: number
 }
 
 /** Records the server had written since this device last asked, taken into the copy. `inflight` is the batch
@@ -292,30 +451,31 @@ export function applyPulled(
   S: Doc,
   known: Known,
   records: SyncedRecord[],
-  {
-    adopt = false,
-    defaults = {},
-    inflight = null
-  }: { adopt?: boolean; defaults?: Doc; inflight?: Change[] | null } = {}
-): { S: Doc; known: Known; changed: boolean; inflight: Change[] | null; held: number | null } {
-  if (!records.length) return { S, known, changed: false, inflight, held: null }
-  const latest = new Map<string, SyncedRecord>()
-  for (const r of records) latest.set(keyOf(r.kind, r.id), r)
+  { adopt = false, defaults = {}, inflight = null, edits = {}, askedAt = Infinity }: PullOptions = {}
+): { S: Doc; known: Known; changed: boolean; inflight: Change[] | null; held: number | null; edits: Edits } {
+  if (!records.length) return { S, known, changed: false, inflight, held: null, edits }
+  const latest = latestOf(records)
   const local = localRecords(S, known)
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
-  const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c]))
+  const left: Edits = { ...edits }
+  const sent = byKey(inflight)
   let held: number | null = null
   for (const [key, r] of latest) {
     const l = local.get(key)
-    if (!adopt && keepsLocal(l, known[key], r, defaults, sent.get(key))) held = Math.min(held ?? r.seq, r.seq)
+    const c = sent.get(key)
+    const e = editOf(edits, key, l)
+    if (!adopt && keepsLocal(l, known[key], r, defaults, c, !!e)) held = Math.min(held ?? r.seq, r.seq)
     else {
       takeRecord(key, r, l, next, patches)
-      const c = sent.get(key)
+      if (adopt || !stillCounts(e, c, l, r, askedAt)) {
+        drop(left, key)
+        noteTaken(left, key, r)
+      }
       if (c && r.version > (known[key]?.v ?? 0)) sent.set(key, { ...c, seen: r.version })
     }
   }
-  const out = { S, known: next, changed: false, inflight: inflight && [...sent.values()], held }
+  const out = { S, known: next, changed: false, inflight: inflight && [...sent.values()], held, edits: left }
   if (!patches.length) return out
   return { ...out, S: patchProfile(S, patches, ordOf(known)), changed: true }
 }
@@ -325,7 +485,13 @@ export function applyPulled(
     has had written since is the server's to say, in the new unit already, corrected or deleted there
     too. Without this its converted copy would go up as the latest edit and undo that (#322). One the
     server has nothing newer of still goes up converted: it is there in the old unit. */
-export function knownAfterConversion(before: Doc, after: Doc, known: Known, records: SyncedRecord[]): Known {
+export function knownAfterConversion(
+  before: Doc,
+  after: Doc,
+  known: Known,
+  records: SyncedRecord[],
+  edits: Edits = {}
+): Known {
   const was = localRecords(before, known)
   const now = localRecords(after, known)
   const next: Known = { ...known }
@@ -334,27 +500,32 @@ export function knownAfterConversion(before: Doc, after: Doc, known: Known, reco
     const k = known[key]
     const l = was.get(key)
     const converted = now.get(key)
-    if (k && l && converted && r.version > k.v && !differs(l, k)) next[key] = { ...k, h: converted.h }
+    if (k && l && converted && r.version > k.v && !differs(l, k) && !editOf(edits, key, l))
+      next[key] = { ...k, h: converted.h }
   }
   return next
 }
 
 /** How many records this copy holds differently from the server. */
-export const countPending = (S: Doc, known: Known) => pendingChanges(S, known, 0, () => '').length
+export const countPending = (S: Doc, known: Known, edits?: Edits) =>
+  pendingChanges(S, known, 0, () => '', { edits }).length
 
 /** The server's profile from every record it holds (a pull from cursor 0): the document as the
-    records make it, null when it has none, and what this device then agrees with it about. */
-export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Known } {
-  const latest = new Map<string, SyncedRecord>()
-  for (const r of records) latest.set(keyOf(r.kind, r.id), r)
+    records make it, null when it has none, what this device then agrees with it about, and what is still to go
+    there converted. */
+export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Known; edits: Edits } {
+  const latest = latestOf(records)
   const live = [...latest.values()].filter(r => !r.deleted)
   const known: Known = {}
   for (const r of live)
     known[keyOf(r.kind, r.id)] = { v: r.version, h: hashOf(r.data), o: r.ord, ...(r.unread ? { unread: true } : {}) }
   const read = live.filter(r => !r.unread)
+  const edits: Edits = {}
+  for (const r of read) noteTaken(edits, keyOf(r.kind, r.id), r)
   return {
-    S: live.length ? joinProfile(read.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: r.data }))) : null,
-    known
+    S: live.length ? joinProfile(read.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: oursOf(r) }))) : null,
+    known,
+    edits
   }
 }
 

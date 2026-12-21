@@ -144,7 +144,7 @@ function handOver(ctx: Ctx, owner: string, u: User, wasHeld: boolean) {
   // The new owner before the new copy, as on a sign-out: another tab still holding the
   // previous account's copy must not join it into this one (QA 2026-10-06).
   ownCopy(ctx, u)
-  persist(ctx, freshState(), false)
+  persist(ctx, freshState(), false, true, false)
   setSync(ctx, { pending: false, lastSynced: 0, lastError: null })
 }
 

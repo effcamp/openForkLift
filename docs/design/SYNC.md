@@ -34,12 +34,12 @@ workout's `data`. Every table has the same bookkeeping: `version` (the record's 
 count, which a device sends back as the version it last saw), `seq` (from `core.change_seq`, so a
 device asks for everything past the `seq` it has), `ord` (the item's place in its list),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
-(the record as the app knows it), and `edited_at` (when the device made the last edit, ms; empty for
-a record from the import). The lifted columns are rewritten from `data` on every write.
+(the record as the app knows it), `unit` (kg or lb: what the weights in `data` are in), and `edited_at`
+(when the device made the last edit, ms; empty for a record from the import). The lifted columns are rewritten from `data` on every write.
 
 ## On the server (`src/packages/db/sync.ts`)
 
-A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted? }`, each made
+A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted?, unit? }`, each made
 on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
 transaction:
 
@@ -48,7 +48,8 @@ transaction:
 - **On an older version**: the later edit wins. A change made after the record's last edit
   (`at >= edited_at`, the incoming one on a tie) is written; an older one comes back `kept` with the
   record as the server has it, and the device takes that. A record from the import has no edit
-  time and loses to any edit. The whole record wins or loses; its fields are not merged.
+  time and loses to any edit. The whole record wins or loses; its fields are not merged. A change on the
+  current version never makes the record's edit time earlier than it was: it was made on top of that edit.
 - **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
   device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
@@ -58,6 +59,14 @@ transaction:
   it had not edited, and the server has a newer version of, is taken from the server; only what the
   server still has in the old unit goes up converted. Otherwise a correction made after the switch
   would be undone by a device that slept through both.
+- **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
+  write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
+  the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
+  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it: whoever switches learns so what
+  another device wrote just before, converts it, and sends it back. Until then the number is in the old
+  unit on the server, and the record says so. "Keep the numbers, change the label" (`unitSet.convert` false)
+  puts every record in the new unit as it stands. A change without `unit`, from an older app, is taken to be in
+  the profile's; an older server ignores the field and says no unit, and then all of this is as it was before.
 - **A default is not a choice**: a setting an update added starts at its default on each device
   (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
   fills the record in when there is none and loses to whatever another device chose; a pulled value is
@@ -113,13 +122,54 @@ about each record (version, a hash of its data, its place), the cursor of the la
 batch sent without an answer yet, which goes again as it is so the server answers it once.
 
 - **Push**: the records this copy holds differently from what the server confirmed, as changes
-  on the versions last seen, timed by the last edit; 500 at a time. A change that lost comes back
-  with the server's record, which the copy takes.
+  on the versions last seen, each with the time of its own edit; 500 at a time. A change that lost comes back
+  with the server's record, which the copy takes, unless the record was edited here since.
+- **When each record was edited** (#440, #443, `lib/edit-times.ts`): `gym_records` keeps, for every record the
+  server has not settled, when it was last edited here and a hash of what that edit left (`edits`). Saved in the
+  same write as the rest, right after the copy itself, so a restart changes nothing. With one time for all
+  changes, an old edit won over a newer one from another device whenever something else was edited later.
+  - An edit made while a batch with that record is on its way or waiting is marked (`again`): the batch's
+    answer does not settle it. If the batch lost, the record stays as it is here and goes out next, still on
+    the version it was made on, so the server weighs the two edits by their times. That holds for an edit
+    that puts back what was there before, too. Put back before anything was sent, it is no edit.
+  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch made here or on
+    another device, mending a broken record, another tab's copy. What only a switch converted goes out with
+    time 0, so it loses to any edit it meets, and the server keeps the time of the record's last edit. Of a switch
+    made here only the setting is an edit (`noteSwitch`): stamped anew, every record looked edited at the switch,
+    and won over a later edit another device had not sent yet, or over one this device had not got yet (#442). When the hash no longer matches, the time is not used, and the
+    change goes out as made when the copy last changed (`_ts`).
+  - A device with an older version of the app that switches the unit writes every record with a weight in it anew,
+    at that time. That is no edit either: where the server's record is only the converted form of the version an edit here was made on (told by
+    hash, `turned`), the edit moves onto the version the switch made and keeps its time (`editsPastSwitch`). The
+    server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
+    had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
+    wins over an edit made here between the two.
+  - An item that is only placed anew, because another device gave one of its own the same place, is not
+    edited: it goes out with time 0, so it loses any conflict.
+  - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
+    the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
+  - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
+    It also chooses the unit then, as a switch does, whichever switch the backup remembers.
+  - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
+    in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
+    clock that was put back, a push asks for that first. A smaller change made without a connection, which
+    leaves a time that could be right and is later than the edit before it, is not noticed.
+- **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it
+  is there, so the copy saved last is the later one: a tab takes it when it hears of it, when it asks the server
+  and before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
+  pushed as if it had been edited here.
+  Each save says which ones it was made on top of (`gym_state_wids`). When a tab has something the other copy was
+  not made on (both saved in the same moment, or storage had no room for this tab's copy), it takes that copy and
+  puts its own unsettled edits onto it, with their times and the versions they were made on (`takeWithOwnEdits`);
+  a record the other tab edited later stays as that one left it. `gym_records` says which save it belongs to
+  (`wid`): beside another copy it says nothing of what that copy lacks, and the two are merged instead.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it
   again: a push sent twice is answered as the first time, which says nothing of what was written on
-  top of it. This device's own change, taken back here before its answer came, waits the same way.
+  top of it. This device's own change, taken back here before its answer came, waits the same way. When the
+  server has just what this copy does, there is nothing left to send, unless the edit was made after the
+  pull was asked for: something else may have been written in between.
 - **An answer that comes late** (#435): a push does not wait for a pull under way. When a pull lands,
   what another pull has read meanwhile (up to the cursor) and what a push has settled at a later version,
   a deletion included, is left out of it. The cursor never moves back.

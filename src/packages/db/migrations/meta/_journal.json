@@ -57,6 +57,13 @@
       "when": 1797858878451,
       "tag": "0007_health_readings",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1797863071819,
+      "tag": "0008_record-unit",
+      "breakpoints": true
     }
   ]
 }

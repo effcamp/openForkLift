@@ -633,3 +633,84 @@ describe('the first-start permission steps (views/PermissionSteps.tsx)', () => {
     expect(useStore.getState().permSteps).toBe(true)
   })
 })
+
+// The app is on screen before the phone's files are read, its pairing among them, and can be used.
+describe('an edit made before the start has read which server this phone is paired with', () => {
+  const settled = async useStore => { for (let i = 0; i < 3; i++) await useStore.getState().pullState() }
+  const offline = () => { throw new TypeError('Failed to fetch') }
+
+  it('is kept, with every change that was waiting', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    h.server = offline
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    useStore.getState().update(S => { S.workouts[0].note = 'corrected'; S.routines = [] })
+    await useStore.getState().pushState()
+    useStore.setState({ user: null, ready: false })
+    await sleep(1000)
+
+    localStorage.setItem('gym_user', JSON.stringify(USER))
+    useStore = await freshStore()
+    const boot = useStore.getState().boot()
+    useStore.getState().update(S => { S.restSec = 45 })
+    await boot
+    h.server = srv.handle
+    await settled(useStore)
+    for (const S of [useStore.getState().S, srv.doc()])
+      expect([S.workouts[0].note, S.routines, S.restSec]).toEqual(['corrected', [], 45])
+  })
+
+  it('is kept when nothing was waiting', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    const boot = useStore.getState().boot()
+    useStore.getState().update(S => { S.restSec = 45 })
+    await boot
+    await settled(useStore)
+    expect([useStore.getState().S.restSec, srv.doc().restSec]).toEqual([45, 45])
+  })
+
+  it('leaves what the sync knows for when a lost pairing is made again', async () => {
+    pairedPhone()
+    h.files.delete('DATA/opengym-remote.json')
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    const known = () => { const { server, cursor, known } = JSON.parse(localStorage.getItem('gym_records')); return { server, cursor, known } }
+    const before = known()
+    useStore.getState().unsyncedChanges() // as the screens ask
+    useStore.getState().update(S => { S.restSec = 45 })
+    expect(known()).toEqual(before)
+    expect(Object.keys(JSON.parse(localStorage.getItem('gym_records')).edits)).toEqual(['setting:restSec'])
+    expect(before.server).toBe(BASE)
+  })
+})
+
+it('a later edit that reached only the phone\'s file still counts as made after the one that waits', async () => {
+  pairedPhone()
+  const srv = serverWith(SERVER_STATE)
+  h.server = () => { throw new TypeError('Failed to fetch') }
+  let useStore = await freshStore()
+  await useStore.getState().boot()
+  const at = Date.now()
+  const clock = vi.spyOn(Date, 'now').mockReturnValue(at)
+  useStore.getState().update(S => { S.restSec = 45 })
+  await useStore.getState().pushState()
+  const flushed = Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])
+  srv.write({ ...srv.doc(), restSec: 60 }, at + 1000)
+  clock.mockReturnValue(at + 2000)
+  useStore.getState().update(S => { S.restSec = 75 })
+  await sleep(1000)
+  // Killed before the WebView wrote its storage to disk.
+  useStore.setState({ user: null, ready: false })
+  localStorage.clear()
+  for (const [k, v] of flushed) localStorage.setItem(k, v)
+  clock.mockReturnValue(at + 5000)
+  useStore = await freshStore()
+  h.server = srv.handle
+  await useStore.getState().boot()
+  for (let i = 0; i < 3; i++) await useStore.getState().pullState()
+  clock.mockRestore()
+  expect([useStore.getState().S.restSec, srv.doc().restSec]).toEqual([75, 75])
+})

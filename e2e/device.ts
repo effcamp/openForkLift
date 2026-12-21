@@ -11,7 +11,7 @@ export interface Device {
   online: () => Promise<void>
 }
 
-type Data = { name?: string; d?: string; note?: string; entries?: { sets: { r?: number }[] }[] }
+type Data = { name?: string; d?: string; note?: string; entries?: { sets: { w?: number; r?: number }[] }[] }
 export interface Kept {
   kind: string
   id: string
