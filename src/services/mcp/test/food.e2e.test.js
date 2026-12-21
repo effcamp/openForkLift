@@ -93,6 +93,9 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     await add({ date: addDays(DAY, 1), mealSlot: 'dinner', amount: 100, unit: 'g' })
     await food('savedMeals.create', { name: 'Usual breakfast', entryIds: [entry.id] })
     await food('recipes.create', { name: 'Skyr bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: skyr.id, amount: 300, unit: 'g' }] })
+    // Used last, and only ever in a recipe.
+    const salt = (await food('foods.create', { name: 'Test salt', brand: null, category: null, barcode: null, basisUnit: 'g', packageQuantity: null, nutrients: { energy: 0 }, servings: [] })).food
+    await food('recipes.create', { name: 'Salt water', servings: 1, cookedWeightG: null, ingredients: [{ foodId: salt.id, amount: 5, unit: 'g' }] })
 
     const whey = (await food('supplements.create', {
       brand: null, name: 'Whey', category: 'protein', form: 'powder', servingQuantity: 30, servingUnit: 'g', servingWeightG: 30, barcode: null,
@@ -201,7 +204,9 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect(found.recipes).toMatchObject([{ name: 'Skyr bowl', per_serving: { energy_kcal: 94.5 } }])
     expect(found.saved_meals).toEqual([])
     const library = await call(c, 'search_foods')
-    expect(library.recent_foods.map(f => f.name)).toContain('Test skyr')
+    // What was logged comes before what was only put in a recipe.
+    expect(library.recent_foods.map(f => [f.name, !!f.last_logged])).toEqual([['Test skyr', true], ['Test salt', false]])
+    expect((await call(c, 'search_foods', { limit: 1 })).recent_foods.map(f => f.name)).toEqual(['Test skyr'])
     expect(library.saved_meals).toMatchObject([{ name: 'Usual breakfast', energy_kcal: 189 }])
     expect(library.meals_of_the_day.map(m => m.meal_id)).toContain('breakfast')
     const m = await call(c, 'match_meal', { text: '200 g test skyr' })
