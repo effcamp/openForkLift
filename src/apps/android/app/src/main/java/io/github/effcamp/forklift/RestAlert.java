@@ -381,7 +381,9 @@ public final class RestAlert {
             if (lightScreen(ctx)) pokeScreen(ctx);
             boolean vibrate = intent.getBooleanExtra("vibrate", true);
             boolean alarmBuzz = vibrate && intent.getBooleanExtra("alarmBuzz", false);
-            boolean shown = showNotification(ctx, intent, alarmBuzz);
+            // Before the alert: with the process gone since the rest began, nothing else posts the card.
+            boolean cardStays = WorkoutNotification.staysAfterRest(ctx);
+            boolean shown = showNotification(ctx, intent, alarmBuzz, cardStays);
             // On silent the channel's buzz is muted; an alarm's is not (#375). The notification
             // went out on the quiet channel, so this is the one buzz with the ringer on too.
             if (alarmBuzz) buzz(ctx, VIBRATE);
@@ -455,8 +457,13 @@ public final class RestAlert {
         } catch (Exception ignored) { /* */ }
     }
 
+    /**
+     * The rest-over alert. With the workout card there to stay (`cardStays`) it is only a pop-up:
+     * Android takes it away by itself, also with this process gone, and the card with Log set is
+     * the one left to swipe (#477). Without the card it stays until it is tapped or swiped.
+     */
     @SuppressWarnings("deprecation")
-    private static boolean showNotification(Context ctx, Intent intent, boolean alarmBuzz) {
+    private static boolean showNotification(Context ctx, Intent intent, boolean alarmBuzz, boolean cardStays) {
         String title = intent.getStringExtra("title");
         if (title == null || title.isEmpty()) title = "Rest’s over. Next set!";
         // With the alarm buzz on, the notification itself stays still: the buzz comes from buzz().
@@ -485,6 +492,7 @@ public final class RestAlert {
         if (Build.VERSION.SDK_INT >= 26) b.setOnlyAlertOnce(false);
         else b.setPriority(Notification.PRIORITY_HIGH);
         if (localOnly) b.setLocalOnly(true);
+        if (cardStays) b.setTimeoutAfter(RestCountdownPlan.POP_UP_MS);
         try {
             nm.notify(id, b.build());
             return true;

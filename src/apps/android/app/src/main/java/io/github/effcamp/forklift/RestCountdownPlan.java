@@ -21,6 +21,12 @@ final class RestCountdownPlan {
     /** Bar step while the app is in front (see nextTickMs). */
     static final long IN_FRONT_TICK_MS = 5_000;
 
+    /**
+     * How long the rest-over alert is up when the workout card stays behind it: longer than the
+     * about five seconds Android shows a pop-up, short enough to be gone when the shade is opened.
+     */
+    static final long POP_UP_MS = 10_000;
+
     private RestCountdownPlan() {}
 
     /** How long the countdown holds the CPU for a rest with `leftMs` to go; 0 = no lock at all. */
