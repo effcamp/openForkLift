@@ -320,14 +320,18 @@ function Recent({
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
   )
-  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often, select: byLastUse }))
+  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often }))
+  const recipes = useQuery({ ...recipesQuery(), enabled: !often })
   const most = useQuery(
     trpc.food.foods.frequent.queryOptions(
       { today, ...(asked ? { meal: asked } : {}) },
       { enabled: often, select: r => r.items.map(food => ({ food })) }
     )
   )
-  const { data, error } = often ? most : latest
+  // both come in one answer: a recipe's row does not push the others down later
+  const used = latest.data && !recipes.isPending ? byLastUse(latest.data, recipes.data ?? []) : undefined
+  const data = often ? most.data : used
+  const { error } = often ? most : latest
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}

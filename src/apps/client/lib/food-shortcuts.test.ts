@@ -13,7 +13,7 @@ import {
   withOwnServings
 } from './food-shortcuts.ts'
 import { equivalentOf } from './food-amount.ts'
-import type { Food, MyServing, NutritionBasis, RecentRecipe } from '@forklift/contract/food/types'
+import type { Food, MyServing, NutritionBasis, Recipe } from '@forklift/contract/food/types'
 
 const oats: NutritionBasis = {
   basisUnit: 'g',
@@ -182,12 +182,16 @@ describe('quickOf', () => {
 
 describe('byLastUse', () => {
   it('puts the recipes logged between the foods used, newest first', () => {
-    const r = { id: 'r', usedAt: 20 } as RecentRecipe
+    const r = { id: 'r' } as Recipe
     const [a, b] = [food('a', { usedAt: 30 }), food('b', { usedAt: 10 })]
-    expect(byLastUse({ items: [a, b], recipes: [r] })).toEqual([{ food: a }, { recipe: r }, { food: b }])
+    expect(byLastUse({ items: [a, b], recipes: [{ id: 'r', usedAt: 20 }] }, [r])).toEqual([
+      { food: a },
+      { recipe: r },
+      { food: b }
+    ])
   })
   it('keeps the order of a server that does not say when', () => {
     const [a, b] = [food('a'), food('b')]
-    expect(byLastUse({ items: [a, b] })).toEqual([{ food: a }, { food: b }])
+    expect(byLastUse({ items: [a, b] }, [])).toEqual([{ food: a }, { food: b }])
   })
 })

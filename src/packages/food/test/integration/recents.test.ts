@@ -21,10 +21,10 @@ const log = async (what: { foodId: string } | { recipeId: string }, amount = 100
   expect(r.status).toBe(200)
 }
 const body = (name: string, ids: string[]) => ({ name, servings: 4, ingredients: ids.map((foodId) => ({ foodId, amount: 500, unit: 'g' })) })
-const cook = async (name: string, ids: string[]) => (await run(ola, 'recipes.create', body(name, ids))).json.recipe.id as string
+const cook = async (name: string, ids: string[]) => ((await run(ola, 'recipes.create', body(name, ids))).json as { recipe: { id: string } }).recipe.id
 const recent = async (who = ola) => (await run(who, 'foods.recent')).json as {
   items: { name: string; usedAt: number; last: { amount: number; unit: string; mealSlot: string } | null }[]
-  recipes: { name: string; usedAt: number; nutrition: object }[]
+  recipes: { id: string; usedAt: number }[]
 }
 const names = async () => (await recent()).items.map((f) => f.name)
 
@@ -67,6 +67,13 @@ describe('recent foods', () => {
     expect(await names()).toEqual(['Salt', 'Oats', 'Veggie mix', 'Noodles'])
   })
 
+  it('keeps the recipe’s order, also for a food logged before', async () => {
+    await log({ foodId: salt })
+    await log({ foodId: noodles })
+    await cook('Veggie noodles', [oats, veg, noodles, salt])
+    expect(await names()).toEqual(['Oats', 'Veggie mix', 'Noodles', 'Salt'])
+  })
+
   it('has the recipe that was logged, and leaves its ingredients where they were', async () => {
     const id = await cook('Veggie noodles', [veg])
     expect((await recent()).recipes).toEqual([])
@@ -74,17 +81,17 @@ describe('recent foods', () => {
     await log({ recipeId: id }, 1, 'serving')
     const r = await recent()
     expect(r.items.map((f) => f.name)).toEqual(['Oats', 'Veggie mix'])
-    expect(r.recipes).toMatchObject([{ name: 'Veggie noodles', nutrition: { perServing: { energy: 125 } } }])
+    expect(r.recipes).toMatchObject([{ id }])
     expect(r.recipes[0].usedAt).toBeGreaterThan(r.items[0].usedAt)
   })
 
   it('does not count an ingredient as eaten', async () => {
-    const day = async () => (await run(ola, 'diary.day', { date: D })).json
+    const day = async () => (await run(ola, 'diary.day', { date: D })).json as object
     const before = await day()
     await cook('One', [veg])
     await cook('Two', [veg])
     expect(await day()).toEqual(before)
-    expect((await run(ola, 'foods.frequent', { today: D })).json.items).toEqual([])
+    expect((await run(ola, 'foods.frequent', { today: D })).json).toEqual({ items: [] })
   })
 
   it('lets no long recipe push out what was logged', async () => {
@@ -94,6 +101,16 @@ describe('recent foods', () => {
     const list = await names()
     expect(list).toHaveLength(21)
     expect(list.at(-1)).toBe('Oats')
+  })
+
+  it('says when a food was last used, whichever of the two that was', async () => {
+    const many = (await upsertFoods(h.db, Array.from({ length: 21 }, (_, i) => food(`d${i}`, `Dish ${i}`)))).map((i) => i.id)
+    await cook('Porridge', [oats])
+    await cook('Veggie noodles', [veg])
+    await log({ foodId: oats })
+    for (const foodId of many) await log({ foodId })
+    // oats are past the 20 logged last, and in the list as an ingredient
+    expect((await names()).slice(-2)).toEqual(['Oats', 'Veggie mix'])
   })
 
   it('shows nobody else’s, and forgets a recipe that is deleted', async () => {

@@ -162,7 +162,7 @@ it('has the recipe logged lately among the recent foods, by when each was used',
   s = serve({
     'food.foods.recent': () => ({
       items: [food('f2', 'Veggie mix', { usedAt: 30, last: null }), food('f1', 'Oats', { usedAt: 10 })],
-      recipes: [{ ...recipe, usedAt: 20 }]
+      recipes: [{ id: 'r1', usedAt: 20 }]
     })
   })
   await open()

@@ -650,8 +650,11 @@ export interface Recipe {
   }
 }
 
-/** A recipe logged lately, and when (epoch ms). */
-export type RecentRecipe = Recipe & { usedAt: number }
+/** A recipe logged lately, and when (epoch ms): the recipe itself is in `recipes.list`. */
+export interface RecentRecipe {
+  id: string
+  usedAt: number
+}
 
 /** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */
 export interface RecipeBody {

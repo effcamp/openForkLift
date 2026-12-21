@@ -469,7 +469,12 @@ export const searchFoods = defineTool({
     return {
       ...(found
         ? { foods: found.items.map(foodView), more: found.hasMore }
-        : { recent_foods: library.recent.slice(0, limit ?? 20).map(foodView) }),
+        : {
+            // the logged ones first: a long recipe's ingredients are no reason to leave out what is eaten
+            recent_foods: [...library.recent.filter(f => f.last), ...library.recent.filter(f => !f.last)]
+              .slice(0, limit ?? 20)
+              .map(foodView)
+          }),
       saved_meals: meals.map(m => ({
         saved_meal_id: m.id,
         name: m.name,

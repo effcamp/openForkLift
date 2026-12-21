@@ -38,9 +38,12 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
 export type RecentItem = { food: Food } | { recipe: Recipe }
 
 /** The foods used and the recipes logged lately in one list, newest first. */
-export function byLastUse(r: { items: Food[]; recipes?: RecentRecipe[] }): RecentItem[] {
+export function byLastUse(r: { items: Food[]; recipes?: RecentRecipe[] }, mine: readonly Recipe[]): RecentItem[] {
   const foods = r.items.map(food => ({ at: food.usedAt ?? 0, row: { food } }))
-  const recipes = (r.recipes ?? []).map(recipe => ({ at: recipe.usedAt, row: { recipe } }))
+  const recipes = (r.recipes ?? []).flatMap(({ id, usedAt }) => {
+    const recipe = mine.find(x => x.id === id)
+    return recipe ? [{ at: usedAt, row: { recipe } }] : []
+  })
   return [...foods, ...recipes].sort((a, b) => b.at - a.at).map(x => x.row)
 }
 

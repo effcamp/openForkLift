@@ -74,9 +74,8 @@ export async function getOwnRecipe(db: Db, userId: string, id: string): Promise<
   return { recipe, ingredients }
 }
 
-/** All of them, the last changed first, or only the ones with these ids. */
-export async function listRecipes(db: Db, userId: string, ids?: string[]) {
-  const rs = await db.select().from(recipes).where(and(eq(recipes.userId, userId), ids && inArray(recipes.id, ids))).orderBy(desc(recipes.updatedAt))
+export async function listRecipes(db: Db, userId: string) {
+  const rs = await db.select().from(recipes).where(eq(recipes.userId, userId)).orderBy(desc(recipes.updatedAt))
   if (!rs.length) return []
   const ings = await db.select().from(recipeIngredients).where(inArray(recipeIngredients.recipeId, rs.map((r) => r.id)))
   return rs.map((r) => {
