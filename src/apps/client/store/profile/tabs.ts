@@ -145,23 +145,29 @@ export function claimSaved(ctx: Ctx) {
   if (u && readOwner() === u.id && readWidOwner() !== u.id) persist(ctx, ctx.get().S, false, false)
 }
 
-// The other tab's copy with what this one edited and the server has not settled put onto it, each edit still with
-// its own time and on the version it was made on, so that the server weighs it against what the other tab knows
-// of the record by now. One edited later in the other tab stays as that one left it. False when one of the two has nothing from the server yet: then the copies are joined.
-function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
-  const own = ctx.recs && { ...ctx.recs }
-  if (!own || own.owner !== ctx.get().user?.id || neverSynced(own)) return false
+// Where the sync stands beside the other tab's copy, as saved; null, with this tab's own (`own`) back in its place,
+// when that says nothing of the copy: nothing from the server in it yet, or saved beside another copy.
+function savedRecs(ctx: Ctx, own: Recs): Recs | null {
   const wasUnsaved = ctx.recsUnsaved
   ctx.recsUnsaved = false
   const r = loadRecs(ctx)
-  // Saved beside another copy than this one, what is known says nothing of what this one lacks.
   const apart = !!r.wid && !readWidLine().includes(r.wid)
-  if (r.server !== own.server || neverSynced(r) || apart) {
-    if (ctx.recs && r.server === own.server) putRecs(ctx.recs, own)
-    else ctx.recs = own
-    ctx.recsUnsaved = wasUnsaved
-    return false
-  }
+  if (r.server === own.server && !neverSynced(r) && !apart) return r
+  if (r.server === own.server) putRecs(r, own)
+  else ctx.recs = own
+  ctx.recsUnsaved = wasUnsaved
+  return null
+}
+
+// The other tab's copy with what this one edited and the server has not settled put onto it, each edit still with
+// its own time and on the version it was made on, so that the server weighs it against what the other tab knows
+// of the record by now. One edited later in the other tab stays as that one left it. False when one of the two has
+// nothing from the server yet: then the copies are joined.
+function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
+  const own = ctx.recs && { ...ctx.recs }
+  if (!own || own.owner !== ctx.get().user?.id || neverSynced(own)) return false
+  const r = savedRecs(ctx, own)
+  if (!r) return false
   const there = localRecords(theirs, r.known)
   const edits = unsettled(mine, own.known, own.edits ?? {}).filter(({ key, edit }) => {
     const e = editOf(r.edits ?? {}, key, there.get(key))
