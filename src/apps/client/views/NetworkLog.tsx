@@ -4,7 +4,8 @@
 // only ever be 0: Android does not give it the internet permission.
 import { useSyncExternalStore } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { t, tn, dateLocale } from '@forklift/core/i18n'
+import { fmtClock } from '@forklift/core/format'
+import { t, tn } from '@forklift/core/i18n'
 import { netLog, subscribeNetLog, hostsOf } from '../lib/net-log.ts'
 import { useStore } from '../store/useStore.ts'
 import { Section, Row } from '../components/ui.tsx'
@@ -20,16 +21,6 @@ const read = () => {
     snapTotal = l.total
   }
   return snap
-}
-
-const clock = (at: number) => {
-  try {
-    return new Intl.DateTimeFormat(dateLocale(), { hour: '2-digit', minute: '2-digit', second: '2-digit' }).format(
-      new Date(at)
-    )
-  } catch {
-    return ''
-  }
 }
 
 // How it went out, in words a person reads.
@@ -66,7 +57,7 @@ export default function NetworkLogPage() {
   const paired = useStore(s => !!s.user)
   const hosts = hostsOf(log.entries)
   const recent = log.entries.slice(-50).reverse()
-  const since = log.since ? clock(log.since) : null
+  const since = log.since ? fmtClock(log.since, { seconds: true }) : null
   const lead =
     log.total === 0
       ? paired
@@ -92,7 +83,7 @@ export default function NetworkLogPage() {
               icon="globe"
               iconTint="var(--blue)"
               title={<span translate="no">{h.host}</span>}
-              subtitle={t('Last at {0}', clock(h.last))}
+              subtitle={t('Last at {0}', fmtClock(h.last, { seconds: true }))}
               value={String(h.count)}
             />
           ))}
@@ -117,7 +108,7 @@ export default function NetworkLogPage() {
                   {e.path}
                 </span>
               }
-              subtitle={clock(e.at) + ' · ' + viaLabel(e.via)}
+              subtitle={fmtClock(e.at, { seconds: true }) + ' · ' + viaLabel(e.via)}
             />
           ))}
         </Section>

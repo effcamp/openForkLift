@@ -212,7 +212,7 @@ export const RACES: readonly { id: string; km: number }[] = [
 ]
 
 /** "h:mm:ss" or "m:ss" for a number of seconds. */
-export function fmtClock(sec: unknown): string {
+export function fmtRaceTime(sec: unknown): string {
   if (!(num(sec) >= 0) || !Number.isFinite(num(sec))) return '–'
   const s = Math.round(num(sec))
   const h = Math.floor(s / 3600),
@@ -221,7 +221,7 @@ export function fmtClock(sec: unknown): string {
   return h ? `${h}:${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}` : `${m}:${String(r).padStart(2, '0')}`
 }
 /** Seconds from "h:mm:ss", "mm:ss" or plain minutes; null when it does not read. */
-export function parseClock(text: unknown): number | null {
+export function parseRaceTime(text: unknown): number | null {
   const s = String(text ?? '').trim()
   if (!s) return null
   if (/^\d+([.,]\d+)?$/.test(s)) return Math.round(num(s.replace(',', '.')) * 60)

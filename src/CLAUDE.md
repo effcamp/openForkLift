@@ -108,7 +108,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `ops.ts`), and nutrition does not compile when the two differ. The food export is the one route
   (`GET /api/nutrition/v1/me/export`), because it is a file.
 - **English only** (#215). A string is written where it is used, in `t('…')` (`tn()` for a count), and shown as
-  it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `packages/core/i18n.ts`).
+  it stands; there is no pack to add it to. Dates and numbers are en-GB (`dateLocale()` in `packages/core/i18n.ts`);
+  a time of day is AM/PM on every screen and notification: `fmtClock` (an instant) and `fmtClockTime` (a stored `HH:MM`) in `packages/core/format.ts` (#492).
   A profile from before may still hold `lang`, `langAuto`, `enParens` or `enOnly`: nothing reads them.
 - **Settings** (root docs/ENV.md). Only a service's `config.ts` reads `process.env`, once, at the start; the
   rest gets values handed to it. A new one needs a line there and one in `deploy/.env.example`.

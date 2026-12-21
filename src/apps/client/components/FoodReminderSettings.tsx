@@ -4,6 +4,7 @@
 // notifications. The settings are in the profile, so every phone signed in shares them; what the phone
 // allows is each phone's own.
 import { useNavigate } from 'react-router-dom'
+import { fmtClockTime } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import { reminderMeals } from '../lib/food-reminders.ts'
 import { setFoodReminders, useFoodReminders } from '../lib/food-reminder-settings.ts'
@@ -36,7 +37,7 @@ export default function FoodReminderSettings() {
         icon="apple"
         iconTint="var(--green)"
         title={t('Meal reminders')}
-        subtitle={on.length ? on.map(m => `${m.name} ${s.meals[m.id].time}`).join(' · ') : t('Off')}
+        subtitle={on.length ? on.map(m => `${m.name} ${fmtClockTime(s.meals[m.id].time)}`).join(' · ') : t('Off')}
         accessory="chevron"
         onClick={() => void nav('/settings/food')}
       />

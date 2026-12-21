@@ -1,4 +1,5 @@
 import { FATIGUE_STATES, fatigueHalfLifeOf } from './recovery.ts'
+import { fmtClock } from '@forklift/core/format'
 import { dateLocale } from '@forklift/core/i18n'
 
 export type FatigueState = 'ready' | 'recovering' | 'fatigued'
@@ -75,7 +76,7 @@ export function fmtRecoveryIn(ms: number | null | undefined): string | null {
 
 /**
  * When each muscle that is still tired will be ready again (gm-live, 1.4.5): "Chest ready in
- * ~18 h (Thu 07:00)". From the same half-life model as the fatigue map, assuming no new training,
+ * ~18 h (Thu 7:00 AM)". From the same half-life model as the fatigue map, assuming no new training,
  * soonest first. Only muscles above the ready band; `fatigue` is fatigueOf()'s map, keyed by the
  * drawable muscles (since 1.4.5 the three delt heads and the lats on their own).
  *
@@ -112,7 +113,7 @@ export function fmtRecoveryShort(ms: number | null | undefined): string | null {
 }
 
 /**
- * The moment itself, the way a person plans with it: "Thu 07:00", or just "07:00" when it is
+ * The moment itself, the way a person plans with it: "Thu 7:00 AM", or just "7:00 AM" when it is
  * still today. Rounded to the quarter hour, since the model is not that precise either.
  */
 export function fmtReadyAt(at: number, now: number = Date.now()): string | null {
@@ -120,11 +121,6 @@ export function fmtReadyAt(at: number, now: number = Date.now()): string | null 
   const q = 15 * 60000
   const d = new Date(Math.round(at / q) * q)
   const sameDay = new Date(now).toDateString() === d.toDateString()
-  try {
-    const time = new Intl.DateTimeFormat(dateLocale(), { hour: 'numeric', minute: '2-digit' }).format(d)
-    if (sameDay) return time
-    return new Intl.DateTimeFormat(dateLocale(), { weekday: 'short' }).format(d) + ' ' + time
-  } catch {
-    return d.toISOString().slice(11, 16)
-  }
+  const time = fmtClock(d.getTime())
+  return sameDay ? time : d.toLocaleDateString(dateLocale(), { weekday: 'short' }) + ' ' + time
 }
