@@ -628,6 +628,29 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
   })
 
+  it('a new one sent in the old unit after it ends converted, also when it was only placed anew there', async () => {
+    lbThere()
+    link = 'slow'
+    store().update(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+    const push = store().pushState()
+    await flush()
+    waiting.shift()()
+    await push
+    later()
+    // The switch is taken in, and the push after it does not get through.
+    const pull = store().pullState()
+    await flush()
+    link = 'down'
+    waiting.shift()()
+    await pull
+    link = 'up'
+    const { version, ord, data } = server.recs.get('workout:w3')
+    const placed = { opId: 'placed', kind: 'workout', id: 'w3', baseVersion: version, at: 0, ord: ord + 1, data }
+    await wire.answer('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [placed] }) })
+    later()
+    expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221', 'w3 new 221'])
+  })
+
   it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
     link = 'down'
     await store().setUnit('lb')

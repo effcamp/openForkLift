@@ -255,6 +255,18 @@ function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
   return r.status === 'invalid' || (r.status === 'ok' ? r.version : r.record.version) <= seen
 }
 
+// A record only converted to the unit switched to elsewhere lost to one that holds what it was converted from, and
+// has only been given another place: still to be converted, on that version.
+function convertsYet(c: Change, r: ChangeResult, next: Known, left: Edits): boolean {
+  if (r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
+  const key = keyOf(c.kind, c.id)
+  const k = next[key]
+  if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h) return false
+  next[key] = { ...k, v: r.record.version, o: r.record.ord }
+  left[key] ??= { at: DEFAULT_AT, h: sentHash(c) }
+  return true
+}
+
 // A change lost: the server's record in its place.
 function takeWinner(c: Change, rec: SyncedRecord, next: Known, patches: RecordPatch[]): void {
   const key = keyOf(c.kind, c.id)
@@ -295,13 +307,14 @@ export function applyResults(
   let here: Map<string, Local> | null = null
   const localOf = (key: string) => (here ??= localRecords(S, known)).get(key)
   const missing = (key: string) => !!known[key]?.unread && !localOf(key)
+  const editedSince = (key: string) => !!edits[key]?.again && !!editOf(edits, key, localOf(key))
   sent.forEach((c, i) => {
     const r = results[i]
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
     if (answeredBefore(c, r)) return
-    const again = !!edits[key]?.again && !!editOf(edits, key, localOf(key))
-    if (r.status === 'kept' && again) return
+    const again = editedSince(key)
+    if ((r.status === 'kept' && again) || convertsYet(c, r, next, left)) return
     // One that differs from what was sent without being a later edit (converted) is still to go.
     if (!again && (r.status === 'kept' || edits[key]?.h === sentHash(c))) drop(left, key)
     if (r.status === 'ok' || r.status === 'invalid') {
