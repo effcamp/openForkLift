@@ -6,8 +6,7 @@ import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { diary, patchSettings } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtDate } from '@forklift/core/format'
-import { foodToday } from '@forklift/core/food-prefs'
+import { fmtDate, todayISO } from '@forklift/core/format'
 import { nextDays } from '../lib/food-copy.ts'
 import { daysCount, foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { MAX_PLAN, newPlanId, weekdayOf } from '../lib/food-plan.ts'
@@ -143,7 +142,7 @@ export function mealMenu(button: HTMLElement, meal: DiaryMeal, date: string, cop
   menuPopover(button, t('More for {0}', mealLabel(meal)), [
     {
       icon: 'repeat',
-      label: date === foodToday() ? t('Copy from yesterday') : t('Copy from the day before'),
+      label: date === todayISO() ? t('Copy from yesterday') : t('Copy from the day before'),
       onClick: copyBefore
     },
     // an empty meal has nothing to copy on or to save

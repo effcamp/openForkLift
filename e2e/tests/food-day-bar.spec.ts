@@ -59,3 +59,19 @@ test('the day arrows stay put from one day to the next', async ({ page }) => {
   await expect(today).toBeVisible()
   expect(await places()).toEqual(onToday)
 })
+
+test('left open over midnight, the diary moves to the new day', async ({ page }) => {
+  await signedIn(page)
+  await page.clock.install({ time: new Date(2026, 11, 18, 23, 58) })
+  await openApp(page, '/#/food', page.getByRole('heading', { name: 'Food', level: 1 }))
+  const today = page.getByRole('button', { name: 'Today', exact: true })
+  await expect(today).toBeVisible()
+  const asked = page.waitForRequest(
+    r => r.url().includes('food.diary.day') && decodeURIComponent(r.url()).includes('2026-12-19')
+  )
+  await page.clock.fastForward('03:00')
+  await asked
+  await expect(today).toBeVisible()
+  await page.getByRole('button', { name: 'Previous day' }).click()
+  await expect(page.getByRole('button', { name: /, back to today$/ })).toHaveText('Yesterday')
+})

@@ -11,7 +11,7 @@ import CardioWeekCard from '../components/CardioWeek.tsx'
 import { foodOnHome } from '../components/FoodHome.tsx'
 import FoodWeightCard from '../components/FoodWeightCard.tsx'
 import { useFoodWeight } from '../lib/food-queries.ts'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import Icon from '../components/Icon.tsx'
 import DailyFormCard from '../components/DailyFormCard.tsx'
 import { StrengthLevelsCard } from '../components/StrengthLevel.tsx'
@@ -130,7 +130,7 @@ export default function Stats() {
   const progress = useProgressPick()
   const effortOn = isOn(S, 'effort')
   const bodyOn = isOn(S, 'body')
-  const foodWeight = useFoodWeight(foodToday(), bodyOn && foodOnHome())
+  const foodWeight = useFoodWeight(todayISO(), bodyOn && foodOnHome())
   const parts = partsOf(S, !!foodWeight?.first)
   const sections = [
     parts.overview && { value: 'overview', label: t('Overview') },

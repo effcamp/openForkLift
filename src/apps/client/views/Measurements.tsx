@@ -161,7 +161,9 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
   const measurements = useMeasurements()
   const source = sourceDate ? measurements.find(e => e.d === sourceDate) : null
   const fields = formFields(S, source)
-  const [date, setDate] = useState(source?.d || todayISO())
+  // today until a day is picked, the new one when the sheet is still open after midnight
+  const [day, setDay] = useState(source?.d ?? null)
+  const date = day ?? todayISO()
   const [values, setValues] = useState<FormValues>(() =>
     Object.fromEntries(fields.map(f => [f.key, shownValue(source, f, lengthUnitOf(S))]))
   )
@@ -190,7 +192,7 @@ function MeasurementLog({ sourceDate, close }: { sourceDate: string | null; clos
       </div>
       <label className="measure-date">
         <span>{t('Date')}</span>
-        <DateField value={date} max={todayISO()} onChange={setDate} label={t('Date')} />
+        <DateField value={date} max={todayISO()} onChange={setDay} label={t('Date')} />
       </label>
       {fields.length ? (
         <div className="measure-form">

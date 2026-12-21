@@ -48,14 +48,18 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
   const [v, setV] = useState<number>(
     editing ? editing.w : Number(initial) > 0 ? Math.round(Number(initial) * 10) / 10 : bw ? bw.w! : 70
   )
-  const [date, setDate] = useState(editing ? edit!.d : todayISO())
+  // Today until a day is picked, the new one when the sheet is still open after midnight.
+  const today = todayISO()
+  const [day, setDay] = useState(editing ? edit!.d : null)
+  const date = day ?? today
   // Now for today; another day starts on the time of its first weigh-in, or 08:00. Once picked
   // by hand, the time stays when the date changes.
   const [time, setTime] = useState(editing ? editing.at || DEFAULT_TIME : timeOf(Date.now()))
   const [timeSet, setTimeSet] = useState(!!editing)
-  const pickDate = (d: string) => {
-    setDate(d)
-    if (!timeSet) setTime(defaultTimeFor(st, d, todayISO()))
+  const [timeFor, setTimeFor] = useState(date)
+  if (timeFor !== date) {
+    setTimeFor(date)
+    if (!timeSet) setTime(defaultTimeFor(st, date, today))
   }
   const save = () => {
     const n = Math.round((v || 0) * 10) / 10
@@ -100,7 +104,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
       <div className="row bw-when">
         <label className="measure-date">
           <span>{t('Date')}</span>
-          <DateField value={date} max={todayISO()} onChange={pickDate} label={t('Date')} />
+          <DateField value={date} max={todayISO()} onChange={setDay} label={t('Date')} />
         </label>
         <label className="measure-date bw-time">
           <span>{t('Time')}</span>
@@ -112,6 +116,7 @@ function BwSheet({ onDone, close, initial, edit }: BwSheetOpts & { close: () => 
             onChange={e => {
               setTime(e.target.value)
               setTimeSet(true)
+              setDay(date) // a time typed is a time on the day shown
             }}
           />
         </label>

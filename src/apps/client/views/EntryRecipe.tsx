@@ -6,7 +6,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { diary, useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import { dayFrom } from '../lib/food-day.ts'
 import { ONCE, updateRecipe } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
@@ -19,7 +19,7 @@ export default function EntryRecipe() {
   const nav = useNavigate()
   const { id } = useParams<{ id: string }>()
   const [params] = useSearchParams()
-  const today = foodToday()
+  const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const back = date === today ? '/food' : `/food?date=${date}`
   const day = useDiaryDay(date)

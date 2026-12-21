@@ -9,7 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { stackChanged, takeDose, untake, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
-import { DAYN, DAYS, fmtDate, fmtNum } from '@forklift/core/format'
+import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom, shiftDay } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
@@ -34,7 +34,6 @@ import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
-import { foodToday } from '@forklift/core/food-prefs'
 import { SNOOZE_CHOICES, snoozeLengths, type SnoozeMinutes } from '@forklift/core/food-reminders'
 import './food.css'
 
@@ -523,7 +522,7 @@ function History({ date }: { date: string }) {
 export default function Supplements() {
   const nav = useNavigate()
   const [params] = useSearchParams()
-  const today = foodToday()
+  const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const { data: items, error, isFetching, refetch } = useStack(date)
   const productParam = params.get('product')

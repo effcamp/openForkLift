@@ -35,7 +35,6 @@ const MEALS = ['breakfast', 'lunch', 'dinner', 'snacks'].map(id => ({
 const inputs = (over: Partial<ReminderInputs> = {}): ReminderInputs => ({
   settings: DEFAULT_FOOD_REMINDERS,
   today: '2026-12-18',
-  dayStartHour: 0,
   stack: [mag()],
   meals: MEALS,
   mealPlan: [],
