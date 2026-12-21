@@ -4,6 +4,7 @@ import {
   addMonths,
   clockOf,
   DAY_MS,
+  dayFrom,
   dayNumber,
   dayOf,
   daysBetween,
@@ -12,9 +13,11 @@ import {
   instantAt,
   isClock,
   isDay,
+  isoAt,
   isoWeek,
   noonOf,
   offsetOf,
+  parseInstant,
   startOfDay,
   startOfWeek,
   today,
@@ -157,5 +160,26 @@ describe.each(ZONES)('in %s', zone => {
     expect(today()).toBe('2026-12-31')
     vi.setSystemTime(local('2027-01-01T00:00:00'))
     expect(today()).toBe('2027-01-01')
+  })
+})
+
+describe('instants as ISO 8601', () => {
+  it('says an instant in a zone, or at an offset, and reads it back', () => {
+    const ms = at('2026-07-02T02:41:00Z')
+    expect(isoAt(ms, 'America/Halifax')).toBe('2026-07-01T23:41:00-03:00')
+    expect(isoAt(ms, '-05:00')).toBe('2026-07-01T21:41:00-05:00')
+    expect(isoAt(ms, 'Australia/Lord_Howe')).toBe('2026-07-02T13:11:00+10:30')
+    expect(parseInstant(isoAt(ms, 'America/Halifax'), 'UTC')).toBe(ms)
+  })
+  it('reads a time without an offset in the zone given', () => {
+    expect(parseInstant('2026-07-01T23:41', 'America/Halifax')).toBe(at('2026-07-02T02:41:00Z'))
+    expect(parseInstant('2026-07-01T23:41Z', 'America/Halifax')).toBe(at('2026-07-01T23:41:00Z'))
+  })
+  it('answers null for what is no time', () => {
+    for (const s of ['', 'soon', '2026-07-01', '2026-02-30T10:00', '2026-07-01T25:00', '2026-07-01T10:00[Mars/Base]'])
+      expect(parseInstant(s, 'UTC')).toBe(null)
+  })
+  it('dayFrom is dayNumber the other way round', () => {
+    for (const d of ['1969-12-31', '1970-01-01', '2024-02-29', '2026-11-01']) expect(dayFrom(dayNumber(d))).toBe(d)
   })
 })

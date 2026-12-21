@@ -11,6 +11,7 @@ import type { inferRouterInputs, inferRouterOutputs } from '@trpc/server'
 import { BUILT_IN_VERSION, builtInCatalogue, builtInTexts } from '@forklift/exercise-catalogue'
 import { foodRouter } from './food/router.ts'
 import { tokenFoodRouter } from './token-food.ts'
+import { tokenHealthRouter } from './token-health.ts'
 import { tokenReportsRouter } from './token-reports.ts'
 import { publicProcedure, router, sessionProcedure, tokenProcedure } from './init.ts'
 import {
@@ -129,7 +130,8 @@ export const appRouter = router({
       .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input.changes))
   }),
 
-  // What the phone reads from Health Connect (docs/HEALTH_DATA.md), the owner's only. No token reaches it.
+  // What the phone reads from Health Connect (docs/HEALTH_DATA.md), the owner's only. A token reads it through
+  // tokenHealth below, and never writes it.
   health: router({
     cursors: sessionProcedure
       .meta({ description: 'How far this phone has got with each kind of health record.' })
@@ -212,6 +214,8 @@ export const appRouter = router({
   }),
   // Read and closed by whoever works on them, with a token.
   tokenReports: tokenReportsRouter,
+  // What the phone sent of Health Connect, read back.
+  tokenHealth: tokenHealthRouter,
 
   usage: router({
     add: sessionProcedure

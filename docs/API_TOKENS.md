@@ -23,10 +23,16 @@ Each category is **Off**, **See** or **Change directly**:
 | Notes | day notes, standing exercise notes | See |
 | Nutrition | the food diary with its drinks and supplements, targets, the weekly check-in, your foods, saved meals and recipes | Change directly (the diary only) |
 | Problem reports and app usage | what you reported from the app, screenshots included ([PROBLEM_REPORTS.md](PROBLEM_REPORTS.md)), and how often its screens and buttons are used ([USAGE_STATS.md](USAGE_STATS.md)) | Change directly (closing one) |
+| Health data | everything the phone sent from Health Connect ([HEALTH_DATA.md](HEALTH_DATA.md)) but cycle tracking, with its history: heart rate, sleep, steps, energy, workouts, weight and body measurements, blood pressure and glucose, food and notes from other apps | See |
+| Cycle tracking | what the phone sent about your cycle: periods, flow, ovulation tests, cervical mucus, basal temperature, sexual activity | See |
+
+Health data also holds what another row may keep from the token, such as weight from a scale app. Both health rows
+are off when a token is made and on the page where you connect an assistant, whatever it asks for, and a token or
+connection from before they existed does not have them.
 
 Nutrition is not in the profile document: it has its own procedures (below). What they answer keeps
 to the other categories too: the day's note comes only with Notes, the weight goal, pace and trend behind
-the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none.
+the check-in only with Body weight, the lifts beside it only with Workouts. Your sex, age and height are in none of these (a height that another app wrote is in Health data).
 
 Settings such as units, the week start and progression defaults ride along with any token that
 sees anything (they are needed to read the rest the way the app does) and are never writable.
@@ -37,7 +43,8 @@ session.
 ## The calls
 
 tRPC procedures (`src/services/api/trpc/router.ts`), all under `Authorization: Bearer ogt_…`: four for the gym
-profile, and the food ones. Nothing else accepts a token: not `auth.me`, not the sync, no account call.
+profile, and those for food, health and problem reports. The one plain route is the health export. Nothing else
+accepts a token: not `auth.me`, not the sync, no account call.
 
 | Procedure | Method | What it does |
 |---|---|---|
@@ -62,6 +69,10 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.log` | logs foods, recipes, saved meals and quick entries into one meal, all or nothing (Change directly) |
 | `tokenFood.update` | an entry's amount, or the meal or day it is in (Change directly) |
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
+
+Health (`src/services/api/trpc/token-health.ts`), for a token that holds Health data or Cycle tracking: `tokenHealth.overview`,
+`.days`, `.day`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
+examples: [HEALTH_DATA.md](HEALTH_DATA.md#reading-it).
 
 Problem reports (`src/services/api/trpc/token-reports.ts`), for a token that holds them: `tokenReports.list`
 (`closed` for the closed ones), `tokenReports.get` and `tokenReports.close` (a POST, Change directly), and
@@ -94,6 +105,7 @@ changes `queue` or `routines`, and sends it back to `tokenData.put` with the rev
 - Per token: `TOKEN_READS_PER_MIN` (120) and `TOKEN_WRITES_PER_HOUR` (60); past them, `429` with
   `Retry-After`. A refused token is not counted against an address (256 random bits are nothing
   to guess), only its audit lines are throttled.
+- Health exports: two at once, then `429`. Each counts as one read.
 - At most 10 tokens per profile (connected assistants not counted). Each ends after 7, 30, 90
   (default) or 365 days, or when revoked.
 - Making and revoking one, every write and every refused change are in the activity log (never the

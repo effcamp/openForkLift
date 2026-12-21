@@ -5,7 +5,7 @@ import { api } from '../lib/api.ts'
 import { t } from '@forklift/core/i18n'
 import { TOKEN_CATEGORIES } from '@forklift/contract/tokens'
 import { levelsOf, type TokenScopes } from '../lib/api-tokens.ts'
-import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
+import { categoryLabel, levelLabel, levelNote } from '../lib/scope-labels.ts'
 import { ICON, TINT } from './ApiTokens.tsx'
 import Icon from '../components/Icon.tsx'
 import { Section, SelectRow, Button } from '../components/ui.tsx'
@@ -114,7 +114,7 @@ export default function Connect() {
               iconTint={TINT[c.id]}
               title={categoryLabel(c.id)}
               value={scopes[c.id] ?? 'off'}
-              options={levels.map(lv => ({ value: lv, label: levelLabel(lv) }))}
+              options={levels.map(lv => ({ value: lv, label: levelLabel(lv), subtitle: levelNote(c.id, lv) }))}
               onChange={v => {
                 setPicked({ ...scopes, [c.id]: v })
                 setProblem(null)
