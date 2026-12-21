@@ -14,6 +14,7 @@ import { existsSync, mkdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { forScope, loadLayers, looksSecret, repoRoot, scopeOf } from './env.mjs'
+import { MARK } from './phone-lock.mjs'
 
 const bin = (dir, name) => join(repoRoot, dir, 'node_modules', '.bin', name)
 
@@ -34,7 +35,9 @@ export const services = {
       // A run that was killed (not stopped) leaves its container behind, which would block this one.
       spawnSync('docker', ['rm', '-f', name], { stdio: 'ignore' })
       spawnSync('docker', ['volume', 'create', '--label', `com.docker.compose.project=${project}`, volume], { stdio: 'ignore' })
-      return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
+      // One that `pnpm phone` started ends with its session (phone-lock.mjs).
+      const session = env[MARK] ? ['--label', `${MARK}=${env[MARK]}`] : []
+      return ['docker', ['run', '--rm', '--name', name, '--label', `com.docker.compose.project=${project}`, ...session, '-p', `127.0.0.1:${env.POSTGRES_PORT}:5432`,
         '-e', 'POSTGRES_USER=forklift', '-e', 'POSTGRES_DB=forklift', '-e', 'POSTGRES_HOST_AUTH_METHOD=trust',
         '-v', `${volume}:/var/lib/postgresql`, env.TEST_POSTGRES_IMAGE || 'postgres:19-alpine']]
     }

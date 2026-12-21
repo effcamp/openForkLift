@@ -2,14 +2,14 @@
 // lives, starts everything with the session's mark (scripts/phone-lock.mjs), records the screen, and ends
 // it all: when asked to, when its worktree is gone, or when nobody has used it for a while.
 import { spawn, spawnSync } from 'node:child_process'
-import { accessSync, appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync } from 'node:fs'
+import { accessSync, appendFileSync, closeSync, constants, existsSync, mkdirSync, openSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import net from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
-import { endMarked, hold, lockName } from '../scripts/phone-lock.mjs'
+import { endMarked, hold, lockName, scratchOf } from '../scripts/phone-lock.mjs'
 import { PASSWORD } from './device.ts'
 import { appDir, newSessionDir, repoRoot } from './env.mjs'
-import { ADB_SERVER_PORT, APP, CONSOLE_PORT, phoneOf, scratch, sdk, sleep, tidy, until } from './phone-device.mjs'
+import { ADB_SERVER_PORT, APP, CONSOLE_PORT, phoneOf, sdk, sleep, tidy, until } from './phone-device.mjs'
 
 process.chdir('/') // so that this process never stands in the way of removing its worktree
 const options = JSON.parse(process.argv[2])
@@ -28,6 +28,7 @@ const session = {
   count: 0
 }
 const phone = phoneOf(session)
+const scratch = scratchOf(name)
 const idleMs = Number(process.env.E2E_PHONE_IDLE_MINUTES || 120) * 60_000
 const avd = process.env.E2E_AVD || 'forklift'
 const image = 'system-images;android-37.0;google_apis;x86_64'
@@ -91,21 +92,24 @@ async function checkMachine() {
 async function build() {
   // `cap sync` writes this machine's paths into a tracked file: it goes back to what it was.
   const settings = join(androidDir, 'capacitor.settings.gradle')
-  const clean = spawnSync('git', ['diff', '--quiet', '--', settings], { cwd: repoRoot }).status === 0
+  const before = readFileSync(settings)
   try {
     await finish('Building the app', 'pnpm', ['run', 'build:mobile'], { cwd: appDir, logTo: 'build.log' })
-    await finish('Building the APK', './gradlew', ['assembleDebug', '--no-daemon', '--console=plain'], { cwd: androidDir, logTo: 'build.log' })
+    // No daemons, Gradle's or Kotlin's: another worktree's build could join one, and lose it when this session ends.
+    await finish('Building the APK', './gradlew', ['assembleDebug', '--no-daemon', '-Pkotlin.compiler.execution.strategy=in-process', '--console=plain'], { cwd: androidDir, logTo: 'build.log' })
   } finally {
-    if (clean && existsSync(settings)) spawnSync('git', ['checkout', '--quiet', '--', settings], { cwd: repoRoot })
+    if (existsSync(settings)) writeFileSync(settings, before)
   }
   log('built the debug APK')
 }
 
-const health = () => fetch(`http://127.0.0.1:${apiPort}/api/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.ok, () => false)
+const health = () => fetch(`http://127.0.0.1:${apiPort}/api/health`, { signal: AbortSignal.timeout(2000) }).then((r) => r.json()).catch(() => null)
 
 /** This worktree's API, and its database: the ones that run already, or its own. */
 async function server() {
-  if (await health()) return log(`using the API that already runs on port ${apiPort}`)
+  const running = await health()
+  if (running && running.version !== 'dev') throw new Error(`What answers on port ${apiPort} is not a development API; it is left alone.`)
+  if (running) return log(`using the API that already runs on port ${apiPort}`)
   // `dev.mjs db` replaces a running database, so one somebody started by hand is used as it is.
   const services = (await answers(Number(process.env.POSTGRES_PORT))) ? ['gym-api'] : ['db', 'gym-api']
   const child = launch(process.execPath, ['scripts/dev.mjs', ...services], { env: { NUTRITION_SEED_ON_START: '1' }, logTo: 'server.log' })
@@ -124,10 +128,11 @@ async function boot() {
     log(`made the AVD ${avd}`)
   }
   spawnSync(phone.adbPath, ['start-server'], { env: phone.env })
+  // Its helper netsimd is found through XDG_RUNTIME_DIR and shared by all emulators: this one gets its own.
   // -read-only: what happens on this phone is thrown away with it, so every session starts from the same one.
   const emulator = launch(join(sdk, 'emulator/emulator'), [
     '-avd', avd, '-read-only', '-port', String(CONSOLE_PORT), '-no-window', '-no-audio', '-no-boot-anim', '-no-snapshot', '-gpu', 'swiftshader_indirect'
-  ], { env: { TMPDIR: scratch }, logTo: 'emulator.log' })
+  ], { env: { TMPDIR: scratch, XDG_RUNTIME_DIR: scratch }, logTo: 'emulator.log' })
   emulator.on('exit', (code) => {
     if (!session.ready || closing) return
     log(`the emulator stopped by itself (${code}); closing the session`)
@@ -177,12 +182,18 @@ function record() {
   child.on('exit', () => { if (recorder?.child === child && !closing) void recordAgain(n) })
 }
 
-/** It ended, and not by us: the phone was rebooted by hand, say. The next part starts when it is back. */
+const fetchPart = (n) => phone.adb(['pull', onPhone(n), join(session.dir, n > 1 ? `video-${n}.mp4` : 'video.mp4')], { timeout: 60_000 })
+
+/**
+ * It ended, and not by us: the phone was rebooted by hand, say. The next part starts when it is back; this
+ * one may not play, if Android had no time to finish it.
+ */
 async function recordAgain(n) {
   recorder = null
   log(`the recording stopped by itself (part ${n})`)
   await sleep(3000)
   await until('Android is not up', 240, phone.booted)
+  await fetchPart(n).catch((e) => log(`part ${n} is lost: ${e.message}`))
   if (!recorder && !closing && parts < 20) record()
 }
 
@@ -192,13 +203,13 @@ async function stopRecording() {
   recorder = null
   await phone.sh('pkill -INT screenrecord').catch(() => {})
   await Promise.race([child.ended, sleep(10_000)])
-  await phone.adb(['pull', onPhone(n), join(session.dir, n > 1 ? `video-${n}.mp4` : 'video.mp4')], { timeout: 60_000 })
+  await fetchPart(n)
 }
 
 async function reboot() {
-  const before = await phone.booted()
+  const before = await until('Android is not up', 30, phone.booted)
   await phone.detach()
-  await stopRecording()
+  await stopRecording().catch((e) => log(`could not save the video so far: ${e.message}`))
   await phone.adb(['reboot'])
   await until('Android is not back up', 240, async () => {
     const now = await phone.booted()
@@ -229,6 +240,7 @@ function close() {
   closing ??= (async () => {
     const there = existsSync(join(repoRoot, '.git'))
     if (session.ready && there) await save()
+    session.over = true
     let trouble
     await endMarked(name).catch((e) => { trouble = e.message })
     rmSync(scratch, { recursive: true, force: true })
@@ -243,7 +255,7 @@ function close() {
 }
 
 const lock = await hold(name, async ({ cmd, worktree, attached, count }) => {
-  if (cmd === 'info') return session
+  if (cmd === 'info') return { ...session, clearing: closing !== null }
   if (worktree !== repoRoot) return { refused: session }
   lastUsed = Date.now()
   if (cmd === 'stop') return close()
@@ -269,7 +281,9 @@ const fail = (e) => {
 process.on('uncaughtException', fail)
 process.on('unhandledRejection', fail)
 // `start` was stopped before it was done: nobody is waiting for this phone.
-process.on('disconnect', () => { if (!session.ready) void close() })
+const abandoned = () => { if (!session.ready) void close() }
+process.on('disconnect', abandoned)
+if (!process.connected) abandoned()
 setInterval(() => {
   if (closing) return
   if (!existsSync(join(repoRoot, '.git'))) void close()
@@ -282,7 +296,7 @@ setInterval(() => {
 try {
   await endMarked(name) // what a killed session left
   rmSync(scratch, { recursive: true, force: true })
-  mkdirSync(scratch, { recursive: true })
+  mkdirSync(scratch, { recursive: true, mode: 0o700 })
   await checkMachine()
   session.dir = newSessionDir(options.label)
   if (!options.build && !existsSync(apk)) throw new Error('There is no debug APK yet: start without --no-build.')

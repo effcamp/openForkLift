@@ -28,13 +28,13 @@ const HELP = `  pnpm phone start [screen] [--label <name>]
 // Only one session at a time on a machine: the emulator takes about 5 GB of memory. The rules of the lock
 // are in scripts/phone-lock.mjs, the session's own process is phone-keeper.mjs.
 import { execFileSync, spawn } from 'node:child_process'
-import { readdirSync, rmSync } from 'node:fs'
+import { readdirSync } from 'node:fs'
 import { join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ask, endMarked, hold, lockName, whenFree } from '../scripts/phone-lock.mjs'
+import { ask, lockName, sweep, whenFree } from '../scripts/phone-lock.mjs'
 import { repoRoot } from './env.mjs'
 import { alarmsOf, findWords, notificationsOf, onScreen } from './phone-dumps.mjs'
-import { APP, CONSOLE_PORT, phoneOf, scratch, until } from './phone-device.mjs'
+import { APP, CONSOLE_PORT, phoneOf, until } from './phone-device.mjs'
 
 const lock = lockName()
 const show = (path) => relative(process.cwd(), path) || '.'
@@ -49,20 +49,13 @@ function whoHasIt(s) {
   return `worktree ${s.worktree} (${s.branch || 'no branch'}${s.label ? `, "${s.label}"` : ''}) has had the emulator since ${since}, ${minutes} min`
 }
 
-/** With no session open: ends what a killed one left behind. */
-async function sweep() {
-  const held = await hold(lock, () => ({ error: 'Clearing up after a session that was killed. Try again in a moment.' }))
-  if (!held) return
-  const ended = await endMarked(lock)
-  rmSync(scratch, { recursive: true, force: true })
-  await held.release()
-  if (ended) console.log(`Stopped ${ended} leftover processes of a session that was killed.`)
-}
-
 /** This worktree's open session, or the end of the command. */
 async function mine() {
   const s = await ask(lock, { cmd: 'use', worktree: repoRoot })
-  if (!s) stopWith('No session is open. Start one with `pnpm phone start`.')
+  if (!s) {
+    await sweep(lock)
+    stopWith('No session is open. Start one with `pnpm phone start`.')
+  }
   if (s.refused) stopWith(`Not yours: ${whoHasIt(s.refused)}.`)
   if (s.error) stopWith(s.error)
   return phoneOf(s, ({ attached, count }) => ask(lock, { cmd: 'note', worktree: repoRoot, attached, count }))
@@ -117,6 +110,11 @@ async function start(args) {
   while (!(s = await keeper(options))) {
     const other = await ask(lock, { cmd: 'info' })
     if (!other) continue // it has just let go
+    if (other.clearing) {
+      console.log('Another session is just ending.')
+      await whenFree(lock)
+      continue
+    }
     if (other.error) stopWith(other.error)
     if (other.worktree === repoRoot) stopWith('A session is already open in this worktree. Run `pnpm phone stop` first.')
     if (!wait) stopWith(`Taken: ${whoHasIt(other)}.\n\`pnpm phone start --wait\` waits for it.`)
@@ -131,11 +129,11 @@ Finish with \`pnpm phone stop\`.`)
 }
 
 async function stop() {
-  const reply = await ask(lock, { cmd: 'stop', worktree: repoRoot })
+  const reply = await ask(lock, { cmd: 'stop', worktree: repoRoot }, { patience: 180_000 })
   if (reply?.refused) stopWith(`Not yours to stop: ${whoHasIt(reply.refused)}.`)
   if (reply?.error) stopWith(reply.error)
   if (!reply) {
-    await sweep()
+    await sweep(lock)
     stopWith('No session is open.')
   }
   await whenFree(lock)
@@ -149,7 +147,7 @@ async function stop() {
 async function status() {
   const s = await ask(lock, { cmd: 'info' })
   if (!s) {
-    await sweep()
+    await sweep(lock)
     return console.log('No session is open: the emulator is free.')
   }
   if (s.error) return console.log(s.error)
@@ -272,7 +270,7 @@ async function open([to]) {
 async function reboot() {
   await mine()
   console.log('Rebooting; the recording goes on in a new file.')
-  const reply = await ask(lock, { cmd: 'reboot', worktree: repoRoot })
+  const reply = await ask(lock, { cmd: 'reboot', worktree: repoRoot }, { patience: 360_000 })
   if (!reply?.ok) stopWith(reply?.error ?? 'The session ended.')
   console.log('Android is up. The app is not open: `pnpm phone open`.')
 }

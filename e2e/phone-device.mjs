@@ -3,10 +3,9 @@
 import { execFile } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { appendFileSync, existsSync, mkdirSync, readdirSync, renameSync, rmSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
 import { join } from 'node:path'
 import { promisify } from 'node:util'
-import { lockName, MARK } from '../scripts/phone-lock.mjs'
+import { MARK } from '../scripts/phone-lock.mjs'
 import { repoRoot, session } from './env.mjs'
 
 const exec = promisify(execFile)
@@ -17,15 +16,13 @@ export const APP = 'io.github.effcamp.forklift.test' // the debug build
 const ACTIVITY = `${APP}/io.github.effcamp.forklift.MainActivity`
 export const sdk = process.env.ANDROID_HOME || '/opt/android-sdk'
 
-// The emulator's throwaway disk (over 1 GB) goes here, not in /tmp, which may be memory. Only the lock's
-// holder uses it, so whatever is in it at a start was left by a session that was killed.
-export const scratch = join(process.env.XDG_CACHE_HOME || join(homedir(), '.cache'), lockName())
-
 // Outside the ports adb looks through for emulators (5555 to 5585), and an adb server of the session's
-// own: neither a plain `adb` nor another tool finds this emulator, and this one never finds a phone.
+// own that looks for nothing itself: neither a plain `adb` nor another tool finds this emulator, and this
+// one never finds a phone or an emulator started by hand.
 export const CONSOLE_PORT = 5600
 export const ADB_SERVER_PORT = 15037
 const serial = `emulator-${CONSOLE_PORT}`
+const ADB = { ANDROID_ADB_SERVER_PORT: String(ADB_SERVER_PORT), ADB_LOCAL_TRANSPORT_MAX_PORT: '5553', ADB_USB: '0', ADB_MDNS: '0' }
 
 /** Runs `check` until it answers something, for at most `seconds`. */
 export async function until(what, seconds, check) {
@@ -39,13 +36,15 @@ export async function until(what, seconds, check) {
 
 /**
  * The phone of a session, `{ mark, dir, attached, count }`. `attached` is the WebView the Playwright CLI is
- * on, `{ n, pid, port }`, and `count` how many it has been on; `note` is called when they change.
+ * on, `{ n, pid, port }`, and `count` how many it has been on; `note` is called when they change. Once
+ * `over`, nothing more is run: the first adb command would start a server again.
  */
 export function phoneOf(s, note = async () => {}) {
-  const env = { ...process.env, ANDROID_HOME: sdk, ANDROID_ADB_SERVER_PORT: String(ADB_SERVER_PORT), [MARK]: s.mark }
+  const env = { ...process.env, ANDROID_HOME: sdk, ...ADB, [MARK]: s.mark }
   const adbPath = join(sdk, 'platform-tools/adb')
 
   async function adb(args, { timeout = 30_000, input, encoding = 'utf8' } = {}) {
+    if (s.over) throw new Error('the session is over')
     const running = exec(adbPath, ['-s', serial, ...args], { env, timeout, encoding, maxBuffer: 256 * 1024 * 1024 })
     if (input !== undefined) running.child.stdin.end(input)
     return (await running).stdout

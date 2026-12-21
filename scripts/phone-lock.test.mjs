@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import { spawn } from 'node:child_process'
 import { once } from 'node:events'
+import net from 'node:net'
 import test from 'node:test'
 import { ask, endMarked, hold, MARK, marked, whenFree } from './phone-lock.mjs'
 
@@ -53,8 +54,24 @@ void test('a killed holder leaves no lock behind, and wakes who waits', options,
   const waited = whenFree(name)
   child.kill('SIGKILL')
   await waited
-  const lock = await hold(name, () => ({}))
+  // The connection can end a moment before the name is free; `start` tries again too.
+  let lock = null
+  for (let i = 0; !lock && i < 100; i++) {
+    lock = await hold(name, () => ({}))
+    if (!lock) await new Promise((r) => setTimeout(r, 20))
+  }
   assert.ok(lock)
+  await lock.release()
+})
+
+void test('a holder that says nothing, or hears nonsense, holds up nobody', options, async () => {
+  const name = freshName()
+  const lock = await hold(name, () => new Promise(() => {}))
+  assert.match((await ask(name, { cmd: 'info' }, { patience: 100 })).error, /does not answer/)
+  const stray = net.connect(`\0${name}`, () => stray.write('hello\n'))
+  stray.on('error', () => {})
+  await once(stray, 'close')
+  assert.equal(await hold(name, () => ({})), null)
   await lock.release()
 })
 

@@ -52,7 +52,7 @@ shows: notifications, alarms, permissions, plugins, reboots. The emulator needs 
 | `pnpm phone notifications`, `alarms` | What the app shows and has set. |
 | `pnpm phone time <when>`, `zone <zone>` | Set the clock (`21:29:55`, `2026-04-21T21:29`, `+30m`, `real`) and the time zone. |
 | `pnpm phone offline`, `online`, `kill`, `open`, `reboot` | Take the network away, end the app's process, open the app (again), restart Android. |
-| `pnpm phone adb <arguments>` | Anything else, on this emulator only. |
+| `pnpm phone adb <arguments>` | Anything else, on this emulator only. For a reboot, `phone reboot`: it saves the recording first. |
 | `pnpm phone stop` | Save everything to the session folder, and stop everything the session started. |
 
 The session folder is like a browser's: `video.mp4`, `trace/`, `final.png`, `console.log`, `requests.txt`,
@@ -70,8 +70,8 @@ How it works, and what it leaves alone:
   the system frees it when that process ends, so a killed session blocks nobody: the next command clears
   away what it left. The process also ends the session when its worktree is gone, or after two hours in which nobody
   used it (`E2E_PHONE_IDLE_MINUTES`).
-- **Stopping** goes by a mark in the environment of everything a session starts (`scripts/phone-lock.mjs`),
-  never by name, port or a saved process id. A server or database that ran already is used and left running.
+- **Stopping** goes by a mark that everything a session starts carries, processes and the database's container
+  (`scripts/phone-lock.mjs`), never by name, port or a saved process id. A server or database that ran already is used and left running.
 
 ## What the specs run against
 
