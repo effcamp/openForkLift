@@ -145,4 +145,28 @@ describe('converting the unit while another device logs in the old one', () => {
       expect(S.workouts[0].entries[0].sets[0].w).toBe(convertWeight(60, 'kg', 'lb'))
     }
   })
+
+  it('a unit switch does not make an edit that lost look like a newer one', async () => {
+    const server = recordServer(api, clone(KG))
+    await inStep(server)
+    // Edited here with no connection, then corrected and switched elsewhere; something else is edited here last.
+    useStore.getState().update(s => { s.workouts[0].entries[0].sets[0].r = 4 })
+    const real = api.getMockImplementation()
+    api.mockImplementation(async () => { throw Object.assign(new Error('offline'), { status: undefined }) })
+    await useStore.getState().pushState()
+    api.mockImplementation(real)
+    const at = Date.now() + 5_000
+    vi.useFakeTimers({ now: at + 1000, toFake: ['Date'] })
+    const theirs = convertStateUnit(server.doc(), 'lb')
+    theirs.workouts[0].entries[0].sets[0].r = 6
+    server.write({ ...theirs, unitSet: { at, convert: true } }, at)
+    useStore.getState().update(s => { s.restSec = 75 })
+    await useStore.getState().pushState()
+    vi.useRealTimers()
+    for (const S of [useStore.getState().S, server.doc()]) {
+      expect(S.unit).toBe('lb')
+      expect(S.restSec).toBe(75)
+      expect(S.workouts[0].entries[0].sets[0].r).toBe(6)
+    }
+  })
 })
