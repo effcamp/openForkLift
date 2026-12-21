@@ -118,6 +118,50 @@ describe('the daily targets', () => {
     expect(history.at(-1)?.targets).toMatchObject({ protein: 175, fat: 65, carbohydrate: 230 })
   })
 
+  it('an emptied g per kg stays empty, and the grams stay as they are', async () => {
+    user = { ...user, settings: { macroPerKg: { protein: 2, fat: 0.8 } } }
+    await open()
+    await screen.type('Protein (g/kg)', '')
+    expect(await screen.value('Protein (g/kg)')).toBe('')
+    // on the way to another number: the grams and the carbs follow it
+    await screen.type('Protein (g/kg)', '2.2')
+    await screen.type('Fat (g/kg)', '')
+    expect(await screen.value('Fat (g/kg)')).toBe('')
+    expect(screen.page()).toContain('Protein follows your weight')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.said()).toBe('Saved'))
+    expect(user.settings.macroPerKg).toEqual({ protein: 2.2 })
+    expect(history.at(-1)?.targets).toEqual({ ...BASE, protein: 175, carbohydrate: 230 })
+    await screen.until(async () => expect(await screen.can('Save')).toBe(false))
+    expect(await screen.value('Protein (g/kg)')).toBe('2.2')
+    expect(await screen.value('Fat (g/kg)')).toBe('')
+  })
+
+  it('with both g per kg emptied, nothing follows the weight any more', async () => {
+    user = { ...user, settings: { macroPerKg: { protein: 2, fat: 0.8 } } }
+    await open()
+    await screen.type('Protein (g/kg)', '')
+    await screen.type('Fat (g/kg)', '')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.said()).toBe('Saved'))
+    expect(user.settings.macroPerKg).toBeNull()
+    await screen.until(async () => expect(await screen.isOn('Protein and fat per kg')).toBe(false))
+    expect(await screen.value('Protein (g)')).toBe('150')
+    expect(history.at(-1)?.targets).toEqual(BASE)
+  })
+
+  it('a g per kg typed again without a recent weigh-in keeps the grams there were', async () => {
+    user = { ...user, settings: { macroPerKg: { protein: 2, fat: 0.8 } } }
+    useStore.setState(st => ({ S: { ...st.S, bodyweight: [] } }))
+    await open()
+    await screen.type('Protein (g/kg)', '')
+    await screen.type('Protein (g/kg)', '2.2')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.said()).toBe('Saved'))
+    expect(user.settings.macroPerKg).toEqual({ protein: 2.2, fat: 0.8 })
+    expect(history.at(-1)?.targets).toEqual(BASE)
+  })
+
   it('a save that fails keeps what was typed, to send again', async () => {
     await open()
     await screen.type('Energy (kcal)', '2350')

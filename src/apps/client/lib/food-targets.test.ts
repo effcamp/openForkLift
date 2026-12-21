@@ -49,6 +49,8 @@ describe('macros', () => {
   it('sets protein and fat per kg, carbs take the rest', () => {
     expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, 2400)).toEqual({ protein: 160, fat: 65, carbohydrate: 295 })
     expect(gramsPerKg({ protein: 2, fat: 0.8 }, 80, null)).toEqual({ protein: 160, fat: 65 })
+    // one that is left empty has no grams, and the carbs cannot be worked out
+    expect(gramsPerKg({ protein: null, fat: 0.8 }, 80, 2400)).toEqual({ fat: 65 })
     expect(perKgFrom({ protein: 160, fat: null }, 80)).toEqual({ protein: 2, fat: 0.8 })
     expect(perKgFrom({ protein: 900, fat: 10 }, 80)).toEqual({ protein: 4, fat: 0.3 })
   })

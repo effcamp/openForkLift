@@ -22,7 +22,8 @@ import {
   restDayLess,
   shareOf,
   splitGrams,
-  weekBalance
+  weekBalance,
+  type PerKg
 } from '../lib/food-targets.ts'
 import { targetsQuery, userQuery, useFoodUser } from '../lib/food-queries.ts'
 import { Button, NumberField, Row, Section, Segmented, Stepper, Switch } from '../components/ui.tsx'
@@ -74,7 +75,6 @@ const valsOf = (t0: DayTargets | null): Vals => Object.fromEntries(FIELDS.map(([
 
 type Prefs = ReturnType<typeof useFoodPrefs>
 type Own = { p: number | null; c: number | null; f: number | null } | null
-type PerKg = { protein: number; fat: number }
 // energy and water are kept in kcal and ml, and typed in the units the settings say
 const shownIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
   v == null
@@ -90,11 +90,21 @@ const unitIn = (prefs: Prefs, k: Field, u: string): string =>
   k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
 const savedPkOf = (user: ReturnType<typeof useFoodUser>): PerKg | null =>
   user?.settings.macroPerKg
-    ? { protein: user.settings.macroPerKg.protein ?? 2, fat: user.settings.macroPerKg.fat ?? 0.8 }
+    ? { protein: user.settings.macroPerKg.protein ?? null, fat: user.settings.macroPerKg.fat ?? null }
     : null
-const formFooter = (perKg: boolean, proteinPerKg: number | null) =>
-  perKg
-    ? t('Protein and fat follow your weight: the weekly check-in works out the grams again.')
+/** As it is saved: an emptied one is left out, and with both empty nothing follows the weight. */
+const macroPerKgOf = (pk: PerKg | null) =>
+  pk && (pk.protein !== null || pk.fat !== null)
+    ? { ...(pk.protein === null ? {} : { protein: pk.protein }), ...(pk.fat === null ? {} : { fat: pk.fat }) }
+    : null
+const formFooter = (pk: PerKg | null, proteinPerKg: number | null) =>
+  pk && (pk.protein !== null || pk.fat !== null)
+    ? pk.protein === null || pk.fat === null
+      ? t(
+          '{0} follows your weight: the weekly check-in works out the grams again.',
+          pk.protein === null ? t('Fat') : t('Protein')
+        )
+      : t('Protein and fat follow your weight: the weekly check-in works out the grams again.')
     : proteinPerKg
       ? t('That is {0} g of protein per kg of body weight.', fmtNum(Math.round(proteinPerKg * 10) / 10))
       : undefined
@@ -265,7 +275,7 @@ function TargetsForm({
   const [typed, setTyped] = useState<Vals | null>(null)
   const vals = typed ?? initial
   const setVals = (change: (v: Vals) => Vals) => setTyped(v => change(v ?? initial))
-  const [pkSet, setPk] = useState<{ protein: number; fat: number } | null | undefined>(undefined)
+  const [pkSet, setPk] = useState<PerKg | null | undefined>(undefined)
   const pk = pkSet === undefined ? savedPk : pkSet
   const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
   // today until another day is picked, so a screen left open past midnight does not start yesterday
@@ -292,11 +302,15 @@ function TargetsForm({
     setVals(v => ({ ...v, ...gramsPerKg(next, weightKg, kcal) }))
   }
   const setPkField = (k: 'protein' | 'fat', v: number | null) => {
-    if (!pk || v === null) return
+    if (!pk) return
+    if (v === null) {
+      // it no longer follows the weight; its grams stay, as they do when the switch is turned off
+      setPk({ ...pk, [k]: null })
+      return
+    }
     const next = { ...pk, [k]: Math.min(k === 'protein' ? 4 : 2.5, v) }
     setPk(next)
-    if (weightKg && next[k] >= (k === 'protein' ? 0.5 : 0.3))
-      setVals(s => ({ ...s, ...gramsPerKg(next, weightKg, kcal) }))
+    if (weightKg && v >= (k === 'protein' ? 0.5 : 0.3)) setVals(s => ({ ...s, ...gramsPerKg(next, weightKg, kcal) }))
   }
   const setField = (k: Field, v: number | null) =>
     setVals(s => {
@@ -315,7 +329,7 @@ function TargetsForm({
     setBusy(true)
     try {
       const pkChanged = JSON.stringify(pk) !== JSON.stringify(savedPk)
-      await saveTargets(from, targets, pkChanged ? { macroPerKg: pk } : undefined)
+      await saveTargets(from, targets, pkChanged ? { macroPerKg: macroPerKgOf(pk) } : undefined)
       // what holds today is on screen again; targets for a later day stay as typed
       if (from <= today) {
         setTyped(null)
@@ -332,7 +346,7 @@ function TargetsForm({
 
   return (
     <>
-      <Section footer={formFooter(!!pk, proteinPerKg)}>
+      <Section footer={formFooter(pk, proteinPerKg)}>
         {FIELDS.map(([k, u]) => (
           <Fragment key={k}>
             {k === 'protein' && <PerKgRow weightKg={weightKg} unit={unit} on={!!pk} toggle={togglePk} />}

@@ -62,15 +62,30 @@ export function splitGrams(
   }
 }
 
-/** Grams from protein and fat per kg of body weight; carbohydrate takes what is left of the energy. */
+/** Protein and fat in g per kg of body weight; null is one that does not follow the weight. */
+export interface PerKg {
+  protein: number | null
+  fat: number | null
+}
+
+/**
+ * Grams from protein and fat per kg of body weight; carbohydrate takes what is left of the energy.
+ * Without one of the two, that one and the carbohydrate stay out of the answer.
+ */
 export function gramsPerKg(
-  pk: { protein: number; fat: number },
+  pk: PerKg,
   weightKg: number,
   kcal: number | null
-): { protein: number; fat: number; carbohydrate?: number } {
-  const protein = round(pk.protein * weightKg, 5)
-  const fat = round(pk.fat * weightKg, 5)
-  return { protein, fat, ...(kcal ? { carbohydrate: round(Math.max(0, (kcal - protein * 4 - fat * 9) / 4), 5) } : {}) }
+): { protein?: number; fat?: number; carbohydrate?: number } {
+  const protein = pk.protein === null ? undefined : round(pk.protein * weightKg, 5)
+  const fat = pk.fat === null ? undefined : round(pk.fat * weightKg, 5)
+  return {
+    ...(protein === undefined ? {} : { protein }),
+    ...(fat === undefined ? {} : { fat }),
+    ...(kcal && protein !== undefined && fat !== undefined
+      ? { carbohydrate: round(Math.max(0, (kcal - protein * 4 - fat * 9) / 4), 5) }
+      : {})
+  }
 }
 
 /** Per-kg values to start from: what the grams are now, within what the server takes. */
