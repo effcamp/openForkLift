@@ -3,7 +3,7 @@
 import type { DayTargets, NutrientMap, NutrientTotals } from '@forklift/contract/food/types'
 import { isSnack } from '@forklift/core/food-prefs'
 import {
-  DEFAULT_FOOD_REMINDERS,
+  MEAL_REMINDER_DELAY_MIN,
   REMINDER_MEALS,
   type FoodReminderSettings,
   type ReminderMeal
@@ -60,14 +60,20 @@ export interface MealClock {
 }
 
 const minutesOf = (clock: ClockTime): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
-/** From when each main meal is the one to log. */
-const FROM: Record<ReminderMeal, ClockTime> = { breakfast: '00:00', lunch: '12:00', dinner: '16:00' }
+/** From when lunch and dinner are the meal to log. */
+const FROM = { lunch: '12:00', dinner: '16:00' }
 
-/** Whether the clock has reached a meal. One whose reminder rings an hour later than usual starts an hour later. */
-function reached(id: ReminderMeal, { time, reminders }: MealClock): boolean {
-  const { on, time: rings } = reminders[id]
-  const later = on && id !== 'breakfast' ? minutesOf(rings) - minutesOf(DEFAULT_FOOD_REMINDERS.meals[id].time) : 0
-  return minutesOf(time) >= minutesOf(FROM[id]) + later
+/**
+ * From which minute of the day a main meal is the one to log. A reminder that is on only moves that when
+ * the two disagree: a meal is on by the time it is usually eaten, half an hour before its reminder, and
+ * the one before it stays on for an hour after its own.
+ */
+function startOf(id: ReminderMeal, reminders: MealClock['reminders']): number {
+  if (id === 'breakfast') return 0
+  const own = reminders[id]
+  const before = reminders[id === 'lunch' ? 'breakfast' : 'lunch']
+  const from = Math.max(minutesOf(FROM[id]), before.on ? minutesOf(before.time) + 60 : 0)
+  return own.on ? Math.min(from, minutesOf(own.time) - MEAL_REMINDER_DELAY_MIN) : from
 }
 
 /**
@@ -84,6 +90,7 @@ export function mealFor(
   // until the day is read nobody knows its meals: the one asked for stands
   if (asked && (!meals.length || meals.some(m => m.id === asked))) return asked
   const main = REMINDER_MEALS.filter(id => !meals.length || meals.some(m => m.id === id))
-  if (date === now.day && main.length) return main.filter(id => reached(id, now)).at(-1) ?? (main[0] as string)
+  if (date === now.day && main.length)
+    return main.filter(id => startOf(id, now.reminders) <= minutesOf(now.time)).at(-1) ?? (main[0] as string)
   return (meals.find(m => !isSnack(m)) ?? meals[0])?.id ?? 'breakfast'
 }

@@ -38,8 +38,8 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
 const USUAL_SHARE = 1 / 4
 
 /**
- * Whether a food or a recipe is usually logged in a meal. One not logged lately, or from a server that
- * does not count meals yet, goes by the meal it was logged in last; one only ever put in a recipe has none.
+ * Whether a food or a recipe is usually logged in a meal. A food not logged lately, or from a server that
+ * does not count meals yet, goes by the meal it was logged in last. One only ever put in a recipe has none.
  */
 export function usualIn(x: Pick<Food, 'meals' | 'last'>, meal: string): boolean {
   const all = Object.values(x.meals ?? {}).reduce((a, n) => a + n, 0)

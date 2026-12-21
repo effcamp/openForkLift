@@ -77,14 +77,27 @@ describe('mealFor', () => {
     ])
     expect(mealFor(meals, 'gone', DAY, at('12:00'))).toBe('lunch')
   })
-  it('moves with a meal reminder that is on', () => {
-    const lunch = { lunch: { on: true, time: '14:00' } } // an hour later than usual
-    expect(byClock('12:59', meals, lunch)).toBe('breakfast')
-    expect(byClock('13:00', meals, lunch)).toBe('lunch')
-    const dinner = { dinner: { on: true, time: '18:30' } } // an hour earlier
-    expect(byClock('14:59', meals, dinner)).toBe('lunch')
-    expect(byClock('15:00', meals, dinner)).toBe('dinner')
-    expect(byClock('12:00', meals, { lunch: { on: false, time: '14:00' } })).toBe('lunch')
+  it('makes room for a meal reminder that is on', () => {
+    const on = (time: string) => ({ on: true, time })
+    // one that fits changes nothing
+    const usual = { breakfast: on('08:30'), lunch: on('14:00'), dinner: on('20:30') }
+    expect(['11:59', '12:00', '15:59', '16:00'].map(t => byClock(t, meals, usual))).toEqual([
+      'breakfast',
+      'lunch',
+      'lunch',
+      'dinner'
+    ])
+    // an early meal starts half an hour before it
+    expect(byClock('11:14', meals, { lunch: on('11:45') })).toBe('breakfast')
+    expect(byClock('11:15', meals, { lunch: on('11:45') })).toBe('lunch')
+    expect(byClock('14:59', meals, { dinner: on('15:30') })).toBe('lunch')
+    expect(byClock('15:00', meals, { dinner: on('15:30') })).toBe('dinner')
+    // a late one keeps the next waiting for an hour
+    expect(byClock('17:29', meals, { lunch: on('16:30') })).toBe('lunch')
+    expect(byClock('17:30', meals, { lunch: on('16:30') })).toBe('dinner')
+    expect(byClock('12:29', meals, { breakfast: on('11:30') })).toBe('breakfast')
+    // one that is off says nothing
+    expect(byClock('11:30', meals, { lunch: { on: false, time: '11:00' } })).toBe('breakfast')
   })
   it('knows a renamed meal by its id, and makes do with the meals there are', () => {
     const renamed = [

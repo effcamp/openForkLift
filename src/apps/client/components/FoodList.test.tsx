@@ -181,11 +181,11 @@ it('has the recipe logged lately among the recent foods, by when each was used',
   await until(() => expect(at()).toBe('/food/recipes/r1?meal=dinner&view=recent'))
 })
 
-it('shows the recent foods it has at once, without waiting for the recipes', async () => {
+it('shows the recent foods it has without a connection', async () => {
   queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: [food('f1', 'Oats') as Food], recipes: [] })
   s.online = false
   await open()
-  expect(button('Log Oats, 100 g')).toBeTruthy()
+  await shows('Log Oats, 100 g')
 })
 
 it('logs a favourite and a recipe with one tap on their chip and one on +', async () => {

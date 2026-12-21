@@ -313,7 +313,11 @@ function Pages({
 
 const rowId = (x: RecentItem) => ('recipe' in x ? x.recipe : x.food).id
 
-/** The foods logged most, those of the meal first; undefined while they are looked up. */
+/** The server is being asked, and has not failed to answer yet. */
+const asking = (...queries: { isFetching: boolean; failureCount: number }[]) =>
+  queries.some(q => q.isFetching && !q.failureCount)
+
+/** The foods logged most, those of the meal first. */
 function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; tab: boolean }) {
   const today = todayISO()
   const all = useQuery(trpc.food.foods.frequent.queryOptions({ today }, { enabled, select: r => r.items }))
@@ -322,9 +326,8 @@ function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; 
   const own = useQuery(
     trpc.food.foods.frequent.queryOptions({ today, meal }, { enabled: enabled && !tab, select: r => r.items })
   )
-  const answered = [all, ...(tab ? [] : [own])].every(q => (q.data ?? q.error) != null)
-  const foods = answered && (all.data ?? own.data) ? mostOften(all.data ?? [], own.data ?? [], meal) : undefined
-  return { data: foods?.map(food => ({ food })), error: all.error }
+  const foods = (all.data ?? own.data) && mostOften(all.data ?? [], own.data ?? [], meal)
+  return { data: foods?.map(food => ({ food })), error: all.error, asking: asking(all, own) }
 }
 
 /** What was used lately, or most often: the usual foods of the meal it goes into first (#456). */
@@ -347,9 +350,13 @@ function Recent({
   const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often }))
   const recipes = useQuery({ ...recipesQuery(), enabled: !often })
   const most = useMostOften({ enabled: often, meal: into.meal, tab })
-  // asked in one request; foods this device already has do not wait for the recipes
+  // foods this device already has do not need the recipes
   const used = latest.data && byLastUse(latest.data, recipes.data ?? [], into.meal)
-  const data = useHeldOrder<RecentItem>(often ? most.data : used, rowId, `${often} ${into.meal}`)
+  const data = useHeldOrder<RecentItem>(often ? most.data : used, {
+    idOf: rowId,
+    key: `${often} ${into.meal}`,
+    asking: often ? most.asking : asking(latest, recipes)
+  })
   const { error } = often ? most : latest
   return (
     <>

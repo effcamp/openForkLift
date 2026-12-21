@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 
-/** How long a list may still move after it appears: the time the server takes to answer. */
-export const SETTLE_MS = 1000
+/** How long a list waits for the server before it shows what this device has. */
+export const WAIT_MS = 500
 
 /** The rows in the order of `ids`; ones that are not in it come last, as they are. */
 export function inOrder<T>(rows: readonly T[], ids: readonly string[], idOf: (row: T) => string): T[] {
@@ -11,24 +11,33 @@ export function inOrder<T>(rows: readonly T[], ids: readonly string[], idOf: (ro
 }
 
 /**
- * Rows that stay where they are once the list has settled: what a later answer brings goes to the end,
- * so nothing moves under a finger. Another `key` (what the list is sorted by), or leaving the app, lets go.
+ * Rows that never move once they show: what a later answer adds goes to the end, so nothing slips under
+ * a finger. While the server is being asked (`asking`) they wait for it, but not for long. Another `key`
+ * (what the list is sorted by), or coming back to the app, starts over.
  */
-export function useHeldOrder<T>(rows: T[] | undefined, idOf: (row: T) => string, key: string): T[] | undefined {
-  const [held, setHeld] = useState<{ key: string; ids: string[] } | null>(null)
-  const kept = held?.key === key ? held.ids : null
-  const ids = rows?.map(idOf).join(' ')
+export function useHeldOrder<T>(
+  rows: T[] | undefined,
+  { idOf, key, asking }: { idOf: (row: T) => string; key: string; asking: boolean }
+): T[] | undefined {
+  const [visit, setVisit] = useState(0)
+  const now = `${visit} ${key}`
+  const [waited, setWaited] = useState('')
+  const [held, setHeld] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] })
   useEffect(() => {
-    if (ids === undefined || kept) return undefined
-    const timer = setTimeout(() => setHeld({ key, ids: ids.split(' ') }), SETTLE_MS)
+    const timer = setTimeout(() => setWaited(now), WAIT_MS)
     return () => clearTimeout(timer)
-  }, [ids, kept, key])
+  }, [now])
   useEffect(() => {
-    const away = () => {
-      if (document.hidden) setHeld(null)
+    const back = () => {
+      if (!document.hidden) setVisit(n => n + 1)
     }
-    document.addEventListener('visibilitychange', away)
-    return () => document.removeEventListener('visibilitychange', away)
+    document.addEventListener('visibilitychange', back)
+    return () => document.removeEventListener('visibilitychange', back)
   }, [])
-  return rows && kept ? inOrder(rows, kept, idOf) : rows
+
+  const ids = held.key === now ? held.ids : []
+  if (!rows || (asking && !ids.length && waited !== now)) return undefined
+  const added = rows.map(idOf).filter(id => !ids.includes(id))
+  if (added.length) setHeld({ key: now, ids: [...ids, ...added] })
+  return inOrder(rows, ids, idOf)
 }
