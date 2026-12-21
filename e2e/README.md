@@ -42,7 +42,8 @@ Everything under `.artifacts/` is gitignored.
 `pnpm test` starts `pnpm dev:gym` from the repo root (Postgres in Docker, the API, the app on
 `GYM_WEB__PORT`), or reuses it when it already runs on this worktree's ports, and stops it after.
 So Docker must be running. The API seeds the food catalogue on its first start
-(`NUTRITION_SEED_ON_START=1`), and the specs sign in as the one owner, making it on a fresh database.
+(`NUTRITION_SEED_ON_START=1`), and the specs sign in as the one owner, which `global-setup.ts` makes on a fresh
+database before the first of them starts.
 
 - `tests/smoke.spec.ts`: the app loads on a phone with no errors.
 - `tests/food-speed.spec.ts`: a typed barcode finds its food and logs it, and how many taps the everyday food logs take from the Food tab (search
@@ -60,7 +61,7 @@ So Docker must be running. The API seeds the food catalogue on its first start
 - `tests/two-devices.spec.ts`: two browsers that logged while one had no connection end up with both workouts, and
   a sign-out keeps a workout that was not sent yet for the next sign-in.
 - `tests/edit-workout.spec.ts`: a past workout's sets are corrected where it is, and the same workout corrected on two
-  devices, one of them without a connection, ends as the last edit on both.
+  devices, one of them without a connection, ends as the last edit on both, also when that one was edited twice.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
 

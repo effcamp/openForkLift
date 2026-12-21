@@ -6,6 +6,7 @@ const record = Boolean(process.env.E2E_RECORD)
 
 export default defineConfig({
   testDir: 'tests',
+  globalSetup: './global-setup.ts',
   outputDir: `${artifactsDir}/test-results`,
   timeout: 30_000,
   expect: { timeout: 10_000 },
