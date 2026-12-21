@@ -10,7 +10,7 @@ import { diary, patchSettings } from '../store/useFood.ts'
 import { useStore } from '../store/useStore.ts'
 import type { State } from '@forklift/core/model'
 import { t } from '@forklift/core/i18n'
-import { DAYS, fmtNum } from '@forklift/core/format'
+import { DAYS, fmtNum, todayISO } from '@forklift/core/format'
 import { mealFor, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import {
@@ -30,7 +30,6 @@ import { queryClient, trpc } from '../lib/query.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
 import type { DayTargets, Food, MealPlanItem, NutrientTotals, SavedMeal } from '@forklift/contract/food/types'
-import { foodToday } from '@forklift/core/food-prefs'
 import '../views/food-numbers.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -208,7 +207,7 @@ export function PlannedRow({ p, meal, date }: { p: MealPlanItem; meal: SavedMeal
   }
   const setSkipped = async (skipped: boolean) => {
     const plan = (await foodUser()).settings.mealPlan ?? []
-    await patchSettings({ mealPlan: skipOn(plan, p.id, date, skipped, foodToday()) })
+    await patchSettings({ mealPlan: skipOn(plan, p.id, date, skipped, todayISO()) })
   }
   const skip = async () => {
     setBusy(true)

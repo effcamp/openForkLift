@@ -264,15 +264,12 @@ const tokenSearchInput = searchFoodsInput.pick({ q: true, page: true, pageSize: 
 
 export const tokenFoodRouter = router({
   // GET /me
-  settings: read
-    .meta({ description: 'The hour a food day starts (a snack at 01:30 can belong to the evening) and its meals.' })
-    .query(async ({ ctx }) => {
-      const { settings } = (await ctx.food('me.get')).user
-      return {
-        dayStartHour: settings.dayStartHour ?? 0,
-        mealSlots: (settings.mealSlots ?? []).map(s => ({ id: s.id, name: s.name }))
-      }
-    }),
+  settings: read.meta({ description: 'The meals of the day.' }).query(async ({ ctx }) => {
+    const { settings } = (await ctx.food('me.get')).user
+    return {
+      mealSlots: (settings.mealSlots ?? []).map(s => ({ id: s.id, name: s.name }))
+    }
+  }),
   // GET /diary/{date}, /me/targets, /intakes
   day: read
     .meta({

@@ -4,16 +4,14 @@
 // FoodReminders.java), which fires them with the app closed.
 //
 // The rules:
-// - A dose is due on a food day when its supplement is in the stack, not paused, and its schedule
+// - A dose is due on a day when its supplement is in the stack, not paused, and its schedule
 //   has that weekday (an empty list is every day). One already taken today is not reminded.
 // - A meal is reminded on every day, unless something is already logged in it today.
-// - Times are wall-clock times ('HH:MM') on the food day. A food day can start after midnight
-//   (Settings, Food, Day starts at): a dose at 00:30 with a day start of 4 belongs to the food day
-//   before, and rings on the calendar day after it.
+// - Times are wall-clock times ('HH:MM') on the calendar day the dose or the meal is logged on.
 // - Nothing in the past is handed over: the phone never rings late for a time that has gone.
 // - A supplement's reminder can be snoozed for the lengths the supplement offers. Which dose is
 //   snoozed until when is the phone's own business (FoodReminderPlan.java); it stays the dose of its
-//   food day, also when the snooze runs past midnight.
+//   day, also when the snooze runs past midnight.
 import { addDays, instantAt, isClock, isDay, weekdayOf, zoneHere, type ClockTime } from './time.ts'
 import type { ISODate, Millis } from './model.ts'
 
@@ -89,15 +87,13 @@ export interface ReminderStackItem {
   active: boolean
   /** null when it has no schedule; `days` 0 = Sunday, empty for every day */
   schedule: { times: string[]; days: number[]; servings: number } | null
-  /** today's doses, as the server answered them for the food day */
+  /** today's doses, as the server answered them */
   today: { doses: { time: string; taken: boolean }[] }
 }
 
-/** A reminder worked out: what, which food day it counts on, and when it rings. */
+/** A reminder worked out: what, on which day, and when it rings. */
 interface Due {
-  /** the food day: what the dose or the meal is logged on */
-  foodDate: ISODate
-  /** the calendar day and wall-clock time it rings at */
+  /** the day the dose or the meal is logged on, and the wall-clock time it rings at */
   date: ISODate
   time: ClockTime
   /** when that is, in the zone it was worked out in */
@@ -115,37 +111,28 @@ export interface DueMeal extends Due {
   planned: string[]
 }
 
-/** Where a time of a food day falls: before the day start it is on the calendar day after. */
-export function ringsOn(foodDate: ISODate, time: ClockTime, dayStartHour: number): ISODate {
-  const h = Number(time.slice(0, 2))
-  return h < dayStartHour ? addDays(foodDate, 1) : foodDate
-}
-
 interface Window {
-  /** today's food day (core/food-prefs.ts foodDay) */
   today: ISODate
-  dayStartHour: number
   now: Millis
   tz?: string
   days?: number
 }
 
-function* foodDays({ today, days = FOOD_REMINDER_DAYS }: Window): Generator<ISODate> {
+function* daysOf({ today, days = FOOD_REMINDER_DAYS }: Window): Generator<ISODate> {
   for (let i = 0; i < days; i++) yield addDays(today, i)
 }
 
-function when(foodDate: ISODate, time: ClockTime, w: Window): Due | null {
+function when(date: ISODate, time: ClockTime, w: Window): Due | null {
   if (!isClock(time)) return null
-  const date = ringsOn(foodDate, time, w.dayStartHour)
   const at = instantAt(date, time, w.tz ?? zoneHere())
-  return at > w.now ? { foodDate, date, time, at } : null
+  return at > w.now ? { date, time, at } : null
 }
 
 /** Every scheduled dose still to come in the window, soonest first. */
 export function dueDoses(items: readonly ReminderStackItem[], w: Window): DueDose[] {
   if (!isDay(w.today)) return []
   const out: DueDose[] = []
-  for (const day of foodDays(w)) {
+  for (const day of daysOf(w)) {
     const weekday = weekdayOf(day)
     for (const item of items) {
       const s = item.schedule
@@ -180,7 +167,7 @@ export function dueMeals(
 ): DueMeal[] {
   if (!isDay(w.today)) return []
   const out: DueMeal[] = []
-  for (const day of foodDays(w)) {
+  for (const day of daysOf(w)) {
     for (const slot of REMINDER_MEALS) {
       const m = settings.meals[slot]
       if (!m.on || !meals.includes(slot)) continue

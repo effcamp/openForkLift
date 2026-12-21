@@ -111,7 +111,8 @@ keeps the two in step.
 - A supplement says what its amount means: the nutrient itself, a chemical form, or another ingredient.
   A form becomes an elemental amount only for exactly defined compounds
   (`src/packages/food/modules/supplements/compounds.ts`).
-- A food day is the person's local day, decided on the device.
+- A food day is the calendar day where the person is, from midnight, decided on the device. A screen left
+  open moves to the new day by itself (`src/apps/client/lib/today.ts`).
 - Supplement and meal reminders ring on the phone (`lib/food-reminders.ts`). Their settings are in the
   synced profile (`S.foodReminders`, `lib/food-reminder-settings.ts`), so every phone shares them; what
   Android allows (notifications, ringing on the minute) is each phone's own. Which doses and meals are

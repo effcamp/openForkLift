@@ -5,7 +5,7 @@
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
@@ -18,7 +18,7 @@ import './food.css'
 export default function FoodAdd() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = foodToday()
+  const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const day = useDiaryDay(date) // the meals to log into
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))

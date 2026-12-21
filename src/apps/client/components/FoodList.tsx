@@ -9,8 +9,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
-import { foodToday } from '@forklift/core/food-prefs'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
@@ -305,7 +304,7 @@ function Pages({
 }
 
 function Recent({ into, asked, onSearch }: { into: Into; asked: string | null; onSearch: (q: string) => void }) {
-  const today = foodToday()
+  const today = todayISO()
   const [often, setOften] = useState(readOften)
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })

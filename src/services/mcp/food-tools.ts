@@ -11,8 +11,7 @@ import { z } from 'zod'
 import { defineTool } from './tool.ts'
 import { isoDate } from './tools.ts'
 import { McpError, apiConfig, foodCall, type FoodAnswers } from './api-client.ts'
-import { addDays, daysBetween, startOfWeek } from '@forklift/core/time'
-import { foodDay } from '@forklift/core/food-prefs'
+import { addDays, daysBetween, startOfWeek, today } from '@forklift/core/time'
 
 type Day = FoodAnswers['day']
 export type Entry = Day['meals'][number]['entries'][number]
@@ -101,13 +100,11 @@ const foodView = (f: Food) => ({
 /* ---------- dates ---------- */
 
 const fail = (message: string) => new McpError('EINVAL', message)
-/** The meals of the day, and today in the diary: the profile's zone, and the hour the person's food
- *  day starts. */
+/** The meals of the day, and today in the profile's zone (state.ts). */
 export async function settings() {
-  const { dayStartHour, mealSlots } = await call('settings')
-  return { now: foodDay(new Date(), dayStartHour), mealSlots }
+  const { mealSlots } = await call('settings')
+  return { now: today(), mealSlots }
 }
-const foodToday = async () => (await settings()).now
 /** The days asked for, `days` back to today when left out. It ends today at the latest: what the
  *  diary holds after that is planned, not eaten. */
 function rangeOf(p: { from?: string | undefined; to?: string | undefined }, days: number, now: string) {
@@ -135,7 +132,7 @@ export const getFoodDay = defineTool({
     "Show one day of the user's food diary: each meal with its entries (what, how much, energy and macros), drinks, supplements taken, the day's totals and the targets that hold on that day. A day in the future holds what the user planned, and today is still in progress. `incomplete` lists totals that are a lower bound, because some foods do not state that value. Entries carry an `entry_id`.",
   schema: { date: dateArg('The day') },
   handler: async ({ date }) => {
-    const now = await foodToday()
+    const now = today()
     const d = await call('day', { date: date ?? now })
     const drinks = d.drinks.entries
     return {
@@ -212,7 +209,7 @@ export const getFoodHistory = defineTool({
       .describe('"day" for a row per logged day, "week" for the weekly averages only.')
   },
   handler: async ({ by, ...range }) => {
-    const now = await foodToday()
+    const now = today()
     const { from, to } = rangeOf(range, 14, now)
     const h = await call('history', { from, to })
     const logged = h.days.filter(d => d.logged)
@@ -245,7 +242,7 @@ export const getNutritionTargets = defineTool({
     "Show the user's daily nutrition targets: the ones that hold on a day (training and rest days can differ), the ones they set, and each change over time. `null` means none are set. Read only: the user changes targets in the app.",
   schema: { date: dateArg('The day to read the targets for') },
   handler: async ({ date }) => {
-    const on = date ?? (await foodToday())
+    const on = date ?? today()
     const r = await call('targets', { date: on })
     return {
       date: on,
@@ -263,7 +260,7 @@ export const getFoodCheckIn = defineTool({
     "Show the app's weekly nutrition check-in: its estimate of how much energy the user burns a day, how sure it is (`confidence`, 0 to 1), the targets it proposes this week and the check-ins before. The weight goal, pace and trend and the lifts it compares come only when the user lets you see body weight and workouts. Read only: the user accepts or skips the proposal in the app.",
   schema: {},
   handler: async () => {
-    const c = await call('checkIn', { date: await foodToday() })
+    const c = await call('checkIn', { date: today() })
     const macros = (m: Partial<Record<string, number>> | null) => (m ? named(m, MACROS) : null)
     return {
       state: c.paused ? 'paused' : !c.ready ? 'needs more data' : c.due ? 'due' : 'up to date',
@@ -332,7 +329,7 @@ export const getFoodAndWeight = defineTool({
       .describe('How many weeks back, this one included. 12 when left out.')
   },
   handler: async ({ weeks = 12 }) => {
-    const now = await foodToday()
+    const now = today()
     const f = await call('foodWeight', { date: now, from: addDays(startOfWeek(now), -7 * (weeks - 1)) })
     const some = (o: Record<string, number | null | undefined>) =>
       Object.fromEntries(Object.entries(o).filter(([, v]) => typeof v === 'number'))
@@ -409,7 +406,7 @@ export const getNutrients = defineTool({
     'Show vitamins, minerals and similar nutrients over a range: the average of the logged days (food and supplements) against the reference for the user, and the foods most of it came from. `coverage_pct` is how much of the energy eaten came from foods that state the nutrient: with a low one the average is too low to judge, so say so instead of calling it a deficiency. `not_stated` lists nutrients none of the foods state: nothing is known about those. `at_most` marks a ceiling, not a goal.',
   schema: rangeArgs(14),
   handler: async range => {
-    const { from, to } = rangeOf(range, 14, await foodToday())
+    const { from, to } = rangeOf(range, 14, today())
     const r = await call('nutrients', { from, to })
     // No food states it and no supplement has it: the server's 0 is nobody's intake. Coverage alone
     // does not tell: it is a share of the energy, so caffeine from black coffee rounds to 0.

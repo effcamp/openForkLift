@@ -1,8 +1,7 @@
-// Settings → Food: the meals of a food day and their names,
-// kcal or kJ, metric or imperial amounts, the hour a food day starts, and the food export. Ported
-// from nutrition's settings pages (Meals, General, Data). The settings live on nutrition's user
-// (`food.me.update`), so every device gets them; the food screens follow them through
-// core/food-prefs.ts.
+// Settings → Food: the meals of a day and their names, kcal or kJ, metric or imperial amounts, and the
+// food export. Ported from nutrition's settings pages (Meals, General, Data). The settings live on
+// nutrition's user (`food.me.update`), so every device gets them; the food screens follow them
+// through core/food-prefs.ts.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { patchMe, useFoodPrefs } from '../store/useFood.ts'
@@ -15,11 +14,10 @@ import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { exportPath } from '../lib/backup-food.ts'
 import { mealLabel } from '../lib/food-labels.ts'
+import { todayISO } from '@forklift/core/format'
 import {
-  DAY_START_HOURS,
   MAX_MEALS,
   MEAL_NAME_MAX,
-  foodToday,
   isProteinMeal,
   mealsChanged,
   mealsToSave,
@@ -29,14 +27,11 @@ import {
   type UnitSystem
 } from '@forklift/core/food-prefs'
 import Icon from '../components/Icon.tsx'
-import { Button, Row, Section, Segmented, SelectRow, Switch, TextField } from '../components/ui.tsx'
+import { Button, Row, Section, Segmented, Switch, TextField } from '../components/ui.tsx'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 const errText = (e: unknown) => (e as Error).message
-
-/** "Midnight", "04:00". */
-export const dayStartText = (h: number): string => (h === 0 ? t('Midnight') : `${String(h).padStart(2, '0')}:00`)
 
 function Meals({ saved }: { saved: MealSlot[] }) {
   const [slots, setSlots] = useState<MealSlot[]>(() => saved.map(s => ({ ...s, name: mealLabel(s) })))
@@ -68,7 +63,7 @@ function Meals({ saved }: { saved: MealSlot[] }) {
     <Section
       title={t('Meals')}
       footer={t(
-        'The meals of a food day, in this order. Removing one keeps what was logged in it: those days still show it.'
+        'The meals of a day, in this order. Removing one keeps what was logged in it: those days still show it.'
       )}
     >
       {slots.map((s, i) => (
@@ -177,7 +172,7 @@ function ProteinMealChoices({ saved }: { saved: MealSlot[] }) {
 
 /** Downloads an export: the share sheet on the phone, a download in the browser. */
 async function saveExport(kind: 'json' | 'diary' | 'intakes'): Promise<void> {
-  const day = foodToday()
+  const day = todayISO()
   const name =
     kind === 'json'
       ? `forklift-food-${day}.json`
@@ -271,21 +266,6 @@ export default function FoodSettings() {
             onChange={v => void patch({ unitSystem: v })}
           />
         </Row>
-      </Section>
-
-      <Section
-        footer={t(
-          'With 04:00, a snack at 01:30 still counts for the evening before. Handy for late dinners and night shifts.'
-        )}
-      >
-        <SelectRow<number>
-          icon="moon"
-          iconTint="var(--indigo)"
-          title={t('A new food day starts at')}
-          value={prefs.dayStartHour}
-          options={DAY_START_HOURS.map(h => ({ value: h, label: dayStartText(h) }))}
-          onChange={h => void patch({ settings: { dayStartHour: h } })}
-        />
       </Section>
 
       {/* Water tracking can be put away: off hides the water card on Food and the water line on

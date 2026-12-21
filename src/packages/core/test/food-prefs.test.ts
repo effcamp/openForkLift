@@ -1,13 +1,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   amountIn,
-  cleanDayStart,
   cmFrom,
   drinkIn,
   energyIn,
   energyStep,
   feetInches,
-  foodDay,
   glassesMl,
   isProteinMeal,
   kcalFrom,
@@ -20,32 +18,16 @@ import {
 } from '../food-prefs.ts'
 
 describe('prefsOf', () => {
-  it("reads nutrition's user, with metric, kcal and midnight where it says nothing", () => {
-    expect(prefsOf(null)).toEqual({ energyUnit: 'kcal', unitSystem: 'metric', dayStartHour: 0 })
-    expect(prefsOf({ energyUnit: 'kj', unitSystem: 'imperial', settings: { dayStartHour: 4 } })).toEqual({
+  it("reads nutrition's user, with metric, and kcal where it says nothing", () => {
+    expect(prefsOf(null)).toEqual({ energyUnit: 'kcal', unitSystem: 'metric' })
+    expect(prefsOf({ energyUnit: 'kj', unitSystem: 'imperial' })).toEqual({
       energyUnit: 'kj',
-      unitSystem: 'imperial',
-      dayStartHour: 4
+      unitSystem: 'imperial'
     })
-    expect(prefsOf({ energyUnit: 'cal', unitSystem: 'us', settings: { dayStartHour: 9 } })).toEqual({
+    expect(prefsOf({ energyUnit: 'cal', unitSystem: 'us' })).toEqual({
       energyUnit: 'kcal',
-      unitSystem: 'metric',
-      dayStartHour: 0
+      unitSystem: 'metric'
     })
-  })
-  it('takes a day start from 1 to 6 hours, anything else is midnight', () => {
-    expect([0, 1, 6, 7, -1, 2.5, '3', null].map(cleanDayStart)).toEqual([0, 1, 6, 0, 0, 2, 0, 0])
-  })
-})
-
-describe('foodDay', () => {
-  it('keeps a late snack on the evening before with a day start of 4', () => {
-    expect(foodDay(new Date(2026, 11, 15, 1, 30), 4)).toBe('2026-12-14')
-    expect(foodDay(new Date(2026, 11, 15, 4, 0), 4)).toBe('2026-12-15')
-    expect(foodDay(new Date(2026, 11, 15, 1, 30), 0)).toBe('2026-12-15')
-  })
-  it('crosses a month and a year', () => {
-    expect(foodDay(new Date(2027, 0, 1, 2, 0), 3)).toBe('2026-12-31')
   })
 })
 

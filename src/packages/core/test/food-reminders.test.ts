@@ -6,7 +6,6 @@ import {
   cleanFoodReminders,
   dueDoses,
   dueMeals,
-  ringsOn,
   snoozeLengths,
   type FoodReminderSettings,
   type ReminderStackItem
@@ -16,7 +15,7 @@ import { instantAt } from '../time.ts'
 const TZ = 'America/Halifax'
 // Friday 18 December 2026, 10:00 in Halifax
 const NOW = instantAt('2026-12-18', '10:00', TZ)
-const W = { today: '2026-12-18', dayStartHour: 0, now: NOW, tz: TZ, days: 3 }
+const W = { today: '2026-12-18', now: NOW, tz: TZ, days: 3 }
 
 const item = (over: Partial<ReminderStackItem> = {}): ReminderStackItem => ({
   supplementId: 'mag',
@@ -69,10 +68,10 @@ describe('snooze', () => {
 describe('supplement doses', () => {
   it('a daily dose rings at its time today and on the days after', () => {
     const due = dueDoses([item()], W)
-    expect(due.map(d => [d.foodDate, d.date, d.time])).toEqual([
-      ['2026-12-18', '2026-12-18', '21:30'],
-      ['2026-12-19', '2026-12-19', '21:30'],
-      ['2026-12-20', '2026-12-20', '21:30']
+    expect(due.map(d => [d.date, d.time])).toEqual([
+      ['2026-12-18', '21:30'],
+      ['2026-12-19', '21:30'],
+      ['2026-12-20', '21:30']
     ])
     expect(due[0]).toMatchObject({
       kind: 'dose',
@@ -83,14 +82,14 @@ describe('supplement doses', () => {
   })
   it('one taken today is not reminded, nor a time already gone', () => {
     const taken = item({ today: { doses: [{ time: '21:30', taken: true }] } })
-    expect(dueDoses([taken], W).map(d => d.foodDate)).toEqual(['2026-12-19', '2026-12-20'])
+    expect(dueDoses([taken], W).map(d => d.date)).toEqual(['2026-12-19', '2026-12-20'])
     const morning = item({ schedule: { times: ['08:00'], days: [], servings: 1 }, today: { doses: [] } })
-    expect(dueDoses([morning], W).map(d => d.foodDate)).toEqual(['2026-12-19', '2026-12-20'])
+    expect(dueDoses([morning], W).map(d => d.date)).toEqual(['2026-12-19', '2026-12-20'])
   })
   it('only on the weekdays of its schedule, never while paused or without a schedule', () => {
     // Saturday the 19th is 6
     const fridays = item({ schedule: { times: ['21:30'], days: [6], servings: 1 } })
-    expect(dueDoses([fridays], W).map(d => d.foodDate)).toEqual(['2026-12-19'])
+    expect(dueDoses([fridays], W).map(d => d.date)).toEqual(['2026-12-19'])
     expect(dueDoses([item({ active: false })], W)).toEqual([])
     expect(dueDoses([item({ schedule: null })], W)).toEqual([])
   })
@@ -100,13 +99,11 @@ describe('supplement doses', () => {
     const due = dueDoses([a, b], { ...W, days: 1 })
     expect(due.map(d => `${d.time} ${d.supplementId}`)).toEqual(['12:00 a', '12:00 b', '21:30 a'])
   })
-  it('a dose after midnight on a food day that starts at 4 rings on the next calendar day', () => {
-    expect(ringsOn('2026-12-18', '00:30', 4)).toBe('2026-12-19')
-    expect(ringsOn('2026-12-18', '04:00', 4)).toBe('2026-12-18')
+  it('a dose just after midnight belongs to the day it rings on', () => {
     const late = item({ schedule: { times: ['00:30'], days: [], servings: 1 }, today: { doses: [] } })
-    const due = dueDoses([late], { ...W, dayStartHour: 4, days: 1 })
+    const due = dueDoses([late], { ...W, days: 2 })
     expect(due).toHaveLength(1)
-    expect(due[0]).toMatchObject({ foodDate: '2026-12-18', date: '2026-12-19', time: '00:30' })
+    expect(due[0]).toMatchObject({ date: '2026-12-19', time: '00:30', at: instantAt('2026-12-19', '00:30', TZ) })
   })
   it('keeps the wall-clock time across a change of the clocks', () => {
     // Halifax goes to summer time on 14 March 2027 at 02:00
@@ -141,7 +138,7 @@ describe('meals', () => {
   }
   it('only the meals switched on, every day', () => {
     const due = dueMeals(on, base)
-    expect(due.map(d => `${d.foodDate} ${d.slot} ${d.time}`)).toEqual([
+    expect(due.map(d => `${d.date} ${d.slot} ${d.time}`)).toEqual([
       '2026-12-18 lunch 13:00',
       '2026-12-18 dinner 19:30',
       '2026-12-19 lunch 13:00',
@@ -151,11 +148,7 @@ describe('meals', () => {
   })
   it('not today for a meal with something logged in it already', () => {
     const due = dueMeals(on, { ...base, loggedToday: ['lunch'] })
-    expect(due.map(d => `${d.foodDate} ${d.slot}`)).toEqual([
-      '2026-12-18 dinner',
-      '2026-12-19 lunch',
-      '2026-12-19 dinner'
-    ])
+    expect(due.map(d => `${d.date} ${d.slot}`)).toEqual(['2026-12-18 dinner', '2026-12-19 lunch', '2026-12-19 dinner'])
   })
   it('not for a meal the diary does not have', () => {
     expect(dueMeals(on, { ...base, meals: ['breakfast', 'dinner'] }).map(d => d.slot)).toEqual(['dinner', 'dinner'])
@@ -163,7 +156,7 @@ describe('meals', () => {
   it('says what the meal plan puts in the meal that day', () => {
     const planned = (date: string, slot: string) => (date === '2026-12-19' && slot === 'lunch' ? ['oats', 'shake'] : [])
     const due = dueMeals(on, { ...base, planned })
-    expect(due.find(d => d.foodDate === '2026-12-19' && d.slot === 'lunch')?.planned).toEqual(['oats', 'shake'])
-    expect(due.find(d => d.foodDate === '2026-12-18' && d.slot === 'lunch')?.planned).toEqual([])
+    expect(due.find(d => d.date === '2026-12-19' && d.slot === 'lunch')?.planned).toEqual(['oats', 'shake'])
+    expect(due.find(d => d.date === '2026-12-18' && d.slot === 'lunch')?.planned).toEqual([])
   })
 })

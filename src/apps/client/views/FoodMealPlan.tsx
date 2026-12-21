@@ -8,7 +8,7 @@ import { useUI } from '../store/useUI.ts'
 import { patchSettings, useDiaryDay } from '../store/useFood.ts'
 import { useSavedMeals, userQuery } from '../lib/food-queries.ts'
 import { t } from '@forklift/core/i18n'
-import { DAYS } from '@forklift/core/format'
+import { DAYS, todayISO } from '@forklift/core/format'
 import { energyText, mealLabel } from '../lib/food-labels.ts'
 import { MAX_PLAN, newPlanId, sameDays } from '../lib/food-plan.ts'
 import { DayChips, WEEK } from '../components/FoodPlan.tsx'
@@ -17,7 +17,6 @@ import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, Section } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { MealPlanItem } from '@forklift/contract/food/types'
-import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-numbers.css'
 
@@ -162,7 +161,7 @@ const backTo = (from: string | null) =>
   from ? { back: '/food/foods?view=meals', from: t('Saved meals') } : { back: '/food', from: t('Food') }
 
 export default function FoodMealPlan() {
-  const today = foodToday()
+  const today = todayISO()
   const day = useDiaryDay(today)
   const userQ = useQuery(userQuery())
   const savedQ = useSavedMeals()

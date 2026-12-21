@@ -9,7 +9,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
 import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@forklift/contract/food/targets'
@@ -19,7 +19,7 @@ import { Button, NumberField, Row, Section, Segmented } from '../components/ui.t
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { cmFrom, energyIn, feetInches, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
+import { cmFrom, energyIn, feetInches, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
@@ -407,7 +407,7 @@ function ResultSection({
 export default function FoodSetup() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const today = foodToday()
+  const today = todayISO()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
   const p = useFoodUser()?.settings.profile

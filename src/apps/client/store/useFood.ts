@@ -50,7 +50,7 @@ import type {
 } from '@forklift/contract/food/types'
 
 interface FoodState {
-  /** kcal or kJ, metric or imperial and the day start, as last read (or remembered on this device) */
+  /** kcal or kJ, metric or imperial, as last read (or remembered on this device) */
   prefs: FoodPrefs
   /** Diary writes waiting for the server, oldest first (lib/food-outbox.ts). */
   outbox: OutboxItem[]
@@ -62,7 +62,7 @@ interface FoodState {
 // ------------------------------------------------------------------ the units --
 
 // The settings are remembered on this device, so the first screen after a restart shows the
-// person's units and day before nutrition's user is read again.
+// person's units before nutrition's user is read again.
 const PREFS_KEY = 'forklift_food_prefs'
 function rememberedPrefs(): FoodPrefs {
   try {
@@ -75,10 +75,7 @@ function rememberedPrefs(): FoodPrefs {
 }
 function remember(p: FoodPrefs): void {
   try {
-    globalThis.localStorage?.setItem(
-      PREFS_KEY,
-      JSON.stringify({ energyUnit: p.energyUnit, unitSystem: p.unitSystem, settings: { dayStartHour: p.dayStartHour } })
-    )
+    globalThis.localStorage?.setItem(PREFS_KEY, JSON.stringify({ energyUnit: p.energyUnit, unitSystem: p.unitSystem }))
   } catch {
     /* private mode */
   }
@@ -123,7 +120,7 @@ queryClient.getQueryCache().subscribe(e => {
 })
 
 /**
- * The person's food settings, for a screen that shows energy, amounts or "today": re-renders when
+ * The person's food settings, for a screen that shows energy or amounts: re-renders when
  * they change, and reads nutrition's user if nothing has yet.
  */
 export function useFoodPrefs(): FoodPrefs {
@@ -136,8 +133,8 @@ export async function patchMe(body: AppRouterInputs['food']['me']['update']): Pr
   const r = await trpcClient.food.me.update.mutate(body)
   queryClient.setQueryData(trpc.food.me.get.queryKey(), r)
   if (body.settings) {
-    // the meals and the day start change what a day reads like
-    if (body.settings.mealSlots || body.settings.dayStartHour !== undefined) void daysChanged()
+    // the meals change what a day reads like
+    if (body.settings.mealSlots) void daysChanged()
     // training days, the body, the pace: what the targets and the check-in are worked out from
     await targetsChanged()
   }
