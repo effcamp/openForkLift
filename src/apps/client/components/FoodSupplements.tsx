@@ -7,7 +7,7 @@ import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useIntakes, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
-import { doseCount, dosesByTime, dueDoses, extraIntakes, type Dose } from '../lib/supplements.ts'
+import { doseCount, dosesByTime, dueDoses, extraIntakes, intakeOf, type Dose } from '../lib/supplements.ts'
 import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
 import { useSave } from '../lib/use-save.ts'
@@ -45,7 +45,7 @@ export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): s
 }
 
 /** The second tap of a double tap has landed by then; one after it is meant. */
-const DOUBLE_TAP_MS = 500
+export const DOUBLE_TAP_MS = 500
 
 /**
  * Says a dose was taken, with Undo; a dose taken already says so. Answers whether it is taken now,
@@ -175,12 +175,7 @@ export function SupplementsToday({ date }: { date: string }) {
           </div>
           <div className="sect-b">
             {g.doses.map(d => (
-              <DoseRow
-                key={d.item.id + d.time}
-                d={d}
-                date={date}
-                intake={intakes.find(i => i.supplementId === d.item.supplementId && i.scheduledTime === d.time)}
-              />
+              <DoseRow key={d.item.id + d.time} d={d} date={date} intake={intakeOf(d, intakes)} />
             ))}
           </div>
         </div>

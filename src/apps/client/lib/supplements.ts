@@ -93,6 +93,10 @@ export function nextTime(times: string[]): string {
   return ['08:00', '12:00', '18:00', '21:00'].find(t => !times.includes(t)) ?? ''
 }
 
+/** The dose as it was taken, once it is. */
+export const intakeOf = (d: Dose, intakes: Intake[]): Intake | undefined =>
+  intakes.find(i => i.supplementId === d.item.supplementId && i.scheduledTime === d.time)
+
 /** What was taken outside the schedule, oldest first: no row of the day's doses shows these. */
 export function extraIntakes(intakes: Intake[], doses: Dose[]): Intake[] {
   const shown = new Set(doses.filter(d => d.taken).map(d => `${d.item.supplementId} ${d.time}`))
@@ -380,5 +384,5 @@ export function supplementBody(f: SupplementFormValues): SupplementBody {
   }
 }
 
-/** The days before `date` that the history shows, with it: two weeks. */
+/** The days before `date` that the history shows: two weeks. */
 export const HISTORY_DAYS = 14

@@ -13,6 +13,7 @@ import type {
   SupplementIngredient
 } from '@forklift/contract/food/types'
 import { todayISO } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
 import { id } from '../test/utils/food-fixtures.ts'
 import SupplementEdit from './SupplementEdit.tsx'
@@ -123,7 +124,9 @@ const serve = () =>
       stack = stack.filter(k => k.id !== which)
       return { ok: true }
     },
-    'food.intakes.list': () => ({ items: taken }),
+    'food.intakes.list': ({ from, to }: { from: string; to: string }) => ({
+      items: taken.filter(i => i.date >= from && i.date <= to)
+    }),
     'food.intakes.take': (b: Pick<Intake, 'supplementId' | 'date' | 'scheduledTime' | 'servings'>) => {
       const intake = { ...takenAt(named(b.supplementId ?? ''), ''), ...b, id: id(200 + ++made) }
       taken = [intake, ...taken]
@@ -178,6 +181,70 @@ beforeEach(() => {
   s = serve()
 })
 
+/** "Taken 08:24" on a line of the day. */
+const TAKEN = /Taken \d\d:\d\d/
+
+describe('the day', () => {
+  const kept = (n: number, p: Supplement, schedule: StackSchedule | null = null): Kept => ({
+    id: id(100 + n),
+    supplementId: p.id,
+    schedule,
+    snooze: null,
+    favourite: false,
+    countsTowardTotals: true
+  })
+  const count = (name: string) => screen.page().split(name).length - 1
+
+  it('shows a supplement once: a dose due with its time, the others below', async () => {
+    products = [MAGNESIUM, ZINC, product(3, 'Creatine')]
+    stack = [kept(0, MAGNESIUM, { times: ['12:00'], days: [], servings: 1 }), kept(1, ZINC), kept(2, named(id(3)))]
+    taken = [
+      takenAt(MAGNESIUM, '12:00'),
+      { ...takenAt(named(id(3)), ''), id: id(201), scheduledTime: null },
+      { ...takenAt(ZINC, ''), id: id(202), scheduledTime: null, date: addDays(todayISO(), -1) }
+    ]
+    await open()
+    await screen.until(() => expect(count('Magnesium')).toBe(1))
+    expect([count('Creatine'), count('Zinc')]).toEqual([1, 1])
+    // what was taken without a time is on the day's list, not below it
+    expect(screen.page()).toMatch(/Today.*Magnesium.*12:00.*Creatine.*Taken.*Other supplements.*Zinc/)
+    // it opens as the others do: its schedule, and to take another
+    await screen.tap(/^Creatine/)
+    await screen.tap('Take now')
+    await screen.until(() => expect(taken).toHaveLength(4))
+    await screen.until(() => expect(count('Creatine')).toBe(2))
+  })
+
+  it('keeps earlier days behind “Taken earlier”', async () => {
+    taken = [
+      takenAt(MAGNESIUM, '08:00'),
+      { ...takenAt(ZINC, ''), id: id(201), date: addDays(todayISO(), -1) },
+      { ...takenAt(product(4, 'Iron'), ''), id: id(202), date: addDays(todayISO(), -14) }
+    ]
+    await open()
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
+    expect(count('Zinc')).toBe(0)
+    const fold = (await screen.get('Taken earlier')).parentElement
+    await act(async () => {
+      fold?.setAttribute('open', '')
+      fold?.dispatchEvent(new Event('toggle'))
+    })
+    await screen.until(() => expect([count('Zinc'), count('Iron'), count('Magnesium')]).toEqual([1, 1, 2])) // its two times
+    await screen.tap('Delete')
+    await screen.until(() => expect(taken).toHaveLength(2))
+  })
+
+  it('shows five others, and the rest with “Show all”', async () => {
+    products = Array.from({ length: 7 }, (_, n) => product(10 + n, `Mix ${n}`))
+    stack = products.map((p, n) => kept(n, p))
+    await open()
+    await screen.get(/^Mix 4/)
+    expect(screen.has(/^Mix 5/)).toBe(false)
+    await screen.tap('Show all 7')
+    expect(screen.has(/^Mix 6/)).toBe(true)
+  })
+})
+
 describe('a dose', () => {
   it('is taken for its time, and Undo takes it back', async () => {
     await open()
@@ -186,42 +253,76 @@ describe('a dose', () => {
     expect(s.sent('food.intakes.take')).toMatchObject([
       { supplementId: MAGNESIUM.id, date: todayISO(), scheduledTime: '21:00', servings: 2 }
     ])
-    await screen.until(() => expect(screen.page()).toContain('Dose taken'))
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
+    await screen.tap('Undo', 1) // the toast's, after the row's
+    await screen.until(() => expect(taken).toEqual([]))
+    await screen.until(() => expect(screen.page()).not.toMatch(TAKEN))
+  })
+
+  it('is taken back on its line, and that can be undone', async () => {
+    taken = [takenAt(MAGNESIUM, '08:00')]
+    await open()
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
     await screen.tap('Undo')
     await screen.until(() => expect(taken).toEqual([]))
-    await screen.until(() => expect(screen.page()).not.toContain('Dose taken'))
+    await screen.until(() => expect(screen.page()).not.toMatch(TAKEN))
+    expect(screen.said()).toBe('Deleted')
+    await screen.tap('Undo')
+    await screen.until(() => expect(taken).toMatchObject([{ scheduledTime: '08:00', servings: 2 }]))
   })
 
   // The server answers before the second tap of a double tap, 40 to 300 ms after the first: waiting
-  // for the answer alone would take that one as a dose of its own.
-  const doubleTap = async (name: string, nth = 0) => {
-    const el = await screen.get(name, nth)
+  // for the answer alone would take that one as a dose of its own. The finger is where it was, so what
+  // it taps is whatever stands there by then.
+  const doubleTap = async (name: string, nth = 0, said = 'Marked as taken') => {
+    const first = await screen.get(name, nth)
+    const row = [...document.querySelectorAll('.lrow')].findIndex(r => r.contains(first))
     await screen.tap(name, nth)
-    await screen.until(() => expect(screen.said()).toBe('Marked as taken'))
+    await screen.until(() => expect(screen.said()).toBe(said))
     await act(async () => new Promise(r => setTimeout(r, 200)))
-    await act(async () => el.click())
+    const el = row < 0 ? first : document.querySelectorAll('.lrow')[row]?.querySelector<HTMLElement>('.btn')
+    await act(async () => el?.click())
     await act(async () => new Promise(r => setTimeout(r, 100)))
   }
 
-  it('without a set time is taken once by a double tap, and again by a tap after it', async () => {
+  it('without a set time is taken once by a double tap, and again from its sheet', async () => {
     stack = stack.map(k => ({ ...k, schedule: null }))
     await open()
     await doubleTap('Take')
     expect(taken).toHaveLength(1)
-    await screen.tap('Take')
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
+    await screen.tap(/^Magnesium/)
+    await screen.tap('Take now')
     await screen.until(() => expect(taken).toHaveLength(2))
     expect(taken.map(i => i.scheduledTime)).toEqual([null, null])
   })
 
-  it('taken by a double tap in the list leaves the next one of the day open', async () => {
+  it('taken by a double tap is not taken back, nor the next one taken', async () => {
     await open()
-    await doubleTap('Take', 2) // below the two that are due
+    await doubleTap('Take')
     expect(taken.map(i => i.scheduledTime)).toEqual(['08:00'])
+  })
+
+  it('taken by a double tap in the list below leaves the one that moves into its place', async () => {
+    products = [1, 2, 3].map(n => product(n, `Mix ${n}`))
+    stack = stack.flatMap(k => products.map((p, n) => ({ ...k, id: id(100 + n), supplementId: p.id, schedule: null })))
+    await open()
+    await doubleTap('Take', 1)
+    expect(taken.map(i => i.snapshot.name)).toEqual(['Mix 2'])
+  })
+
+  it('taken back by a double tap is not taken again', async () => {
+    taken = [takenAt(MAGNESIUM, '08:00')]
+    await open()
+    await doubleTap('Undo', 0, 'Deleted')
+    expect(taken).toEqual([])
+    expect(screen.said()).toBe('Deleted')
+    expect(s.sent('food.intakes.take')).toEqual([])
   })
 
   it('taken by a double tap in the sheet keeps it open, so that nothing under it is tapped', async () => {
     await open()
-    await screen.tap(/^MagnesiumOwn/)
+    await screen.tap(/^Magnesium/)
     await doubleTap('Take now')
     expect(taken).toHaveLength(1)
     expect(screen.sheet()).not.toBeNull()
@@ -249,13 +350,13 @@ describe('a dose', () => {
     s.online = false
     await screen.tap('Take')
     await screen.until(() => expect(screen.said()).toBe(OFFLINE))
-    expect(screen.page()).not.toContain('Dose taken')
+    expect(screen.page()).not.toMatch(TAKEN)
     expect(await screen.can('Take')).toBe(true)
   })
 
   it('taken from the product’s sheet counts as the next one due', async () => {
     await open()
-    await screen.tap(/^MagnesiumOwn/)
+    await screen.tap(/^Magnesium/)
     await screen.tap('Take now')
     await screen.until(() => expect(screen.sheet()).toBeNull())
     expect(taken).toMatchObject([{ scheduledTime: '08:00', servings: 2 }])
@@ -263,7 +364,7 @@ describe('a dose', () => {
 
   it('that fails from the sheet leaves it open with what was changed', async () => {
     await open()
-    await screen.tap(/^MagnesiumOwn/)
+    await screen.tap(/^Magnesium/)
     await screen.tap('Remove 21:00')
     await screen.tap('Increase Servings per dose')
     s.fail('food.intakes.take', 500)
@@ -277,7 +378,7 @@ describe('a dose', () => {
     await screen.tap('Take now')
     await screen.until(() => expect(screen.said()).toBe('Already taken for this time'))
     await screen.until(() => expect(screen.sheet()).toBeNull())
-    await screen.until(() => expect(screen.page()).toContain('Dose taken'))
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
   })
 })
 
@@ -305,7 +406,7 @@ describe('a product', () => {
 
   it('gets other times, and a save that fails keeps them in the sheet', async () => {
     await open()
-    await screen.tap(/^MagnesiumOwn/)
+    await screen.tap(/^Magnesium/)
     await screen.tap('Remove 21:00')
     await screen.pick('Time', '09:15')
     s.online = false
@@ -332,12 +433,12 @@ describe('a product', () => {
   it('removed comes back with Undo as it was', async () => {
     const was = stack.map(k => ({ ...k, id: '' }))
     await open()
-    await screen.tap(/^MagnesiumOwn/)
+    await screen.tap(/^Magnesium/)
     await screen.tap('Remove from your supplements')
     await screen.until(() => expect(screen.said()).toBe('Magnesium left your supplements'))
     expect(stack).toEqual([])
     await screen.tap('Undo')
-    await screen.get(/^MagnesiumOwn/)
+    await screen.get(/^Magnesium/)
     expect(stack.map(k => ({ ...k, id: '' }))).toEqual(was)
   })
 })

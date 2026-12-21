@@ -1,5 +1,6 @@
-// Supplements (nutrition's supplements page): what is due on
-// the day with "Take", the stack, and the last two weeks of what was taken. + finds a product in
+// Supplements (nutrition's supplements page): the day's list, what is due with "Take" and what was
+// taken with its time and "Undo"; below it only the supplements that list does not have, and the two
+// weeks before the day behind "Taken earlier" (#455). + finds a product in
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,
 // whether it counts toward the day's totals. Saved on nutrition's server.
@@ -14,6 +15,7 @@ import {
   takeDose,
   untake,
   updateInStack,
+  useIntakes,
   useStack
 } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
@@ -24,11 +26,14 @@ import {
   WEEK,
   addsToTotals,
   dueDoses,
+  extraIntakes,
+  intakeOf,
   lineMeaning,
   nextTake,
   nextTime,
   scheduleFrom,
-  toggleDay
+  toggleDay,
+  type Dose
 } from '../lib/supplements.ts'
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import { ALONE } from '../lib/food-queries.ts'
@@ -36,13 +41,20 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { useSave } from '../lib/use-save.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import { TakeButton, addsText, clockOf, doseText, takeWithToast } from '../components/FoodSupplements.tsx'
+import {
+  DOUBLE_TAP_MS,
+  TakeButton,
+  addsText,
+  clockOf,
+  doseText,
+  takeWithToast
+} from '../components/FoodSupplements.tsx'
 import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, SearchField, Stepper, Switch, TextField } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
-import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
+import type { Intake, StackItem, StackSchedule, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
 import { SNOOZE_CHOICES, snoozeLengths, type SnoozeMinutes } from '@forklift/core/food-reminders'
 import { addDays } from '@forklift/core/time'
 import './food.css'
@@ -507,38 +519,51 @@ function FindSheet({
   )
 }
 
-function History({ date }: { date: string }) {
-  const from = addDays(date, -(HISTORY_DAYS - 1))
-  const { data: list } = useQuery(trpc.food.intakes.list.queryOptions({ from, to: date }, { select: r => r.items }))
-  const remove = async (h: Intake) => {
-    try {
-      await untake(h)
-      toast(t('Deleted'), {
-        action: t('Undo'),
-        onAction: () => {
-          if (!h.supplementId) return
-          takeDose(
-            { supplementId: h.supplementId, countsTowardTotals: h.countsTowardTotals },
-            h.date,
-            h.scheduledTime,
-            h.servings
-          ).catch(fail)
-        }
-      })
-    } catch (e) {
-      fail(e)
-    }
+/** Takes back a dose, and offers to take it again. */
+async function takeBack(h: Intake) {
+  try {
+    await untake(h)
+    toast(t('Deleted'), {
+      action: t('Undo'),
+      onAction: () => {
+        if (!h.supplementId) return
+        takeDose(
+          { supplementId: h.supplementId, countsTowardTotals: h.countsTowardTotals },
+          h.date,
+          h.scheduledTime,
+          h.servings
+        ).catch(fail)
+      }
+    })
+  } catch (e) {
+    fail(e)
   }
+}
+
+/** What was taken in the two weeks before the day, asked for once it is opened. */
+function Earlier({ date }: { date: string }) {
+  const [open, setOpen] = useState(false)
   return (
-    <section className="sect food-meal" aria-label={t('Taken lately')}>
-      <div className="food-meal-h">
-        <h2 className="sect-t">{t('Taken lately')}</h2>
-        <span className="muted small">{t('{0} to {1}', fmtDate(from), fmtDate(date))}</span>
+    <details className="food-fold" onToggle={e => setOpen(e.currentTarget.open)}>
+      <summary>{t('Taken earlier')}</summary>
+      {open && <History date={date} />}
+    </details>
+  )
+}
+
+function History({ date }: { date: string }) {
+  const from = addDays(date, -HISTORY_DAYS)
+  const to = addDays(date, -1)
+  const { data: list, error } = useQuery(trpc.food.intakes.list.queryOptions({ from, to }, { select: r => r.items }))
+  return (
+    <>
+      <div className="muted small food-note">
+        {list ? t('{0} to {1}', fmtDate(from), fmtDate(to)) : error ? error.message : t('Loading…')}
       </div>
       {list && !list.length && <div className="muted small food-note">{t('Nothing taken in these two weeks.')}</div>}
       {list && list.length > 0 && (
         <div className="sect-b">
-          {list.slice(0, 40).map(h => (
+          {list.map(h => (
             <div key={h.id} className="lrow">
               <span className="lrow-m">
                 <span className="lrow-t">{h.snapshot.name}</span>
@@ -548,13 +573,204 @@ function History({ date }: { date: string }) {
                     .join(' · ')}
                 </span>
               </span>
-              <button type="button" className="iconbtn" aria-label={t('Delete')} onClick={() => remove(h)}>
+              <button type="button" className="iconbtn" aria-label={t('Delete')} onClick={() => takeBack(h)}>
                 <Icon name="trash" />
               </button>
             </div>
           ))}
         </div>
       )}
+    </>
+  )
+}
+
+/**
+ * What the lists show, still while a double tap lasts: a dose taken or taken back changes its button and
+ * moves rows, and the second tap would land on the other button, or on another supplement's.
+ */
+function useStill<T>(now: T): [T, () => void] {
+  const [held, setHeld] = useState<{ value: T } | null>(null)
+  const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const hold = () => {
+    setHeld(h => h ?? { value: now })
+    clearTimeout(timer.current)
+    timer.current = setTimeout(() => setHeld(null), DOUBLE_TAP_MS)
+  }
+  return [held ? held.value : now, hold]
+}
+
+function UndoButton({ undo }: { undo: () => Promise<void> }) {
+  const { save, busy } = useSave({ mutationFn: undo })
+  return (
+    <Button size="xs" disabled={busy} onClick={() => save()}>
+      {t('Undo')}
+    </Button>
+  )
+}
+
+/** One line of the day: a dose that is due, taken or not, or one taken without a time. */
+function DayRow({
+  dose,
+  intake,
+  onOpen,
+  take,
+  undo
+}: {
+  dose?: Dose
+  intake?: Intake
+  onOpen?: () => void
+  take: (d: Dose) => Promise<Intake>
+  undo: (i: Intake) => Promise<void>
+}) {
+  const product = dose?.item.supplement ?? intake?.snapshot
+  if (!product) return null
+  const servings = intake?.servings ?? dose?.servings ?? 1
+  const text = (
+    <>
+      <span className="lrow-t">{product.name}</span>
+      <span className="lrow-s">{[dose?.time, doseText(servings, product)].filter(Boolean).join(' · ')}</span>
+      {(intake ?? dose?.taken) && (
+        <span className="food-taken">
+          <Icon name="check" />
+          {intake ? t('Taken {0}', clockOf(intake.takenAt)) : t('Dose taken')}
+        </span>
+      )}
+    </>
+  )
+  return (
+    <div className="lrow food-dose">
+      {onOpen ? (
+        <button type="button" className="lrow-m tap food-entry" onClick={onOpen}>
+          {text}
+        </button>
+      ) : (
+        <span className="lrow-m">{text}</span>
+      )}
+      {intake ? (
+        <UndoButton undo={() => undo(intake)} />
+      ) : (
+        dose && !dose.taken && <TakeButton take={() => take(dose)} />
+      )}
+    </div>
+  )
+}
+
+/** "Mon, Thu 07:30": why it is not among the day's doses. */
+const scheduleText = (s: StackSchedule | null): string | null =>
+  s &&
+  [
+    WEEK.filter(d => s.days.includes(d))
+      .map(d => t(DAYS[d]))
+      .join(', '),
+    s.times.join(', ')
+  ]
+    .filter(Boolean)
+    .join(' ')
+
+interface ListProps {
+  items: StackItem[]
+  /** what was taken on the day */
+  taken: Intake[]
+  date: string
+  /** keeps both lists as they are for a moment (useStill) */
+  hold: () => void
+  onOpen: (i: StackItem) => void
+}
+
+/** What the day's list shows: the doses due, then what was taken without one, and whose they are. */
+function dayOf(items: StackItem[], taken: Intake[]) {
+  const due = dueDoses(items)
+  const extra = extraIntakes(taken, due)
+  return { due, extra, listed: new Set([...due.map(d => d.item.supplementId), ...extra.map(i => i.supplementId)]) }
+}
+
+function DayList({ items, taken, date, hold, onOpen }: ListProps) {
+  const { due, extra } = dayOf(items, taken)
+  if (!due.length && !extra.length) return null
+  const title = date === todayISO() ? t('Today') : t('This day')
+  const row = {
+    take: (d: Dose) => {
+      hold()
+      return takeDose(d.item, date, d.time, d.servings)
+    },
+    undo: async (i: Intake) => {
+      hold()
+      // like Take, not to be tapped again before a double tap is over
+      await Promise.all([takeBack(i), new Promise(r => setTimeout(r, DOUBLE_TAP_MS))])
+    }
+  }
+  return (
+    <section className="sect food-meal" aria-label={title}>
+      <div className="food-meal-h">
+        <h2 className="sect-t">{title}</h2>
+      </div>
+      <div className="sect-b">
+        {due.map(d => (
+          <DayRow
+            key={d.item.id + d.time}
+            dose={d}
+            intake={intakeOf(d, taken)}
+            onOpen={() => onOpen(d.item)}
+            {...row}
+          />
+        ))}
+        {extra.map(i => {
+          const item = items.find(x => x.supplementId === i.supplementId)
+          return <DayRow key={i.id} intake={i} onOpen={item && (() => onOpen(item))} {...row} />
+        })}
+      </div>
+    </section>
+  )
+}
+
+/** How many of the supplements that are not on the day's list show before "Show all". */
+const OTHERS_SHOWN = 5
+
+/** The supplements that are not on the day's list: without a time, for other days, or paused. */
+function Others({ items, taken, date, hold, onOpen }: ListProps) {
+  const [all, setAll] = useState(false)
+  const { listed } = dayOf(items, taken)
+  const others = items.filter(i => !listed.has(i.supplementId))
+  if (!others.length) return null
+  const title = listed.size > 0 ? t('Other supplements') : t('Your supplements')
+  const take = (i: StackItem) => {
+    hold()
+    const n = nextTake(i)
+    return takeDose(i, date, n.scheduledTime, n.servings)
+  }
+  return (
+    <section className="sect food-meal" aria-label={title}>
+      <div className="food-meal-h">
+        <h2 className="sect-t">{title}</h2>
+      </div>
+      <div className="sect-b">
+        {(all ? others : others.slice(0, OTHERS_SHOWN)).map(i => (
+          <div key={i.id} className="lrow food-lib-row">
+            <button type="button" className="lrow-m tap food-entry" onClick={() => onOpen(i)}>
+              <span className="lrow-t food-supp-name">
+                {i.favourite && <Icon name="starFill" className="food-star on" />}
+                <span>{i.supplement.name}</span>
+              </span>
+              <span className="lrow-s">
+                {[
+                  i.supplement.brand,
+                  categoryLabel(i.supplement.category),
+                  scheduleText(i.schedule),
+                  i.active ? null : t('Paused')
+                ]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+            </button>
+            <TakeButton take={() => take(i)} />
+          </div>
+        ))}
+        {!all && others.length > OTHERS_SHOWN && (
+          <button type="button" className="lrow tap food-more" onClick={() => setAll(true)}>
+            <span className="lrow-t">{t('Show all {0}', fmtNum(others.length))}</span>
+          </button>
+        )}
+      </div>
     </section>
   )
 }
@@ -564,7 +780,9 @@ export default function Supplements() {
   const [params] = useSearchParams()
   const today = todayISO()
   const date = dayFrom(params.get('date'), today)
-  const { data: items, error, isFetching, refetch } = useStack(date)
+  const stack = useStack(date)
+  const intakes = useIntakes(date)
+  const [{ items, taken }, hold] = useStill({ items: stack.data, taken: intakes.data ?? [] })
   const productParam = params.get('product')
   const back = date === today ? '/food' : `/food?date=${date}`
   const here = `/food/supplements${date === today ? '' : `?date=${date}`}`
@@ -584,6 +802,7 @@ export default function Supplements() {
           close={close}
         />
       ))
+  const openItem = (i: StackItem) => openProduct(i.supplement, i)
   const find = () =>
     useUI.getState().openSheet((close: () => void) => (
       <FindSheet
@@ -631,11 +850,8 @@ export default function Supplements() {
     }
   }, [productParam, !!items])
 
-  const due = items ? dueDoses(items) : []
-  const quickTake = (i: StackItem) => {
-    const n = nextTake(i)
-    return takeDose(i, date, n.scheduledTime, n.servings)
-  }
+  // both at once: without what was taken, a supplement would show as still to take
+  const ready = items && !intakes.isPending
 
   return (
     <div className="narrow food">
@@ -645,82 +861,23 @@ export default function Supplements() {
         </button>
       </PageHeader>
 
-      {error && !items && <LoadError error={error} retry={() => void refetch()} />}
-      {!items && isFetching && <div className="muted food-loading">{t('Loading…')}</div>}
+      {stack.error && !items && <LoadError error={stack.error} retry={() => void stack.refetch()} />}
+      {!ready && (stack.isFetching || intakes.isFetching) && <div className="muted food-loading">{t('Loading…')}</div>}
 
-      {due.length > 0 && (
-        <section className="sect food-meal" aria-label={t('Due today')}>
-          <div className="food-meal-h">
-            <h2 className="sect-t">{date === today ? t('Due today') : t('Due this day')}</h2>
-          </div>
-          <div className="sect-b">
-            {due.map(d => (
-              <div key={d.item.id + d.time} className="lrow food-dose">
-                <span className="lrow-m">
-                  <span className="lrow-t">{d.item.supplement.name}</span>
-                  <span className="lrow-s">
-                    {d.time} · {doseText(d.servings, d.item.supplement)}
-                  </span>
-                </span>
-                {d.taken ? (
-                  <span className="food-taken">
-                    <Icon name="check" />
-                    {t('Dose taken')}
-                  </span>
-                ) : (
-                  <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />
-                )}
-              </div>
-            ))}
-          </div>
-        </section>
+      {ready && <DayList items={items} taken={taken} date={date} hold={hold} onOpen={openItem} />}
+      {ready && !items.length && (
+        <EmptyState
+          icon="pill"
+          title={t('No supplements yet')}
+          text={t('Find a product in the catalogue or the NIH label database, or enter yours from its label.')}
+        >
+          <Button size="sm" variant="tinted" icon="plus" onClick={find}>
+            {t('Find a supplement')}
+          </Button>
+        </EmptyState>
       )}
-
-      {items && (
-        <section className="sect food-meal" aria-label={t('Your supplements')}>
-          <div className="food-meal-h">
-            <h2 className="sect-t">{t('Your supplements')}</h2>
-          </div>
-          {!items.length && (
-            <EmptyState
-              icon="pill"
-              title={t('No supplements yet')}
-              text={t('Find a product in the catalogue or the NIH label database, or enter yours from its label.')}
-            >
-              <Button size="sm" variant="tinted" icon="plus" onClick={find}>
-                {t('Find a supplement')}
-              </Button>
-            </EmptyState>
-          )}
-          {items.length > 0 && (
-            <div className="sect-b">
-              {items.map(i => (
-                <div key={i.id} className="lrow food-lib-row">
-                  <button type="button" className="lrow-m tap food-entry" onClick={() => openProduct(i.supplement, i)}>
-                    <span className="lrow-t food-supp-name">
-                      {i.favourite && <Icon name="starFill" className="food-star on" />}
-                      <span>{i.supplement.name}</span>
-                    </span>
-                    <span className="lrow-s">
-                      {[
-                        i.supplement.brand,
-                        categoryLabel(i.supplement.category),
-                        i.schedule?.times.join(', '),
-                        i.active ? null : t('Paused')
-                      ]
-                        .filter(Boolean)
-                        .join(' · ')}
-                    </span>
-                  </button>
-                  <TakeButton take={() => quickTake(i)} />
-                </div>
-              ))}
-            </div>
-          )}
-        </section>
-      )}
-
-      {items && <History date={date} />}
+      {ready && <Others items={items} taken={taken} date={date} hold={hold} onOpen={openItem} />}
+      {ready && <Earlier date={date} />}
     </div>
   )
 }
