@@ -40,6 +40,9 @@ final class NudgeCheck {
     private static final String KEY_ALIAS = "opengym-nudge-check";
     private static final long MINUTE = 60_000L;
 
+    /** Held to change what is kept or queued: the job, the app and a change of zone (ReminderZone) do so. */
+    static final Object LOCK = new Object();
+
     private NudgeCheck() {}
 
     // ---------------------------------------------------------------- what is kept

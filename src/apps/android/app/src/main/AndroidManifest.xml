@@ -95,11 +95,13 @@
             android:exported="false" />
 
         <!-- Workout-day, missed-day and check-in reminders after a change of zone (ReminderZone):
-             queued as moments, they are moved to the same time on the new clock. -->
+             queued as moments, they are moved to the same time on the new clock. After a boot too,
+             for a zone that changed before the first unlock. -->
         <receiver
             android:name=".ReminderZoneReceiver"
             android:exported="false">
             <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
             </intent-filter>
         </receiver>

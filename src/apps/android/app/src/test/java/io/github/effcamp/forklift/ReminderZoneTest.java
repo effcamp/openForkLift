@@ -52,9 +52,30 @@ public class ReminderZoneTest {
         long now = at("2026-12-18", "07:00", HALIFAX);
         ReminderZone.Changes c = ReminderZone.changes(Arrays.asList(
                 queued(1000, "2026-12-18", "08:00", HALIFAX), queued(1001, "2026-12-19", "08:00", HALIFAX)), now, LISBON);
-        assertEquals(Collections.singletonList(1000), c.gone);
+        assertEquals(1, c.gone.size());
+        assertEquals(1000, c.gone.get(0).getInt("id"));
         assertEquals(1, c.moved.size());
         assertEquals(1001, c.moved.get(0).getInt("id"));
+    }
+
+    @Test
+    public void oneTakenBackIsThereAgainWhenTheZoneIs() throws Exception {
+        // near a border: 07:45 at home, 08:15 across it, and home again five minutes on
+        ZoneId across = ZoneId.of("America/St_Johns"); // half an hour ahead of Halifax
+        long now = at("2026-12-18", "07:45", HALIFAX);
+        ReminderZone.Changes there = ReminderZone.changes(Collections.singletonList(queued(1000, "2026-12-18", "08:00", HALIFAX)), now, across);
+        assertEquals(1, there.gone.size());
+        // still there: nothing to do
+        ReminderZone.Changes same = ReminderZone.changes(there.gone, now + 60_000, across);
+        assertTrue(same.gone.isEmpty() && same.moved.isEmpty());
+        ReminderZone.Changes home = ReminderZone.changes(there.gone, now + 300_000, HALIFAX);
+        assertEquals(1, home.moved.size());
+        assertEquals("2026-12-18T12:00:00.000Z", home.moved.get(0).getJSONObject("schedule").getString("at"));
+        assertTrue(!home.moved.get(0).has(ReminderZone.PASSED));
+        // home too late: it stays gone, and one the app took back meanwhile does too
+        assertTrue(ReminderZone.changes(there.gone, at("2026-12-18", "08:10", HALIFAX), HALIFAX).moved.isEmpty());
+        there.gone.get(0).put("cancelled", true);
+        assertTrue(ReminderZone.changes(there.gone, now + 300_000, HALIFAX).moved.isEmpty());
     }
 
     @Test
