@@ -37,10 +37,10 @@ the line it added to `breaking.ts`. Several breaking changes between two release
 Note these by hand with `pnpm contract --breaking "<what changed>"`:
 
 - **A change of meaning**: the same field with another unit, default, rounding, or sense of null.
-- **The REST routes**: sign-in, photo and video uploads, the food export, the nudge check.
+- **The REST routes**: sign-in, photo and video uploads, the food and health exports, the nudge check.
 - **Fields typed `unknown`**, and rules checked in the code instead of the input schema.
 
-The calls for scoped tokens (`tokenData`, `tokenFood`, `tokenReports`) are left out: the MCP server uses them, not the
+The calls for scoped tokens (`tokenData`, `tokenFood`, `tokenHealth`, `tokenReports`) are left out: the MCP server uses them, not the
 app, and it is updated together with the API.
 
 ## What happens when the numbers differ
