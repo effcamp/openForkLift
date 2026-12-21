@@ -258,15 +258,20 @@ function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
 // A record only converted to the unit switched to elsewhere lost to one that holds what it was converted from, and
 // has only been given another place: that place is taken, and it is still to be converted, on that version. With the
 // same place, somebody chose just that value anew.
-function convertsYet(c: Change, r: ChangeResult, next: Known, left: Edits, patches: RecordPatch[]): boolean {
-  if (r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
+function convertsYet(
+  c: Change,
+  r: ChangeResult,
+  l: Local | undefined,
+  { known: next, edits: left, patches }: { known: Known; edits: Edits; patches: RecordPatch[] }
+): boolean {
+  if (!l || r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
   const key = keyOf(c.kind, c.id)
   const k = next[key]
   const { ord, version } = r.record
   if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h || ord === k.o) return false
   next[key] = { ...k, v: version, o: ord }
   left[key] ??= { at: DEFAULT_AT, h: sentHash(c) }
-  patches.push({ kind: c.kind, id: c.id, ord, data: c.data })
+  patches.push({ kind: c.kind, id: c.id, ord, data: l.data })
   return true
 }
 
@@ -310,6 +315,7 @@ export function applyResults(
   let here: Map<string, Local> | null = null
   const localOf = (key: string) => (here ??= localRecords(S, known)).get(key)
   const missing = (key: string) => !!known[key]?.unread && !localOf(key)
+  const out = { known: next, edits: left, patches }
   const editedSince = (key: string) => !!edits[key]?.again && !!editOf(edits, key, localOf(key))
   sent.forEach((c, i) => {
     const r = results[i]
@@ -317,7 +323,7 @@ export function applyResults(
     const key = keyOf(c.kind, c.id)
     if (answeredBefore(c, r)) return
     const again = editedSince(key)
-    if ((r.status === 'kept' && again) || convertsYet(c, r, next, left, patches)) return
+    if ((r.status === 'kept' && again) || convertsYet(c, r, localOf(key), out)) return
     // One that differs from what was sent without being a later edit (converted) is still to go.
     if (!again && (r.status === 'kept' || edits[key]?.h === sentHash(c))) drop(left, key)
     if (r.status === 'ok' || r.status === 'invalid') {

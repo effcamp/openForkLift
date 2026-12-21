@@ -628,27 +628,44 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
   })
 
-  it('a new one sent in the old unit after it ends converted, also when it was only placed anew there', async () => {
-    lbThere()
-    link = 'slow'
-    store().update(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
-    const push = store().pushState()
-    await flush()
-    waiting.shift()()
-    await push
-    later()
-    // The switch is taken in, and the push after it does not get through.
-    const pull = store().pullState()
-    await flush()
-    link = 'down'
-    waiting.shift()()
-    await pull
-    link = 'up'
-    const { version, ord, data } = server.recs.get('workout:w3')
-    const placed = { opId: 'placed', kind: 'workout', id: 'w3', baseVersion: version, at: 0, ord: ord + 1, data }
-    await wire.answer('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [placed] }) })
-    later()
-    expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221', 'w3 new 221'])
+  describe('a record sent in the old unit after it, and converted here since', () => {
+    /** It is sent, the switch is taken in, and the push after that does not get through. */
+    async function sentThenConverted(mut) {
+      lbThere()
+      link = 'slow'
+      store().update(mut)
+      const push = store().pushState()
+      await flush()
+      waiting.shift()()
+      await push
+      later()
+      const pull = store().pullState()
+      await flush()
+      link = 'down'
+      waiting.shift()()
+      await pull
+    }
+    /** The other device's change of one record, on the version there is. */
+    async function sends(key, change) {
+      const { kind, id, version, ord, data } = server.recs.get(key)
+      link = 'up'
+      await wire.answer('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [{ opId: 'theirs' + version, kind, id, baseVersion: version, at: clock, ord, data, ...change }] }) })
+      later()
+    }
+
+    it.each([['only placed anew', 0, 1, ['w1 first 221', 'w2 other 221', 'w3 new 221']], ['moved', undefined, -5, ['w3 new 221', 'w1 first 221', 'w2 other 221']]])('%s there: in that place, and converted', async (_n, at, by, list) => {
+      await sentThenConverted(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+      await sends('workout:w3', { ord: server.recs.get('workout:w3').ord + by, ...(at === 0 && { at }) })
+      expect(await ends()).toEqual(['lb', ...list])
+    })
+
+    it('chosen there with the very same number: it stays that', async () => {
+      await sentThenConverted(S => { S.targetW = 80 })
+      await sends('setting:targetW', { data: 176.4 })
+      await sends('setting:targetW', { data: 80 })
+      await ends()
+      expect([store().S.targetW, server.doc().targetW]).toEqual([80, 80])
+    })
   })
 
   it('switched here and back meanwhile, everything is in the unit chosen last', async () => {

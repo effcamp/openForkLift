@@ -132,7 +132,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     either: where the server's record is only the converted form of the version an edit here was made on (told by
     hash, `turned`), the edit moves onto the version the switch made and keeps its time (`editsPastSwitch`). The
     server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
-    had edited the record too, the time of that edit is gone, and the record counts as edited at the switch.
+    had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
+    wins over an edit made here between the two (#442).
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
