@@ -16,6 +16,7 @@ import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
 import { barcodePath, canScan, foodBarcodeIn, scanFoodBarcode } from '../lib/food-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
+import { mealClock } from '../lib/meal-clock.ts'
 import { askPhoto } from '../lib/label-scan.ts'
 import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { trpc } from '../lib/query.ts'
@@ -207,7 +208,7 @@ export default function FoodBarcode() {
     }
     logProduct(state.r.food, {
       date,
-      meal: mealFor(meals, mealParam, new Date().getHours()),
+      meal: mealFor(meals, mealParam, date, mealClock()),
       meals,
       done: () => void nav(dayPath, { replace: true })
     })

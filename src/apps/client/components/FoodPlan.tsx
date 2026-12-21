@@ -12,6 +12,7 @@ import type { State } from '@forklift/core/model'
 import { t } from '@forklift/core/i18n'
 import { DAYS, fmtNum, todayISO } from '@forklift/core/format'
 import { mealFor } from '../lib/food-day.ts'
+import { mealClock } from '../lib/meal-clock.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { ON_TARGET_KCAL, PROTEIN_GAP, candidatesOf, remaining, weekSoFar, whatFits } from '../lib/food-fits.ts'
 import { skipOn, toggleDay } from '../lib/food-plan.ts'
@@ -52,7 +53,7 @@ export function WhatFits({
   const proteinFirst = left.protein !== undefined && left.protein >= PROTEIN_GAP
   const log = async (f: Food) => {
     try {
-      const e = await diary.logLast(f, date, mealFor(meals, null, new Date().getHours()))
+      const e = await diary.logLast(f, date, mealFor(meals, null, date, mealClock()))
       if (e)
         toast(t('Logged {0}', f.name), {
           action: t('Undo'),

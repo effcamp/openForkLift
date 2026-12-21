@@ -1,11 +1,12 @@
 // The diary's add button (issue #336, components/Fab.tsx) and its ways to add. It starts on the meal
-// the hour suggests; each way lets you pick another.
+// the clock suggests; each way lets you pick another.
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { todayISO } from '@forklift/core/format'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
+import { mealClock } from '../lib/meal-clock.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { withinPlan } from '../lib/food-plan.ts'
 import { describeSheet } from './DescribeSheet.tsx'
@@ -22,7 +23,7 @@ export default function FoodFab() {
 
   const ways = (button: HTMLElement): Way[] => {
     const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
-    const meal = mealFor(meals, null, new Date().getHours())
+    const meal = mealFor(meals, null, date, mealClock())
     const into = { date, meal, meals }
     const at = new URLSearchParams({ date, meal }).toString()
     const toast = (msg: string) => useUI.getState().toast(msg)
