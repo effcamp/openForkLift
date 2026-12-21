@@ -39,9 +39,17 @@ export const TABLES = {
 
 const MIGRATIONS = fileURLToPath(new URL('./migrations', import.meta.url))
 
+/* How long a transaction may sit waiting for this process. A frozen one that keeps its connection would
+   otherwise hold the profile's lock (sync.ts), and with it every write of records, for good. */
+const IDLE_IN_TRANSACTION_MS = 30_000
+
 /** Opens the database at `url` (postgres://…). Close it with `db.$client.end()`. */
 export function openDb(url: string, { max = 5 }: { max?: number } = {}): Db {
-  const client = postgres(url, { max, onnotice: () => {} })
+  const client = postgres(url, {
+    max,
+    onnotice: () => {},
+    connection: { idle_in_transaction_session_timeout: IDLE_IN_TRANSACTION_MS }
+  })
   return drizzle(client, { schema }) as Db
 }
 
@@ -71,8 +79,9 @@ export async function hasProfile(db: Db): Promise<boolean> {
 export async function importProfile(db: Db, S: Record<string, unknown>): Promise<boolean> {
   const records = splitProfile(S)
   return db.transaction(async tx => {
-    // One import at a time: a second one waits here, then finds the first one's records.
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('forklift.gym.import'))`)
+    // The lock of every write of records (sync.ts lockProfile): a second import waits here, then finds
+    // the first one's records.
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`)
     if (await hasProfile(tx as unknown as Db)) return false
     const byKind = new Map<Kind, ProfileRecord[]>()
     for (const r of records) byKind.set(r.kind, [...(byKind.get(r.kind) || []), r])
