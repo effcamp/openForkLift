@@ -1,3 +1,4 @@
+import { hasOpenSets } from './cut-sets.ts'
 import { supersetMeta } from './superset-meta.ts'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
@@ -9,6 +10,7 @@ export interface FlowEntry {
   id?: string
   sets?: ({ done?: boolean; restSec?: unknown } & Record<string, unknown>)[]
   target?: FlowTarget | null
+  skipped?: boolean
 }
 /** The rest settings an exercise may carry on its target. */
 export interface FlowTarget {
@@ -31,7 +33,7 @@ type Unit = readonly number[]
 // Array.isArray, without widening a readonly list to any[].
 const isList = <T>(v: readonly T[] | null | undefined): v is readonly T[] => Array.isArray(v)
 
-const hasWork = (entries: Entries, idx: number): boolean => !!entries[idx]?.sets?.some(set => !set.done)
+const hasWork = (entries: Entries, idx: number): boolean => hasOpenSets(entries[idx])
 
 /**
  * The unit Prev (`dir` -1) or Next (+1) lands on from unit `from` in Cards and Focus, or -1 at
@@ -294,6 +296,16 @@ export function supersetFlowStep(
   const nextIdx = wrapped.find(idx => hasWork(entries, idx)) ?? null
   const roundDone = !unit.slice(pos + 1).some(idx => hasWork(entries, idx))
   return { unitDone: false, roundDone, nextIdx }
+}
+
+/**
+ * Where the marker goes once `idx` is skipped: it stays when it stands on another exercise with work left,
+ * else on to the superset's next member, else to the next unfinished unit. With nothing left it stays.
+ */
+export function markerAfterSkip(entries: Entries, units: readonly Unit[], idx: number, cur: number): number {
+  const unit = units.find(u => u.includes(idx))
+  if (!unit?.includes(cur) || hasWork(entries, cur)) return cur
+  return supersetFlowStep(entries, unit, idx)?.nextIdx ?? nextUnfinishedUnit(entries, units, idx)?.[0] ?? cur
 }
 
 /**

@@ -13,6 +13,7 @@
 // heads, the front most (GENERIC). And "Lats & upper back" was one muscle before: a custom
 // exercise or snapshot saved before the split (no `mv: 2`) that names it gets both (LEGACY).
 
+import { liveRows } from './cut-sets.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { EXIDX, smOf, isBuiltinEx } from './exercises.ts'
 import { todayISO, weekKey, MONDAY } from './format.ts'
@@ -490,7 +491,7 @@ export const loadOfRoutine = (
 
 /**
  * A running session's muscles (#670): `done` from the sets ticked so far, `planned` from every
- * working set on the screen, done or not. Warm-ups count for neither, as in the finished
+ * working set on the screen, done or not (a skipped exercise's open ones are off). Warm-ups count for neither, as in the finished
  * workout's map, so a session that is all ticked shades exactly like its summary.
  */
 export function sessionLoad(entries: readonly Entry[] | null | undefined): { done: PerMuscle; planned: PerMuscle } {
@@ -499,7 +500,7 @@ export function sessionLoad(entries: readonly Entry[] | null | undefined): { don
       (entries || []).map(e => ({
         id: e.id,
         ex: e.exercise || e,
-        sets: (e.sets || []).reduce((n, s) => (s && !isWarmupRow(s) ? n + pick(s) : n), 0)
+        sets: liveRows(e).reduce((n, s) => (s && !isWarmupRow(s) ? n + pick(s) : n), 0)
       }))
     )
   // Counted as the finished workout counts them (setShare), so a session all ticked shades the same.

@@ -3,6 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
+import { finishedCut, liveRows } from './cut-sets.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -177,10 +178,12 @@ export function buildCompletedWorkout(
 ): Workout {
   const entries = (active?.entries || [])
     .map(entry => {
+      const cut = finishedCut(entry, active.editingWorkoutId != null)
       const completed: Entry = {
         id: entry.id,
         // Only what was logged — the live-session bookkeeping on a row stays behind (finishedRow).
-        sets: (entry.sets || []).map(finishedRow),
+        // An exercise that was skipped keeps the sets it had logged; its open ones were cut.
+        sets: liveRows(entry).map(finishedRow),
         topW: bestWeightForEntry(entry) || null,
         target: entry.target || null,
         // Which routine this entry came from, and whether it counts for progression. Written
@@ -191,6 +194,8 @@ export function buildCompletedWorkout(
         // What the routine asked for when the session was built (session-start.ts), next to the
         // target the prescription moved — how the next session tells an edited plan (#275).
         ...(entry.planned ? { planned: entry.planned } : {}),
+        // Planned sets cut for time, which are no miss (cut-sets.ts).
+        ...(cut > 0 ? { cut } : {}),
         // The superset the exercise was done in, so the history can show the pairing. Without it
         // the workout forgot at finish what it had been all session.
         ...(entry.sg ? { sg: entry.sg } : {})

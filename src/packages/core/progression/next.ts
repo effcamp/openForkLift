@@ -3,11 +3,21 @@
 
 import { lastAcrossRoutines } from '../history.ts'
 import { gymSplitView } from '../gym-split.ts'
-import { FIRST_WHY, liftOf } from './lift.ts'
+import { CUT_WHY, FIRST_WHY, liftOf } from './lift.ts'
 import { climbsReps, countStalls, isNewPlan } from './sessions.ts'
-import { withoutLoad } from './bodyweight.ts'
+import { setsReached, withoutLoad } from './bodyweight.ts'
+import { backoffAt } from '../backoff.ts'
 import type { ExCfg } from '../model.ts'
-import type { Lift, PastSession, Prescription, ProgressionRule, ProgState, RoutineRef, Why } from './types.ts'
+import type {
+  Lift,
+  PastSession,
+  Prescription,
+  ProgressionRule,
+  ProgState,
+  RoutineRef,
+  TrainedLift,
+  Why
+} from './types.ts'
 
 const MISSES_BEFORE_DELOAD = 3
 
@@ -58,6 +68,28 @@ function newPlanWhy({ S, cfg, routine, mode }: Lift, last: PastSession, rule: Pr
     : ['Plan changed, so starting from your new target.']
 }
 
+/**
+ * The last session had sets cut and met its aims with the rest (sessions.ts `neutral`): what it asked for is
+ * asked again. It earned nothing, since the sets that would say so are missing, and it missed nothing.
+ */
+function sameAgain(lift: TrainedLift, rule: ProgressionRule): Prescription {
+  const { cfg, last, w, mode, policy } = lift
+  const again = { policy, kind: 'hold' as const, why: CUT_WHY }
+  if (mode === 'time') return { ...again, sec: last.goal || cfg.sec }
+  const reps = last.goal || cfg.reps || undefined
+  const asked = last.target.weight ?? 0
+  if (!(w > 0) && climbsReps(cfg)) {
+    const { reached: _reached, ...sets } = setsReached(lift)
+    return { ...again, weight: 0, reps, ...sets, ...rule.again?.(lift) }
+  }
+  // Each set a step lighter than the one before (backoff.ts), and the first ones were cut: the heaviest done
+  // stands for a heavier top set.
+  const step = Number(last.target.backoffStep) || 0
+  const stepped = step > 0 && w < asked && w >= backoffAt(asked, last.cut ?? 0, step) - 0.05
+  const weight = stepped || !(w > 0) ? asked : w
+  return { ...again, ...(weight > 0 ? { weight } : {}), reps, ...rule.again?.(lift) }
+}
+
 export function prescribe(
   state: ProgState,
   cfg: ExCfg & { id: string },
@@ -70,14 +102,18 @@ export function prescribe(
   const { policy, sessions } = lift
   const before = rule.before?.(lift)
   if (before) return before
-  const last = sessions.at(-1)
-  if (!last) return { policy, kind: 'first', ...rule.first?.(lift), why: FIRST_WHY }
-  const trained = {
+  const newest = sessions.at(-1)
+  if (!newest) return { policy, kind: 'first', ...rule.first?.(lift), why: FIRST_WHY }
+  const trainedOn = (last: PastSession): TrainedLift => ({
     ...lift,
     last,
     w: last.weight,
     stalls: countStalls(sessions, rule),
     deloadAt: rule.deloadAfter ?? MISSES_BEFORE_DELOAD
-  }
+  })
+  // A session with sets cut decides nothing. Under a plan edited since, the last one that did says where to start.
+  if (newest.neutral && !newPlanWhy(lift, newest, rule)) return sameAgain(trainedOn(newest), rule)
+  const last = sessions.findLast(s => !s.neutral) ?? newest
+  const trained = trainedOn(last)
   return startOver(lift, last, rule) ?? (lift.mode === 'reps' ? withoutLoad(trained) : null) ?? rule.next(trained)
 }

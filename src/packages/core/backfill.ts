@@ -2,6 +2,7 @@
 // `backfill` field on it; these helpers are the parts that differ from a live session, kept
 // pure so the date arithmetic and the history surgery can be tested without the UI.
 import { bestWeightForEntry } from './history.ts'
+import { isSkipped } from './cut-sets.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
 import type { Backfill, Entry, State, Workout } from './model.ts'
@@ -121,6 +122,8 @@ export function completeBackfill(
 // last set would have stamped. Returns new entries; the caller stores them.
 export function markAllSetsDone<E extends Entry>(entries: readonly E[] | null | undefined): E[] {
   return (entries || []).map(entry => {
+    // Skipped (cut-sets.ts): it was not done.
+    if (isSkipped(entry)) return entry
     const sets = (entry.sets || []).map(s =>
       isSideSet(s)
         ? syncSideAggregate({ ...s, sides: { L: { ...s.sides.L, done: true }, R: { ...s.sides.R, done: true } } })

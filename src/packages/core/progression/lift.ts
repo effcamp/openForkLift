@@ -20,6 +20,8 @@ import type { ExCfg } from '../model.ts'
 import type { Lift, Maybe, Prescription, ProgressionRule, ProgState, RoutineRef, TrainedLift, Why } from './types.ts'
 
 export const FIRST_WHY: Why = ['Nothing logged yet, so this session sets the baseline.']
+/** Said of a target that stays because sets were cut (cut-sets.ts). */
+export const CUT_WHY: Why = ['Sets were cut last time, so the same target again.']
 
 export function liftOf(S: ProgState, cfg: ExCfg & { id: string }, routine: RoutineRef, rule: ProgressionRule): Lift {
   const mode = modeOf(cfg)
