@@ -4,7 +4,9 @@
 // the next two weeks to the phone (android/.../FoodReminders.java), which rings them with the app
 // closed and sends their action itself:
 //   - a dose: "Time for Magnesium (2 capsules)", Mark as taken takes it as the supplements screen
-//     does (food.intakes.take, that dose of that day);
+//     does (food.intakes.take, that dose of that day). Beside it are the snooze lengths the
+//     supplement offers: the phone rings the same dose again after one, on its own
+//     (FoodReminders.java snooze);
 //   - a meal with a planned meal in it: Log it logs the plan as the diary's planned row does
 //     (food.savedMeals.log); a meal with none: a plain reminder that opens the meal.
 // Each call carries a retry key of its own, so a tap the phone sends again (it found no
@@ -22,6 +24,7 @@ import {
   dueDoses,
   dueMeals,
   REMINDER_MEALS,
+  snoozeLengths,
   type DueDose,
   type DueMeal,
   type FoodReminderSettings,
@@ -52,6 +55,8 @@ export interface NativeReminder {
   body: string
   link: string
   action: { label: string; calls: ReminderCall[] } | null
+  /** the snooze buttons, shortest first; none for a meal or a supplement with snooze off */
+  snooze: { minutes: number; label: string }[]
   check:
     | { proc: string; input: Record<string, unknown>; kind: 'dose'; supplementId: string; time: string }
     | { proc: string; input: Record<string, unknown>; kind: 'meal'; slot: string }
@@ -95,6 +100,7 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
         }
       ]
     },
+    snooze: snoozeLengths(item.snooze).map(minutes => ({ minutes, label: t('Snooze {0} min', minutes) })),
     check: {
       proc: 'food.stack.list',
       input: { date: d.foodDate },
@@ -111,6 +117,7 @@ function mealReminder(d: DueMeal, mealName: string, saved: Map<string, string>):
     key: mealKey(d.slot, d.foodDate),
     date: d.date,
     time: d.time,
+    snooze: [],
     check: { proc: 'food.diary.day', input: { date: d.foodDate }, kind: 'meal' as const, slot: d.slot }
   }
   if (!planned.length)
@@ -155,8 +162,16 @@ export interface ReminderInputs {
   tz?: string
 }
 
-/** The reminders of the next days, soonest first, and those done today (to take off the shade). */
-export function foodReminders(i: ReminderInputs): { reminders: NativeReminder[]; settled: string[] } {
+/** What is handed over: the reminders of the next days, soonest first, and what ends one already rung. */
+export interface Handover {
+  reminders: NativeReminder[]
+  /** done today: off the shade, and no longer snoozed */
+  settled: string[]
+  /** whether supplement reminders are on: off, a snoozed dose does not ring again */
+  doses: boolean
+}
+
+export function foodReminders(i: ReminderInputs): Handover {
   const w = { today: i.today, dayStartHour: i.dayStartHour, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) }
   const out: { at: number; r: NativeReminder }[] = []
   const settled: string[] = []
@@ -187,20 +202,20 @@ export function foodReminders(i: ReminderInputs): { reminders: NativeReminder[];
     }
     for (const id of logged) if ((REMINDER_MEALS as readonly string[]).includes(id)) settled.push(mealKey(id, i.today))
   }
-  return { reminders: out.sort((a, b) => a.at - b.at).map(x => x.r), settled }
+  return { reminders: out.sort((a, b) => a.at - b.at).map(x => x.r), settled, doses: i.settings.supplements }
 }
 
 // ------------------------------------------------------------------- the phone --
 
 interface FoodRemindersPlugin {
-  set(o: {
-    server: string
-    headers: Record<string, string>
-    contract: number
-    texts: Record<string, string>
-    reminders: NativeReminder[]
-    settled: string[]
-  }): Promise<unknown>
+  set(
+    o: Handover & {
+      server: string
+      headers: Record<string, string>
+      contract: number
+      texts: Record<string, string>
+    }
+  ): Promise<unknown>
   clear(): Promise<unknown>
 }
 
@@ -215,7 +230,7 @@ const plugin = (): Promise<{ p: FoodRemindersPlugin } | null> =>
   })().catch(() => null))
 
 /** Hands the reminders to the phone. False off the phone, without a paired server, or when it failed. */
-export async function armFoodReminders(r: { reminders: NativeReminder[]; settled: string[] }): Promise<boolean> {
+export async function armFoodReminders(r: Handover): Promise<boolean> {
   const pl = await plugin()
   const auth = remoteAuth()
   if (!pl) return false
@@ -231,7 +246,10 @@ export async function armFoodReminders(r: { reminders: NativeReminder[]; settled
       texts: {
         saving: t('Saving…'),
         queued: t('Saved on the phone. It goes to your server once you are online.'),
-        failed: t('Could not save this. Open ForkLift to do it there.')
+        failed: t('Could not save this. Open ForkLift to do it there.'),
+        more: t('More…'),
+        // {0} is filled in on the phone, which knows the time only when it is tapped
+        snoozed: t('Snoozed until {0}')
       },
       ...r
     })

@@ -14,7 +14,7 @@ import org.json.JSONObject;
  *
  * Usage from JS:
  *   const FoodReminders = registerPlugin('FoodReminders');
- *   await FoodReminders.set({ server, headers, contract, texts, reminders, settled });
+ *   await FoodReminders.set({ server, headers, contract, texts, reminders, settled, doses });
  *   await FoodReminders.clear();
  */
 @CapacitorPlugin(name = "FoodReminders")
@@ -34,7 +34,8 @@ public class FoodRemindersPlugin extends Plugin {
                     .put("contract", call.getInt("contract", 0))
                     .put("texts", call.getObject("texts", new JSObject()))
                     .put("reminders", call.getArray("reminders", new JSArray()))
-                    .put("settled", call.getArray("settled", new JSArray()));
+                    .put("settled", call.getArray("settled", new JSArray()))
+                    .put("doses", call.getBoolean("doses", true));
             if (!FoodReminders.set(getContext(), config)) {
                 call.reject("could not keep the reminders");
                 return;

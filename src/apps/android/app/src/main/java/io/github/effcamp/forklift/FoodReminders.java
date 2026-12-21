@@ -28,6 +28,7 @@ import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -48,6 +49,9 @@ import org.json.JSONObject;
  * - A reminder goes out once, ever: what went out is remembered for two days, whatever the app
  *   hands over again in that time. One that comes out settled in the app (the dose taken there) is
  *   taken off the shade.
+ * - A dose can be snoozed for the lengths its supplement offers. The phone keeps the reminder with
+ *   the moment it rings again, beside what went out; the same alarm rings it, after the same
+ *   question to the server. A dose taken in the app, or supplement reminders switched off, ends it.
  * - A tap on the action goes to the server as the app's own call would (the same procedure, the
  *   same retry key, so it counts once however often it is sent). Without a connection it waits and
  *   FoodReminderJob sends it once there is one.
@@ -105,6 +109,9 @@ final class FoodReminders {
             // Done in the app since it rang (the dose taken there): off the shade.
             NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
             JSONArray settled = config.optJSONArray("settled");
+            SharedPreferences p = prefs(ctx);
+            JSONObject snoozed = FoodReminderPlan.snoozedAfter(json(p, "snoozed"), settled, config.optBoolean("doses", true));
+            p.edit().putString("snoozed", snoozed.toString()).apply();
             if (nm != null && settled != null) {
                 for (int i = 0; i < settled.length(); i++) {
                     String key = settled.optString(i, "");
@@ -120,7 +127,7 @@ final class FoodReminders {
     /** No more reminders (switched off, signed out). Taps still waiting are still sent. */
     static void clear(Context ctx) {
         synchronized (LOCK) {
-            prefs(ctx).edit().remove("iv").remove("config").apply();
+            prefs(ctx).edit().remove("iv").remove("config").remove("snoozed").apply();
         }
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am != null) am.cancel(alarmIntent(ctx));
@@ -148,6 +155,9 @@ final class FoodReminders {
             for (String key : FoodReminderPlan.stale(reminders, fired, now, zone)) put(fired, key, now);
             p.edit().putString("fired", fired.toString()).apply();
             at = FoodReminderPlan.next(reminders, fired, now, zone);
+            // Without the server's address nothing rings, a snoozed one either.
+            long again = config == null ? -1 : FoodReminderPlan.nextSnoozed(json(p, "snoozed"), now);
+            if (again >= 0 && (at < 0 || again < at)) at = again;
         }
         PendingIntent pi = alarmIntent(ctx);
         if (at < 0) {
@@ -174,7 +184,13 @@ final class FoodReminders {
             due = FoodReminderPlan.due(reminders, fired, now, ZoneId.systemDefault());
             // Marked before it is shown: an alarm that comes again meanwhile finds it gone out.
             for (JSONObject r : due) put(fired, r.optString("key"), now);
-            p.edit().putString("fired", fired.toString()).apply();
+            SharedPreferences.Editor e = p.edit().putString("fired", fired.toString());
+            if (config != null) {
+                JSONObject snoozed = json(p, "snoozed");
+                due.addAll(FoodReminderPlan.dueSnoozed(snoozed, now));
+                e.putString("snoozed", FoodReminderPlan.stillSnoozed(snoozed, now).toString());
+            }
+            e.apply();
         }
         if (config != null && !due.isEmpty()) {
             long deadline = System.currentTimeMillis() + BUDGET_MS;
@@ -186,7 +202,7 @@ final class FoodReminders {
                     if (url != null && !answers.containsKey(url)) answers.put(url, get(url, config.optJSONObject("headers")));
                     if (url != null && FoodReminderPlan.settled(check, answers.get(url))) continue;
                 }
-                show(ctx, config, r);
+                show(ctx, config, r, false);
             }
         }
         arm(ctx);
@@ -229,14 +245,20 @@ final class FoodReminders {
         return b;
     }
 
-    static void show(Context ctx, JSONObject config, JSONObject r) {
+    private static PendingIntent tap(Context ctx, Intent i, int id) {
+        return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    /** Shows a reminder. `rest`: again, without a sound, with the snooze lengths behind More… */
+    static void show(Context ctx, JSONObject config, JSONObject r, boolean rest) {
         NotificationManager nm = channel(ctx);
         if (nm == null) return;
         String key = r.optString("key");
         int id = FoodReminderPlan.notificationId(key);
         String title = r.optString("title", "");
         String link = r.optString("link", "");
-        Notification.Builder b = builder(ctx, title, r.optString("body", ""), link, id).setWhen(System.currentTimeMillis()).setShowWhen(true);
+        Notification.Builder b = builder(ctx, title, r.optString("body", ""), link, id)
+                .setWhen(System.currentTimeMillis()).setShowWhen(true).setOnlyAlertOnce(rest);
         JSONObject action = r.optJSONObject("action");
         JSONArray calls = action == null ? null : action.optJSONArray("calls");
         if (calls != null && calls.length() > 0) {
@@ -246,8 +268,23 @@ final class FoodReminders {
                     .putExtra("title", title)
                     .putExtra("link", link)
                     .putExtra("calls", calls.toString());
-            PendingIntent pi = PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-            b.addAction(new Notification.Action.Builder(null, action.optString("label", "OK"), pi).build());
+            b.addAction(new Notification.Action.Builder(null, action.optString("label", "OK"), tap(ctx, i, id)).build());
+        }
+        for (JSONObject o : FoodReminderPlan.snoozeButtons(r, rest)) {
+            int minutes = o.optInt("minutes");
+            Intent i = new Intent(ctx, FoodReminderReceiver.class)
+                    .setAction(FoodReminderReceiver.SNOOZE)
+                    // An intent's extras don't tell two PendingIntents apart, its data does.
+                    .setData(Uri.parse("snooze:" + minutes))
+                    .putExtra("minutes", minutes)
+                    .putExtra("reminder", r.toString());
+            b.addAction(new Notification.Action.Builder(null, o.optString("label", minutes + " min"), tap(ctx, i, id)).build());
+        }
+        if (FoodReminderPlan.hasMore(r, rest)) {
+            Intent i = new Intent(ctx, FoodReminderReceiver.class)
+                    .setAction(FoodReminderReceiver.MORE)
+                    .putExtra("reminder", r.toString());
+            b.addAction(new Notification.Action.Builder(null, text(config, "more", "More\u2026"), tap(ctx, i, id)).build());
         }
         try {
             nm.notify(id, b.build());
@@ -272,6 +309,35 @@ final class FoodReminders {
         try {
             nm.notify(id, b.build());
         } catch (SecurityException ignored) { /* notifications not allowed */ }
+    }
+
+    // ---------------------------------------------------------------- the snooze
+
+    /** A tap on More…: the same notification with the other snooze lengths. */
+    static void more(Context ctx, String reminder) throws JSONException {
+        show(ctx, config(ctx), new JSONObject(reminder), true);
+    }
+
+    /** A tap on a snooze button: this dose rings again that long from now, whatever the app does meanwhile. */
+    static void snooze(Context ctx, String reminder, int minutes) throws JSONException {
+        JSONObject r = new JSONObject(reminder);
+        int id = FoodReminderPlan.notificationId(r.getString("key"));
+        long now = System.currentTimeMillis();
+        JSONObject config;
+        synchronized (LOCK) {
+            config = config(ctx);
+            // Signed out or switched off since it rang: there is nothing to ring it again.
+            if (config == null || !config.optBoolean("doses", true)) {
+                cancel(ctx, id);
+                return;
+            }
+            SharedPreferences p = prefs(ctx);
+            p.edit().putString("snoozed", FoodReminderPlan.snooze(json(p, "snoozed"), r, minutes, now).toString()).apply();
+        }
+        arm(ctx);
+        String until = Instant.ofEpochMilli(now + minutes * 60_000L).atZone(ZoneId.systemDefault()).toLocalTime()
+                .truncatedTo(ChronoUnit.MINUTES).toString();
+        note(ctx, id, r.optString("title", ""), text(config, "snoozed", "Snoozed until {0}").replace("{0}", until), r.optString("link", ""), 5_000L);
     }
 
     // ---------------------------------------------------------------- the action

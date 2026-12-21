@@ -89,6 +89,18 @@ describe('supplement reminders', () => {
     expect(reminders[0]?.date).toBe('2026-12-19')
     expect(settled).toEqual(['dose:s-mag:2026-12-18:21:30'])
   })
+  it('offers the snooze lengths of its supplement, and none with snooze off', () => {
+    const labels = (snooze: number[] | null) =>
+      foodReminders(inputs({ stack: [mag({ snooze })] })).reminders[0]?.snooze.map(o => o.label)
+    expect(labels(null)).toEqual(['Snooze 15 min', 'Snooze 30 min', 'Snooze 60 min'])
+    expect(labels([60, 30])).toEqual(['Snooze 30 min', 'Snooze 60 min'])
+    expect(labels([])).toEqual([])
+  })
+  it('says whether supplement reminders are on, so the phone drops a snoozed one when they are not', () => {
+    expect(foodReminders(inputs()).doses).toBe(true)
+    const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
+    expect(foodReminders(inputs({ settings })).doses).toBe(false)
+  })
   it('none with supplement reminders off', () => {
     const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
     expect(foodReminders(inputs({ settings })).reminders).toEqual([])
@@ -113,6 +125,7 @@ describe('meal reminders', () => {
       title: 'Log your lunch',
       link: 'forklift://food?open=add&meal=lunch&date=2026-12-18',
       action: null,
+      snooze: [],
       check: { proc: 'food.diary.day', input: { date: '2026-12-18' }, kind: 'meal', slot: 'lunch' }
     })
   })

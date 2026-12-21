@@ -7,6 +7,7 @@ import {
   dueDoses,
   dueMeals,
   ringsOn,
+  snoozeLengths,
   type FoodReminderSettings,
   type ReminderStackItem
 } from '../food-reminders.ts'
@@ -50,6 +51,18 @@ describe('settings', () => {
     expect(addMinutes('08:00', 30)).toBe('08:30')
     expect(addMinutes('23:50', 30)).toBe('00:20')
     expect(addMinutes('00:10', -30)).toBe('23:40')
+  })
+})
+
+describe('snooze', () => {
+  it('a supplement that says nothing offers every length, and an empty list turns it off', () => {
+    expect(snoozeLengths(null)).toEqual([15, 30, 60])
+    // from a server older than the setting
+    expect(snoozeLengths(undefined)).toEqual([15, 30, 60])
+    expect(snoozeLengths([])).toEqual([])
+  })
+  it('its own lengths come shortest first, once each, without any the app does not know', () => {
+    expect(snoozeLengths([60, 15, 60, 7])).toEqual([15, 60])
   })
 })
 

@@ -29,6 +29,7 @@ function item(name: string, doses: { time: string; taken: boolean }[], servings 
     id: 's-' + name,
     supplementId: 'p-' + name,
     schedule: { times: doses.map(d => d.time), days: [], servings },
+    snooze: null,
     favourite: false,
     countsTowardTotals: true,
     active: true,
