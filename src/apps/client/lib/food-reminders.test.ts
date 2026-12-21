@@ -46,19 +46,19 @@ const inputs = (over: Partial<ReminderInputs> = {}): ReminderInputs => ({
 })
 
 describe('supplement reminders', () => {
-  it('name the supplement and its dose, and Mark as taken takes that dose of that day', () => {
+  it('name the supplement and its dose, and Take takes that dose of that day', () => {
     const { reminders } = foodReminders(inputs())
     const [r] = reminders
     expect(r).toMatchObject({
       key: 'dose:s-mag:2026-12-18:21:30',
       date: '2026-12-18',
       time: '21:30',
-      title: 'Time for Magnesium (2 capsules)',
-      body: 'Due at 21:30',
+      title: 'Magnesium',
+      body: '2 capsules, due at 21:30',
       link: 'forklift://food?open=supplements&date=2026-12-18'
     })
     expect(r?.action).toEqual({
-      label: 'Mark as taken',
+      label: 'Take',
       calls: [
         {
           proc: 'food.intakes.take',
@@ -88,11 +88,17 @@ describe('supplement reminders', () => {
     expect(reminders[0]?.date).toBe('2026-12-19')
     expect(settled).toEqual(['dose:s-mag:2026-12-18:21:30'])
   })
+  it('put the brand last, where a cut line loses the least', () => {
+    const branded = mag({ supplement: { ...mag().supplement, brand: 'Example Labs' } })
+    expect(foodReminders(inputs({ stack: [branded] })).reminders[0]?.body).toBe(
+      '2 capsules, due at 21:30 · Example Labs'
+    )
+  })
   it('offers the snooze lengths of its supplement, and none with snooze off', () => {
     const labels = (snooze: number[] | null) =>
       foodReminders(inputs({ stack: [mag({ snooze })] })).reminders[0]?.snooze.map(o => o.label)
-    expect(labels(null)).toEqual(['Snooze 15 min', 'Snooze 30 min', 'Snooze 60 min'])
-    expect(labels([60, 30])).toEqual(['Snooze 30 min', 'Snooze 60 min'])
+    expect(labels(null)).toEqual(['15 min', '30 min', '60 min'])
+    expect(labels([60, 30])).toEqual(['30 min', '60 min'])
     expect(labels([])).toEqual([])
   })
   it('names the doses still scheduled, so the phone drops a snoozed one that is not', () => {

@@ -106,7 +106,7 @@
             </intent-filter>
         </receiver>
 
-        <!-- Supplement and meal reminders (FoodReminders): the alarm, the tap on Mark as taken or
+        <!-- Supplement and meal reminders (FoodReminders): the alarm, the tap on Take or
              Log it, and what makes the alarm need setting again. System broadcasts and this app's
              own PendingIntents only. The job sends a tap that found no connection, once there is
              one; persisted, so it survives a reboot. -->

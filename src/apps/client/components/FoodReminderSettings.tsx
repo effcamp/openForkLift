@@ -83,7 +83,7 @@ export default function FoodReminderSettings() {
     <Section
       title={t('Supplements and meals')}
       footer={t(
-        'Supplements ring at each dose’s time, with Mark as taken. A meal rings only if nothing is logged in it yet; when the meal plan has something for it, Log it adds that. Times are on this phone’s clock.'
+        'Supplements ring at each dose’s time, with Take. A meal rings only if nothing is logged in it yet; when the meal plan has something for it, Log it adds that. Times are on this phone’s clock.'
       )}
     >
       <PermissionRow notify={notify} ask={() => void ask()} />

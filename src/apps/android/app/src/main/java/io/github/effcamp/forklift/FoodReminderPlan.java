@@ -167,9 +167,9 @@ final class FoodReminderPlan {
     }
 
     /**
-     * The snooze lengths that get a button. Android shows three, and Mark as taken is always one of
-     * them: up to two lengths stand beside it; of three, the shortest does, with More… (hasMore)
-     * in the last place, which shows the notification again with the rest.
+     * The snooze lengths that get a button. Android shows three, and the action (Take) is always one
+     * of them: the shortest length stands beside it as Snooze, with More (hasMore) in the last place
+     * when there are others, which shows the notification again with those (`rest`).
      */
     static List<JSONObject> snoozeButtons(JSONObject r, boolean rest) {
         List<JSONObject> all = new ArrayList<>();
@@ -178,13 +178,24 @@ final class FoodReminderPlan {
             JSONObject o = options.optJSONObject(i);
             if (o != null && o.optInt("minutes", 0) > 0) all.add(o);
         }
-        if (all.size() <= 2) return all;
-        return rest ? all.subList(1, 3) : all.subList(0, 1);
+        int n = all.size();
+        return rest ? all.subList(Math.min(1, n), Math.min(3, n)) : all.subList(0, Math.min(1, n));
+    }
+
+    /** How long a title fits in one line of an opened notification, on a 360 dp wide phone with normal text. */
+    static final int TITLE_FITS = 36;
+
+    /**
+     * The text of the opened notification, which wraps where a title is cut: it starts with the
+     * title when that one is too long for its line in the phone's text size.
+     */
+    static String bigText(String title, String body, float fontScale) {
+        return title.length() * fontScale > TITLE_FITS ? title + "\n" + body : body;
     }
 
     static boolean hasMore(JSONObject r, boolean rest) {
         JSONArray options = r.optJSONArray("snooze");
-        return !rest && options != null && options.length() > 2;
+        return !rest && options != null && options.length() > 1;
     }
 
     /** The keys that went out, without those older than REMEMBER_MS. */
