@@ -41,11 +41,16 @@ const TODAY_HALF = 4
 const TODAY_LOW = 0.7
 const TODAY_HIGH = 1.4
 
-/**
- * What is left, in seconds, of a group that runs on the clock: its whole length before it starts, 0 once
- * it is over, null for a group that doesn't.
- */
-export type ClockRule = (active: { entries: Entry[]; circuits?: unknown }, unit: readonly number[]) => number | null
+/** What is left of a group that runs on the clock, in seconds. */
+export interface Clocked {
+  left: number
+  /** How much of `left` is the step you are in, or the first one: waiting uses up that, never what follows. */
+  step: number
+  /** Its clock is on, so `left` is already as of now. */
+  running?: boolean
+}
+/** Reads that off a group: nothing left once it is over, null for a group that has no clock. */
+export type ClockRule = (active: { entries: Entry[]; circuits?: unknown }, unit: readonly number[]) => Clocked | null
 
 /** How fast someone trains: seconds from one tick to the next. */
 export interface Pace {
@@ -138,7 +143,8 @@ interface Interval {
 function ticksOf(w: Session): Tick[] {
   const out: Tick[] = []
   w.entries.forEach((e, idx) => {
-    e.sets?.forEach((row, i) => {
+    if (!Array.isArray(e?.sets)) return
+    e.sets.forEach((row, i) => {
       if (hasCompletedWork(row) && typeof row.at === 'number' && Number.isFinite(row.at))
         out.push({ idx, i, e, row, at: row.at })
     })
@@ -292,12 +298,29 @@ function todayFactor(ctx: Ctx, units: readonly Unit[], between: (a: number, b: n
   // As they stood before they were done: what a set rests depends on the ones still open after it.
   const entries = ctx.A.entries.map(e => ({ ...e, sets: (e.sets ?? []).map(s => ({ ...s, done: false })) }))
   const then: Ctx = { ...ctx, A: { entries } }
-  const ratios = intervalsOf(ctx.A, between).flatMap(({ from, to, sec, same }) => {
+  const ratios: number[] = []
+  // A superset is compared a round at a time: its exercises may be ticked together at the end of one, and
+  // then the seconds in between say nothing. `round` runs from a tick to the next one of the same exercise.
+  let round: { start: Tick; last: Tick; sec: number; usual: number } | null = null
+  for (const { from, to, sec, same } of intervalsOf(ctx.A, between)) {
     const unit = units.find(u => u.includes(from.idx))
-    if (!unit) return []
+    if (!unit) continue
     const wraps = unit.indexOf(to.idx) <= unit.indexOf(from.idx)
-    return [sec / (same ? stepWithin(then, unit, from, to, wraps) : stepInto(then, unit, to)).sec]
-  })
+    const usual = (same ? stepWithin(then, unit, from, to, wraps) : stepInto(then, unit, to)).sec
+    if (!same || from.idx === to.idx) {
+      ratios.push(sec / usual)
+      round = null
+      continue
+    }
+    // A tick left out in between starts a new round.
+    round =
+      round?.last === from
+        ? { start: round.start, last: to, sec: round.sec + sec, usual: round.usual + usual }
+        : { start: from, last: to, sec, usual }
+    if (to.idx !== round.start.idx) continue
+    ratios.push(round.sec / round.usual)
+    round = null
+  }
   if (ratios.length < TODAY_MIN) return 1
   const lean = ratios.length / (ratios.length + TODAY_HALF)
   return clamp(1 + (median(ratios) - 1) * lean, TODAY_LOW, TODAY_HIGH)
@@ -326,16 +349,21 @@ export function timeLeft(
   const between = (a: number, b: number): number => b - a - pausedBetween(spans, a, b)
 
   const steps: Step[] = []
-  const current = units[here] ?? null
-  let before = current
-  // The unit you are in first, then the others as they stand.
+  const clocks = new Map(units.map(u => [u, clock(active, u)]))
+  // The unit you are in first, its clock on or your last tick in it, then the others as they stand.
+  const running = units.find(u => clocks.get(u)?.running)
+  const current = running ?? units[here] ?? null
+  let before = units[here] ?? null
   for (const unit of current ? [current, ...units.filter(u => u !== current)] : units) {
-    const from = unit === current ? last : null
-    const clocked = clock(active, unit)
+    const from = unit === units[here] ? last : null
+    const clocked = clocks.get(unit)
     const own: Step[] = []
-    if (clocked === null) own.push(...stepsOf(ctx, unit, from, before))
-    else if (clocked > 0)
-      own.push({ sec: clocked + (from ? 0 : (pace.setup ?? SETUP_SEC)), work: clocked, timed: true })
+    if (!clocked) own.push(...stepsOf(ctx, unit, from, before))
+    else if (clocked.left > 0) {
+      const setup = from || clocked.running ? 0 : (pace.setup ?? SETUP_SEC)
+      own.push({ sec: setup + clocked.step, work: clocked.step, timed: true })
+      own.push({ sec: clocked.left - clocked.step, work: 0, timed: true })
+    }
     if (own.length) before = unit
     steps.push(...own)
   }
@@ -345,7 +373,7 @@ export function timeLeft(
   const factor = todayFactor(ctx, units, between)
   const secOf = (s: Step): number => (s.timed ? s.sec : s.sec * factor)
   // Since the last tick. A pause moves `start` on, so from there it is the workout's own clock.
-  const passed = (last ? between(last.at, now) : elapsedMs(active, now)) / 1000
+  const passed = running ? 0 : (last ? between(last.at, now) : elapsedMs(active, now)) / 1000
   const underway = Math.max(secOf(first) - Math.max(0, passed), Math.min(first.work, OVERDUE_SEC))
   return (underway + steps.slice(1).reduce((n, s) => n + secOf(s), 0)) * 1000
 }

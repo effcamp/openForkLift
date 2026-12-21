@@ -11,11 +11,14 @@ interface Habits {
   /** Getting to the next exercise, in seconds. */
   setup: number
   repSec: number
+  /** Ticks both exercises of a superset at the end of the round. */
+  together?: boolean
 }
 export const TRAINEES = {
   'by the timer': { rest: 1.05, spread: 0.12, setup: 120, repSec: 3 },
   quick: { rest: 0.65, spread: 0.2, setup: 70, repSec: 2.5 },
-  slow: { rest: 1.6, spread: 0.3, setup: 240, repSec: 4 }
+  slow: { rest: 1.6, spread: 0.3, setup: 240, repSec: 4 },
+  'by the round': { rest: 1.2, spread: 0.2, setup: 150, repSec: 3, together: true }
 } satisfies Record<string, Habits>
 
 // Exercise, warm-ups, work sets, reps, planned rest, superset.
@@ -90,6 +93,7 @@ export function trainedHistory(name: keyof typeof TRAINEES, count: number): Work
         if (partner) {
           spend(about(15, 0.3))
           doSet(partner, i)
+          if (h.together) Object.assign(e.sets[i] ?? {}, { at: at - 3000 })
         }
         if (i < e.sets.length - 1) rest(e, i)
       })

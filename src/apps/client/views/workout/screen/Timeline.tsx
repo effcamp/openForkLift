@@ -9,6 +9,7 @@ import { isPaused } from '@forklift/core/workout-pause'
 import { useEffect, useRef, useState } from 'react'
 import Elapsed from '../../../components/Elapsed.tsx'
 import { timeLeft } from '../../../lib/time-left.ts'
+import { useCircuit } from '../../../store/useCircuit.ts'
 import type { Active, Live } from '../types.ts'
 import type { Session } from './session.ts'
 
@@ -32,14 +33,16 @@ function shownOf(A: Active, line: Line | null): Shown {
 const same = (a: Shown, b: Shown): boolean => a.min === b.min && a.end === b.end && a.bar === b.bar
 
 function useTimeline(S: Live, A: Active): Shown {
+  // A circuit's clock, when one is on: it knows best what it has left.
+  const run = useCircuit(c => c.run)
   const steady = useRef<{ plan: string; total: number } | null>(null)
-  const [shown, setShown] = useState<Shown>(() => shownOf(A, timelineOf(A, timeLeft(S, A))))
+  const [shown, setShown] = useState<Shown>(() => shownOf(A, timelineOf(A, timeLeft(S, A, { run }))))
   useEffect(() => {
     const plan = A.id + ' ' + planOf(A)
     const read = () => {
       const now = Date.now()
       const kept = steady.current?.plan === plan ? steady.current.total : null
-      const line = timelineOf(A, timeLeft(S, A, now), { now, shown: kept })
+      const line = timelineOf(A, timeLeft(S, A, { now, run }), { now, shown: kept })
       steady.current = line && { plan, total: line.total }
       const next = shownOf(A, line)
       setShown(was => (same(was, next) ? was : next))
@@ -55,7 +58,7 @@ function useTimeline(S: Live, A: Active): Shown {
       clearInterval(iv)
       document.removeEventListener('visibilitychange', onTick)
     }
-  }, [S, A])
+  }, [S, A, run])
   return shown
 }
 

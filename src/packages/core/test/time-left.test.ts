@@ -79,8 +79,18 @@ describe('time left by the plan', () => {
   it('leaves a group on the clock to its own rule', () => {
     const emom = { mode: 'emom', every: 60, count: 10 }
     const w = running([entry(ROW, reps(10), { sgCircuit: emom }, { sg: 'a' }), entry(CURL, reps(1))])
-    const ms = timeLeft(S, w, { clock: (_a, unit) => (unit[0] === 0 ? 600 : null), now: T0 })
+    const ms = timeLeft(S, w, { clock: (_a, unit) => (unit[0] === 0 ? { left: 600, step: 60 } : null), now: T0 })
     expect(ms).toBe((90 + 600 + 90 + 40) * SEC)
+  })
+
+  it('waiting for a group on the clock uses up its first step only', () => {
+    const w = running([entry(ROW, reps(10), { sgCircuit: { mode: 'emom' } }, { sg: 'a' })])
+    const at = (sec: number, more = {}) =>
+      timeLeft(S, w, { clock: () => ({ left: 600, step: 60, ...more }), now: T0 + sec * SEC })
+    expect(at(60)).toBe((90 - 60 + 600) * SEC)
+    expect(at(900)).toBe((45 + 540) * SEC)
+    // Its clock on, it says itself what is left now.
+    expect(at(900, { running: true, step: 600 })).toBe(600 * SEC)
   })
 
   it('counts a rest nobody times, and none where the set was told so', () => {
@@ -140,6 +150,16 @@ describe('time left while training', () => {
     expect(at(195, 3)).toBe(7 * 130 + plank)
     expect(at(195, 6)).toBe(Math.round(4 * 130 * (1 + 0.5 * (5 / 9))) + plank)
     expect(at(1000, 9)).toBe(Math.round(130 * 1.4) + plank)
+  })
+
+  it('compares a superset by its rounds, so ticking both at the end of one is no pace of its own', () => {
+    const w = running([entry(ROW, reps(6), {}, { sg: 'a' }), entry(CURL, reps(6), {}, { sg: 'a' })])
+    // Rounds of 170 s, as planned, the second tick 4 s after the first.
+    for (let i = 0; i < 4; i++) {
+      tick(w, 0, i, 170 + i * 170)
+      tick(w, 1, i, 174 + i * 170)
+      expect(left(w, 174 + i * 170)).toBe(170 * (5 - i))
+    }
   })
 
   it('reads no pace from a break or a burst', () => {
@@ -250,7 +270,7 @@ describe('from halfway into a workout', () => {
     return { own: mean(own), plan: mean(plan) }
   }
 
-  it.each(['by the timer', 'quick', 'slow'] as const)('is a few minutes off for someone %s', name => {
+  it.each(['by the timer', 'quick', 'slow', 'by the round'] as const)('is a few minutes off for someone %s', name => {
     const { own, plan } = errors(name)
     expect(own).toBeLessThan(3)
     expect(own).toBeLessThan(plan)
