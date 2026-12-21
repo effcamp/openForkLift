@@ -59,8 +59,13 @@ So Docker must be running. The API seeds the food catalogue on its first start
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.
 - `tests/two-devices.spec.ts`: two browsers that logged while one had no connection end up with both workouts, and
   a sign-out keeps a workout that was not sent yet for the next sign-in.
+- `tests/edit-workout.spec.ts`: a past workout's sets are corrected where it is, and the same workout corrected on two
+  devices, one of them without a connection, ends as the last edit on both.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
+
+A spec with more than one device gets each from `device.ts`: a signed-in browser that can lose its server, and what
+the server and that browser hold.
 
 Open the app in a spec with `openApp(page, path, ready)` (`open-app.ts`), not a bare `page.goto`.
 Starting or stopping any container on the machine makes Chromium drop the requests in flight
