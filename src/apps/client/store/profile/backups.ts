@@ -179,6 +179,8 @@ function replaceWith(ctx: Ctx, { cur, next, now, running }: Import, server: Doc 
 
 function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWith: ImportConflict, server: Doc) {
   const others = mergeWith.local ? mergeStates<Doc>(cur, server) : server
+  // Everything else is converted to the backup's unit, also when its own last switch changed only the label.
+  delete next.unitSet
   // The merge keeps the backup's reset stamp (prefer); a later one this copy or the server's
   // holds stays, as it does on a replace.
   const merged = keepReset(

@@ -139,11 +139,13 @@ function editTime(ctx: Ctx, r: Recs): Pick<Edit, 'at' | 'early'> {
   return at < latest ? { at, early: ctx.heard } : { at }
 }
 
-/** Before a backup is put in place or everything is reset (`next`): a change of the unit by that is a switch. What
-    another device wrote in the old unit and has not sent yet is then converted there. */
+/** Before a backup is put in place or everything is reset (`next`): its unit is chosen by that, now, whichever
+    switch the backup remembers. What another device wrote in the other unit and has not sent yet is then
+    converted there, unless the last switch here changed only the label. */
 export function switchedBy(prev: State, next: State) {
-  if ((next.unit || 'kg') !== (prev.unit || 'kg'))
-    next.unitSet = { at: Math.max(Date.now(), highestStamp(prev), highestStamp(next)) + 1, convert: true }
+  const other = (next.unit || 'kg') !== (prev.unit || 'kg')
+  const at = Math.max(Date.now(), highestStamp(prev), highestStamp(next)) + 1
+  next.unitSet = { at, convert: other || prev.unitSet?.convert !== false }
 }
 
 /** A backup put in place, or a reset: what of it the server does not have yet was chosen now, also what was
@@ -154,7 +156,11 @@ export function noteReplaced(ctx: Ctx, prev: State) {
   if (neverSynced(r) || !r.edits) return
   const { S } = ctx.get()
   const anew = (S.unit || 'kg') === (prev.unit || 'kg') ? {} : sentAnew(S, r.known)
-  r.edits = { ...anew, ...editedAgain(r.edits, r.inflight, editTime(ctx, r)) }
+  const time = editTime(ctx, r)
+  // The unit is chosen also where the server had it already, as in noteSwitch.
+  const again = r.inflight?.some(c => keyOf(c.kind, c.id) === UNIT) ? { again: true as const } : {}
+  const unit = { ...time, h: hashOf(S.unit || 'kg'), ...again }
+  r.edits = { ...anew, [UNIT]: unit, ...editedAgain(r.edits, r.inflight, time) }
   saveEdits(ctx)
 }
 

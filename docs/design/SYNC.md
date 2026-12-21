@@ -149,6 +149,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
     the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
   - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
+    It also chooses the unit then, as a switch does, whichever switch the backup remembers.
   - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
     in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
