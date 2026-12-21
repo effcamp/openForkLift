@@ -4,6 +4,8 @@
   // shrink as files are converted and fixed. Run it with `pnpm lint` (docs/LINTING.md).
   "$schema": "./node_modules/oxlint/configuration_schema.json",
   "plugins": ["eslint", "typescript", "unicorn", "oxc", "react", "import", "jsx-a11y", "vitest", "promise", "node"],
+  // Our own rules (docs/LINTING.md#dates-and-times).
+  "jsPlugins": ["./scripts/lint-days.mjs"],
   "categories": {
     "correctness": "error",
     "suspicious": "error"
@@ -36,6 +38,9 @@
     "eslint/max-lines-per-function": ["error", { "max": 200, "skipBlankLines": true, "skipComments": true }],
     // Vitest's expect takes a message as its second argument.
     "vitest/valid-expect": ["error", { "maxArgs": 2 }],
+
+    // Calendar days and wall-clock times go through src/packages/core/time.ts (issue #92).
+    "forklift/no-hand-made-days": "error",
 
     // Strict TypeScript, close to typescript-eslint's strict-type-checked.
     "typescript/no-explicit-any": "error",
@@ -84,6 +89,11 @@
       // A describe() holds every test of its subject, so its length says nothing.
       "files": ["**/*.test.*", "**/*.spec.*", "**/test/**", "e2e/**"],
       "rules": { "eslint/complexity": "off", "eslint/max-lines-per-function": "off" }
+    },
+    {
+      // Where days are worked out, and what may write a moment as it likes: tests, scripts, benchmarks.
+      "files": ["src/packages/core/time.ts", "**/*.test.*", "**/*.spec.*", "**/*.test-helper.*", "**/*.bench.*", "**/test/**", "**/scripts/**", "scripts/**", "e2e/**"],
+      "rules": { "forklift/no-hand-made-days": "off" }
     },
     {
       // The app runs in a browser. Its type check knows Node's globals all the same, for the API's

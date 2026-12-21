@@ -69,6 +69,25 @@ the function could grow back. When a change has to go into a large function, tak
 first; a helper, a hook or a component of its own with its test. Moving a large function to another file
 needs `pnpm lint --update-baseline`; check that only the move shows in the diff.
 
+## Dates and times
+
+`forklift/no-hand-made-days` is a rule of our own ([scripts/lint-days.mjs](../scripts/lint-days.mjs), loaded by
+Oxlint as a JS plugin). A day is not 24 hours when the clocks change, and "today" is not the same day
+everywhere, so calendar days and wall-clock times go through `src/packages/core/time.ts`
+(`@forklift/core/time`). The rule refuses the ways to do it by hand, and says what to use:
+
+| Not | But |
+|---|---|
+| `new Date(day + 'T12:00:00')`, `Date.parse(day + 'T00:00:00Z')` | `noonOf(day)`, `startOfDay(day)`, `instantAt(day, '18:30')` |
+| `d.setDate(d.getDate() + 1)`, `ms + 86400000` for a day | `addDays(day, 1)`, `addMonths(day, 1)`, `daysBetween(a, b)` |
+| `d.getDay()`, `new Date(y, m + 1, 0).getDate()` | `weekdayOf(day)`, `daysInMonth(day)` |
+| `new Date().toISOString().slice(0, 10)` | `today()`, `today(zone)`, `dayOf(ms, zone)` |
+| `30 * 24 * 3600e3` for a span of time | `30 * DAY_MS` |
+| `current_date` in SQL | the day, passed in |
+
+`DAY_MS` is for how long something is kept or how far back from now something reaches, never for the
+next calendar day. Tests, scripts and `time.ts` itself are exempt.
+
 ## Format: Biome, TypeScript first
 
 `biome.json` formats `.ts`, `.tsx`, `.mts` and `.cts` files: two spaces, single quotes, no
