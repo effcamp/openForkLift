@@ -95,7 +95,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // As storage has it by now: another tab may have edited something, or heard this answer first.
   syncFromSaved(ctx)
   loadRecs(ctx)
-  if (r.inflight?.[0]?.opId !== batch[0]!.opId) return true
+  if (r.inflight?.[0]?.opId !== batch[0]?.opId) return true
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).

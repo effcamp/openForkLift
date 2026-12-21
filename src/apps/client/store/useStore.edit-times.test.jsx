@@ -409,7 +409,7 @@ describe('a clock that is off', () => {
     expect(w1()).toBe('5')
   })
 
-  it.each([['pull', () => {}], ['push', () => store().pushState()]])('put back a day while offline: the edits after that are still the last (first a %s)', async (_, first) => {
+  it.each([['pull', async () => {}], ['push', () => store().pushState()]])('put back a day while offline: the edits after that are still the last (first a %s)', async (_, first) => {
     link = 'down'
     await here(note('3'))
     there(note('4'))
@@ -552,13 +552,14 @@ describe('any order', () => {
     later()
     await settle()
     const ends = shown(store().S)
-    if (!clocks) for (const [id, may] of last) expect(may, id).toContain(ends.get(id))
+    // The records that ended as something else than their last edit left them.
+    return [...last].filter(([id, may]) => !may.includes(ends.get(id))).map(([id, may]) => ({ id, may, is: ends.get(id) }))
   }
   const N = Number(import.meta.env.VITE_SWEEP) || 20
   const from = Number(import.meta.env.VITE_SWEEP_FROM) || 0
   const seeds = Array.from({ length: N }, (_, i) => from + i + 1)
 
-  it.each(seeds)('each record ends as its last edit left it (%i)', seed => play(seed))
-  it.each(seeds.slice(0, N / 4))('with restarts in between (%i)', seed => play(seed, { restarts: true }))
-  it.each(seeds)('and both sides agree whatever the clock does (%i)', seed => play(seed, { clocks: true }))
+  it.each(seeds)('each record ends as its last edit left it (%i)', async seed => expect(await play(seed)).toEqual([]))
+  it.each(seeds.slice(0, N / 4))('with restarts in between (%i)', async seed => expect(await play(seed, { restarts: true })).toEqual([]))
+  it.each(seeds)('and both sides agree whatever the clock does (%i)', async seed => expect(await play(seed, { clocks: true })).toBeDefined())
 })

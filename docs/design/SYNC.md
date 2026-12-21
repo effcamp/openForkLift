@@ -48,7 +48,8 @@ transaction:
 - **On an older version**: the later edit wins. A change made after the record's last edit
   (`at >= edited_at`, the incoming one on a tie) is written; an older one comes back `kept` with the
   record as the server has it, and the device takes that. A record from the import has no edit
-  time and loses to any edit. The whole record wins or loses; its fields are not merged.
+  time and loses to any edit. The whole record wins or loses; its fields are not merged. A change on the
+  current version never makes the record's edit time earlier than it was: it was made on top of that edit.
 - **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
   device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
@@ -113,13 +114,34 @@ about each record (version, a hash of its data, its place), the cursor of the la
 batch sent without an answer yet, which goes again as it is so the server answers it once.
 
 - **Push**: the records this copy holds differently from what the server confirmed, as changes
-  on the versions last seen, timed by the last edit; 500 at a time. A change that lost comes back
-  with the server's record, which the copy takes.
+  on the versions last seen, each with the time of its own edit; 500 at a time. A change that lost comes back
+  with the server's record, which the copy takes, unless the record was edited here since.
+- **When each record was edited** (#440, #443, `lib/edit-times.ts`): `gym_records` keeps, for every record the
+  server has not settled, when it was last edited here and a hash of what that edit left (`edits`). Saved in the
+  same write as the rest, right after the copy itself, so a restart changes nothing. With one time for all
+  changes, an old edit won over a newer one from another device whenever something else was edited later.
+  - An edit made while a batch with that record is on its way or waiting is marked (`again`): the batch's
+    answer does not settle it. If the batch lost, the record stays as it is here and goes out next, still on
+    the version it was made on, so the server weighs the two edits by their times. That holds for an edit
+    that puts back what was there before, too. Put back before anything was sent, it is no edit.
+  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch from another
+    device, mending a broken record, another tab's copy. When the hash no longer matches, the time is not used, and
+    the change goes out as made when the copy last changed (`_ts`).
+  - An item that is only placed anew, because another device gave one of its own the same place, is not
+    edited: it goes out with time 0, so it loses any conflict.
+  - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
+    the batch on its way counts as edited since.
+  - **A clock that was changed**: a time before the server's last answer, or one in the server's future, cannot
+    be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
+    clock that was put back, a push asks for that first. A smaller change made without a connection, which
+    leaves a time that could be right, is not noticed.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it
   again: a push sent twice is answered as the first time, which says nothing of what was written on
-  top of it. This device's own change, taken back here before its answer came, waits the same way.
+  top of it. This device's own change, taken back here before its answer came, waits the same way. When the
+  server has just what this copy does, there is nothing left to send, unless the edit was made after the
+  pull was asked for: something else may have been written in between.
 - **An answer that comes late** (#435): a push does not wait for a pull under way. When a pull lands,
   what another pull has read meanwhile (up to the cursor) and what a push has settled at a later version,
   a deletion included, is left out of it. The cursor never moves back.

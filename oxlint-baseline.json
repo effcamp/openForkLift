@@ -748,9 +748,6 @@
   "src/apps/client/lib/record-sync.test.ts": {
    "typescript(no-non-null-assertion)": 6
   },
-  "src/apps/client/lib/record-sync.ts": {
-   "typescript(no-dynamic-delete)": 3
-  },
   "src/apps/client/lib/recovery-hint.ts": {
    "typescript(prefer-nullish-coalescing)": 3
   },

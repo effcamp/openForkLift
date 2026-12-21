@@ -16,6 +16,7 @@ import type { Kind, ProfileRecord } from './profile-records.ts'
 import {
   DEFAULT_AT,
   differs,
+  drop,
   editOf,
   hashOf,
   isDefault,
@@ -25,7 +26,7 @@ import {
   pendingChanges,
   sentHash
 } from './record-sync.ts'
-import type { Change, Edit, Edits, Known, Local } from './record-sync.ts'
+import type { Change, Edit, Edits, Known, KnownRecord, Local } from './record-sync.ts'
 import type { Broken } from './saved-data.ts'
 
 type Doc = Record<string, unknown>
@@ -104,16 +105,11 @@ export function noteEdits(
     if (next === edits) next = { ...edits }
     const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
     const e = edits[key]
-    const last = e && e.h === (before ? hashOf(before.data) : '') ? e : undefined
+    const last = e?.h === (before ? hashOf(before.data) : '') ? e : undefined
     const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
     const again = !!last?.again || (sent.has(key) && !byUnit)
-    const k = known[key]
-    const settled = l ? !differs(l, k) || isDefault(l, k, defaults) : !k || !!k.unread
-    if (settled && !again) delete next[key]
-    else {
-      const made = byUnit && last?.again ? last : early === undefined ? { at } : { at, early }
-      next[key] = entry(made, l?.h ?? '', again)
-    }
+    if (!again && isSettled(l, known[key], defaults)) drop(next, key)
+    else next[key] = entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again)
   }
   for (const [key, r] of now) {
     const before = was.get(key)
@@ -122,6 +118,9 @@ export function noteEdits(
   for (const [key, before] of was) if (!now.has(key)) note(key, before, undefined)
   return next
 }
+
+const isSettled = (l: Local | undefined, k: KnownRecord | undefined, defaults: Doc) =>
+  l ? !differs(l, k) || isDefault(l, k, defaults) : !k || !!k.unread
 
 /** The lists whose items stand in the order they did: one added or taken off moves none of the others, though the
     place worked out for another may change with it. */
@@ -180,7 +179,7 @@ export function convertEdits(
     if (e) out[key] = { ...e, h: l.h }
     else if (differs(l, known[key]) && !isDefault(l, known[key], defaults))
       out[key] = { at: sent.get(key) ?? at, h: l.h }
-    else delete out[key]
+    else drop(out, key)
   }
   return out
 }
@@ -196,7 +195,7 @@ export function editsAfterMending(S: Doc, known: Known, edits: Edits, broken: Br
       const e = out[key]
       if (!e) continue
       if (l && !b.whole && !b.lost && !b.gone && e.h === hashOf(b.data)) out[key] = { ...e, h: l.h }
-      else delete out[key]
+      else drop(out, key)
     }
   return out
 }
