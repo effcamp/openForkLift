@@ -3,9 +3,10 @@
 // One row per set, the shape every other app's importer reads (Strong, Hevy and the like), so a
 // file from here opens in Excel or Sheets and moves to another app without a converter. Numbers
 // are written with a dot and no grouping, dates as ISO: a spreadsheet in any locale reads the columns right.
-// Times are this device's, without an offset, since a spreadsheet and other apps read
+// A workout's times are this device's, without an offset, since a spreadsheet and other apps read
 // "2026-12-14 18:30" as a time and "2026-12-14T18:30-04:00" as text; how far they are from UTC has
-// two columns of its own at the end, where a reader that goes by position never looks. The
+// two columns of its own at the end, where a reader that goes by position never looks. A weigh-in's
+// time in the body file is the clock time it was logged with; which zone that was is not kept. The
 // `exercise_id` column says which exercise a row is for certain: the name is for people.
 //
 // Body weight and measurements are a second file. They are one row per day, not per set, and a

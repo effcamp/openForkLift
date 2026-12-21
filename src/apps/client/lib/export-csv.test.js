@@ -67,6 +67,8 @@ describe('the workout CSV', () => {
     expect(text.startsWith('﻿')).toBe(true)
     expect(text).toContain('\r\n')
     expect(rows[0]).toEqual(WORKOUT_COLUMNS)
+    // drops, sides, holds and cardio too: a short row would put its values under the wrong heading
+    expect(rows.filter(r => r.length !== WORKOUT_COLUMNS.length)).toEqual([])
     // 3 bench (the unticked one is left out) + 2 raises + 1 curl, 2 drops, 2 sides + 2 holds + 1 grip + 2 cardio + 1 squat
     expect(body.length).toBe(16)
   })

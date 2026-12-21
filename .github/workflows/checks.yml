@@ -61,14 +61,10 @@ jobs:
           - { name: client 4/4, run: pnpm -C src/apps/client exec vitest run --shard=4/4 }
           # The runner is in UTC, where a date bug can hide: the same tests again in the other two zones of
           # `pnpm test:tz`, one west of UTC and one east of it with a half-hour clock change (issue #92).
-          - name: time zone America/Halifax
-            zones: America/Halifax
-            run: &tz |
-              s=0
-              pnpm -C src/packages/core test:tz || s=1
-              pnpm -C src/apps/client test:tz || s=1
-              exit $s
-          - { name: time zone Australia/Lord_Howe, zones: Australia/Lord_Howe, run: *tz }
+          - { name: Halifax 1/2, zones: America/Halifax, run: pnpm -C src/packages/core test:tz && pnpm -C src/apps/client test:tz --shard=1/2 }
+          - { name: Halifax 2/2, zones: America/Halifax, run: pnpm -C src/apps/client test:tz --shard=2/2 }
+          - { name: Lord Howe 1/2, zones: Australia/Lord_Howe, run: pnpm -C src/packages/core test:tz && pnpm -C src/apps/client test:tz --shard=1/2 }
+          - { name: Lord Howe 2/2, zones: Australia/Lord_Howe, run: pnpm -C src/apps/client test:tz --shard=2/2 }
           - name: food
             run: pnpm -C src/packages/food test
           # Playwright smoke specs on a phone-sized Chromium (e2e/README.md). Chromium itself comes
