@@ -6,22 +6,32 @@ import {
   applyResults,
   countPending,
   editedSince,
-  keyOf,
   knownForReplace,
   pendingChanges
 } from '../../lib/record-sync.ts'
 import { pushBatch } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
-import { DEF } from './defaults.ts'
+import { DEF, asState } from './defaults.ts'
 import { markOwed } from './owed.ts'
-import { loadRecs, newOpId, pullRecords, saveRecs, serverDoc, serverNow, takeRecords, timed } from './records.ts'
+import {
+  loadRecs,
+  newOpId,
+  noteSettled,
+  pullRecords,
+  saveRecs,
+  serverDoc,
+  serverNow,
+  takeRecords,
+  timed
+} from './records.ts'
 import { stopTimer } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
 import type { Recs, Session } from './types.ts'
 import { t } from '@forklift/core/i18n'
+import { convertStateUnit } from '@forklift/core/units'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
@@ -79,18 +89,15 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // first, so this copy is converted before the record is in it and not along with it (#322).
   let edited: Set<string> | undefined
   if (kept.some(x => x.status === 'kept')) {
-    const S = ctx.get().S
-    edited = editedSince(S, r.known, batch)
     if (!(await pullRecords(ctx, tok))) return false
-    // And while that pull was under way; but a copy it converted was not edited by that.
-    if (ctx.get().S.unit === S.unit) edited = editedSince(ctx.get().S, r.known, batch)
+    const S = ctx.get().S
+    const other = S.unit === 'lb' ? 'kg' : 'lb'
+    edited = editedSince(S, r.known, batch, then => convertStateUnit(asState({ ...then, unit: other }), S.unit || 'kg'))
   }
   takeRecords(ctx, applyResults(ctx.get().S, r.known, batch, kept, edited))
   batch.forEach((c, i) => {
     const x = kept[i]
-    if (!x || x.status === 'invalid') return
-    const version = x.status === 'ok' ? x.version : x.record.version
-    for (const pull of ctx.settled) pull.set(keyOf(c.kind, c.id), version)
+    if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null
   saveRecs(ctx)

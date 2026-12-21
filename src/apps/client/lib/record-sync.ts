@@ -186,17 +186,27 @@ export function pendingChanges(
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
 /** The records of `sent` that this copy has changed again since: another edit, or a deletion, that is
-    still to go out. One that is back to what the server was known to hold is not. */
-export function editedSince(S: Doc, known: Known, sent: Change[]): Set<string> {
+    still to go out. One that is back to what the server was known to hold is not, nor one that is only in
+    the other unit now: `convert` gives a copy that held what was sent as a unit switch made it (#322). */
+export function editedSince(S: Doc, known: Known, sent: Change[], convert: (then: Doc) => Doc): Set<string> {
   const local = localRecords(S, known)
+  const converted = localRecords(convert(patchProfile(S, sent, ordOf(known))), known)
   const out = new Set<string>()
   for (const c of sent) {
     const key = keyOf(c.kind, c.id)
     const h = local.get(key)?.h
     const k = known[key]
-    if (h !== (c.deleted ? undefined : hashOf(c.data)) && h !== k?.h && !(h === undefined && k?.unread)) out.add(key)
+    const asSent = h === (c.deleted ? undefined : hashOf(c.data)) || h === converted.get(key)?.h
+    if (!asSent && h !== k?.h && !(h === undefined && k?.unread)) out.add(key)
   }
   return out
+}
+
+// The answer to a batch sent again is the first one it got: a pull may have brought a later version since,
+// with just what this copy has, and the cursor is past that.
+function outdated(k: KnownRecord | undefined, c: Change, r: ChangeResult): boolean {
+  if (!k || r.status === 'invalid') return false
+  return k.v > Math.max(c.baseVersion, r.status === 'ok' ? r.version : r.record.version)
 }
 
 /** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy, unless
@@ -217,6 +227,7 @@ export function applyResults(
     const r = results[i]
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
+    if (outdated(known[key], c, r)) return
     if (r.status === 'ok' || r.status === 'invalid') {
       // Invalid: the server will never take it, so it is not sent again until it changes.
       if (c.deleted) delete next[key]

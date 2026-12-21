@@ -157,15 +157,31 @@ describe('record sync, the app side', () => {
     const known = synced(S)
     const sent = pendingChanges({ ...S, unit: 'lb' }, known, 2, id)
     const now = { ...S, unit: 'st' }
-    expect(editedSince({ ...S, unit: 'lb' }, known, sent)).toEqual(new Set())
-    expect(editedSince(S, known, sent)).toEqual(new Set()) // taken back: nothing of its own to send
-    const edited = editedSince(now, known, sent)
+    const same = (D: Record<string, unknown>) => D
+    expect(editedSince({ ...S, unit: 'lb' }, known, sent, same)).toEqual(new Set())
+    expect(editedSince(S, known, sent, same)).toEqual(new Set()) // taken back: nothing of its own to send
+    expect(editedSince(now, known, sent, D => ({ ...D, unit: 'st' }))).toEqual(new Set()) // only converted
+    const edited = editedSince(now, known, sent, same)
     expect(edited).toEqual(new Set(['setting:unit']))
     const theirs = rec({ kind: 'setting', id: 'unit', data: 'theirs' })
     const lost = sent.map((c): ChangeResult => ({ opId: c.opId, status: 'kept', record: theirs }))
     const out = applyResults(now, known, sent, lost, edited)
     expect(out.S).toBe(now)
     expect(pendingChanges(out.S, out.known, 3, id).map(c => [c.data, c.baseVersion])).toEqual([['st', 1]])
+  })
+
+  it('an answer older than what a pull brought since changes nothing', () => {
+    const S = { ...doc(), unit: 'lb' }
+    const known = synced(doc())
+    const sent = pendingChanges(S, known, 2, id)
+    // Written elsewhere since, and just what this copy has: taken as it is, at version 5.
+    const pulled = applyPulled(S, known, [rec({ kind: 'setting', id: 'unit', version: 5, data: 'lb' })])
+    const theirs = rec({ kind: 'setting', id: 'unit', version: 4, data: 'theirs' })
+    const kept = sent.map((c): ChangeResult => ({ opId: c.opId, status: 'kept', record: theirs }))
+    for (const results of [kept, okAll(sent)]) {
+      const out = applyResults(pulled.S, pulled.known, sent, results)
+      expect([out.S, out.known['setting:unit']?.v]).toEqual([pulled.S, 5])
+    }
   })
 
   it('a change made the same way on two devices is not sent again once the pull brings it', () => {

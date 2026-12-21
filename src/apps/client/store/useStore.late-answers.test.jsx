@@ -15,6 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { convertStateUnit } from '@forklift/core/units'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], ...(note ? { note } : {}) })
@@ -96,6 +97,13 @@ async function lostPush() {
   await flush()
   next('POST').lose()
   await flush()
+}
+/** A push that never reached the server. */
+async function unsent() {
+  const answer = api.getMockImplementation()
+  api.mockImplementation(async () => { throw new Error('offline') })
+  await store().pushState()
+  api.mockImplementation(answer)
 }
 /** A pull, and whatever it sends after, answered at once. */
 async function pulled() {
@@ -268,6 +276,46 @@ describe('two pulls answered out of order', () => {
     expect(store().S.workouts.map(w => w.id)).toEqual(['w1'])
     await settle()
   })
+
+  // The record that lost comes before the other in the sequence, so the cursor stays before both.
+  it.each([
+    ['an edit', () => noteElsewhere('third', 'w2'), ['theirs', 'third']],
+    ['a deletion', () => elsewhere(S => { S.workouts.splice(1, 1) }), ['theirs', undefined]],
+  ])('nor beside a record that waits for its answer: %s', async (_, mut, now) => {
+    noteElsewhere('theirs')
+    noteElsewhere('second', 'w2')
+    void store().pullState()
+    await flush()
+    const first = next('GET')
+    mut()
+    edit('w1', 'mine')
+    void store().pushState()
+    await flush()
+    await letIn(next('POST'))
+    await letIn(next('GET'))
+    expect([note('w1'), note('w2')]).toEqual(now)
+    await letIn(first)
+    expect([note('w1'), note('w2')]).toEqual(now)
+    await settle()
+  })
+
+  it('a first pull that comes late leaves an edit made since a push', async () => {
+    held = null
+    localStorage.clear()
+    server = recordServer(api, null)
+    const answer = api.getMockImplementation()
+    let open
+    api.mockImplementationOnce(async (...a) => { await new Promise(r => { open = r }); return answer(...a) })
+    useStore.setState({ S: { ...clone(DEF), unit: 'kg' }, user: { id: uid + '-new' }, ready: true })
+    const pull = store().pullState()
+    await flush()
+    store().update(s => { s.workouts.push(workout('w1', 'one')) })
+    await store().pushState()
+    edit('w1', 'two')
+    open()
+    await pull
+    expect(note()).toBe('two')
+  })
 })
 
 describe('a push answered after another edit here', () => {
@@ -283,6 +331,54 @@ describe('a push answered after another edit here', () => {
     vi.restoreAllMocks()
     expect(note()).toBe('mine, last')
   })
+
+  it('nor one made while the pull after it brings a unit switch', async () => {
+    noteElsewhere('theirs')
+    edit('w1', 'mine')
+    void store().pushState()
+    await flush()
+    server.write({ ...convertStateUnit(server.doc(), 'lb'), unitSet: { at: Date.now(), convert: true } })
+    await letIn(next('POST'))
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000)
+    edit('w1', 'mine, last')
+    await letIn(next('GET'))
+    await settle()
+    vi.restoreAllMocks()
+    expect([store().S.unit, note()]).toEqual(['lb', 'mine, last'])
+  })
+
+  // #322: what a unit switch converts is not edited by that, though another edit here came after theirs.
+  it.each([true, false])('a change that lost and was only converted since stays lost (it had arrived: %s)', async arrived => {
+    const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
+    let clock = Date.now()
+    vi.spyOn(Date, 'now').mockImplementation(() => clock)
+    noteElsewhere('before', 'w1')
+    store().update(s => { s.workouts[0].entries = lift(100) })
+    if (arrived) await lostPush()
+    else await unsent()
+    clock += 5000
+    server.write({ ...convertStateUnit(server.doc(), 'lb'), unitSet: { at: clock, convert: true } }, clock)
+    clock += 5000
+    elsewhere(S => { Object.assign(S.workouts[0], { entries: lift(300), note: 'theirs, last' }) }, clock)
+    clock += 5000
+    edit('w2', 'something else')
+    await unsent()
+    await pulled()
+    await settle()
+    vi.restoreAllMocks()
+    expect([store().S.unit, note(), store().S.workouts[0].entries[0].sets[0].w]).toEqual(['lb', 'theirs, last', 300])
+  })
+
+  // The server answers a batch sent again as the first time, whatever was written since.
+  it('an old answer does not go over the later version a pull brought', async () => {
+    noteElsewhere('theirs')
+    edit('w1', 'same')
+    await lostPush()
+    noteElsewhere('same')
+    await pulled()
+    await settle()
+    expect(note()).toBe('same')
+  })
 })
 
 // Everything above in orders nobody thought of: a request may also reach the server late, and either way be lost.
@@ -293,7 +389,14 @@ describe('any order', () => {
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
     const pick = list => list[rnd(list.length)]
     const wire = [] // requests and answers on their way
-    const answer = api.getMockImplementation()
+    const whole = api.getMockImplementation()
+    // Two records to a page on every other seed, and few different notes, so that both sides often agree.
+    const answer = async (path, opts) => {
+      const a = await whole(path, opts)
+      if (seed % 2 || !a.records) return a
+      const records = a.records.slice(0, 2)
+      return { records, more: a.records.length > 2, cursor: records.at(-1)?.seq ?? a.cursor }
+    }
     held = null
     api.mockImplementation((path, opts) => new Promise((resolve, reject) => {
       const lose = () => reject(new Error('offline'))
@@ -307,10 +410,12 @@ describe('any order', () => {
     let made = 2
     const change = (S, who, step) => {
       const w = pick(S.workouts)
-      const what = rnd(5)
-      if (!w || what === 0) S.workouts.push(workout('w' + ++made + who, who + step, '2026-12-1' + rnd(9)))
+      const what = rnd(7)
+      if (what === 5) S.workouts.reverse()
+      else if (what === 6) S.restSec = pick([DEF.restSec, 45, 60])
+      else if (!w || what === 0) S.workouts.push(workout('w' + ++made + who, who + step, '2026-12-1' + rnd(9)))
       else if (what === 1) S.workouts = S.workouts.filter(o => o !== w)
-      else w.note = what === 2 ? 'first' : who + step
+      else w.note = what === 2 ? 'first' : pick(['a', 'b', who + step])
     }
     for (let i = 0; i < 60; i++) {
       clock += 1000
@@ -325,9 +430,9 @@ describe('any order', () => {
       } else if (act >= 8) elsewhere(S => change(S, 'there', i), clock)
       await flush()
     }
-    const last = clone(store().S.workouts)
+    const last = clone([store().S.workouts, store().S.restSec])
     while (wire.length) { await wire.shift().go(); await flush() }
-    api.mockImplementation(answer)
+    api.mockImplementation(whole)
     await settle()
     vi.restoreAllMocks()
     return last
@@ -336,10 +441,10 @@ describe('any order', () => {
 
   it.each(seeds)('two devices end up with the same records (%i)', async seed => {
     await play(seed, true)
-    expect(store().S.workouts).toEqual(server.doc().workouts)
+    expect(store().S.restSec).toBe(server.doc().restSec)
   })
 
   it.each(seeds)('nothing done on the only device is undone (%i)', async seed => {
-    expect(await play(seed, false)).toEqual(store().S.workouts)
+    expect(await play(seed, false)).toEqual([store().S.workouts, store().S.restSec])
   })
 })
