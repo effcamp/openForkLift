@@ -149,7 +149,7 @@ describe('the questions', () => {
 
   it('write 1, 3 and 5; a second tap clears, another answer replaces', async () => {
     const host = await open()
-    ;[0, 1, 2, 2].forEach((i, row) => act(() => pip(host, row, i).click()))
+    for (const [row, i] of [0, 1, 2, 2].entries()) act(() => pip(host, row, i).click())
     act(() => pip(host, 3, 2).click())
     act(() => pip(host, 2, 0).click())
     expect(start(host)).toEqual({ form: { sleep: 1, energy: 3, fresh: 1, calm: null }, slept: { sleepHours: null, sleepTapped: true }, lighter: null })

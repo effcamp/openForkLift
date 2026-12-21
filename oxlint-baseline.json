@@ -87,8 +87,7 @@
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/apps/client/components/DailyCheckin.tsx": {
-   "jsx-a11y(prefer-tag-over-role)": 2,
-   "react(set-state-in-effect)": 1
+   "jsx-a11y(prefer-tag-over-role)": 2
   },
   "src/apps/client/components/DailyFormCard.perf.test.jsx": {
    "typescript(no-meaningless-void-operator)": 1

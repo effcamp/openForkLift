@@ -99,9 +99,8 @@ test('old days are turned round once, in a way that every device pulls them', as
     turned
   )
   for (const [i, r] of now.entries()) {
-    assert.equal(r.version, was[i]!.version + (turned.includes(r.id) ? 1 : 0))
-    assert.equal(r.edited, was[i]!.edited)
-    assert.equal(r.unit, was[i]!.unit)
+    const { version = 0, edited, unit } = was[i] ?? {}
+    assert.deepEqual([r.version, r.edited, r.unit], [version + (turned.includes(r.id) ? 1 : 0), edited, unit])
   }
   const pulled = await changesSince(db, cursor)
   assert.deepEqual(pulled.records.map(r => r.id).sort(), turned)
