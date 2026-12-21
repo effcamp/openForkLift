@@ -41,11 +41,16 @@ function lastWorkout(S: Profile, today: ISODate) {
   return best
 }
 
+/** Whether what `w` left out may still be offered. */
+function stillOpen(S: Profile, w: Workout, today: ISODate) {
+  // A workout short on time left out what it had no time for, and that is that (#476).
+  return !isShort(w) && daysBetween(w.d, today) <= LEFTOVER_DAYS && S?.leftoverSeen !== keyOf(w)
+}
+
 export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {
   if (S?.offerUnfinished !== true) return null
   const w = lastWorkout(S, today)
-  // A workout short on time left out what it had no time for, and that is that (#476).
-  if (!w || isShort(w) || daysBetween(w.d, today) > LEFTOVER_DAYS || S?.leftoverSeen === keyOf(w)) return null
+  if (!w || !stillOpen(S, w, today)) return null
   const rids = [
     ...new Set(([] as (string | null | undefined)[]).concat(w.routineIds || [], w.routineId || []).filter(Boolean))
   ]
