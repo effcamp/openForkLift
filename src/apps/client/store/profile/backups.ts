@@ -6,7 +6,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { markOwed, owes } from './owed.ts'
-import { loadRecs, noteReplaced, saveRecs, serverDoc, switchedBy } from './records.ts'
+import { loadRecs, noteReplaced, saveTaken, serverDoc, switchedBy, takeKnown } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -190,14 +190,10 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
   stampRestore(merged, [cur, server, next], now)
   merged._ts = now
   merged.active = carryActive({ unit: next.unit, active: running }, merged)
-  if (mergeWith.known) {
-    const r = loadRecs(ctx)
-    r.known = mergeWith.known
-    r.cursor = Math.max(r.cursor, mergeWith.rev || 0)
-    saveRecs(ctx)
-  }
+  if (mergeWith.known) takeKnown(ctx, mergeWith.known, Math.max(loadRecs(ctx).cursor, mergeWith.rev || 0))
   switchedBy(cur, merged)
   persist(ctx, merged, true)
+  saveTaken(ctx)
   noteReplaced(ctx)
 }
 

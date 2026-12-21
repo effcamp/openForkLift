@@ -77,7 +77,7 @@ function clockMoved(ctx: Ctx, moved: number) {
   if (r.inflight) r.inflight = r.inflight.map(c => correctTimes(c, moved, now))
   if (r.edits)
     r.edits = Object.fromEntries(Object.entries(r.edits).map(([key, e]) => [key, correctTimes(e, moved, now)]))
-  saveEdits(ctx)
+  saveRecs(ctx)
 }
 
 /** When this copy was last changed, on the server's clock: no change in it was made later. */
@@ -87,11 +87,15 @@ export function changedAt(ctx: Ctx, S: State = ctx.get().S) {
   return S._ts && at <= now ? at : now
 }
 
-/** The times of a copy an older version of the app left: it kept none. */
+/** The times that were not saved: a copy an older version of the app left has none, and one saved without what the
+    sync knows of it (stopped between the two, or no room for the second) may lack that of its last edits. Looked
+    for once after a start, not during it: every record is hashed for it. */
 export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
-  if (r.edits) return
-  r.edits = firstEdits(S, { ...r, defaults: DEF }, changedAt(ctx, S))
-  saveEdits(ctx)
+  const { behind } = ctx
+  ctx.behind = null
+  if (r.edits && (!behind || behind.wid !== r.wid || neverSynced(r))) return
+  r.edits = timedEdits(ctx, r, S)
+  saveRecs(ctx)
 }
 
 /** What `S` holds edited and not sent, each with its time: where none was noted, when the copy last changed. */
@@ -130,7 +134,7 @@ function noteEditsOf(ctx: Ctx, prev: State, edited: (r: Recs) => Edits) {
   const was = r.edits
   r.edits = edited(r)
   // Or not saved yet, from when there was no room for them.
-  if (r.edits !== was || ctx.recsUnsaved) saveEdits(ctx)
+  if (r.edits !== was || ctx.recsUnsaved) saveRecs(ctx)
 }
 
 function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditTime> = {}): Edits {
@@ -169,7 +173,7 @@ export function noteReplaced(ctx: Ctx) {
   const again = r.inflight?.some(c => keyOf(c.kind, c.id) === UNIT) ? { again: true as const } : {}
   const unit = { ...time, h: hashOf(S.unit || 'kg'), ...again }
   r.edits = { ...sentAnew(S, r.known), [UNIT]: unit, ...editedAgain(r.edits, r.inflight, time) }
-  saveEdits(ctx)
+  saveRecs(ctx)
 }
 
 export const neverSynced = (r: Recs) => !r.cursor && !Object.keys(r.known).length && !r.inflight
@@ -205,7 +209,7 @@ export function recsOf(ctx: Ctx, uid: string): Recs | null {
   const r = ctx.recsUnsaved ? ctx.recs : (readStored(recsShape, RECORDS_KEY) as Recs | null)
   // A phone that lost its pairing still has what it knew of the server it was paired with.
   if (!r || r.owner !== uid || !(base === null ? r.server : r.server === base)) return null
-  return neverSynced(r) ? null : r
+  return neverSynced(r) || r.ahead ? null : r
 }
 
 /** What the sync knows, in the same object while the account and server stay: a push or pull holding it sees what
@@ -216,16 +220,16 @@ export function putRecs(into: Recs, from: Recs) {
   Object.assign(into, from)
 }
 
-// Never ahead of the saved copy: with the copy's last save refused (storage full), a restart
-// would load the older copy as agreeing with records it never took in, and push their deletion.
-// Without the marker a restart starts over as a first pull, the server's records winning.
+// Never ahead of the saved copy: a restart would load that one as agreeing with records it never took in, and push
+// their deletion. So while the copy's last save was refused (storage full), or it does not have yet what was read off
+// the server for it (`ahead`), this waits in memory, and what is saved stays in step with the copy that is, the
+// edits not sent yet included (#453).
 export function saveRecs(ctx: Ctx) {
+  if (ctx.storeLag || ctx.recs?.ahead) {
+    ctx.recsUnsaved = true
+    return
+  }
   try {
-    if (ctx.storeLag) {
-      localStorage.removeItem(RECORDS_KEY)
-      ctx.recsUnsaved = true
-      return
-    }
     if (ctx.recs) ctx.recs.wid = ctx.seenWid
     const text = JSON.stringify(ctx.recs)
     localStorage.setItem(RECORDS_KEY, text)
@@ -236,11 +240,19 @@ export function saveRecs(ctx: Ctx) {
   }
 }
 
-/** The times of the edits saved. With the copy's own save refused they wait in memory: what is saved of the
-    records is still in step with the older copy that is saved, and its edits are not to be lost with it. */
-export function saveEdits(ctx: Ctx) {
-  if (ctx.storeLag) ctx.recsUnsaved = true
-  else saveRecs(ctx)
+/** What the server holds (`known`, up to `cursor`), as what this device agrees with it about, before the copy made of
+    that is in place: kept in memory until it is (saveTaken). */
+export function takeKnown(ctx: Ctx, known: Known, cursor: number): Recs {
+  const r = loadRecs(ctx)
+  Object.assign(r, { known, cursor, ahead: true })
+  ctx.recsUnsaved = true
+  return r
+}
+
+/** The copy in place is the one made of what takeKnown took. */
+export function saveTaken(ctx: Ctx) {
+  delete loadRecs(ctx).ahead
+  saveRecs(ctx)
 }
 
 export function newOpId() {
@@ -485,7 +497,8 @@ export async function serverLost(ctx: Ctx, tok: Session, now: Known, then: Known
 
 // The server's whole profile, from every record it holds: { state (null when it has none),
 // rev (the cursor), known, take }. take() makes it what this device last agreed with the
-// server, so the next push sends exactly how this copy differs from it (deletions included).
+// server, so the next push sends exactly how this copy differs from it (deletions included): saved with the
+// copy it is for (saveTaken).
 // null when the answer came for an account or a server this device has left.
 export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
   const all = await everyRecord(ctx, tok)
@@ -497,11 +510,8 @@ export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | nul
   const records = theirs ? inOurUnit(asState(Object.assign(clone(DEF), theirs)), read) : read
   const { S, known, edits } = fromRecords(records)
   const take = () => {
-    const r = loadRecs(ctx)
-    r.known = known
+    const r = takeKnown(ctx, known, since)
     if (r.edits) r.edits = { ...edits, ...r.edits } // or it is told from when the copy last changed (noteUntimed)
-    r.cursor = since
-    saveRecs(ctx)
   }
   return { state: S, rev: since, known, take }
 }

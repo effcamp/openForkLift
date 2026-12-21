@@ -5,7 +5,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { withOwnEdits } from './own-edits.ts'
-import { loadRecs, neverSynced, putRecs, saveEdits } from './records.ts'
+import { loadRecs, neverSynced, putRecs, saveRecs } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { say } from './say.ts'
 import { newSession } from './session.ts'
@@ -171,7 +171,7 @@ function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
   r.edits = edits
   if (sameCopy(S, theirs)) showSaved(ctx, S, theirs, mine)
   else persist(ctx, S, true, true, false)
-  saveEdits(ctx)
+  saveRecs(ctx)
   return true
 }
 

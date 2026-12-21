@@ -10,7 +10,7 @@ import { DEF, asState, clone } from './defaults.ts'
 import { recsAfterMending } from './loading.ts'
 import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
-import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveEdits, saveRecs } from './records.ts'
+import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveRecs } from './records.ts'
 import { live, persist, stopTimer } from './saving.ts'
 import { checked, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner } from './storage.ts'
@@ -174,7 +174,7 @@ function noteLeftOvers(ctx: Ctx, rest: Broken[]) {
     const e = r.edits?.[key]
     if (lost && !gone && e && !e.again) r.edits = { ...r.edits, [key]: { at: DEFAULT_AT, h: e.h } }
   }
-  saveEdits(ctx)
+  saveRecs(ctx)
 }
 
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the

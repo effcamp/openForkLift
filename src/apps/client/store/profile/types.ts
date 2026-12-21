@@ -159,6 +159,8 @@ export interface Recs {
   edits?: Edits
   /** The write of the saved copy (gym_state_wid) this goes with. */
   wid?: string | null
+  /** Only in memory: `known` is what was read off the server for a copy that is not in place yet (takeKnown). */
+  ahead?: boolean
 }
 
 /** A copy kept aside for an account (STASH_KEY). */

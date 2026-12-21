@@ -24,8 +24,8 @@ import {
   noteSettled,
   noteUntimed,
   pullRecords,
-  saveEdits,
   saveRecs,
+  saveTaken,
   serverDoc,
   takeRecords,
   timed,
@@ -92,7 +92,7 @@ function nextBatch(ctx: Ctx, r: Recs, unitSaid: boolean): Change[] {
   const pending = pendingChanges(ctx.get().S, r.known, changedAt(ctx), newOpId, { defaults: DEF, edits })
   const batch = pending.slice(0, 500)
   r.edits = noteSent(edits, pending, batch)
-  if (!batch.length && Object.keys(edits).length) saveEdits(ctx)
+  if (!batch.length && Object.keys(edits).length) saveRecs(ctx)
   const { unit = 'kg' } = ctx.get().S
   const says = (c: Change) =>
     unitSaid && !c.deleted && !(c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet'))
@@ -108,7 +108,7 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
   if (!d) return false
   d.take()
   r.known = knownForReplace(r.known)
-  saveRecs(ctx)
+  saveTaken(ctx)
   return true
 }
 
