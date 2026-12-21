@@ -241,14 +241,17 @@ export async function authSessions(dataDir) {
   try { return (await c.query('select * from core.auth_session order by created_at')).rows; } finally { await c.end(); }
 }
 
-/* The rows of one of Better Auth's tables in a test server's database (core.<table>). */
-export async function authRows(dataDir, table) {
+/* A statement run in a test server's database. */
+export async function authQuery(dataDir, sql, values = []) {
   const { databaseFor } = await import('@forklift/test-postgres/fresh-db');
   const { default: pg } = await import('pg');
   const c = new pg.Client({ connectionString: databaseFor(dataDir) });
   await c.connect();
-  try { return (await c.query(`select * from core.${table.replace(/[^a-z_]/g, '')}`)).rows; } finally { await c.end(); }
+  try { return (await c.query(sql, values)).rows; } finally { await c.end(); }
 }
+
+/* The rows of one of Better Auth's tables in a test server's database (core.<table>). */
+export const authRows = (dataDir, table) => authQuery(dataDir, `select * from core.${table.replace(/[^a-z_]/g, '')}`);
 
 /* Changes a profile in a test server's database while the server is stopped (readServerDb). */
 export async function writeServerUser(dataDir, user) {
