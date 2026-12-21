@@ -494,10 +494,12 @@ it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a r
 describe.each([['', async () => {}], [', with a restart', restart]])('a unit switch elsewhere is no edit of what it converts%s', (_, between) => {
   const lbThere = () => there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
   const shown = S => [S.unit, ...S.workouts.map(w => `${w.id} ${w.note} ${Math.round(w.entries[0].sets[0].w)}`)]
-  const ends = async expected => {
+  /** What both sides hold in the end: the same, or both. */
+  const ends = async () => {
     await between()
     await settle()
-    expect([shown(store().S), shown(server.doc())]).toEqual([expected, expected])
+    expect(shown(server.doc())).toEqual(shown(store().S))
+    return shown(store().S)
   }
 
   it.each([['waiting', async () => {}], ['made while another waited', () => here(rest(45))]])('an edit here from before it, %s, stays', async (_, first) => {
@@ -505,14 +507,14 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     await first()
     await here(note('corrected'))
     lbThere()
-    await ends(['lb', 'w1 corrected 221', 'w2 other 221'])
+    expect(await ends()).toEqual(['lb', 'w1 corrected 221', 'w2 other 221'])
   })
 
   it('a deletion too', async () => {
     link = 'down'
     await here(drop)
     lbThere()
-    await ends(['lb', 'w2 other 221'])
+    expect(await ends()).toEqual(['lb', 'w2 other 221'])
   })
 
   it('an edit made there after it wins over an earlier one here', async () => {
@@ -520,7 +522,22 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     await here(note('corrected'))
     lbThere()
     there(note('later'))
-    await ends(['lb', 'w1 later 221', 'w2 other 221'])
+    expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
+  })
+
+  it('also one made after the switch was read here, and before it was taken in', async () => {
+    link = 'down'
+    await here(note('corrected'))
+    lbThere()
+    link = 'slow'
+    const pull = store().pullState()
+    await flush()
+    later()
+    link = 'up'
+    there(note('later'))
+    waiting.shift()()
+    await pull
+    expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
   })
 
   it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
@@ -530,7 +547,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     lbThere()
     await store().setUnit('kg')
     later()
-    await ends(['kg', 'w1 first 100', 'w2 other 100'])
+    expect(await ends()).toEqual(['kg', 'w1 first 100', 'w2 other 100'])
   })
 
   it('switched here and back with nothing switched there, an edit made there stays', async () => {
@@ -540,7 +557,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     there(note('theirs'))
     await store().setUnit('kg')
     later()
-    await ends(['kg', 'w1 theirs 100', 'w2 other 100'])
+    expect(await ends()).toEqual(['kg', 'w1 theirs 100', 'w2 other 100'])
   })
 })
 

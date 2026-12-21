@@ -22,6 +22,7 @@ import {
   isDefault,
   keyOf,
   knownMaps,
+  latestOf,
   localRecords,
   pendingChanges,
   sentHash
@@ -184,22 +185,21 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
 }
 
 /** The edits once a unit switch made on another device has come in with `records`: it wrote every record with a
-    weight in it anew, at the time of the switch, and that is no edit. So one it was all that happened to since
-    (`converts`: the record has weights, and the next version is the one after what was known) has the edit made
-    here made after it. */
+    weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
+    since it was known (`onlySwitched`), the edit made here counts as made after it: at `at`, when the server
+    said so. */
 export function editsPastSwitch(
   { known, edits, inflight }: Standing,
   records: SyncedRecord[],
-  converts: (r: SyncedRecord) => boolean,
+  onlySwitched: (r: SyncedRecord, k: KnownRecord) => boolean,
   at: number
 ): Edits {
   const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
   const out: Edits = { ...edits }
-  for (const r of records) {
-    const key = keyOf(r.kind, r.id)
-    const e = edits[key]
-    if (e && e.at > DEFAULT_AT && !r.deleted && r.version === (known[key]?.v ?? Number.NaN) + 1 && converts(r))
-      out[key] = entry({ at }, e.h, sent.has(key))
+  for (const [key, r] of latestOf(records)) {
+    const [e, k] = [edits[key], known[key]]
+    if (!e || !k || e.at === DEFAULT_AT || e.at >= at || r.deleted || r.version <= k.v || !onlySwitched(r, k)) continue
+    out[key] = entry({ at }, e.h, sent.has(key))
   }
   return out
 }
@@ -214,9 +214,9 @@ export function unsettled(S: Doc, known: Known, edits: Edits) {
     const at = key.indexOf(':')
     return { kind: key.slice(0, at) as Kind, id: key.slice(at + 1), deleted: true }
   }
-  return Object.keys(edits)
-    .filter(key => editOf(edits, key, local.get(key)))
-    .map(key => ({ key, patch: of(key), edit: edits[key]!, base: known[key] }))
+  return Object.entries(edits)
+    .filter(([key]) => editOf(edits, key, local.get(key)))
+    .map(([key, edit]) => ({ key, patch: of(key), edit, base: known[key] }))
 }
 
 /** The edits after this copy (`S`) was mended on load. An edit whose record lost nothing is still that edit; of

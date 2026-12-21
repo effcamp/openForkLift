@@ -124,12 +124,12 @@ describe('a pull of one tab that lands after the other has pushed', () => {
   it.each([['edited', S => { S.workouts[0].note = 'theirs' }, 'theirs'], ['deleted', S => { S.workouts.shift() }, undefined]])('nor what another device %s, with no room for the copy of that one', async (_, mut, ends) => {
     there(mut)
     clock += 10_000
-    const set = Storage.prototype.setItem
     let full
     await lateWhile(async () => {
-      full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+      const set = localStorage.setItem.bind(localStorage)
+      full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((k, v) => {
         if (k === 'gym_state_v1') throw new Error('full')
-        return set.call(this, k, v)
+        set(k, v)
       })
       tabs[1].getState().update(S => { S.restSec = 45 })
       clock += 1000

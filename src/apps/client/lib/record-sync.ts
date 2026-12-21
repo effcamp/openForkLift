@@ -360,7 +360,7 @@ function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Kn
 }
 
 const byKey = (batch: Change[] | null) => new Map(batch?.map(c => [keyOf(c.kind, c.id), c]))
-const latestOf = (records: SyncedRecord[]) => new Map(records.map(r => [keyOf(r.kind, r.id), r]))
+export const latestOf = (records: SyncedRecord[]) => new Map(records.map(r => [keyOf(r.kind, r.id), r]))
 
 // The record is taken because the server had the same as an edit left here. That edit still counts when something
 // else may have come between: what was sent before it (`c`), or what was written there after this was read and

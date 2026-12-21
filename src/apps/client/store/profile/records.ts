@@ -17,6 +17,7 @@ import {
   localRecords,
   type Edits,
   type Known,
+  type KnownRecord,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
 import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
@@ -231,13 +232,16 @@ function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): b
   return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
 }
 
-// Whether a switch of the unit writes this record, which is in `unit`, anew.
-function hasWeights(r: SyncedRecord, unit: 'kg' | 'lb'): boolean {
+// Whether all that happened to this record since it was last `known` is a switch to `unit`: turned back, it is what
+// it was. Not every weight in lb comes back from kg as itself; there, the next version that has weights is one, if this
+// copy is still in lb (`here`: the switch is one for it too).
+function onlySwitched(r: SyncedRecord, k: KnownRecord, unit: 'kg' | 'lb', here: boolean): boolean {
   const { S, known } = fromRecords([r])
   if (!S) return false
   const one = asState(Object.assign(clone(DEF), S, { unit }))
   const hash = (of: State) => localRecords(of, known).get(keyOf(r.kind, r.id))?.h
-  return hash(convertStateUnit(one, unit === 'kg' ? 'lb' : 'kg')) !== hash(one)
+  const [is, was] = [hash(one), hash(convertStateUnit(one, unit === 'kg' ? 'lb' : 'kg'))]
+  return is === k.h || was === k.h || (here && unit === 'kg' && is !== was && r.version === k.v + 1)
 }
 
 /** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
@@ -260,6 +264,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const read: SyncedRecord[] = []
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
+  let readAt = askedAt // what was written later is not in it
   const known = r.known // as it was when this pull was asked for: never changed in place
   let since = r.cursor,
     res: PullAnswer
@@ -269,6 +274,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
       res = await timed(ctx, () => pullPage(since))
       if (!isCurrent(ctx, tok)) return false
       read.push(...(res.records || []))
+      readAt = Number(res.now) || askedAt
       since = res.cursor
     } while (res.more)
   } finally {
@@ -291,7 +297,12 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
     const unit = pulledUnit(got)
     if (unit?.convert && !ownSwitch(r, unit))
-      r.edits = editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => hasWeights(x, unit.to), serverNow(ctx))
+      r.edits = editsPastSwitch(
+        { ...r, edits: r.edits ?? {} },
+        got,
+        (x, k) => onlySwitched(x, k, unit.to, base !== S),
+        readAt
+      )
     if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
     const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
