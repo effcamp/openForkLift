@@ -39,6 +39,7 @@ import {
   dropsOf,
   clustersOf
 } from './workout-model.ts'
+import { isSkipped } from './cut-sets.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { backoffSetsOf } from './effort-target.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
@@ -1358,8 +1359,12 @@ export const setUnits = (s: unknown): 1 | 2 => (isSideSet(s) ? 2 : 1)
 export const doneUnits = (s: Row): number =>
   isSideSet(s) ? (s.sides.L.done ? 1 : 0) + (s.sides.R.done ? 1 : 0) : s.done ? 1 : 0
 // Total completion-units across a session's rows (both sides of every unilateral set counted).
-export const setUnitsTotal = (entries: Maybe<Pick<Entry, 'sets'>[]>): number =>
-  (entries || []).reduce((n, e) => n + (e.sets || []).reduce((m, s) => m + setUnits(s), 0), 0)
+// The open sets of a skipped exercise are not left to do (cut-sets.ts).
+export const setUnitsTotal = (entries: Maybe<Pick<Entry, 'sets' | 'skipped'>[]>): number =>
+  (entries || []).reduce(
+    (n, e) => n + (e.sets || []).reduce((m, s) => m + (isSkipped(e) ? doneUnits(s) : setUnits(s)), 0),
+    0
+  )
 
 export function setsDone(w: { entries: Pick<Entry, 'sets'>[] }): number {
   let n = 0

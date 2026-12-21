@@ -1,7 +1,8 @@
 // "Start with the exercises you didn't get to" (#985): a planned session that ended early leaves
 // the rest of its routine for next time. Read back from the last saved workout and its routines,
 // nothing stored but which offer was answered (S.leftoverSeen, the workout's key), so a phone and
-// a laptop agree and an answered offer never comes back.
+// a laptop agree and an answered offer never comes back. A skipped lift is one of them; cardio never is: it
+// closes a session rather than opening the next one.
 //
 //   leftoversOf(S, today)   { key, d, routines: [{ id, name }], ex: [{ rid, id }] } or null
 //   leftoversBefore(S, today, ids)   the same, minus the routines `ids` (the session about to
@@ -9,6 +10,7 @@
 //   leadEntries(S, lead)    the session entries for them, built like Start builds a routine's
 import { buildCombinedEntries } from './session-merge.ts'
 import { canonicalExId } from '@forklift/core/exercises'
+import { modeOf } from '@forklift/core/history'
 import { daysBetween } from '@forklift/core/time'
 import type { ISODate, State, Workout } from '@forklift/core/model'
 
@@ -52,7 +54,9 @@ export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {
   for (const rid of rids) {
     const r = (S?.routines || []).find(x => x && x.id === rid)
     if (!r) continue
-    const left = (r.ex || []).filter(e => e && e.id != null && !done.has(canonicalExId(String(e.id))))
+    const left = (r.ex || []).filter(
+      e => e && e.id != null && modeOf(e) !== 'cardio' && !done.has(canonicalExId(String(e.id)))
+    )
     if (!left.length) continue
     routines.push({ id: r.id, name: r.name })
     for (const e of left) ex.push({ rid: r.id, id: String(e.id) })

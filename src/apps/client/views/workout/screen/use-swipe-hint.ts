@@ -4,6 +4,7 @@
 // It waits for a quiet moment: the nudge moves the row, and a tick tapped while it moves lands
 // where the circle was a moment ago, so the tap is lost (iOS UI test, CI 10-13: the first set
 // ticked a second after the workout opened never ticked). HINT_QUIET_MS without a touch first.
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import type { SetRow } from '@forklift/core/model'
 import { useEffect, useRef } from 'react'
 import { useUI } from '../../../store/useUI.ts'
@@ -33,8 +34,8 @@ export function _resetHintQuiet() {
 function firstOpenRow(A: Active): { idx: number; i: number } | null {
   const c = Math.min(Math.max(A.cur || 0, 0), A.entries.length - 1)
   for (const idx of [c, ...A.entries.keys()]) {
-    const i = A.entries[idx]?.sets.findIndex((x: SetRow) => !x.done) ?? -1
-    if (i >= 0) return { idx, i }
+    const entry = A.entries[idx]
+    if (entry && hasOpenSets(entry)) return { idx, i: entry.sets.findIndex((x: SetRow) => !x.done) }
   }
   return null
 }

@@ -14,6 +14,8 @@
 //   · a set checked off with fewer reps                → miss (you logged what you got)
 //   · a set never checked off                          → miss (it was not performed)
 //   · fewer sets than prescribed                       → miss
+//   · a set cut for time (cut-sets.ts)                 → neither: the sets done are judged, and when they
+//                                                        met their aims the same target comes again
 // So a session that fell apart can never advance the load as though it had succeeded.
 
 //

@@ -1,0 +1,78 @@
+// Sets cut for time (issue #475): an exercise skipped in a running session, and sets taken off one.
+// Neither is a miss. A set left unticked still is: it was asked for and not done.
+//
+// Two fields on an entry carry it:
+//   skipped   on the running session only. Its open sets are off, but still there, so bringing the
+//             exercise back brings them back as they were. Nothing that asks what is left to do
+//             counts them (hasOpenSets, liveRows).
+//   cut       how many planned sets were cut, on the running session and in the finished workout.
+//             Only the sets progression reads: never a warm-up, a back-off set or one added on top.
+//             Progression keeps weight and aim after a session with one (progression/sessions.ts).
+import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
+import type { Entry, SetRow, Workout } from './model.ts'
+
+type Rows = readonly SetRow[]
+type Skippable = { skipped?: unknown; sets?: readonly { done?: boolean }[] | null } | null | undefined
+
+export const isSkipped = (entry: Skippable): boolean => entry?.skipped === true
+
+/** Whether an exercise of a running session still has a set to do. A skipped one has none. */
+export const hasOpenSets = (entry: Skippable): boolean => !isSkipped(entry) && !!entry?.sets?.some(set => !set?.done)
+
+/** The rows that are part of a running session: all of them, or what was logged once it is skipped. */
+export const liveRows = (entry: Pick<Entry, 'sets' | 'skipped'> | null | undefined): SetRow[] =>
+  isSkipped(entry) ? (entry?.sets ?? []).filter(hasCompletedWork) : (entry?.sets ?? [])
+
+/** The rows progression judges a session by: the warm-ups and the back-off sets after the top ones are not. */
+export const judgedRows = (rows: Rows | null | undefined): SetRow[] =>
+  (rows ?? []).filter(s => !isWarmupRow(s) && !s.backoff)
+
+// A per-side hold is an L row and an R row that are one set (history.ts buildSets).
+const count = (rows: Rows, done: boolean): number => {
+  const n = (side?: string) => rows.filter(s => (!side || s.side === side) && (!done || s.done === true)).length
+  if (!rows.some(s => s.side === 'L' || s.side === 'R')) return n()
+  return done ? Math.min(n('L'), n('R')) : Math.max(n('L'), n('R'))
+}
+
+/** How many sets the session asked for, as progression counts them; null when it did not say. */
+export function plannedSetCount(entry: Pick<Entry, 'target'> | null | undefined): number | null {
+  const target = entry?.target
+  if (target?.intensifier?.type === 'restpause') return 1
+  if (Array.isArray(target?.rowReps) && target.rowReps.length) return target.rowReps.length
+  return target?.sets && target.sets > 0 ? target.sets : null
+}
+
+const setCut = (entry: Entry, n: number): void => {
+  if (n > 0) entry.cut = n
+  else delete entry.cut
+}
+
+/**
+ * Notes that `gone` was taken off a running entry whose rows are now `entry.sets`. A set beyond the plan
+ * is no cut, so the count never goes past what the plan has more than the rows.
+ */
+export function noteCut(entry: Entry, gone: Rows): void {
+  const was = Number(entry.cut) || 0
+  const short = (plannedSetCount(entry) ?? Infinity) - count(judgedRows(entry.sets), false)
+  setCut(entry, Math.min(was + count(judgedRows(gone), false), short))
+}
+
+/**
+ * The cut of an entry as its workout is saved: the sets taken off, and the open ones of a skipped
+ * exercise. Never more than the plan has over what is there, so a set added back takes its cut with it.
+ * `edited`: a saved workout being edited, whose rows were already gone through once.
+ */
+export function finishedCut(entry: Entry, edited: boolean = false): number {
+  const rows = judgedRows(entry.sets)
+  const skipped = isSkipped(entry)
+  const done = count(rows, true)
+  const all = count(rows, false)
+  const cut = (Number(entry.cut) || 0) + (skipped ? all - done : 0)
+  return Math.max(0, Math.min(cut, (plannedSetCount(entry) ?? Infinity) - (skipped || edited ? done : all)))
+}
+
+/** The session with every set still open cut, for whoever ran out of time. */
+export const withOpenSetsCut = (active: Workout): Workout => ({
+  ...active,
+  entries: active.entries.map(entry => (hasOpenSets(entry) ? { ...entry, skipped: true } : entry))
+})

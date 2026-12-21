@@ -21,6 +21,13 @@ export function densityRestOf(
   return { start, floor }
 }
 
+// The rest the last session ran on, between the floor and where it starts.
+function restOf({ S, cfg, last }: TrainedLift): { start: number; floor: number; rest: number } {
+  const { start, floor } = densityRestOf(S, cfg)
+  const had = (last.target?.restSec ?? 0) > 0 ? (last.target.restSec ?? start) : start
+  return { start, floor, rest: Math.min(start, Math.max(floor, had)) }
+}
+
 // Clean at the shortest rest: the weight goes up and the rest starts over.
 function nextWeight(lift: TrainedLift, rest: number, start: number): Prescription {
   const stay = toppedOut(lift, { rest })
@@ -46,11 +53,10 @@ export const density: ProgressionRule = {
   deloadAfter: 3,
   needsLoad: true,
   setting: 'restMin',
+  again: lift => ({ rest: restOf(lift).rest }),
   next(lift) {
-    const { S, cfg, last, w, stalls, deloadAt, policy } = lift
-    const { start, floor } = densityRestOf(S, cfg)
-    const had = (last.target?.restSec ?? 0) > 0 ? (last.target.restSec ?? start) : start
-    const rest = Math.min(start, Math.max(floor, had))
+    const { last, w, stalls, deloadAt, policy } = lift
+    const { start, floor, rest } = restOf(lift)
     if (last.ok) {
       const next = rest - DENSITY_STEP
       if (next < floor) return nextWeight(lift, rest, start)

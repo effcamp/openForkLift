@@ -18,6 +18,7 @@
 import { isAndroid } from './mobile.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
+import { liveRows } from '@forklift/core/cut-sets'
 import { effectiveRoutines, exLine, bestWeightForEntry, sessionVolume, lastBW } from '@forklift/core/history'
 import { deriveSessionName } from './session-merge.ts'
 import { queueOf, weekTally } from '@forklift/core/queue'
@@ -141,7 +142,7 @@ function activeOf(S: State) {
   let done = 0,
     total = 0
   for (const e of A.entries)
-    for (const s of e?.sets || []) {
+    for (const s of liveRows(e)) {
       total++
       if (s?.done) done++
     }

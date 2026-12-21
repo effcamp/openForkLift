@@ -243,11 +243,13 @@ export const useCircuit = create<CircuitState>()((set, get) => ({
     const idx = get().pending?.idx ?? get().run?.unit?.[0]
     const g = circuitUnitAt(A, idx)
     if (!g) return
+    const stations = stationsOf(A!.entries, g.unit, cfg => modeOf(cfg))
+    // Every exercise of it was skipped.
+    if (!stations.length) return
     unlock(sound())
     useUI.getState().stopRest?.()
     useUI.getState().stopWork?.()
     useUI.getState().stopCountIn?.()
-    const stations = stationsOf(A!.entries, g.unit, cfg => modeOf(cfg))
     const run = startRun(
       { wid: A!.id ?? null, sg: g.sg, unit: g.unit, cfg: g.cfg, stations, roundRest: g.roundRest },
       Date.now()

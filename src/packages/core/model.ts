@@ -112,6 +112,10 @@ export interface Entry {
   rid?: string | null
   /** Kept out of progression, frozen from its routine's excludeFromProgression. */
   noProg?: boolean
+  /** In a running session: skipped, so its open sets are off until it is brought back (cut-sets.ts). */
+  skipped?: boolean
+  /** How many of its planned sets were cut for time: neither done nor missed (cut-sets.ts). */
+  cut?: number
   /** A legacy record's top weight, from before every row carried its load. */
   topW?: number | null
   /** The coach's or planner's rows it was built from, as stored (session-targets.ts). */

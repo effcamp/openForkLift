@@ -1,6 +1,7 @@
 // The chip row at the top of a running workout (#323, the "coloured dots" of #163): one chip per
 // unit (a superset is one chip), saying how far along it is. It needs no new data, only the
 // session's own rows, so it lives here as a plain function the view and the tests share.
+import { isSkipped, liveRows } from '@forklift/core/cut-sets'
 import { supersetUnits } from '@forklift/core/history'
 import { isWarmupRow, isSideSet } from '@forklift/core/workout-model'
 
@@ -11,9 +12,10 @@ const touched = (s: SetRow): boolean => !!(s.done || (isSideSet(s) && (s.sides.L
 
 /** How far one exercise is: 'done' once every work set is ticked (a warm-up you skipped does not
  *  hold the chip back), 'partial' once anything is ticked, else 'todo'. An exercise with no rows
- *  yet has nothing done. */
-export type ChipState = 'done' | 'partial' | 'todo'
+ *  yet has nothing done. A skipped one is 'skipped', whatever it had logged. */
+export type ChipState = 'done' | 'partial' | 'todo' | 'skipped'
 export function entryProgress(entry: Partial<Entry> | null | undefined): ChipState {
+  if (isSkipped(entry)) return 'skipped'
   const sets = entry?.sets || []
   const work = sets.filter(s => !isWarmupRow(s))
   if (work.length && work.every(s => s.done)) return 'done'
@@ -33,15 +35,19 @@ export interface Chip {
   current: boolean
 }
 export function exerciseChips(entries: readonly (Entry | null)[] | null | undefined, cur: number): Chip[] {
-  const list = Array.isArray(entries) ? entries : []
+  const list = (Array.isArray(entries) ? entries : []) as readonly (Entry | null)[]
   return supersetUnits(list).map((unit, k) => {
-    const states = unit.map(idx => entryProgress(list[idx]))
-    const state: ChipState = states.every(s => s === 'done')
-      ? 'done'
-      : states.some(s => s !== 'todo')
-        ? 'partial'
-        : 'todo'
-    const work = unit.flatMap(idx => (list[idx]?.sets || []).filter((s: SetRow) => !isWarmupRow(s)))
+    const all = unit.map(idx => entryProgress(list[idx]))
+    // The skipped members of a superset leave it to the others.
+    const states = all.filter(s => s !== 'skipped')
+    const state: ChipState = !states.length
+      ? 'skipped'
+      : states.every(s => s === 'done')
+        ? 'done'
+        : states.some(s => s !== 'todo')
+          ? 'partial'
+          : 'todo'
+    const work = unit.flatMap(idx => liveRows(list[idx]).filter((s: SetRow) => !isWarmupRow(s)))
     const fill = work.length ? work.filter(s => s.done).length / work.length : 0
     return { key: unit.join('-'), unit, n: k + 1, state, fill, current: unit.includes(cur) }
   })
