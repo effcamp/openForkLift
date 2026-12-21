@@ -72,7 +72,7 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
 async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Promise<boolean> {
   r.inflight = batch
   saveRecs(ctx)
-  const res = await timed(ctx, () => pushBatch(batch))
+  const res = await timed(ctx, () => pushBatch(batch.map(({ seen: _, ...c }) => c)))
   if (!isCurrent(ctx, tok)) return false
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
@@ -80,10 +80,10 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
   if (kept.some(x => x.status === 'kept') && !(await pullRecords(ctx, tok))) return false
-  // Without what a pull brought a later version of meanwhile (applyPulled).
-  const open = new Set(r.inflight?.map(c => c.opId))
-  const still = (_: unknown, i: number) => open.has(batch[i]?.opId ?? '')
-  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch.filter(still), kept.filter(still)))
+  // With what a pull took of these records while they waited (applyPulled).
+  const noted = new Map(r.inflight?.map(c => [c.opId, c]))
+  const sent = batch.map(c => noted.get(c.opId) ?? c)
+  takeRecords(ctx, applyResults(ctx.get().S, r.known, sent, kept))
   batch.forEach((c, i) => {
     const x = kept[i]
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)

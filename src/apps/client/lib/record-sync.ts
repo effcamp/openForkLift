@@ -49,6 +49,8 @@ export interface Change {
   ord?: number | null
   data?: unknown
   deleted?: boolean
+  /** This device's own note, never sent: the version a pull took of the record while this waited for its answer. */
+  seen?: number
 }
 export type ChangeResult =
   | { opId: string; status: 'ok'; version: number; seq: number }
@@ -185,6 +187,13 @@ export function pendingChanges(
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
+// The answer is older than what a pull took of the record since: a batch sent again gets the first answer it
+// got, whatever was written on top. One that is newer counts: that pull was read before the change arrived.
+function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
+  if (seen === undefined) return false
+  return r.status === 'invalid' || (r.status === 'ok' ? r.version : r.record.version) <= seen
+}
+
 /** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
 export function applyResults(
   S: Doc,
@@ -201,6 +210,7 @@ export function applyResults(
     const r = results[i]
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
+    if (answeredBefore(c, r)) return
     if (r.status === 'ok' || r.status === 'invalid') {
       // Invalid: the server will never take it, so it is not sent again until it changes.
       if (c.deleted) delete next[key]
@@ -276,9 +286,8 @@ function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Kn
 }
 
 /** Records the server had written since this device last asked, taken into the copy. `inflight` is the batch
-    sent without an answer yet, and comes back without the changes whose record was taken as written since:
-    their answer, the first they got when sent again, is older than that. `held` is the `seq` of the first
-    record not taken, for the cursor to stay before. */
+    sent without an answer yet, and comes back with the version taken of each of its records (`seen`).
+    `held` is the `seq` of the first record not taken, for the cursor to stay before. */
 export function applyPulled(
   S: Doc,
   known: Known,
@@ -302,10 +311,11 @@ export function applyPulled(
     if (!adopt && keepsLocal(l, known[key], r, defaults, sent.get(key))) held = Math.min(held ?? r.seq, r.seq)
     else {
       takeRecord(key, r, l, next, patches)
-      if (r.version > (known[key]?.v ?? 0)) sent.delete(key)
+      const c = sent.get(key)
+      if (c && r.version > (known[key]?.v ?? 0)) sent.set(key, { ...c, seen: r.version })
     }
   }
-  const out = { S, known: next, changed: false, inflight: sent.size ? [...sent.values()] : null, held }
+  const out = { S, known: next, changed: false, inflight: inflight && [...sent.values()], held }
   if (!patches.length) return out
   return { ...out, S: patchProfile(S, patches, ordOf(known)), changed: true }
 }

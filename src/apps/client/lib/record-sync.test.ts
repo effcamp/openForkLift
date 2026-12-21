@@ -144,14 +144,23 @@ describe('record sync, the app side', () => {
     expect([theirs.S.unit, theirs.held]).toEqual(['st', null])
   })
 
-  it('a pull that takes a later version of a record sent needs the answer to it no more', () => {
-    const S = { ...doc(), unit: 'lb', routines: [] }
+  it('of an answer and a pull of the same record, the one with the later version counts', () => {
+    const S = { ...doc(), unit: 'lb' }
     const known = synced(doc())
     const inflight = pendingChanges(S, known, 2, id)
-    const left = (r: SyncedRecord) => applyPulled(S, known, [r], { inflight }).inflight?.map(c => c.id)
-    expect(left(rec({ kind: 'setting', id: 'unit', data: 'lb' }))).toEqual(['r1'])
-    expect(left(rec({ kind: 'setting', id: 'unit', data: 'st' }))).toEqual(['unit', 'r1']) // not taken
-    expect(left(rec({ kind: 'workout', id: 'w1', deleted: true }))).toEqual(['unit', 'r1'])
+    const pulled = applyPulled(S, known, [rec({ kind: 'setting', id: 'unit', version: 5, data: 'lb' })], { inflight })
+    expect(pulled.inflight?.map(c => c.seen)).toEqual([5])
+    const answer = (version: number) => {
+      const theirs = rec({ kind: 'setting', id: 'unit', version, data: 'theirs' })
+      const results = inflight.map((c): ChangeResult => ({ opId: c.opId, status: 'kept', record: theirs }))
+      const out = applyResults(pulled.S, pulled.known, pulled.inflight ?? [], results)
+      return [out.S.unit, out.known['setting:unit']?.v]
+    }
+    expect(answer(4)).toEqual(['lb', 5])
+    expect(answer(6)).toEqual(['theirs', 6])
+    // What it did not take, or knew already, is not noted.
+    const other = rec({ kind: 'setting', id: 'unit', version: 5, data: 'st' })
+    expect(applyPulled(S, known, [other], { inflight }).inflight).toEqual(inflight)
   })
 
   it('a change made the same way on two devices is not sent again once the pull brings it', () => {

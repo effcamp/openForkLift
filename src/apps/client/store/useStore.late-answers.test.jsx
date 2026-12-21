@@ -24,6 +24,7 @@ const store = () => useStore.getState()
 const note = (id = 'w1') => store().S.workouts.find(w => w.id === id)?.note
 const edit = (id, text) => store().update(s => { s.workouts.find(w => w.id === id).note = text })
 const drop = id => store().update(s => { s.workouts = s.workouts.filter(w => w.id !== id) })
+const restore = () => store().update(s => { s.workouts.unshift(workout('w1', 'first')) })
 const cursor = () => JSON.parse(localStorage.getItem('gym_records')).cursor
 
 let server, uid, n = 0
@@ -156,6 +157,28 @@ describe('a pull answered after this device pushed', () => {
     await letIn(pull)
     expect(store().S.workouts.map(w => w.id)).toEqual(['w1', 'w2'])
     await settle()
+  })
+
+  // The pull was read before the push arrived, and is here before the push's answer: that answer is the later.
+  it.each([
+    ['a deletion taken back, answered', () => drop('w1'), () => restore(), true, 'second'],
+    ['a deletion taken back, unheard', () => drop('w1'), () => restore(), false, 'second'],
+    ['an edit taken back, answered', () => edit('w1', 'mine'), () => edit('w1', 'first'), true, 'second'],
+    ['an edit taken back, unheard', () => edit('w1', 'mine'), () => edit('w1', 'first'), false, 'second'],
+    ['an edit on to what they chose too', () => edit('w1', 'mine'), () => edit('w1', 'second'), true, 'second'],
+  ])('and what was done here after that push stays: %s', async (_, first, then, answered, now) => {
+    const pull = await slowPull()
+    first()
+    void store().pushState()
+    await flush()
+    const push = next('POST')
+    then()
+    await letIn(pull)
+    if (answered) push.let()
+    else push.lose()
+    await flush()
+    await settle()
+    expect(note()).toBe(now)
   })
 
   it('takes a record deleted here and made again elsewhere', async () => {
