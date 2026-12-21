@@ -50,6 +50,7 @@ vi.mock('../lib/mobile.ts', () => ({
   get MOBILE() { return mocks.MOBILE }, isAndroid: () => Promise.resolve(false), shareExport: vi.fn(),
   syncReminder: vi.fn(() => Promise.resolve(true)),
 }))
+vi.mock('../components/FoodReminderSettings.tsx', () => ({ default: () => null })) // asks the food server
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
   loadStarterPlan: vi.fn(), confirmSheet: vi.fn(),

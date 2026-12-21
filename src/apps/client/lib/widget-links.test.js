@@ -39,6 +39,7 @@ describe('parseWidgetLink', () => {
     // a day that is not one, or a meal that cannot be one: left out
     expect(parseWidgetLink('forklift://food?open=supplements&date=2026-02-30')).toEqual({ to: '/food/supplements' })
     expect(parseWidgetLink('forklift://food?open=add&meal=../x')).toEqual({ to: '/food' })
+    expect(parseWidgetLink('forklift://food?open=reminders')).toEqual({ to: '/settings/food' })
     expect(parseWidgetLink('forklift://food')).toEqual({ to: '/food' })
   })
 

@@ -1088,6 +1088,8 @@ body.chips-dragging *{cursor:inherit}
   font-size:var(--fs-callout);color:var(--label);outline:none;font-variant-numeric:tabular-nums;
   min-width:0;max-width:100%;
 }
+/* the time of a reminder that is off: it can be set, it just does not ring yet */
+.timef.is-off{color:var(--label-2);opacity:.6}
 /* A date or time field is as wide as the browser draws it and will not give way, and neither will
    the title beside it once that is down to its longest word: the Polish "Godzina rozpoczęcia" plus
    the clock leaves a 320px row 17px short, and the field then hangs over the edge of the card with

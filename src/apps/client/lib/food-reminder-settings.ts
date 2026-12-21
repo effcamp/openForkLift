@@ -1,4 +1,4 @@
-// The settings of the supplement and meal reminders (Settings, Reminders, Supplements and meals). They
+// The settings of the supplement and meal reminders (Settings, Reminders and Food). They
 // are kept in the profile (S.foodReminders), so they reach every phone signed in to the same server,
 // and a new phone starts with them. A missing field, or any missing part of it, means the default
 // (core/food-reminders.ts cleanFoodReminders), so a profile from before has supplements on and every
