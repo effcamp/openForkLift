@@ -24,7 +24,8 @@ import org.json.JSONObject;
  *
  * One notification, never two: the card and the rest countdown share COUNTDOWN_ID. While a rest
  * runs, RestTimerService owns that id and draws the rest with the next set under it; when the rest
- * is over or skipped the service goes and the card comes back. The rest-over alert stays its own.
+ * is over or skipped the service goes and the card comes back. The rest-over alert is its own, but
+ * only pops up and goes again while there is a card (staysAfterRest).
  *
  * Android 16 and later: a Live Update (promoted ongoing, a chip by the clock) with a progress bar for
  * the session or the rest. Older phones get the same card as a plain ongoing notification.
@@ -137,18 +138,34 @@ final class WorkoutNotification {
         post(ctx);
     }
 
-    /** Posts the card itself (no rest service running). */
-    static void post(Context ctx) {
+    /** Posts the card itself (no rest service running). False when there is none or it was not posted. */
+    static boolean post(Context ctx) {
         JSONObject attrs = attributes(ctx), state = state(ctx);
         NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-        if (nm == null) return;
-        if (attrs == null || state == null) return;
-        if (!allowed(ctx)) return;
+        if (nm == null) return false;
+        if (attrs == null || state == null) return false;
+        if (!allowed(ctx)) return false;
         try {
             nm.notify(RestAlert.COUNTDOWN_ID, card(ctx, attrs, state));
+            return true;
         } catch (Exception e) {
             Log.w("ForkLift", "workout card not posted", e);
+            return false;
         }
+    }
+
+    /**
+     * Whether the card is in the shade once the rest is over, so the rest-over alert need not stay
+     * beside it. The rest's service puts it back as it goes; with no service (the process was killed
+     * during the rest, which takes the rest's card along) it is posted here. False with the live
+     * widget off, no workout, or the card's notifications switched off in the phone's settings.
+     */
+    static boolean staysAfterRest(Context ctx) {
+        if (!active(ctx) || !allowed(ctx)) return false;
+        NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
+        NotificationChannel ch = nm.getNotificationChannel(CHANNEL_ID);
+        if (ch != null && ch.getImportance() == NotificationManager.IMPORTANCE_NONE) return false;
+        return RestTimerService.isRunning() || post(ctx);
     }
 
     static void cancel(Context ctx) {

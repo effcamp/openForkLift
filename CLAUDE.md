@@ -131,9 +131,9 @@ cd .claude/worktrees/<name>          # do all the work from here
 # finish: push and open a PR into main
 git push -u origin <type>/<topic>
 
-# clean up after the PR is merged (from the main checkout): removes its containers and volumes,
-# the worktree, its port slot, and the branch once GitHub shows the PR merged
-node scripts/worktree.mjs rm <name>
+# clean up after the PR is merged (from the main checkout): removes the worktree wherever it is, its
+# containers, volumes, port slot and branch; refuses, and says why, when anything could be lost
+node scripts/worktree.mjs rm <name>  # <name> is the worktree's folder name; --dry-run only checks
 git pull --ff-only                   # keep the main checkout's main current
 ```
 
@@ -148,11 +148,16 @@ What all worktrees share, and how not to step on each other:
   or you theirs); make a WIP commit on your branch instead.
 - **One branch per worktree.** Git refuses to check out a branch that's already checked out in another
   worktree; don't get round that with `--force`. `git worktree list` shows who has what.
-- **Never remove a worktree you didn't create.** `git worktree prune` is safe: it only forgets
-  worktrees whose folder is already gone.
+- **Who removes a worktree.** Whoever made it, once its PR is merged. An orchestrator (a thread that hands
+  tasks to other threads) owns the clean-up of its workers' worktrees, also the ones its tool made outside
+  `.claude/worktrees`: each time a worker's PR merges, it checks that no thread or queued task still uses the
+  worktree (the script can't see those) and runs `rm`, without asking. Everyone else never removes a
+  worktree they didn't create. When `rm` refuses, leave the worktree and list it for the maintainer with
+  the reason; `--force` is the maintainer's call. `git worktree prune` is safe: it only forgets worktrees
+  whose folder is already gone.
 - **Ports and containers.** Use the ports in your worktree's `.env.local` (`WEB_PORT`, `GYM_WEB__PORT`, …),
   never an app's default port, and always run docker compose with that `.env.local` so
   `COMPOSE_PROJECT_NAME=forklift-<name>` keeps your containers, volumes and network apart. Tests that
   need Postgres use `src/packages/test-postgres` (Testcontainers, random ports).
 - **Disk and memory.** Each worktree is a full checkout (~145 MB) plus its own `node_modules` (hard links into pnpm's shared store, so little extra disk). The machine fits about 3 to 4 full app stacks with a browser
-  at once; stop yours when done. Remove the worktree once its branch is merged or abandoned.
+  at once; stop yours when done. Remove the worktree once its PR is merged.

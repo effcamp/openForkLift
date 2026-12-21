@@ -148,6 +148,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
     the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
+  - A record that cannot be read in that file (#452) is no edit and no deletion. It stays as localStorage has it, with
+    the edit of it that waits there; one that is not there either comes back from the server (`mendFile`, `phone-file.ts`).
   - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
     It also chooses the unit then, as a switch does, whichever switch the backup remembers.
   - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
@@ -173,6 +175,13 @@ batch sent without an answer yet, which goes again as it is so the server answer
 - **An answer that comes late** (#435): a push does not wait for a pull under way. When a pull lands,
   what another pull has read meanwhile (up to the cursor) and what a push has settled at a later version,
   a deletion included, is left out of it. The cursor never moves back.
+- **Signed out with something unsent** (#451, `store/profile/kept.ts`): the copy is kept on the device, with where it
+  stood with the server beside it (`sync`: the cursor, `known`, `edits` and the batch without an answer). The next
+  sign-in puts both back and pulls, as if the device had only been offline (`goOn`): only what was not sent goes
+  out, each change with its own time and on its own version. What the copy in its place holds unsent goes along
+  (`withOwnEdits`, as between two tabs). A kept copy without `sync` (from an older version of the app, or a guest's
+  under an open sign-in question), or whose server was made anew or put back from a backup (`sameServer`: a record known then is there no more, nor
+  as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 

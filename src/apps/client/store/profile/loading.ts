@@ -59,6 +59,21 @@ export function forgetRecords() {
   }
 }
 
+/** A copy as it was mended (`mended`), with what was on its way of the records that lost something, and what the sync
+    knows of it (`r`) in step with that: nothing left out is a deletion, and the next pull is of the whole profile. */
+export function recsAfterMending(mended: State, r: Recs, broken: Broken[]): { S: State; recs: Recs } {
+  const sent = sentBeforeMending(broken, r.inflight).filter(
+    c =>
+      !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }]).broken
+        .length
+  )
+  const S = sent.length ? asState(patchRecords(mended, sent, r.known)) : mended
+  const restored = new Set(sent.map(c => c.kind + ':' + c.id))
+  const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
+  const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken)
+  return { S, recs: { ...r, known, edits, cursor: 0 } }
+}
+
 // The saved copy and what the sync knows, in step with the copy as it was mended. The records go
 // first: stopped in between, the next start mends the same copy again and deletes nothing. The
 // whole profile is pulled once, so that a record the server has in order comes back from there; and
@@ -70,16 +85,9 @@ export function mendRecords(mended: State, broken: Broken[]): State {
     const r = parseAs(recsShape, held) as Recs | null
     if (held && !r) forgetRecords()
     else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
-      const sent = sentBeforeMending(broken, r.inflight).filter(
-        c =>
-          !checkRecords([{ kind: c.kind, id: c.id, ord: null, data: c.data, deleted: false, version: 0, seq: 0 }])
-            .broken.length
-      )
-      if (sent.length) S = asState(patchRecords(S, sent, r.known))
-      const restored = new Set(sent.map(c => c.kind + ':' + c.id))
-      const known = broken.length ? knownAfterMending(S, r.known, broken, r.inflight, restored) : r.known
-      const edits = r.edits && editsAfterMending(S, r.known, r.edits, broken)
-      localStorage.setItem(RECORDS_KEY, JSON.stringify({ ...r, known, edits, cursor: 0 }))
+      const inStep = recsAfterMending(mended, r, broken)
+      S = inStep.S
+      localStorage.setItem(RECORDS_KEY, JSON.stringify(inStep.recs))
     }
     if (broken.length) {
       const was = localStorage.getItem(KEY)
