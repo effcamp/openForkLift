@@ -11,11 +11,14 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
 import { keptDay } from './food-days.ts'
+import { t } from '@forklift/core/i18n'
 import type {
   CheckInRow,
+  CheckInState,
   DayTargets,
   Food,
   FoodUser,
+  Macros,
   OwnFoodBody,
   Recipe,
   RecipeBody
@@ -33,6 +36,11 @@ export const ONCE = {
   refetchOnWindowFocus: false,
   refetchOnReconnect: false
 } as const
+/**
+ * For what a tap opens: asked each time, once, and not kept, so that a form that fills itself with the
+ * same answer (ONCE) never starts from this one.
+ */
+export const AT_A_TAP = { staleTime: 0, gcTime: 0, retry: false } as const
 /** A call that may take a while (it goes online): on its own, so that no other call waits for it. */
 export const ALONE = { context: { alone: true } } as const
 
@@ -122,6 +130,12 @@ export async function targetsChanged(): Promise<void> {
   await now(food.targets.pathFilter(), food.checkIn.pathFilter())
 }
 /**
+ * The answer today's check-in has. The server takes targets once a day (decideCheckIn in
+ * packages/food/modules/checkin/service.ts); a day that was skipped can still take them.
+ */
+export const todaysAnswer = (s: CheckInState): CheckInRow | null =>
+  s.last?.date === s.today && s.last.status !== 'skipped' ? s.last : null
+/**
  * The check-in was answered: a screen shows that at once, also when the read after it fails.
  * What it proposes next is the server's to work out (targetsChanged).
  */
@@ -152,6 +166,23 @@ export const knownOnly = (m: object) => m as Record<string, number>
 export const setTargets = (effectiveFrom: string, targets: DayTargets) =>
   trpcClient.food.targets.set.mutate({ effectiveFrom, targets: knownOnly(targets) })
 
+/**
+ * Answers the check-in. The server lets a skip take the place of any answer, so one given on another
+ * device is looked for first.
+ */
+export async function answerCheckIn(
+  date: string,
+  action: 'accept' | 'edit' | 'skip',
+  targets?: Required<Macros>
+): Promise<void> {
+  if (action === 'skip') {
+    const now = food.checkIn.get.queryOptions({ date }, { staleTime: 0, retry: false })
+    if (todaysAnswer(await queryClient.query(now))) throw new Error(t('You already checked in today.'))
+  }
+  const { checkIn } = await trpcClient.food.checkIn.decide.mutate({ date, action, ...(targets ? { targets } : {}) })
+  checkInAnswered(date, checkIn)
+}
+
 // ----------------------------------------------------------- foods and recipes --
 
 /** Your own foods and recipes: each change tells the lists (also an Undo, after the screen is gone). */
@@ -160,6 +191,9 @@ const changing = async <T>(call: Promise<T>): Promise<T> => {
   libraryChanged()
   return r
 }
+/** A food as it is now, to open it. */
+export const getFood = async (id: string): Promise<Food> =>
+  (await queryClient.query(food.foods.get.queryOptions({ id }, AT_A_TAP))).food
 export const createFood = async (body: OwnFoodBody): Promise<Food> =>
   (await changing(trpcClient.food.foods.create.mutate(body))).food
 export const updateFood = async (id: string, body: OwnFoodBody): Promise<Food> =>
@@ -180,6 +214,9 @@ export async function createRecipeInMeal(
   await diaryChanged(replace.date)
   return recipe
 }
+/** What a recipe page's link or a list of ingredients holds: read, not saved. */
+export const readRecipe = (source: AppRouterInputs['food']['recipes']['import']) =>
+  trpcClient.food.recipes.import.mutate(source, ALONE)
 export const updateRecipe = async (id: string, body: RecipeBody): Promise<Recipe> =>
   (await changing(trpcClient.food.recipes.update.mutate({ ...body, id }))).recipe
 export const deleteRecipe = (id: string) => changing(trpcClient.food.recipes.remove.mutate({ id }))

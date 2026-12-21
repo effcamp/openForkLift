@@ -6,14 +6,14 @@
 // (views/EntryRecipe.tsx). An ingredient comes the ways a diary entry does (sheets/FoodPickerSheet.tsx):
 // for a barcode or a label the form is kept while their screens find the food (lib/recipe-draft.ts).
 // A new recipe can also start from a meal of the diary, and take its foods' place (RecipeFromMeal.tsx).
-import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { uid } from '@forklift/core/format'
 import { MACROS } from '../lib/food-day.ts'
 import { energyNum, energyUnitLabel, foodsCount, macroLabel, macroNum, measureText } from '../lib/food-labels.ts'
-import { ALONE } from '../lib/food-queries.ts'
+import { readRecipe } from '../lib/food-queries.ts'
 import {
   computeRecipe,
   importErrorText,
@@ -27,7 +27,7 @@ import {
 } from '../lib/recipe.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
-import { trpcClient } from '../lib/trpc.ts'
+import { useSave } from '../lib/use-save.ts'
 import { foodPickerSheet, type PickMore } from '../sheets.tsx'
 import { startBarcode, startLabel } from './FoodScan.ts'
 import Icon from './Icon.tsx'
@@ -117,7 +117,7 @@ function ImportBox({
   importError: string | null
   setImportError: (v: string | null) => void
   busy: boolean
-  read: () => Promise<void>
+  read: () => void
 }) {
   return (
     <Section
@@ -142,7 +142,7 @@ function ImportBox({
             {importError}
           </div>
         )}
-        <Button variant="tinted" size="sm" onClick={() => void read()} disabled={busy || source.trim().length < 2}>
+        <Button variant="tinted" size="sm" onClick={read} disabled={busy || source.trim().length < 2}>
           {isLink(source) || !source.trim() ? t('Read the page') : t('Match the list')}
         </Button>
       </div>
@@ -213,6 +213,9 @@ function PortionSummary({ n }: { n: Calc }) {
   )
 }
 
+/** What there is to show: nothing without portions, or with an amount that has no number in its unit. */
+const numbersOf = (calc: ReturnType<typeof computeRecipe> | null): Calc | null => (calc === 'unit' ? null : calc)
+
 const recipeReady = (
   name: string,
   servings: number | null,
@@ -234,19 +237,19 @@ function SaveButtons({
   label?: string
   busy: boolean
   ready: boolean
-  submit: (recipe: boolean) => Promise<void>
+  submit: (recipe: boolean) => void
   onDelete: (() => void) | undefined
 }) {
   return (
     <>
       <div style={{ height: 8 }} />
-      <Button variant="primary" onClick={() => void submit(!once)} disabled={busy || !ready}>
+      <Button variant="primary" onClick={() => submit(!once)} disabled={busy || !ready}>
         {once ? t('Save for this meal only') : (label ?? t('Save'))}
       </Button>
       {once?.recipe && (
         <>
           <div style={{ height: 10 }} />
-          <Button variant="tinted" onClick={() => void submit(true)} disabled={busy || !ready}>
+          <Button variant="tinted" onClick={() => submit(true)} disabled={busy || !ready}>
             {t('Save and change the recipe too')}
           </Button>
         </>
@@ -353,7 +356,6 @@ export default function RecipeEditor({
   const [source, setSource] = useState('')
   const [from, setFrom] = useState<string | null>(first.from)
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
-  const [busy, setBusy] = useState(false)
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
   const swap = meal && replace ? replacedEntries(ings, meal.entries) : null
@@ -377,43 +379,49 @@ export default function RecipeEditor({
     to => void nav(to)
   )
 
-  const read = async () => {
+  const running = useRef(false)
+  const reading = useSave(
+    {
+      mutationFn: (i: { text: string; unnamed: boolean }) =>
+        readRecipe(isLink(i.text) ? { url: i.text } : { text: i.text }),
+      onSuccess: (d, { unnamed }) => {
+        const { placed, unplaced: left } = placeDraft(d, uid)
+        if (unnamed && d.name) setName(d.name)
+        if (d.servings) setServings(d.servings)
+        if (d.url) setFrom(d.url)
+        setIngs(s => [...s, ...placed])
+        setUnplaced(left)
+        setSource('')
+        toast(t('Found a food for {0} of {1} lines', placed.length, d.ingredients.length))
+      },
+      onError: e => setImportError(importErrorText(e))
+    },
+    running
+  )
+  const read = () => {
     const text = source.trim()
     if (text.length < 2) return
-    setBusy(true)
     setImportError(null)
-    try {
-      const d = await trpcClient.food.recipes.import.mutate(isLink(text) ? { url: text } : { text }, ALONE)
-      const { placed, unplaced: left } = placeDraft(d, uid)
-      if (!name.trim() && d.name) setName(d.name)
-      if (d.servings) setServings(d.servings)
-      if (d.url) setFrom(d.url)
-      setIngs(s => [...s, ...placed])
-      setUnplaced(left)
-      setSource('')
-      toast(t('Found a food for {0} of {1} lines', placed.length, d.ingredients.length))
-    } catch (e) {
-      setImportError(importErrorText(e as { status?: number; code?: string; message?: string }))
-    } finally {
-      setBusy(false)
-    }
+    reading.save({ text, unnamed: !name.trim() })
   }
 
   const ready = recipeReady(name, servings, ings, calc)
-  const submit = async (recipe: boolean) => {
+  const saving = useSave(
+    {
+      mutationFn: (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) =>
+        save(i.body, i.recipe, i.replace),
+      onError: e => toast(e.message)
+    },
+    running
+  )
+  const submit = (recipe: boolean) => {
     if (!ready || !servings) return
-    setBusy(true)
-    try {
-      const body = recipeBody(name, servings, cooked, ings, !start && from ? from : undefined)
-      await save(body, recipe, swap?.length ? swap : undefined)
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
+    const body = recipeBody(name, servings, cooked, ings, !start && from ? from : undefined)
+    saving.save({ body, recipe, replace: swap?.length ? swap : undefined })
   }
+  const busy = reading.busy || saving.busy
 
-  const n = calc && calc !== 'unit' ? calc : null
+  const n = numbersOf(calc)
   const details = (
     <RecipeDetails
       once={!!once}
