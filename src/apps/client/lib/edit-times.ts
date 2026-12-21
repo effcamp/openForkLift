@@ -263,14 +263,25 @@ export function unsettled(S: Doc, known: Known, edits: Edits) {
 }
 
 /** The edits after this copy (`S`) was mended on load. An edit whose record lost nothing is still that edit; of
-    the others the record says nothing any more, and what went back in for them (`restored`) is on its way. */
-export function editsAfterMending(S: Doc, known: Known, edits: Edits, broken: Broken[]): Edits {
+    the others the record says nothing any more, and what went back in for them (`restored`) is on its way. What is
+    left of one the server was not known to have goes there as no edit: it may have all of it. */
+export function editsAfterMending(
+  S: Doc,
+  known: Known,
+  edits: Edits,
+  broken: Broken[],
+  restored?: ReadonlySet<string>
+): Edits {
   const local = localRecords(S, known)
   const out: Edits = { ...edits }
   for (const b of broken)
     for (const key of b.whole ? Object.keys(edits).filter(k => k.startsWith(b.key)) : [b.key]) {
       const l = local.get(key)
       const e = out[key]
+      if (l && b.lost && !known[key] && !restored?.has(key)) {
+        out[key] = { at: DEFAULT_AT, h: l.h }
+        continue
+      }
       if (!e) continue
       // Noted of it as it was, or as it is mended (by an earlier start, or in a copy the edit was noted beside).
       if (l && !b.whole && !b.lost && !b.gone && (e.h === hashOf(b.data) || e.h === l.h)) out[key] = { ...e, h: l.h }
