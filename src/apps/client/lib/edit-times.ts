@@ -90,6 +90,8 @@ export interface EditTime extends Pick<Edit, 'at' | 'early'> {
   turned?: (r: ProfileRecord) => string
 }
 
+const UNIT = new Set(['setting:unit', 'setting:unitSet'])
+
 /** The edits after this copy went from `prev` to `S` at `at`: every record that differs was edited then.
     One put back as the server has it, and never sent otherwise, is no edit any more. */
 export function noteEdits(
@@ -98,9 +100,7 @@ export function noteEdits(
   { known, edits, inflight, defaults = {} }: Standing,
   { at, early, converted = false, turned }: EditTime
 ): Edits {
-  const fields = [...new Set([...Object.keys(prev), ...Object.keys(S)])].filter(
-    f => prev[f] !== S[f] && isRecordField(f)
-  )
+  const fields = changedFields(prev, S)
   if (!fields.length) return edits
   const maps = knownMaps(known)
   const was = recordsIn(prev, fields, known, maps)
@@ -112,17 +112,13 @@ export function noteEdits(
     if (next === edits) next = { ...edits }
     const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
     const e = edits[key]
-    const last = e?.h === (before ? hashOf(before.data) : '') ? e : undefined
-    const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
+    const last = editOf(edits, key, before && { h: hashOf(before.data) })
+    const byUnit = converted && sent.has(key) && !UNIT.has(key)
     const again = !!last?.again || (sent.has(key) && !byUnit)
     if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
     else {
-      const k = known[key]
-      const base = before && k && turned && hashOf(before.data) === k.h ? { v: k.v, h: turned(before) } : e?.turned
-      next[key] = {
-        ...entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again),
-        ...(base && { turned: base })
-      }
+      const time = byUnit && last?.again ? last : { at, early }
+      next[key] = withTurned(entry(time, l?.h ?? '', again), turnedBase(before, known[key], turned) ?? e?.turned)
     }
   }
   for (const [key, r] of now) {
@@ -132,6 +128,15 @@ export function noteEdits(
   for (const [key, before] of was) if (!now.has(key)) note(key, before, undefined)
   return next
 }
+
+const changedFields = (prev: Doc, S: Doc) =>
+  [...new Set([...Object.keys(prev), ...Object.keys(S)])].filter(f => prev[f] !== S[f] && isRecordField(f))
+
+/** What the version an edit is made on becomes in the other unit, read off the record before the edit. */
+const turnedBase = (before: Placed | undefined, k: KnownRecord | undefined, turned: EditTime['turned']) =>
+  before && k && turned && hashOf(before.data) === k.h ? { v: k.v, h: turned(before) } : undefined
+
+const withTurned = (e: Edit, turned: Edit['turned']): Edit => (turned ? { ...e, turned } : e)
 
 const isSettled = (l: Local | undefined, k: KnownRecord | undefined, defaults: Doc) =>
   l ? !differs(l, k) || isDefault(l, k, defaults) : !k || !!k.unread
@@ -193,6 +198,14 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
   return out
 }
 
+type Turned = (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, back?: boolean) => string
+/** Whether a record the server has by now, of hash `h`, is only the version the edit `e` was made on in the other
+    unit: the one known, or what the batch on its way (`c`) made. */
+function onlyConverted(h: string, e: Edit, k: KnownRecord | undefined, c: Change | undefined, turned: Turned): boolean {
+  if (k && (h === k.h || (e.turned?.v === k.v && e.turned.h === h))) return true
+  return !!c && !c.deleted && !!e.again && (h === sentHash(c) || h === turned({ kind: c.kind, id: c.id, data: c.data }))
+}
+
 /** What is noted once a unit switch made on another device has come in with `records`: it wrote every record with a
     weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
     since the version an edit here was made on (or since what is on its way, for a later one), that edit is one of
@@ -201,7 +214,7 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
 export function editsPastSwitch(
   { known, edits, inflight }: Standing,
   records: SyncedRecord[],
-  turned: (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, back?: boolean) => string
+  turned: Turned
 ): Omit<Standing, 'defaults'> {
   const next = { known: { ...known }, edits: { ...edits }, inflight: inflight && [...inflight] }
   for (const [key, r] of latestOf(records)) {
@@ -210,9 +223,7 @@ export function editsPastSwitch(
     const h = hashOf(r.data)
     const at = inflight?.findIndex(c => keyOf(c.kind, c.id) === key) ?? -1
     const c = inflight?.[at]
-    const onSent =
-      !!c && !c.deleted && !!e.again && [sentHash(c), turned({ kind: c.kind, id: c.id, data: c.data })].includes(h)
-    if (!onSent && h !== k?.h && !(k && e.turned?.v === k.v && e.turned.h === h)) continue
+    if (!onlyConverted(h, e, k, c, turned)) continue
     next.known[key] = { v: r.version, h, o: r.ord }
     next.edits[key] = { ...e, ...(c ? { again: true } : {}), turned: { v: r.version, h: turned(r, true) } }
     // Whatever that batch is answered, it is about an older version.
@@ -261,7 +272,7 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
     const h = sentHash(c)
     if (c.at === DEFAULT_AT && (sent.has(c) || edits[key]?.h !== h)) continue
     const e = edits[key]
-    out[key] = { ...entry(c, h, !sent.has(c) && e?.h === h && !!e.again), ...(e?.turned && { turned: e.turned }) }
+    out[key] = withTurned(entry(c, h, !sent.has(c) && e?.h === h && !!e.again), e?.turned)
   }
   return out
 }
@@ -270,10 +281,7 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
 export function editedAgain(edits: Edits, inflight: Change[] | null, time: EditTime): Edits {
   const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
   return Object.fromEntries(
-    Object.entries(edits).map(([key, e]) => [
-      key,
-      { ...entry(time, e.h, sent.has(key)), ...(e.turned && { turned: e.turned }) }
-    ])
+    Object.entries(edits).map(([key, e]) => [key, withTurned(entry(time, e.h, sent.has(key)), e.turned)])
   )
 }
 

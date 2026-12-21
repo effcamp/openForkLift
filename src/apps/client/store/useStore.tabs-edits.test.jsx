@@ -73,6 +73,17 @@ function there(mut) {
   mut(S)
   server.sendFrom(server.seen(), S, clock)
 }
+/** No room for the profile while `run` runs. */
+async function withNoRoom(run) {
+  const set = localStorage.setItem.bind(localStorage)
+  const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+    if (k === 'gym_state_v1') throw new Error('full')
+    set(k, v)
+  })
+  await run()
+  expect(full.mock.calls.some(([k]) => k === 'gym_state_v1')).toBe(true)
+  full.mockRestore()
+}
 const everywhere = () => [...tabs.map(t => t.getState().S), server.doc()].map(shown)
 
 it('what another device changed or deleted is taken by both, and neither puts it back', async () => {
@@ -124,18 +135,11 @@ describe('a pull of one tab that lands after the other has pushed', () => {
   it.each([['edited', S => { S.workouts[0].note = 'theirs' }, 'theirs'], ['deleted', S => { S.workouts.shift() }, undefined]])('nor what another device %s, with no room for the copy of that one', async (_, mut, ends) => {
     there(mut)
     clock += 10_000
-    let full
-    await lateWhile(async () => {
-      const set = localStorage.setItem.bind(localStorage)
-      full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation((k, v) => {
-        if (k === 'gym_state_v1') throw new Error('full')
-        set(k, v)
-      })
+    await lateWhile(() => withNoRoom(async () => {
       tabs[1].getState().update(S => { S.restSec = 45 })
       clock += 1000
       await tabs[1].getState().pushState()
-    })
-    full.mockRestore()
+    }))
     clock += 1000
     tabs[0].getState().update(S => { S.warmupSec = 75 })
     tell()
@@ -180,6 +184,61 @@ it('an edit saved in the same moment as the other tab saves a pull is not lost',
   expect(tabs[0].getState().S.workouts[0].note).toBe('mine')
   await settle()
   for (const S of everywhere()) expect([S.get('w1'), S.get('rest')]).toEqual(['mine', 45])
+})
+
+it('a new workout one tab has just pulled stays, when the other saves an edit before it hears of that', async () => {
+  there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+  const before = Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))
+  const getItem = localStorage.getItem.bind(localStorage)
+  const setItem = localStorage.setItem.bind(localStorage)
+  let own = null // what the other tab wrote, while it runs: of the rest it still sees what was there before
+  let done = false
+  vi.spyOn(localStorage, 'getItem').mockImplementation(k => own ? own[k] ?? before[k] ?? null : getItem(k))
+  vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+    if (own) own[k] = v
+    // The pull has saved the copy, and not yet what is known of its records.
+    else if (k === 'gym_records' && !done && getItem('gym_state_wid') !== before.gym_state_wid) {
+      done = true
+      own = {}
+      tabs[1].getState().update(S => { S.restSec = 45 })
+      own = null
+    }
+    setItem(k, v)
+  })
+  await tabs[0].getState().pullState()
+  expect(done).toBe(true)
+  clock += 1000
+  tell()
+  await settle()
+  for (const S of everywhere()) expect([S.get('w3'), S.get('rest')]).toEqual(['new', 45])
+})
+
+describe('the same record edited in both, the later edit stays', () => {
+  const edit = (i, mut) => { tabs[i].getState().update(mut); clock += 1000 }
+  const first = text => S => { S.workouts[0].note = text }
+  let answer
+  beforeEach(() => { answer = wire.answer; wire.answer = async () => { throw new Error('offline') } })
+  const ends = async () => {
+    tell()
+    wire.answer = answer
+    await settle()
+    return everywhere().map(S => S.get('w1'))
+  }
+
+  it.each([['waiting', async () => {}], ['on its way', () => tabs[1].getState().pushState()]])('with no room for the earlier one, and the later one %s', async (_, then) => {
+    await withNoRoom(() => edit(0, first('earlier')))
+    edit(1, first('later'))
+    await then()
+    expect(await ends()).toEqual(['later', 'later', 'later'])
+  })
+
+  it.each([['an edit', first('later'), 'later'], ['a deletion', S => { S.workouts.shift() }, undefined]])('%s, with more saves since than are remembered', async (_, mut, want) => {
+    edit(0, first('earlier'))
+    tell()
+    edit(1, mut)
+    for (let i = 0; i < 25; i++) edit(1, S => { S.restSec = 100 + i })
+    expect(await ends()).toEqual([want, want, want])
+  })
 })
 
 describe('any order', () => {

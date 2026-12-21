@@ -125,13 +125,14 @@ batch sent without an answer yet, which goes again as it is so the server answer
     the version it was made on, so the server weighs the two edits by their times. That holds for an edit
     that puts back what was there before, too. Put back before anything was sent, it is no edit.
   - What changes the copy without being an edit leaves the times alone: a pull, a unit switch from another
-    device, mending a broken record, another tab's copy. What only such a switch
-    converted here goes out with time 0, so it loses to any edit it meets. When the hash no longer matches, the time is not used, and
-    the change goes out as made when the copy last changed (`_ts`).
+    device, mending a broken record, another tab's copy. What only such a switch converted here goes out with
+    time 0, so it loses to any edit it meets. When the hash no longer matches, the time is not used, and the
+    change goes out as made when the copy last changed (`_ts`).
   - A device that switches the unit writes every record with a weight in it anew, at that time. That is no edit
-    either: where nothing else happened to a record, an edit made here before the switch still counts as the
-    later one (`editsPastSwitch`). Where the other device had edited the record too, the time of that edit is
-    gone, and the record counts as edited at the switch.
+    either: where the server's record is only the converted form of the version an edit here was made on (told by
+    hash, `turned`), the edit moves onto the version the switch made and keeps its time (`editsPastSwitch`). The
+    server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
+    had edited the record too, the time of that edit is gone, and the record counts as edited at the switch.
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
@@ -141,13 +142,15 @@ batch sent without an answer yet, which goes again as it is so the server answer
     in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
     leaves a time that could be right and is later than the edit before it, is not noticed.
-- **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it is
-  there, so the copy saved last is the later one: a tab takes it when it hears of it, when
-  it asks the server and before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
+- **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it
+  is there, so the copy saved last is the later one: a tab takes it when it hears of it, when it asks the server
+  and before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
   pushed as if it had been edited here.
-  Each save says which ones it was made on top of (`gym_state_wids`). When a tab has something the other copy was not
-  made on (both saved in the same moment, or storage had no room for this tab's copy), it takes that copy and puts
-  its own unsettled edits onto it, with their times and the versions they were made on (`takeWithOwnEdits`).
+  Each save says which ones it was made on top of (`gym_state_wids`). When a tab has something the other copy was
+  not made on (both saved in the same moment, or storage had no room for this tab's copy), it takes that copy and
+  puts its own unsettled edits onto it, with their times and the versions they were made on (`takeWithOwnEdits`);
+  a record the other tab edited later stays as that one left it. `gym_records` says which save it belongs to
+  (`wid`): beside another copy it says nothing of what that copy lacks, and the two are merged instead.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it

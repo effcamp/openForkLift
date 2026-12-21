@@ -540,6 +540,61 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
   })
 
+  it.each([['edit', note('later'), ['w1 later 221', 'w2 other 221']], ['deletion', drop, ['w2 other 221']]])('also a later %s sent only after the switch was taken in here', async (_, mut, left) => {
+    link = 'down'
+    await here(note('corrected'))
+    lbThere()
+    const [seen, S, at] = [server.seen(), server.doc(), clock]
+    mut(S)
+    later(60_000)
+    link = 'up'
+    await store().pullState()
+    server.sendFrom(seen, S, at)
+    expect(await ends()).toEqual(['lb', ...left])
+  })
+
+  it('also one made there before it, sent along with it', async () => {
+    link = 'down'
+    await here(note('corrected'))
+    const S = server.doc()
+    note('later')(S)
+    server.write(Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }), clock)
+    later()
+    expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
+  })
+
+  it('the last edit here stays when the answer to the one before it was lost', async () => {
+    link = 'deaf'
+    await here(note('one'))
+    link = 'down'
+    quietly(note('two'))
+    lbThere()
+    expect(await ends()).toEqual(['lb', 'w1 two 221', 'w2 other 221'])
+  })
+
+  it('a new one taken off again stays off, when the answer to its first push was lost', async () => {
+    link = 'deaf'
+    await here(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+    link = 'down'
+    quietly(S => { S.workouts = S.workouts.filter(w => w.id !== 'w3') })
+    lbThere()
+    expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
+  })
+
+  it('an edit here stays through a second one, back to the unit before', async () => {
+    link = 'down'
+    await here(note('corrected'))
+    lbThere()
+    link = 'up'
+    // The switch is taken in, and the push after it does not arrive.
+    const whole = wire.answer
+    wire.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return whole(path, opts) }
+    await store().pullState()
+    wire.answer = whole
+    there(S => { Object.assign(S, convertStateUnit(S, 'kg'), { unitSet: { at: clock, convert: true } }) })
+    expect(await ends()).toEqual(['kg', 'w1 corrected 100', 'w2 other 100'])
+  })
+
   it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
     link = 'down'
     await store().setUnit('lb')
@@ -598,7 +653,7 @@ it('a unit switched and switched back before the first push was answered keeps i
 
 it('a time there was no room for is saved once there is', async () => {
   link = 'down'
-  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+  const set = vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('full') })
   await here(note('mine'))
   set.mockRestore()
   there(note('later'))

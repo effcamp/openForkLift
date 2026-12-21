@@ -179,7 +179,7 @@ export const isDefault = (l: Local, k: KnownRecord | undefined, defaults: Doc) =
   !k && l.kind === 'setting' && Object.hasOwn(defaults, l.id) && hashOf(defaults[l.id]) === l.h
 
 /** What is noted of a record's last edit, if this copy still holds it as that edit left it. */
-export function editOf(edits: Edits, key: string, l: Local | undefined): Edit | undefined {
+export function editOf(edits: Edits, key: string, l: Pick<Local, 'h'> | undefined): Edit | undefined {
   const e = edits[key]
   return e?.h === (l?.h ?? '') ? e : undefined
 }
