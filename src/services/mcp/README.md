@@ -72,6 +72,13 @@ Twenty-one read-only tools, and eight that write:
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
 | `close_problem_report` | *Writes.* Closes a report with a line on what became of it. |
 | `get_app_usage` | Which screens and buttons of the app are used most, and which hardly ever ([USAGE_STATS.md](../../../docs/USAGE_STATS.md))? |
+| `get_health_overview` | What did my phone send from Health Connect: which types, since when, from which apps, with which gaps? |
+| `get_health_days` | One line per day: steps, sleep, resting and average heart rate, HRV, energy, workouts, weight. Months fit in one answer. |
+| `get_health_samples` | Heart rate through a night or a workout, in buckets of minutes or every reading. |
+| `get_health_records` | Single records as an app wrote them: a night with its stages, each blood pressure reading. |
+
+The health tools need a token with **Health data** (off unless you tick it), and cycle tracking needs its own tick. How the
+numbers of a day are made: [docs/HEALTH_DATA.md](../../../docs/HEALTH_DATA.md#the-numbers-of-a-day).
 
 The food tools need a token with **Nutrition** (off unless you tick it) and a server that has them. A
 value a food does not state is left out, never 0, and a total that misses some is listed under
