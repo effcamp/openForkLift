@@ -25,6 +25,7 @@ import {
   type Known,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
+import { readStored } from '../../lib/stored.ts'
 import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
 import { reached } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -34,7 +35,7 @@ import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { syncFromSaved } from './tabs.ts'
-import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, recsShape } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -91,6 +92,13 @@ export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
   if (r.edits) return
   r.edits = firstEdits(S, { ...r, defaults: DEF }, changedAt(ctx, S))
   saveEdits(ctx)
+}
+
+/** What `S` holds edited and not sent, each with its time: where none was noted, when the copy last changed. */
+export function timedEdits(ctx: Ctx, r: Recs, S: State): Edits {
+  const at = changedAt(ctx, S)
+  const { edits } = r
+  return edits ? withUntimed(S, { ...r, edits, defaults: DEF }, at) : firstEdits(S, { ...r, defaults: DEF }, at)
 }
 
 // The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
@@ -189,6 +197,15 @@ export function loadRecs(ctx: Ctx, unpaired = false): Recs {
   if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) putRecs(ctx.recs, next)
   else ctx.recs = next
   return ctx.recs
+}
+
+/** What the sync knows of an account whose copy this still is, signed in or not; null when it never synced. */
+export function recsOf(ctx: Ctx, uid: string): Recs | null {
+  const base = serverBase(ctx)
+  const r = ctx.recsUnsaved ? ctx.recs : (readStored(recsShape, RECORDS_KEY) as Recs | null)
+  // A phone that lost its pairing still has what it knew of the server it was paired with.
+  if (!r || r.owner !== uid || !(base === null ? r.server : r.server === base)) return null
+  return neverSynced(r) ? null : r
 }
 
 /** What the sync knows, in the same object while the account and server stay: a push or pull holding it sees what

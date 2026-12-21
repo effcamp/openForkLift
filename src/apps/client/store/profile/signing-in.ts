@@ -6,7 +6,7 @@ import { preOf } from './adoption.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
-import { keepForPrevious } from './kept.ts'
+import { isOwnCopy, keepForPrevious } from './kept.ts'
 import { forgetSync } from './leaving.ts'
 import { nativePersist } from './phone-file.ts'
 import { persist, stopTimer } from './saving.ts'
@@ -85,12 +85,13 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
   ctx.rejoined = owner === u.id
   const other = !!owner && owner !== u.id
   const wasHeld = ctx.adoptHold // the hold of the account signed in so far, before this one's goes on
+  const own = other && isOwnCopy(ctx, owner)
   holdFor(ctx, u, adopt) // before anything else can run: a poll, a resume, a debounced push
   // What another tab of this browser saved under the copy's owner so far is this copy's
   // too: the question below is about it, and from here on this tab joins only the
   // account's saves (seenOwner).
   syncFromSaved(ctx)
-  if (other) handOver(ctx, owner, u, wasHeld)
+  if (other) handOver(ctx, owner, u, { wasHeld, own })
   // The mark, with the names of what this copy holds now (`pre`) — what the question is
   // about; whatever is logged later belongs to the account (runAdopt).
   if (adopt)
@@ -137,8 +138,8 @@ function holdFor(ctx: Ctx, u: User, adopt: Adopt | undefined) {
 // Another account's copy is here: it must not go into this one (pullState would push it there, and
 // carry the in-progress workout along). What it still owed its own account is kept aside for that
 // account first, then this one starts from an empty copy.
-function handOver(ctx: Ctx, owner: string, u: User, wasHeld: boolean) {
-  keepForPrevious(ctx, owner, wasHeld)
+function handOver(ctx: Ctx, owner: string, u: User, was: { wasHeld: boolean; own: boolean }) {
+  keepForPrevious(ctx, owner, was)
   forgetSync(ctx)
   localStorage.removeItem(KEY)
   // The new owner before the new copy, as on a sign-out: another tab still holding the

@@ -173,6 +173,13 @@ batch sent without an answer yet, which goes again as it is so the server answer
 - **An answer that comes late** (#435): a push does not wait for a pull under way. When a pull lands,
   what another pull has read meanwhile (up to the cursor) and what a push has settled at a later version,
   a deletion included, is left out of it. The cursor never moves back.
+- **Signed out with something unsent** (#451, `store/profile/kept.ts`): the copy is kept on the device, with where it
+  stood with the server beside it (`sync`: the cursor, `known`, `edits` and the batch without an answer). The next
+  sign-in puts both back and pulls, as if the device had only been offline (`goOn`): only what was not sent goes
+  out, each change with its own time and on its own version. What the copy in its place holds unsent goes along
+  (`withOwnEdits`, as between two tabs). A kept copy without `sync` (from an older version of the app, or a guest's
+  under an open sign-in question), or whose server was made anew or put back from a backup (`goesOn`), cannot say what
+  was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 
