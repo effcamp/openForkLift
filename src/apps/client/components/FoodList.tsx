@@ -14,8 +14,16 @@ import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
-import { byLastUse, namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
+import {
+  byLastUse,
+  mostOften,
+  namedLike,
+  proteinPer100kcal,
+  tidySearches,
+  type RecentItem
+} from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
+import { useHeldOrder } from '../lib/use-held-order.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import {
   foodToLog,
@@ -303,34 +311,45 @@ function Pages({
   )
 }
 
+const rowId = (x: RecentItem) => ('recipe' in x ? x.recipe : x.food).id
+
+/** The foods logged most, those of the meal first; undefined while they are looked up. */
+function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; tab: boolean }) {
+  const today = todayISO()
+  const all = useQuery(trpc.food.foods.frequent.queryOptions({ today }, { enabled, select: r => r.items }))
+  // Adding to a meal, its own list too: more of its foods than the 20 of all meals have. The Foods tab
+  // is for any meal and only puts those first.
+  const own = useQuery(
+    trpc.food.foods.frequent.queryOptions({ today, meal }, { enabled: enabled && !tab, select: r => r.items })
+  )
+  const answered = [all, ...(tab ? [] : [own])].every(q => q.data || q.error)
+  const foods = answered && (all.data || own.data) ? mostOften(all.data ?? [], own.data ?? [], meal) : undefined
+  return { data: foods?.map(food => ({ food })), error: all.error }
+}
+
+/** What was used lately, or most often: the usual foods of the meal it goes into first (#456). */
 function Recent({
   into,
-  asked,
+  tab,
   onSearch,
   edit
 }: {
   into: Into
-  asked: string | null
+  tab: boolean
   onSearch: (q: string) => void
   /** opens a recipe's form */
   edit: (id: string) => void
 }) {
-  const today = todayISO()
   const [often, setOften] = useState(readOften)
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
   )
   const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often }))
   const recipes = useQuery({ ...recipesQuery(), enabled: !often })
-  const most = useQuery(
-    trpc.food.foods.frequent.queryOptions(
-      { today, ...(asked ? { meal: asked } : {}) },
-      { enabled: often, select: r => r.items.map(food => ({ food })) }
-    )
-  )
+  const most = useMostOften({ enabled: often, meal: into.meal, tab })
   // asked in one request; foods this device already has do not wait for the recipes
-  const used = latest.data && byLastUse(latest.data, recipes.data ?? [])
-  const data = often ? most.data : used
+  const used = latest.data && byLastUse(latest.data, recipes.data ?? [], into.meal)
+  const data = useHeldOrder<RecentItem>(often ? most.data : used, rowId, `${often} ${into.meal}`)
   const { error } = often ? most : latest
   return (
     <>
@@ -366,9 +385,9 @@ function Recent({
       >
         {x =>
           'recipe' in x ? (
-            <RecipeRow key={x.recipe.id} r={x.recipe} into={into} edit={edit} />
+            <RecipeRow key={rowId(x)} r={x.recipe} into={into} edit={edit} />
           ) : (
-            <FoodRow key={x.food.id} f={x.food} kind="recent" into={into} />
+            <FoodRow key={rowId(x)} f={x.food} kind="recent" into={into} />
           )
         }
       </Rows>
@@ -695,9 +714,7 @@ export default function FoodList({
       ) : (
         <>
           <ViewChips view={view} onPick={go} />
-          {view === 'recent' && (
-            <Recent into={into} asked={params.get('meal')} onSearch={setQ} edit={edit('recipes', 'recent')} />
-          )}
+          {view === 'recent' && <Recent into={into} tab={tab} onSearch={setQ} edit={edit('recipes', 'recent')} />}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
           {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}

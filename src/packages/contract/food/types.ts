@@ -47,6 +47,8 @@ export interface Food {
   last?: { amount: number; unit: string; mealSlot?: string } | null
   /** frequent foods: how often it was logged lately */
   times?: number
+  /** recent and frequent foods: how often it was logged in each meal (by id) in the last 90 days */
+  meals?: Record<string, number>
   /** a catalogue group ("Dairy and Egg Products"), or one a person gave their own food */
   category?: string | null
   barcode?: string | null
@@ -654,6 +656,8 @@ export interface Recipe {
 export interface RecentRecipe {
   id: string
   usedAt: number
+  /** how often it was logged in each meal (by id) in the last 90 days */
+  meals?: Record<string, number>
 }
 
 /** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */

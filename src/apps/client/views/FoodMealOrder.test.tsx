@@ -1,0 +1,129 @@
+// @vitest-environment happy-dom
+// "Recent" and "Most often" for the meal a food goes into (issue #456): its usual foods first, the rest
+// after them, and nothing that moves while the list is looked at. The rules are tested in
+// lib/food-shortcuts.test.ts and lib/food-day.test.ts.
+import { act } from 'react'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { instantAt } from '@forklift/core/time'
+import type { Food } from '@forklift/contract/food/types'
+import { foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { aDay, aFood } from '../test/utils/food-fixtures.ts'
+import { trpc, queryClient } from '../lib/query.ts'
+import { SETTLE_MS } from '../lib/use-held-order.ts'
+import FoodAdd from './FoodAdd.tsx'
+import Foods from './Foods.tsx'
+
+const TODAY = '2026-12-21'
+const RICE = aFood(1, 'Rice', { usedAt: 30, times: 9, meals: { dinner: 9 } })
+const SOUP = aFood(2, 'Soup', { usedAt: 20, times: 6, meals: { lunch: 6 } })
+const OATS = aFood(3, 'Oats', { usedAt: 10, times: 5, meals: { breakfast: 5 } })
+const KIWI = aFood(4, 'Kiwi', { usedAt: 40, times: 2, meals: { breakfast: 2 } })
+let recent: Food[]
+
+let s: ReturnType<typeof serveFood>
+const screen = foodScreen()
+const open = (path: string) => screen.open(path, { '/food/add': <FoodAdd />, '/food/foods': <Foods /> })
+const clock = (time: string, day = TODAY) => vi.setSystemTime(instantAt(day, time))
+const rows = () => [...document.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
+const shows = (...names: string[]) => screen.until(() => expect(rows()).toEqual(names))
+const settle = () => act(async () => new Promise(r => setTimeout(r, SETTLE_MS + 100)))
+const shown = (hidden: boolean) =>
+  act(async () => {
+    Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden })
+    document.dispatchEvent(new Event('visibilitychange'))
+  })
+
+beforeEach(() => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  clock('11:59')
+  recent = [RICE, SOUP, OATS]
+  const none = () => ({ items: [] })
+  s = serveFood({
+    'food.diary.day': ({ date }: { date: string }) => {
+      const day = aDay(date, [])
+      const [lunch] = day.meals
+      const more = (id: string, name: string) => ({ ...lunch!, id, name })
+      return { ...day, meals: [more('breakfast', 'Breakfast'), ...day.meals, more('snacks', 'Snacks')] }
+    },
+    'food.foods.recent': () => ({ items: recent, recipes: [] }),
+    'food.foods.frequent': ({ meal }: { meal?: string }) => ({
+      items: meal === 'breakfast' ? [OATS, KIWI] : meal ? [] : [RICE, SOUP, OATS]
+    }),
+    'food.foods.recentSearches': none,
+    'food.recipes.list': none,
+    'food.servings.list': none
+  })
+})
+afterEach(() => {
+  Reflect.deleteProperty(document, 'hidden')
+  vi.useRealTimers()
+})
+
+it('goes by the meal it was opened for, and sorts again when another is picked', async () => {
+  await open(`/food/add?date=${TODAY}&meal=dinner`)
+  await shows('Rice', 'Soup', 'Oats')
+  await screen.tap('Breakfast')
+  await shows('Oats', 'Rice', 'Soup')
+  await settle()
+  await screen.tap('Lunch')
+  await shows('Soup', 'Rice', 'Oats')
+})
+
+it('starts on the meal of the time of day, and stays on it past 12:00', async () => {
+  await open('/food/add')
+  await screen.until(() => expect(screen.page()).toContain('Add to Breakfast'))
+  await shows('Oats', 'Rice', 'Soup')
+  clock('12:01')
+  await screen.tap('Most often') // draws the page again
+  await screen.tap('Most often')
+  expect(screen.page()).toContain('Add to Breakfast')
+  await shows('Oats', 'Rice', 'Soup')
+  // back in the app after leaving it, it is lunch
+  await shown(true)
+  await shown(false)
+  await screen.until(() => expect(screen.page()).toContain('Add to Lunch'))
+  await shows('Soup', 'Rice', 'Oats')
+})
+
+it('does not let the clock choose on another day', async () => {
+  clock('19:00')
+  await open('/food/add?date=2026-12-20')
+  await screen.until(() => expect(screen.page()).toContain('Add to Breakfast'))
+})
+
+it('has the meal’s own foods first in Most often, then the rest', async () => {
+  await open(`/food/add?date=${TODAY}&meal=breakfast`)
+  await screen.tap('Most often')
+  await shows('Oats', 'Kiwi', 'Rice', 'Soup')
+  await screen.tap('Lunch')
+  await shows('Soup', 'Rice', 'Oats')
+})
+
+it('only sorts Most often on the Foods tab, by the time of day', async () => {
+  await open('/food/foods')
+  await screen.tap('Most often')
+  await shows('Oats', 'Rice', 'Soup')
+  expect(screen.page()).toContain('+ adds to Breakfast, today')
+})
+
+it('sorts what the phone has without a connection', async () => {
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent, recipes: [] })
+  queryClient.setQueryData(trpc.food.foods.frequent.queryKey({ today: TODAY }), { items: recent })
+  s.online = false
+  await open(`/food/add?date=${TODAY}&meal=lunch`)
+  await shows('Soup', 'Rice', 'Oats')
+  await screen.tap('Most often')
+  await shows('Soup', 'Rice', 'Oats')
+})
+
+it('keeps the rows where they are when later data arrives', async () => {
+  await open(`/food/add?date=${TODAY}&meal=breakfast`)
+  await shows('Oats', 'Rice', 'Soup')
+  await settle()
+  recent = [KIWI, { ...SOUP, meals: { breakfast: 3 }, usedAt: 35 }, OATS]
+  await act(() => queryClient.invalidateQueries(trpc.food.foods.recent.queryFilter()))
+  await shows('Oats', 'Soup', 'Kiwi')
+  await shown(true)
+  await shown(false)
+  await shows('Kiwi', 'Soup', 'Oats')
+})

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { dayFrom, kcalOf, macroLines, mealFor } from './food-day.ts'
+import { DEFAULT_FOOD_REMINDERS } from '@forklift/core/food-reminders'
+import { dayFrom, kcalOf, macroLines, mealFor, type MealClock } from './food-day.ts'
 import { mealLabel } from './food-labels.ts'
 
 const totals = (t: Record<string, number>, flags: Record<string, string> = {}) => ({
@@ -48,19 +49,65 @@ describe('days', () => {
 })
 
 describe('mealFor', () => {
-  const meals = [{ id: 'breakfast' }, { id: 'lunch' }, { id: 'dinner' }, { id: 'snacks' }]
-  it('takes the meal asked for', () => {
-    expect(mealFor(meals, 'dinner', 8)).toBe('dinner')
+  const meals = ['breakfast', 'lunch', 'dinner', 'snacks'].map(id => ({ id, name: id }))
+  const DAY = '2026-12-21'
+  const at = (time: string, reminders: Partial<MealClock['reminders']> = {}): MealClock => ({
+    day: DAY,
+    time,
+    reminders: { ...DEFAULT_FOOD_REMINDERS.meals, ...reminders }
   })
-  it('goes by the hour otherwise', () => {
-    expect(mealFor(meals, null, 7)).toBe('breakfast')
-    expect(mealFor(meals, 'nope', 12)).toBe('lunch')
-    expect(mealFor(meals, null, 16)).toBe('snacks')
-    expect(mealFor(meals, null, 19)).toBe('dinner')
-    expect(mealFor(meals, null, 23)).toBe('snacks')
+  const byClock = (time: string, of = meals, reminders = {}) => mealFor(of, null, DAY, at(time, reminders))
+
+  it('takes the meal asked for, whatever the time or the day', () => {
+    expect(mealFor(meals, 'dinner', DAY, at('08:00'))).toBe('dinner')
+    expect(mealFor(meals, 'snacks', '2026-12-20', at('08:00'))).toBe('snacks')
+    expect(mealFor([], 'dinner', DAY, at('08:00'))).toBe('dinner') // the day is not read yet
   })
-  it('falls back to the first meal when the usual one is not there', () => {
-    expect(mealFor([{ id: 'meal-1' }, { id: 'meal-2' }], null, 8)).toBe('meal-1')
+  it('goes by the clock otherwise, and never picks snacks', () => {
+    const times = ['00:00', '08:08', '11:59', '12:00', '15:59', '16:00', '19:00', '23:59']
+    expect(times.map(t => byClock(t))).toEqual([
+      'breakfast',
+      'breakfast',
+      'breakfast',
+      'lunch',
+      'lunch',
+      'dinner',
+      'dinner',
+      'dinner'
+    ])
+    expect(mealFor(meals, 'gone', DAY, at('12:00'))).toBe('lunch')
+  })
+  it('moves with a meal reminder that is on', () => {
+    const lunch = { lunch: { on: true, time: '14:00' } } // an hour later than usual
+    expect(byClock('12:59', meals, lunch)).toBe('breakfast')
+    expect(byClock('13:00', meals, lunch)).toBe('lunch')
+    const dinner = { dinner: { on: true, time: '18:30' } } // an hour earlier
+    expect(byClock('14:59', meals, dinner)).toBe('lunch')
+    expect(byClock('15:00', meals, dinner)).toBe('dinner')
+    expect(byClock('12:00', meals, { lunch: { on: false, time: '14:00' } })).toBe('lunch')
+  })
+  it('knows a renamed meal by its id, and makes do with the meals there are', () => {
+    const renamed = [
+      { id: 'breakfast', name: 'First snack' },
+      { id: 'meal_1', name: 'Before training' },
+      { id: 'lunch', name: 'Midi' }
+    ]
+    expect(byClock('08:00', renamed)).toBe('breakfast')
+    expect(byClock('13:00', renamed)).toBe('lunch')
+    expect(byClock('20:00', renamed)).toBe('lunch') // no dinner
+    expect(byClock('08:00', meals.slice(1))).toBe('lunch') // no breakfast
+  })
+  it('takes the first that is not for snacks when all meals are of your own', () => {
+    const own = [
+      { id: 'meal_1', name: 'Night snack' },
+      { id: 'meal_2', name: 'Big one' }
+    ]
+    expect(byClock('13:00', own)).toBe('meal_2')
+    expect(byClock('13:00', own.slice(0, 1))).toBe('meal_1')
+  })
+  it('does not let the clock choose on another day', () => {
+    expect(mealFor(meals, null, '2026-12-20', at('19:00'))).toBe('breakfast')
+    expect(mealFor(meals, null, '2026-12-22', at('19:00'))).toBe('breakfast')
   })
 })
 

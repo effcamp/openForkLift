@@ -16,15 +16,15 @@ const food = (sourceId: string, name: string): NormalizedFood => ({
   ingredientsText: null, imageUrl: null, imageLicense: null, license: 'CC0-1.0', attribution: 'USDA', sourceUrl: null, language: 'en',
   qualityFlags: [], sourceUpdatedAt: null,
 })
-const log = async (what: { foodId: string } | { recipeId: string }, amount = 100, unit = 'g') => {
-  const r = await run(ola, 'diary.add', { date: D, mealSlot: 'dinner', ...what, amount, unit })
+const log = async (what: { foodId: string } | { recipeId: string }, amount = 100, unit = 'g', mealSlot = 'dinner') => {
+  const r = await run(ola, 'diary.add', { date: D, mealSlot, ...what, amount, unit })
   expect(r.status).toBe(200)
 }
 const body = (name: string, ids: string[]) => ({ name, servings: 4, ingredients: ids.map((foodId) => ({ foodId, amount: 500, unit: 'g' })) })
 const cook = async (name: string, ids: string[]) => ((await run(ola, 'recipes.create', body(name, ids))).json as { recipe: { id: string } }).recipe.id
 const recent = async (who = ola) => (await run(who, 'foods.recent')).json as {
-  items: { name: string; usedAt: number; last: { amount: number; unit: string; mealSlot: string } | null }[]
-  recipes: { id: string; usedAt: number }[]
+  items: { name: string; usedAt: number; last: { amount: number; unit: string; mealSlot: string } | null; meals: Record<string, number> }[]
+  recipes: { id: string; usedAt: number; meals: Record<string, number> }[]
 }
 const names = async () => (await recent()).items.map((f) => f.name)
 
@@ -83,6 +83,19 @@ describe('recent foods', () => {
     expect(r.items.map((f) => f.name)).toEqual(['Oats', 'Veggie mix'])
     expect(r.recipes).toMatchObject([{ id }])
     expect(r.recipes[0].usedAt).toBeGreaterThan(r.items[0].usedAt)
+  })
+
+  it('counts the meals each was logged in lately, and none for what was only cooked with', async () => {
+    const id = await cook('Veggie noodles', [veg])
+    for (const slot of ['breakfast', 'breakfast', 'snacks']) await log({ foodId: oats }, 60, 'g', slot)
+    await log({ recipeId: id }, 1, 'serving', 'lunch')
+    await log({ foodId: salt })
+    await h.db.execute(sql`update nutrition.diary_entries set created_at = now() - interval '91 days' where food_id = ${salt}`)
+    const { items, recipes } = await recent()
+    expect(items.map((f) => [f.name, f.meals])).toEqual([['Oats', { breakfast: 2, snacks: 1 }], ['Veggie mix', {}], ['Salt', {}]])
+    expect(recipes).toMatchObject([{ id, meals: { lunch: 1 } }])
+    const often = (await run(ola, 'foods.frequent', { today: D })).json as { items: object[] }
+    expect(often.items).toMatchObject([{ name: 'Oats', times: 3, meals: { breakfast: 2, snacks: 1 } }])
   })
 
   it('does not count an ingredient as eaten', async () => {

@@ -38,6 +38,7 @@ import type { Food } from '@forklift/contract/food/types'
 import { todayISO } from '@forklift/core/format'
 import { energyIn, KJ_PER_KCAL } from '@forklift/core/food-prefs'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
+import { mealClock } from '../lib/meal-clock.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
@@ -454,7 +455,7 @@ export default function OwnFood() {
         const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
         logProduct(saved, {
           date,
-          meal: mealFor(meals, params.get('meal'), new Date().getHours()),
+          meal: mealFor(meals, params.get('meal'), date, mealClock()),
           meals,
           done: () => {}
         })
