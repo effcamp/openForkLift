@@ -201,7 +201,7 @@ test('writeDiff writes only what the writer changed, and places a new item betwe
   const cursor = await currentCursor(db)
   const routines = before.routines as { id: string }[]
   const after = { ...before, theme: 'light', routines: [{ id: 'r9', name: 'Legs' }, ...routines] }
-  assert.equal(await writeDiff(db, before, after, 9000), 2)
+  assert.equal((await writeDiff(db, before, after, 9000)).written, 2)
   const changed = (await changesSince(db, cursor)).records
   assert.deepEqual(changed.map(r => [r.kind, r.id]).sort(), [
     ['routine', 'r9'],
@@ -216,9 +216,9 @@ test('writeDiff writes only what the writer changed, and places a new item betwe
     (S.bodyweight as { d: string }[]).some(w => w.d === '2026-12-09'),
     "the device's record stays"
   )
-  assert.equal(await writeDiff(db, S, S), 0)
+  assert.equal((await writeDiff(db, S, S)).written, 0)
   // A deletion by the writer
-  assert.equal(await writeDiff(db, S, { ...S, routines: (S.routines as unknown[]).slice(1) }), 1)
+  assert.equal((await writeDiff(db, S, { ...S, routines: (S.routines as unknown[]).slice(1) })).written, 1)
   assert.ok(!((await loadProfile(db)) as { routines: { id: string }[] }).routines.some(r => r.id === 'r9'))
 })
 
