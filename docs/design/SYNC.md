@@ -114,10 +114,16 @@ batch sent without an answer yet, which goes again as it is so the server answer
 
 - **Push**: the records this copy holds differently from what the server confirmed, as changes
   on the versions last seen, timed by the last edit; 500 at a time. A change that lost comes back
-  with the server's record, which the copy takes.
+  with the server's record, which the copy takes, unless the record was edited here again since it was
+  sent: that later edit goes out and is judged by its own time.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
-  out and the server decides.
+  out and the server decides. The cursor then stays before that record, so the next pull brings it
+  again: a push sent twice is answered as the first time, which says nothing of what was written on
+  top of it. A record sent and changed back before the answer came waits the same way.
+- **An answer that comes late** (#435): a push does not wait for a pull under way. When a pull lands,
+  what another pull has read meanwhile (up to the cursor) and what a push has settled at a later version,
+  a deletion included, is left out of it. The cursor never moves back.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 

@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { applyPulled, applyResults, clockOffset, countPending, hashOf, keyOf, pendingChanges } from './record-sync.ts'
+import {
+  applyPulled,
+  applyResults,
+  clockOffset,
+  countPending,
+  editedSince,
+  hashOf,
+  keyOf,
+  pendingChanges
+} from './record-sync.ts'
 import type { Change, ChangeResult, Known, SyncedRecord } from './record-sync.ts'
 
 let n = 0
@@ -118,6 +127,45 @@ describe('record sync, the app side', () => {
     expect(out.known['workout:w2']).toBeUndefined()
     // what is left to send: the routine, on the version it was made on
     expect(pendingChanges(out.S, out.known, 1, id).map(c => [c.id, c.baseVersion])).toEqual([['r1', 1]])
+  })
+
+  it('says where the first record it did not take stands, and none when it took them all', () => {
+    const S = doc()
+    const known = synced(S)
+    const mine = { ...S, routines: [{ id: 'r1', name: 'Push (mine)' }] }
+    const theirs = rec({ kind: 'routine', id: 'r1', seq: 7, data: { id: 'r1', name: 'Push (theirs)' } })
+    const other = rec({ kind: 'setting', id: 'unit', seq: 6, data: 'lb' })
+    expect(applyPulled(mine, known, [other, theirs]).held).toBe(7)
+    const all = applyPulled(S, known, [other, theirs])
+    expect(all.held).toBeNull()
+    // The records it did not touch are the very same objects.
+    expect(all.S.workouts).toBe(S.workouts)
+  })
+
+  it('an edit sent and taken back waits for the answer, as long as the server may hold it', () => {
+    const S = doc()
+    const known = synced(S)
+    const inflight = pendingChanges({ ...S, unit: 'lb' }, known, 2, id)
+    const landed = rec({ kind: 'setting', id: 'unit', seq: 9, data: 'lb' })
+    const out = applyPulled(S, known, [landed], { inflight })
+    expect([out.S.unit, out.held]).toEqual(['kg', 9])
+    expect(applyPulled(S, known, [{ ...landed, version: 1, data: 'kg' }], { inflight }).held).toBeNull()
+  })
+
+  it('a change that lost leaves the edit made here since, which goes out on the version it was made on', () => {
+    const S = doc()
+    const known = synced(S)
+    const sent = pendingChanges({ ...S, unit: 'lb' }, known, 2, id)
+    const now = { ...S, unit: 'st' }
+    expect(editedSince({ ...S, unit: 'lb' }, known, sent)).toEqual(new Set())
+    expect(editedSince(S, known, sent)).toEqual(new Set()) // taken back: nothing of its own to send
+    const edited = editedSince(now, known, sent)
+    expect(edited).toEqual(new Set(['setting:unit']))
+    const theirs = rec({ kind: 'setting', id: 'unit', data: 'theirs' })
+    const lost = sent.map((c): ChangeResult => ({ opId: c.opId, status: 'kept', record: theirs }))
+    const out = applyResults(now, known, sent, lost, edited)
+    expect(out.S).toBe(now)
+    expect(pendingChanges(out.S, out.known, 3, id).map(c => [c.data, c.baseVersion])).toEqual([['st', 1]])
   })
 
   it('a change made the same way on two devices is not sent again once the pull brings it', () => {

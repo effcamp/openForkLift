@@ -9,8 +9,9 @@
      to a later edit elsewhere ('kept') takes the server's record into the copy.
    - applyPulled: records the server has had written since this device last asked. A record this
      copy has changed and not yet sent stays as this copy has it: its change goes out on the
-     version it was made on, and the server decides. On the first pull (`adopt`) the server's
-     records win, and what only this device has goes up after.
+     version it was made on, and the server decides. The server's is then not taken yet, so the
+     cursor stays before it (`held`) and the next pull brings it again. On the first pull (`adopt`)
+     the server's records win, and what only this device has goes up after.
 
    A setting an update added starts at its default here (the store's DEF), which nobody chose:
    `defaults` tells those apart. It is sent as the oldest edit there can be, so any choice made
@@ -184,12 +185,28 @@ export function pendingChanges(
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
-/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
+/** The records of `sent` that this copy has changed again since: another edit, or a deletion, that is
+    still to go out. One that is back to what the server was known to hold is not. */
+export function editedSince(S: Doc, known: Known, sent: Change[]): Set<string> {
+  const local = localRecords(S, known)
+  const out = new Set<string>()
+  for (const c of sent) {
+    const key = keyOf(c.kind, c.id)
+    const h = local.get(key)?.h
+    const k = known[key]
+    if (h !== (c.deleted ? undefined : hashOf(c.data)) && h !== k?.h && !(h === undefined && k?.unread)) out.add(key)
+  }
+  return out
+}
+
+/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy, unless
+    it was edited here since (`edited`, from editedSince): that later edit goes out and is judged itself. */
 export function applyResults(
   S: Doc,
   known: Known,
   sent: Change[],
-  results: ChangeResult[]
+  results: ChangeResult[],
+  edited: Set<string> = new Set()
 ): { S: Doc; known: Known; changed: boolean } {
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
@@ -212,6 +229,7 @@ export function applyResults(
         }
       return
     }
+    if (edited.has(key)) return
     const rec = r.record
     if (rec.deleted && !c.deleted && c.at === DEFAULT_AT) {
       // The store fills the default in again, so taking the deletion would only send it once more.
@@ -240,8 +258,17 @@ export function applyResults(
 // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is ...
 // unless the server now holds just what this copy does (the same change made on two devices, a
 // unit both converted): then there is nothing to send.
-function keepsLocal(l: Local | undefined, k: KnownRecord | undefined, r: SyncedRecord, defaults: Doc): boolean {
-  const pending = l ? differs(l, k) && !isDefault(l, k, defaults) : !!k && !k.unread
+// Edited, sent and taken back before the answer came, it looks unchanged. What the server has written
+// since may be that edit, and taking it would lose the taking back: it waits for the answer (`sent`).
+function keepsLocal(
+  l: Local | undefined,
+  k: KnownRecord | undefined,
+  r: SyncedRecord,
+  defaults: Doc,
+  sent: boolean
+): boolean {
+  const unheard = sent && !k?.unread && r.version > (k?.v ?? 0)
+  const pending = l ? (differs(l, k) || unheard) && !isDefault(l, k, defaults) : (!!k && !k.unread) || unheard
   const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
   return pending && !agrees
 }
@@ -263,26 +290,29 @@ function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Kn
     patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
 }
 
-/** Records the server had written since this device last asked, taken into the copy. */
+/** Records the server had written since this device last asked, taken into the copy. `inflight` is the batch
+    sent without an answer yet; `held` is the `seq` of the first record not taken, for the cursor to stay before. */
 export function applyPulled(
   S: Doc,
   known: Known,
   records: SyncedRecord[],
-  { adopt = false, defaults = {} }: { adopt?: boolean; defaults?: Doc } = {}
-): { S: Doc; known: Known; changed: boolean } {
-  if (!records.length) return { S, known, changed: false }
+  { adopt = false, defaults = {}, inflight }: { adopt?: boolean; defaults?: Doc; inflight?: Change[] | null } = {}
+): { S: Doc; known: Known; changed: boolean; held: number | null } {
+  if (!records.length) return { S, known, changed: false, held: null }
   const latest = new Map<string, SyncedRecord>()
   for (const r of records) latest.set(keyOf(r.kind, r.id), r)
   const local = localRecords(S, known)
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
+  const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
+  let held: number | null = null
   for (const [key, r] of latest) {
     const l = local.get(key)
-    if (!adopt && keepsLocal(l, known[key], r, defaults)) continue
-    takeRecord(key, r, l, next, patches)
+    if (!adopt && keepsLocal(l, known[key], r, defaults, sent.has(key))) held = Math.min(held ?? r.seq, r.seq)
+    else takeRecord(key, r, l, next, patches)
   }
-  if (!patches.length) return { S, known: next, changed: false }
-  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+  if (!patches.length) return { S, known: next, changed: false, held }
+  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true, held }
 }
 
 /** `known` after this copy went from `before` to `after`, the same profile in the other unit, for a

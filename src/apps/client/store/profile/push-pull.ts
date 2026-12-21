@@ -1,7 +1,15 @@
 import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { MOBILE } from '../../lib/mobile.ts'
-import { type Change, applyResults, countPending, knownForReplace, pendingChanges } from '../../lib/record-sync.ts'
+import {
+  type Change,
+  applyResults,
+  countPending,
+  editedSince,
+  keyOf,
+  knownForReplace,
+  pendingChanges
+} from '../../lib/record-sync.ts'
 import { pushBatch } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -69,8 +77,21 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
-  if (kept.some(x => x.status === 'kept') && !(await pullRecords(ctx, tok))) return false
-  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch, kept))
+  let edited: Set<string> | undefined
+  if (kept.some(x => x.status === 'kept')) {
+    const S = ctx.get().S
+    edited = editedSince(S, r.known, batch)
+    if (!(await pullRecords(ctx, tok))) return false
+    // And while that pull was under way; but a copy it converted was not edited by that.
+    if (ctx.get().S.unit === S.unit) edited = editedSince(ctx.get().S, r.known, batch)
+  }
+  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch, kept, edited))
+  batch.forEach((c, i) => {
+    const x = kept[i]
+    if (!x || x.status === 'invalid') return
+    const version = x.status === 'ok' ? x.version : x.record.version
+    for (const pull of ctx.settled) pull.set(keyOf(c.kind, c.id), version)
+  })
   r.inflight = null
   saveRecs(ctx)
   return true
@@ -96,7 +117,9 @@ function pushFailed(ctx: Ctx, e: unknown) {
 
 export async function recordPull(ctx: Ctx, tok: Session) {
   if (!(await pullRecords(ctx, tok))) return
-  if (countPending(ctx.get().S, loadRecs(ctx).known)) await ctx.get().pushState()
+  const r = loadRecs(ctx)
+  // A batch without an answer goes again even when what it sent was taken back since.
+  if (r.inflight || countPending(ctx.get().S, r.known)) await ctx.get().pushState()
   else {
     markOwed(ctx, false)
     confirmed(ctx)

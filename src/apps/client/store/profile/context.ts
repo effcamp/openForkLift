@@ -25,6 +25,9 @@ export interface Ctx {
   pushAgain: boolean
   /** The pull in flight, so two resume signals make one request. */
   pulling: Promise<void> | null
+  /** For each request for records under way, the version of every record a push settled meanwhile: its answer
+   *  may have been read before that (pullRecords). */
+  settled: Set<Map<string, number>>
   /** The system.config in flight, so two callers make one request. */
   configFetch: Promise<Config | null> | null
   /** A change made before boot's pull: pushed once boot is through. */
@@ -108,6 +111,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   pushing: null,
   pushAgain: false,
   pulling: null,
+  settled: new Set(),
   configFetch: null,
   pushPending: false,
   forceNext: false,
