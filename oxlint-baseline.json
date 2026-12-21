@@ -1450,7 +1450,6 @@
    "typescript(no-misused-promises)": 3
   },
   "src/apps/client/views/FoodAdd.tsx": {
-   "react(purity)": 1,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/FoodBarcode.tsx": {

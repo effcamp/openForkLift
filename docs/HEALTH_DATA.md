@@ -3,7 +3,8 @@
 With **Send all Health Connect data to my server** on (Settings, Integrations, Health Connect), the phone
 app copies everything Health Connect lets it read to your own server, with its history: heart rate, sleep,
 steps, workouts, body measurements, food, cycle tracking and the rest. It is off until you turn it on, and
-the permissions are asked for only then. This page says what is kept, how to look at it and how to delete it.
+the permissions are asked for only then. This page says what is kept, how a script or an AI assistant can read
+it, how the numbers of a day are made, and how to delete it.
 
 ## What is sent
 
@@ -15,8 +16,82 @@ the permissions are asked for only then. This page says what is kept, how to loo
 - To the server the app is paired with, for the account that was signed in when it was turned on.
 - Turning it off stops the reading and the sending. What was sent stays on the server.
 
-Nothing of it goes into the profile, the app's own backup and exports, usage counts, problem reports, the
-API tokens or the MCP server, and the server never logs a value.
+Nothing of it goes into the profile, the app's own backup and exports, usage counts or problem reports, and
+the server never logs a value. An API token or an assistant reads it only when you turn on **Health data** or
+**Cycle tracking** for that one (next section).
+
+## Reading it
+
+With a [scoped token](API_TOKENS.md) that holds **Health data**, for your own scripts, or with an
+[assistant connected over MCP](MCP_REMOTE.md) that you gave it to. It can only be read, never changed.
+
+- **Off until you tick it**, for each token and each assistant. Those you made before don't have it: make a new
+  token, or connect the assistant again and set Health data to *See* on the page that opens. That page starts
+  with it off, also when the assistant asks for it.
+- **Health data** is all of it but cycle tracking, with its history, and also what the token cannot see
+  elsewhere: weight from a scale app is here with *Body weight* off, food from a food app with *Nutrition* off.
+- **Cycle tracking** has a tick of its own (periods, flow, ovulation tests, cervical mucus, basal temperature,
+  sexual activity). Letting an assistant see your sleep and heart rate says nothing about wanting it to know
+  that. Without the tick, answers say that the token does not hold it, never whether there is any.
+- What an assistant reads goes to the company that runs it.
+
+| Call | MCP tool | Answers |
+|---|---|---|
+| `tokenHealth.overview` | `get_health_overview` | What is there: each type with its unit, first and last record, counts, the days missing in between and the apps that wrote it |
+| `tokenHealth.days` | `get_health_days` | One row per calendar day ([below](#the-numbers-of-a-day)). `from`, `to`; the last 30 days if left out, 400 at most, then `next` |
+| `tokenHealth.day` | `get_health_day` | Everything about one `date`: its row, the sleep with its stages, heart rate by the hour |
+| `tokenHealth.samples` | `get_health_samples` | Heart rate, speed, power, cadence or skin temperature in buckets of `bucketMinutes` (5 if left out, 60 at most; 0 for every reading): average, lowest, highest, how many |
+| `tokenHealth.records` | `get_health_records` | The records of one type as an app wrote them, a page at a time with a `cursor` |
+| `GET /api/health-records/export` | | Everything, or the types, range and app you name, as one streamed file |
+
+A day is `YYYY-MM-DD`, and as `to` it is included. A time is `YYYY-MM-DDTHH:MM` in your profile's time zone, or
+with an offset, and as `to` it is not included. Records and the export answer what *starts* in the range, so for a
+night begin the evening before.
+
+```sh
+curl -G -H "Authorization: Bearer $TOKEN" https://gym.example.com/api/trpc/tokenHealth.days \
+  --data-urlencode 'input={"from":"2026-05-01"}'
+curl -G -H "Authorization: Bearer $TOKEN" https://gym.example.com/api/trpc/tokenHealth.samples \
+  --data-urlencode 'input={"type":"HeartRate","from":"2026-06-03T22:00","to":"2026-06-04T08:00","bucketMinutes":5}'
+curl -f --compressed -H "Authorization: Bearer $TOKEN" -o heart-rate.ndjson \
+  'https://gym.example.com/api/health-records/export?type=HeartRate&from=2026-05-01&to=2026-07-31'
+```
+
+The export is NDJSON: one record a line, by type and then by time, with `id`, `type`, `app`, `start`, `end`,
+`zoneOffsetSeconds`, `modified` and `data`. It holds no more than a page in the server's memory, so months are fine. Two
+run at once. A download that breaks off half way ends in an error (`curl` says so), never as a short file that
+looks whole. It is at the app's own address, not at the public one for `/mcp`.
+
+An assistant's answer is at most about 30,000 characters. One that was cut says so and how to get the rest. A very
+long note or list inside a record is shortened there; the calls and the export have all of it.
+
+### The numbers of a day
+
+What nobody measured is **missing, never 0**. The unit is in every name. Energy and sleep stages are a watch's
+estimates: good for trends, not as exact amounts.
+
+- **One app for each number.** Two apps that counted the same walk are never added up or averaged. For each type
+  the app with records on the most days goes first, and on a day it has nothing the next one; ForkLift's own
+  copies come last, and the energy it works out for a workout is not used at all: that is no measurement. `sources` says
+  which app each number is from, `apps` in a row where that day differs. With `app` you choose the one that goes first.
+- **Steps** are Health Connect's own total of the day (`StepsDaily`), which knows which apps overlap.
+- **Sleep** belongs to the day you woke up, in the time zone it was slept in. Parts at most three hours apart are
+  joined first: waking at 05:00 and sleeping again from 07:00 is one broken night (but a nap that ends after 15:00 is
+  never part of the night before it). Then what ends after 15:00 or lasts
+  under three hours is a nap (`napMinutes`), and the rest is the night. An app that knows no stages gives only the
+  time asleep.
+- **Energy, distance and the like** are added up; a record over midnight is split between the two days. Where
+  `totalKcalMinutes` is well under 1440, `totalKcal` covers only that much of the day.
+- **Average heart rate** is the mean of the day's readings. A watch reads more often during sport, which pulls it
+  up. `nightHeartRateBpm` is the mean from 01:00 to 05:00, which shows more than the watch's own resting heart rate,
+  a rounded number that hardly moves. **Resting heart rate, HRV, blood oxygen** and other single readings are the day's mean.
+- **Weight, body fat** and the rest from a scale are the first of the day.
+- **Workouts** count on the day they start. The same one from two apps is listed once.
+- `partial` marks days that are not whole: the first one there is, and those from the last upload on. Leave them out
+  of averages.
+- Deleted records are left out. When an old and a new phone both sent the same span from the same app, it counts once.
+  Single records and the export show both.
+- A day is the one of each record's own time zone; where the app that wrote it did not say, your profile's.
 
 ## The table
 
@@ -33,6 +108,7 @@ API tokens or the MCP server, and the server never logs a value.
 | `modified_at` | When it last changed in Health Connect |
 | `deleted_at` | When the server heard that it was deleted on the phone. The row stays; leave these out when you read |
 | `source` | Which installation of the app sent it (a random id) |
+| `readings` | Worked out by Postgres from `data`: how many samples, their sum, the lowest and the highest. Empty for a record without samples |
 | `received_at` | When this version of it arrived |
 
 Two apps can write the same walk or the same night. All of them are kept, so adding up `Steps` counts some
@@ -45,12 +121,12 @@ from health.records where type = 'StepsDaily' and deleted_at is null
 order by data->>'day', modified_at desc;
 ```
 
-For anything else, pick an `origin`.
+For anything else, pick an `origin`. The rules above do both for you.
 
 `health.cursors` holds how far each phone got with each type. The server writes it together with the
 records, so a batch that is sent twice changes nothing, and a server put back from a backup gets what it lost.
 
-## Looking at it
+## Looking at the table
 
 In the server's folder, records of each type by month:
 
@@ -102,3 +178,11 @@ Turned on again, the phone sends everything it still has. Older dumps keep their
 at most 5 MB, unpacked. Only the owner, signed in, can call it; a scoped token cannot. The app's side is
 `src/apps/client/lib/health-upload.ts`, the record types are in `HealthExport.java`, the server's rules in
 `src/packages/db/health.ts`.
+
+Reading: 400 days, 5000 buckets or readings, or 500 records in one call, with where to go on in `next`. Two reads
+run at a time, so that syncing never waits long for a database connection, twenty more wait, and past that the answer is 503
+(`busy`). One that takes over 90 seconds is stopped (503, `too-long`). The queries are in `src/packages/db/health-read.ts`, the rules of a day in
+`src/services/api/health-days.ts`, the types and which of them are cycle tracking in
+`src/packages/db/health-types.ts`. A new type in `HealthExport.java` needs a line there before it can be read.
+On made-up data with 6.3 million heart rate samples in 1.6 million records and two processor cores: 30 days in under a
+second, 365 days in 10 seconds, one day in 0.1, a night of heart rate in 25 milliseconds.

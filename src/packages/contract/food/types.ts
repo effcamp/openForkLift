@@ -41,10 +41,14 @@ export interface Food {
   defaultServingId: string | null
   packageQuantity: number | null
   packageUnit: 'g' | 'ml' | null
-  /** recent foods: the portion logged last time */
+  /** recent foods: when it was last logged or put in a recipe. Not sent any more, kept for older apps */
+  usedAt?: number
+  /** recent foods: the portion logged last time; none for one only ever put in a recipe */
   last?: { amount: number; unit: string; mealSlot?: string } | null
   /** frequent foods: how often it was logged lately */
   times?: number
+  /** recent and frequent foods: how often it was logged in each meal (by id) in the last 90 days */
+  meals?: Record<string, number>
   /** a catalogue group ("Dairy and Egg Products"), or one a person gave their own food */
   category?: string | null
   barcode?: string | null
@@ -646,6 +650,12 @@ export interface Recipe {
     rawWeightG: number | null
     weightG: number | null
   }
+}
+
+/** A recipe logged lately. Not sent any more ("Recent" has foods only), kept for older apps. */
+export interface RecentRecipe {
+  id: string
+  usedAt: number
 }
 
 /** A recipe as the server takes it (POST /recipes, PUT /recipes/:id). */

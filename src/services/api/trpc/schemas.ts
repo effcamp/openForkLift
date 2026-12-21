@@ -27,7 +27,9 @@ export const createTokenInput = z.object({
       measurements: level.optional(),
       notes: level.optional(),
       nutrition: level.optional(),
-      reports: level.optional()
+      reports: level.optional(),
+      health: level.optional(),
+      cycle: level.optional()
     })
     .describe('What the token may do, by category. A category left out is off.'),
   days: z
@@ -203,4 +205,56 @@ export const healthUploadInput = z.object({
     .max(500)
     .describe('New and changed records.'),
   deleted: z.array(hcId).max(5000).describe('Ids of records deleted from Health Connect.')
+})
+
+/* What a scoped token asks of the health records (trpc/token-health.ts). */
+const healthDay = z.iso.date()
+const when = z.string().min(10).max(40)
+const healthType = word.describe('The record type, such as HeartRate or SleepSession: tokenHealth.overview lists them.')
+const healthApp = z
+  .string()
+  .min(1)
+  .max(300)
+  .refine(s => !s.includes('\0'))
+  .optional()
+const healthFrom = when.describe(
+  'Where to start: a day (YYYY-MM-DD, from its first minute) or a time (YYYY-MM-DDTHH:MM, in the profile’s zone unless it has an offset).'
+)
+const healthTo = when
+  .optional()
+  .describe('Where to stop: a day, that day included, or a time, not included. Now if left out.')
+const FIRST_APP =
+  'Read this app first, by package name, wherever it has the number; the others only where it has none. If left out, the app with the most days.'
+export const healthDaysInput = z
+  .object({
+    from: healthDay.optional().describe('The first day. 30 days up to `to` if left out.'),
+    to: healthDay.optional().describe('The last day, included. Today if left out.'),
+    app: healthApp.describe(FIRST_APP)
+  })
+  .default({})
+export const healthDayInput = z.object({
+  date: healthDay.describe('The day. A night is on the day it ended.'),
+  app: healthApp.describe(FIRST_APP)
+})
+export const healthSamplesInput = z.object({
+  type: healthType.default('HeartRate'),
+  from: healthFrom,
+  to: healthTo,
+  app: healthApp.describe('Only this app’s, by package name. If left out, the app with the most days.'),
+  bucketMinutes: z
+    .number()
+    .int()
+    .min(0)
+    .max(60)
+    .default(5)
+    .describe('Average, lowest and highest of every so many minutes, 60 at most; 0 for each sample as it was taken.'),
+  limit: z.number().int().min(1).max(5000).default(1000).describe('The most buckets or samples in one answer.')
+})
+export const healthRecordsInput = z.object({
+  type: healthType,
+  from: healthFrom,
+  to: healthTo,
+  app: healthApp.describe('Only this app’s, by package name. Every app’s if left out.'),
+  limit: z.number().int().min(1).max(500).default(100).describe('The most records in one answer.'),
+  cursor: z.string().max(1000).optional().describe('The `next` of the page before.')
 })

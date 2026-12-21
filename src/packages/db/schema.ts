@@ -489,7 +489,11 @@ export const healthRecords = health.table(
     modifiedAt: timestamp('modified_at', { withTimezone: true }).notNull(),
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
     source: text('source').notNull(),
-    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow()
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow(),
+    /** For a record of many readings: how many, their sum, the lowest and the highest, worked out by
+        Postgres whenever the record is written. A year of heart rate by day is read from these; taking
+        its millions of samples apart takes many times as long. */
+    readings: doublePrecision('readings').array().generatedAlwaysAs(sql`health.readings_of(data)`)
   },
   t => [primaryKey({ columns: [t.userId, t.hcId] }), index('records_type_start').on(t.userId, t.type, t.startAt)]
 )

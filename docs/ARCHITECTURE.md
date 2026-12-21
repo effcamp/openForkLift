@@ -75,7 +75,8 @@ made after the record's last edit. `lib/record-sync.ts` is the app's side (what 
 tokens and the MCP server read and write the same records.
 
 Health Connect's records are not part of that. With its switch on, the phone sends them one way, to
-`health.records` (`lib/health-upload.ts`, `health.upload`): [HEALTH_DATA.md](HEALTH_DATA.md).
+`health.records` (`lib/health-upload.ts`, `health.upload`). Scoped tokens and the MCP server read them, when the
+owner allows it, with `tokenHealth.*` and the export: [HEALTH_DATA.md](HEALTH_DATA.md).
 
 ## The API
 

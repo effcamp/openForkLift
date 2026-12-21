@@ -1,4 +1,4 @@
-// Migration 0007 on a database that has records already: each is in the unit the profile is in. Needs Docker.
+// Migration 0008 on a database that has records already: each is in the unit the profile is in. Needs Docker.
 import { after, before, test } from 'node:test'
 import assert from 'node:assert/strict'
 import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises'
@@ -29,7 +29,7 @@ test('what is there already gets the unit of the profile, without counting as wr
   await cp(fileURLToPath(new URL('../migrations', import.meta.url)), dir, { recursive: true })
   const journal = join(dir, 'meta', '_journal.json')
   const all = JSON.parse(await readFile(journal, 'utf8')) as { entries: { idx: number }[] }
-  await writeFile(journal, JSON.stringify({ ...all, entries: all.entries.filter(e => e.idx < 7) }))
+  await writeFile(journal, JSON.stringify({ ...all, entries: all.entries.filter(e => e.idx < 8) }))
   await runMigrations(db, {
     migrationsFolder: dir,
     migrationsTable: 'forklift_migrations',

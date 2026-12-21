@@ -10,7 +10,7 @@ import { useCreateToken, useRevokeToken } from '../lib/token-queries.ts'
 import { TOKEN_CATEGORIES, TOKEN_DAYS } from '@forklift/contract/tokens'
 import { mcpAddress, tokenLine, endsLabel, levelsOf } from '../lib/api-tokens.ts'
 import type { ApiToken, TokenScopes } from '../lib/api-tokens.ts'
-import { categoryLabel, levelLabel } from '../lib/scope-labels.ts'
+import { categoryLabel, levelLabel, levelNote } from '../lib/scope-labels.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { Section, Row, SelectRow, Button, TextField } from '../components/ui.tsx'
 
@@ -27,7 +27,9 @@ export const ICON: Record<string, string | undefined> = {
   measurements: 'ruler',
   notes: 'pencil',
   nutrition: 'apple',
-  reports: 'flag'
+  reports: 'flag',
+  health: 'heart',
+  cycle: 'repeat'
 }
 export const TINT: Record<string, string | undefined> = {
   workouts: 'var(--green)',
@@ -36,7 +38,9 @@ export const TINT: Record<string, string | undefined> = {
   measurements: 'var(--indigo)',
   notes: 'var(--yellow)',
   nutrition: 'var(--red)',
-  reports: 'var(--grey)'
+  reports: 'var(--grey)',
+  health: 'var(--red)',
+  cycle: 'var(--red)'
 }
 const sheet = (render: (close: () => void) => ReactNode) => useUI.getState().openSheet(render)
 const errText = (e: unknown) => (e as { message?: string } | null)?.message || t('Something went wrong')
@@ -191,7 +195,9 @@ function NewToken({ close, defaultDays }: { close: () => void; defaultDays: numb
     measurements: 'off',
     notes: 'off',
     nutrition: 'off',
-    reports: 'off'
+    reports: 'off',
+    health: 'off',
+    cycle: 'off'
   })
   const [days, setDays] = useState(defaultDays)
   const [problem, setProblem] = useState<string | null>(null)
@@ -266,7 +272,7 @@ function NewToken({ close, defaultDays }: { close: () => void; defaultDays: numb
               iconTint={TINT[c.id]}
               title={categoryLabel(c.id)}
               value={scopes[c.id] ?? 'off'}
-              options={levelsOf(c).map(lv => ({ value: lv, label: levelLabel(lv) }))}
+              options={levelsOf(c).map(lv => ({ value: lv, label: levelLabel(lv), subtitle: levelNote(c.id, lv) }))}
               onChange={v => {
                 setScopes(s => ({ ...s, [c.id]: v }))
                 setProblem(null)

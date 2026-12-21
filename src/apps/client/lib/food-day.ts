@@ -1,7 +1,14 @@
 // Reading a diary day back for the Food screen: the day's headline numbers against its targets,
 // and stepping between days. Pure, so the rules have tests beside them.
 import type { DayTargets, NutrientMap, NutrientTotals } from '@forklift/contract/food/types'
-import { isDay } from '@forklift/core/time'
+import { isSnack } from '@forklift/core/food-prefs'
+import {
+  MEAL_REMINDER_DELAY_MIN,
+  REMINDER_MEALS,
+  type FoodReminderSettings,
+  type ReminderMeal
+} from '@forklift/core/food-reminders'
+import { isDay, type ClockTime } from '@forklift/core/time'
 
 /** The four numbers the day view leads with, in this order. */
 export const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const
@@ -45,13 +52,45 @@ export function dayFrom(param: string | null | undefined, today: string): string
   return param && isDay(param) ? param : today
 }
 
+/** What picking a meal by the clock goes by (lib/meal-clock.ts). */
+export interface MealClock {
+  day: string
+  time: ClockTime
+  reminders: FoodReminderSettings['meals']
+}
+
+const minutesOf = (clock: ClockTime): number => Number(clock.slice(0, 2)) * 60 + Number(clock.slice(3))
+/** From when lunch and dinner are the meal to log. */
+const FROM = { lunch: '12:00', dinner: '16:00' }
+
 /**
- * The meal a food goes into: the one asked for when there is such a meal, else the one the hour
- * suggests (breakfast until 11, lunch until 15, dinner from 17 to 21, snacks in between and late),
- * else the first.
+ * From which minute of the day a main meal is the one to log. A reminder that is on only moves that when
+ * the two disagree: a meal is on by the time it is usually eaten, half an hour before its reminder, and
+ * the ones before it stay on for an hour after their own.
  */
-export function mealFor(meals: { id: string }[], asked: string | null | undefined, hour: number): string {
-  if (asked && meals.some(m => m.id === asked)) return asked
-  const want = hour < 11 ? 'breakfast' : hour < 15 ? 'lunch' : hour >= 17 && hour < 21 ? 'dinner' : 'snacks'
-  return meals.some(m => m.id === want) ? want : (meals[0]?.id ?? want)
+function startOf(id: ReminderMeal, reminders: MealClock['reminders']): number {
+  if (id === 'breakfast') return 0
+  const own = reminders[id]
+  const before = REMINDER_MEALS.slice(0, REMINDER_MEALS.indexOf(id)).map(m => reminders[m])
+  const from = Math.max(minutesOf(FROM[id]), ...before.filter(m => m.on).map(m => minutesOf(m.time) + 60))
+  return own.on ? Math.min(from, minutesOf(own.time) - MEAL_REMINDER_DELAY_MIN) : from
+}
+
+/**
+ * The meal a food goes into: the one asked for when there is such a meal. Else today the clock says:
+ * breakfast until 12:00, lunch until 16:00, then dinner, of those this diary has (a renamed one keeps
+ * its id). Snacks and meals of your own have no time, and nor does another day: there it is the first.
+ */
+export function mealFor(
+  meals: { id: string; name: string }[],
+  asked: string | null | undefined,
+  date: string,
+  now: MealClock
+): string {
+  // until the day is read nobody knows its meals: the one asked for stands
+  if (asked && (!meals.length || meals.some(m => m.id === asked))) return asked
+  const main = REMINDER_MEALS.filter(id => !meals.length || meals.some(m => m.id === id))
+  if (date === now.day && main.length)
+    return main.filter(id => startOf(id, now.reminders) <= minutesOf(now.time)).at(-1) ?? (main[0] as string)
+  return (meals.find(m => !isSnack(m)) ?? meals[0])?.id ?? 'breakfast'
 }

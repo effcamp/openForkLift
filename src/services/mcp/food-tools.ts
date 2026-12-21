@@ -439,7 +439,7 @@ const LIBRARY_MAX = 30
 export const searchFoods = defineTool({
   name: 'search_foods',
   description:
-    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. Without `query` it answers what the user logged lately and everything they saved. Searches the user's server only, never the internet. For a meal described in words use match_meal.",
+    "Find foods to talk about or log: the food catalogue on the user's server, their own foods, saved meals and recipes, with ids, energy and macros, and the portions each food can be counted in. Without `query` it answers the foods the user logged lately or put in a recipe (`last_logged` only on the logged ones) and everything they saved. Searches the user's server only, never the internet. For a meal described in words use match_meal.",
   schema: {
     query: z.string().trim().min(1).max(120).optional().describe('The words to look for, such as "greek yogurt".'),
     mine: z.boolean().optional().describe('Only foods the user added themselves.'),
@@ -469,7 +469,12 @@ export const searchFoods = defineTool({
     return {
       ...(found
         ? { foods: found.items.map(foodView), more: found.hasMore }
-        : { recent_foods: library.recent.slice(0, limit ?? 20).map(foodView) }),
+        : {
+            // the logged ones first: a long recipe's ingredients are no reason to leave out what is eaten
+            recent_foods: [...library.recent.filter(f => f.last), ...library.recent.filter(f => !f.last)]
+              .slice(0, limit ?? 20)
+              .map(foodView)
+          }),
       saved_meals: meals.map(m => ({
         saved_meal_id: m.id,
         name: m.name,

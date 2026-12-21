@@ -32,6 +32,39 @@ export function tidySearches(list: readonly string[], max = 6): string[] {
   return out.slice(0, max)
 }
 
+/** A meal is one of a food's usual ones from this share of the times it was logged lately. */
+const USUAL_SHARE = 1 / 4
+
+/**
+ * Whether a food is usually logged in a meal. One not logged lately, or from a server that
+ * does not count meals yet, goes by the meal it was logged in last. One only ever put in a recipe has none.
+ */
+export function usualIn(x: Pick<Food, 'meals' | 'last'>, meal: string): boolean {
+  const all = Object.values(x.meals ?? {}).reduce((a, n) => a + n, 0)
+  return all ? (x.meals?.[meal] ?? 0) / all >= USUAL_SHARE : x.last?.mealSlot === meal
+}
+
+/** The meal's usual foods first, then the rest, each in the order they came: all "Recent" needs for a meal. */
+export const usualFirst = (foods: readonly Food[], meal: string): Food[] => [
+  ...foods.filter(f => usualIn(f, meal)),
+  ...foods.filter(f => !usualIn(f, meal))
+]
+
+/**
+ * "Most often" for a meal: what is logged most in it (`inMeal`, when that was asked for), then the
+ * foods logged most in all, the meal's usual ones first.
+ */
+export function mostOften(all: readonly Food[], inMeal: readonly Food[], meal: string): Food[] {
+  const first = new Set(inMeal.map(f => f.id))
+  return [
+    ...inMeal,
+    ...usualFirst(
+      all.filter(f => !first.has(f.id)),
+      meal
+    )
+  ]
+}
+
 /** What is named with every word of a search, in any order: "oats pro" finds "Protein overnight oats". */
 export function namedLike<T extends { name: string }>(list: readonly T[], q: string): T[] {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean)

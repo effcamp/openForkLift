@@ -51,7 +51,8 @@ has used its token. Nobody pastes an API key, and no Claude or ChatGPT login eve
 
 Claude, ChatGPT and Gemini add a custom connector by its address and then sign in with OAuth. With
 `MCP=on`, ForkLift is that sign-in: the assistant identifies itself, sends you to ForkLift, you pick
-what it may see and change (the page starts at See for everything it asked for), and it gets a
+what it may see and change (the page starts at See for everything it asked for, but Off for Health data and
+Cycle tracking), and it gets a
 token for exactly that (listed under Settings → API tokens and Use your subscription as
 "Claude (connector)", revocable there like a scoped token). Only Claude may sign in unless you say
 otherwise (`OAUTH_CLIENT_HOSTS`, below).
@@ -108,6 +109,18 @@ servers, even when the chat runs on a device on your network, so `/mcp` and the 
 have to be public https. Only those: the sign-in step runs in your own browser, so the app and its
 sign-in can stay on a VPN (next section). A LAN-only or plain-http ForkLift still works with the
 token header from a local client such as Claude Code or Claude Desktop's local servers.
+
+### Give a connected assistant something new
+
+What an assistant may do was settled when you connected it. To let it see Health data, or anything else that is
+off:
+
+1. ForkLift: **Settings → Integrations → API tokens**, end the assistant's connection.
+2. The assistant: open the ForkLift connector and connect again (in Claude, Customize → Connectors). Remove and add the
+   connector if it does not ask you to sign in.
+3. On ForkLift's page, set **Health data** (and **Cycle tracking**, if you want) to *See*, and allow it.
+
+An assistant that uses a pasted `ogt_…` token needs a new token with Health data ticked, in place of the old one.
 
 ### Keep the app on your VPN: a tunnel for `/mcp` only
 
@@ -182,6 +195,8 @@ preview writes with `dry_run`, save after the user agrees.
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
 | get_food_day, get_food_history, get_nutrition_targets, get_food_check_in, get_food_and_weight, get_nutrients, search_foods, match_meal | Nutrition: See |
+| get_health_days, get_health_day, get_health_samples | Health data: See |
+| get_health_overview, get_health_records | Health data or Cycle tracking: See (each its own record types) |
 | log_workout | Workouts: Change directly |
 | log_food, update_food_entry, delete_food_entry | Nutrition: Change directly |
 | create_routine, update_routine, delete_routine | Plans: Change directly |

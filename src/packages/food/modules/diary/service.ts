@@ -5,7 +5,7 @@
 // what a past day shows.
 
 import { createHash } from 'node:crypto'
-import { and, asc, desc, eq, gte, inArray, lte, max, min, ne, sql } from 'drizzle-orm'
+import { and, asc, count, desc, eq, gte, inArray, lte, max, min, ne, sql } from 'drizzle-orm'
 import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
@@ -325,26 +325,68 @@ export async function getDay(db: Db, user: User, date: string) {
 
 // --------------------------------------------------- recents and favourites --
 
-/** Foods eaten lately, newest first, each with the portion last logged so it can be repeated in one tap. */
+/** How far back "Most often" and the usual meals count. */
+export const FREQUENT_DAYS = 90
+
+/** How often each of these foods was logged lately, meal by meal: the app puts a meal's usual ones first (#456). */
+async function mealsOf(db: Db, userId: string, ids: string[]) {
+  const rows = await db
+    .select({ id: diaryEntries.foodId, meal: diaryEntries.mealSlot, times: count() })
+    .from(diaryEntries)
+    .where(and(eq(diaryEntries.userId, userId), inArray(diaryEntries.foodId, ids), gte(diaryEntries.createdAt, sql`now() - make_interval(days => ${FREQUENT_DAYS})`)))
+    .groupBy(diaryEntries.foodId, diaryEntries.mealSlot)
+  const by = new Map<string, Record<string, number>>()
+  for (const { id, meal, times } of rows) if (id) by.set(id, { ...by.get(id), [meal]: times })
+  return by
+}
+
+/**
+ * Foods used lately, newest first: logged in the diary, or put in a recipe (#458). `last` is the portion
+ * logged last, to repeat it in one tap; a food only ever put in a recipe was not eaten by itself and has
+ * none. Each of the two has a limit of its own, so a long recipe takes no logged food's place.
+ */
 export async function recentFoods(db: Db, userId: string, limit = 20) {
-  const last = (await db.execute(sql`
-    select * from (
-      select distinct on (food_id) food_id, amount, unit, meal_slot, created_at
+  const res = (await db.execute(sql`
+    with uses as (
+      select food_id, created_at as at, null::int as position
       from diary_entries where user_id = ${userId} and food_id is not null
-      order by food_id, created_at desc
-    ) t order by created_at desc limit ${limit}`)) as unknown as { rows?: LastRow[] } | LastRow[]
-  const recent = Array.isArray(last) ? last : (last.rows ?? [])
+      union all
+      select i.food_id, i.created_at, i.position
+      from recipe_ingredients i join recipes r on r.id = i.recipe_id
+      where r.user_id = ${userId} and i.food_id is not null
+    ), used as (
+      select food_id, max(at) as at,
+        max(at) filter (where position is null) as logged,
+        max(at) filter (where position is not null) as cooked,
+        -- its place in that recipe: what was saved at once stays in the recipe's order
+        (array_agg(position order by at desc, position) filter (where position is not null))[1] as position
+      from uses group by food_id
+    ), ranked as (
+      select *, row_number() over (order by logged desc nulls last) as nth_logged,
+        row_number() over (order by cooked desc nulls last, position) as nth_cooked
+      from used
+    )
+    select u.food_id, l.amount, l.unit, l.meal_slot
+    from ranked u left join lateral (
+      select amount, unit, meal_slot from diary_entries
+      where user_id = ${userId} and food_id = u.food_id
+      order by created_at desc limit 1
+    ) l on true
+    where (u.logged is not null and u.nth_logged <= ${limit}) or (u.cooked is not null and u.nth_cooked <= ${limit})
+    order by u.at desc, u.position`)) as unknown as { rows?: RecentRow[] } | RecentRow[]
+  const recent = Array.isArray(res) ? res : (res.rows ?? [])
   const ids = recent.map((r) => r.food_id)
   if (!ids.length) return []
   const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
+  const meals = await mealsOf(db, userId, ids)
   return recent.flatMap((r) => {
     const f = byId.get(r.food_id)
-    return f ? [{ ...foodDto(f), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
+    if (!f) return []
+    const last = r.unit === null ? null : { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }
+    return [{ ...foodDto(f), last, meals: meals.get(f.id) ?? {} }]
   })
 }
-/** How far back "Most often" counts. */
-export const FREQUENT_DAYS = 90
 
 /**
  * The foods logged most often in the last 90 days up to `today` (days planned ahead do not count
@@ -372,16 +414,19 @@ export async function frequentFoods(db: Db, userId: string, opts: { today: strin
     order by c.times desc, c.latest desc`)) as unknown as { rows?: FrequentRow[] } | FrequentRow[]
   const top = Array.isArray(res) ? res : (res.rows ?? [])
   if (!top.length) return []
-  const rows = await db.select().from(foods).where(inArray(foods.id, top.map((r) => r.food_id)))
+  const ids = top.map((r) => r.food_id)
+  const rows = await db.select().from(foods).where(inArray(foods.id, ids))
   const byId = new Map(rows.map((f) => [f.id, f]))
+  const meals = await mealsOf(db, userId, ids)
   return top.flatMap((r) => {
     const f = byId.get(r.food_id)
-    return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot } }] : []
+    return f ? [{ ...foodDto(f), times: Number(r.times), last: { amount: Number(r.amount), unit: r.unit, mealSlot: r.meal_slot }, meals: meals.get(f.id) ?? {} }] : []
   })
 }
 interface FrequentRow extends LastRow {
   times: number | string
 }
+type RecentRow = { food_id: string } & (Omit<LastRow, 'food_id'> | { amount: null; unit: null; meal_slot: null })
 interface LastRow {
   food_id: string
   amount: number | string

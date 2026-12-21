@@ -3,6 +3,16 @@
 One-time steps between releases. Anything not listed here upgrades with `docker compose pull`
 and `docker compose up -d`.
 
+## The release with readable health data: a longer first start
+
+Only with a lot of Health Connect data on the server: the new version adds a column to `health.records` when it
+starts, and the app and the MCP server answer again once that is done. That took under a minute for 1.6
+million records with 6 million heart rate samples, and needs as much free disk space as the table takes. Until it
+is done Docker may show the api container as unhealthy; leave it running.
+
+To let an API token or an assistant read health data, turn it on for that one:
+[HEALTH_DATA.md](HEALTH_DATA.md#reading-it).
+
 ## After 0.40.2: a new compose file for the public MCP address
 
 Optional, and only worth it with the `tunnel` profile. The images bring the rate limit by themselves;

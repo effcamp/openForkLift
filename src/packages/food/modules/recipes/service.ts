@@ -50,7 +50,9 @@ export async function insertRecipe(tx: Db, userId: string, input: z.infer<typeof
 }
 
 export async function updateRecipe(db: Db, userId: string, id: string, input: z.infer<typeof recipeSchema>) {
-  await getOwnRecipe(db, userId, id)
+  const before = await getOwnRecipe(db, userId, id)
+  // the rows are written anew, but only a food that was not in it yet was used now
+  const since = new Map(before.ingredients.map((i) => [i.foodId, i.createdAt]))
   return db.transaction(async (tx) => {
     const [r] = await tx
       .update(recipes)
@@ -58,7 +60,8 @@ export async function updateRecipe(db: Db, userId: string, id: string, input: z.
       .where(and(eq(recipes.id, id), eq(recipes.userId, userId)))
       .returning()
     await tx.delete(recipeIngredients).where(eq(recipeIngredients.recipeId, id))
-    await tx.insert(recipeIngredients).values(await buildIngredients(tx as unknown as Db, userId, id, input.ingredients))
+    const rows = await buildIngredients(tx as unknown as Db, userId, id, input.ingredients)
+    await tx.insert(recipeIngredients).values(rows.map((i) => ({ ...i, createdAt: since.get(i.foodId) })))
     return r
   })
 }
@@ -123,7 +126,7 @@ export async function snapshotFromMade(db: Db, userId: string, of: Pick<FoodSnap
   const id = of.recipeId ?? ''
   const cookedWeightG = input.cookedWeightG ?? null
   const now = new Date()
-  const ings = (await buildIngredients(db, userId, id, input.ingredients)).map((i) => ({ ...i, id: '' }))
+  const ings = (await buildIngredients(db, userId, id, input.ingredients)).map((i) => ({ ...i, id: '', createdAt: now }))
   const recipe = { id, userId, name: of.name, servings: input.servings, cookedWeightG, notes: null, createdAt: now, updatedAt: now }
   return {
     ...snapshotFromRecipe(recipe, ings),

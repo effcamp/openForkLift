@@ -37,7 +37,7 @@ Other assistants take the same `command`, `args` and `env`. Restart it, and the 
 
 ## Tools
 
-Twenty-one read-only tools, and eight that write:
+Twenty-eight read-only tools, and eight that write:
 
 | Tool | What it answers |
 |---|---|
@@ -59,7 +59,7 @@ Twenty-one read-only tools, and eight that write:
 | `get_food_check_in` | What does the weekly check-in make of it: the energy I burn, how sure it is, and the targets it proposes. |
 | `get_food_and_weight` | Does what I log explain what my scale does? Week by week, with the verdict over the last four weeks. Weight only with *Body weight*, body fat only with *Measurements*. |
 | `get_nutrients` | Which vitamins and minerals run low or high, from which foods, and for how much of my food that is known at all? |
-| `search_foods` | Foods on my server with their portions, and my saved meals and recipes; without a query, what I logged lately. |
+| `search_foods` | Foods on my server with their portions, and my saved meals and recipes; without a query, the foods I logged or put in a recipe lately. |
 | `match_meal` | "2 eggs and 200 g skyr" as foods and amounts. It logs nothing. |
 | `log_workout` | *Writes.* "I did dumbbell curls, 12 kg, 12/12/10" → a logged session in your history, on every device. Cardio too: "20 min treadmill at 3.5 mph, incline 7". Needs a token that may change Workouts: [The token](#the-token). |
 | `create_routine` | *Writes.* "Squat 5 × 5 at 100 kg, plank 3 × 60 s, Tuesdays and Fridays" → a routine in your plan. Also a progression rule (`policy`, for the routine or one exercise), a rep range (`reps_min` to `reps`), supersets (the same `superset` label on neighbouring exercises) and the bands a band exercise starts with (`bands`, by your band names; a weight there is refused, since it would stop the bands from moving up). |
@@ -72,6 +72,14 @@ Twenty-one read-only tools, and eight that write:
 | `get_problem_report` | One report: the note, the device, what happened before it and the screenshot ([PROBLEM_REPORTS.md](../../../docs/PROBLEM_REPORTS.md)). |
 | `close_problem_report` | *Writes.* Closes a report with a line on what became of it. |
 | `get_app_usage` | Which screens and buttons of the app are used most, and which hardly ever ([USAGE_STATS.md](../../../docs/USAGE_STATS.md))? |
+| `get_health_overview` | What did my phone send from Health Connect: which types, since when, from which apps, with which gaps? |
+| `get_health_days` | One line per day: steps, sleep, resting and average heart rate, HRV, energy, workouts, weight. Months fit in one answer. |
+| `get_health_day` | Everything about one date: the night that ended then with its stages, naps, workouts, heart rate by the hour. |
+| `get_health_samples` | Heart rate through a night or a workout, in buckets of minutes or every reading. |
+| `get_health_records` | Single records as an app wrote them: a night with its stages, each blood pressure reading. |
+
+The health tools need a token with **Health data** (off unless you tick it), and cycle tracking needs its own tick. How the
+numbers of a day are made: [docs/HEALTH_DATA.md](../../../docs/HEALTH_DATA.md#the-numbers-of-a-day).
 
 The food tools need a token with **Nutrition** (off unless you tick it) and a server that has them. A
 value a food does not state is left out, never 0, and a total that misses some is listed under

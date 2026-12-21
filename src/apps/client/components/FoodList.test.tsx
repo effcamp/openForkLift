@@ -8,10 +8,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { MemoryRouter, useLocation } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/utils/food-server.ts'
-import { queryClient } from '../lib/query.ts'
+import { queryClient, trpc } from '../lib/query.ts'
 import { useUI } from '../store/useUI.ts'
 import FoodList from './FoodList.tsx'
 import Modals from './Modals.tsx'
+import type { Food } from '@forklift/contract/food/types'
 
 const food = (id: string, name: string, more: object = {}) => ({
   id,
@@ -45,7 +46,7 @@ const savedMeal = {
   ],
   totals: { totals: { energy: 466 }, flags: {}, missing: {}, count: 2 }
 }
-const serve = () =>
+const serve = (more: Parameters<typeof fakeServer>[0] = {}) =>
   fakeServer({
     'food.foods.recent': () => ({ items: [food('f1', 'Oats', { last: { amount: 60, unit: 'g' } })] }),
     'food.foods.recentSearches': () => ({ items: ['skyr'] }),
@@ -70,7 +71,8 @@ const serve = () =>
     'food.recipes.remove': () => ({ ok: true }),
     'food.foods.create': () => ({ food: food('f8', 'My whey (copy)') }),
     'food.diary.add': () => ({ entry: { id: 'e1', date: '2026-12-15' } }),
-    'food.diary.remove': () => ({ ok: true })
+    'food.diary.remove': () => ({ ok: true }),
+    ...more
   })
 
 let s: ReturnType<typeof serve>
@@ -155,6 +157,27 @@ it('logs a recent food again at the portion of last time', async () => {
     { date: '2026-12-15', mealSlot: 'dinner', foodId: 'f1', amount: 60, unit: 'g', sourceKind: 'recent' }
   ])
   expect(into.done).not.toHaveBeenCalled()
+})
+
+it('has foods only in Recent, also from a server that still sends the recipes logged', async () => {
+  s = serve({
+    'food.foods.recent': () => ({
+      items: [food('f2', 'Veggie mix', { last: null }), food('f1', 'Oats')],
+      recipes: [{ id: 'r1', usedAt: 20 }]
+    })
+  })
+  await open()
+  // one only put in a recipe so far starts at its own portion
+  await shows('Log Veggie mix, 100 g')
+  const rows = [...host.querySelectorAll('.food-row-quick .lrow-t')].map(e => e.textContent)
+  expect(rows).toEqual(['Veggie mix', 'Oats'])
+})
+
+it('shows the recent foods it has without a connection', async () => {
+  queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: [food('f1', 'Oats') as Food] })
+  s.online = false
+  await open()
+  await until(() => expect(button('Log Oats, 100 g')).toBeTruthy())
 })
 
 it('logs a favourite and a recipe with one tap on their chip and one on +', async () => {

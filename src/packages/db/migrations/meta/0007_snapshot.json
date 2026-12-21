@@ -1,5 +1,5 @@
 {
-  "id": "94544a17-3e7a-4990-aa5e-dd3e85cf2bcc",
+  "id": "ca864f29-b485-40b6-bf29-7492e0a8d129",
   "prevId": "51b5f81f-e9c7-4c65-b2a9-fe7e7e449ea5",
   "version": "7",
   "dialect": "postgresql",
@@ -1723,12 +1723,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -1812,12 +1806,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -1913,12 +1901,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -1999,12 +1981,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -2082,12 +2058,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -2251,6 +2221,16 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "readings": {
+          "name": "readings",
+          "type": "double precision[]",
+          "primaryKey": false,
+          "notNull": false,
+          "generated": {
+            "as": "health.readings_of(data)",
+            "type": "stored"
+          }
         }
       },
       "indexes": {
@@ -2343,12 +2323,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -2459,12 +2433,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -2566,12 +2534,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -2649,12 +2611,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -2841,12 +2797,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },
@@ -3059,12 +3009,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "unit": {
-          "name": "unit",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "data": {
           "name": "data",
           "type": "jsonb",
@@ -3169,12 +3113,6 @@
         "deleted_at": {
           "name": "deleted_at",
           "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "unit": {
-          "name": "unit",
-          "type": "text",
           "primaryKey": false,
           "notNull": false
         },

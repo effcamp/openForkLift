@@ -16,6 +16,9 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
 - **All Health Connect data, only if you turn that on.** A switch of its own sends a copy of everything you
   allow, with its history, to your own server and nowhere else. It stays there when you turn the switch
   off, until you delete it ([docs/HEALTH_DATA.md](docs/HEALTH_DATA.md)).
+- **Who can read that health data.** You, and a program or AI assistant you turn it on for: *Health data* is off
+  for every API token and every connected assistant until you tick it, and *Cycle tracking* is a tick of its
+  own. They can read it, not change it. What an AI assistant reads goes to the company that runs the assistant.
 - **What leaves your server or phone, and only when you use it:** an online food lookup (the
   barcode or search words go to Open Food Facts) and a backup to a WebDAV server you set up.
 - **App updates** (the APK from GitHub). The app asks your server which version it runs and downloads

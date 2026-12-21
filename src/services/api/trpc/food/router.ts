@@ -180,7 +180,9 @@ export const foodRouter = router({
       .input(searchFoodsInput)
       .query(({ ctx, input }) => ctx.food('foods.search', input)),
     recent: food
-      .meta({ description: 'The foods logged lately, newest first, each with its last portion.' })
+      .meta({
+        description: 'The foods logged or put in a recipe lately, newest first, each with the portion logged last.'
+      })
       .query(({ ctx }) => ctx.food('foods.recent')),
     frequent: food
       .meta({ description: 'The foods logged most often in the last 90 days.' })

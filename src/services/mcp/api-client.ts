@@ -193,6 +193,27 @@ export async function reportsCall<K extends keyof ReportsAnswers>(
   )) as ReportsAnswers[K]
 }
 
+type HealthInputs = AppRouterInputs['tokenHealth']
+export type HealthAnswers = AppRouterOutputs['tokenHealth']
+// A year of heart rate takes the database a while. Under the two minutes the web container waits for /mcp.
+const HEALTH_TIMEOUT_MS = 100_000
+/** One of the token's health calls (`tokenHealth.*`), with foodCall's errors. */
+export async function healthCall<K extends keyof HealthAnswers>(
+  cfg: ApiConfig,
+  name: K,
+  input: HealthInputs[K],
+  opts: { timeoutMs?: number; fetchImpl?: FetchImpl } = {}
+): Promise<HealthAnswers[K]> {
+  return (await procedure(
+    cfg,
+    'tokenHealth.' + name,
+    false,
+    input,
+    'this token may not see that. The user has to turn on Health data (or Cycle tracking, which is apart) for it: a new token in Settings → API tokens, or connecting the assistant again',
+    { timeoutMs: HEALTH_TIMEOUT_MS, ...opts }
+  )) as HealthAnswers[K]
+}
+
 /** A token procedure's answer, or the McpError its refusal stands for. `noScope` says what a token
  *  without the category needs. */
 async function procedure(

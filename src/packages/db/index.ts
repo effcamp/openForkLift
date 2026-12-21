@@ -18,6 +18,8 @@ export * from './body.ts'
 export * from './training.ts'
 export * from './usage.ts'
 export * from './health.ts'
+export * from './health-types.ts'
+export * from './health-read.ts'
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql }
 

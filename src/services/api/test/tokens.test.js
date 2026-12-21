@@ -8,7 +8,7 @@ import { scopesFrom, scopeWords, clientHostAllowed, assistantOf, SCOPES } from '
 
 test('scopes are capped and a token that sees nothing is refused', () => {
   assert.deepEqual(cleanTokenScopes({ notes: 'apply', workouts: 'suggest', plans: 'apply', admin: 'apply' }),
-    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view', nutrition: 'off', reports: 'off' });
+    { workouts: 'off', plans: 'apply', bodyweight: 'off', measurements: 'off', notes: 'view', nutrition: 'off', reports: 'off', health: 'off', cycle: 'off' });
   assert.ok(grantsNothing(cleanTokenScopes({})));
   assert.ok(!grantsNothing(cleanTokenScopes({ notes: 'view' })));
 });
@@ -16,7 +16,7 @@ test('scopes are capped and a token that sees nothing is refused', () => {
 test('scope words: one per category and level, read back to the highest level asked', () => {
   assert.ok(SCOPES.includes('nutrition:view') && SCOPES.includes('plans:apply') && !SCOPES.includes('notes:apply'));
   assert.deepEqual(scopesFrom('workouts:view workouts:apply notes:apply nutrition:view admin:apply offline_access'),
-    { workouts: 'apply', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'view', nutrition: 'view', reports: 'off' });
+    { workouts: 'apply', plans: 'off', bodyweight: 'off', measurements: 'off', notes: 'view', nutrition: 'view', reports: 'off', health: 'off', cycle: 'off' });
   assert.deepEqual(scopeWords({ workouts: 'apply', plans: 'off', notes: 'view' }), ['workouts:apply', 'notes:view']);
 });
 

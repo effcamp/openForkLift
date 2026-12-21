@@ -1,6 +1,6 @@
 // Good sources of one vitamin or mineral (nutrition's nutrients/[code] page): what your usual
 // portions already bring, then plain foods rich in it, per 100 g or per 100 kcal, one of each kind.
-// Tap one to log it today, in the meal of the hour.
+// Tap one to log it today, in the meal the clock suggests.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useParams } from 'react-router-dom'
@@ -12,6 +12,7 @@ import { pctOf, per100kcal } from '../lib/food-numbers.ts'
 import { getFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { mealFor } from '../lib/food-day.ts'
+import { mealClock } from '../lib/meal-clock.ts'
 import { foodToLog, logSheet } from '../components/FoodLog.ts'
 import { Section, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
@@ -38,7 +39,7 @@ export default function FoodSources() {
     try {
       const f = await getFood(id)
       // a food you ate before opens at the portion you logged last time
-      const meal = mealFor(meals, null, new Date().getHours())
+      const meal = mealFor(meals, null, today, mealClock())
       logSheet(foodToLog(f, 'search'), { date: today, meal, meals }, { done: () => {} })
     } catch (e) {
       useUI.getState().toast((e as Error).message)

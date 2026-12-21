@@ -24,11 +24,12 @@ import type { FetchImpl } from './api-client.ts'
 
 export const MAX_BODY = 1024 * 1024
 // The scope words of api/grants.ts ALL_SCOPES (the api is not a dependency of this package) but the
-// problem reports': they hold screenshots, for a token somebody makes to work on them.
-// the assistant asks for all of it, and the owner picks on the consent page, which starts read only.
+// problem reports': they hold screenshots, for a token somebody makes to work on them. Health data and
+// cycle tracking are asked for but start off on that page (api/grants.ts START_OFF).
+// The assistant asks for all of it, and the owner picks on the consent page, which starts read only.
 export const DEFAULT_SCOPE = [
   'workouts:view workouts:apply plans:view plans:apply bodyweight:view bodyweight:apply',
-  'measurements:view measurements:apply notes:view nutrition:view nutrition:apply offline_access'
+  'measurements:view measurements:apply notes:view nutrition:view nutrition:apply health:view cycle:view offline_access'
 ].join(' ')
 // A scoped token from Settings (`ogt_`), or a connected assistant's access token (`oat_`).
 const TOKEN_RE = /^(ogt_[A-Za-z0-9_-]{43}|oat_[A-Za-z0-9_-]{16,128})$/

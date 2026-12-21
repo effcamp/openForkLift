@@ -1,5 +1,5 @@
 // Picking a food to put into something: a recipe's ingredient, or a saved meal's food (nutrition's
-// FoodPicker). It finds one the ways the diary does: a search, what was logged lately, the
+// FoodPicker). It finds one the ways the diary does: a search, what was used lately, the
 // favourites and, for a recipe, the foods of a day's meals (sheets/DiaryPick.tsx), a barcode or a
 // label (the editor goes to their screens and comes back, lib/recipe-draft.ts). Opened with the
 // words of a recipe line that found no food, it searches them, so a tap or two places it.
@@ -86,7 +86,7 @@ function Recent({ pick }: { pick: (f: Food) => void }) {
       items={data}
       error={error}
       pick={pick}
-      empty={<div className="muted small food-note">{t('What you log shows up here.')}</div>}
+      empty={<div className="muted small food-note">{t('What you log or put in a recipe shows up here.')}</div>}
     />
   )
 }
