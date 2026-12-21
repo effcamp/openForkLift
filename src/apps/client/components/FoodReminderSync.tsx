@@ -9,6 +9,7 @@
 // the phone is no longer paired with a server (signed out: no token).
 import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { addDays } from '@forklift/core/time'
 import { useStore } from '../store/useStore.ts'
 import { useFood } from '../store/useFood.ts'
 import { trpc } from '../lib/query.ts'
@@ -37,6 +38,9 @@ export default function FoodReminderSync() {
   const stack = useQuery(trpc.food.stack.list.queryOptions({ date: today }, { enabled: doses, select: r => r.items }))
   const saved = useQuery(trpc.food.savedMeals.list.queryOptions(undefined, { enabled: meals, select: r => r.items }))
   const day = useQuery({ ...dayQuery(today), enabled: meals })
+  // Not waited for: it only says that a meal snoozed past midnight is logged.
+  const before = addDays(today, -1)
+  const yesterday = useQuery({ ...dayQuery(before), enabled: meals })
   const off = !settings.supplements && !anyMealOn(settings)
   const ready = !off && !!user.data && (!doses || !!stack.data) && (!meals || (!!saved.data && !!day.data))
 
@@ -55,12 +59,29 @@ export default function FoodReminderSync() {
             meals: settingsOf.mealSlots ?? day.data?.meals ?? [],
             mealPlan: settingsOf.mealPlan ?? [],
             savedMeals: saved.data ?? [],
-            day: meals ? withPending(day.data ?? null, outbox, today) : null
+            day: meals ? withPending(day.data ?? null, outbox, today) : null,
+            yesterday: meals ? withPending(yesterday.data ?? null, outbox, before) : null
           })
         )
       }, 400)
     }
     return () => clearTimeout(id)
-  }, [off, booted, signedIn, ready, settings, today, doses, meals, user.data, stack.data, saved.data, day.data, outbox])
+  }, [
+    off,
+    booted,
+    signedIn,
+    ready,
+    settings,
+    today,
+    before,
+    doses,
+    meals,
+    user.data,
+    stack.data,
+    saved.data,
+    day.data,
+    yesterday.data,
+    outbox
+  ])
   return null
 }

@@ -10,8 +10,8 @@
 //   forklift://start?do=finish  the running workout with its Finish sheet open (the live widget's
 //                           Finish button: saving asks what to keep, so it needs the app)
 //   forklift://food?date=D  the diary on that day; &open=supplements the supplements of that day,
-//                           &open=add&meal=M adding to that meal (the food reminders,
-//                           lib/food-reminders.ts)
+//                           &open=add&meal=M adding to that meal, &open=reminders the reminder
+//                           times in Settings, Food (the food reminders, lib/food-reminders.ts)
 //
 // Android: the widget's PendingIntent, an explicit intent to MainActivity carrying the
 // same link as its data (OpenGymWidgetProvider.java). Capacitor's App plugin hands it to the page
@@ -63,12 +63,13 @@ function weighInLink(q: URLSearchParams): WidgetTarget {
   }
 }
 
-/** forklift://food: the diary, the supplements or adding to a meal, on a day (the food reminders). */
+/** forklift://food: the diary, the supplements or adding to a meal, on a day, or the reminder times (the food reminders). */
 function foodLink(q: URLSearchParams): WidgetTarget {
   const date = q.get('date')
   const day: Record<string, string> = date && isDay(date) ? { date } : {}
   const meal = q.get('meal') || ''
   const open = q.get('open')
+  if (open === 'reminders') return { to: '/settings/food' }
   if (open === 'supplements') return { to: '/food/supplements' + search(day) }
   if (open === 'add' && /^[a-z0-9_-]{1,32}$/i.test(meal)) return { to: '/food/add' + search({ ...day, meal }) }
   return { to: '/food' + search(day) }

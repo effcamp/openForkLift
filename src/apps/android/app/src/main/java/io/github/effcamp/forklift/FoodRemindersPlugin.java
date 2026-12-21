@@ -14,7 +14,7 @@ import org.json.JSONObject;
  *
  * Usage from JS:
  *   const FoodReminders = registerPlugin('FoodReminders');
- *   await FoodReminders.set({ server, headers, contract, texts, reminders, settled, doses });
+ *   await FoodReminders.set({ server, headers, contract, texts, reminders, settled, scheduled });
  *   await FoodReminders.settle({ keys });   // done in the app: off the shade, no longer snoozed
  *   await FoodReminders.clear();
  */
@@ -36,7 +36,7 @@ public class FoodRemindersPlugin extends Plugin {
                     .put("texts", call.getObject("texts", new JSObject()))
                     .put("reminders", call.getArray("reminders", new JSArray()))
                     .put("settled", call.getArray("settled", new JSArray()))
-                    .put("doses", call.getArray("doses", new JSArray()));
+                    .put("scheduled", call.getArray("scheduled", new JSArray()));
             if (!FoodReminders.set(getContext(), config)) {
                 call.reject("could not keep the reminders");
                 return;
