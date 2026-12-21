@@ -84,6 +84,7 @@ export function deleteHistoryEdit(ctx: Ctx) {
 // still logging in the old unit meets it on its very next push, and a copy it pushed first is
 // converted before it is merged in.
 export function setUnit(ctx: Ctx, to: 'kg' | 'lb', { convert = true }: { convert?: boolean } = {}) {
+  if (!ctx.handedOver) syncFromSaved(ctx)
   const S0 = ctx.get().S
   if ((S0.unit || 'kg') === to) return null
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })

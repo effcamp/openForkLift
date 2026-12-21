@@ -125,7 +125,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     the version it was made on, so the server weighs the two edits by their times. That holds for an edit
     that puts back what was there before, too. Put back before anything was sent, it is no edit.
   - What changes the copy without being an edit leaves the times alone: a pull, a unit switch from another
-    device, mending a broken record, another tab's copy. When the hash no longer matches, the time is not used, and
+    device, mending a broken record, another tab's copy. What only a unit switch
+    converted goes out with time 0, so it loses to any edit it meets. When the hash no longer matches, the time is not used, and
     the change goes out as made when the copy last changed (`_ts`).
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
@@ -140,6 +141,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
   there, so the copy saved last is the later one: a tab takes it when it hears of it, before each edit and
   before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
   pushed as if it had been edited here.
+  Each save says which ones it was made on top of (`gym_state_wids`). When two tabs saved in the same moment, neither
+  on top of the other, they are merged like two devices' copies, so an edit in either stays.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it

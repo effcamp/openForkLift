@@ -7,8 +7,8 @@ import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
 import { noteChange } from './records.ts'
 import { say } from './say.ts'
-import { KEY, WID_KEY, WID_OWNER_KEY, readOwner, storedOwed } from './storage.ts'
-import { joinSaved, takeSaved } from './tabs.ts'
+import { KEY, WID_KEY, WID_LINE_KEY, WID_OWNER_KEY, readOwner, readWidLine, storedOwed } from './storage.ts'
+import { joinSaved, savedIsMine, takeSaved } from './tabs.ts'
 import type { Timer } from './types.ts'
 import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 import { healCustomEx, registerCustom } from '@forklift/core/exercises'
@@ -104,9 +104,12 @@ function workoutMoved(ctx: Ctx, S: State) {
 // show on its own. False when it was refused.
 function writeCopy(ctx: Ctx, S: State): boolean {
   try {
+    // The copy it replaces is joined or taken by now, if it is this owner's (joinSaved).
+    const line = savedIsMine(ctx) ? readWidLine().slice(-19) : []
     localStorage.setItem(KEY, stateJson(S))
     localStorage.setItem(WID_OWNER_KEY, ctx.seenOwner || '')
     const wid = Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
+    localStorage.setItem(WID_LINE_KEY, [...line, wid].join(' '))
     localStorage.setItem(WID_KEY, wid)
     ctx.seenWid = wid
     ctx.seenOwner = readOwner()

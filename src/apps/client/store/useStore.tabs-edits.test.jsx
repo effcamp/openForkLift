@@ -22,7 +22,7 @@ const shown = S => new Map([...S.workouts.map(w => [w.id, w.note]), ['rest', S.r
 /** The browser tells the tabs that one of them saved. */
 const tell = () => window.dispatchEvent(Object.assign(new Event('storage'), { key: 'gym_state_wid', newValue: localStorage.getItem('gym_state_wid') }))
 
-let tabs, server, clock
+let tabs, server, clock, listening
 
 async function openTab() {
   vi.resetModules()
@@ -34,6 +34,9 @@ async function openTab() {
 beforeEach(async () => {
   clock = Date.UTC(2026, 11, 1, 12)
   tabs = []
+  listening = []
+  const listen = window.addEventListener
+  vi.spyOn(window, 'addEventListener').mockImplementation(function (...a) { listening.push(a); return listen.apply(window, a) })
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   localStorage.clear()
   localStorage.setItem('gym_owner', 'me')
@@ -49,6 +52,7 @@ beforeEach(async () => {
 afterEach(() => {
   vi.restoreAllMocks()
   for (const t of tabs) t.setState({ user: null, ready: false })
+  for (const a of listening) window.removeEventListener(...a) // a closed tab hears nothing
   localStorage.clear()
 })
 
@@ -94,6 +98,30 @@ it('a push of a tab that has not heard of the other yet deletes nothing that one
   await tabs[1].getState().pushState()
   await settle()
   for (const S of everywhere()) expect(S.get('w3')).toBe('new')
+})
+
+it('a switch of the unit in a tab that has not heard of the other yet keeps what that one pulled', async () => {
+  there(S => { S.workouts[0].note = 'theirs' })
+  await tabs[0].getState().pullState()
+  clock += 10_000
+  await tabs[1].getState().setUnit('lb')
+  await settle()
+  for (const S of everywhere()) expect(S.get('w1')).toBe('theirs')
+  expect(server.doc().unit).toBe('lb')
+})
+
+it('an edit saved in the same moment as the other tab saves a pull is not lost', async () => {
+  there(S => { S.restSec = 45 })
+  const before = Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])
+  tabs[0].getState().update(S => { S.workouts[0].note = 'mine' })
+  // What the other tab reads: nothing of that edit yet.
+  localStorage.clear()
+  for (const [k, v] of before) localStorage.setItem(k, v)
+  await tabs[1].getState().pullState()
+  tell()
+  expect(tabs[0].getState().S.workouts[0].note).toBe('mine')
+  await settle()
+  for (const S of everywhere()) expect(S.get('w1')).toBe('mine')
 })
 
 describe('any order', () => {

@@ -14,6 +14,7 @@ import {
   readAdopt,
   readOwner,
   readWid,
+  readWidLine,
   readWidOwner,
   storedOwed,
   userShape
@@ -77,7 +78,8 @@ export function joinSaved(ctx: Ctx, S: State, prev: State | undefined) {
 
 // Another tab saved: this one takes that copy at once, with where it stands with the server (its
 // marker and dirty flag), so it shows it and never writes over it (syncFromSaved). With a change here
-// that storage refused, the two are joined instead, saved and pushed like any change.
+// that storage refused, or that the other tab had not seen when it saved, the two are joined instead,
+// saved and pushed like any change.
 // A tab the owner changed under takes the new owner's saved copy as it is, with where it stands
 // with the server: it has no changes of its own to join, only the previous owner's copy, or a
 // guest's, which must not go into it.
@@ -149,12 +151,14 @@ export function syncFromSaved(ctx: Ctx) {
   const theirs = readSaved()
   if (!theirs) return
   const mine = ctx.get().S
-  // All this tab has is saved, and the other tab's copy was made on top of it: that one is the later. Joined
-  // like two devices' copies, what the other tab had just pulled lost to the older copy here.
-  const merged = ctx.storeLag ? joinTabs(mine, theirs, false) : theirs
+  // Made on top of all this tab has, the other tab's copy is the later one. Joined like two devices' copies,
+  // what the other tab had just pulled lost to the older copy here.
+  const line = readWidLine()
+  const onTop = !ctx.storeLag && ctx.seenWid !== null && line.includes(ctx.seenWid)
+  const merged = onTop ? theirs : joinTabs(mine, theirs, false)
   ctx.seenWid = wid
-  if (sameCopy(merged, mine)) return
   if (sameCopy(merged, theirs)) {
+    if (sameCopy(theirs, mine)) return
     merged._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
     ctx.meta.set(merged, { owed: storedOwed() })
     registerCustom(merged.customEx)
@@ -162,6 +166,9 @@ export function syncFromSaved(ctx: Ctx) {
     ctx.set({ S: merged })
     return
   }
+  // Saved, or each tab would go on sending its own copy: not to a tab of an older version of the app, which
+  // joins every copy it hears of and would answer this one with its own.
+  if (!line.length && sameCopy(merged, mine)) return
   persist(ctx, merged, true, true, false) // each tab notes its own edits
 }
 

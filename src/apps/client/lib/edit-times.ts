@@ -166,13 +166,8 @@ export function firstEdits(S: Doc, { known, inflight, defaults }: Omit<Standing,
 }
 
 /** The edits after a unit switch made on another device was carried out on this copy: they stay the edits they
-    were, and what only that changed goes up as changed `at` now. `known` is as knownAfterConversion leaves it. */
-export function convertEdits(
-  before: Doc,
-  after: Doc,
-  { known, edits, inflight, defaults = {} }: Standing,
-  at: number
-): Edits {
+    were, and what only that changed is none: it loses to any edit it meets (DEFAULT_AT). `known` is as knownAfterConversion leaves it. */
+export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, defaults = {} }: Standing): Edits {
   const was = localRecords(before, known)
   const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c.at]))
   const out: Edits = { ...edits }
@@ -182,7 +177,7 @@ export function convertEdits(
     const e = editOf(edits, key, old)
     if (e) out[key] = { ...e, h: l.h }
     else if (differs(l, known[key]) && !isDefault(l, known[key], defaults))
-      out[key] = { at: sent.get(key) ?? at, h: l.h }
+      out[key] = { at: sent.get(key) ?? DEFAULT_AT, h: l.h }
     else drop(out, key)
   }
   return out

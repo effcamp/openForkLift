@@ -679,8 +679,10 @@ describe('an edit made before the start has read which server this phone is pair
     await useStore.getState().boot()
     const known = () => { const { server, cursor, known } = JSON.parse(localStorage.getItem('gym_records')); return { server, cursor, known } }
     const before = known()
+    useStore.getState().unsyncedChanges() // as the screens ask
     useStore.getState().update(S => { S.restSec = 45 })
     expect(known()).toEqual(before)
+    expect(Object.keys(JSON.parse(localStorage.getItem('gym_records')).edits)).toEqual(['setting:restSec'])
     expect(before.server).toBe(BASE)
   })
 })

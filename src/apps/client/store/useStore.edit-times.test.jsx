@@ -476,6 +476,33 @@ it('a backup put in place is chosen then, also what of it was here already', asy
   expect(store().S.restSec).toBe(45)
 })
 
+it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a record only converted to a unit another device switched to loses to one %s meanwhile', async (_, mut, ends) => {
+  there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+  await here(note('mine')) // sent and answered, with nothing said of the switch
+  const seen = server.seen(), at = clock
+  const other = server.doc()
+  mut(other) // on a device without a connection
+  later()
+  await store().pullState()
+  await store().pullState()
+  await restart()
+  server.sendFrom(seen, other, at)
+  await settle()
+  expect([store().S.unit, w1()]).toEqual(['lb', ends])
+})
+
+it('a time there was no room for is saved once there is', async () => {
+  link = 'down'
+  const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })
+  await here(note('mine'))
+  set.mockRestore()
+  there(note('later'))
+  store().update(S => { S.active = { id: 'a', d: '2026-12-01', start: 1, entries: [] } })
+  await restart()
+  await settle()
+  expect(w1()).toBe('later')
+})
+
 it('nothing done in the tour touches the times of the real edits', async () => {
   link = 'down'
   await here(rest(45))

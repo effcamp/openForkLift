@@ -94,8 +94,8 @@ export function noteChange(ctx: Ctx, prev: State, S: State, how: Partial<EditTim
   noteUntimed(ctx, r, prev)
   const was = r.edits
   r.edits = editsAfter(ctx, r, prev, S, how)
-  if (r.edits === was) return
-  saveEdits(ctx)
+  // Or not saved yet, from when there was no room for them.
+  if (r.edits !== was || ctx.recsUnsaved) saveEdits(ctx)
 }
 
 function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditTime> = {}): Edits {
@@ -129,7 +129,7 @@ export function loadRecs(ctx: Ctx, unpaired = false): Recs {
   const owner = ctx.get().user?.id || null
   const base = serverBase(ctx)
   const server = base || ''
-  const here = (r: Recs) => r.server === server || (unpaired && base === null)
+  const here = (r: Recs) => (unpaired && base === null ? !!r.server : r.server === server)
   const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && here(r) && !!r.known
   if (ctx.recsUnsaved && mine(ctx.recs)) return ctx.recs
   let saved: Recs | null = null
@@ -263,8 +263,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
     const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S)
-      r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF }, serverNow(ctx))
+    if (base !== S) r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF })
     const out = applyPulled(base, known, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,
