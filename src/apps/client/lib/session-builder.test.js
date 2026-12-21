@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildSession, swapPick, sessionRoutine, targetMuscles, estimateMinutes, capOf } from './session-builder.ts'
+import { buildSession, swapPick, sessionRoutine, targetMuscles, minutesOf, capOf } from './session-builder.ts'
 import { EXIDX } from '@forklift/core/exercises'
 import { musclesOf } from '@forklift/core/muscles'
 import { exAvailable } from './equipment.ts'
@@ -21,7 +21,7 @@ describe('session builder', () => {
     for (const minutes of [20, 40, 60]) {
       const s = buildSession(base(), opts({ terms: ['group:legs'], minutes }))
       expect(Math.abs(s.minutes - minutes), String(minutes)).toBeLessThanOrEqual(8)
-      expect(s.minutes).toBe(estimateMinutes(base(), s.picks.map(p => p.cfg)))
+      expect(s.minutes).toBe(minutesOf(base(), s.picks.map(p => p.cfg)))
     }
   })
 

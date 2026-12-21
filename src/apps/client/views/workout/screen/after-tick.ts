@@ -1,31 +1,23 @@
 // What a ticked set leads to: which rest starts, and which exercise is next.
 import { hasOpenSets } from '@forklift/core/cut-sets'
-import { setSpanAt, supersetUnits } from '@forklift/core/history'
+import { supersetUnits } from '@forklift/core/history'
 import type { SetRow } from '@forklift/core/model'
-import { pyramidRestFor } from '@forklift/core/pyramid'
-import { defaultRest } from '@forklift/core/rest-defaults'
+import { pickedSetRest, restInUnit, SWITCH_SIDES_SEC } from '@forklift/core/rest-in-unit'
 import {
   nextUnfinishedUnit,
-  ownSetRest,
   restAfterSet,
   restKindAfter,
   restOnRecheck,
-  restSecFor,
   setProgressHighWater,
   sideRestFor,
   supersetFlowStep,
-  transitionRestFor,
-  warmupRestSecFor
+  transitionRestFor
 } from '@forklift/core/supersetFlow'
 import { isWarmupRow, type Side } from '@forklift/core/workout-model'
 import { useUI } from '../../../store/useUI.ts'
 import type { Active, FocusProgress, Live } from '../types.ts'
 import type { Flow } from './flow.ts'
 import { liveState, startRest, update } from './live.ts'
-
-// The pause between the left and the right side of one timed per-side set (owner's call): long
-// enough to turn over, far shorter than the rest the set earns once both sides are held.
-export const SWITCH_SIDES_SEC = 10
 
 // One side of a per-side reps set ticked, the other still to go: the set's own rest when it
 // has one ("Rest after this set", #853), else the exercise's break between sides
@@ -34,7 +26,7 @@ export function restBetweenSides(idx: number, i: number, side: Side) {
   const e = liveState().active?.entries[idx]
   const row = e?.sets?.[i]
   if (!e || !row?.sides?.[side]?.done || row.sides[side === 'L' ? 'R' : 'L']?.done) return
-  const ownSec = ownSetRest(e.sets[setSpanAt(e.sets, i)[0]])
+  const ownSec = pickedSetRest(e, i)
   const pause = sideRestFor(e.target, { timed: false, ownSec })
   if (pause != null && pause > 0) startRest(pause, idx, { kind: 'switch', forSet: i })
 }
@@ -63,24 +55,17 @@ function afterTick(S: Live, idx: number, i: number): After {
   return { ...at, rest: restEarned(S, at) }
 }
 
-// The rest this set has earned: the exercise's own restSec when it set one, the default for
-// a main lift or an accessory when it did not, and the longest of the group's across a superset (issue #10).
+// The rest this set has earned: its own, the one into the next exercise, or the exercise's (restInUnit).
 // Resolved once here so every branch below times the same break.
 function restEarned(S: Live, { A, idx, i, unit = [idx], unitDone, nextUnit }: Omit<After, 'rest'>): number {
-  const e = A.entries[idx]!
   // A set given its own rest in its menu (#609) keeps it, whatever the exercise would rest.
-  const own = ownSetRest(e.sets[setSpanAt(e.sets, i)[0]])
+  const own = pickedSetRest(A.entries[idx], i)
   if (own != null) return own
   // The exercise is done and another follows: the rest into it may be a transition of its
   // own (D#487), the exercise's or the profile's.
   const into = unitDone && nextUnit ? transitionRestFor(A.entries, unit, S.nextRestSec) : null
   if (into !== null) return into
-  // A pyramid set may carry its own rest, standing in for the exercise's (pyramidRestFor).
-  const setRest = { idx, sec: pyramidRestFor(e.target, e.sets, i) }
-  const restSec = restSecFor(A.entries, unit, id => defaultRest(S, id), setRest)
-  // A warm-up ramp set may rest shorter than a work set (the exercise's warmupRestSec, else the
-  // profile's); the last ramp set, into the first work set, still gets the working rest.
-  return warmupRestSecFor(e, i, restSec, S.warmupRestSec)
+  return restInUnit(S, A.entries, unit, idx, i)
 }
 
 // A re-check of finished work must not navigate or reopen a sheet, but it may still owe

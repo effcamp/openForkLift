@@ -77,13 +77,29 @@ one. `ActiveWorkout` calls one hook per job and draws one component per part; ev
 | other changes to an exercise: a typed number, a set more, a pair | `entry-edits.ts`, `rows.ts` (remove, undo, copy) |
 | moving the marker and the exercises | `moves.ts` |
 | folding, scrolling, hardware keys, the lock screen's buttons, the swipe hint, "training now" | `use-*.ts` |
-| the header, the notices, one exercise or superset, the end | `WorkoutHeader.tsx`, `SessionNotices.tsx`, `UnitCard.tsx`, `SessionEnd.tsx` |
+| the header, its timeline, the notices, one exercise or superset, the end | `WorkoutHeader.tsx`, `Timeline.tsx`, `SessionNotices.tsx`, `UnitCard.tsx`, `SessionEnd.tsx` |
 | the header's ⋯ menu, and the gym | `session-menu.ts`, `gym.ts` |
 | an exercise's rest and progression settings, and keeping them in the routine | `entry-settings.ts`, `keep-in-routine.ts` |
 | adding, removing, discarding, ticking everything | `add-exercise.ts`, `remove-exercise.tsx`, `finish.ts` |
 
 What a button does reads the workout as it is now (`live.ts`), never a render's copy, so a timer or the lock
 screen can call it at any moment.
+
+## Time left
+
+The header's bar is a video player's timeline (issue #478): time so far, minutes left, finish time. All of
+it comes from one estimate, `packages/core/time-left.ts`, which the session builder uses too. The app calls
+it through `lib/time-left.ts`, which adds the length of groups that run on the clock.
+
+- It walks the open sets in the order the screen does and adds up what each takes from tick to tick. That is
+  the median of the exercise's last 5 sessions (`paceOf`), else the plan: 4 s a rep and at least 35 s a set,
+  plus the rest `rest-in-unit.ts` gives, the same one the rest timer starts. Holds, cardio and clocks always go by
+  their own length. Moving to another exercise is your usual gap, else 90 s.
+- From the third pace it can read today, the estimate leans towards how today is going, by 30% down or 40% up at most.
+- Over time, it stands at what the open sets need, so the finish moves. The finish shown stays until it is
+  2 minutes off or the sets change (`timelineOf`).
+- It is one line at any size. Too narrow, the minutes left go and the finish stays; beside the name, the word
+  "sets" goes first and then the volume.
 
 ## Controls
 
