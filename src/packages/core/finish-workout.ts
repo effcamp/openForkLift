@@ -70,7 +70,7 @@ function finishedRow(set: SetRow): SetRow {
 // workout-pause.ts) is never a break.
 export const FORGOTTEN_GAP_MS = 20 * 60 * 1000
 export const LONG_BREAK_MS = 2 * 60 * 60 * 1000
-const BURST_MS = 20 * 1000
+export const BURST_MS = 20 * 1000
 
 // How long a ticked row itself took: a cardio row its minutes, a hold its seconds (both sides of
 // a per-side hold). A 30-minute treadmill finisher ticked at its end follows the last lift by

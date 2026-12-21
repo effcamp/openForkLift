@@ -1274,6 +1274,22 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .wprog-row .wprog,.whdr.stick .wprog-row .wprog{flex:1;min-width:0;margin-bottom:0}
 .whdr.stick .wprog-row{margin-bottom:2px}
 .wvol{flex:none;font-size:var(--fs-caption);line-height:12px;color:var(--label-2);font-variant-numeric:tabular-nums;white-space:nowrap}
+/* The bar of a running workout as a player's timeline (#478): time so far, bar, minutes left and finish
+   time. One line at any width and text size. Too narrow for all of it, the minutes left go and the finish
+   stays: the em here is this text's own, so larger text counts as narrower. */
+.wtime-box{container-type:inline-size;font-size:var(--fs-caption);margin-bottom:2px}
+.wtime{display:flex;align-items:center;gap:8px;height:1.35em;line-height:1.35;white-space:nowrap;font-variant-numeric:tabular-nums}
+.wtime .wprog,.whdr.stick .wtime .wprog{flex:1;min-width:0;margin-bottom:0}
+.wtime-so-far{flex:none;font-weight:600}
+.wtime-left{flex:none;color:var(--label-2)}
+@container (max-width:17em){.wtime-min{display:none}}
+/* The sets and the volume over it, one line too. Between the buttons there may be as little as 66 px (320 px
+   wide, with the sync button), and a little of the gaps beside it, so what doesn't fit goes whole: the word first, then the volume, which wraps
+   out of the one line there is. Down there the word is back, as "8/19" alone says little. */
+.whdr-mid{container-type:inline-size}
+.whdr-mid .sub.whdr-count{display:flex;flex-wrap:wrap;justify-content:center;column-gap:.3em;height:1.35em;line-height:1.35;margin-inline:-6px;white-space:nowrap}
+@container (min-width:5.6em) and (max-width:9.2em){.whdr-count.vol .whdr-word{display:none}}
+@container (max-width:3.7em){.whdr-word{display:none}}
 .exmedia{position:relative;border-radius:var(--r-lg);overflow:hidden;background:var(--paper);margin-bottom:12px}
 .exmedia img{width:100%;height:320px;object-fit:contain;display:block}
 .exmedia .gifhint{
