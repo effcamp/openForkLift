@@ -2,7 +2,7 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
-import { isShort } from '@forklift/core/cut-sets'
+import { isShort, saysNothing } from '@forklift/core/cut-sets'
 import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
 import { buildPlannedEntry } from '@forklift/core/session-start'
 import { workoutAt, modeOf } from '@forklift/core/history'
@@ -119,18 +119,26 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     seen.add(entry.id)
     const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
     const { next, nextHold } = nextTime(st, w, entry, today, holds)
-    // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    // Fewer sets on purpose (core/short-session.ts) are held against as many of last time's.
-    const alike = <T>(before: T[] | null, now: readonly T[]): T[] | null =>
-      isShort(w) ? (before?.slice(0, now.length) ?? null) : before
-    const trend =
-      today.length && (last || !holds.length)
-        ? trendOf(today, alike(last, today))
-        : holdTrendOf(holds, alike(lastHolds, holds))
+    const trend = trendFor(isShort(w), { today, last, holds, lastHolds })
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows
 }
+
+type Sides = { today: WorkSet[]; last: WorkSet[] | null; holds: HoldSet[]; lastHolds: HoldSet[] | null }
+// Lifted and held in one session: the lift decides the arrow where it has a last time. Fewer sets on purpose
+// (core/short-session.ts): then the best set is held against the best one of last time.
+function trendFor(short: boolean, { today, last, holds, lastHolds }: Sides): Trend | null {
+  const lifts = (sets: WorkSet[]): WorkSet[] => (short ? best(sets, s => s.r) : sets)
+  const held = (sets: HoldSet[]): HoldSet[] => (short ? best(sets, s => s.sec) : sets)
+  return today.length && (last || !holds.length)
+    ? trendOf(lifts(today), last && lifts(last))
+    : holdTrendOf(held(holds), lastHolds && held(lastHolds))
+}
+
+// The heaviest set, and the longest of those.
+const best = <T extends { w: number }>(sets: readonly T[], much: (s: T) => number): T[] =>
+  [...sets].sort((a, b) => b.w - a.w || much(b) - much(a)).slice(0, 1)
 
 /** The sets and the holds of the last earlier session that had them, each looked for while today has some. */
 function lastTime(workouts: Workout[], id: string, today: WorkSet[], holds: HoldSet[]) {
@@ -138,7 +146,8 @@ function lastTime(workouts: Workout[], id: string, today: WorkSet[], holds: Hold
     lastHolds: HoldSet[] | null = null
   for (let i = workouts.length - 1; i >= 0 && ((today.length && !last) || (holds.length && !lastHolds)); i--) {
     const prev = (workouts[i]!.entries || []).find(e => e?.id === id)
-    if (!prev) continue
+    // One set to failure in a workout short on time is no last time to beat, or to fall short of.
+    if (!prev || saysNothing(workouts[i], prev)) continue
     if (today.length && !last) {
       const sets = workSets(prev)
       if (sets.length) last = sets

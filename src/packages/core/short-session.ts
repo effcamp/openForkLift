@@ -14,7 +14,7 @@
 // session about to start and one that is running are counted differently (time-left.ts).
 import { usesBar } from './bar.ts'
 import { hasOpenSets, isSkipped, noteCut } from './cut-sets.ts'
-import { beatsWeight, exerciseOf } from './exercises.ts'
+import { beatsWeight, exerciseOf, isAssisted } from './exercises.ts'
 import { modeOf, setSpanAt, supersetUnits, type Unit } from './history.ts'
 import { isCompoundEx, isSoftEx, liftKindOf } from './lift-kind.ts'
 import type { Entry, SetRow, State } from './model.ts'
@@ -32,8 +32,9 @@ export const SHORT_CHOICES_LEFT: readonly number[] = [15, 30, 45]
 
 // The patterns with a loaded bar on you or over you: the lifts no one should be told to fail.
 const HEAVY_PATTERNS = new Set(['squat', 'hinge', 'lunge', 'horizontal-push', 'vertical-push', 'olympic'])
-const HEAVY_NAME =
-  /squat|deadlift|good[- ]?morning|lunge|step[- ]?up|(bench|chest|floor|push|shoulders?|overhead|military|neck) press|clean|snatch|jerk/i
+// Without a pattern the name decides, and in doubt a bar is heavy: only a row or a hip thrust can be let go of.
+const LETS_GO = /\brow\b|hip thrust|glute bridge/i
+const HEAVY_ALL_THE_SAME = /squat|clean/i
 
 /**
  * Whether a short session treats an exercise as a main lift: your own say (lift-kind.ts), else a compound lift with
@@ -45,7 +46,7 @@ export function isHeavyLift(S: Profile, id: string): boolean {
   if (own) return own === 'main'
   const ex = exerciseOf(id)
   if (!ex || !usesBar(ex) || !isCompoundEx(id)) return false
-  return ex.pt ? HEAVY_PATTERNS.has(ex.pt) : HEAVY_NAME.test(ex.n)
+  return ex.pt ? HEAVY_PATTERNS.has(ex.pt) : !LETS_GO.test(ex.n) || HEAVY_ALL_THE_SAME.test(ex.n)
 }
 
 /* ---------- leg, push, pull ---------- */
@@ -91,9 +92,13 @@ const isCardioEntry = (e: Indexed): boolean => modeOf({ ...e.target, id: e.id })
 const repsOf = (e: Indexed): number => Math.max(1, Number(e.target?.reps) || 1)
 
 // The set that stays: the heaviest one (on an assistance machine the least help), the first of equals.
-function topSetAt({ id, sets }: Entry, work: readonly number[]): number {
+function topSetAt({ id, sets, target }: Entry, work: readonly number[]): number {
   const load = (i: number): number => Number(sets[i]?.w) || 0
-  return work.reduce((top, i) => (beatsWeight(id, load(i), load(top)) && load(top) > 0 ? i : top), work[0] ?? 0)
+  const ref = { id, target }
+  // No help at all is the hardest an assistance machine gets.
+  const beats = (i: number, top: number): boolean =>
+    isAssisted(ref) && !(load(top) > 0) ? false : beatsWeight(ref, load(i), load(top))
+  return work.reduce((top, i) => (beats(i, top) ? i : top), work[0] ?? 0)
 }
 
 // A top set stopped short of failure: no failure mark, no drops, no bursts after it, no "as many as you can".
@@ -125,7 +130,12 @@ const toFailure = (entry: Entry): boolean =>
 function toOneSet(S: Profile, entry: Entry): Entry {
   const { sets } = entry
   const work = sets.flatMap((row, i) => (isWarmupRow(row) ? [] : [i]))
-  const open = work.filter(i => !hasCompletedWork(sets[i]))
+  // The other side of a hold with one side done belongs to that set, so it is not an open one.
+  const halfDone = (i: number): boolean => {
+    const [at, n] = setSpanAt(sets, i)
+    return n > 1 && sets.slice(at, at + n).some(hasCompletedWork)
+  }
+  const open = work.filter(i => !hasCompletedWork(sets[i]) && !halfDone(i))
   if (!open.length) return entry
   const heavy = isHeavyLift(S, entry.id)
   // A main lift that builds up to its heaviest set still gets it.
@@ -141,7 +151,7 @@ function toOneSet(S: Profile, entry: Entry): Entry {
     sets: sets.flatMap((row, i) => {
       if (kept(i)) return [mark(row)]
       // With its work sets done, a warm-up left open has nothing to warm up for.
-      return gone.includes(row) || (keep < 0 && !hasCompletedWork(row)) ? [] : [row]
+      return gone.includes(row) || (keep < 0 && isWarmupRow(row) && !hasCompletedWork(row)) ? [] : [row]
     })
   }
   noteCut(out, gone)
@@ -170,11 +180,17 @@ export function shortSession<E extends Entry>(S: Profile, entries: readonly E[],
   const units = supersetUnits(entries)
   const clocks = units.filter(u => opts.clocked([...entries], u))
   const onClock = (idx: number): Unit | undefined => clocks.find(u => u.includes(idx))
-  const lifting = entries.some(e => !isCardioEntry(e))
+  const lifting = entries.some(e => !isCardioEntry(e) && !isSoftEx(e.id))
   const goes = (e: Entry, idx: number): boolean =>
     lifting && isCardioEntry(e) && !units.some(u => u.length > 1 && u.includes(idx))
 
   const out: Entry[] = entries.map((e, idx) => {
+    // Skipped by you earlier: it stays that way, and comes back with one set like the rest.
+    if (isSkipped(e) && !e.sets.some(hasCompletedWork)) {
+      if (onClock(idx) || isCardioEntry(e)) return e
+      const { skipped: _skipped, ...back } = e
+      return { ...toOneSet(S, back), skipped: true }
+    }
     if (!hasOpenSets(e)) return e
     if (goes(e, idx)) return skip(e)
     return onClock(idx) || isCardioEntry(e) ? e : toOneSet(S, e)

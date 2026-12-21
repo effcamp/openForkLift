@@ -80,7 +80,10 @@ function sameAgain(lift: TrainedLift, rule: ProgressionRule): Prescription {
     const { reached: _reached, ...sets } = setsReached(lift)
     return { ...again, weight: 0, reps, ...sets, ...rule.again?.(lift) }
   }
-  return { ...again, ...(w > 0 ? { weight: w } : {}), reps, ...rule.again?.(lift) }
+  // With "Last time" for the reps (session-start.ts startsFromLast), rows that opened above the aim still do.
+  const full = lift.sessions.findLast(s => !s.neutral)
+  const beyond = last.short === true && !rule.climbsRange && reps === cfg.reps && (full?.low ?? 0) >= (reps ?? 0)
+  return { ...again, ...(w > 0 ? { weight: w } : {}), ...(beyond ? {} : { reps }), ...rule.again?.(lift) }
 }
 
 export function prescribe(

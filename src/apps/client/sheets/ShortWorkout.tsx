@@ -3,7 +3,7 @@
 import { hasOpenSets, isShort, isSkipped } from '@forklift/core/cut-sets'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
-import { setLabel, setsDoneActive } from '@forklift/core/history'
+import { setLabel } from '@forklift/core/history'
 import { exerciseNameClass, exerciseNameFor, t } from '@forklift/core/i18n'
 import type { Entry, State, Workout } from '@forklift/core/model'
 import { SHORT_CHOICES, SHORT_CHOICES_LEFT, shortAim } from '@forklift/core/short-session'
@@ -164,8 +164,6 @@ export function shortWorkoutSheet(ids: readonly string[], onFull: () => void) {
   ))
 }
 
-const sameSession = (A: Workout | null | undefined, id: string): A is Workout => A?.id === id
-
 /** The rest of the running workout, when time runs out on the way. Only sets not done yet change. */
 export function shortenWorkoutSheet() {
   const st = S()
@@ -179,11 +177,10 @@ export function shortenWorkoutSheet() {
   const apply = (entries: Entry[], minutes: number) => {
     const before = active.entries
     const { cur, short } = active
-    const done = setsDoneActive(active)
-    // A set ticked on another device, or by the lock screen, while the sheet was open: that one wins.
-    const untouched = (A: Workout | null | undefined): A is Workout =>
-      sameSession(A, active.id) && setsDoneActive(A) === done && A.entries.length === before.length
-    if (!untouched(S().active)) {
+    // A set ticked or changed meanwhile, by the lock screen or another device: that one wins.
+    const stands = (A: Workout | null | undefined, as: Entry[]): A is Workout =>
+      A?.id === active.id && JSON.stringify(A.entries) === JSON.stringify(as)
+    if (!stands(S().active, before)) {
       toast(t('The workout moved on meanwhile. Try again.'))
       return
     }
@@ -201,8 +198,12 @@ export function shortenWorkoutSheet() {
     ui().toast(t('Shortened to about {0} min', minutesLeft(S(), { ...active, entries }, entries, null)), {
       action: t('Undo'),
       onAction: () => {
+        if (!stands(S().active, entries)) {
+          toast(t('The workout moved on meanwhile, so it stays as it is.'))
+          return
+        }
         update(s => {
-          if (!untouched(s.active)) return
+          if (!s.active) return
           s.active.entries = before
           s.active.cur = cur ?? 0
           if (isShort({ short })) s.active.short = short

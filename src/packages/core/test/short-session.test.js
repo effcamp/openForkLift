@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { EXDB } from '../exercises.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
 import { lastEntryFor, freestyleConfig } from '../history.ts'
 import { performanceTrend } from '../deload-cycle.ts'
@@ -183,5 +184,39 @@ describe('the workout after a short one', () => {
     expect(performanceTrend(S, today).trend).toBe(null)
     delete S.workouts[0].short
     expect(performanceTrend(S, today).trend).toBe('falling')
+  })
+})
+
+describe('what an earlier version got wrong', () => {
+  it('keeps a bar on you from failure under any name', () => {
+    expect(['6270', '4866', '0055', '5668', '0036'].map(id => isHeavyLift({}, id))).toEqual([true, true, true, true, true])
+  })
+
+  it('never keeps the lightest set because it has no weight', () => {
+    const [e] = short(state([lift(BENCH, { sets: 3, weight: 0, pyramid: [10, 8, 6], pyramidWeight: [0, 70, 80] })]))
+    expect(work(e)).toMatchObject([{ w: 80, r: 6 }])
+  })
+
+  it('leaves the other side of a hold under way', () => {
+    const S = state([{ id: CURL, mode: 'time', sets: 3, sec: 30, side: true }])
+    const [hold] = build(S)
+    const run = n => shortSession(S, [{ ...hold, sets: hold.sets.map((s, i) => (i < n ? { ...s, done: true } : s)) }], { minutes: 60, estimate: () => 1, clocked: () => false })[0]
+    expect(run(1).sets.map(s => [s.side, !!s.done])).toEqual([['L', true], ['R', false]])
+    expect(run(3).sets).toHaveLength(4)
+    expect(run(3).cut).toBe(1)
+  })
+
+  it('leaves a run its cardio when the rest is stretching', () => {
+    const stretch = EXDB.find(e => e.cat === 'stretching').id
+    const out = short(state([walk, { id: stretch, mode: 'time', sets: 1, sec: 30 }]))
+    expect(out.some(e => e.skipped)).toBe(false)
+  })
+
+  it('brings an exercise skipped earlier back with one set', () => {
+    const S = state([lift(SQUAT), lift(PULLDOWN)])
+    const [squat, pull] = build(S)
+    const [, out] = shortSession(S, [squat, { ...pull, skipped: true }], { minutes: 60, estimate: () => 1, clocked: () => false })
+    expect(out.skipped).toBe(true)
+    expect(work(out)).toMatchObject([{ failure: true }])
   })
 })

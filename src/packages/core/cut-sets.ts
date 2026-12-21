@@ -10,7 +10,7 @@
 //             Progression keeps weight and aim after a session with one (progression/sessions.ts).
 import { isAssisted } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import type { Entry, SetRow, Workout } from './model.ts'
+import type { Entry, ExCfg, SetRow, Workout } from './model.ts'
 
 type Rows = readonly SetRow[]
 type Skippable = { skipped?: unknown; sets?: readonly { done?: boolean }[] | null } | null | undefined
@@ -93,14 +93,26 @@ export function saysNothing(w: { short?: unknown } | null | undefined, entry: En
   if ((Number(entry.cut) || 0) > 0) return true
   const rows = judgedRows(entry.sets)
   const asked = entry.target ?? {}
-  const weight = Number(asked.weight) || 0
-  // Weights are rounded when an exercise has a unit of its own, so a hair less is not lighter.
-  const lighter = (w: number): boolean =>
-    weight > 0 && (isAssisted({ id: entry.id, target: asked }) ? w > weight * 1.01 : w < weight * 0.99)
-  const met = (s: SetRow): boolean =>
+  // Cardio and carries keep no aim of their own to hold them against.
+  const met = (s: SetRow, k: number): boolean =>
     s.done === true &&
-    (s.r == null || s.r >= (asked.reps ?? 0)) &&
-    (s.sec == null || s.sec >= (asked.sec ?? 0)) &&
-    !lighter(Number(s.w) || 0)
-  return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met)
+    s.min == null &&
+    s.m == null &&
+    (s.r == null || s.r >= repsAsked(asked, k)) &&
+    (s.sec == null || s.sec >= (asked.sec ?? 0))
+  return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met) || lighterThanAsked(entry, rows)
+}
+
+function repsAsked(asked: ExCfg, k: number): number {
+  const own = asked.rowReps?.[k] ?? asked.pyramid?.[k]
+  return own === 'max' ? 0 : (own ?? asked.reps ?? 0)
+}
+
+// By the heaviest set, as progression reads a session: the ones after it may be planned lighter.
+function lighterThanAsked(entry: Entry, rows: Rows): boolean {
+  const weight = Number(entry.target?.weight) || 0
+  const done = rows.map(s => Number(s.w) || 0)
+  if (!(weight > 0) || !done.length) return false
+  // Weights are rounded when an exercise has a unit of its own, so a hair less is not lighter.
+  return isAssisted(entry) ? Math.min(...done) > weight * 1.01 : Math.max(...done) < weight * 0.99
 }
