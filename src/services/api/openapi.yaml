@@ -41,10 +41,11 @@ info:
     State-changing browser requests must come from the app's own origin. The server
     checks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);
     a mismatch is refused with `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}` on any
-    non-GET route. Exempt: `POST /api/login/device` and `POST /api/register/device`, which
-    the phone app calls from its own origin (the token comes back in the body, never as a
-    cookie), and any request a Bearer token authenticates by itself: a valid session token,
-    with no session cookie beside it, on any route but the sign-in ones. A cross-origin
+    non-GET route. `POST /api/login/device` and `POST /api/register/device` also take the
+    phone app's own origin (`https://localhost` or `http://localhost`; the token comes back in the body, never
+    as a cookie). Exempt: the connector's `/api/oauth/register`, `/token` and `/revoke`, a call to
+    `tokenData.*` or `tokenFood.*` alone (none of them reads a cookie), and any request
+    a Bearer token authenticates by itself: a valid session token, with no session cookie beside it, on any route but the sign-in ones. A cross-origin
     request whose Bearer does not buy the exemption is refused before any handler runs:
     `401 {"error":"not signed in"}` when that Bearer does not verify and is the only
     credential (an app whose token was revoked), the 403 otherwise. The browser's password
@@ -248,8 +249,8 @@ paths:
       description: |
         Like `POST /api/login/password`, but for the phone app: the answer carries a device
         token in the body and sets no cookie. The token does not expire while it is used and
-        is listed in `account.sessions` under `label`. CSRF-exempt: the app calls it from its
-        own WebView origin, and nothing in the answer is readable cross-site.
+        is listed in `account.sessions` under `label`. A browser request is taken from the
+        app's own WebView origin as well as `ORIGIN`, and from no other (see *CSRF*).
       requestBody:
         required: true
         content:
@@ -351,7 +352,7 @@ paths:
       summary: Create the owner from the phone app
       description: |
         Like `POST /api/register/password`, from the phone app: the answer carries a device
-        token and sets no cookie. CSRF-exempt, like `POST /api/login/device`.
+        token and sets no cookie. It takes the same origins as `POST /api/login/device`.
       requestBody:
         required: true
         content:
