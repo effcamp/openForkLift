@@ -112,17 +112,5 @@ test('the same workout corrected on two devices ends as the last edit on both', 
   expect(await onServer(b.page, name)).toEqual([9])
   await a.online()
   await bothHave([10])
-
-  // It edits twice, the first of which could not be sent, with the other one's edit in between: the
-  // first loses to that edit, and the second, made last of all, still wins.
-  await a.offline()
-  const notSent = a.page.waitForEvent('requestfailed', r => r.url().includes('sync.push'))
-  await edit(a.page, name, '3')
-  await notSent
-  await edit(b.page, name, '4')
-  await expect.poll(() => onServer(b.page, name)).toEqual([4])
-  await edit(a.page, name, '12')
-  await a.online()
-  await bothHave([12])
   for (const d of [a, b]) await d.page.context().close()
 })

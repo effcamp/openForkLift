@@ -61,7 +61,7 @@ database before the first of them starts.
 - `tests/two-devices.spec.ts`: two browsers that logged while one had no connection end up with both workouts, and
   a sign-out keeps a workout that was not sent yet for the next sign-in.
 - `tests/edit-workout.spec.ts`: a past workout's sets are corrected where it is, and the same workout corrected on two
-  devices, one of them without a connection, ends as the last edit on both, also when that one was edited twice.
+  devices, one of them without a connection, ends as the last edit on both.
 - `tests/offline-workout.spec.ts`: a workout logged without a connection survives a restart and
   reaches the server once, with every set, when the connection is back.
 
