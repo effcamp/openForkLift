@@ -95,8 +95,8 @@ AM/PM, "1:12 PM" (issue #492). `fmtClock(ms)` writes an instant and `fmtClockTim
 from `@forklift/core/format`. The rule covers `src/apps/client` and `src/packages/core` and refuses
 `toLocaleTimeString`, Intl options with an hour, and a stored time (`x.time`, `clockOf(…)`) or one written out
 from 13:00 on that goes into `t()`, a toast, a JSX child or a label. A time first put in a variable of another
-name gets past it. Stored, sent and exported times stay `HH:MM`. A length of time is `fmtDuration` or
-`fmtStopwatch` (`lib/duration.ts`).
+name gets past it, and Java is not covered: there it is `FoodReminderPlan.clockText`. Stored, sent and exported
+times stay `HH:MM`. A length of time is `fmtDuration` or `fmtStopwatch` (`lib/duration.ts`).
 
 ## Format: Biome, TypeScript first
 
