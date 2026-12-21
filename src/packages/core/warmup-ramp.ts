@@ -156,8 +156,7 @@ export function warmupSource(S: Maybe<State>, cfg: Maybe<WarmCfg>): WarmupSource
  */
 /** A generator rung, before rounding: the bare bar, or a percent of the work weight. */
 export type Rung =
-  | { wb: true; r: number; wp?: undefined; w?: undefined }
-  | { wp: number; r: number; wb?: undefined; w?: undefined }
+  { wb: true; r: number; wp?: undefined; w?: undefined } | { wp: number; r: number; wb?: undefined; w?: undefined }
 export function autoRungs({
   work,
   kg,
