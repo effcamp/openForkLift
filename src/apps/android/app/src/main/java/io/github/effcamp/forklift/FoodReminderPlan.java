@@ -8,6 +8,7 @@ import java.util.Collections;
 import java.util.Iterator;
 import java.util.List;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 
 /**
@@ -18,7 +19,15 @@ import org.json.JSONObject;
  * A reminder, as the app hands it over (lib/food-reminders.ts):
  *   { key, date: "YYYY-MM-DD", time: "HH:MM", title, body, link,
  *     action: { label, calls: [{ proc, input }] } | null,
+ *     snooze: [{ minutes, label }],
  *     check: { proc, input, kind: "dose", supplementId, time } | { proc, input, kind: "meal", slot } | null }
+ *
+ * The snoozed ones are kept by key, each with the reminder whole: the app hands over nothing whose
+ * time has gone, and it must not need the app to ring again.
+ *   { [key]: { at: ms, reminder } }
+ * `at` is a moment, not a wall-clock time: half an hour from now is that in any zone. What the
+ * reminder asks and sends still names the day its dose is for, so one snoozed past midnight counts
+ * on the day it was due.
  */
 final class FoodReminderPlan {
     /** A reminder whose time went by longer ago than this (the phone was off) is dropped, not shown late. */
@@ -79,6 +88,103 @@ final class FoodReminderPlan {
             if (best < 0 || at < best) best = at;
         }
         return best < 0 ? -1 : Math.max(best, now);
+    }
+
+    /** The snoozed reminders with this one put off to `minutes` from now, in place of any earlier snooze of it. */
+    static JSONObject snooze(JSONObject snoozed, JSONObject reminder, int minutes, long now) throws JSONException {
+        return new JSONObject(snoozed.toString())
+                .put(reminder.getString("key"), new JSONObject().put("at", now + minutes * 60_000L).put("reminder", reminder));
+    }
+
+    /** The snoozed reminders whose time has come, soonest first; no more than LATE_MS old, as with due(). */
+    static List<JSONObject> dueSnoozed(JSONObject snoozed, long now) {
+        List<JSONObject> entries = new ArrayList<>();
+        for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
+            JSONObject s = snoozed.optJSONObject(it.next());
+            if (s == null || s.optJSONObject("reminder") == null) continue;
+            long at = s.optLong("at", 0);
+            if (at <= now + EARLY_MS && at > now - LATE_MS) entries.add(s);
+        }
+        Collections.sort(entries, (a, b) -> Long.compare(a.optLong("at"), b.optLong("at")));
+        List<JSONObject> out = new ArrayList<>();
+        for (JSONObject s : entries) out.add(s.optJSONObject("reminder"));
+        return out;
+    }
+
+    /** The snoozed reminders still to come: without those due now and those gone by. */
+    static JSONObject stillSnoozed(JSONObject snoozed, long now) {
+        JSONObject out = new JSONObject();
+        for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONObject s = snoozed.optJSONObject(k);
+            try {
+                if (s != null && s.optLong("at", 0) > now + EARLY_MS) out.put(k, s);
+            } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
+        }
+        return out;
+    }
+
+    /** When the soonest snoozed reminder rings, or -1 for none. */
+    static long nextSnoozed(JSONObject snoozed, long now) {
+        long best = -1;
+        for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
+            JSONObject s = snoozed.optJSONObject(it.next());
+            long at = s == null ? 0 : s.optLong("at", 0);
+            if (at <= now - LATE_MS) continue;
+            if (best < 0 || at < best) best = at;
+        }
+        return best < 0 ? -1 : Math.max(best, now);
+    }
+
+    /** The snoozed reminders after a handover: without those done in the app and those no longer scheduled. */
+    static JSONObject snoozedAfter(JSONObject snoozed, JSONArray settled, JSONArray doses) {
+        JSONObject out = new JSONObject();
+        for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
+            String k = it.next();
+            JSONObject s = snoozed.optJSONObject(k);
+            if (s == null || has(settled, k) || !scheduled(s.optJSONObject("reminder"), doses)) continue;
+            try {
+                out.put(k, s);
+            } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
+        }
+        return out;
+    }
+
+    /**
+     * Whether a dose's reminder is still one of the doses the app says are scheduled
+     * ("supplementId:HH:MM"; none while supplement reminders are off). A handover from an app
+     * without the list (null) says nothing against it.
+     */
+    static boolean scheduled(JSONObject reminder, JSONArray doses) {
+        JSONObject check = reminder == null ? null : reminder.optJSONObject("check");
+        if (check == null) return false;
+        return doses == null || has(doses, check.optString("supplementId") + ":" + check.optString("time"));
+    }
+
+    private static boolean has(JSONArray a, String value) {
+        for (int i = 0; a != null && i < a.length(); i++) if (value.equals(a.optString(i, null))) return true;
+        return false;
+    }
+
+    /**
+     * The snooze lengths that get a button. Android shows three, and Mark as taken is always one of
+     * them: up to two lengths stand beside it; of three, the shortest does, with More… (hasMore)
+     * in the last place, which shows the notification again with the rest.
+     */
+    static List<JSONObject> snoozeButtons(JSONObject r, boolean rest) {
+        List<JSONObject> all = new ArrayList<>();
+        JSONArray options = r.optJSONArray("snooze");
+        for (int i = 0; options != null && i < options.length(); i++) {
+            JSONObject o = options.optJSONObject(i);
+            if (o != null && o.optInt("minutes", 0) > 0) all.add(o);
+        }
+        if (all.size() <= 2) return all;
+        return rest ? all.subList(1, 3) : all.subList(0, 1);
+    }
+
+    static boolean hasMore(JSONObject r, boolean rest) {
+        JSONArray options = r.optJSONArray("snooze");
+        return !rest && options != null && options.length() > 2;
     }
 
     /** The keys that went out, without those older than REMEMBER_MS. */

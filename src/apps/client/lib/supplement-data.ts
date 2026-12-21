@@ -6,6 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
 import { trpcClient } from './trpc.ts'
 import { daysChanged, diaryChanged } from './food-queries.ts'
+import { doseSettled } from './food-reminders.ts'
 import type { Intake, StackItem } from '@forklift/contract/food/types'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -36,13 +37,13 @@ async function dosesChanged(date: string): Promise<void> {
   ])
 }
 
-const take = (
+const take = async (
   item: { supplementId: string; countsTowardTotals?: boolean },
   date: string,
   scheduledTime: string | null,
   servings: number
-) =>
-  trpcClient.food.intakes.take.mutate({
+) => {
+  const taken = await trpcClient.food.intakes.take.mutate({
     supplementId: item.supplementId,
     date,
     scheduledTime,
@@ -50,6 +51,9 @@ const take = (
     ...(item.countsTowardTotals === undefined ? {} : { countsTowardTotals: item.countsTowardTotals }),
     key: newKey()
   })
+  if (scheduledTime) void doseSettled(item.supplementId, date, scheduledTime)
+  return taken
+}
 
 /**
  * Takes a supplement on a day: a scheduled dose, which the server takes once (409 `already_taken`

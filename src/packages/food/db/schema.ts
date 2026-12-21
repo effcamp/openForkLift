@@ -500,6 +500,8 @@ export const userSupplements = nutrition.table(
     /** a supplement's id (catalogue or own): no foreign key, see foodCatalogue */
     supplementId: uuid('supplement_id').notNull(),
     schedule: jsonb('schedule').$type<SupplementSchedule>(),
+    /** minutes its reminder can be snoozed for; empty = no snooze, null = the usual lengths (core/food-reminders.ts) */
+    snooze: jsonb('snooze').$type<number[]>(),
     favourite: boolean('favourite').notNull().default(false),
     countsTowardTotals: boolean('counts_toward_totals').notNull().default(true),
     notes: text('notes'),

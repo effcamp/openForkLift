@@ -74,9 +74,23 @@ test('a changed time sticks, and what was taken shows on the diary', async ({ pa
   await product(collagen).click()
   await expect(sheet.getByLabel('Time', { exact: true })).toHaveValue('21:30')
   await sheet.getByLabel('Time', { exact: true }).fill('07:15')
+  // its reminder's snooze lengths, all three until some are turned off (issue #418)
+  const snooze = (m: number) => sheet.getByRole('button', { name: `Snooze ${m} min` })
+  for (const m of [15, 30, 60]) await expect(snooze(m)).toHaveAttribute('aria-pressed', 'true')
+  await snooze(30).click()
   await sheet.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(product(collagen)).toContainText('07:15')
   await expect(product(collagen)).not.toContainText('21:30')
+  await product(collagen).click()
+  await expect(snooze(30)).toHaveAttribute('aria-pressed', 'false')
+  await expect(snooze(15)).toHaveAttribute('aria-pressed', 'true')
+  // leaving the stack and coming back with Undo keeps them
+  await sheet.getByRole('button', { name: 'Remove from your supplements' }).click()
+  await page.getByRole('button', { name: 'Undo' }).click()
+  await product(collagen).click()
+  await expect(snooze(30)).toHaveAttribute('aria-pressed', 'false')
+  await sheet.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 
   for (const name of [collagen, herb]) {
     await product(name).click()
