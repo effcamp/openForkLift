@@ -106,7 +106,7 @@ describe('before a workout', () => {
     act(() => useStore.getState().update(s => { s.active.entries[1].sets.forEach(x => { x.done = true }) }))
     act(() => finishWorkoutNow({ cutOpen: true }))
     expect(S().workouts.at(-1)).toMatchObject({ short: 30, routineIds: ['legs'], entries: [{ id: SQUAT, cut: 2 }] })
-    expect(leftoversOf(S(), '2026-11-07')).toBeNull()
+    expect(leftoversOf({ ...S(), offerUnfinished: true }, '2026-11-07')).toBeNull()
   })
 })
 
