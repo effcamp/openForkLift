@@ -277,16 +277,42 @@ it('a push under way in a tab with no room goes on from where it was, when the o
   land()
   await Promise.all(pushes)
   await settle()
-  // Which of the two copies has the later w1 nobody can tell: the time of the edit was not saved (#453).
-  for (const S of everywhere()) expect([S.get('w2'), S.has('w3'), S.get('rest')]).toEqual(['theirs', false, 45])
+  for (const S of everywhere()) expect([S.get('w1'), S.get('w2'), S.has('w3'), S.get('rest')]).toEqual(['mine', 'theirs', false, 45])
   expect(server.sent().length).toBeLessThan(20)
+})
+
+it('an edit saved in one tab is not lost when the other has no room for what it pulled, and both are closed (#453)', async () => {
+  const whole = wire.answer
+  wire.answer = async (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return whole(path, opts) }
+  tabs[1].getState().update(S => { S.workouts[0].note = 'mine' })
+  clock += 1000
+  tell()
+  there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+  await withNoRoom(() => tabs[0].getState().pullState())
+  for (const t of tabs.splice(0)) t.setState({ user: null, ready: false })
+  for (const a of listening.splice(0)) window.removeEventListener(...a) // a closed tab hears nothing
+  await openTab()
+  wire.answer = whole
+  await settle()
+  for (const S of everywhere()) expect([S.get('w1'), S.get('w3')]).toEqual(['mine', 'new'])
+})
+
+it('what a tab without room pulled is not deleted when the other saves its copy alone', async () => {
+  there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+  await withNoRoom(() => tabs[0].getState().pullState())
+  tabs[1].getState().update(S => { S.active = { id: 'a', start: 1, entries: [] } }) // no record: gym_records stays as it is
+  tell()
+  await settle()
+  for (const S of everywhere()) expect(S.get('w3')).toBe('new')
+  expect(server.sent().filter(c => c.deleted)).toEqual([])
 })
 
 describe('any order', () => {
   // VITE_SWEEP and VITE_SWEEP_FROM: more of them, and which.
   const N = Number(import.meta.env.VITE_SWEEP) || 20
   const from = Number(import.meta.env.VITE_SWEEP_FROM) || 0
-  it.each(Array.from({ length: N }, (_, i) => from + i + 1))('each record ends as its last edit left it (%i)', async seed => {
+  const seeds = Array.from({ length: N }, (_, i) => from + i + 1)
+  it.each([...seeds.map(seed => [seed, '']), ...seeds.map(seed => [seed, ', with no room for a copy now and then'])])('each record ends as its last edit left it (%i%s)', async (seed, full) => {
     let x = seed
     const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
     const whole = wire.answer
@@ -294,6 +320,12 @@ describe('any order', () => {
     wire.answer = (path, opts) => new Promise((resolve, reject) => {
       const lose = () => reject(new Error('offline'))
       onWay.push({ lose, go: async () => { const a = await whole(path, opts); onWay.push({ lose, go: async () => resolve(a) }) } })
+    })
+    let room = true
+    const set = localStorage.setItem.bind(localStorage)
+    if (full) vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (!room && k === 'gym_state_v1') throw new Error('full')
+      set(k, v)
     })
     const last = new Map()
     let made = 2
@@ -313,6 +345,7 @@ describe('any order', () => {
     }
     for (let i = 0; i < 50; i++) {
       clock += 20_000
+      if (full) room = rnd(3) > 0
       const tab = tabs[rnd(2)]
       const act = rnd(12)
       // An edit is made on what the tab shows: it has heard of the other one by then.
@@ -330,6 +363,7 @@ describe('any order', () => {
     }
     while (onWay.length) { await onWay.shift().go(); await flush() }
     wire.answer = whole
+    room = true
     await settle()
     const ends = everywhere()
     expect([...last].filter(([id, is]) => ends.some(S => S.get(id) !== is)).map(([id, is]) => [id, is, ...ends.map(S => S.get(id))])).toEqual([])

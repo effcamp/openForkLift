@@ -5,7 +5,7 @@ import { saveUnsaved, setAside, setAsideText } from '../../lib/set-aside.ts'
 import { stateJson } from '../../lib/state-json.ts'
 import { parseAs, readStored } from '../../lib/stored.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
-import { KEY, RECORDS_KEY, OLD_SYNC_KEY, ownerNow, recsShape } from './storage.ts'
+import { KEY, RECORDS_KEY, OLD_SYNC_KEY, ownerNow, readWid, recsShape } from './storage.ts'
 import { type Recs } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
@@ -16,6 +16,14 @@ export function takeAsideAtStart(): number {
   const n = asideAtStart
   asideAtStart = 0
   return n
+}
+
+// What the sync knew at the start, when it was saved with an earlier copy than the one that is there (noteUntimed).
+let behindAtStart: Pick<Recs, 'wid'> | null = null
+export function takeBehindAtStart() {
+  const r = behindAtStart
+  behindAtStart = null
+  return r
 }
 
 // The saved copy as this device can read it (lib/saved-data.ts): a record that cannot be read is
@@ -83,6 +91,7 @@ export function mendRecords(mended: State, broken: Broken[]): State {
   try {
     const held = localStorage.getItem(RECORDS_KEY)
     const r = parseAs(recsShape, held) as Recs | null
+    if (r && r.wid !== readWid()) behindAtStart = { wid: r.wid }
     if (held && !r) forgetRecords()
     else if (r && r.owner === ownerNow() && (broken.length || Object.values(r.known).some(k => k.unread))) {
       const inStep = recsAfterMending(mended, r, broken)

@@ -250,6 +250,55 @@ describe('boot when the server refuses the pairing token', () => {
   })
 })
 
+describe('no room in the WebView\'s storage any more (#453)', () => {
+  /** Edits `first` with room, then without: a pull of what `there` wrote, `since`, and a restart. `later`: what is
+      written elsewhere before `since`. */
+  async function restartWithoutRoom({ first, there, later, since }) {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const write = mut => { const doc = srv.doc(); mut(doc); srv.write(doc, Date.now()) }
+    let useStore = await freshStore()
+    await useStore.getState().boot()
+    h.server = (path, method, init) => (method === 'POST' && path.startsWith('/api/gym/sync') ? refusing() : srv.handle(path, method, init))
+    useStore.getState().update(first)
+    write(there)
+    const set = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
+      if (k === 'gym_state_v1') throw new Error('full')
+      set(k, v)
+    })
+    await useStore.getState().pullState()
+    h.server = refusing
+    await sleep(5)
+    if (later) write(later)
+    await new Promise(r => { const at = Date.now() + 5; const wait = () => (Date.now() > at ? r() : setImmediate(wait)); wait() })
+    useStore.getState().update(since)
+    await sleep(900)                                      // the file mirror's debounce
+    expect(full.mock.calls.some(([k]) => k === 'gym_state_v1')).toBe(true)
+    full.mockRestore()
+
+    useStore.setState({ user: null, ready: false })
+    h.server = srv.handle
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual(srv.doc().workouts)
+    expect(srv.sent().filter(c => c.deleted)).toEqual([])
+    return srv.doc().workouts.map(x => [x.id, x.name])
+  }
+  const named = (i, name) => s => { s.workouts[i].name = name }
+  const added = (id, d) => s => { s.workouts.push(workout(id, d)) }
+
+  it('what was edited before and since is sent after a restart, and what another device added stays', async () => {
+    expect(await restartWithoutRoom({ first: named(0, 'before'), there: added('theirs', '2026-09-11'), since: added('since', '2026-09-12') }))
+      .toEqual([['w1', 'before'], ['theirs', undefined], ['since', undefined]])
+  })
+
+  it('what was only pulled then is no edit made here: a later one from elsewhere stays', async () => {
+    expect(await restartWithoutRoom({ first: s => { s.restSec = 45 }, there: named(0, 'x'), later: named(0, 'y'), since: added('since', '2026-09-12') }))
+      .toEqual([['w1', 'y'], ['since', undefined]])
+  })
+})
+
 describe('a phone an earlier version already unpaired', () => {
   const week = () => ({ ...clone(SERVER_STATE), _ts: 3000, _rev: undefined, restSec: 60, routines: [routine('push', 15), routine('new-plan', 8)], workouts: [workout('w1', '2026-09-10'), workout('w-week', '2026-09-18')] })
 

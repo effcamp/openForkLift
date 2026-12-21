@@ -86,8 +86,12 @@ export interface Ctx {
   recs: Recs | null
   /** `recs` as storage last had it from this tab, to tell whether another has written it. */
   recsText: string | null
-  /** Storage refused `recs`: only then is the copy in memory the one that counts. */
+  /** `recs` is not saved, for want of room or because the copy it goes with is not (saveRecs): only then is the one
+   *  in memory the one that counts. */
   recsUnsaved: boolean
+  /** At the start, `recs` was from an earlier save (`wid`) than the copy, which may hold edits it has no time
+   *  of (noteUntimed). Null once that was seen to. */
+  behind: Pick<Recs, 'wid'> | null
   /** The server's clock minus this device's, as the last sync measured it. Kept, so an edit made offline after
    *  a restart is corrected too (#92). */
   clockSkew: number
@@ -140,6 +144,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   recs: null,
   recsText: null,
   recsUnsaved: false,
+  behind: null,
   clockSkew: readClock(CLOCK_KEY),
   heard: readClock(HEARD_KEY)
 })
