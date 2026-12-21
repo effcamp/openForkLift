@@ -2,7 +2,8 @@
    server.ts). The list is not written here: it is the route table of the running server
    (print-routes.mjs) and the tRPC router's own mutations, so a new route is tried from the day it is
    added. What is let through is written here, each with why, and the test fails when that list and
-   the server disagree in either direction. Real server.ts in a child. */
+   the server disagree in either direction. State-changing means what the origin rule covers: every
+   method but GET, HEAD and OPTIONS. Real server.ts in a child. */
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -28,12 +29,20 @@ const LET_THROUGH = {
     .map(name => [`POST /api/trpc/${name}`, 'only a scoped token in the Authorization header is read']))
 };
 
+/* The phone app's page signs in from its own origin, before it has a token. Nothing else takes that
+   origin with a cookie. */
+const FROM_THE_APP = {
+  'POST /api/login/device': 'the password in the body is the credential, and no cookie is set',
+  'POST /api/register/device': 'open only while the server has no owner, and no cookie is set'
+};
+
 /* What a browser says about a request a page elsewhere made. */
 const ELSEWHERE = {
   'another site': { Origin: 'https://evil.test', 'Sec-Fetch-Site': 'cross-site' },
   'a sibling subdomain, which SameSite=Lax lets the cookie through to': { Origin: 'https://other.gym.test', 'Sec-Fetch-Site': 'same-site' },
   'another site, in a browser without Sec-Fetch-Site': { Origin: 'https://evil.test' },
-  'a sandboxed frame': { Origin: 'null', 'Sec-Fetch-Site': 'cross-site' }
+  'a sandboxed frame': { Origin: 'null', 'Sec-Fetch-Site': 'cross-site' },
+  'the phone app, or a page on this machine': { Origin: 'https://localhost', 'Sec-Fetch-Site': 'cross-site' }
 };
 
 /* Every optional group of routes on, so all of them are in the table. */
@@ -78,6 +87,8 @@ async function refused(r) {
   return r.status === 403 && body?.code === 'origin-mismatch';
 }
 
+/* A group of routes whose setting is off here would not be in the table. Seen by its keys, so a key has
+   to be written out as 'METHOD /path', as openapi-routes.test.js needs it too. */
 test('the table the routes are taken from has every state-changing route server.ts names', async t => {
   const { routes } = await startServer(t);
   const source = fs.readFileSync(path.join(API, 'server.ts'), 'utf8');
@@ -101,7 +112,8 @@ test('every state-changing route refuses a request another site makes with the o
       assert.deepEqual(setCookie, [], `${request} from ${who}`);
       if (request.startsWith('POST /api/trpc/')) assert.equal(r.status, 401, `${request} from ${who}`);
     }
-    assert.deepEqual(new Set(through), new Set(Object.keys(LET_THROUGH)), `let through from ${who}`);
+    const expected = { ...LET_THROUGH, ...(headers.Origin === 'https://localhost' ? FROM_THE_APP : {}) };
+    assert.deepEqual(new Set(through), new Set(Object.keys(expected)), `let through from ${who}`);
   }
   // None of it signed the owner out, and the same cookie from the app's own page still writes.
   assert.equal((await rpcQuery(api, 'auth.me', undefined, cookie)).body.user.name, 'Olga');

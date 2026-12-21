@@ -1374,8 +1374,7 @@ const tooManyError = (secs: number, what = 'attempts') =>
 // A failure on a route anyone can call without a session (password sign-in and sign-up)
 // is audited like any other, but only the first few per address and event a minute, and only so
 // many from everybody together. The log keeps the newest AUDIT_MAX rows, so without this a few
-// thousand junk requests (no Origin needed: these routes are CSRF-exempt) pushed every sign-in,
-// admin action and deletion out of it in seconds. Nobody is refused anything here: what is
+// thousand junk requests pushed every sign-in, admin action and deletion out of it in seconds. Nobody is refused anything here: what is
 // dropped is a row that says the same thing as the ten before it.
 const FAIL_AUDIT = createWindow({ max: 10, windowMs: 60000 })
 const FAIL_AUDIT_ALL = createWindow({ max: 120, windowMs: 60000 })

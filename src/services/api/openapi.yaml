@@ -42,8 +42,8 @@ info:
     checks `Sec-Fetch-Site` (falling back to `Origin` vs the configured `ORIGIN`);
     a mismatch is refused with `403 {"error":"cross-origin request refused","code":"origin-mismatch","expected":ORIGIN}` on any
     non-GET route. `POST /api/login/device` and `POST /api/register/device` also take the
-    phone app's own origin (`https://localhost`; the token comes back in the body, never as a
-    cookie). Exempt: the connector's `/api/oauth/register`, `/token` and `/revoke`, a call to
+    phone app's own origin (`https://localhost` or `http://localhost`; the token comes back in the body, never
+    as a cookie). Exempt: the connector's `/api/oauth/register`, `/token` and `/revoke`, a call to
     `tokenData.*` or `tokenFood.*` alone (none of them reads a cookie), and any request
     a Bearer token authenticates by itself: a valid session token, with no session cookie beside it, on any route but the sign-in ones. A cross-origin
     request whose Bearer does not buy the exemption is refused before any handler runs:
