@@ -94,6 +94,18 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
+        <!-- Workout-day, missed-day and check-in reminders after a change of zone (ReminderZone):
+             queued as moments, they are moved to the same time on the new clock. After a boot too,
+             for a zone that changed before the first unlock. -->
+        <receiver
+            android:name=".ReminderZoneReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Supplement and meal reminders (FoodReminders): the alarm, the tap on Mark as taken or
              Log it, and what makes the alarm need setting again. System broadcasts and this app's
              own PendingIntents only. The job sends a tap that found no connection, once there is

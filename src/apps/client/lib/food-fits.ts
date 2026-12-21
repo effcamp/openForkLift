@@ -2,8 +2,8 @@
 // lib/client/suggest.ts and lib/weekBalance.ts. Pure, with tests beside them; the screen is
 // views/Food.tsx.
 import { basisOf, nutrientsFor } from './food-amount.ts'
-import { shiftDay } from './food-day.ts'
 import type { Food } from '@forklift/contract/food/types'
+import { startOfWeek } from '@forklift/core/time'
 
 // ------------------------------------------------------------------ what fits now --
 // From the foods someone really eats (their recent list, at the portion they logged last), the
@@ -104,14 +104,8 @@ export interface BalanceDay {
   target?: number | null
 }
 
-/** Monday of the week `iso` is in (weeks start on Monday). */
-export function mondayOf(iso: string): string {
-  const back = (new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7
-  return shiftDay(iso, -back)
-}
-
 export function weekSoFar(days: BalanceDay[], today: string): { kcal: number; days: number } | null {
-  const from = mondayOf(today)
+  const from = startOfWeek(today)
   const done = days.filter(
     d =>
       d.date >= from &&

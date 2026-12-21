@@ -20,6 +20,7 @@ import { dayNoteOf, DAY_NOTE_LABEL, type DayNoteTag } from '@forklift/core/day-n
 import { workoutMediaOf } from '@forklift/core/media-refs'
 import { gymsOf, activeGym } from './gym-inventory.ts'
 import type { EquipProfile, State } from '@forklift/core/model'
+import { dayOf, isInstant } from '@forklift/core/time'
 
 type Profile = Partial<State> | null | undefined
 type Obj = Record<string, unknown>
@@ -105,9 +106,7 @@ const ISO = /^\d{4}-\d{2}-\d{2}$/
 const txt = (v: unknown): string => (typeof v === 'string' ? v.trim() : '')
 const dayOfTs = (ts: unknown): string | null => {
   const n = Number(ts)
-  if (!(n > 0)) return null
-  const d = new Date(n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+  return n > 0 && isInstant(n) ? dayOf(n) : null
 }
 const wkey = (w: { id?: unknown; d?: unknown; start?: unknown } | null | undefined): string =>
   w?.id != null ? String(w.id) : `${String(w?.d)}|${String(w?.start)}`

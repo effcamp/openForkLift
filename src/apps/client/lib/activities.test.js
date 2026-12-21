@@ -33,6 +33,13 @@ describe('activities: the stored entry', () => {
 })
 
 describe('activities: the recovery model', () => {
+  it('leaves out an activity whose day does not exist, instead of failing', () => {
+    const now = at('2026-11-02', 21)
+    const S = { activities: {
+      a: { d: '2026-02-30', sport: 'run', min: 30 }, b: { d: '2026-13-01', sport: 'run', min: 30 }, c: { d: '2026-11-02', sport: 'run', min: 30 },
+    } }
+    expect(activityStimuli(S, now)).toHaveLength(1)
+  })
   it('football tires the legs and leaves the arms alone', () => {
     const now = at('2026-11-02', 21)
     const S = { activities: { a: { d: '2026-11-02', sport: 'football', min: 90, at: at('2026-11-02', 18) } } }

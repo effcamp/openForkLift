@@ -29,6 +29,7 @@ import type { GlyphShape } from './brand-glyph.ts'
 import { BRAND_BOX, BRAND_GLYPH } from './brand-glyph.ts'
 import { MOBILE, printHtml } from './mobile.ts'
 import { todayISO } from '@forklift/core/format'
+import { isDay, noonOf } from '@forklift/core/time'
 
 export const esc = (str: unknown): string =>
   String(str == null ? '' : str)
@@ -85,9 +86,8 @@ export function pageNumberContent(): string {
 // A day as people write it on paper: "15 Oct 2026".
 export function paperDate(iso: string | null | undefined): string {
   if (!iso) return ''
-  const d = new Date(iso + 'T12:00:00')
-  if (Number.isNaN(d.getTime())) return iso
-  return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
+  if (!isDay(iso)) return iso
+  return new Date(noonOf(iso)).toLocaleDateString(dateLocale(), { day: 'numeric', month: 'short', year: 'numeric' })
 }
 
 // The shared look. Sizes in pt so the page reads the same on A4 and Letter; colours are print

@@ -1,17 +1,18 @@
 import { workoutDay, workoutAt } from '@forklift/core/history'
-import { todayISO, isoOf, weekKey, weekStartOf } from '@forklift/core/format'
+import { todayISO, weekKey, weekStartOf } from '@forklift/core/format'
 import { TARGET_MUSCLES, targetOf } from '../../../lib/muscle-targets.ts'
 import { MUSCLES, loadOfWorkouts, loadOfWeeklyPlan, muscleBalanceWindow } from '@forklift/core/muscles'
 import { isHardSet } from '../../../lib/effort.ts'
 import type { State, Workout } from '@forklift/core/model'
 import { round1 } from '../common.ts'
+import { addDays, DAY_MS } from '@forklift/core/time'
 
 // The weeks a window spans, so a 30-day, 90-day or all-time window reads as sets a week and can sit
 // against the same weekly target range as this week does. All time runs from the first workout.
 function weeksIn(win: number, workouts: Workout[], now: number) {
   if (win) return win / 7
   const first = Math.min(...(workouts || []).map(workoutAt).filter(Number.isFinite))
-  return Number.isFinite(first) ? Math.max(1, (now - first) / (7 * 86400000)) : 1
+  return Number.isFinite(first) ? Math.max(1, (now - first) / (7 * DAY_MS)) : 1
 }
 
 const MUSCLE_ROWS = 5
@@ -33,9 +34,7 @@ export function setsIn(S: State, { mode, win, weekOffset, hard }: SetsPick, now:
   const workouts = S.workouts
   const ws = weekStartOf(S)
   const currentWeek = weekKey(todayISO(), ws)
-  const selectedWeekDate = new Date(currentWeek + 'T12:00:00')
-  selectedWeekDate.setDate(selectedWeekDate.getDate() + weekOffset * 7)
-  const selectedWeek = isoOf(selectedWeekDate)
+  const selectedWeek = addDays(currentWeek, weekOffset * 7)
   const weekly = win === 7
   const planned = mode === 'planned'
   const inWin = weekly

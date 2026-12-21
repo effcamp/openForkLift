@@ -23,6 +23,7 @@ import { viewEntry, exUnitOf } from '@forklift/core/ex-unit'
 import { SPORT_LABEL } from './activities.ts'
 import type { ProbeMarks } from './print-doc.ts'
 import type { Entry, Exercise, SetRow, State, Workout } from '@forklift/core/model'
+import { addDays, noonOf, startOfDay, weekdayOf } from '@forklift/core/time'
 
 /** The progress report's figures (lib/report.ts reportData). */
 type Report = ReturnType<typeof reportData>
@@ -246,7 +247,7 @@ export function calendarSVG(
       h = c + 16
     const cells = days
       .map((day, i) => {
-        const label = new Date(day.d + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'narrow' })
+        const label = new Date(noonOf(day.d)).toLocaleDateString(dateLocale(), { weekday: 'narrow' })
         return (
           `<rect x="${i * (c + g)}" y="0" width="${c}" height="${c}" rx="4" class="l${day.level}"><title>${esc(day.d)}</title></rect>` +
           `<text x="${i * (c + g) + c / 2}" y="${c + 12}" class="ax" text-anchor="middle">${esc(label)}</text>`
@@ -255,8 +256,7 @@ export function calendarSVG(
       .join('')
     return `<svg class="cal" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" role="img">${cells}</svg>`
   }
-  const first = new Date((days[0] as Day).d + 'T12:00:00')
-  const lead = weekDayOffset(first.getDay(), ws)
+  const lead = weekDayOffset(weekdayOf((days[0] as Day).d), ws)
   const cols = Math.ceil((lead + days.length) / 7)
   const left = 26,
     top = 4
@@ -492,7 +492,7 @@ function rangeTitle(r: Report['range']) {
 }
 
 const bucketLabel = (b: { from: string }, unit: string) => {
-  const d = new Date(b.from + 'T12:00:00')
+  const d = new Date(noonOf(b.from))
   if (unit === 'day') return d.toLocaleDateString(dateLocale(), { weekday: 'short' }).replace(/\.$/, '')
   if (unit === 'month') return d.toLocaleDateString(dateLocale(), { month: 'short' })
   return d.toLocaleDateString(dateLocale(), { day: 'numeric', month: 'numeric' })
@@ -602,8 +602,8 @@ function musclesHTML(R: Report, m: ProbeMarks) {
 }
 
 function liftsHTML(R: Report, unit: string, range: Report['range'], m: ProbeMarks) {
-  const t0 = new Date(range.from + 'T00:00:00').getTime(),
-    t1 = new Date(range.to + 'T23:59:59').getTime()
+  const t0 = startOfDay(range.from),
+    t1 = startOfDay(addDays(range.to, 1))
   return R.lifts.map((l, i) => {
     const e = { id: l.id }
     const change =
@@ -728,8 +728,8 @@ export function reportPrintHTML(
     }
   }
   if (R.bodyweight.length > 1) {
-    const t0 = new Date(r.from + 'T00:00:00').getTime(),
-      t1 = new Date(r.to + 'T23:59:59').getTime()
+    const t0 = startOfDay(r.from),
+      t1 = startOfDay(addDays(r.to, 1))
     // A day whose readings were all removed has no weight; reportData leaves those out.
     const pts = R.bodyweight.map(b => ({ t: b.t, y: b.w })) as Point[]
     parts.push(

@@ -1,3 +1,4 @@
+import { dayOf } from '@forklift/core/time'
 /* The smallest zip this app needs: store-only (no compression), written from Blob parts and read
  * back as Blob slices.
  *
@@ -54,9 +55,10 @@ export const MAX_ENTRIES = 2000
 export const MAX_TOTAL = 1024 * 1024 * 1024
 
 function dosTime(d: Date): { time: number; date: number } {
+  const [year = 1980, month = 1, day = 1] = dayOf(d.getTime()).split('-').map(Number)
   return {
     time: (d.getHours() << 11) | (d.getMinutes() << 5) | Math.floor(d.getSeconds() / 2),
-    date: (Math.max(0, d.getFullYear() - 1980) << 9) | ((d.getMonth() + 1) << 5) | d.getDate()
+    date: (Math.max(0, year - 1980) << 9) | (month << 5) | day
   }
 }
 
