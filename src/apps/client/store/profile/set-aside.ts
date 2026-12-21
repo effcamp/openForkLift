@@ -17,12 +17,8 @@ export function tellSetAside(ctx: Ctx, n: number) {
   )
 }
 
-// A copy from outside this store (the phone's file, a kept copy), as the app can read it.
-export function readable<S extends object>(ctx: Ctx, doc: S, from: Source): S {
-  return checked(ctx, doc, from).state
-}
-
-/** The same, with what of it could not be read. */
+/** A copy from outside this store (the phone's file, a kept copy), as the app can read it, and what of it could
+    not be read. */
 export function checked<S extends object>(ctx: Ctx, doc: S, from: Source) {
   const read = checkProfile(doc)
   if (read.broken.length) tellSetAside(ctx, setAside(read.broken, from, ownerNow()))
