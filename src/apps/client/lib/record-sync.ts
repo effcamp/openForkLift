@@ -184,26 +184,18 @@ export function pendingChanges(
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
-/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy, unless it
-    was edited again since it was sent. `mine` is the copy to look for that in, when `S` differs from it
-    by more than edits (a pull has just converted its unit). */
+/** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
 export function applyResults(
   S: Doc,
   known: Known,
   sent: Change[],
-  results: ChangeResult[],
-  mine: Doc = S
+  results: ChangeResult[]
 ): { S: Doc; known: Known; changed: boolean } {
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
   // Sent before this copy lost it to a mending: still not here, so still no deletion.
   let here: Map<string, Local> | null = null
   const missing = (key: string) => !!known[key]?.unread && !(here ??= localRecords(S, known)).has(key)
-  let made: Map<string, Local> | null = null
-  const editedSince = (key: string, c: Change) => {
-    const l = (made ??= localRecords(mine, known)).get(key)
-    return l ? !!c.deleted || l.h !== hashOf(c.data) : !c.deleted && !known[key]?.unread
-  }
   sent.forEach((c, i) => {
     const r = results[i]
     if (!r || r.opId !== c.opId) return
@@ -220,9 +212,6 @@ export function applyResults(
         }
       return
     }
-    // The edit that lost is not the last one made here: that one is still to be sent, on the version this
-    // copy knew, so that the server weighs it against the winner by when each was made.
-    if (editedSince(key, c)) return
     const rec = r.record
     if (rec.deleted && !c.deleted && c.at === DEFAULT_AT) {
       // The store fills the default in again, so taking the deletion would only send it once more.

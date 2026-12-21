@@ -100,56 +100,6 @@ describe('record sync, the app side', () => {
     expect(countPending(out.S, out.known)).toBe(0)
   })
 
-  describe('a change that lost, made again since it was sent', () => {
-    const w1 = (S: { workouts: unknown[] }) => (S.workouts as { id: string; note?: string }[]).find(w => w.id === 'w1')
-    const first = { id: 'w1', d: '2026-12-01', entries: [] }
-    const second = { id: 'w2', d: '2026-12-02', entries: [] }
-    const S = { ...doc(), workouts: [first, second] }
-    const known = synced(S)
-    const noted = (note: string) => ({ ...S, workouts: [{ ...first, note }, second] })
-    const gone = { ...S, workouts: [second] }
-    const theirs = rec({ kind: 'workout', id: 'w1', version: 2, ord: 0, data: { ...first, note: 'theirs' } })
-    const kept = (sent: Change[], record = theirs): ChangeResult[] =>
-      sent.map(c => ({ opId: c.opId, status: 'kept', record }))
-    // What is left to send, with the version it is said to be made on.
-    const left = (out: ReturnType<typeof applyResults>) =>
-      pendingChanges(out.S, out.known, 9000, id).map(c => [c.id, c.baseVersion, c.deleted ? 'deleted' : c.data])
-
-    it('stays, and is still to be sent for the server to weigh', () => {
-      const sent = pendingChanges(noted('first'), known, 3000, id)
-      const out = applyResults(noted('second'), known, sent, kept(sent))
-      expect(w1(out.S as typeof S)?.note).toBe('second')
-      expect(left(out)).toEqual([['w1', 1, { ...first, note: 'second' }]])
-      // and if the server has a later one still, that one is taken
-      const again = pendingChanges(out.S, out.known, 3500, id)
-      const last = applyResults(out.S, out.known, again, kept(again))
-      expect(w1(last.S as typeof S)?.note).toBe('theirs')
-      expect(left(last)).toEqual([])
-    })
-
-    it('stays when the other device deleted the record', () => {
-      const sent = pendingChanges(noted('first'), known, 3000, id)
-      const out = applyResults(noted('second'), known, sent, kept(sent, { ...theirs, deleted: true, data: null }))
-      expect(left(out)).toEqual([['w1', 1, { ...first, note: 'second' }]])
-    })
-
-    it('counts a deletion after an edit, and an edit after a deletion', () => {
-      const edit = pendingChanges(noted('first'), known, 3000, id)
-      expect(left(applyResults(gone, known, edit, kept(edit)))).toEqual([['w1', 1, 'deleted']])
-      const deletion = pendingChanges(gone, known, 3000, id)
-      expect(left(applyResults(noted('back'), known, deletion, kept(deletion)))).toEqual([
-        ['w1', 1, { ...first, note: 'back' }]
-      ])
-    })
-
-    it('is not what a unit switch did to the copy meanwhile', () => {
-      const sent = pendingChanges(noted('first'), known, 3000, id)
-      const out = applyResults(noted('converted'), known, sent, kept(sent), noted('first'))
-      expect(w1(out.S as typeof S)?.note).toBe('theirs')
-      expect(left(out)).toEqual([])
-    })
-  })
-
   it('a pull takes what changed on the server, but not over a change still waiting here', () => {
     const S = doc()
     const known = synced(S)

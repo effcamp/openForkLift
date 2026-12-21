@@ -69,12 +69,8 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
-  const before = ctx.get().S
   if (kept.some(x => x.status === 'kept') && !(await pullRecords(ctx, tok))) return false
-  const S = ctx.get().S
-  // Numbers a pull converted are no edits made since the batch was sent.
-  const mine = (S.unit || 'kg') === (before.unit || 'kg') ? S : before
-  takeRecords(ctx, applyResults(S, r.known, batch, kept, mine))
+  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch, kept))
   r.inflight = null
   saveRecs(ctx)
   return true
