@@ -586,21 +586,27 @@ function History({ date }: { date: string }) {
 
 /**
  * What the lists show, still while a double tap lasts: a dose taken or taken back changes its button and
- * moves rows, and the second tap would land on the other button, or on another supplement's.
+ * moves rows, and the second tap would land on the other button, or on another supplement's. `hold`
+ * answers when they move again: until then a button that was tapped is not to be used.
  */
-function useStill<T>(now: T): [T, () => void] {
+function useStill<T>(now: T): [T, () => Promise<void>] {
   const [held, setHeld] = useState<{ value: T } | null>(null)
   const timer = useRef<ReturnType<typeof setTimeout>>(undefined)
+  const waiting = useRef<(() => void)[]>([])
   const hold = () => {
     setHeld(h => h ?? { value: now })
     clearTimeout(timer.current)
-    timer.current = setTimeout(() => setHeld(null), DOUBLE_TAP_MS)
+    timer.current = setTimeout(() => {
+      setHeld(null)
+      for (const go of waiting.current.splice(0)) go()
+    }, DOUBLE_TAP_MS)
+    return new Promise<void>(r => waiting.current.push(r))
   }
   return [held ? held.value : now, hold]
 }
 
-function UndoButton({ undo }: { undo: () => Promise<void> }) {
-  const { save, busy } = useSave({ mutationFn: undo })
+function UndoButton({ intake, hold }: { intake: Intake; hold: () => Promise<void> }) {
+  const { save, busy } = useSave({ mutationFn: () => Promise.all([takeBack(intake), hold()]) })
   return (
     <Button size="xs" disabled={busy} onClick={() => save()}>
       {t('Undo')}
@@ -612,15 +618,15 @@ function UndoButton({ undo }: { undo: () => Promise<void> }) {
 function DayRow({
   dose,
   intake,
-  onOpen,
-  take,
-  undo
+  date,
+  hold,
+  onOpen
 }: {
   dose?: Dose
   intake?: Intake
+  date: string
+  hold: () => Promise<void>
   onOpen?: () => void
-  take: (d: Dose) => Promise<Intake>
-  undo: (i: Intake) => Promise<void>
 }) {
   const product = dose?.item.supplement ?? intake?.snapshot
   if (!product) return null
@@ -628,7 +634,9 @@ function DayRow({
   const text = (
     <>
       <span className="lrow-t">{product.name}</span>
-      <span className="lrow-s">{[dose?.time, doseText(servings, product)].filter(Boolean).join(' · ')}</span>
+      <span className="lrow-s">
+        {[dose?.time ?? intake?.scheduledTime, doseText(servings, product)].filter(Boolean).join(' · ')}
+      </span>
       {(intake ?? dose?.taken) && (
         <span className="food-taken">
           <Icon name="check" />
@@ -647,9 +655,10 @@ function DayRow({
         <span className="lrow-m">{text}</span>
       )}
       {intake ? (
-        <UndoButton undo={() => undo(intake)} />
+        <UndoButton intake={intake} hold={hold} />
       ) : (
-        dose && !dose.taken && <TakeButton take={() => take(dose)} />
+        dose &&
+        !dose.taken && <TakeButton take={() => takeDose(dose.item, date, dose.time, dose.servings)} hold={hold} />
       )}
     </div>
   )
@@ -673,7 +682,7 @@ interface ListProps {
   taken: Intake[]
   date: string
   /** keeps both lists as they are for a moment (useStill) */
-  hold: () => void
+  hold: () => Promise<void>
   onOpen: (i: StackItem) => void
 }
 
@@ -688,17 +697,6 @@ function DayList({ items, taken, date, hold, onOpen }: ListProps) {
   const { due, extra } = dayOf(items, taken)
   if (!due.length && !extra.length) return null
   const title = date === todayISO() ? t('Today') : t('This day')
-  const row = {
-    take: (d: Dose) => {
-      hold()
-      return takeDose(d.item, date, d.time, d.servings)
-    },
-    undo: async (i: Intake) => {
-      hold()
-      // like Take, not to be tapped again before a double tap is over
-      await Promise.all([takeBack(i), new Promise(r => setTimeout(r, DOUBLE_TAP_MS))])
-    }
-  }
   return (
     <section className="sect food-meal" aria-label={title}>
       <div className="food-meal-h">
@@ -710,13 +708,14 @@ function DayList({ items, taken, date, hold, onOpen }: ListProps) {
             key={d.item.id + d.time}
             dose={d}
             intake={intakeOf(d, taken)}
+            date={date}
+            hold={hold}
             onOpen={() => onOpen(d.item)}
-            {...row}
           />
         ))}
         {extra.map(i => {
           const item = items.find(x => x.supplementId === i.supplementId)
-          return <DayRow key={i.id} intake={i} onOpen={item && (() => onOpen(item))} {...row} />
+          return <DayRow key={i.id} intake={i} date={date} hold={hold} onOpen={item && (() => onOpen(item))} />
         })}
       </div>
     </section>
@@ -733,11 +732,6 @@ function Others({ items, taken, date, hold, onOpen }: ListProps) {
   const others = items.filter(i => !listed.has(i.supplementId))
   if (!others.length) return null
   const title = listed.size > 0 ? t('Other supplements') : t('Your supplements')
-  const take = (i: StackItem) => {
-    hold()
-    const n = nextTake(i)
-    return takeDose(i, date, n.scheduledTime, n.servings)
-  }
   return (
     <section className="sect food-meal" aria-label={title}>
       <div className="food-meal-h">
@@ -762,7 +756,7 @@ function Others({ items, taken, date, hold, onOpen }: ListProps) {
                   .join(' · ')}
               </span>
             </button>
-            <TakeButton take={() => take(i)} />
+            <TakeButton take={() => takeDose(i, date, null, nextTake(i).servings)} hold={hold} />
           </div>
         ))}
         {!all && others.length > OTHERS_SHOWN && (
@@ -782,7 +776,7 @@ export default function Supplements() {
   const date = dayFrom(params.get('date'), today)
   const stack = useStack(date)
   const intakes = useIntakes(date)
-  const [{ items, taken }, hold] = useStill({ items: stack.data, taken: intakes.data ?? [] })
+  const [{ items, taken }, hold] = useStill({ items: stack.data, taken: intakes.data })
   const productParam = params.get('product')
   const back = date === today ? '/food' : `/food?date=${date}`
   const here = `/food/supplements${date === today ? '' : `?date=${date}`}`
@@ -850,8 +844,10 @@ export default function Supplements() {
     }
   }, [productParam, !!items])
 
-  // both at once: without what was taken, a supplement would show as still to take
-  const ready = items && !intakes.isPending
+  // never one without the other: a supplement that was taken would show as still to take
+  const ready = items && taken
+  const error = stack.error ?? intakes.error
+  const again = () => void Promise.all([stack.refetch(), intakes.refetch()])
 
   return (
     <div className="narrow food">
@@ -861,7 +857,7 @@ export default function Supplements() {
         </button>
       </PageHeader>
 
-      {stack.error && !items && <LoadError error={stack.error} retry={() => void stack.refetch()} />}
+      {error && !ready && <LoadError error={error} retry={again} />}
       {!ready && (stack.isFetching || intakes.isFetching) && <div className="muted food-loading">{t('Loading…')}</div>}
 
       {ready && <DayList items={items} taken={taken} date={date} hold={hold} onOpen={openItem} />}

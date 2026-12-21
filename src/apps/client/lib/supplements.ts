@@ -99,7 +99,7 @@ export const intakeOf = (d: Dose, intakes: Intake[]): Intake | undefined =>
 
 /** What was taken outside the schedule, oldest first: no row of the day's doses shows these. */
 export function extraIntakes(intakes: Intake[], doses: Dose[]): Intake[] {
-  const shown = new Set(doses.filter(d => d.taken).map(d => `${d.item.supplementId} ${d.time}`))
+  const shown = new Set(doses.map(d => `${d.item.supplementId} ${d.time}`))
   return intakes
     .filter(i => !i.scheduledTime || !shown.has(`${i.supplementId} ${i.scheduledTime}`))
     .sort((a, b) => a.takenAt.localeCompare(b.takenAt))

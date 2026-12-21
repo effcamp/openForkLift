@@ -16,6 +16,7 @@ import { todayISO } from '@forklift/core/format'
 import { addDays } from '@forklift/core/time'
 import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
 import { id } from '../test/utils/food-fixtures.ts'
+import { Refuse } from '../test/utils/food-server.ts'
 import SupplementEdit from './SupplementEdit.tsx'
 import Supplements from './Supplements.tsx'
 
@@ -133,6 +134,7 @@ const serve = () =>
       return { intake }
     },
     'food.intakes.remove': ({ id: which }: { id: string }) => {
+      if (!taken.some(i => i.id === which)) throw new Refuse(404, 'not_found')
       taken = taken.filter(i => i.id !== which)
       return { ok: true }
     },
@@ -234,6 +236,19 @@ describe('the day', () => {
     await screen.until(() => expect(taken).toHaveLength(2))
   })
 
+  it('offers nothing to take while it does not know what was taken', async () => {
+    stack = [kept(0, MAGNESIUM)]
+    taken = [{ ...takenAt(MAGNESIUM, ''), scheduledTime: null }]
+    s.fail('food.intakes.list', 500)
+    await open()
+    await screen.get('Try again')
+    expect(screen.has('Take')).toBe(false)
+    s.fail('food.intakes.list', null)
+    await screen.tap('Try again')
+    await screen.until(() => expect(screen.page()).toMatch(TAKEN))
+    expect(screen.has('Take')).toBe(false)
+  })
+
   it('shows five others, and the rest with “Show all”', async () => {
     products = Array.from({ length: 7 }, (_, n) => product(10 + n, `Mix ${n}`))
     stack = products.map((p, n) => kept(n, p))
@@ -309,6 +324,20 @@ describe('a dose', () => {
     await open()
     await doubleTap('Take', 1)
     expect(taken.map(i => i.snapshot.name)).toEqual(['Mix 2'])
+  })
+
+  it('taken just before another one cannot be taken again while the list is still', async () => {
+    products = [1, 2, 3].map(n => product(n, `Mix ${n}`))
+    stack = stack.flatMap(k => products.map((p, n) => ({ ...k, id: id(100 + n), supplementId: p.id, schedule: null })))
+    await open()
+    await screen.tap('Take')
+    await act(async () => new Promise(r => setTimeout(r, 350)))
+    await screen.tap('Take', 1)
+    await act(async () => new Promise(r => setTimeout(r, 300))) // 650 ms after the first
+    const first = [...document.querySelectorAll<HTMLElement>('.lrow')].find(r => r.textContent?.includes('Mix 1'))
+    await act(async () => first?.querySelector<HTMLElement>('.btn')?.click())
+    await screen.until(() => expect(screen.page()).toMatch(/Taken.*Taken.*Other supplements.*Mix 3/))
+    expect(taken.map(i => i.snapshot.name).sort()).toEqual(['Mix 1', 'Mix 2'])
   })
 
   it('taken back by a double tap is not taken again', async () => {
