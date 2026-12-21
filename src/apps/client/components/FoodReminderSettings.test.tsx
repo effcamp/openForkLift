@@ -76,7 +76,7 @@ describe('Settings, Reminders', () => {
         }
       }))
     )
-    expect(host.textContent).toContain('Big BBQ 12:15 · Dinner 19:30')
+    expect(host.textContent).toContain('Big BBQ 12:15\u00a0PM · Dinner 7:30\u00a0PM')
   })
 })
 

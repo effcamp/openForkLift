@@ -19,7 +19,7 @@ import {
   useStack
 } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
-import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
+import { DAYN, DAYS, fmtClockTime, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
@@ -45,7 +45,7 @@ import {
   DOUBLE_TAP_MS,
   TakeButton,
   addsText,
-  clockOf,
+  takenTime,
   doseText,
   takeWithToast
 } from '../components/FoodSupplements.tsx'
@@ -175,7 +175,7 @@ function ScheduleFields({
           <button
             type="button"
             className="iconbtn"
-            aria-label={t('Remove {0}', tm)}
+            aria-label={t('Remove {0}', fmtClockTime(tm))}
             onClick={() => setTimes(x => x.filter((_, i) => i !== n))}
           >
             <Icon name="xmark" />
@@ -570,7 +570,7 @@ function History({ date }: { date: string }) {
               <span className="lrow-m">
                 <span className="lrow-t">{h.snapshot.name}</span>
                 <span className="lrow-s">
-                  {[`${fmtDate(h.date)} ${clockOf(h.takenAt)}`, doseText(h.servings, h.snapshot), addsText(h)]
+                  {[`${fmtDate(h.date)} ${takenTime(h)}`, doseText(h.servings, h.snapshot), addsText(h)]
                     .filter(Boolean)
                     .join(' · ')}
                 </span>
@@ -637,12 +637,12 @@ function DayRow({
     <>
       <span className="lrow-t">{product.name}</span>
       <span className="lrow-s">
-        {[dose?.time ?? intake?.scheduledTime, doseText(servings, product)].filter(Boolean).join(' · ')}
+        {[fmtClockTime(dose?.time ?? intake?.scheduledTime), doseText(servings, product)].filter(Boolean).join(' · ')}
       </span>
       {(intake ?? dose?.taken) && (
         <span className="food-taken">
           <Icon name="check" />
-          {intake ? t('Taken {0}', clockOf(intake.takenAt)) : t('Dose taken')}
+          {intake ? t('Taken {0}', takenTime(intake)) : t('Dose taken')}
         </span>
       )}
     </>
@@ -666,14 +666,14 @@ function DayRow({
   )
 }
 
-/** "Mon, Thu 07:30": why it is not among the day's doses. */
+/** "Mon, Thu 7:30 AM": why it is not among the day's doses. */
 const scheduleText = (s: StackSchedule | null): string | null =>
   s &&
   [
     WEEK.filter(d => s.days.includes(d))
       .map(d => t(DAYS[d]))
       .join(', '),
-    s.times.join(', ')
+    s.times.map(fmtClockTime).join(', ')
   ]
     .filter(Boolean)
     .join(' ')

@@ -3,7 +3,7 @@
 import { t, tn } from '@forklift/core/i18n'
 import type { State } from '@forklift/core/model'
 import { offeredTimers, timedModeOf, type CircuitCfg, type Compared } from './circuit.ts'
-import { fmtClock } from './duration.ts'
+import { fmtStopwatch } from './duration.ts'
 
 /** What names a group's mode (lib/circuit.ts CircuitCfg, or a result saved from before). */
 interface CfgLike {
@@ -44,8 +44,8 @@ export function resultLine(res: ResultLike | null | undefined): string {
   if (!res) return ''
   const scoring = timedModeOf(res)?.scoring
   if (scoring === 'reps') return t('{0} rounds + {1} reps', res.rounds, res.extra)
-  if (scoring === 'clock') return `${modeName(res.cfg ?? res)} · ${fmtClock(res.sec)}`
-  return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtClock(res.sec)}`
+  if (scoring === 'clock') return `${modeName(res.cfg ?? res)} · ${fmtStopwatch(res.sec)}`
+  return `${tn('{0} round', '{0} rounds', res.rounds)} · ${fmtStopwatch(res.sec)}`
 }
 
 /** Today against last time (lib/circuit.ts compareResult), or ''. */

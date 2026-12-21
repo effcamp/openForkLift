@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { percentTable, rpePercent, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtClock, parseClock, RACES } from './calculators.ts'
+import { percentTable, rpePercent, rpeLoad, dots, wilks, ipfGl, bmi, bmiBand, ffmi, navyBodyFat, pace, timeAt, fmtRaceTime, parseRaceTime, RACES } from './calculators.ts'
 
 describe('strength scores against published values', () => {
   it('DOTS: men 100 kg has the coefficient 0.6155 (500 / 812.33)', () => {
@@ -77,16 +77,16 @@ describe('pace', () => {
     const p = pace(10, 50 * 60)
     expect(p.secPer).toBe(300)
     expect(p.speed).toBe(12)
-    expect(fmtClock(timeAt(RACES[3].km, 300))).toBe('3:30:59')
-    expect(fmtClock(300)).toBe('5:00')
+    expect(fmtRaceTime(timeAt(RACES[3].km, 300))).toBe('3:30:59')
+    expect(fmtRaceTime(300)).toBe('5:00')
     expect(pace(0, 100)).toBeNull()
   })
   it('reads a clock the way people type one', () => {
-    expect(parseClock('25:30')).toBe(1530)
-    expect(parseClock('1:02:03')).toBe(3723)
-    expect(parseClock('45')).toBe(2700)
-    expect(parseClock('4,5')).toBe(270)
-    expect(parseClock('a:b')).toBeNull()
-    expect(parseClock('')).toBeNull()
+    expect(parseRaceTime('25:30')).toBe(1530)
+    expect(parseRaceTime('1:02:03')).toBe(3723)
+    expect(parseRaceTime('45')).toBe(2700)
+    expect(parseRaceTime('4,5')).toBe(270)
+    expect(parseRaceTime('a:b')).toBeNull()
+    expect(parseRaceTime('')).toBeNull()
   })
 })

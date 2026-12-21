@@ -90,6 +90,14 @@ everywhere, so calendar days and wall-clock times go through `src/packages/core/
 next calendar day. Tests, benchmarks, scripts and `time.ts` itself are exempt. The rule reads one
 expression at a time, so `new Date(day)` on a variable gets past it: don't.
 
+`forklift/no-24-hour-times`, in the same file, is about what a person reads in the app: every time of day is
+AM/PM, "1:12 PM" (issue #492). `fmtClock(ms)` writes an instant and `fmtClockTime('13:12')` a stored time, both
+from `@forklift/core/format`. The rule covers `src/apps/client` and `src/packages/core` and refuses
+`toLocaleTimeString`, Intl options with an hour, and a stored time (`x.time`, `clockOf(…)`) or one written out
+from 13:00 on that goes into `t()`, a toast, a JSX child or a label. A time first put in a variable of another
+name gets past it, and Java is not covered: there it is `FoodReminderPlan.clockText`. Stored, sent and exported
+times stay `HH:MM`. A length of time is `fmtDuration` or `fmtStopwatch` (`lib/duration.ts`).
+
 ## Format: Biome, TypeScript first
 
 `biome.json` formats `.ts`, `.tsx`, `.mts` and `.cts` files: two spaces, single quotes, no

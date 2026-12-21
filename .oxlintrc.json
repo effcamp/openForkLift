@@ -96,6 +96,12 @@
       "rules": { "forklift/no-hand-made-days": "off" }
     },
     {
+      // What a person reads has its times of day as AM/PM (issue #492). The services speak HH:MM.
+      "files": ["src/apps/client/**", "src/packages/core/**"],
+      "excludeFiles": ["**/*.test.*", "**/*.test-helper.*", "**/*.bench.*", "**/test/**", "**/scripts/**"],
+      "rules": { "forklift/no-24-hour-times": "error" }
+    },
+    {
       // The app runs in a browser. Its type check knows Node's globals all the same, for the API's
       // files behind the tRPC client's types (src/apps/client/tsconfig.json).
       "files": ["src/apps/client/**/*.ts", "src/apps/client/**/*.tsx"],

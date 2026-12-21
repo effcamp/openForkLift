@@ -2,7 +2,7 @@
 // stations, so one exercise and an alternating EMOM are the same thing. Whatever is left of the
 // interval after Done is the rest. No drift: interval n starts at start + n × every.
 import { t } from '@forklift/core/i18n'
-import { EVERY_TIMES, fmtClock } from '../../duration.ts'
+import { EVERY_TIMES, fmtStopwatch } from '../../duration.ts'
 import { readFields } from './fields.ts'
 import type { CfgOf, ModeField, TimedMode } from '../types.ts'
 
@@ -18,7 +18,7 @@ export const emom: TimedMode<CfgOf<'emom'>> = {
   start: { mode: 'emom' },
   clean: raw => ({ mode: 'emom', ...readFields(FIELDS, raw) }),
   fields: FIELDS,
-  plan: cfg => t('every {0}, {1} times', fmtClock(cfg.every), cfg.count),
+  plan: cfg => t('every {0}, {1} times', fmtStopwatch(cfg.every), cfg.count),
   rowsPerStation: (cfg, stations) => Math.ceil(cfg.count / stations),
   ownTimes: false,
   scoring: 'clock',

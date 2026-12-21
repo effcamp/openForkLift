@@ -1,5 +1,6 @@
 package io.github.effcamp.forklift;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.ZoneId;
@@ -51,6 +52,16 @@ final class FoodReminderPlan {
         } catch (Exception e) {
             return -1;
         }
+    }
+
+    /**
+     * The time of day of an instant as a person reads it, "9:30 PM", with a space that never breaks the
+     * line: core/format.ts fmtClock, whatever the phone's language and clock setting.
+     */
+    static String clockText(long at, ZoneId zone) {
+        LocalTime t = Instant.ofEpochMilli(at).atZone(zone).toLocalTime();
+        int hour = t.getHour() % 12 == 0 ? 12 : t.getHour() % 12;
+        return hour + (t.getMinute() < 10 ? ":0" : ":") + t.getMinute() + "\u00a0" + (t.getHour() < 12 ? "AM" : "PM");
     }
 
     /**

@@ -1,6 +1,6 @@
 // Work and rest, for a number of rounds over the stations. Tabata is 20 on, 10 off, 8 times.
 import { t } from '@forklift/core/i18n'
-import { INTERVAL_TIMES, fmtClock } from '../../duration.ts'
+import { INTERVAL_TIMES, fmtStopwatch } from '../../duration.ts'
 import { readFields } from './fields.ts'
 import type { CfgOf, ModeField, Station, Step, TimedMode } from '../types.ts'
 
@@ -33,7 +33,7 @@ export const intervals: TimedMode<CfgOf<'intervals'>> = {
   clean: raw => ({ mode: 'intervals', ...readFields(FIELDS, raw) }),
   fields: FIELDS,
   roundRest: true,
-  plan: cfg => `${t('{0} on, {1} off', fmtClock(cfg.work), fmtClock(cfg.rest))} × ${cfg.rounds}`,
+  plan: cfg => `${t('{0} on, {1} off', fmtStopwatch(cfg.work), fmtStopwatch(cfg.rest))} × ${cfg.rounds}`,
   rowsPerStation: cfg => cfg.rounds,
   ownTimes: false,
   scoring: 'clock',

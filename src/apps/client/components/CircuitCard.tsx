@@ -8,7 +8,7 @@ import { useCircuit } from '../store/useCircuit.ts'
 import { t } from '@forklift/core/i18n'
 import { circuitOf, previousResult, compareResult, type CircuitResult } from '../lib/circuit.ts'
 import { circuitLine, resultLine, roundLabel, compareLine, modeName } from '../lib/circuit-copy.ts'
-import { fmtClock } from '../lib/duration.ts'
+import { fmtStopwatch } from '../lib/duration.ts'
 import { runStep } from '../lib/circuit.ts'
 import Icon from './Icon.tsx'
 import { Button } from './ui.tsx'
@@ -92,7 +92,7 @@ export function CircuitResults({ w }: { w: Workout | null | undefined }) {
             <div className="cr-v">{resultLine(c)}</div>
             {(c.roundTimes?.length ?? 0) > 1 && (
               <div className="cr-s">
-                {c.roundTimes?.map((x, r) => `${t('Round {0}', r + 1)} ${fmtClock(x)}`).join('  ·  ')}
+                {c.roundTimes?.map((x, r) => `${t('Round {0}', r + 1)} ${fmtStopwatch(x)}`).join('  ·  ')}
               </div>
             )}
             {cmp && <div className="cr-s accent">{cmp}</div>}

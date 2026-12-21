@@ -77,8 +77,8 @@ describe('the weigh-ins list', () => {
     const day = host.querySelector(`[data-day="${D}"]`)
     expect(day.textContent).toContain('Morning value 79.5 kg')
     expect([...day.querySelectorAll('[data-reading]')].map(r => r.dataset.reading)).toEqual(['am', 'pm'])
-    expect(day.textContent).toContain('07:10')
-    expect(day.textContent).toContain('21:30')
+    expect(day.textContent).toContain('7:10\u00a0AM')
+    expect(day.textContent).toContain('9:30\u00a0PM')
   })
 
   it('names the day\'s value by the setting', () => {
@@ -92,7 +92,7 @@ describe('the weigh-ins list', () => {
     const host = mountTopSheet()
     act(() => { host.querySelector('[data-reading="am"] button[aria-label^="Delete weigh-in, "]').click() })
     const ask = mountTopSheet()
-    expect(ask.textContent).toContain('07:10')
+    expect(ask.textContent).toContain('7:10\u00a0AM')
     act(() => { button(ask, 'Delete').click() })
     expect(readingsOf(dayOf(D)).map(r => r.id)).toEqual(['pm'])
     expect(dayOf(D).w).toBe(80.6)

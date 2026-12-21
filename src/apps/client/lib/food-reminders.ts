@@ -3,7 +3,7 @@
 // What is due comes from core/food-reminders.ts; this file words it, says what a tap does, and hands
 // the next two weeks to the phone (android/.../FoodReminders.java), which rings them with the app
 // closed and sends their action itself:
-//   - a dose: "Magnesium", "2 capsules, due at 21:30", Take takes it as the supplements screen
+//   - a dose: "Magnesium", "2 capsules, due at 9:30 PM", Take takes it as the supplements screen
 //     does (food.intakes.take, that dose of that day). Beside it are Snooze, for the
 //     shortest length the supplement offers, and More, which asks for how long and shows the
 //     others: the phone rings the same dose again after one, on its own (FoodReminders.java snooze);
@@ -20,7 +20,7 @@
 // again whenever what they depend on changes, settings from another device included
 // (components/FoodReminderSync.tsx).
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtClockTime, fmtNum } from '@forklift/core/format'
 import { CONTRACT } from '@forklift/contract/breaking'
 import {
   dueDoses,
@@ -106,7 +106,7 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
     time: d.time,
     // The name alone, and the brand last: a phone cuts a long title, and the dose must not go with it.
     title: s.name,
-    body: t('{0}, due at {1}', doseAmount(d.servings, s), d.time) + (s.brand ? ` · ${s.brand}` : ''),
+    body: t('{0}, due at {1}', doseAmount(d.servings, s), fmtClockTime(d.time)) + (s.brand ? ` · ${s.brand}` : ''),
     link: `forklift://food?open=supplements&date=${d.date}`,
     action: {
       label: t('Take'),
