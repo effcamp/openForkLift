@@ -129,6 +129,15 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     expect(useStore.getState().S.active.id).toBe('run')
   })
 
+  it('a workout broken in the file stays as storage has it, and the rest comes from the file', async () => {
+    const S = await localPhone()
+    h.files.set('DATA/opengym-state.json', JSON.stringify({ ...S, _ts: 6000, restSec: 75, workouts: [workout('w1'), { id: 'w2' }, workout('w3')] }))
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual([workout('w1'), workout('w2'), workout('w3')])
+    expect(useStore.getState().S.restSec).toBe(75)
+  })
+
   it('saveNow writes the copy to the file without waiting', async () => {
     await localPhone()
     const useStore = await freshStore()
