@@ -430,13 +430,21 @@ function EnergyStepper({
   const eu = useFoodPrefs().energyUnit
   // what is in the field while someone types in it: "3", on the way to 350, is not a value to save
   const [typed, setTyped] = useState<number | null>(null)
+  // left empty, a field that cannot be 0 keeps what it had, and is not raised to the least there is
+  const emptied = useRef(false)
   const inUnit = (v: number) => Math.round(energyIn(v, eu))
   const [lo, hi] = [inUnit(min), inUnit(max)]
   return (
     <div
       style={{ display: 'contents' }}
       onFocus={e => e.target instanceof HTMLInputElement && setTyped(inUnit(kcal))}
-      onBlur={() => setTyped(null)}
+      onBlurCapture={() => {
+        emptied.current = typed === 0 && min > 0
+      }}
+      onBlur={() => {
+        emptied.current = false
+        setTyped(null)
+      }}
     >
       <Stepper
         value={typed ?? inUnit(kcal)}
@@ -447,6 +455,7 @@ function EnergyStepper({
         unit={energyUnitLabel()}
         ariaLabel={ariaLabel}
         onChange={v => {
+          if (emptied.current) return
           if (typed !== null) setTyped(v)
           // whole kcal within nutrition's limits, which the rounding to kJ and back can miss by one
           if (v >= lo && v <= hi) onChange(Math.min(max, Math.max(min, kcalFrom(v, eu))))
@@ -461,7 +470,8 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
   const user = useFoodUser()
   const S = useStore(s => s.S)
   // What was changed and is still on its way: the next change goes on from there, not from the last
-  // answer, which does not have it yet. They are sent one at a time, so the newest is saved last.
+  // answer, which does not have it yet. They are sent one at a time, so the newest is saved last,
+  // and one that a newer change took over meanwhile is not sent: the newer has it too.
   const [sending, setSending] = useState<DayTargetsConf | null>(null)
   const last = useRef<{ conf: DayTargetsConf | null; done: Promise<void> }>({ conf: null, done: Promise.resolve() })
   const c: DayTargetsConf = sending ?? { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
@@ -471,6 +481,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
     const conf = { ...c, source, ...next }
     setSending(conf)
     const send = async () => {
+      if (last.current.conf !== conf) return
       try {
         await patchSettings({ dayTargets: conf })
       } catch (e) {

@@ -176,7 +176,6 @@ describe('training days', () => {
     await screen.tap('Increase Extra on a training day')
     answer()
     await screen.until(() => expect(days()).toMatchObject({ weekdays: [1, 2, 4], extraKcal: 300 }))
-    await screen.until(() => expect(s.sent('food.me.update').length).toBeGreaterThan(3))
     expect(await screen.isOn('Tuesday')).toBe(true)
     expect(await screen.value('Extra on a training day')).toBe('300')
   })
@@ -187,6 +186,17 @@ describe('training days', () => {
     await screen.type('Extra on a training day', '350')
     await screen.until(() => expect(days()?.extraKcal).toBe(350))
     expect(await screen.value('Extra on a training day')).toBe('350')
+  })
+
+  it('an extra that is emptied and left stays what it was', async () => {
+    user.settings.dayTargets = { enabled: true, source: 'gym', weekdays: [1, 3, 5], extraKcal: 200 }
+    await open()
+    await screen.type('Extra on a training day', '')
+    expect(await screen.value('Extra on a training day')).toBe('200')
+    // too little is raised to the least there is, as the buttons do
+    await screen.type('Extra on a training day', '20')
+    await screen.until(() => expect(days()?.extraKcal).toBe(50))
+    expect(s.sent('food.me.update')).toHaveLength(1)
   })
 
   it('goes back to what is saved when a change does not get through', async () => {
