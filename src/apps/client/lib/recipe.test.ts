@@ -235,6 +235,14 @@ describe('a food of the diary as an ingredient', () => {
     const lost = { ...logged, unit: 'serving:gone', equivalentQuantity: null, equivalentUnit: null }
     expect(ingredientOfEntry(lost, 'k')).toMatchObject({ amount: 1, unit: 'serving:p1' })
   })
+  it('keeps the amount of one waiting to be sent, also when its unit is not known here', () => {
+    const waiting = { ...logged, equivalentQuantity: null, equivalentUnit: null }
+    const unknown = { source: 'pending', basisUnit: 'serving' as const, nutrients: {}, servings: [] }
+    const ing = ingredientOfEntry({ ...waiting, amount: 40, unit: 'g', snapshot: unknown }, 'k')
+    expect(ing).toMatchObject({ amount: 40, unit: 'g' })
+    // and is not saved with numbers it does not have
+    expect(computeRecipe(ing ? [ing] : [], 1)).toBe('unit')
+  })
   it('has nothing to add for a recipe or a quick entry', () => {
     expect(ingredientOfEntry({ ...logged, foodId: null }, 'k')).toBeNull()
   })

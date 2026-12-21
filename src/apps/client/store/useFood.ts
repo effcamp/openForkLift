@@ -11,6 +11,7 @@ import { t } from '@forklift/core/i18n'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient, type AppRouterInputs } from '../lib/trpc.ts'
 import { keepDay } from '../lib/food-days.ts'
+import { basisOf } from '../lib/food-amount.ts'
 import { againOf } from '../lib/food-copy.ts'
 import {
   setTargets,
@@ -44,6 +45,7 @@ import type {
   Food,
   FoodUser,
   NewEntry,
+  NutritionBasis,
   RecipeBody,
   SavedMeal,
   TargetsInfo
@@ -261,13 +263,13 @@ queueMicrotask(() => void flushOutbox())
 // --------------------------------------------------------------------- writing --
 
 /** Logs one food; without a connection it waits in the outbox and a waiting entry comes back. */
-async function log(e: NewEntry, name?: string): Promise<DiaryEntry> {
+async function log(e: NewEntry, name?: string, basis?: NutritionBasis): Promise<DiaryEntry> {
   const key = newKey()
   try {
     return (await trpcClient.food.diary.add.mutate(addBody(e, key))).entry
   } catch (err) {
     if (!isOffline(err)) throw err
-    const list = enqueueAdd(useFood.getState().outbox, e, name ?? nameOf(e), key)
+    const list = enqueueAdd(useFood.getState().outbox, e, name ?? nameOf(e), key, basis)
     wait(() => list)
     return pendingEntry(list[list.length - 1] as Extract<OutboxItem, { op: 'add' }>)
   }
@@ -275,17 +277,21 @@ async function log(e: NewEntry, name?: string): Promise<DiaryEntry> {
 
 /** The diary's writes. Each resolves once the days on screen show it. */
 export const diary = {
-  /** `name` is what the entry shows while it waits for a connection. */
-  async add(e: NewEntry, name?: string): Promise<DiaryEntry> {
-    const entry = await log(e, name)
+  /**
+   * `name` is what the entry shows while it waits for a connection, and `basis` what its amount is
+   * measured in: without it, a waiting food cannot go into a recipe.
+   */
+  async add(e: NewEntry, name?: string, basis?: NutritionBasis): Promise<DiaryEntry> {
+    const entry = await log(e, name, basis)
     if (!isPending(entry.id)) await diaryChanged(e.date)
     return entry
   },
   /** Several foods, one after the other (describe your meal), then the days are read once. */
-  async addMany(list: NewEntry[], names?: string[]): Promise<void> {
+  async addMany(list: NewEntry[], foods?: { name: string; basis: NutritionBasis }[]): Promise<void> {
     const logged: string[] = []
     try {
-      for (const [i, e] of list.entries()) if (!isPending((await log(e, names?.[i])).id)) logged.push(e.date)
+      for (const [i, e] of list.entries())
+        if (!isPending((await log(e, foods?.[i]?.name, foods?.[i]?.basis)).id)) logged.push(e.date)
     } finally {
       if (logged.length) await diaryChanged(...logged)
     }
@@ -328,7 +334,7 @@ export const diary = {
   },
   /** Logs a deleted entry again, as it was. */
   async restore(e: DiaryEntry): Promise<DiaryEntry> {
-    const entry = await diary.add(againOf(e), e.name)
+    const entry = await diary.add(againOf(e), e.name, basisOf(e.snapshot))
     // a recipe made differently that day is logged from the recipe, then made that way again
     const { made } = e.snapshot
     const ingredients = (made?.ingredients ?? []).flatMap(({ foodId, amount, unit }) =>
@@ -354,7 +360,8 @@ export const diary = {
     if (!f.last) return null
     return diary.add(
       { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' },
-      f.name
+      f.name,
+      basisOf(f)
     )
   },
   /** Every food of a saved meal, into a meal of a day. */

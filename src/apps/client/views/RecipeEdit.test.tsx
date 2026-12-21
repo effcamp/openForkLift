@@ -11,15 +11,18 @@ import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-rou
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/utils/food-server.ts'
 import { _forgetDays } from '../lib/food-days.ts'
-import { diaryChanged } from '../lib/food-queries.ts'
+import { dayQuery, diaryChanged } from '../lib/food-queries.ts'
 import { leaveRecipe } from '../lib/recipe-draft.ts'
 import { queryClient } from '../lib/query.ts'
+import { useFood } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
+import { foodToLog, logAgain } from '../components/FoodLog.ts'
 import Modals from '../components/Modals.tsx'
 import FoodAdd from './FoodAdd.tsx'
 import FoodBarcode from './FoodBarcode.tsx'
 import OwnFood from './OwnFood.tsx'
 import RecipeEdit from './RecipeEdit.tsx'
+import type { Food } from '@forklift/contract/food/types'
 
 const VEG = '22222222-2222-4222-8222-222222222222'
 const OATS = '33333333-3333-4333-8333-333333333333'
@@ -175,6 +178,7 @@ beforeEach(() => {
   queryClient.clear()
   localStorage.clear()
   _forgetDays()
+  useFood.setState({ outbox: [], refused: [] })
   recipes = []
   lunch = []
   s = serve()
@@ -401,4 +405,55 @@ it('starts empty while adding to a meal with foods, and offers to use them', asy
   // it is in the meal: the day shows it, there is nothing left to log
   await until(() => expect(at()).toMatch(/^\/food(\?date=2026-12-18)?$/))
   expect(created()).toMatchObject({ replace: { date: '2026-12-18', mealSlot: 'dinner', entryIds: ['e1'] } })
+})
+
+/** Logged for lunch without a connection: 40 g of oats and two slices of bread, both waiting to be sent. */
+async function logOffline() {
+  await queryClient.query(dayQuery('2026-12-18'))
+  s.online = false
+  const slices = { servings: [{ id: 'p1', label: '1 slice', quantity: 30, unit: 'g' }] }
+  const into = { date: '2026-12-18', meal: 'lunch', meals: [{ id: 'lunch', name: 'Lunch' }] }
+  for (const [f, last] of [
+    [food(OATS, 'Oats'), { amount: 40, unit: 'g' }],
+    [food(NOODLES, 'Bread', slices), { amount: 2, unit: 'serving:p1' }]
+  ] as const)
+    await logAgain(foodToLog({ ...f, last } as unknown as Food, 'recent'), into)
+  expect(useFood.getState().outbox).toHaveLength(2)
+}
+const WAITING = [
+  { foodId: OATS, amount: 40, unit: 'g' },
+  { foodId: NOODLES, amount: 2, unit: 'serving:p1' }
+]
+
+it('makes a recipe of a meal still waiting to be sent, at the amounts logged (#460)', async () => {
+  await logOffline()
+  await open('/food/recipes/new?from=meal&meal=lunch&date=2026-12-18')
+  await until(() => expect(amountOf('Oats')?.value).toBe('40'))
+  expect(amountOf('Bread')?.value).toBe('2')
+  expect(document.querySelector('.food-recipe-sum')?.textContent).toContain('40') // 100 g at 40 kcal
+  s.online = true
+  await tap('Save')
+  await until(() => expect(created()).toMatchObject({ ingredients: WAITING }))
+})
+
+it('adds foods of the diary still waiting to be sent at the amounts logged (#460)', async () => {
+  vi.useFakeTimers({ toFake: ['Date'], now: new Date(2026, 11, 18, 12) })
+  try {
+    await logOffline()
+    await open()
+    await type(document.querySelector('#rc-name'), 'Toast')
+    await tap('Add an ingredient')
+    await tap('From your diary')
+    await until(() => expect(document.querySelector('[aria-label="Lunch"]')?.textContent).toContain('2 × 1 slice'))
+    await tap('Oats')
+    await tap('Bread')
+    await tap('Add 2 foods')
+    await until(() => expect(amountOf('Oats')?.value).toBe('40'))
+    expect(amountOf('Bread')?.value).toBe('2')
+    s.online = true
+    await tap('Save')
+    await until(() => expect(created()).toMatchObject({ ingredients: WAITING }))
+  } finally {
+    vi.useRealTimers()
+  }
 })
