@@ -248,6 +248,8 @@ export interface StackItem {
   id: string
   supplementId: string
   schedule: StackSchedule | null
+  /** the snooze lengths its reminder offers, in minutes: empty for none, null for the usual ones (core/food-reminders.ts snoozeLengths) */
+  snooze: number[] | null
   favourite: boolean
   countsTowardTotals: boolean
   active: boolean

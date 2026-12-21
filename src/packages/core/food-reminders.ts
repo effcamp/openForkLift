@@ -11,6 +11,9 @@
 //   (Settings, Food, Day starts at): a dose at 00:30 with a day start of 4 belongs to the food day
 //   before, and rings on the calendar day after it.
 // - Nothing in the past is handed over: the phone never rings late for a time that has gone.
+// - A supplement's reminder can be snoozed for the lengths the supplement offers. Which dose is
+//   snoozed until when is the phone's own business (FoodReminderPlan.java); it stays the dose of its
+//   food day, also when the snooze runs past midnight.
 import { addDays, instantAt, isClock, isDay, weekdayOf, zoneHere, type ClockTime } from './time.ts'
 import type { ISODate, Millis } from './model.ts'
 
@@ -31,6 +34,15 @@ export interface FoodReminderSettings {
   supplements: boolean
   /** each meal's reminder: on or off, and its time */
   meals: Record<ReminderMeal, { on: boolean; time: ClockTime }>
+}
+
+/** How long a supplement's reminder can be snoozed for, in minutes: each supplement offers any of these, or none. */
+export const SNOOZE_CHOICES = [15, 30, 60] as const
+export type SnoozeMinutes = (typeof SNOOZE_CHOICES)[number]
+
+/** The snooze lengths a supplement offers, shortest first. All of them until it says otherwise; empty when snooze is off. */
+export function snoozeLengths(kept: readonly number[] | null | undefined): SnoozeMinutes[] {
+  return SNOOZE_CHOICES.filter(m => !kept || kept.includes(m))
 }
 
 /** A wall-clock time `minutes` later, within the day (23:50 + 30 is 00:20). */

@@ -10,6 +10,11 @@ import { z } from 'zod'
 const day = z.iso.date()
 const weekdays = z.array(z.number().int().min(0).max(6)).max(7)
 const clock = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+/** The lengths a supplement's reminder can offer: core/food-reminders.ts SNOOZE_CHOICES. */
+const snooze = z
+  .array(z.literal([15, 30, 60]))
+  .max(3)
+  .nullish()
 /** A value per 100 g, per 100 ml or per serving, by nutrient code. */
 const nutrients = (max?: number) =>
   z.record(z.string(), max === undefined ? z.number().min(0) : z.number().min(0).max(max))
@@ -577,6 +582,9 @@ export const stackSchema = z.object({
     })
     .nullish()
     .describe('When it is taken; null for no schedule.'),
+  snooze: snooze.describe(
+    'For how many minutes its reminder can be snoozed; empty for no snooze, null for the usual lengths.'
+  ),
   favourite: z.boolean().default(false).describe('Listed first.'),
   countsTowardTotals: z.boolean().default(true).describe('Whether its nutrients count in the day’s totals.'),
   notes: z.string().max(500).nullish().describe('A note on it.')
@@ -585,6 +593,9 @@ export const stackSchema = z.object({
 // `favourite` back to false on a change that says nothing about it.
 export const stackUpdateSchema = z.object({
   schedule: stackSchema.shape.schedule.describe('When it is taken; null for no schedule.'),
+  snooze: snooze.describe(
+    'For how many minutes its reminder can be snoozed; empty for no snooze, null for the usual lengths.'
+  ),
   favourite: z.boolean().optional().describe('Listed first.'),
   countsTowardTotals: z.boolean().optional().describe('Whether its nutrients count in the day’s totals.'),
   notes: z.string().max(500).nullish().describe('A note on it.'),

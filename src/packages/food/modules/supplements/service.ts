@@ -179,6 +179,7 @@ export async function addToStack(db: Db, user: User, input: z.infer<typeof stack
     userId: user.id,
     supplementId: input.supplementId,
     schedule: input.schedule ?? null,
+    snooze: input.snooze ?? null,
     favourite: input.favourite,
     countsTowardTotals: input.countsTowardTotals,
     notes: input.notes ?? null,
@@ -205,6 +206,7 @@ export async function updateStack(db: Db, user: User, id: string, input: z.infer
     .update(userSupplements)
     .set({
       schedule: input.schedule === undefined ? cur.schedule : input.schedule,
+      snooze: input.snooze === undefined ? cur.snooze : input.snooze,
       favourite: input.favourite ?? cur.favourite,
       countsTowardTotals: input.countsTowardTotals ?? cur.countsTowardTotals,
       notes: input.notes === undefined ? cur.notes : input.notes,

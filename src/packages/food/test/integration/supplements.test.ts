@@ -128,6 +128,20 @@ describe('stack, schedule and intake history', () => {
     expect((await run(bob, 'intakes.remove', { id: r.json.items[0].id })).status).toBe(404)
     expect((await run(bob, 'stack.update', { id: stackId, active: false })).status).toBe(404)
   })
+  it('keeps the snooze lengths of each supplement, and leaves them alone in a change that does not name them', async () => {
+    const kept = async () => {
+      const { items } = (await run(alice, 'stack.list', { date: D })).json as { items: { id: string; snooze: number[] | null }[] }
+      return items.find((i) => i.id === stackId)?.snooze
+    }
+    expect(await kept()).toBeNull()
+    await run(alice, 'stack.update', { id: stackId, snooze: [15, 60] })
+    // as an app from before the setting saves the form
+    await run(alice, 'stack.update', { id: stackId, schedule: { times: ['08:00'], days: [1], servings: 1 }, favourite: true })
+    expect(await kept()).toEqual([15, 60])
+    await run(alice, 'stack.update', { id: stackId, snooze: [] })
+    expect(await kept()).toEqual([])
+    expect((await run(alice, 'stack.update', { id: stackId, snooze: [7] })).status).toBe(400)
+  })
   it('feeds the supplements ring: doses taken against doses due, from the day it joined the stack', async () => {
     const today = new Date().toISOString().slice(0, 10)
     const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)

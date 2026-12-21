@@ -35,6 +35,7 @@ import { Button, SearchField, Stepper, Switch, TextField } from '../components/u
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
 import { foodToday } from '@forklift/core/food-prefs'
+import { SNOOZE_CHOICES, snoozeLengths, type SnoozeMinutes } from '@forklift/core/food-reminders'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -118,17 +119,22 @@ interface ProductProps {
   close: () => void
 }
 
-// When it is taken: the times of day, and on which days once there is a time.
+// When it is taken: the times of day, and once there is a time, on which days and for how long its
+// reminder can be snoozed.
 function ScheduleFields({
   times,
   setTimes,
   days,
-  setDays
+  setDays,
+  snooze,
+  setSnooze
 }: {
   times: string[]
   setTimes: Dispatch<SetStateAction<string[]>>
   days: number[]
   setDays: Dispatch<SetStateAction<number[]>>
+  snooze: SnoozeMinutes[]
+  setSnooze: Dispatch<SetStateAction<SnoozeMinutes[]>>
 }) {
   return (
     <>
@@ -184,6 +190,26 @@ function ScheduleFields({
               </button>
             ))}
           </div>
+          <div className="muted small food-amount-h">{t('Snooze its reminder for')}</div>
+          <div className="chips food-chips">
+            {SNOOZE_CHOICES.map(m => (
+              <button
+                key={m}
+                type="button"
+                className={'chip nocap' + (snooze.includes(m) ? ' on' : '')}
+                aria-pressed={snooze.includes(m)}
+                aria-label={t('Snooze {0} min', m)}
+                onClick={() => setSnooze(x => SNOOZE_CHOICES.filter(c => (c === m ? !x.includes(c) : x.includes(c))))}
+              >
+                {t('{0} min', m)}
+              </button>
+            ))}
+          </div>
+          <p className="muted small food-note">
+            {snooze.length > 0
+              ? t('The reminder on your phone offers these next to Mark as taken.')
+              : t('No snooze: the reminder on your phone rings once.')}
+          </p>
         </>
       )}
     </>
@@ -195,6 +221,7 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   const [servings, setServings] = useState(item?.schedule?.servings ?? 1)
   const [times, setTimes] = useState<string[]>(item?.schedule?.times ?? [])
   const [days, setDays] = useState<number[]>(item?.schedule?.days ?? [])
+  const [snooze, setSnooze] = useState(() => snoozeLengths(item?.snooze))
   const [counts, setCounts] = useState(item?.countsTowardTotals ?? true)
   const [fav, setFav] = useState(item?.favourite ?? false)
   const [busy, setBusy] = useState(false)
@@ -209,7 +236,12 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   }
   const save = async () => {
     setBusy(true)
-    const change = { schedule: scheduleFrom(times, days, servings), countsTowardTotals: counts, favourite: fav }
+    const change = {
+      schedule: scheduleFrom(times, days, servings),
+      snooze,
+      countsTowardTotals: counts,
+      favourite: fav
+    }
     try {
       if (item) await trpcClient.food.stack.update.mutate({ ...change, id: item.id })
       else await trpcClient.food.stack.add.mutate({ ...change, supplementId: s.id })
@@ -235,6 +267,7 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
             .mutate({
               supplementId: s.id,
               schedule: item.schedule,
+              snooze: snoozeLengths(item.snooze),
               countsTowardTotals: item.countsTowardTotals,
               favourite: item.favourite
             })
@@ -295,7 +328,14 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
 
       <details className="food-fold" open={manage}>
         <summary>{item ? t('Schedule') : t('Add to your supplements')}</summary>
-        <ScheduleFields times={times} setTimes={setTimes} days={days} setDays={setDays} />
+        <ScheduleFields
+          times={times}
+          setTimes={setTimes}
+          days={days}
+          setDays={setDays}
+          snooze={snooze}
+          setSnooze={setSnooze}
+        />
         <div className="lrow food-form-row">
           <span className="lrow-m">
             <span className="lrow-t">{t('Count in the day’s totals')}</span>
