@@ -293,6 +293,14 @@ function stepsOf(ctx: Ctx, unit: Unit, last: At | null, before: Unit | null): St
 
 /* ---------- today's pace ---------- */
 
+/** A superset's round as it was done, from a tick to the next one of the same exercise. */
+interface Round {
+  start: Tick
+  last: Tick
+  sec: number
+  usual: number
+}
+
 // How today compares with what the estimate would have said of the sets done so far: 1 is as usual.
 function todayFactor(ctx: Ctx, units: readonly Unit[], between: (a: number, b: number) => number): number {
   // As they stood before they were done: what a set rests depends on the ones still open after it.
@@ -300,8 +308,8 @@ function todayFactor(ctx: Ctx, units: readonly Unit[], between: (a: number, b: n
   const then: Ctx = { ...ctx, A: { entries } }
   const ratios: number[] = []
   // A superset is compared a round at a time: its exercises may be ticked together at the end of one, and
-  // then the seconds in between say nothing. `round` runs from a tick to the next one of the same exercise.
-  let round: { start: Tick; last: Tick; sec: number; usual: number } | null = null
+  // then the seconds in between say nothing.
+  let round = null as Round | null
   for (const { from, to, sec, same } of intervalsOf(ctx.A, between)) {
     const unit = units.find(u => u.includes(from.idx))
     if (!unit) continue
@@ -313,9 +321,10 @@ function todayFactor(ctx: Ctx, units: readonly Unit[], between: (a: number, b: n
       continue
     }
     // A tick left out in between starts a new round.
+    const open = round
     round =
-      round?.last === from
-        ? { start: round.start, last: to, sec: round.sec + sec, usual: round.usual + usual }
+      open?.last === from
+        ? { start: open.start, last: to, sec: open.sec + sec, usual: open.usual + usual }
         : { start: from, last: to, sec, usual }
     if (to.idx !== round.start.idx) continue
     ratios.push(round.sec / round.usual)
