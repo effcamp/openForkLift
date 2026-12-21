@@ -1,6 +1,7 @@
 // "Usually with": foods that keep showing up in the same meal as something already in it (the coffee
 // that comes with the toast). From the last 90 days, at least three times and in at least half of the
 // meals with that food. Your usual amount comes along.
+// The app no longer shows these (#417). Kept for older apps, which still ask for them.
 import { and, eq, gte, isNotNull, lte } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries } from '@/db/schema'
