@@ -1,7 +1,8 @@
 // The kg ↔ lb switch over a profile that has everything (#501): every number in it is either
 // converted or named below as something that is no weight in the profile's unit. The fixtures must
-// hold every field of the model that can hold a number, so a new one does not compile here until it
-// is in them, and fails here until it is converted or listed.
+// hold every field that the model's State, Workout, Entry, ExCfg and SetRow name and that can hold a
+// number, so a new one does not compile here until it is in them, and fails here until it is
+// converted or listed. A field the model does not name, or one deeper down, has to be added by hand.
 import { describe, expect, it } from 'vitest'
 import { convertExact, convertStateUnit } from '../units.ts'
 import { inUnitOf } from '../sync-merge.ts'

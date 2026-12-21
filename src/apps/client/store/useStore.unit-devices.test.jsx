@@ -420,6 +420,17 @@ describe('a backup exercise with a plan of its own', () => {
     expect([a.S.unit, plans(a.S)]).toEqual(['kg', [['r1', 100, 70]]])
     expect(a.S.active.entries[0].target).toEqual(slot(100, 70))
   })
+
+  // The units of the exercises were left behind when only the running workout was converted.
+  it('a backup file in the other unit: a backup shown in a unit of its own is converted exactly in the running workout', async () => {
+    const file = JSON.parse(JSON.stringify(a.S))
+    await a.setUnit('lb')
+    later()
+    await a.update(S => { S.exUnit = { press: { unit: 'lb', _ts: clock } }; S.active = { id: 'run', d: '2026-12-03', start: 5, entries: [{ id: 'bench', sets: [], target: slot(LB(100), 45) }] } })
+    later()
+    await a.on(s => { s.importBackup(file) })
+    expect(a.S.active.entries[0].target).toEqual(slot(100, 20.4117))
+  })
 })
 
 it('a sign-in meets a record still in the old unit: converted, and an edit of it there is right too', async () => {
