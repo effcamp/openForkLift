@@ -122,6 +122,10 @@ describe('charts data', () => {
 })
 
 describe('report and workout printouts', () => {
+  it('says when the workout was, as AM/PM', () => {
+    const w = workout('2026-10-08', [bench(97.5)], { start: at('2026-10-08', 11), end: at('2026-10-08', 12) })
+    expect(workoutPrintHTML(state(), w)).toContain('11:00\u00a0AM – 12:00\u00a0PM')
+  })
   it('an empty range still prints, and says so', () => {
     const html = reportPrintHTML({ unit: 'kg', workouts: [], bodyweight: [] }, { range: '7d', today: TODAY })
     expect(html).toContain('No workouts in this period.')

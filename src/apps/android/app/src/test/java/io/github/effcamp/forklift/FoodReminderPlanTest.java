@@ -41,6 +41,15 @@ public class FoodReminderPlanTest {
     }
 
     @Test
+    public void saysATimeAsAmPm() {
+        assertEquals("12:00\u00a0AM", FoodReminderPlan.clockText(at("2026-12-18", "00:00", HALIFAX), HALIFAX));
+        assertEquals("12:05\u00a0AM", FoodReminderPlan.clockText(at("2026-12-18", "00:05", HALIFAX), HALIFAX));
+        assertEquals("9:07\u00a0AM", FoodReminderPlan.clockText(at("2026-12-18", "09:07:59", BERLIN), BERLIN));
+        assertEquals("12:00\u00a0PM", FoodReminderPlan.clockText(at("2026-12-18", "12:00", BERLIN), BERLIN));
+        assertEquals("10:00\u00a0PM", FoodReminderPlan.clockText(at("2026-12-18", "22:00", HALIFAX), HALIFAX));
+    }
+
+    @Test
     public void aTimeTheClocksSkipRingsAsTheDayResumes() {
         // Halifax goes from 02:00 to 03:00 on 14 March 2027: 02:30 is 03:30, an hour after 01:30
         long half = at("2027-03-14", "01:30", HALIFAX);

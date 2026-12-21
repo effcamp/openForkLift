@@ -184,7 +184,7 @@ beforeEach(() => {
 })
 
 /** "Taken 08:24" on a line of the day. */
-const TAKEN = /Taken \d\d:\d\d/
+const TAKEN = /Taken \d\d?:\d\d\s[AP]M/
 
 describe('the day', () => {
   const kept = (n: number, p: Supplement, schedule: StackSchedule | null = null): Kept => ({
@@ -209,7 +209,7 @@ describe('the day', () => {
     await screen.until(() => expect(count('Magnesium')).toBe(1))
     expect([count('Creatine'), count('Zinc')]).toEqual([1, 1])
     // what was taken without a time is on the day's list, not below it
-    expect(screen.page()).toMatch(/Today.*Magnesium.*12:00.*Creatine.*Taken.*Other supplements.*Zinc/)
+    expect(screen.page()).toMatch(/Today.*Magnesium.*12:00\sPM.*Creatine.*Taken.*Other supplements.*Zinc/)
     // it opens as the others do: its schedule, and to take another
     await screen.tap(/^Creatine/)
     await screen.tap('Take now')
@@ -394,12 +394,12 @@ describe('a dose', () => {
   it('that fails from the sheet leaves it open with what was changed', async () => {
     await open()
     await screen.tap(/^Magnesium/)
-    await screen.tap('Remove 21:00')
+    await screen.tap('Remove 9:00\u00a0PM')
     await screen.tap('Increase Servings per dose')
     s.fail('food.intakes.take', 500)
     await screen.tap('Take now')
     await screen.until(() => expect(screen.said()).toBe(BROKE))
-    expect(screen.has('Remove 21:00')).toBe(false)
+    expect(screen.has('Remove 9:00\u00a0PM')).toBe(false)
     expect(await screen.value('Servings per dose')).toBe('3')
     // one taken elsewhere meanwhile is taken: nothing is left to do here
     s.fail('food.intakes.take', 409, 'already_taken')
@@ -430,13 +430,13 @@ describe('a product', () => {
         favourite: false
       }
     ])
-    await screen.get(/^Zinc.*07:30/)
+    await screen.get(/^Zinc.*7:30\sAM/)
   })
 
   it('gets other times, and a save that fails keeps them in the sheet', async () => {
     await open()
     await screen.tap(/^Magnesium/)
-    await screen.tap('Remove 21:00')
+    await screen.tap('Remove 9:00\u00a0PM')
     await screen.pick('Time', '09:15')
     s.online = false
     await screen.tap('Save')

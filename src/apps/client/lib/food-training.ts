@@ -89,7 +89,7 @@ export interface TrainingDay {
 /**
  * What the gym says about a day, for the food screens: the sessions done (with their rough cost),
  * or the one planned, or a rest day. The usual start comes from the four weeks before the day, and
- * only today gets it: "usually around 17:00" means nothing for next Thursday.
+ * only today gets it: "usually around 5:00 PM" means nothing for next Thursday.
  */
 export function trainingDay({
   workouts,

@@ -31,7 +31,7 @@ import {
   type Step
 } from '../lib/circuit.ts'
 import { circuitLine, roundLabel, resultLine, compareLine } from '../lib/circuit-copy.ts'
-import { fmtClock } from '../lib/duration.ts'
+import { fmtStopwatch } from '../lib/duration.ts'
 import { useWakeLock } from '../lib/wakelock.ts'
 import { setOverlayBack } from '../lib/back.ts'
 import { circuitUnitAt } from '../store/useCircuit.ts'
@@ -47,7 +47,7 @@ const nameOf = (id: string | null | undefined) => (id && EXIDX[id] ? exerciseNam
 function targetLine(S: State, st: Station | null | undefined, now?: Station | null) {
   if (!st) return ''
   const s = now ?? st
-  if (st.mode === 'time') return st.sec != null && st.sec > 0 ? fmtClock(st.sec) : ''
+  if (st.mode === 'time') return st.sec != null && st.sec > 0 ? fmtStopwatch(st.sec) : ''
   if (st.mode === 'cardio') return ''
   const parts = [st.mode === 'distance' ? fmtMetres(st.m) : tn('{0} rep', '{0} reps', s.reps)].filter(Boolean)
   if (s.w != null && s.w > 0) parts.push(`${fmtNum(viewRow(S, st.id, { w: s.w }).w)} ${exUnitOf(S, st.id)}`)
@@ -107,7 +107,7 @@ function Ready({ S, close }: { S: State; close: () => void }) {
         <span aria-hidden="true" />
       </div>
       <h2 className="cp-ready-h">{t('Ready when you are')}</h2>
-      {len != null && <p className="cp-ready-s">{t('{0} on the clock, get ready included', fmtClock(len + 10))}</p>}
+      {len != null && <p className="cp-ready-s">{t('{0} on the clock, get ready included', fmtStopwatch(len + 10))}</p>}
       {last && <p className="cp-ready-s">{t('Last time: {0}', resultLine(last))}</p>}
       <ol className="cp-stations">
         {stations.map((st, m) => (
@@ -189,7 +189,7 @@ function NextTime({ sugg, applied, apply }: { sugg: Suggestion[]; applied: boole
           <li key={x.idx}>
             <span>{nameOf(x.id)}</span>
             <span className="cp-num">
-              {x.field === 'sec' ? `${fmtClock(x.from)} → ${fmtClock(x.to)}` : `${x.from} → ${x.to}`}
+              {x.field === 'sec' ? `${fmtStopwatch(x.from)} → ${fmtStopwatch(x.to)}` : `${x.from} → ${x.to}`}
             </span>
           </li>
         ))}
@@ -255,7 +255,7 @@ function Result({ S, run, result, close }: { S: State; run: Run; result: Circuit
           {result.roundTimes.map((s, r) => (
             <li key={r}>
               <span>{t('Round {0}', r + 1)}</span>
-              <span className="cp-num">{fmtClock(s)}</span>
+              <span className="cp-num">{fmtStopwatch(s)}</span>
             </li>
           ))}
         </ol>
@@ -299,7 +299,8 @@ function runView(run: Run, step: Step, now: number) {
   // An AMRAP's open station shows the cap, which is the clock that matters; a circuit's open
   // station counts up, so you see how long you have been at it.
   const capLeft = run.capEndsAt ? leftOf({ ...run, i: -1 }, now) : null
-  const clock = end != null ? fmtClock(left) : fmtClock(capLeft ?? Math.floor(((run.paused ?? now) - run.at) / 1000))
+  const clock =
+    end != null ? fmtStopwatch(left) : fmtStopwatch(capLeft ?? Math.floor(((run.paused ?? now) - run.at) / 1000))
   const repsStation = !ahead && step.k === 'work' && base?.mode === 'reps'
   const doneLabel = step.k === 'work' ? (emomDone ? t('Next now') : t('Done')) : t('Go now')
   return {
@@ -350,7 +351,7 @@ function StationTarget({ S, run, step, v, c }: { S: State; run: Run; step: Step;
   ) : (
     <span className="cp-target">
       {focus.k === 'work' && focus.sec != null && focusSt?.mode !== 'reps'
-        ? fmtClock(focus.sec)
+        ? fmtStopwatch(focus.sec)
         : targetLine(S, run.stations[focus.m], focusSt)}
     </span>
   )
@@ -428,7 +429,7 @@ function Running({ S, run, close }: { S: State; run: Run; close: () => void }) {
           <span className="cp-word">{run.paused != null ? t('Paused') : word}</span>
           <span className="cp-time cp-num">{clock}</span>
           {capLeft != null && end != null && (
-            <span className="cp-cap">{t('{0} left on the clock', fmtClock(capLeft))}</span>
+            <span className="cp-cap">{t('{0} left on the clock', fmtStopwatch(capLeft))}</span>
           )}
         </div>
       </div>

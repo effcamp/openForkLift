@@ -54,7 +54,7 @@ describe('supplement reminders', () => {
       date: '2026-12-18',
       time: '21:30',
       title: 'Magnesium',
-      body: '2 capsules, due at 21:30',
+      body: '2 capsules, due at 9:30\u00a0PM',
       link: 'forklift://food?open=supplements&date=2026-12-18'
     })
     expect(r?.action).toEqual({
@@ -91,7 +91,7 @@ describe('supplement reminders', () => {
   it('put the brand last, where a cut line loses the least', () => {
     const branded = mag({ supplement: { ...mag().supplement, brand: 'Example Labs' } })
     expect(foodReminders(inputs({ stack: [branded] })).reminders[0]?.body).toBe(
-      '2 capsules, due at 21:30 · Example Labs'
+      '2 capsules, due at 9:30\u00a0PM · Example Labs'
     )
   })
   it('offers the snooze lengths of its supplement, and none with snooze off', () => {

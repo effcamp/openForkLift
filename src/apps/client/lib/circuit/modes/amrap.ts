@@ -1,7 +1,7 @@
 // The stations again and again until the time cap runs out. The score is the full rounds plus the
 // reps of the round you were in.
 import { t } from '@forklift/core/i18n'
-import { CAP_TIMES, fmtClock } from '../../duration.ts'
+import { CAP_TIMES, fmtStopwatch } from '../../duration.ts'
 import { ownTime, readFields } from './fields.ts'
 import type { CfgOf, ModeField, TimedMode } from '../types.ts'
 
@@ -16,7 +16,7 @@ export const amrap: TimedMode<CfgOf<'amrap'>> = {
   start: { mode: 'amrap' },
   clean: raw => ({ mode: 'amrap', ...readFields(FIELDS, raw) }),
   fields: FIELDS,
-  plan: cfg => t('{0} on the clock', fmtClock(cfg.cap)),
+  plan: cfg => t('{0} on the clock', fmtStopwatch(cfg.cap)),
   // Rows are added as the rounds go by.
   rowsPerStation: () => 1,
   ownTimes: true,

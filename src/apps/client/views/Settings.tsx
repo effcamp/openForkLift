@@ -22,7 +22,7 @@ import { formulaOf, FORMULA_NAMES } from '@forklift/core/onerm'
 import { copyText } from '../lib/clipboard.ts'
 import { useUI } from '../store/useUI.ts'
 import { activeGym, gymLabel, switchGym } from '../lib/gym-inventory.ts'
-import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtPlate } from '@forklift/core/format'
+import { todayISO, localTZ, weekStartOf, MONDAY, SUNDAY, SATURDAY, fmtClockTime, fmtPlate } from '@forklift/core/format'
 import { inventoryFor, ownsPlates } from '@forklift/core/plates'
 import { BAR_TYPES, ownBarDefault } from '@forklift/core/bar'
 import { dumbbellsOf, ownsNoDumbbells } from '@forklift/core/dumbbells'
@@ -464,7 +464,7 @@ function previewsOf(S: State, canVibrate: boolean, foodPrefs: { energyUnit?: str
       ]
         .filter(Boolean)
         .join(' · ') || t('Silent'),
-    reminders: () => (reminderOf(S)?.on ? reminderOf(S)?.time || DEF.reminder?.time || '' : t('Off')),
+    reminders: () => (reminderOf(S)?.on ? fmtClockTime(reminderOf(S)?.time || DEF.reminder.time) : t('Off')),
     plan: () => (mode === 'rotation' ? t('Rotation') : t('Fixed Week')) + ' · ' + shortWeekday(weekStartOf(S)),
     units: () => S.unit || 'kg',
     equipment: () =>
@@ -2662,7 +2662,9 @@ const nudgeNote = (S: State) =>
   reminderOf(S)?.nudge
     ? ' ' +
       t(
-        'One nudge in the evening of a planned day with nothing logged, between 20:00 and 21:30. After 3 missed days in a row it goes quiet until your next workout.'
+        'One nudge in the evening of a planned day with nothing logged, between {0} and {1}. After 3 missed days in a row it goes quiet until your next workout.',
+        fmtClockTime('20:00'),
+        fmtClockTime('21:30')
       )
     : ''
 

@@ -14,7 +14,17 @@ import {
   workoutDay
 } from '@forklift/core/history'
 import { isWarmupRow, hasCompletedWork } from '@forklift/core/workout-model'
-import { fmtNum, fmtVol, fmtDur, fmtDate, todayISO, DAYS, weekOrder, weekDayOffset } from '@forklift/core/format'
+import {
+  fmtClock,
+  fmtNum,
+  fmtVol,
+  fmtDur,
+  fmtDate,
+  todayISO,
+  DAYS,
+  weekOrder,
+  weekDayOffset
+} from '@forklift/core/format'
 import { t, tn, dateLocale, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { speedUnitOf } from '@forklift/core/speed'
 import { esc, printShell, printDocument, probeMarks, paperDate } from './print-doc.ts'
@@ -51,10 +61,7 @@ function nameHTML(e: Named, { pr = false, short = false }: { pr?: boolean; short
 
 // Short day + date for lists: "Thu 15 Oct".
 const listDate = (iso: string | null | undefined) => (iso ? fmtDate(iso, true) : '')
-const clock = (ms: number) =>
-  Number.isFinite(ms) && ms > 0
-    ? new Date(ms).toLocaleTimeString(dateLocale(), { hour: 'numeric', minute: '2-digit' })
-    : ''
+const clock = (ms: number) => (ms > 0 ? fmtClock(ms) : '')
 const signed = (n: number | null | undefined, digits = 1) => {
   if (n == null || !Number.isFinite(n)) return ''
   const r = Math.round(n * 10 ** digits) / 10 ** digits

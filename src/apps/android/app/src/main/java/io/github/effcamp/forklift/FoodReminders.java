@@ -369,8 +369,7 @@ final class FoodReminders {
             p.edit().putString("snoozed", FoodReminderPlan.snooze(json(p, "snoozed"), r, minutes, now).toString()).apply();
         }
         arm(ctx);
-        String until = Instant.ofEpochMilli(now + minutes * 60_000L).atZone(ZoneId.systemDefault()).toLocalTime()
-                .truncatedTo(ChronoUnit.MINUTES).toString();
+        String until = FoodReminderPlan.clockText(now + minutes * 60_000L, ZoneId.systemDefault());
         note(ctx, id, r.optString("title", ""), text(config, "snoozed", "Snoozed until {0}").replace("{0}", until), r.optString("link", ""), 5_000L);
     }
 

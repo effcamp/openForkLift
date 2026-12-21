@@ -460,9 +460,6 @@ export function mergeDay(a: WeighInDay, b: WeighInDay, mode: string = 'first'): 
   return settleDay(out, mode)
 }
 
-/** The date and time to show for a reading: "07:12", or '' without a time. */
-export const readingTime = (r: { at?: unknown } | null | undefined): string => cleanTime(r?.at) || ''
-
 /** Every reading of S.bodyweight as one flat list, oldest first: [{ d, id, at, w, t, src }]. */
 export function allReadings(
   bodyweight: readonly (WeighInDay | null | undefined)[] | null | undefined

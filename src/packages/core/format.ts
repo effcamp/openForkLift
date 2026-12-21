@@ -1,6 +1,15 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
 import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n.ts'
-import { daysBetween, isDay, noonOf, startOfWeek as firstOfWeek, today } from './time.ts'
+import {
+  clockOf,
+  daysBetween,
+  isDay,
+  isInstant,
+  noonOf,
+  startOfWeek as firstOfWeek,
+  today,
+  type ClockTime
+} from './time.ts'
 import { textOf } from './text.ts'
 /** Today on this device, YYYY-MM-DD (time.ts). */
 export const todayISO = (): string => today()
@@ -149,7 +158,7 @@ export function fmtAgo(ts: number, now: number = Date.now()): string {
   try {
     return new Intl.RelativeTimeFormat(dateLocale(), { numeric: 'auto' }).format(-n, unit)
   } catch {
-    return new Date(ts).toLocaleString(dateLocale())
+    return new Date(ts).toLocaleDateString(dateLocale()) + ', ' + fmtClock(ts)
   }
 }
 
@@ -240,8 +249,24 @@ export const uid = (): string => Date.now().toString(36) + Math.random().toStrin
 // Android color int, opaque. JS bitwise ops are signed, so the high bit is cleared back to unsigned.
 export const argb = (hex: string): number => (0xff000000 | parseInt(hex.slice(1), 16)) >>> 0
 
-/** A clock time ("18:42", "6:42 PM"). */
-export function fmtClock(ms: unknown): string {
-  const d = new Date(Number(ms) || 0)
-  return d.toLocaleTimeString(dateLocale(), { hour: '2-digit', minute: '2-digit' })
+/**
+ * A stored wall-clock time ('HH:MM') as a person reads it: "1:12 PM", "12:05 AM". The space before AM/PM
+ * never breaks the line. '' for what is not a time. For the screen only: what is stored, sent or compared
+ * stays 'HH:MM'.
+ */
+export function fmtClockTime(time: ClockTime | null | undefined): string {
+  const [, hour, minute] = /^(\d{1,2}):([0-5]\d)/.exec(time ?? '') ?? []
+  const h = Number(hour)
+  if (!minute || h > 23) return ''
+  return `${h % 12 || 12}:${minute}\u00a0${h < 12 ? 'AM' : 'PM'}`
+}
+
+/**
+ * The time of day of an instant on this device's clock, the same way: "1:12 PM", or "1:12:05 PM" with
+ * `seconds`. '' for what is not an instant.
+ */
+export function fmtClock(ms: unknown, { seconds = false }: { seconds?: boolean } = {}): string {
+  if (!isInstant(ms)) return ''
+  const time = fmtClockTime(clockOf(ms))
+  return seconds ? time.replace('\u00a0', ':' + String(new Date(ms).getSeconds()).padStart(2, '0') + '\u00a0') : time
 }

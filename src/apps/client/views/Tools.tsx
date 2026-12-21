@@ -30,8 +30,8 @@ import {
   pace,
   timeAt,
   RACES,
-  fmtClock,
-  parseClock
+  fmtRaceTime,
+  parseRaceTime
 } from '../lib/calculators.ts'
 import type { Exercise, State } from '@forklift/core/model'
 
@@ -519,7 +519,7 @@ function PaceCard({ S }: { S: State }) {
   const du = distUnitOf(S)
   const [dist, setDist] = useState(du === 'mi' ? 3.1 : 5)
   const [time, setTime] = useState('25:00')
-  const sec = parseClock(time)
+  const sec = parseRaceTime(time)
   const p = pace(dist, sec)
   const perKm = p ? (du === 'mi' ? p.secPer / MI_KM : p.secPer) : null
   return (
@@ -547,7 +547,7 @@ function PaceCard({ S }: { S: State }) {
         </label>
       </div>
       <div className="tools-result" aria-live="polite">
-        <span className="tools-big">{p ? fmtClock(p.secPer) + ' /' + distLabel(du) : '–'}</span>
+        <span className="tools-big">{p ? fmtRaceTime(p.secPer) + ' /' + distLabel(du) : '–'}</span>
         <span className="small dim">
           {p ? fmtNum(p.speed) + ' ' + (du === 'mi' ? 'mph' : 'km/h') : t('Type a time like 25:00 or 1:45:00.')}
         </span>
@@ -558,7 +558,7 @@ function PaceCard({ S }: { S: State }) {
             {RACES.map(r => (
               <tr key={r.id}>
                 <th scope="row">{t(RACE_NAME[r.id] ?? r.id)}</th>
-                <td className="dim">{fmtClock(timeAt(r.km, perKm))}</td>
+                <td className="dim">{fmtRaceTime(timeAt(r.km, perKm))}</td>
               </tr>
             ))}
           </tbody>

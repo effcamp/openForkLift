@@ -6,7 +6,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { takeDose, takeDoses, untake, useIntakes, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtClock, fmtClockTime, fmtNum } from '@forklift/core/format'
 import { doseCount, dosesByTime, dueDoses, extraIntakes, intakeOf, type Dose } from '../lib/supplements.ts'
 import { energyText, macroLabel, measureText } from '../lib/food-labels.ts'
 import { servingUnitLabel } from '../lib/supplement-labels.ts'
@@ -22,13 +22,8 @@ export function doseText(servings: number, s: Pick<Supplement, 'servingQuantity'
   return `${fmtNum(servings)} × ${fmtNum(s.servingQuantity)} ${servingUnitLabel(s.servingUnit, s.servingQuantity)}`
 }
 
-/** "20:01": when it was taken, on this phone's clock. */
-export function clockOf(iso: string): string {
-  const d = new Date(iso)
-  return Number.isNaN(d.getTime())
-    ? ''
-    : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
-}
+/** "8:01 PM": when it was taken, on this phone's clock. */
+export const takenTime = (i: Pick<Intake, 'takenAt'>): string => fmtClock(Date.parse(i.takenAt))
 
 /** What one taken adds to the day: "Protein 7 g, 30 kcal", or that nothing of it counts and why. */
 export function addsText(i: Pick<Intake, 'countsTowardTotals' | 'nutrients'>): string | null {
@@ -100,7 +95,7 @@ function ExtraRow({ i }: { i: Intake }) {
     <div className="lrow food-dose">
       <span className="lrow-m">
         <span className="lrow-t">{i.snapshot.name}</span>
-        <span className="lrow-s">{`${clockOf(i.takenAt)} · ${doseText(i.servings, i.snapshot)}`}</span>
+        <span className="lrow-s">{`${takenTime(i)} · ${doseText(i.servings, i.snapshot)}`}</span>
         <span className="lrow-s">{addsText(i)}</span>
       </span>
       <Taken />
@@ -169,7 +164,7 @@ export function SupplementsToday({ date }: { date: string }) {
       {groups.map(g => (
         <div key={g.time} className="food-dose-group">
           <div className="food-dose-h">
-            <span className="muted small">{g.time}</span>
+            <span className="muted small">{fmtClockTime(g.time)}</span>
             {g.open.length > 1 && (
               <Button size="xs" variant="plain" onClick={() => takeAll(g.open)}>
                 {t('Take all ({0})', fmtNum(g.open.length))}

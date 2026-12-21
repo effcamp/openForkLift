@@ -8,7 +8,7 @@ import { useStore, hasData } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { dateLocale } from '@forklift/core/i18n'
-import { fmtAgo } from '@forklift/core/format'
+import { fmtAgo, fmtClock } from '@forklift/core/format'
 import { api, passwordLogin, passwordRegister, type SignedInUser } from '../lib/api.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import type { AppRouterOutputs } from '../lib/trpc.ts'
@@ -465,9 +465,9 @@ export const signInWords = (r: SignInEvent) => {
 }
 const fmtWhen = (ts: number) => {
   try {
-    return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium', timeStyle: 'short' }).format(ts)
+    return new Intl.DateTimeFormat(dateLocale(), { dateStyle: 'medium' }).format(ts) + ', ' + fmtClock(ts)
   } catch {
-    return new Date(ts).toLocaleString()
+    return ''
   }
 }
 export const signInDetail = (r: SignInEvent) =>

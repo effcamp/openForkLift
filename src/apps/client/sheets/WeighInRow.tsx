@@ -1,8 +1,8 @@
 import { editGymRecords } from '../store/gym-records.ts'
-import { fmtDate, fmtNum } from '@forklift/core/format'
+import { fmtClockTime, fmtDate, fmtNum } from '@forklift/core/format'
 import { t } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
-import { removeWeighIn, restoreWeighIn, readingTime, type Reading } from '@forklift/core/weigh-ins'
+import { removeWeighIn, restoreWeighIn, type Reading } from '@forklift/core/weigh-ins'
 import { bwSheet } from './BodyWeightSheet.tsx'
 import { confirmSheet } from './ConfirmSheet.tsx'
 import { ui } from './shared.ts'
@@ -28,7 +28,7 @@ export function WeighInRow({
   confirm?: boolean
   dayShown?: boolean
 }) {
-  const time = readingTime(r)
+  const time = fmtClockTime(r.at)
   const delEntry = () => {
     let undo: ReturnType<typeof removeWeighIn> = null
     editGymRecords(s => {
@@ -45,7 +45,7 @@ export function WeighInRow({
   }
   const when = [dayShown ? fmtDate(d, true) : '', time].filter(Boolean).join(' · ') || fmtDate(d, true)
   // For a screen reader the day is always said (P4): a day's second weigh-in shows only its time,
-  // and "Delete weigh-in, 06:30" would be the name of one button per day.
+  // and "Delete weigh-in, 6:30 AM" would be the name of one button per day.
   const whenSaid = [fmtDate(d, true), time].filter(Boolean).join(' · ')
   const ask = () =>
     confirmSheet({
