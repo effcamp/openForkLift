@@ -25,7 +25,7 @@ import EmptyState from '../components/EmptyState.tsx'
 import { Button } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { BarcodeLookup } from '@forklift/contract/food/types'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import './food.css'
 import './food-barcode.css'
 
@@ -126,7 +126,7 @@ function NotFound({
 
 /** Where the screen was opened for: a day's meal, or a recipe (?for=), and the ways on from it. */
 function pathsOf(params: URLSearchParams) {
-  const today = foodToday()
+  const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const mealParam = params.get('meal')
   const meal: Record<string, string> = mealParam ? { meal: mealParam } : {}

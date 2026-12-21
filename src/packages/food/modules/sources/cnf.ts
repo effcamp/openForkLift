@@ -9,6 +9,7 @@ import { convertNutrientMass } from '@/lib/nutrients/units'
 import { splitLine } from './csv'
 import { LICENSES } from './licenses'
 import type { NormalizedFood } from './types'
+import { startOfDay } from '@forklift/core/time'
 
 /** CNF Nutrient_Code (the old USDA numbers) -> our code. */
 const CNF_MAP: Record<string, NutrientCode> = {
@@ -144,7 +145,7 @@ export function readCnf(t: CnfTables): CnfFood[] {
         language: 'en',
         qualityFlags: quality,
         synonyms: r.Alternate_Description_EN ? [r.Alternate_Description_EN.slice(0, 200)] : [],
-        sourceUpdatedAt: r.Food_Last_Updated_Date ? new Date(`${r.Food_Last_Updated_Date}T00:00:00Z`) : null,
+        sourceUpdatedAt: r.Food_Last_Updated_Date ? new Date(startOfDay(r.Food_Last_Updated_Date, 'UTC')) : null,
       },
       copyOfNdb: r.Food_Source_Code === '0' ? number(r.USDA_NDB_Code) || null : null,
     })

@@ -15,6 +15,8 @@ import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor } from './terms'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
 import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
+import { addDays } from '@forklift/core/time'
+import { clientToday } from '@/server/today'
 
 export type Food = typeof foods.$inferSelect
 
@@ -277,13 +279,15 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
   // Only ids are ranked; the page's foods are read by id after, so a word thousands of foods share
   // doesn't drag their nutrients through two sorts. A final tiebreak keeps equally good results in
   // the same order on every page.
+  // What was eaten in the last 120 days ranks first; a day more or less, wherever the person is, changes nothing.
+  const eatenSince = addDays(clientToday(null), -120)
   const take = input.pageSize + 1
   const skip = (input.page - 1) * input.pageSize
   const page = async (tx: Db, match: SQL, by: SQL[]) => {
     const rows = await tx.execute<{ id: string }>(sql`
       with eaten as materialized (
         select food_id, count(*) as n from nutrition.diary_entries
-        where user_id = ${userId} and date > current_date - 120 and food_id is not null group by food_id),
+        where user_id = ${userId} and date > ${eatenSince} and food_id is not null group by food_id),
       ranked as (
         select ${foods.id} as id, coalesce('=' || ${foods.sameAs}, ${foods.searchText}) as same,
           row_number() over (order by ${sql.join([...by, sql`${foods.id}`], sql`, `)}) as pos

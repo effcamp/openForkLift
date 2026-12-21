@@ -64,6 +64,7 @@ import {
   refreshProfile,
   profileOf
 } from './records.ts'
+import { DAY_MS, isDay, today } from '@forklift/core/time'
 
 /** A profile: the owner (one per server since openForkLift), as core.users keeps it. */
 interface User {
@@ -1131,7 +1132,7 @@ function auditLines(): AuditRow[] {
 function auditKeep(rows: AuditRow[]): AuditRow[] {
   let out = rows
   if (AUDIT_DAYS) {
-    const cut = Date.now() - AUDIT_DAYS * 86400000
+    const cut = Date.now() - AUDIT_DAYS * DAY_MS
     out = out.filter(r => r.ts >= cut)
   }
   if (AUDIT_MAX && out.length > AUDIT_MAX) out = out.slice(out.length - AUDIT_MAX)
@@ -1175,7 +1176,7 @@ const SIGNINS_MAX = 50
 function recentSignIns(): SignIn[] {
   const list = Array.isArray(db.signins) ? db.signins : []
   if (!AUDIT_DAYS) return list
-  const cut = Date.now() - AUDIT_DAYS * 86400000
+  const cut = Date.now() - AUDIT_DAYS * DAY_MS
   return list.filter(r => r.ts >= cut)
 }
 /** What an audit line says about who did what (audit below). */
@@ -1305,7 +1306,7 @@ const ACCOUNT_FAILS = createBackoff({
   free: 5,
   baseMs: 60000,
   maxMs: 3600000,
-  forgetMs: 24 * 3600000,
+  forgetMs: DAY_MS,
   // At most one per profile with a password, so this cannot grow without bound.
   keep: k => k.startsWith('acct:') && hasPassword(db.users.find(u => u.id === k.slice(5))),
   onChange: () => keepLockout()
@@ -1390,7 +1391,7 @@ const FAIL_AUDIT_ALL = createWindow({ max: 120, windowMs: 60000 })
 // A refused token (tokenAuth) can come from the public address (docs/MCP_REMOTE.md), all of them
 // through the MCP container, so from one address here: ten a minute would still turn the whole log
 // over (AUDIT_MAX) within half a day. Fifty a day say as much.
-const TOKEN_FAIL_AUDIT = createWindow({ max: 50, windowMs: 24 * 3600000 })
+const TOKEN_FAIL_AUDIT = createWindow({ max: 50, windowMs: DAY_MS })
 setInterval(() => {
   FAIL_AUDIT.sweep()
   FAIL_AUDIT_ALL.sweep()
@@ -1448,8 +1449,10 @@ function noteTokenWrite(t: TokenAuth, cat: TokenCategory): void {
     console.error('share log', errMessage(e))
   }
 }
+/** The owner's day, for the usage counts: they come with the device's own days. */
+const usageDay = (user: User): string => today(zoneOf(readState(user.id)) ?? 'UTC')
 function noteTokenRead(t: TokenAuth, cats: TokenCategory[]): void {
-  const day = new Date().toISOString().slice(0, 10)
+  const day = today('UTC')
   for (const cat of cats) {
     const k = `${t.row.id}|${cat}|${day}`
     if (tokenLooks.has(k)) continue
@@ -2331,7 +2334,7 @@ const ops = {
   /** What the app counted of its own use (docs/USAGE_STATS.md), the owner's. */
   async addUsage(user: User, client: 'app' | 'web', counts: UsageCount[]) {
     if (!isOwner(user)) throw new HttpError(403, 'only the owner can send usage counts')
-    if (config.USAGE_STATS) await DATABASE.mod.addUsage(DATABASE.db, client, counts)
+    if (config.USAGE_STATS) await DATABASE.mod.addUsage(DATABASE.db, client, counts, usageDay(user))
     return { ok: true as const }
   },
 
@@ -2519,7 +2522,7 @@ const ops = {
   /** The usage counts, for the same token: both are for whoever works on the app. */
   async tokenUsage(req: ReqInfo, t: TokenAuth, days: number) {
     ops.tokenReports(req, t, 'view')
-    return { on: config.USAGE_STATS, days, ...(await DATABASE.mod.usageSummary(DATABASE.db, days)) }
+    return { on: config.USAGE_STATS, days, ...(await DATABASE.mod.usageSummary(DATABASE.db, days, usageDay(t.user))) }
   },
   tokenCloseReport(req: ReqInfo, t: TokenAuth, id: string, note: string) {
     const open = ops.tokenReports(req, t, 'apply')
@@ -2593,7 +2596,7 @@ const ops = {
   // note), `nudge` (whether the server would still nudge that day; a plan changed on another device moves it too) and the records' cursor it was read
   // at. Nothing of the workouts themselves.
   nudgeCheck(user: User, date: string) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || Number.isNaN(Date.parse(date + 'T00:00:00Z'))) {
+    if (!isDay(date)) {
       throw new HttpError(400, 'date must be YYYY-MM-DD', { code: 'date-invalid' })
     }
     const doc: Profile = readState(user.id) ?? {}

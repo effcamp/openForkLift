@@ -14,6 +14,7 @@ import { isoDate, entryView, withCustomsIndexed, type ProfileState } from './too
 import { localUid, invalidate, useZoneOf } from './state.ts'
 import { apiConfig, apiCall, callName, McpError, type CallAnswer, type Conflict, type FetchImpl } from './api-client.ts'
 import { stdioConfig } from './config.ts'
+import { clockOf, dayOf } from '@forklift/core/time'
 import * as logLib from '@forklift/core/log-workout'
 import { friendlyDuration } from './labels.ts'
 import { toSpeed, speedUnitOf, KMH_PER_MPH } from '@forklift/core/speed'
@@ -26,12 +27,6 @@ type Built = logLib.LoggedWorkout
 type LoggedWorkout = Built['workout']
 type Meanings = Record<string, string>
 
-const localIso = (d: Date) =>
-  d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-const hhmm = (t: number) => {
-  const d = new Date(t)
-  return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0')
-}
 // Two writers racing the same profile resolve in a round or two; past that something keeps
 // writing, and the user is better told than retried at.
 const MAX_ATTEMPTS = 3
@@ -124,7 +119,7 @@ function viewOf(w: LoggedWorkout, S: ProfileState, resolved: Built, speedUnit: s
   return {
     workout_id: w.id,
     date: w.d,
-    start: hhmm(w.start),
+    start: clockOf(w.start),
     duration: w.end > w.start ? friendlyDuration(w.end - w.start) : null,
     name: w.name,
     unit: S.unit === 'lb' ? 'lb' : 'kg',
@@ -393,7 +388,7 @@ export const logWorkout = defineTool({
     // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on
     // this process's, which in a container is UTC (state.ts useZoneOf, #92).
     useZoneOf(got.body?.state)
-    const input = inputOf({ ...params, date: params.date || localIso(new Date(now)) })
+    const input = inputOf({ ...params, date: params.date || dayOf(now) })
     // A description without a unit is in the profile's, as the profile was when first read: a
     // retry after another device switched kg ↔ lb reads the same numbers the same way.
     let unit: string | null = null,

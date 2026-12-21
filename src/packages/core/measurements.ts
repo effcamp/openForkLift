@@ -3,7 +3,7 @@
 // Legacy fields without one still follow the profile's cm/in choice.
 import type { CustomMeasurement, ISODate, MeasurementEntry, Millis, OtherReading } from './model.ts'
 import { textOf } from './text.ts'
-import { instantAt, isDay } from './time.ts'
+import { DAY_MS, isDay, noonOf } from './time.ts'
 
 /** A unit a custom field can pick ('none': a score or a count). */
 // Control characters, which a typed or imported text has no use for.
@@ -126,7 +126,7 @@ export const measurementUnitLabel = (unit: string): string => (unit === 'none' ?
 // A unit where 0 is a reading, not an empty field: 0 % or a score of 0.
 export const zeroIsReading = (unit: string | null | undefined): boolean => unit === '%' || unit === 'none'
 // Noon on the day, local time, where the series and new entries put a measurement.
-const noonOf = (d: string): Millis => (isDay(d) ? instantAt(d, '12:00') : new Date(d + 'T12:00:00').getTime())
+const noonOn = (d: string): Millis => (isDay(d) ? noonOf(d) : NaN)
 
 // The unit lengths are shown in: the body-measurement sheet's own choice (`measureUnit`, #932),
 // else the one that goes with the weight unit (lb → in). Someone weighing in pounds may still
@@ -177,7 +177,7 @@ export function customMeasurementUnits(
 
 export function emptyMeasurement(date: string, custom: readonly CustomMeasurement[] = []): MeasurementEntry {
   // `other` goes after the fields, where it always was: the state's JSON keeps its key order.
-  const entry = { d: date, t: noonOf(date) } as MeasurementEntry
+  const entry = { d: date, t: noonOn(date) } as MeasurementEntry
   for (const key of MEASUREMENT_KEYS) entry[key] = null
   entry.other = custom.map(c => ({ id: c.id, name: c.name, value: null, ...withUnit(c) }))
   return entry
@@ -308,7 +308,7 @@ export function measurementSeries(
   now: Millis = Date.now()
 ): MeasurementPoint[] {
   // A range of days back from now, as instants: the series is drawn at noon of each day.
-  const cutoff = range ? now - range * 86400000 : -Infinity
+  const cutoff = range ? now - range * DAY_MS : -Infinity
   const unit = lengthUnitOf(state)
   const field: UnitField & { id?: string } = key.startsWith('other:')
     ? ((state.customMeasurements ?? []).find(c => c.id === key.slice(6)) ?? { key })
@@ -316,7 +316,7 @@ export function measurementSeries(
   return (state.measurements ?? [])
     .map((entry): MeasurementPoint | null => {
       const raw = measurementValue(entry, key)
-      const at = noonOf(entry.d)
+      const at = noonOn(entry.d)
       if (raw == null || at < cutoff) return null
       const stored = key.startsWith('other:') ? entry.other?.find(o => o.id === key.slice(6)) : null
       // An incomplete backup may retain a reading without its custom definition.

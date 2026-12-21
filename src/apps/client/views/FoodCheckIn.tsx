@@ -10,7 +10,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
 import { t, tn } from '@forklift/core/i18n'
-import { exerciseNameText, fmtDate, fmtNum } from '@forklift/core/format'
+import { exerciseNameText, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
 import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
@@ -21,7 +21,7 @@ import LineChart from '../components/LineChart.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { CheckInSettings, CheckInState, LiftTrend, Macros } from '@forklift/contract/food/types'
-import { energyIn, foodPrefs, foodToday, kcalFrom } from '@forklift/core/food-prefs'
+import { energyIn, foodPrefs, kcalFrom } from '@forklift/core/food-prefs'
 import { energyNum, energyText, energyUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
@@ -581,7 +581,7 @@ export default function FoodCheckIn() {
   const fromTargets = useSearchParams()[0].get('from') === 'targets'
   const S = useStore(s => s.S)
   const unit = weightUnitOf(S)
-  const today = foodToday()
+  const today = todayISO()
   const { data: s, error, refetch } = useQuery(trpc.food.checkIn.get.queryOptions({ date: today }))
   const [busy, setBusy] = useState(false)
 

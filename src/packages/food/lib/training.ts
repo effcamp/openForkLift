@@ -1,3 +1,4 @@
+import { addDays } from '@forklift/core/time'
 // What the gym's training means for eating: strength trends next to the diet, the rough cost of a
 // session, and protein spread over the day. Pure functions, used by the server (check-in) and the
 // client (Today). Nothing here changes a target by itself.
@@ -51,16 +52,13 @@ export interface LiftTrend {
   pct: number
 }
 
-const dayMs = 86_400_000
-const shift = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * dayMs).toISOString().slice(0, 10)
-
 /**
  * Strength next to the diet: each lift's best estimate in the last 14 days against the three weeks
  * before that. Only lifts trained in both windows count; the three trained most often come first.
  */
 export function liftTrends(workouts: WorkoutLike[], today: string): LiftTrend[] {
-  const nowFrom = shift(today, -13)
-  const beforeFrom = shift(today, -34)
+  const nowFrom = addDays(today, -13)
+  const beforeFrom = addDays(today, -34)
   const by = new Map<string, { key: string | null; name: string | null; before: number; now: number; n: number }>()
   for (const w of workouts) {
     if (w.d < beforeFrom || w.d > today) continue

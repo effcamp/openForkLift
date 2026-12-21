@@ -15,7 +15,7 @@ import { mealFor } from '../lib/food-day.ts'
 import { foodToLog, logSheet } from '../components/FoodLog.ts'
 import { Section, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import './food.css'
 import './food-numbers.css'
 
@@ -23,7 +23,7 @@ type Per = '100g' | '100kcal'
 
 export default function FoodSources() {
   const { code = '' } = useParams()
-  const today = foodToday()
+  const today = todayISO()
   const [per, setPer] = useState<Per>('100g')
   const {
     data: r,

@@ -9,14 +9,14 @@
 // What the numbers say (area 7, components/FoodPlan.tsx): on today what fits now; days up to a
 // week ahead are planned, with the shopping list; the meal plan's saved meals wait in
 // their meal on their weekdays until eaten or skipped, and are gone once the day is over.
-import { useState, type MouseEvent } from 'react'
+import { useEffect, useState, type MouseEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { diary, useDiaryDay, useFood, useFoodDay, useFoodPrefs, type FoodDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
 import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
@@ -54,7 +54,6 @@ import type {
   SavedMeal
 } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -265,7 +264,7 @@ function Meals({
     open: folded === tapped.includes(id),
     toggle: () => setTapped(o => (o.includes(id) ? o.filter(x => x !== id) : [...o, id]))
   })
-  const again = date === foodToday() ? t('Same as yesterday') : t('Same as the day before')
+  const again = date === todayISO() ? t('Same as yesterday') : t('Same as the day before')
   return (
     <div className="food-meals">
       {day.meals.map(m => {
@@ -327,7 +326,7 @@ function Meals({
 function CheckInDue() {
   const nav = useNavigate()
   const { data: due } = useQuery(
-    trpc.food.checkIn.get.queryOptions({ date: foodToday() }, { select: s => s.due && !!s.proposal })
+    trpc.food.checkIn.get.queryOptions({ date: todayISO() }, { select: s => s.due && !!s.proposal })
   )
   if (!due) return null
   return (
@@ -442,7 +441,7 @@ function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: Da
 export default function Food() {
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
-  const today = foodToday()
+  const today = todayISO()
   // the past, today and up to a week of planning; anything further in the address lands on today
   const date = withinPlan(dayFrom(params.get('date'), today), today)
   const fd = useFoodDay(date)
@@ -458,7 +457,15 @@ export default function Food() {
   const savedMeals = useSavedMeals(onPlan.length > 0).data
   const planned = plannedFor(onPlan, savedMeals, day)
   const meals = day?.meals.map(m => ({ id: m.id, name: m.name })) ?? []
-  const go = (d: string) => setParams(d === today ? {} : { date: d }, { replace: true })
+  // today as it is at the tap: the calendar can have been open since yesterday
+  const go = (d: string) => setParams(d === todayISO() ? {} : { date: d }, { replace: true })
+  // opened on today by its date (a reminder does): today it stays, also after midnight
+  useEffect(() => {
+    if (params.get('date') !== today) return
+    const rest = new URLSearchParams(params)
+    rest.delete('date')
+    setParams(rest, { replace: true })
+  }, [params, setParams, today])
   const swipe = useDaySwipe(
     step => go(shiftDay(date, step)),
     step => step < 0 || date < lastPlanDay(today)

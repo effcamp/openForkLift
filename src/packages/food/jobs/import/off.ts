@@ -13,6 +13,7 @@ import { importRuns } from '../../db/schema'
 import { hasUsableLabel, normalizeOffProduct, offCsvProduct } from '../../modules/sources/off'
 import { config } from '../../server/config'
 import { args, FoodBatcher, finishRun, openDb, readMatchingLines, reason, startRun } from './lib'
+import { DAY_MS, today } from '@forklift/core/time'
 
 const EXPORT = 'https://static.openfoodfacts.org/data/en.openfoodfacts.org.products.csv.gz'
 
@@ -35,11 +36,11 @@ async function run(from: string) {
       .where(and(eq(importRuns.source, 'off'), eq(importRuns.fileName, name), eq(importRuns.status, 'done')))
       .orderBy(desc(importRuns.startedAt))
       .limit(1)
-    if (last && Date.now() - last.at.getTime() < Number(flags['if-older']) * 86_400_000) return
+    if (last && Date.now() - last.at.getTime() < Number(flags['if-older']) * DAY_MS) return
   }
   const isCsv = /\.(csv|tsv)(\.gz)?$/.test(from)
   const tag = country && `en:${country}`
-  const runId = await startRun(db, 'off', name, new Date().toISOString().slice(0, 10))
+  const runId = await startRun(db, 'off', name, today('UTC'))
   const batch = new FoodBatcher(db, runId, 500, { changedOnly: true })
   let filtered = 0
   let header: string[] | null = null

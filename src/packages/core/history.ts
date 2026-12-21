@@ -87,6 +87,7 @@ import { t } from './i18n.ts'
 import { gymSplitView } from './gym-split.ts'
 import { queueNext, pinState, queueLiveOn, queueOf } from './queue.ts'
 import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX } from './pyramid.ts'
+import { addDays, isDay, noonOf, weekdayOf } from './time.ts'
 
 // When a workout happened, as epoch ms: its own recorded start, else noon on its calendar day.
 // Noon rather than midnight because `new Date('2026-09-22')` parses as UTC midnight, which any
@@ -98,7 +99,7 @@ import { isPyramid, pyramidLabel, pyramidTargetAt, pyramidWeightAt, PYRAMID_MAX 
 export const workoutAt = (w: Maybe<{ start?: unknown; d?: unknown }>): number => {
   if (typeof w?.start === 'number' && Number.isFinite(w.start)) return w.start
   const day = w?.d
-  return typeof day === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(day) ? new Date(day + 'T12:00:00').getTime() : NaN
+  return isDay(day) ? noonOf(day as string) : NaN
 }
 
 // How an exercise is logged (issue #16). This used to be derived from the body part alone,
@@ -778,7 +779,7 @@ export function effectiveRoutineIds(S: State, iso: string, today: string = today
   if (ov === 'rest') return []
   const pin = pinState(S, ov, today, iso)
   if (!pin && ov && S.routines.some(r => r.id === ov)) return [ov]
-  const wd = new Date(iso + 'T12:00:00').getDay()
+  const wd = isDay(iso) ? weekdayOf(iso) : -1
   const known = new Set(S.routines.map(r => r.id))
   const weekday = ([] as string[]).concat(S.week?.[wd] || []).filter(id => known.has(id))
   const q = pin === 'open' ? ov : queueNext(S, iso, today)
@@ -814,13 +815,11 @@ export function nextTrainingDay(
   iso: string
 ): { iso: string; weekday: number; routines: Routine[]; routine: Routine } | null {
   for (let i = 1; i <= 7; i++) {
-    const d = new Date(iso + 'T12:00:00')
-    d.setDate(d.getDate() + i)
-    const nextIso = isoOf(d)
+    const nextIso = addDays(iso, i)
     const routines = effectiveRoutines(S, nextIso)
     const routine = routines.find(r => (r.ex || []).length) && routines[0]
     if (routine) {
-      return { iso: nextIso, weekday: d.getDay(), routines, routine }
+      return { iso: nextIso, weekday: weekdayOf(nextIso), routines, routine }
     }
   }
   return null
@@ -1336,10 +1335,7 @@ const timestampOf = (value: unknown): number | null => {
 }
 export function workoutDay(w: Maybe<{ d?: unknown; start?: unknown }>): string | null {
   const day = String(w?.d || '')
-  if (/^\d{4}-\d{2}-\d{2}$/.test(day)) {
-    const date = new Date(day + 'T12:00:00')
-    if (isoOf(date) === day) return day
-  }
+  if (isDay(day)) return day
   const start = timestampOf(w?.start)
   if (start !== null) {
     const date = new Date(start)

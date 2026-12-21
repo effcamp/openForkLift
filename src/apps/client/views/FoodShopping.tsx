@@ -6,7 +6,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { copyText } from '../lib/clipboard.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { trpc } from '../lib/query.ts'
@@ -15,7 +15,6 @@ import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
-import { foodToday } from '@forklift/core/food-prefs'
 import { useFoodPrefs } from '../store/useFood.ts'
 import './food.css'
 import './food-numbers.css'
@@ -24,7 +23,7 @@ const toast = (msg: string) => useUI.getState().toast(msg)
 
 export default function FoodShopping() {
   const nav = useNavigate()
-  const today = foodToday()
+  const today = todayISO()
   const system = useFoodPrefs().unitSystem
   const [range, setRange] = useState<3 | 7>(7)
   const {

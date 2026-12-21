@@ -14,6 +14,7 @@ import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
 import { normalizeIngredient, supplementContribution } from './normalize'
 import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@forklift/contract/food/schemas'
+import { weekdayOf } from '@forklift/core/time'
 
 export type Supplement = typeof supplements.$inferSelect
 export type SupplementIngredient = typeof supplementIngredients.$inferSelect
@@ -233,7 +234,7 @@ export async function listStack(db: Db, user: User, date: string) {
   const ids = rows.map((r) => r.supplement.id)
   const ings = ids.length ? await db.select().from(supplementIngredients).where(inArray(supplementIngredients.supplementId, ids)) : []
   const intakes = await db.select().from(supplementIntakes).where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.date, date)))
-  const weekday = new Date(`${date}T12:00:00Z`).getUTCDay()
+  const weekday = weekdayOf(date)
   return rows.map(({ item, supplement }) => {
     const mine = intakes.filter((i) => i.supplementId === supplement.id)
     const sched = item.schedule

@@ -4,6 +4,7 @@
 import type { FoodSource } from '../../db/schema'
 import type { NormalizedFood } from '../../modules/sources/types'
 import { readLines } from './lib'
+import { dayOf, startOfDay } from '@forklift/core/time'
 
 export interface DatasetHeader {
   /** what the log and the docs call it */
@@ -31,7 +32,7 @@ export function packFood(f: NormalizedFood): string {
     ...out,
     // the default serving is always the first
     ...(servings.length ? { servings: servings.map((s) => (s.unit === 'g' ? [s.id, s.label, s.quantity] : [s.id, s.label, s.quantity, s.unit])) } : {}),
-    ...(sourceUpdatedAt ? { updated: sourceUpdatedAt.toISOString().slice(0, 10) } : {}),
+    ...(sourceUpdatedAt ? { updated: dayOf(sourceUpdatedAt.getTime(), 'UTC') } : {}),
   })
 }
 
@@ -48,7 +49,7 @@ export function unpackFood(line: string, h: DatasetHeader): NormalizedFood {
     sourceUrl: h.url.replace('{id}', rest.sourceId),
     servings,
     defaultServingId: servings[0]?.id ?? null,
-    sourceUpdatedAt: updated ? new Date(`${updated}T00:00:00Z`) : null,
+    sourceUpdatedAt: updated ? new Date(startOfDay(updated, 'UTC')) : null,
   }
 }
 

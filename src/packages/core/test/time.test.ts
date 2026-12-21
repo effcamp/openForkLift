@@ -1,12 +1,20 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   addDays,
+  addMonths,
   clockOf,
+  DAY_MS,
+  dayNumber,
   dayOf,
   daysBetween,
+  daysInMonth,
+  eachDay,
   instantAt,
   isClock,
   isDay,
+  isoWeek,
+  noonOf,
+  startOfDay,
   startOfWeek,
   today,
   weekdayOf,
@@ -70,6 +78,35 @@ describe.each(ZONES)('in %s', zone => {
     expect(startOfWeek('2026-12-13', 0)).toBe('2026-12-13')
     expect(startOfWeek('2026-12-19', 0)).toBe('2026-12-13')
     expect(startOfWeek('2027-01-01')).toBe('2026-12-28')
+  })
+
+  it('counts days, months and ISO weeks by the calendar', () => {
+    here()
+    expect(dayNumber('1970-01-01')).toBe(0)
+    expect(dayNumber('2026-12-14') - dayNumber('2026-10-14')).toBe(61) // over the clocks going back
+    expect(addMonths('2026-10-31', -3)).toBe('2026-07-31')
+    expect(addMonths('2026-05-31', -3)).toBe('2026-02-28') // a shorter month: its last day
+    expect(addMonths('2026-12-31', 2)).toBe('2027-02-28')
+    expect(daysInMonth('2028-02-10')).toBe(29)
+    expect(daysInMonth('2026-12-01')).toBe(31)
+    expect(eachDay('2026-10-31', '2026-11-02')).toEqual(['2026-10-31', '2026-11-01', '2026-11-02'])
+    expect(eachDay('2026-11-02', '2026-11-01')).toEqual([])
+    expect(eachDay('9999-12-31', '9999-12-31')).toEqual(['9999-12-31']) // the next one is '+010000-01-01'
+    expect(isoWeek('2026-10-05')).toBe('2026-W41')
+    expect(isoWeek('2026-01-01')).toBe('2026-W01')
+    expect(isoWeek('2027-01-01')).toBe('2026-W53')
+  })
+
+  it('puts a day on a time line at its noon and its first minute', () => {
+    here()
+    expect(clockOf(noonOf('2026-11-01'))).toBe('12:00')
+    expect(clockOf(startOfDay('2026-11-01'))).toBe('00:00')
+    // Halifax puts its clocks back on 1 November 2026: that day has 25 hours
+    expect(startOfDay('2026-11-02', 'America/Halifax') - startOfDay('2026-11-01', 'America/Halifax')).toBe(
+      DAY_MS + 3600e3
+    )
+    // Santiago skips midnight on 6 September 2026: the day begins at 01:00
+    expect(clockOf(startOfDay('2026-09-06', 'America/Santiago'), 'America/Santiago')).toBe('01:00')
   })
 
   it("takes today from the zone it is asked for, not the device's", () => {

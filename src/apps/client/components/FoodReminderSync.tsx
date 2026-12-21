@@ -1,36 +1,23 @@
 // Keeps the phone's supplement and meal reminders (lib/food-reminders.ts) in step with the stack, the
 // diary, the meal plan and the settings: it reads them as the food screens do, and hands the
 // reminders over again whenever any of them changes (a dose taken, a meal logged, a schedule edited,
-// the settings changed here or arriving from another device) and when the app comes back to the
-// front. Nothing on the web; nothing rendered.
+// the settings changed here or arriving from another device) and when the day does (lib/today.ts).
+// Nothing on the web; nothing rendered.
 //
 // What it cannot read (offline, the server down) keeps what the phone has: it only hands over once
 // every answer it needs is there, and takes the reminders back only when they are switched off or
 // the phone is no longer paired with a server (signed out: no token).
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { foodToday } from '@forklift/core/food-prefs'
 import { useStore } from '../store/useStore.ts'
 import { useFood } from '../store/useFood.ts'
 import { trpc } from '../lib/query.ts'
 import { dayQuery, userQuery } from '../lib/food-queries.ts'
 import { withPending } from '../lib/food-outbox.ts'
 import { remoteAuth } from '../lib/api.ts'
+import { useToday } from '../lib/today.ts'
 import { anyMealOn, armFoodReminders, clearFoodReminders, foodReminders } from '../lib/food-reminders.ts'
 import { moveLegacyFoodReminders, useFoodReminders } from '../lib/food-reminder-settings.ts'
-
-/** Counts up each time the app comes back to the front, so "today" and the plan are asked again. */
-function useForeground(): number {
-  const [n, setN] = useState(0)
-  useEffect(() => {
-    const on = () => {
-      if (document.visibilityState === 'visible') setN(x => x + 1)
-    }
-    document.addEventListener('visibilitychange', on)
-    return () => document.removeEventListener('visibilitychange', on)
-  }, [])
-  return n
-}
 
 export default function FoodReminderSync() {
   // Once the app has started: before that the profile (these settings) and the pairing the reminders
@@ -42,11 +29,8 @@ export default function FoodReminderSync() {
   useEffect(() => {
     if (booted) moveLegacyFoodReminders(useStore.getState().S, useStore.getState().update, localStorage)
   }, [booted])
-  // asked again on every render: coming back to the front renders, and so does a new day start
-  useForeground()
-  const dayStartHour = useFood(s => s.prefs.dayStartHour)
   const outbox = useFood(s => s.outbox)
-  const today = foodToday()
+  const today = useToday()
   const doses = booted && signedIn && settings.supplements
   const meals = booted && signedIn && anyMealOn(settings)
   const user = useQuery({ ...userQuery(), enabled: booted && signedIn })
@@ -67,7 +51,6 @@ export default function FoodReminderSync() {
           foodReminders({
             settings,
             today,
-            dayStartHour,
             stack: doses ? (stack.data ?? null) : null,
             meals: settingsOf.mealSlots ?? day.data?.meals ?? [],
             mealPlan: settingsOf.mealPlan ?? [],
@@ -78,21 +61,6 @@ export default function FoodReminderSync() {
       }, 400)
     }
     return () => clearTimeout(id)
-  }, [
-    off,
-    booted,
-    signedIn,
-    ready,
-    settings,
-    today,
-    dayStartHour,
-    doses,
-    meals,
-    user.data,
-    stack.data,
-    saved.data,
-    day.data,
-    outbox
-  ])
+  }, [off, booted, signedIn, ready, settings, today, doses, meals, user.data, stack.data, saved.data, day.data, outbox])
   return null
 }

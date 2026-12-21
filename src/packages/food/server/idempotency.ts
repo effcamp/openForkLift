@@ -9,8 +9,9 @@ import { and, eq, lt } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { idempotencyKeys } from '@/db/schema'
 import { HttpError } from './http'
+import { DAY_MS } from '@forklift/core/time'
 
-const KEEP_MS = 7 * 86_400_000
+const KEEP_MS = 7 * DAY_MS
 /** a reservation older than this belongs to a request that died with the server */
 const STALE_MS = 2 * 60_000
 

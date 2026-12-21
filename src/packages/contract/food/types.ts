@@ -387,7 +387,7 @@ export interface FoodSettings {
     name: string /** absent = not chosen (core/food-prefs.ts isProteinMeal) */
     proteinMeal?: boolean
   }[]
-  /** 0 to 6: the hour a food day starts (lib/food-prefs.ts) */
+  /** what an older app saved; nothing reads it, a food day starts at midnight */
   dayStartHour?: number
 }
 

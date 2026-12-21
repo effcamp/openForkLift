@@ -75,7 +75,7 @@ describe('weekKey', () => {
 
   // Home and Stats ask for every workout's week on each render; a date seen once is not parsed again.
   it('remembers a date it has already keyed, and still answers like startOfWeek', () => {
-    const spy = vi.spyOn(Date.prototype, 'getDay')
+    const spy = vi.spyOn(Temporal.PlainDate, 'from')
     try {
       const first = weekKey('2031-02-12', SUNDAY)
       const parsed = spy.mock.calls.length

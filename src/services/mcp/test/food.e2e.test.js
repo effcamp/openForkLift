@@ -209,14 +209,14 @@ describe.skipIf(!HAVE_API)('the food tools', () => {
     expect((await call(c, 'get_food_day', { date: '2026-02-31' })).error).toMatch(/date|YYYY/i)
   })
 
-  test('a day that starts at 4: at 01:30 it is still the evening before', async () => {
+  test('the day turns at midnight in the profile zone, whatever an older app saved', async () => {
     await food('me.update', { settings: { dayStartHour: 4 } })
     try {
       const c = await connect({ nutrition: 'view' })
       vi.useFakeTimers({ toFake: ['Date'] })
-      vi.setSystemTime(instantAt(addDays(DAY, 1), '01:30', ZONE))
+      vi.setSystemTime(instantAt(DAY, '23:59', ZONE))
       expect(await call(c, 'get_food_day')).toMatchObject({ date: DAY, in_progress: true })
-      vi.setSystemTime(instantAt(addDays(DAY, 1), '04:30', ZONE))
+      vi.setSystemTime(instantAt(addDays(DAY, 1), '00:01', ZONE))
       expect((await call(c, 'get_food_day')).date).toBe(addDays(DAY, 1))
     } finally {
       vi.useRealTimers()

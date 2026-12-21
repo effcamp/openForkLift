@@ -130,6 +130,7 @@ export function readingAt(d: string, at?: string | null): Millis {
   // Not a calendar day (an old or hand-edited backup): read the way Date always read it.
   const [y = Number.NaN, mo, da] = d.split('-').map(Number)
   const [h = 12, mi = 0] = tm.split(':').map(Number)
+  // oxlint-disable-next-line forklift/no-hand-made-days -- what time.ts would refuse
   return new Date(y, (mo || 1) - 1, da || 1, h, mi, 0, 0).getTime()
 }
 

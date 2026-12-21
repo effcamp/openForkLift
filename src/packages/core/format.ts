@@ -1,11 +1,12 @@
 // Formatting + date helpers (ported from the vanilla app, unit taken from the store where needed).
 import { dateLocale, t, tn, exerciseNameFor, exerciseNameClass } from './i18n.ts'
-import { today } from './time.ts'
+import { daysBetween, isDay, noonOf, startOfWeek as firstOfWeek, today } from './time.ts'
 import { textOf } from './text.ts'
 /** Today on this device, YYYY-MM-DD (time.ts). */
 export const todayISO = (): string => today()
-/** The local calendar day of a Date. */
+/** The local calendar day of a Date. For an instant in ms, dayOf (time.ts). */
 export const isoOf = (d: Date): string =>
+  // oxlint-disable-next-line forklift/no-hand-made-days -- answers for an unreadable Date too, where dayOf throws
   d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
 
 export const DAYN = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -58,7 +59,7 @@ const DATE_LONG: Intl.DateTimeFormatOptions = { weekday: 'short', day: 'numeric'
 const DATE_SHORT_Y: Intl.DateTimeFormatOptions = { ...DATE_SHORT, year: 'numeric' }
 const DATE_LONG_Y: Intl.DateTimeFormatOptions = { ...DATE_LONG, year: 'numeric' }
 export function fmtDate(iso: string | null | undefined, long?: boolean | null, withYear: boolean = false): string {
-  const d = new Date(String(iso) + 'T12:00:00')
+  const d = new Date(isDay(iso) ? noonOf(iso as string) : NaN)
   const options = long ? (withYear ? DATE_LONG_Y : DATE_LONG) : withYear ? DATE_SHORT_Y : DATE_SHORT
   // An unreadable date says "Invalid Date" as it always did; a formatter would throw instead.
   if (Number.isNaN(d.getTime())) return d.toLocaleDateString(dateLocale(), options)
@@ -155,15 +156,14 @@ export function fmtAgo(ts: number, now: number = Date.now()): string {
 // How long before `dayIso` a logged day was, in calendar days (#363): "yesterday", "3 days ago",
 // "2 weeks ago", "last month". For the "Last time (…)" line of a workout, so `dayIso` is the
 // session's own day, not the wall clock: a workout logged into the past counts back from its
-// day. Whole calendar days at noon, so a DST weekend between the two is not a day short.
+// day. Whole calendar days, so a DST weekend between the two is not a day short.
 // The words come from Intl.RelativeTimeFormat; it has no compound form
 // ("1 week 1 day ago"), which is why a span rounds down to its coarsest unit. A year or more
 // back reads as the date with its year, which says more than "1 year ago". A day after `dayIso`
 // (a clock set back) reads as today.
 export function fmtDaysAgo(iso: string, dayIso: string = todayISO()): string {
-  const at = (s: string): number => Date.UTC(+s.slice(0, 4), +s.slice(5, 7) - 1, +s.slice(8, 10))
-  const days = Math.max(0, Math.round((at(dayIso) - at(iso)) / 86400000))
-  if (!(days >= 0)) return fmtDate(iso)
+  if (!isDay(iso) || !isDay(dayIso)) return fmtDate(iso)
+  const days = Math.max(0, daysBetween(iso, dayIso))
   if (days >= 365) return fmtDate(iso, false, true)
   const [n, unit]: [number, Intl.RelativeTimeFormatUnit] =
     days < 7
@@ -200,9 +200,7 @@ export const weekDayOffset = (day: number, ws: number = MONDAY): number => (day 
 
 /** The Date (noon local, so DST cannot shift the day) that starts the week `iso` falls in. */
 export function startOfWeek(iso: string, ws: number = MONDAY): Date {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() - weekDayOffset(d.getDay(), ws))
-  return d
+  return new Date(isDay(iso) ? noonOf(firstOfWeek(iso, ws)) : NaN)
 }
 
 /**

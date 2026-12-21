@@ -5,6 +5,7 @@ import { bestWeightForEntry } from './history.ts'
 import { isSideSet, syncSideAggregate } from './workout-model.ts'
 import { mergeWorkoutMedia, stampWorkout } from './sync-merge.ts'
 import type { Backfill, Entry, State, Workout } from './model.ts'
+import { instantAt, isClock, isDay } from './time.ts'
 
 export type { Backfill }
 type Active = Workout
@@ -18,9 +19,8 @@ export const backfillStart = (iso: string, time: string | null = '18:00'): numbe
   const [h, m] = String(time || '18:00')
     .split(':')
     .map(Number)
-  const d = new Date(iso + 'T12:00:00')
-  d.setHours(h || 0, m || 0, 0, 0)
-  return d.getTime()
+  const clock = String(h || 0).padStart(2, '0') + ':' + String(m || 0).padStart(2, '0')
+  return isDay(iso) && isClock(clock) ? instantAt(iso, clock) : NaN
 }
 
 // A live session ends when you tap finish; a logged one ends when you said it did.
