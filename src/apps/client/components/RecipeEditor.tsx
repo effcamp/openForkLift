@@ -5,7 +5,8 @@
 // food for them. Used for a recipe (views/RecipeEdit.tsx) and for what went into one logged portion
 // (views/EntryRecipe.tsx). An ingredient comes the ways a diary entry does (sheets/FoodPickerSheet.tsx):
 // for a barcode or a label the form is kept while their screens find the food (lib/recipe-draft.ts).
-// A new recipe can also start from a meal of the diary, and take its foods' place (RecipeFromMeal.tsx).
+// A new recipe can also start from a meal of the diary, or be offered its foods, and take their place
+// (RecipeFromMeal.tsx).
 import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
@@ -32,7 +33,7 @@ import { foodPickerSheet, type PickMore } from '../sheets.tsx'
 import { startBarcode, startLabel } from './FoodScan.ts'
 import Icon from './Icon.tsx'
 import IngredientRow from './IngredientRow.tsx'
-import { MealReplace, MealSkipped, type FromMeal } from './RecipeFromMeal.tsx'
+import { MealOffer, MealReplace, MealSkipped, madeFrom, type FromMeal } from './RecipeFromMeal.tsx'
 import { Button, NumberField, Section, TextArea, TextField } from './ui.tsx'
 import type { DiaryEntry, Food, Recipe, RecipeBody } from '@forklift/contract/food/types'
 
@@ -266,22 +267,29 @@ function SaveButtons({
   )
 }
 
+/** The router state of a form left for a barcode's or a label's screen. */
+const LEFT = 'recipe-left'
+
 /**
  * The form's address, and what it held when it left for a barcode's or a label's screen: back with
- * ?draft=1, it starts from that (the found food added) instead of `start`.
+ * ?draft=1, it starts from that (the found food added) instead of `start`. So it does when Android's
+ * back left that screen: `leave` marks the form's place in the history, and only that place gets it back.
  */
-function useDraft(): { path: string; draft: RecipeDraft | null } {
+function useDraft(): { path: string; draft: RecipeDraft | null; leave: (to: string) => void } {
   const here = useLocation()
   const nav = useNavigate()
   const path = editorPath(here.pathname, here.search)
   const back = new URLSearchParams(here.search).has('draft')
-  const [draft] = useState(() => (back ? draftFor(path) : null))
+  const [draft] = useState(() => (back || here.state === LEFT ? draftFor(path) : null))
   useEffect(() => {
-    if (!back) return
-    forgetDraft()
-    void nav(path, { replace: true })
-  }, [back, nav, path])
-  return { path, draft }
+    if (draft) forgetDraft()
+    if (back) void nav(path, { replace: true })
+  }, [back, draft, nav, path])
+  const leave = (to: string) => {
+    void nav(path, { replace: true, state: LEFT })
+    void nav(to)
+  }
+  return { path, draft, leave }
 }
 
 /** The ways to add an ingredient besides a search; `keep` is what the form holds, kept as it leaves. */
@@ -314,7 +322,7 @@ function waysOf(
 /** What the form starts with: the draft it left, or else `start` or the meal's, or else nothing. */
 function firstOf(draft: RecipeDraft | null, start: RecipeStart | null, meal?: FromMeal): RecipeDraft {
   if (draft) return draft
-  if (meal) return meal.draft
+  if (meal && !meal.offered) return meal.draft
   if (!start) return { name: '', servings: 2, cooked: null, from: null, ings: [], unplaced: [] }
   return {
     name: start.name,
@@ -337,8 +345,8 @@ export default function RecipeEditor({
   start: RecipeStart | null
   /** one logged portion: its name stays, and it is saved for that meal, or into the recipe too */
   once?: { recipe: boolean }
-  /** a new one made from a meal of the diary */
-  meal?: FromMeal
+  /** a new one made from a meal of the diary, or offered its foods */
+  meal?: FromMeal | undefined
   /**
    * Saves it and leaves; `recipe` when the recipe itself is to change. `replace` are the meal's
    * entries one portion of it is to take the place of, when the person chose that.
@@ -346,8 +354,7 @@ export default function RecipeEditor({
   save: (body: RecipeBody, recipe: boolean, replace?: DiaryEntry[]) => Promise<void>
   onDelete?: () => void
 }) {
-  const nav = useNavigate()
-  const { path, draft } = useDraft()
+  const { path, draft, leave } = useDraft()
   const first = firstOf(draft, start, meal)
   const [name, setName] = useState(first.name)
   const [servings, setServings] = useState<number | null>(first.servings)
@@ -358,7 +365,14 @@ export default function RecipeEditor({
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
-  const swap = meal && replace ? replacedEntries(ings, meal.entries) : null
+  // portions typed or read from a page stay when the meal's foods come in
+  const portionsGiven = useRef(first.servings !== 2) // 2 is where an empty form starts
+  const givePortions = (v: number | null) => {
+    portionsGiven.current = true
+    setServings(v)
+  }
+  const made = madeFrom(meal, ings)
+  const swap = made && replace ? replacedEntries(ings, made.entries) : null
 
   const calc = servings ? computeRecipe(ings, servings, cooked) : null
   const patch = (key: string, p: Partial<Ingredient>) => setIngs(s => s.map(x => (x.key === key ? { ...x, ...p } : x)))
@@ -372,12 +386,13 @@ export default function RecipeEditor({
     setIngs(s => [...s, ...more])
     toast(t('Added {0}', foodsCount(more.length)))
   }
-  const ways = waysOf(
-    path,
-    () => ({ name, servings, cooked, from, ings, unplaced }),
-    addEntries,
-    to => void nav(to)
-  )
+  const takeMeal = (d: RecipeDraft) => {
+    setIngs(d.ings)
+    setName(n => (n.trim() ? n : d.name))
+    // the meal is one portion
+    if (!portionsGiven.current) setServings(d.servings)
+  }
+  const ways = waysOf(path, () => ({ name, servings, cooked, from, ings, unplaced }), addEntries, leave)
 
   const running = useRef(false)
   const reading = useSave(
@@ -387,7 +402,7 @@ export default function RecipeEditor({
         const { placed, unplaced: left } = placeDraft(d, uid)
         // a name given before, or typed while the page was read, stays
         setName(n => (n.trim() ? n : d.name || n))
-        if (d.servings) setServings(d.servings)
+        if (d.servings) givePortions(d.servings)
         if (d.url) setFrom(d.url)
         setIngs(s => [...s, ...placed])
         setUnplaced(left)
@@ -408,8 +423,10 @@ export default function RecipeEditor({
   const ready = recipeReady(name, servings, ings, calc)
   const saving = useSave(
     {
-      mutationFn: (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) =>
-        save(i.body, i.recipe, i.replace),
+      mutationFn: async (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) => {
+        await save(i.body, i.recipe, i.replace)
+        forgetDraft() // one a cancelled scan left: it is saved now
+      },
       onError: e => toast(e.message)
     },
     running
@@ -428,7 +445,7 @@ export default function RecipeEditor({
       name={name}
       setName={setName}
       servings={servings}
-      setServings={setServings}
+      setServings={givePortions}
       cooked={cooked}
       setCooked={setCooked}
     />
@@ -437,7 +454,7 @@ export default function RecipeEditor({
     <>
       {!once && details}
 
-      {!start && !meal && (
+      {!start && (!meal || meal.offered) && (
         <ImportBox
           source={source}
           setSource={setSource}
@@ -469,9 +486,10 @@ export default function RecipeEditor({
             <span className="lrow-t">{t('Add an ingredient')}</span>
           </span>
         </button>
+        <MealOffer meal={meal} ings={ings} onUse={takeMeal} />
       </Section>
 
-      {meal && <MealSkipped meal={meal} />}
+      {made && <MealSkipped meal={made} />}
       {unplaced.length > 0 && <Unplaced unplaced={unplaced} add={add} setUnplaced={setUnplaced} />}
 
       {once && details}
@@ -485,10 +503,10 @@ export default function RecipeEditor({
         <p className="muted small food-note">{t('Add what goes in, and the numbers per portion show up here.')}</p>
       )}
 
-      {meal && <MealReplace meal={meal} ings={ings} servings={servings} on={replace} setOn={setReplace} />}
+      {made && <MealReplace meal={made} ings={ings} servings={servings} on={replace} setOn={setReplace} />}
       <SaveButtons
         once={once}
-        label={swap?.length ? t('Save and put it in {0}', meal?.label ?? '') : undefined}
+        label={swap?.length ? t('Save and put it in {0}', made?.label ?? '') : undefined}
         busy={busy}
         ready={ready}
         submit={submit}
