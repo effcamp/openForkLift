@@ -256,14 +256,17 @@ function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
 }
 
 // A record only converted to the unit switched to elsewhere lost to one that holds what it was converted from, and
-// has only been given another place: still to be converted, on that version.
-function convertsYet(c: Change, r: ChangeResult, next: Known, left: Edits): boolean {
+// has only been given another place: that place is taken, and it is still to be converted, on that version. With the
+// same place, somebody chose just that value anew.
+function convertsYet(c: Change, r: ChangeResult, next: Known, left: Edits, patches: RecordPatch[]): boolean {
   if (r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
   const key = keyOf(c.kind, c.id)
   const k = next[key]
-  if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h) return false
-  next[key] = { ...k, v: r.record.version, o: r.record.ord }
+  const { ord, version } = r.record
+  if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h || ord === k.o) return false
+  next[key] = { ...k, v: version, o: ord }
   left[key] ??= { at: DEFAULT_AT, h: sentHash(c) }
+  patches.push({ kind: c.kind, id: c.id, ord, data: c.data })
   return true
 }
 
@@ -314,7 +317,7 @@ export function applyResults(
     const key = keyOf(c.kind, c.id)
     if (answeredBefore(c, r)) return
     const again = editedSince(key)
-    if ((r.status === 'kept' && again) || convertsYet(c, r, next, left)) return
+    if ((r.status === 'kept' && again) || convertsYet(c, r, next, left, patches)) return
     // One that differs from what was sent without being a later edit (converted) is still to go.
     if (!again && (r.status === 'kept' || edits[key]?.h === sentHash(c))) drop(left, key)
     if (r.status === 'ok' || r.status === 'invalid') {
