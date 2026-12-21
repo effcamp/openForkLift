@@ -1,4 +1,12 @@
-import { convertEdits, correctTimes, firstEdits, isEarly, noteEdits } from '../../lib/edit-times.ts'
+import {
+  convertEdits,
+  correctTimes,
+  editedAgain,
+  firstEdits,
+  isEarly,
+  noteEdits,
+  type EditTime
+} from '../../lib/edit-times.ts'
 import {
   applyPulled,
   clockOffset,
@@ -33,7 +41,7 @@ export function serverNow(ctx: Ctx) {
 export async function timed<T extends { now?: unknown }>(ctx: Ctx, call: () => Promise<T>): Promise<T> {
   const sent = Date.now()
   const res = await call()
-  const off = clockOffset(res?.now, sent, Date.now())
+  const off = clockOffset(res?.now, sent, Date.now(), ctx.clockSkew)
   if (off !== null) {
     const moved = off - ctx.clockSkew
     ctx.clockSkew = off
@@ -78,26 +86,51 @@ export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
 }
 
 // The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
-export function noteChange(ctx: Ctx, prev: State, S: State, converted = false) {
-  if (!ctx.get().user) return
-  const r = loadRecs(ctx)
+// Nothing is noted before the first pull, which takes the server's records whatever was edited here.
+export function noteChange(ctx: Ctx, prev: State, S: State, how: Partial<EditTime> = {}) {
+  if (!ctx.get().user || ctx.sandbox) return
+  const r = loadRecs(ctx, true)
+  if (neverSynced(r)) return
   noteUntimed(ctx, r, prev)
   const was = r.edits
-  r.edits = editsAfter(ctx, r, prev, S, converted)
+  r.edits = editsAfter(ctx, r, prev, S, how)
   if (r.edits === was) return
   saveEdits(ctx)
 }
 
-function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, converted = false): Edits {
-  const at = serverNow(ctx)
-  const early = at < ctx.heard ? ctx.heard : undefined
-  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { at, early, converted })
+function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditTime> = {}): Edits {
+  return noteEdits(prev, S, { ...r, edits: r.edits ?? {}, defaults: DEF }, { ...editTime(ctx, r), ...how })
 }
 
-export function loadRecs(ctx: Ctx): Recs {
-  const owner = ctx.get().user?.id || null,
-    server = serverBase(ctx) || ''
-  const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && r.server === server && !!r.known
+// Now, as the time of an edit. Before the server's last answer or an edit made earlier, this device's clock was
+// put back since.
+function editTime(ctx: Ctx, r: Recs): EditTime {
+  const at = serverNow(ctx)
+  let latest = ctx.heard
+  for (const x of [...(r.inflight ?? []), ...Object.values(r.edits ?? {})]) latest = Math.max(latest, x.at)
+  return at < latest ? { at, early: ctx.heard } : { at }
+}
+
+/** A backup put in place, or a reset: what of it the server does not have yet was chosen now, also what was
+    here already. */
+export function noteReplaced(ctx: Ctx) {
+  if (!ctx.get().user || ctx.sandbox) return
+  const r = loadRecs(ctx, true)
+  if (neverSynced(r) || !r.edits) return
+  r.edits = editedAgain(r.edits, r.inflight, editTime(ctx, r))
+  saveEdits(ctx)
+}
+
+const neverSynced = (r: Recs) => !r.cursor && !Object.keys(r.known).length && !r.inflight
+
+/** What the sync knows of this account on this server. `unpaired`: a phone that has not read yet which server it
+    is paired with, or lost that, gets what it had with the last one. */
+export function loadRecs(ctx: Ctx, unpaired = false): Recs {
+  const owner = ctx.get().user?.id || null
+  const base = serverBase(ctx)
+  const server = base || ''
+  const here = (r: Recs) => r.server === server || (unpaired && base === null)
+  const mine = (r: Recs | null): r is Recs => !!r && r.owner === owner && here(r) && !!r.known
   if (ctx.recsUnsaved && mine(ctx.recs)) return ctx.recs
   let saved: Recs | null = null
   try {
@@ -112,7 +145,7 @@ export function loadRecs(ctx: Ctx): Recs {
   const next: Recs = mine(saved) ? saved : { owner, server, cursor: 0, known: {}, inflight: null, edits: {} }
   // The same object while the account and server stay: a push or pull holding it sees what the
   // others it runs into (takeRecords, a count) read and write.
-  if (ctx.recs && ctx.recs.owner === owner && ctx.recs.server === server) {
+  if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) {
     const r = ctx.recs as unknown as Record<string, unknown>
     for (const k of Object.keys(r)) delete r[k]
     Object.assign(ctx.recs, next)
@@ -221,7 +254,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   loadRecs(ctx)
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
-  const adopt = !r.cursor && !Object.keys(r.known).length && !r.inflight
+  const adopt = neverSynced(r)
   const got = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()

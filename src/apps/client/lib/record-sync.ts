@@ -92,9 +92,11 @@ export const keyOf = (kind: string, id: string) => kind + ':' + id
     as it answered, `sent` and `got` this device's around the request, so the guess is off by at
     most half the round trip. A conflict goes to the later edit (src/packages/db sync.ts), so a phone
     whose clock is wrong would win or lose it for no reason; its edits are stamped on the server's
-    clock instead. Null when the answer has no clock or was too slow to tell much. */
-export function clockOffset(now: unknown, sent: number, got: number): number | null {
-  if (typeof now !== 'number' || !Number.isFinite(now) || !(got >= sent) || got - sent > 10_000) return null
+    clock instead. An answer that took too long to tell much leaves it at `was`, unless that cannot be right
+    any more. Null when the answer has no clock, or this device's was put back meanwhile. */
+export function clockOffset(now: unknown, sent: number, got: number, was = 0): number | null {
+  if (typeof now !== 'number' || !Number.isFinite(now) || !(got >= sent)) return null
+  if (got - sent > 10_000 && was >= now - got && was <= now - sent) return was
   return Math.round(now - (sent + got) / 2)
 }
 const listKinds = new Set<string>(Object.keys(LIST_KINDS))

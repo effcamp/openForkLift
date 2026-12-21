@@ -68,6 +68,7 @@ export function recordServer(api, initial = null, { fallback } = {}) {
     return changes.map(c => {
       const cur = recs.get(key(c.kind, c.id)) || null
       if (wins(c, cur)) {
+        if (c.deleted && cur?.deleted) cur.at = Math.max(c.at, cur.at ?? 0)
         if (c.deleted && (!cur || cur.deleted)) return { opId: c.opId, status: 'ok', version: cur?.version || 0, seq: cur?.seq || 0 }
         const version = (cur?.version || 0) + 1
         put(written(c, cur, version))

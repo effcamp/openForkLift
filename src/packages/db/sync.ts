@@ -181,12 +181,15 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
       // A conflict: the later edit wins, the incoming one on a tie. A record from the import has
       // no edit time and loses to any edit.
       if (onBase || !cur || c.at >= Number(cur.edited_at ?? -Infinity)) {
-        // Deleting what is already deleted, or a record that never was, changes nothing.
-        if (c.deleted && (!cur || cur.deleted_at))
+        // Deleting what is already deleted, or a record that never was, changes nothing but when it was deleted
+        // last: an edit made before that does not bring it back.
+        if (c.deleted && (!cur || cur.deleted_at)) {
+          if (cur && c.at > Number(cur.edited_at ?? -Infinity))
+            await sql`update ${sql(TABLE_NAMES[c.kind])} set edited_at = ${c.at} where id = ${c.id}`
           r = cur
             ? { opId: c.opId, status: 'ok', version: cur.version, seq: Number(cur.seq) }
             : { opId: c.opId, status: 'ok', version: 0, seq: 0 }
-        else r = { opId: c.opId, status: 'ok', ...(await write(sql, c, cur)) }
+        } else r = { opId: c.opId, status: 'ok', ...(await write(sql, c, cur)) }
       } else {
         r = { opId: c.opId, status: 'kept', record: toRecord(c.kind, cur) }
       }

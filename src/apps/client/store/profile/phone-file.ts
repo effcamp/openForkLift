@@ -5,6 +5,7 @@ import { setAsideText } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone } from './defaults.ts'
 import { markOwed } from './owed.ts'
+import { changedAt, noteChange } from './records.ts'
 import { live, persist, stopTimer } from './saving.ts'
 import { readable, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner } from './storage.ts'
@@ -94,9 +95,12 @@ function isWhole(of: MirrorOwner | null, who: string, saved: Partial<State>) {
   return of?.owner === who && of.ts === (saved._ts || 0)
 }
 
-/** The file's copy in place of the one here, with the stamp it came with. */
+/** The file's copy in place of the one here, with the stamp it came with: what differs was edited here, no
+    later than that, and localStorage lost it. */
 export function takeMirror(ctx: Ctx, saved: Partial<State>) {
+  const prev = ctx.get().S
   persist(ctx, asState(sanitizeAccent(Object.assign(clone(DEF), readable(ctx, saved, 'file')))), false, false)
+  noteChange(ctx, prev, ctx.get().S, { at: changedAt(ctx) })
 }
 
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the

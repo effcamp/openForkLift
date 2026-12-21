@@ -82,14 +82,18 @@ function recordsIn(S: Doc, fields: string[], known: Known, maps: ReadonlySet<str
   return out
 }
 
+export interface EditTime extends Pick<Edit, 'at' | 'early'> {
+  /** By a switch of the unit made here, which edits nothing: what is on its way stays the edit it is. */
+  converted?: boolean
+}
+
 /** The edits after this copy went from `prev` to `S` at `at`: every record that differs was edited then.
-    One put back as the server has it, and never sent otherwise, is no edit any more. `converted`: by a
-    switch of the unit made here, which edits nothing: what is on its way stays the edit it is. */
+    One put back as the server has it, and never sent otherwise, is no edit any more. */
 export function noteEdits(
   prev: Doc,
   S: Doc,
   { known, edits, inflight, defaults = {} }: Standing,
-  { at, early, converted = false }: { at: number; early?: number; converted?: boolean }
+  { at, early, converted = false }: EditTime
 ): Edits {
   const fields = [...new Set([...Object.keys(prev), ...Object.keys(S)])].filter(
     f => prev[f] !== S[f] && isRecordField(f)
@@ -211,6 +215,12 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
     out[key] = entry(c, h, !sent.has(c) && edits[key]?.h === h && !!edits[key].again)
   }
   return out
+}
+
+/** The edits when all of them were made once more, at `time`. */
+export function editedAgain(edits: Edits, inflight: Change[] | null, time: EditTime): Edits {
+  const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))
+  return Object.fromEntries(Object.entries(edits).map(([key, e]) => [key, entry(time, e.h, sent.has(key))]))
 }
 
 type Timed = Pick<Edit, 'at' | 'early'>

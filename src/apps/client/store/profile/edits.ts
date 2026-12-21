@@ -86,6 +86,6 @@ export function setUnit(ctx: Ctx, to: 'kg' | 'lb', { convert = true }: { convert
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })
   S.unitSet = { at: Math.max(Date.now(), highestStamp(S0) + 1), convert }
   persist(ctx, S, true, true, false)
-  noteChange(ctx, S0, S, convert)
+  noteChange(ctx, S0, S, { converted: convert })
   return convert && ctx.get().ready ? ctx.get().pushState() : null
 }

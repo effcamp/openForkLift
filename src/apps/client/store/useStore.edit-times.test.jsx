@@ -436,6 +436,59 @@ describe('a clock that is off', () => {
   })
 })
 
+describe('a clock put back', () => {
+  it('by less than the time since the last answer, after another edit: the edits after that are still the last', async () => {
+    later(3 * 3_600_000)
+    link = 'down'
+    await here(rest(45))
+    there(rest(60))
+    skew = -3_600_000
+    await here(rest(75))
+    await restart()
+    await settle()
+    expect(store().S.restSec).toBe(75)
+  })
+
+  it('a day, on a connection too slow to tell the time by', async () => {
+    link = 'down'
+    there(rest(60))
+    skew = -86_400_000
+    await here(rest(75))
+    const quick = wire.answer
+    wire.answer = async (...a) => { later(6_000); const r = await quick(...a); later(6_000); return r }
+    link = 'up'
+    await store().pushState()
+    wire.answer = quick
+    await settle()
+    expect(store().S.restSec).toBe(75)
+  })
+})
+
+it('a backup put in place is chosen then, also what of it was here already', async () => {
+  link = 'down'
+  await here(rest(45))
+  const backup = clone(store().S)
+  there(rest(60))
+  store().replaceState({ ...backup, workouts: backup.workouts.slice(0, 1) }, true, { known: recs().known })
+  later()
+  await restart()
+  await settle()
+  expect(store().S.restSec).toBe(45)
+})
+
+it('nothing done in the tour touches the times of the real edits', async () => {
+  link = 'down'
+  await here(rest(45))
+  const saved = localStorage.getItem('gym_records')
+  await store().enterTourSandbox()
+  store().setUnit('lb')
+  store().update(rest(75))
+  expect(localStorage.getItem('gym_records')).toBe(saved)
+  store().leaveTourSandbox()
+  await settle()
+  expect(store().S.restSec).toBe(45)
+})
+
 // What the version before kept says nothing of when a record was edited.
 describe('a phone that updates with changes not sent', () => {
   async function update() {
