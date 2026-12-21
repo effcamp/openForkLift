@@ -82,6 +82,9 @@ there too; `pnpm phone` lists them all.
   is gone. What the app sent to this worktree's API stays.
 - The app asks the server again when it is opened, not while it is in front: after adding something
   through the API, `kill` and `open` it.
+- `open` and `pw` hold on to the app's page, which then believes it is on screen even with another app in front: it
+  plays the end of a rest itself, and no notification comes. For what happens in the background, `kill`, start the
+  app with `adb shell am start -n io.github.effcamp.forklift.test/io.github.effcamp.forklift.MainActivity`, and leave `pw` alone.
 - After changing the app, `stop` and `start` again. `--no-build` skips the build when only the API changed.
 - `readFile failed ... does not exist` errors in the console are the app's first start, not a problem.
 
