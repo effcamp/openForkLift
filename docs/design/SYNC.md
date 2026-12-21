@@ -178,8 +178,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
   sign-in puts both back and pulls, as if the device had only been offline (`goOn`): only what was not sent goes
   out, each change with its own time and on its own version. What the copy in its place holds unsent goes along
   (`withOwnEdits`, as between two tabs). A kept copy without `sync` (from an older version of the app, or a guest's
-  under an open sign-in question), or whose server was made anew or put back from a backup (`goesOn`), cannot say what
-  was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
+  under an open sign-in question), or whose server was made anew or put back from a backup (`sameServer`: a record known then is there no more, nor
+  as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 

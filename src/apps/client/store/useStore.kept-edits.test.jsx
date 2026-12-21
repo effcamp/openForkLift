@@ -13,11 +13,22 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { convertWeight } from '@forklift/core/units'
+import { hashOf } from '../lib/record-sync.ts'
 import { twoDevices } from './two-devices.test-helper.js'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
+
+// How much localStorage holds. In place before anything reads it: happy-dom keeps the method it met first.
+let room = Infinity
+const used = () => Object.entries(localStorage).reduce((n, [k, v]) => n + k.length + v.length, 0)
+const realSet = Reflect.get(Storage.prototype, 'setItem')
+vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+  const had = room < Infinity && this.getItem(k) !== null ? k.length + this.getItem(k).length : 0
+  if (room < Infinity && used() - had + k.length + v.length > room) throw new DOMException('full', 'QuotaExceededError')
+  return realSet.call(this, k, v)
+})
 
 let clock, devices, a, b, server
 const later = (ms = 10_000) => { clock += ms }
@@ -30,6 +41,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) // a push waits to be asked for
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   localStorage.clear()
+  room = Infinity
   devices = await twoDevices(wire, () => clock, {
     restSec: 90,
     workouts: [workout('w1', 100, 'first'), workout('w2', 60, 'other', '2026-12-02'), workout('w3', 80, 'third', '2026-12-03')],
@@ -246,6 +258,71 @@ it('a record that does not read any more is not deleted on the server', async ()
     ['w1', 'mine', '2026-12-01', 100], ['w2', 'other', '2026-12-02', 60], ['w3', 'third', '2026-12-03', 80]])
 })
 
+it('a guest whose sign-in was never answered signs in again: the account keeps all it has', async () => {
+  await a.on(s => s.signOut())
+  await a.update(S => { S.workouts.push(workout('g1', 50, 'guest', '2026-12-05')) })
+  // The server is read, and the question is still open when the session ends.
+  await a.on(s => { s.setUser(ME, { adopt: true }); void s.adoptProfile(() => new Promise(() => {})) })
+  await a.on(s => { s.setUser(null) })
+  a.link = 'down'
+  await a.on(async s => {
+    s.setUser(ME, { adopt: true })
+    await expect(s.adoptProfile(async () => true)).rejects.toThrow('offline')
+  })
+  await signOut()
+  await signIn()
+  expect((await settled()).workouts.map(w => w.id)).toEqual(['w1', 'w2', 'w3', 'g1'])
+})
+
+it('the same without a sign-out in between: nothing is taken for deleted', async () => {
+  await a.on(s => s.signOut())
+  await a.update(S => { S.workouts.push(workout('g1', 50, 'guest', '2026-12-05')) })
+  await a.on(s => { s.setUser(ME, { adopt: true }); void s.adoptProfile(() => new Promise(() => {})) })
+  await a.on(s => { s.setUser(null) })
+  await signIn()
+  expect((await settled()).workouts.map(w => w.id)).toEqual(['w1', 'w2', 'w3', 'g1'])
+})
+
+it('a record another tab pulled while this one signs out everywhere is not taken for deleted', async () => {
+  a.link = 'down'
+  await a.update(note('w1', 'mine'))
+  await b.update(S => { S.workouts.push(workout('w4', 70, 'new', '2026-12-04')) })
+  await b.push()
+  const { answer } = a
+  a.answer = async (path, opts) => {
+    if (!path.includes('logout')) return answer(path, opts)
+    // The other tab's pull, whose storage event has not come yet.
+    const S = JSON.parse(localStorage.getItem('gym_state_v1'))
+    const recs = JSON.parse(localStorage.getItem('gym_records'))
+    const w4 = [...server.recs.values()].find(r => r.id === 'w4')
+    S.workouts.push(w4.data)
+    recs.known['workout:w4'] = { v: w4.version, h: hashOf(w4.data), o: w4.ord }
+    const line = localStorage.getItem('gym_state_wids') + ' tab2'
+    for (const [k, v] of [['gym_state_v1', JSON.stringify(S)], ['gym_state_wids', line], ['gym_state_wid', 'tab2'], ['gym_records', JSON.stringify({ ...recs, wid: 'tab2' })]]) localStorage.setItem(k, v)
+    return { ok: true }
+  }
+  await a.on(s => s.signOutAll({ force: true }))
+  a.answer = answer
+  await signIn()
+  const doc = await settled()
+  expect(doc.workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
+})
+
+it('too little room for the kept copy and where it stood: the copy is kept', async () => {
+  a.link = 'down'
+  await a.update(note('w1', 'mine'))
+  await a.on(async s => {
+    s.setUser(null)
+    room = used() + 300
+    s.setUser({ id: 'other', name: 'Bo' })
+    room = Infinity
+    s.setUser(null)
+  })
+  expect(find(Object.values(await stashes())[0].state, 'w1').note).toBe('mine')
+  await signIn()
+  expect(find(await settled(), 'w1').note).toBe('mine')
+})
+
 describe('a kept copy with nothing to tell what was not sent', () => {
   it('from an earlier version of the app: the edit is not lost', async () => {
     a.link = 'down'
@@ -262,6 +339,17 @@ describe('a kept copy with nothing to tell what was not sent', () => {
     await a.update(note('w1', 'mine'))
     await signOut()
     server.recs.clear()
+    await signIn()
+    expect(server.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third']])
+  })
+
+  it('the server was put back from a backup and written to since: what it lost goes back', async () => {
+    a.link = 'down'
+    await a.update(note('w1', 'mine'))
+    await signOut()
+    server.recs.delete('workout:w3')
+    await b.update(S => { S.restSec = 45 })
+    await b.push()
     await signIn()
     expect(server.doc().workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third']])
   })

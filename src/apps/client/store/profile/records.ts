@@ -459,11 +459,8 @@ function notSettledSince(read: SyncedRecord[], before: Known, now: Known, settle
   return { got, held }
 }
 
-// The server's whole profile, from every record it holds: { state (null when it has none),
-// rev (the cursor), known, take }. take() makes it what this device last agreed with the
-// server, so the next push sends exactly how this copy differs from it (deletions included).
-// null when the answer came for an account or a server this device has left.
-export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
+// Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.
+async function everyRecord(ctx: Ctx, tok: Session) {
   const got: SyncedRecord[] = []
   let since = 0,
     res: PullAnswer
@@ -473,6 +470,27 @@ export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | nul
     got.push(...(res.records || []))
     since = res.cursor
   } while (res.more)
+  return { got, since }
+}
+
+/** Whether the server never heard of a record it once had (`then`), going by what it has by now: it was made anew, or
+    put back from a backup, and has moved on since. Asked only when one is missing. */
+export async function serverLost(ctx: Ctx, tok: Session, now: Known, then: Known): Promise<boolean> {
+  const missing = Object.keys(then).filter(key => !now[key] && then[key]?.v)
+  if (!missing.length) return false
+  const all = await everyRecord(ctx, tok)
+  const there = new Set(all?.got.map(x => keyOf(x.kind, x.id)))
+  return missing.some(key => !there.has(key))
+}
+
+// The server's whole profile, from every record it holds: { state (null when it has none),
+// rev (the cursor), known, take }. take() makes it what this device last agreed with the
+// server, so the next push sends exactly how this copy differs from it (deletions included).
+// null when the answer came for an account or a server this device has left.
+export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
+  const all = await everyRecord(ctx, tok)
+  if (!all) return null
+  const { got, since } = all
   const read = readableRecords(ctx, got)
   const { S: theirs } = fromRecords(read)
   // With what is still in the unit before the last switch converted.

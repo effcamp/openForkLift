@@ -1,6 +1,7 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { MOBILE, readJsonFile, writeJsonFile } from '../../lib/mobile.ts'
 import { listSetAside, setAside, setAsideText } from '../../lib/set-aside.ts'
+import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, hasData } from './defaults.ts'
 import { recsAfterMending } from './loading.ts'
@@ -8,7 +9,7 @@ import { carryActive } from './merging.ts'
 import { inUnitWith, withOwnEdits } from './own-edits.ts'
 import { localChanged, markOwed, owesOwn } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
-import { loadRecs, putRecs, recsOf, saveRecs, timedEdits } from './records.ts'
+import { loadRecs, putRecs, recsOf, saveRecs, serverLost, timedEdits } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
 import { checked, tellSetAside } from './set-aside.ts'
@@ -70,7 +71,7 @@ export async function writeStashes(ctx: Ctx, all: Stashes) {
   let ok = false
   try {
     if (empty) localStorage.removeItem(STASH_KEY)
-    else localStorage.setItem(STASH_KEY, JSON.stringify(all))
+    else storeStashes(all)
     ok = true
   } catch {
     /* full */
@@ -82,6 +83,16 @@ export async function writeStashes(ctx: Ctx, all: Stashes) {
   }
   ctx.set({ keptRev: ctx.get().keptRev + 1 })
   return ok || empty
+}
+
+// Without room for where the copies stood with the server too, the copies alone: then they are merged in whole.
+function storeStashes(all: Stashes) {
+  try {
+    localStorage.setItem(STASH_KEY, JSON.stringify(all))
+  } catch {
+    const bare = Object.entries(all).map(([key, e]) => [key, e && { ...e, sync: undefined }])
+    localStorage.setItem(STASH_KEY, JSON.stringify(Object.fromEntries(bare)))
+  }
 }
 
 // A different account signing in on a copy whose session ended without a sign-out (it expired,
@@ -113,7 +124,7 @@ export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHe
   const copy = withKept(ctx, { state: S, sync: own ? syncOf(ctx, uid) : null }, before)
   const entry = stashEntry(server, uid, nameOf(ctx, uid), copy, held || before?.adopt)
   all[key] = entry
-  storeInPlaceOfCopy(JSON.stringify(all))
+  storeInPlaceOfCopy(all)
   ctx.set({ keptRev: ctx.get().keptRev + 1 })
   if (MOBILE)
     ctx.keeping = readStashes(ctx)
@@ -146,14 +157,15 @@ function nameOf(ctx: Ctx, uid: string) {
 }
 
 // A second full copy beside the first may not fit (a profile near the size limit): the copy
-// in storage is wiped next anyway, so it makes the room.
-function storeInPlaceOfCopy(stashes: string) {
+// in storage is wiped next anyway, with what the sync knows of it, so they make the room.
+function storeInPlaceOfCopy(all: Stashes) {
   try {
-    localStorage.setItem(STASH_KEY, stashes)
+    localStorage.setItem(STASH_KEY, JSON.stringify(all))
   } catch {
     try {
       localStorage.removeItem(KEY)
-      localStorage.setItem(STASH_KEY, stashes)
+      localStorage.removeItem(RECORDS_KEY)
+      storeStashes(all)
     } catch {
       /* still full — the file may still take it */
     }
@@ -194,6 +206,12 @@ function readKept(ctx: Ctx, e: Stash): Copy {
 function goesOn(now: Recs, then: Recs): boolean {
   if (!Object.keys(now.known).length || now.cursor < then.cursor) return false
   return !Object.entries(then.known).some(([key, k]) => (now.known[key]?.v ?? k.v) < k.v)
+}
+
+/** The same, for this account on the server it is signed in to: also what is missing there has to be known as deleted. */
+async function sameServer(ctx: Ctx, tok: Session, now: Recs, then: Recs): Promise<boolean> {
+  if (then.owner !== now.owner || then.server !== now.server || !goesOn(now, then)) return false
+  return !(await serverLost(ctx, tok, now.known, then.known))
 }
 
 // This copy joined with the one already kept for its account. Each running workout goes in the kept
@@ -241,6 +259,8 @@ export async function stashOwed(ctx: Ctx) {
   const user = ctx.get().user
   if (!user) return true
   const all = await readStashes(ctx)
+  // What the sync knows is read from storage: the copy has to be the one saved with it, also by another tab.
+  syncFromSaved(ctx)
   const server = serverBase(ctx)
   const key = stashKey(server, user.id)
   const before = all[key]
@@ -286,9 +306,16 @@ export async function applyStash(ctx: Ctx) {
   const whole: (Copy & { adopt?: boolean })[] = []
   for (const e of keys.map(k => all[k]).filter(e => e !== undefined)) {
     const { state, sync } = readKept(ctx, e)
-    // As it was kept, before anything of it was mended: that sets the cursor back.
-    const same = !!e.sync && e.sync.owner === now.owner && e.sync.server === now.server
-    if (!sync || !same || !goesOn(now, e.sync ?? sync)) whole.push({ state, sync, adopt: e.adopt })
+    let same: boolean
+    try {
+      // As it was kept, before anything of it was mended: that sets the cursor back.
+      same = !!sync && !!e.sync && (await sameServer(ctx, tok, now, e.sync))
+    } catch (err) {
+      if (isCurrent(ctx, tok)) failed(ctx, err)
+      return // the stash stays for the next start
+    }
+    if (!isCurrent(ctx, tok)) return
+    if (!same || !sync) whole.push({ state, sync, adopt: e.adopt })
     else if (!(await goOn(ctx, tok, state, sync))) return
   }
   if (whole.length) await mergeWhole(ctx, whole)

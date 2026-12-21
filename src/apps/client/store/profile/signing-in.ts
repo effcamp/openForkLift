@@ -82,7 +82,9 @@ type Adopt = boolean | { alwaysAsk?: boolean }
 // phone paired again, a browser signed in again — is remembered for adoptProfile.
 function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
   const owner = localStorage.getItem('gym_owner')
-  ctx.rejoined = owner === u.id
+  // Not while a sign-in's question is still open: the copy is the guest's then, whoever is written as its owner.
+  const m = readAdopt()
+  ctx.rejoined = owner === u.id && (m?.uid !== u.id || m.rejoined)
   const other = !!owner && owner !== u.id
   const wasHeld = ctx.adoptHold // the hold of the account signed in so far, before this one's goes on
   const own = other && isOwnCopy(ctx, owner)
