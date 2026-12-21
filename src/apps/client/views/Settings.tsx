@@ -1061,6 +1061,23 @@ function BeforeSection({ p }: { p: PageCtx }) {
             }
           />
         </Row>
+        {/* Off until switched on (#483, lib/leftovers.ts). */}
+        <Row
+          icon="history"
+          iconTint="var(--orange)"
+          title={t('Offer unfinished exercises')}
+          subtitle={t('Exercises you skipped or didn’t get to, at the start of your next workout')}
+        >
+          <Switch
+            aria-label={t('Offer unfinished exercises')}
+            checked={S.offerUnfinished === true}
+            onChange={v =>
+              update((s: State) => {
+                s.offerUnfinished = v
+              })
+            }
+          />
+        </Row>
         {/* The daily-form check-in (v1.4.5, lib/daily-form.ts): asked once on its own, then this. */}
         {on('health') && (
           <Row

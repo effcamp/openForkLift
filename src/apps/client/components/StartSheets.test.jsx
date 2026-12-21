@@ -77,7 +77,7 @@ describe('the preview (#976)', () => {
 
 describe('the exercises you didn’t get to (#985)', () => {
   const yesterday = () => { const d = new Date(todayISO() + 'T12:00:00'); d.setDate(d.getDate() - 1); return d.toISOString().slice(0, 10) }
-  const leftPull = () => useStore.setState(st => ({ S: { ...st.S,
+  const leftPull = () => useStore.setState(st => ({ S: { ...st.S, offerUnfinished: true,
     routines: st.S.routines.map(r => (r.id === 'pull' ? { ...r, ex: [{ id: '0027' }, { id: '0029' }, { id: '0031' }] } : r)),
     workouts: [{ id: 'w9', d: yesterday(), start: 1, routineIds: ['pull'], entries: [{ id: '0027', rid: 'pull', sets: [{ w: 40, r: 10, done: true }] }] }] } }))
 
@@ -105,6 +105,20 @@ describe('the exercises you didn’t get to (#985)', () => {
     menus.at(-1).items[1].onClick()
     expect(started.at(-1)).toEqual(['push'])
     expect(useStore.getState().S.leftoverSeen).toBe('w9')
+  })
+
+  it('never asks, and shows no line, unless it is switched on (#483)', () => {
+    for (const setting of [undefined, false]) {
+      leftPull()
+      useStore.getState().update(s => { if (setting === undefined) delete s.offerUnfinished; else s.offerUnfinished = setting })
+      started.length = 0
+      startOrPreview(['push'])
+      expect(menus).toHaveLength(0)
+      expect(started).toEqual([['push']])
+      startPickerSheet(); renderTop()
+      expect(host.textContent).toContain('What are we training?')
+      expect(host.textContent).not.toContain('didn’t get to')
+    }
   })
 
   it('the picker offers them on top, then today', () => {
