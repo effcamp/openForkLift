@@ -27,9 +27,22 @@ async function logged(page: Page, baseURL: string | undefined): Promise<string> 
   return name
 }
 
+/** Opens the history as far down as this workout: it shows the newest first, and more as it is scrolled. */
+async function openHistory(page: Page, name: string) {
+  await openApp(page, '/#/history', page.getByRole('heading', { name: 'History' }))
+  await find(page, name)
+}
+async function find(page: Page, name: string) {
+  await expect(async () => {
+    await page.mouse.wheel(0, 20_000)
+    await expect(page.getByText(name).first()).toBeVisible({ timeout: 500 })
+  }).toPass()
+}
+
 /** Opens the workout from the history and corrects the reps of its first set, as far as Save. */
 async function edit(page: Page, name: string, reps: string) {
   await page.goto('/#/history')
+  await find(page, name)
   await page.getByText(name).first().click()
   const sheet = page.getByRole('dialog')
   await sheet.getByRole('button', { name: 'Workout options' }).click()
@@ -44,7 +57,7 @@ test('a past workout is corrected where it is', async ({ browser, request, baseU
   await makeOwner(request, baseURL)
   const { page } = await device(browser, baseURL)
   const name = await logged(page, baseURL)
-  await openApp(page, '/#/history', page.getByText(name).first())
+  await openHistory(page, name)
   await edit(page, name, '11')
   await expect.poll(() => onServer(page, name)).toEqual([11])
   const [w, ...more] = await workoutsOnServer(page, name)
@@ -52,7 +65,7 @@ test('a past workout is corrected where it is', async ({ browser, request, baseU
   expect(w?.data.d).toBe(DAY)
   expect(w?.data.entries?.[0]?.sets.map(s => s.r)).toEqual([11, 8])
   // and after a restart
-  await openApp(page, '/#/history', page.getByText(name).first())
+  await openHistory(page, name)
   expect(await onDevice(page, name)).toEqual([11])
   await page.context().close()
 })
@@ -67,13 +80,17 @@ test('the same workout corrected on two devices ends as the last edit on both', 
   const a = await device(browser, baseURL)
   const b = await device(browser, baseURL)
   const name = await logged(a.page, baseURL)
-  for (const d of [a, b]) await openApp(d.page, '/#/history', d.page.getByText(name).first())
+  for (const d of [a, b]) await openHistory(d.page, name)
   const bothHave = async (reps: number[]) => {
     await expect.poll(() => onDevice(a.page, name)).toEqual(reps)
     // the server first, or the other device has nothing new to read
     await expect.poll(() => onServer(b.page, name)).toEqual(reps)
-    await b.page.evaluate(() => window.dispatchEvent(new Event('online')))
-    await expect.poll(() => onDevice(b.page, name)).toEqual(reps)
+    // nudged each time: one that comes while the app is already asking adds nothing
+    const seenByB = async () => {
+      await b.page.evaluate(() => window.dispatchEvent(new Event('online')))
+      return onDevice(b.page, name)
+    }
+    await expect.poll(seenByB).toEqual(reps)
     // last, once both have had their say
     expect(await onServer(b.page, name)).toEqual(reps)
   }
@@ -95,5 +112,17 @@ test('the same workout corrected on two devices ends as the last edit on both', 
   expect(await onServer(b.page, name)).toEqual([9])
   await a.online()
   await bothHave([10])
+
+  // It edits twice, the first of which could not be sent, with the other one's edit in between: the
+  // first loses to that edit, and the second, made last of all, still wins.
+  await a.offline()
+  const notSent = a.page.waitForEvent('requestfailed', r => r.url().includes('sync.push'))
+  await edit(a.page, name, '3')
+  await notSent
+  await edit(b.page, name, '4')
+  await expect.poll(() => onServer(b.page, name)).toEqual([4])
+  await edit(a.page, name, '12')
+  await a.online()
+  await bothHave([12])
   for (const d of [a, b]) await d.page.context().close()
 })
