@@ -2,8 +2,8 @@
 // nutrients pages. The report itself (averages, references for your sex and age, how much of your
 // food states each nutrient) is worked out on the server; these decide how the screens group and
 // show it. Pure, with tests beside them.
-import { shiftDay } from './food-day.ts'
 import type { NutrientReportItem, NutrientStatus } from '@forklift/contract/food/types'
+import { addDays } from '@forklift/core/time'
 
 /** The groups of the report, in this order: what needs a look first, the unknown last. */
 export const STATUS_ORDER: NutrientStatus[] = ['low', 'high', 'close', 'good', 'unknown']
@@ -20,8 +20,8 @@ export function groupReport(items: NutrientReportItem[]): { status: NutrientStat
  * and would pull every average down.
  */
 export function reportRange(today: string, days: number): { from: string; to: string } {
-  const to = shiftDay(today, -1)
-  return { from: shiftDay(to, -(days - 1)), to }
+  const to = addDays(today, -1)
+  return { from: addDays(to, -(days - 1)), to }
 }
 
 /** The full length of the bar: the reference, or the average when it is past a reference that was reached. */

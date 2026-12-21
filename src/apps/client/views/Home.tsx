@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
 import { useMeasurements, useRoutines, useWeighIns, useWorkouts } from '../store/gym-records.ts'
 import { effectiveRoutines, effectiveRoutineIds, nextTrainingDay, lastBW } from '@forklift/core/history'
-import { fmtNum, fmtDate, todayISO, isoOf, weekStartOf, weekDayOffset, DAYS, DAYN } from '@forklift/core/format'
+import { fmtNum, fmtDate, todayISO, weekStartOf, DAYS, DAYN } from '@forklift/core/format'
 import { t, tn, dateLocale } from '@forklift/core/i18n'
 import {
   bwSheet,
@@ -46,6 +46,7 @@ import UpdateCard from '../components/UpdateCard.tsx'
 import FoodHome, { foodOnHome } from '../components/FoodHome.tsx'
 import { weightTrendPoints } from '../lib/weight-trend.ts'
 import type { Routine, State, Workout } from '@forklift/core/model'
+import { addDays, startOfWeek, weekdayOf } from '@forklift/core/time'
 
 /** One weigh-in (S.bodyweight). */
 interface WeighIn {
@@ -100,7 +101,7 @@ export default function Home() {
         items={[
           {
             id: 'today',
-            node: <TodayCard S={S} today={today} weekOffset={weekOffset} setWeekOffset={setWeekOffset} />
+            node: <TodayCard S={S} weekOffset={weekOffset} setWeekOffset={setWeekOffset} />
           },
           // What has rested and what is still recovering, kindly (lib/recovery-hint.ts).
           { id: 'recovery', node: on('health') && <RecoveryHint S={S} /> },
@@ -143,13 +144,11 @@ export default function Home() {
 /** The seven days of the shown week, each with its dot, and the arrows to move a week. */
 function WeekStrip({
   S,
-  today,
   weekOffset,
   setWeekOffset,
   workouts
 }: {
   S: State
-  today: Date
   weekOffset: number
   setWeekOffset: (fn: (w: number) => number) => void
   workouts: Workout[]
@@ -157,28 +156,20 @@ function WeekStrip({
   const ws = weekStartOf(S)
   // The first day of the shown week. Named for the role, not for Monday — which day that is
   // is the setting.
-  const wkStart = new Date(today)
-  wkStart.setDate(today.getDate() - weekDayOffset(today.getDay(), ws) + weekOffset * 7)
+  const wkStart = addDays(startOfWeek(todayISO(), ws), weekOffset * 7)
   const doneDays = new Set(workouts.map((w: Workout) => w.d))
   const strip = []
   for (let i = 0; i < 7; i++) {
-    const d = new Date(wkStart)
-    d.setDate(wkStart.getDate() + i)
-    const iso = isoOf(d)
+    const iso = addDays(wkStart, i)
     strip.push(
       <div key={i} className={'wday' + (iso === todayISO() ? ' today' : '')} {...tappable(() => dayOverrideSheet(iso))}>
-        <div className="lbl">{t(DAYS[d.getDay()])}</div>
-        <div className="num">{d.getDate()}</div>
+        <div className="lbl">{t(DAYS[weekdayOf(iso)])}</div>
+        <div className="num">{+iso.slice(8)}</div>
         <div className={'dot' + dayDot(S, iso, doneDays)} />
       </div>
     )
   }
-  const wkEnd = new Date(wkStart)
-  wkEnd.setDate(wkStart.getDate() + 6)
-  const wkLabel =
-    weekOffset === 0
-      ? t('This week')
-      : `${wkStart.getDate()} ${wkStart.toLocaleDateString(dateLocale(), { month: 'short' })} – ${wkEnd.getDate()} ${wkEnd.toLocaleDateString(dateLocale(), { month: 'short' })}`
+  const wkLabel = weekOffset === 0 ? t('This week') : `${fmtDate(wkStart)} – ${fmtDate(addDays(wkStart, 6))}`
   return (
     <>
       <div className="row between" style={{ marginBottom: 8 }}>
@@ -253,12 +244,10 @@ function doneRowsOf(S: State, splitDay: boolean, doneToday: Workout | null, logg
 // First on the page until the person moves it (Customize).
 function TodayCard({
   S,
-  today,
   weekOffset,
   setWeekOffset
 }: {
   S: State
-  today: Date
   weekOffset: number
   setWeekOffset: (fn: (w: number) => number) => void
 }) {
@@ -331,7 +320,7 @@ function TodayCard({
             </div>
           )
         ) : (
-          <WeekStrip S={S} today={today} weekOffset={weekOffset} setWeekOffset={setWeekOffset} workouts={workouts} />
+          <WeekStrip S={S} weekOffset={weekOffset} setWeekOffset={setWeekOffset} workouts={workouts} />
         )}
         {/* The week's plan as a countdown (#753, core/week-left.ts): "2 of 4 left this week". */}
         {left && (

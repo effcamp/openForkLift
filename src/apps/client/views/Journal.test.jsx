@@ -39,6 +39,10 @@ describe('Journal', () => {
     expect(rows()).toEqual(['Knees happy', 'After the holidays', 'Slept badly', 'shoulder pinch'])
     expect(container.querySelectorAll('.jn-group')).toHaveLength(2)
   })
+  it('still lists a note whose day does not exist', () => {
+    mount({ workouts: [{ id: 'a', d: '2025-13-01', start: 1, name: 'Push', note: 'Slept badly', entries: [] }], measurements: [] })
+    expect(rows()).toEqual(['Slept badly'])
+  })
   it('a kind chip narrows the feed, a folder applies its saved filter', () => {
     mount()
     act(() => chip('Set notes').click())

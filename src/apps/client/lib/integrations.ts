@@ -33,6 +33,8 @@ export interface HealthLink {
   readBody?: boolean
   readVitals?: boolean
   readSport?: boolean
+  /** Everything goes to the server (lib/health-upload.ts), for the account signed in. */
+  upload?: boolean
   error?: string | null
   readError?: string | null
 }
@@ -64,7 +66,8 @@ export const CARDS: Card[] = [
     syncs: [
       'Finished workouts and weigh-ins go to Health Connect.',
       'Heart rate from your watch fills in each set.',
-      'Weigh-ins from your smart scale land here.'
+      'Weigh-ins from your smart scale land here.',
+      'If you turn it on, everything it holds is copied to your own server.'
     ]
   },
   {
@@ -117,7 +120,7 @@ export const PILL: Record<Pill, string> = {
 
 // Every read counts: a phone that only reads vitals or sport is connected too.
 const healthOn = (h: HealthLink | null | undefined): boolean =>
-  !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
+  !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport || h.upload))
 const healthTrouble = (h: HealthLink | null | undefined): boolean =>
   !!(h && ((h.on && h.error === 'permission') || (healthOn(h) && h.readError === 'permission')))
 

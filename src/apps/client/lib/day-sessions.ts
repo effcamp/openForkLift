@@ -8,8 +8,7 @@ import { effectiveRoutineIds } from '@forklift/core/history'
 import { queueOf } from '@forklift/core/queue'
 import { todayISO } from '@forklift/core/format'
 import type { Routine, State, Workout } from '@forklift/core/model'
-
-const weekdayOf = (iso: string): number => new Date(iso + 'T12:00:00').getDay()
+import { weekdayOf } from '@forklift/core/time'
 
 /** Whether the weekday of `iso` trains its routines one at a time. */
 export const dayApart = (S: Partial<State> | null | undefined, iso: string): boolean => {

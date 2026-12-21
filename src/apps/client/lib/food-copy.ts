@@ -2,8 +2,8 @@
 // day offers to repeat yesterday, what an empty meal offers from the day before, the days a meal
 // can be copied to, and how a group of foods reads in one line. Pure, with tests beside them; the
 // screen is views/Food.tsx.
-import { shiftDay } from './food-day.ts'
 import type { DiaryDay, DiaryEntry, DiaryMeal, NewEntry } from '@forklift/contract/food/types'
+import { addDays } from '@forklift/core/time'
 
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
 
@@ -34,7 +34,7 @@ export function shortNames(items: readonly { name: string }[], n = 2): string {
 
 /** The days after `date` a meal can be copied to, one week of them. */
 export function nextDays(date: string, n = 7): string[] {
-  return Array.from({ length: n }, (_, i) => shiftDay(date, i + 1))
+  return Array.from({ length: n }, (_, i) => addDays(date, i + 1))
 }
 
 /** The body that logs an entry again as it was (undo after a delete): same food, amount, meal and day. */

@@ -3,9 +3,9 @@
 // certain weekdays ("oats for breakfast, Monday to Friday", nutrition's lib/mealPlan.ts), each
 // waiting in its meal until it is eaten. Pure, with tests beside them; the screens are
 // views/Food.tsx, FoodShopping.tsx and FoodMealPlan.tsx.
-import { shiftDay } from './food-day.ts'
 import type { MealPlanItem, ShoppingItem } from '@forklift/contract/food/types'
 import { FL_OZ_ML, OZ_G, type UnitSystem } from '@forklift/core/food-prefs'
+import { addDays, weekdayOf } from '@forklift/core/time'
 
 export type { MealPlanItem, ShoppingItem }
 
@@ -13,14 +13,14 @@ export type { MealPlanItem, ShoppingItem }
 export const PLAN_DAYS = 7
 
 /** The last day that can be planned. */
-export const lastPlanDay = (today: string): string => shiftDay(today, PLAN_DAYS)
+export const lastPlanDay = (today: string): string => addDays(today, PLAN_DAYS)
 
 /** The day to show: one further ahead than a week lands on today. */
 export const withinPlan = (date: string, today: string): string => (date > lastPlanDay(today) ? today : date)
 
 /** The days the shopping list adds up: tomorrow and the `days` after, never past the plan. */
 export function shoppingRange(today: string, days: number): { from: string; to: string } {
-  return { from: shiftDay(today, 1), to: shiftDay(today, Math.min(PLAN_DAYS, days)) }
+  return { from: addDays(today, 1), to: addDays(today, Math.min(PLAN_DAYS, days)) }
 }
 
 /**
@@ -57,9 +57,6 @@ export const shoppingKey = (i: ShoppingItem): string => `${i.name}|${i.unit ?? '
 
 /** The most lines a plan keeps (nutrition's MAX_PLAN). */
 export const MAX_PLAN = 40
-
-/** The weekday of an ISO date, 0 = Sunday, the same everywhere on earth. */
-export const weekdayOf = (date: string): number => new Date(date + 'T12:00:00Z').getUTCDay()
 
 /**
  * What the plan still puts on this date, in plan order. Nothing once the day is over (#332): what

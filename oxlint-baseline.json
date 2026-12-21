@@ -93,11 +93,7 @@
   "src/apps/client/components/DailyFormCard.perf.test.jsx": {
    "typescript(no-meaningless-void-operator)": 1
   },
-  "src/apps/client/components/DailyFormCard.tsx": {
-   "forklift(no-hand-made-days)": 4
-  },
   "src/apps/client/components/DateField.tsx": {
-   "forklift(no-hand-made-days)": 16,
    "jsx-a11y(no-noninteractive-element-interactions)": 1,
    "jsx-a11y(prefer-tag-over-role)": 2,
    "react(exhaustive-effect-dependencies)": 1,
@@ -126,9 +122,6 @@
    "typescript(no-deprecated)": 1,
    "typescript(no-misused-promises)": 4
   },
-  "src/apps/client/components/FoodCalendar.tsx": {
-   "forklift(no-hand-made-days)": 2
-  },
   "src/apps/client/components/FoodHome.tsx": {
    "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 6
@@ -143,16 +136,12 @@
    "typescript(no-misused-promises)": 4
   },
   "src/apps/client/components/FoodTraining.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "jsx-a11y(prefer-tag-over-role)": 3
   },
   "src/apps/client/components/FoodWater.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3,
    "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 5
-  },
-  "src/apps/client/components/Heatmap.tsx": {
-   "forklift(no-hand-made-days)": 12
   },
   "src/apps/client/components/Ladders.tsx": {
    "react(hooks)": 2
@@ -161,7 +150,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/components/LineChart.tsx": {
-   "forklift(no-hand-made-days)": 5,
    "jsx-a11y(no-static-element-interactions)": 1,
    "react(exhaustive-effect-dependencies)": 1,
    "react(set-state-in-effect)": 1
@@ -224,7 +212,6 @@
    "typescript(switch-exhaustiveness-check)": 1
   },
   "src/apps/client/components/QueueRow.tsx": {
-   "forklift(no-hand-made-days)": 3,
    "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/components/QuickEntrySheet.tsx": {
@@ -256,9 +243,6 @@
   "src/apps/client/components/StartSheets.test.jsx": {
    "typescript(no-floating-promises)": 4
   },
-  "src/apps/client/components/StartSheets.tsx": {
-   "forklift(no-hand-made-days)": 2
-  },
   "src/apps/client/components/StatBars.test.jsx": {
    "typescript(no-floating-promises)": 5
   },
@@ -278,10 +262,6 @@
   },
   "src/apps/client/components/Tempo.tsx": {
    "react(exhaustive-effect-dependencies)": 1,
-   "react(purity)": 1
-  },
-  "src/apps/client/components/TypedWorkoutSheet.tsx": {
-   "forklift(no-hand-made-days)": 3,
    "react(purity)": 1
   },
   "src/apps/client/components/WorkoutMedia.tsx": {
@@ -308,7 +288,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/activities.ts": {
-   "forklift(no-hand-made-days)": 3,
    "typescript(no-base-to-string)": 4,
    "typescript(prefer-nullish-coalescing)": 3,
    "unicorn(prefer-string-starts-ends-with)": 1
@@ -380,7 +359,6 @@
    "typescript(no-unnecessary-type-conversion)": 1
   },
   "src/apps/client/lib/cardio-goals.ts": {
-   "forklift(no-hand-made-days)": 3,
    "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 3,
    "typescript(prefer-optional-chain)": 2
@@ -402,7 +380,6 @@
    "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/lib/day-sessions.ts": {
-   "forklift(no-hand-made-days)": 2,
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -439,7 +416,6 @@
    "unicorn(no-new-array)": 2
   },
   "src/apps/client/lib/effort.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
    "typescript(prefer-optional-chain)": 3,
    "unicorn(no-new-array)": 1
@@ -463,7 +439,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/export-csv.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-base-to-string)": 1,
    "typescript(prefer-nullish-coalescing)": 9,
    "typescript(prefer-optional-chain)": 3
@@ -493,7 +468,6 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/lib/food-day.ts": {
-   "forklift(no-hand-made-days)": 6,
    "typescript(no-non-null-assertion)": 2,
    "typescript(no-unnecessary-type-assertion)": 2
   },
@@ -501,7 +475,6 @@
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/lib/food-fits.ts": {
-   "forklift(no-hand-made-days)": 2,
    "typescript(no-non-null-assertion)": 5,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2
@@ -523,9 +496,6 @@
   "src/apps/client/lib/food-plan.test.ts": {
    "typescript(no-non-null-assertion)": 3
   },
-  "src/apps/client/lib/food-plan.ts": {
-   "forklift(no-hand-made-days)": 2
-  },
   "src/apps/client/lib/food-scan.ts": {
    "eslint(preserve-caught-error)": 3,
    "typescript(no-unnecessary-type-assertion)": 1,
@@ -542,7 +512,6 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/lib/food-targets.ts": {
-   "forklift(no-hand-made-days)": 4,
    "typescript(no-non-null-assertion)": 3
   },
   "src/apps/client/lib/food-training.test.ts": {
@@ -551,7 +520,6 @@
    "unicorn(no-array-fill-with-reference-type)": 1
   },
   "src/apps/client/lib/food-training.ts": {
-   "forklift(no-hand-made-days)": 3,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/lib/forgotten-phone.ts": {
@@ -559,7 +527,6 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/forgotten-workout.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-dynamic-delete)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
@@ -577,7 +544,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/lib/health-connect.ts": {
-   "forklift(no-hand-made-days)": 2,
    "typescript(no-base-to-string)": 2,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 4,
@@ -585,7 +551,6 @@
    "typescript(restrict-plus-operands)": 1
   },
   "src/apps/client/lib/health-read.ts": {
-   "forklift(no-hand-made-days)": 2,
    "typescript(no-base-to-string)": 4,
    "typescript(no-unnecessary-type-assertion)": 1,
    "typescript(prefer-nullish-coalescing)": 2,
@@ -597,7 +562,6 @@
    "vitest(no-conditional-expect)": 1
   },
   "src/apps/client/lib/health-sync.ts": {
-   "forklift(no-hand-made-days)": 6,
    "promise(always-return)": 1,
    "typescript(no-dynamic-delete)": 1,
    "typescript(no-non-null-assertion)": 1,
@@ -610,7 +574,6 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/journal.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-base-to-string)": 3,
    "typescript(no-unnecessary-type-conversion)": 3,
    "typescript(prefer-optional-chain)": 1,
@@ -732,7 +695,6 @@
    "vitest(no-standalone-expect)": 1
   },
   "src/apps/client/lib/mobile.ts": {
-   "forklift(no-hand-made-days)": 10,
    "promise(no-callback-in-promise)": 1,
    "typescript(prefer-nullish-coalescing)": 2
   },
@@ -757,7 +719,6 @@
    "typescript(prefer-nullish-coalescing)": 2
   },
   "src/apps/client/lib/print-doc.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(await-thenable)": 1,
    "typescript(no-base-to-string)": 1,
    "typescript(no-deprecated)": 1,
@@ -792,7 +753,6 @@
    "typescript(no-dynamic-delete)": 3
   },
   "src/apps/client/lib/recovery-hint.ts": {
-   "forklift(no-hand-made-days)": 9,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/lib/recovery-view.ts": {
@@ -802,7 +762,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/lib/recovery.ts": {
-   "forklift(no-hand-made-days)": 8,
    "typescript(no-base-to-string)": 2,
    "typescript(prefer-nullish-coalescing)": 7,
    "unicorn(no-useless-fallback-in-spread)": 1
@@ -818,11 +777,9 @@
    "typescript(prefer-optional-chain)": 2
   },
   "src/apps/client/lib/report-print.ts": {
-   "forklift(no-hand-made-days)": 8,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/lib/report.ts": {
-   "forklift(no-hand-made-days)": 10,
    "typescript(prefer-nullish-coalescing)": 6
   },
   "src/apps/client/lib/rest-alert-early.test.js": {
@@ -1010,7 +967,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/lib/widgets.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-base-to-string)": 2,
    "typescript(no-non-null-assertion)": 3,
    "typescript(prefer-nullish-coalescing)": 7,
@@ -1028,9 +984,6 @@
   "src/apps/client/lib/workout-media.ts": {
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(prefer-optional-chain)": 1
-  },
-  "src/apps/client/lib/zip.ts": {
-   "forklift(no-hand-made-days)": 1
   },
   "src/apps/client/public/sw.js": {
    "promise(always-return)": 2,
@@ -1079,7 +1032,6 @@
    "typescript(no-non-null-assertion)": 4
   },
   "src/apps/client/sheets/CalendarSheet.tsx": {
-   "forklift(no-hand-made-days)": 7,
    "react(memo-dependencies)": 1,
    "typescript(no-non-null-assertion)": 5,
    "typescript(prefer-nullish-coalescing)": 1
@@ -1177,8 +1129,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/sheets/LogPastWorkoutSheet.tsx": {
-   "forklift(no-hand-made-days)": 2,
-   "react(purity)": 1,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/sheets/MenuSheet.tsx": {
@@ -1226,7 +1176,6 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/sheets/WeighInsSheet.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/sheets/WeightListPaste.tsx": {
@@ -1515,7 +1464,6 @@
    "typescript(no-deprecated)": 1
   },
   "src/apps/client/views/FoodCheckIn.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "jsx-a11y(control-has-associated-label)": 1,
    "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 5
@@ -1564,7 +1512,6 @@
    "typescript(no-floating-promises)": 6
   },
   "src/apps/client/views/Home.tsx": {
-   "forklift(no-hand-made-days)": 11,
    "react(purity)": 1,
    "typescript(no-floating-promises)": 2,
    "typescript(no-misused-promises)": 6,
@@ -1577,7 +1524,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/Integrations.tsx": {
-   "promise(always-return)": 1,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 4,
@@ -1585,7 +1531,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/views/Journal.tsx": {
-   "forklift(no-hand-made-days)": 3,
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
    "react(memo-dependencies)": 1,
@@ -1658,9 +1603,7 @@
    "typescript(unbound-method)": 1
   },
   "src/apps/client/views/Plan.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "jsx-a11y(prefer-tag-over-role)": 1,
-   "react(purity)": 1,
    "typescript(no-floating-promises)": 1,
    "typescript(no-misused-promises)": 5,
    "typescript(prefer-nullish-coalescing)": 2,
@@ -1718,7 +1661,6 @@
    "typescript(no-floating-promises)": 7
   },
   "src/apps/client/views/Settings.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "promise(always-return)": 4,
    "react(exhaustive-effect-dependencies)": 2,
    "react(no-unstable-nested-components)": 18,
@@ -1829,7 +1771,6 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/views/stats/BodyWeightCard.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "react(purity)": 1
   },
   "src/apps/client/views/stats/EffortCard.tsx": {
@@ -1845,7 +1786,6 @@
    "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/views/stats/TotalsCard.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "react(memo-dependencies)": 1,
    "react(purity)": 1,
    "typescript(no-non-null-assertion)": 2,
@@ -1853,7 +1793,6 @@
    "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/views/stats/common.ts": {
-   "forklift(no-hand-made-days)": 1,
    "typescript(no-unnecessary-type-conversion)": 2,
    "typescript(prefer-nullish-coalescing)": 1
   },
@@ -1867,13 +1806,9 @@
    "react-hooks(exhaustive-deps)": 2
   },
   "src/apps/client/views/stats/muscles/StrengthView.tsx": {
-   "forklift(no-hand-made-days)": 2,
    "react(memo-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 1,
    "typescript(prefer-nullish-coalescing)": 1
-  },
-  "src/apps/client/views/stats/muscles/muscle-sets.ts": {
-   "forklift(no-hand-made-days)": 4
   },
   "src/apps/client/views/stats/progress/ProgressCard.tsx": {
    "typescript(no-non-null-assertion)": 1
@@ -1902,10 +1837,8 @@
    "jsx-a11y(prefer-tag-over-role)": 1
   },
   "src/apps/client/views/workout/screen/StartChooser.tsx": {
-   "forklift(no-hand-made-days)": 1,
    "jsx-a11y(click-events-have-key-events)": 1,
    "jsx-a11y(no-static-element-interactions)": 1,
-   "react(purity)": 1,
    "typescript(no-misused-promises)": 1
   },
   "src/apps/client/views/workout/screen/UnitCard.tsx": {

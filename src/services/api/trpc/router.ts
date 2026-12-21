@@ -17,6 +17,8 @@ import {
   activityInput,
   cancelRestTimerInput,
   createTokenInput,
+  healthCursorsInput,
+  healthUploadInput,
   pushEndpointInput,
   pushSubscribeInput,
   reportInput,
@@ -125,6 +127,21 @@ export const appRouter = router({
       .meta({ description: 'Writes the device’s changes, each over the version it last saw.' })
       .input(syncPushInput)
       .mutation(({ ctx, input }) => ctx.ops.syncPush(ctx.user, input.changes))
+  }),
+
+  // What the phone reads from Health Connect (docs/HEALTH_DATA.md), the owner's only. No token reaches it.
+  health: router({
+    cursors: sessionProcedure
+      .meta({ description: 'How far this phone has got with each kind of health record.' })
+      .input(healthCursorsInput)
+      .query(({ ctx, input }) => ctx.ops.healthCursors(ctx.user, input.source)),
+    upload: sessionProcedure
+      .meta({
+        description:
+          'Keeps a batch of health records and the cursor after it, or nothing when the server is at another cursor.'
+      })
+      .input(healthUploadInput)
+      .mutation(({ ctx, input }) => ctx.ops.healthUpload(ctx.user, input))
   }),
 
   push: router({

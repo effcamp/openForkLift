@@ -1,5 +1,6 @@
 // The store's start: the saved copy read in, and what wakes the sync up from then on.
 import { initHealthSync } from '../../lib/health-sync.ts'
+import { initHealthUpload } from '../../lib/health-upload.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { loadPending } from '../../lib/media-owed.ts'
 import { initReminderSync, onAppActive } from '../../lib/mobile.ts'
@@ -24,6 +25,8 @@ export function listen(ctx: Ctx) {
     () => ctx.get().S,
     fn => ctx.get().update(fn)
   )
+  // Everything Health Connect holds, to the server, where that is turned on.
+  initHealthUpload(() => ({ S: ctx.get().S, user: ctx.get().user }))
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void checkRev(ctx)
   })

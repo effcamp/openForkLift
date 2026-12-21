@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { dayFrom, kcalOf, macroLines, mealFor, shiftDay } from './food-day.ts'
+import { dayFrom, kcalOf, macroLines, mealFor } from './food-day.ts'
 import { mealLabel } from './food-labels.ts'
 
 const totals = (t: Record<string, number>, flags: Record<string, string> = {}) => ({
@@ -35,12 +35,6 @@ describe('macroLines', () => {
 })
 
 describe('days', () => {
-  it('steps across months, years and clock changes', () => {
-    expect(shiftDay('2026-12-31', 1)).toBe('2027-01-01')
-    expect(shiftDay('2026-03-01', -1)).toBe('2026-02-28')
-    expect(shiftDay('2026-03-29', 1)).toBe('2026-03-30')
-    expect(shiftDay('2026-10-25', -1)).toBe('2026-10-24')
-  })
   it('takes a real day from the address, else today', () => {
     expect(dayFrom('2026-12-01', '2026-12-14')).toBe('2026-12-01')
     expect(dayFrom(null, '2026-12-14')).toBe('2026-12-14')

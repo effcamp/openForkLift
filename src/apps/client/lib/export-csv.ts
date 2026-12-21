@@ -25,7 +25,7 @@ import { hasLevel } from '@forklift/core/incline'
 import type { MeasurementEntry, MeasurementState } from '@forklift/core/measurements'
 import type { Reading } from '@forklift/core/weigh-ins'
 import type { Entry, Exercise, SetRow, State, Workout } from '@forklift/core/model'
-import { isInstant, offsetOf } from '@forklift/core/time'
+import { clockOf, dayOf, isInstant, offsetOf } from '@forklift/core/time'
 
 /** The profile as the export reads it. */
 type CsvState = State & MeasurementState
@@ -86,11 +86,9 @@ const csvText = (header: readonly string[], rows: readonly (readonly unknown[])[
 // Dot decimal, no grouping, no float noise ("62.5", never "62,5" or "62.50000001").
 const n = (v: unknown): string =>
   Number.isFinite(Number(v)) && v !== '' && v != null ? String(Math.round(Number(v) * 1e6) / 1e6) : ''
-const p2 = (x: number): string => String(x).padStart(2, '0')
 const stamp = (ms: unknown): string => {
-  if (typeof ms !== 'number' || !Number.isFinite(ms) || !ms) return ''
-  const d = new Date(ms)
-  return `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())} ${p2(d.getHours())}:${p2(d.getMinutes())}`
+  if (!isInstant(ms) || !ms) return ''
+  return `${dayOf(ms)} ${clockOf(ms)}`
 }
 
 // 'UTC-04:00', the UTC in front so that no spreadsheet makes a sum of it. Each end has its own: a

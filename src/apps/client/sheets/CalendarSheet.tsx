@@ -21,6 +21,7 @@ import type { State, Workout } from '@forklift/core/model'
 import { dayOverrideSheet } from './DayOverrideSheet.tsx'
 import { dayWorkoutsSheet } from './DayWorkoutsSheet.tsx'
 import { ui } from './shared.ts'
+import { addMonths, daysInMonth, isDay, weekdayOf } from '@forklift/core/time'
 
 // The dot under a day: trained (moved), a note, a sport, missed, rescheduled or planned.
 function dayDot(d: {
@@ -151,16 +152,10 @@ function Calendar({ start, close }: { start?: string | null; close: () => void }
   // Days with a run or a match (lib/activities.ts): a blue dot of their own.
   const actDays = useMemo(() => activityDays(st), [st.activities]) // eslint-disable-line react-hooks/exhaustive-deps
   const today = todayISO()
-  // A day as 'YYYY-MM-DD' is read at local noon: new Date('2026-09-01') is UTC midnight, which is
-  // still August west of UTC, so a tap on the 1st in Stats opened the month before (found by the
-  // weekly run in America/Los_Angeles, .github/workflows/audit.yml).
-  const [cur, setCur] = useState(() => {
-    const d = start ? new Date(/^\d{4}-\d{2}-\d{2}$/.test(start) ? start + 'T12:00:00' : start) : new Date()
-    d.setDate(1)
-    return d
-  })
-  const y = cur.getFullYear(),
-    mo = cur.getMonth()
+  // The first day of the month on screen.
+  const [cur, setCur] = useState(() => (start && isDay(start) ? start : today).slice(0, 8) + '01')
+  const y = +cur.slice(0, 4),
+    mo = +cur.slice(5, 7) - 1
   const byDay: Record<string, Workout[]> = {}
   st.workouts.forEach(w => {
     const day = workoutDay(w)
@@ -168,8 +163,8 @@ function Calendar({ start, close }: { start?: string | null; close: () => void }
   })
   // Which column the 1st sits in, and therefore how many blanks come before it.
   const ws = weekStartOf(st)
-  const startOffset = weekDayOffset(new Date(y, mo, 1).getDay(), ws)
-  const daysIn = new Date(y, mo + 1, 0).getDate()
+  const startOffset = weekDayOffset(weekdayOf(cur), ws)
+  const daysIn = daysInMonth(cur)
   const monthWs = st.workouts.filter(w => workoutDay(w)?.startsWith(y + '-' + String(mo + 1).padStart(2, '0')))
   const monthVol = monthWs.reduce((a, w) => a + sessionVolume(w, st), 0)
   const monthMs = monthWs.reduce((a, w) => a + Math.max(0, (w.end || w.start!) - w.start!), 0)
@@ -184,13 +179,13 @@ function Calendar({ start, close }: { start?: string | null; close: () => void }
   return (
     <>
       <div className="row between" style={{ marginBottom: 2 }}>
-        <button className="iconbtn" onClick={() => setCur(new Date(y, mo - 1, 1))} aria-label={t('Previous month')}>
+        <button className="iconbtn" onClick={() => setCur(addMonths(cur, -1))} aria-label={t('Previous month')}>
           <Icon name="chevronLeft" />
         </button>
         <h3 style={{ margin: 0 }}>
           {t(MONTHS_LONG[mo])} {y}
         </h3>
-        <button className="iconbtn" onClick={() => setCur(new Date(y, mo + 1, 1))} aria-label={t('Next month')}>
+        <button className="iconbtn" onClick={() => setCur(addMonths(cur, 1))} aria-label={t('Next month')}>
           <Icon name="chevronRight" />
         </button>
       </div>

@@ -46,7 +46,7 @@ app, and it is updated together with the API.
 ## What happens when the numbers differ
 
 The app says its number with every call. When the server's is another one, the server answers the sync
-calls and every change to food with a 503 and the code `contract` (`src/services/api/trpc/init.ts`).
+calls, every change to food and health uploads with a 503 and the code `contract` (`src/services/api/trpc/init.ts`).
 The app keeps what it has, says that ForkLift or the server has to be updated, and sends everything once
 both have the same number. Looking things up, signing in and problem reports go on working.
 

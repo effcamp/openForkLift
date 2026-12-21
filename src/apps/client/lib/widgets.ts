@@ -27,7 +27,7 @@ import { accentPair, lookOf } from '@forklift/theme'
 import { speedUnitOf } from '@forklift/core/speed'
 import { isOn } from '@forklift/core/modules'
 import { viewTarget, exUnitOf, shownWeight } from '@forklift/core/ex-unit'
-import { addDays } from '@forklift/core/time'
+import { addDays, noonOf } from '@forklift/core/time'
 import { buildLogger, type Logger } from './widget-logger.ts'
 import type { ExCfg, State, Workout } from '@forklift/core/model'
 import type { StoreState } from '../store/useStore.ts'
@@ -83,7 +83,7 @@ function dayOf(S: State, iso: string, today: string): WidgetDay {
   } catch {
     routines = []
   }
-  const weekday = new Date(iso + 'T12:00:00').toLocaleDateString(dateLocale(), { weekday: 'long' })
+  const weekday = new Date(noonOf(iso)).toLocaleDateString(dateLocale(), { weekday: 'long' })
   if (!routines.length) return { iso, weekday, name: null, count: 0 }
   const day: WidgetDay = {
     iso,

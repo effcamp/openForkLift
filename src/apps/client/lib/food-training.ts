@@ -5,6 +5,7 @@
 // Pure, with a test beside it. Nothing here changes a target.
 import { sessionKcal } from '@forklift/contract/food/targets'
 import { isProteinMeal } from '@forklift/core/food-prefs'
+import { addDays } from '@forklift/core/time'
 
 /** A logged workout, as much of it as these rules read (types/model.ts Workout). */
 export interface WorkoutTimes {
@@ -64,10 +65,6 @@ export function usualStartMinutes(workouts: Pick<WorkoutTimes, 'start' | 'end'>[
   return Math.round(q(0.5) / 15) * 15
 }
 
-const DAY_MS = 86_400_000
-const shift = (iso: string, n: number) =>
-  new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY_MS).toISOString().slice(0, 10)
-
 export interface DoneSession {
   id: string | null
   name: string | null
@@ -125,7 +122,7 @@ export function trainingDay({
       }
     })
   const todo = done.length ? [] : planned
-  const from = shift(date, -28)
+  const from = addDays(date, -28)
   const usual = date === today ? usualStartMinutes(workouts.filter(w => w.d >= from && w.d < date)) : null
   return {
     done,

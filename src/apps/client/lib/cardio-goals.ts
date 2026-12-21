@@ -20,8 +20,9 @@ import { kindOfName } from '@forklift/core/cardio-kind'
 export { kindOfName }
 import { activitiesOf } from './activities.ts'
 import { distanceKmOf, distUnitOf } from '@forklift/core/distance'
-import { weekKey, weekStartOf, todayISO, isoOf } from '@forklift/core/format'
+import { weekKey, weekStartOf, todayISO } from '@forklift/core/format'
 import type { Entry, Exercise, SetRow, State } from '@forklift/core/model'
+import { addDays } from '@forklift/core/time'
 
 type Profile = Partial<State> | null | undefined
 /** A weekly goal: an activity ('any', 'run', …), a unit ('min', 'km', 'n') and the stored amount. */
@@ -172,16 +173,8 @@ export function cardioWeekTotals(
 }
 
 // The first days of the `weeks` weeks up to the one starting `now`, oldest first.
-function weekKeysTo(now: string, weeks: number): string[] {
-  const d = new Date(now + 'T12:00:00')
-  const keys: string[] = []
-  for (let i = weeks - 1; i >= 0; i--) {
-    const x = new Date(d)
-    x.setDate(d.getDate() - i * 7)
-    keys.push(isoOf(x))
-  }
-  return keys
-}
+const weekKeysTo = (now: string, weeks: number): string[] =>
+  Array.from({ length: weeks }, (_, i) => addDays(now, (i - weeks + 1) * 7))
 
 const addTo = (by: CardioWeek['by'], kind: string, min: number, km: number, n: number) => {
   const o = by[kind] || (by[kind] = blank())

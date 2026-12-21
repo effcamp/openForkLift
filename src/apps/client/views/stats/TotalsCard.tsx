@@ -10,12 +10,13 @@ import { weighInAt } from '@forklift/core/bodyweight'
 import { isOn } from '@forklift/core/modules'
 import type { State, Workout } from '@forklift/core/model'
 import type { WeighIn } from './common.ts'
+import { DAY_MS } from '@forklift/core/time'
 
 /** How the body weight moved in the last 30 days. */
 function WeightTile({ S }: { S: State }) {
   const weighIns = useWeighIns() as WeighIn[]
   const now = Date.now()
-  const bw30 = weighIns.filter(b => weighInAt(b) > now - 30 * 86400000)
+  const bw30 = weighIns.filter(b => weighInAt(b) > now - 30 * DAY_MS)
   const bwDelta30 = bw30.length > 1 ? bw30[bw30.length - 1]!.w - bw30[0]!.w : null
   return (
     <div className="tile">

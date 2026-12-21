@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { fmtVol, isoOf, todayISO, MONTHS, weekStartOf, weekDayOffset } from '@forklift/core/format'
+import { fmtVol, todayISO, MONTHS, weekStartOf, weekDayOffset } from '@forklift/core/format'
 import { workoutDay, workoutDuration, sessionVolume } from '@forklift/core/history'
 import { t, tn } from '@forklift/core/i18n'
 import { tappable } from '../lib/use-sheet-keyboard.ts'
@@ -7,6 +7,7 @@ import { Segmented } from './ui.tsx'
 import { dayNoteOf, dayNoteLine } from '@forklift/core/day-notes'
 import type { ReactNode } from 'react'
 import type { State, Workout } from '@forklift/core/model'
+import { addDays, startOfWeek } from '@forklift/core/time'
 
 type Metric = 'time' | 'vol'
 interface DayAgg {
@@ -94,34 +95,28 @@ function weekColumns({
   countLabel: ((n: number) => string) | undefined
   onDay: ((iso: string) => void) | undefined
   level: (a: DayAgg | undefined) => number
-  start: Date
-  today: Date
+  start: string
+  today: string
 }) {
   const months: ReactNode[] = [],
     cols: ReactNode[] = []
   let lastMonth = -1
   for (let wk = 0; wk <= 52; wk++) {
-    const colStart = new Date(start)
-    colStart.setDate(start.getDate() + wk * 7)
-    const mo = colStart.getMonth()
-    const showM = mo !== lastMonth && colStart.getDate() <= 7 && wk < 51
+    const colStart = addDays(start, wk * 7)
+    const mo = +colStart.slice(5, 7) - 1
+    const firstWeek = +colStart.slice(8) <= 7
+    const showM = mo !== lastMonth && firstWeek && wk < 51
     months.push(<span key={wk}>{showM ? t(MONTHS[mo] ?? '') : ''}</span>)
-    if (colStart.getDate() <= 7) lastMonth = mo
+    if (firstWeek) lastMonth = mo
     const cells: ReactNode[] = []
     for (let d = 0; d < 7; d++) {
-      const day = new Date(colStart)
-      day.setDate(colStart.getDate() + d)
-      const key: string = isoOf(day)
+      const key = addDays(colStart, d)
       const a = agg[key]
       // A day off with a note (#261): outlined, its note in the tooltip, and tappable like a
       // trained day so the note can be read (and changed) on a phone too.
       const note = !counts && !a && dayNoteOf(S, key)
       const cls =
-        'hm-c l' +
-        level(a) +
-        (note ? ' noted' : '') +
-        (key === todayISO() ? ' today' : '') +
-        (day > today ? ' future' : '')
+        'hm-c l' + level(a) + (note ? ' noted' : '') + (key === today ? ' today' : '') + (key > today ? ' future' : '')
       cells.push(
         <div
           key={d}
@@ -184,14 +179,9 @@ export default function Heatmap({
   const agg = dayTotals(S, counts)
   const level = levelsOf(agg, metricValue)
 
-  // oxlint-disable-next-line react/purity -- the grid ends today, read on each render
-  const today = new Date()
-  today.setHours(12, 0, 0, 0)
+  const today = todayISO()
   const ws = weekStartOf(S)
-  const end = new Date(today)
-  end.setDate(today.getDate() - weekDayOffset(today.getDay(), ws))
-  const start = new Date(end)
-  start.setDate(end.getDate() - 52 * 7)
+  const start = addDays(startOfWeek(today, ws), -52 * 7)
 
   const dayLabels: (string | null)[] = Array<string | null>(7).fill(null)
   dayLabels[weekDayOffset(1, ws)] = 'Mon'

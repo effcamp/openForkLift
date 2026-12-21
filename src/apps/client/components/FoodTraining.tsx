@@ -15,9 +15,10 @@ import Icon from './Icon.tsx'
 import type { DayTargets, DiaryDay } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
 import { energyText } from '../lib/food-labels.ts'
+import { noonOf } from '@forklift/core/time'
 
 /** A clock time for minutes after midnight. */
-const clockOf = (m: number) => fmtClock(new Date(2000, 0, 1, Math.floor(m / 60), m % 60).getTime())
+const clockAt = (m: number) => fmtClock(noonOf('2000-01-01') + (m - 720) * 60e3)
 
 /** What the gym says about `date`: chips for the sessions done, the one planned, or a rest day. */
 export function TrainingChips({ date }: { date: string }) {
@@ -67,7 +68,7 @@ export function TrainingChips({ date }: { date: string }) {
       {d.planned.length > 0 && (
         <span className="food-train-chip">
           <Icon name="dumbbell" />
-          {d.usual != null ? t('{0} today, usually around {1}', name, clockOf(d.usual)) : t('Planned: {0}', name)}
+          {d.usual != null ? t('{0} today, usually around {1}', name, clockAt(d.usual)) : t('Planned: {0}', name)}
         </span>
       )}
       {d.rest && (

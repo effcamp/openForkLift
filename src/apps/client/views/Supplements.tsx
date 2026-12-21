@@ -10,7 +10,7 @@ import { useUI } from '../store/useUI.ts'
 import { stackChanged, takeDose, untake, useStack } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
-import { dayFrom, shiftDay } from '../lib/food-day.ts'
+import { dayFrom } from '../lib/food-day.ts'
 import {
   HISTORY_DAYS,
   WEEK,
@@ -35,6 +35,7 @@ import { Button, SearchField, Stepper, Switch, TextField } from '../components/u
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { Intake, StackItem, Supplement, SupplementIngredient } from '@forklift/contract/food/types'
 import { SNOOZE_CHOICES, snoozeLengths, type SnoozeMinutes } from '@forklift/core/food-reminders'
+import { addDays } from '@forklift/core/time'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -468,7 +469,7 @@ function FindSheet({
 }
 
 function History({ date }: { date: string }) {
-  const from = shiftDay(date, -(HISTORY_DAYS - 1))
+  const from = addDays(date, -(HISTORY_DAYS - 1))
   const { data: list } = useQuery(trpc.food.intakes.list.queryOptions({ from, to: date }, { select: r => r.items }))
   const remove = async (h: Intake) => {
     try {

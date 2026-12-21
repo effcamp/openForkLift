@@ -7,6 +7,7 @@ import { DEMO } from '../lib/demo.ts'
 import { MOBILE } from '../lib/mobile.ts'
 import { fmtAgo } from '@forklift/core/format'
 import { healthStatus, loadHealth, onHealthChange, disableHealth, disableRead } from '../lib/health-sync.ts'
+import { disableUpload, loadUpload, onUploadChange, uploadOn } from '../lib/health-upload.ts'
 import {
   directory,
   cardState,
@@ -49,25 +50,32 @@ const ACTION: Record<string, string> = {
   open: 'Open'
 }
 
-function useHealth() {
+function useHealth(user: { id: string } | null) {
   const [h, setH] = useState<Health | null>(null)
+  const [upload, setUpload] = useState<Awaited<ReturnType<typeof loadUpload>> | null>(null)
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
-    Promise.all([healthStatus(), loadHealth() as Promise<Health>])
-      .then(([s, f]) => {
-        if (!gone) setH({ ...f, status: s?.status })
-      })
-      .catch(() => {})
+    const load = async () => {
+      const [s, f, u] = await Promise.all([healthStatus(), loadHealth() as Promise<Health>, loadUpload()])
+      if (gone) return
+      setH({ ...f, status: s?.status })
+      setUpload(u)
+    }
+    load().catch(() => {})
     const off = onHealthChange((f: Health) => {
       if (!gone) setH(prev => ({ ...(prev || {}), ...f }))
+    })
+    const offUpload = onUploadChange(u => {
+      if (!gone) setUpload(u)
     })
     return () => {
       gone = true
       off()
+      offUpload()
     }
   }, [])
-  return h
+  return h && { ...h, upload: uploadOn(upload, user) }
 }
 
 function Pill({ status }: { status?: PillStatus | null }) {
@@ -137,7 +145,7 @@ export default function IntegrationsPage() {
   const user = useStore(s => s.user)
   const config = useStore(s => s.config)
   const toast = useUI(s => s.toast)
-  const health = useHealth()
+  const health = useHealth(user)
   const S = useStore(s => s.S)
   const tokens = tokensOn(config, user, DEMO) && isOn(S, 'integrations')
   const ctx = {
@@ -217,13 +225,15 @@ export default function IntegrationsPage() {
 }
 
 const healthOn = (h: Health | null) =>
-  !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport))
+  !!(h && (h.on || h.readHr || h.readWeight || h.readBody || h.readVitals || h.readSport || h.upload))
 
 function disconnectHealth(card: IntegrationCard, toast: Toast) {
   const where = card.name
   menuSheet({
     title: t('Disconnect {0}?', where),
-    subtitle: t('ForkLift stops writing and reading. What it already wrote can stay there as your data, or go.'),
+    subtitle: t(
+      'ForkLift stops writing, reading and sending to your server. What it already wrote can stay there as your data, or go.'
+    ),
     items: [
       { icon: 'check', label: t('Stop, keep what it wrote'), onClick: () => offAll(false, toast) },
       { icon: 'trash', label: t('Stop and remove what it wrote'), danger: true, onClick: () => offAll(true, toast) }
@@ -232,6 +242,8 @@ function disconnectHealth(card: IntegrationCard, toast: Toast) {
 }
 async function offAll(removeWritten: boolean, toast: Toast) {
   try {
+    // First, and by itself: whatever comes of the rest, nothing more is sent.
+    await disableUpload()
     await disableHealth({ removeWritten })
     // Every read, not just the first two: body composition and vitals kept reading after a disconnect.
     for (const kind of ['hr', 'weight', 'body', 'vitals', 'sport']) await disableRead(kind)

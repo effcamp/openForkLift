@@ -14,6 +14,7 @@ import { folderOpen, groupRoutines, setFolderOpen } from '../../../lib/routine-f
 import { startFlow } from '../../../sheets.tsx'
 import { useRoutines } from '../../../store/gym-records.ts'
 import { useLiveStore as useStore } from '../types.ts'
+import { weekdayOf } from '@forklift/core/time'
 
 // The routines not on today, under their folders the way Plan shows them (#1347): two "Leg Day"s
 // in different blocks are told apart, and a folder folds away here as it does on Plan (the same
@@ -80,7 +81,7 @@ export function StartChooser() {
         <div>
           <h1>{t('Start workout')}</h1>
           <div className="sub">
-            {t(DAYN[new Date().getDay()])} ·{' '}
+            {t(DAYN[weekdayOf(todayISO())])} ·{' '}
             {todayRoutines.length ? t('today is {0}', todayName) : t('rest day, but no one’s stopping you')}
           </div>
         </div>
