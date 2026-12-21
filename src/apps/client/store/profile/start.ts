@@ -11,6 +11,7 @@ import { keptHashes } from '@forklift/core/media-refs'
 import { checkRev, flush, schedulePoll } from './checks.ts'
 import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
+import { startInNewDays } from './day-forms.ts'
 import { loadState, takeBehindAtStart } from './loading.ts'
 import { serverBase } from './session.ts'
 import { OLD_SYNC_KEY, RECORDS_KEY, SYNCED_AT_KEY, WID_KEY, readAdopt, storedOwed, userShape } from './storage.ts'
@@ -68,7 +69,7 @@ export function listen(ctx: Ctx) {
 
 /** The copy this device starts with, whose it is, and the connection as far as storage knows. */
 export function firstCopy(ctx: Ctx) {
-  const S0 = loadState()
+  const S0 = startInNewDays(ctx, loadState())
   ctx.behind = takeBehindAtStart()
   S0.customEx = healCustomEx(S0.customEx)
   registerCustom(S0.customEx)

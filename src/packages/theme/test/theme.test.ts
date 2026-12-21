@@ -106,6 +106,16 @@ for (const [name, t] of themes) {
       assert.ok(c >= bar, `${fg} on ${bg}: ${c.toFixed(2)}:1, under ${bar}:1`)
     }
   })
+  void test(`${name}: a suggested answer reads, and is not taken for a chosen one`, () => {
+    const track = parse(resolve(t, 'surface-2'))
+    const fill = over(parse(resolve(t, 'acc-suggested')), track)
+    const ratio = (a: RGBA, b: RGBA) => (Math.max(lum(a), lum(b)) + 0.05) / (Math.min(lum(a), lum(b)) + 0.05)
+    const words = ratio(over(parse(resolve(t, 'label')), fill), fill)
+    assert.ok(words >= 4.5, `label on acc-suggested: ${words.toFixed(2)}:1`)
+    const chosen = ratio(parse(resolve(t, 'acc')), fill)
+    // It also has a ring and thinner letters (.dfc-pip.suggested).
+    assert.ok(chosen >= 1.3, `acc beside acc-suggested: ${chosen.toFixed(2)}:1`)
+  })
   void test(`${name}: every role resolves to a colour`, () => {
     for (const k of Object.keys(t) as Token[]) parse(resolve(t, k))
   })

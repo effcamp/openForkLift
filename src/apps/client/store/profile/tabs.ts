@@ -2,6 +2,7 @@ import { t } from '@forklift/core/i18n'
 import { readStored } from '../../lib/stored.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
+import { saveNewDays } from './day-forms.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { withOwnEdits } from './own-edits.ts'
@@ -54,7 +55,8 @@ export function savedIsMine(ctx: Ctx) {
 export function readSaved() {
   try {
     const raw = localStorage.getItem(KEY)
-    return raw ? asState(Object.assign(clone(DEF), JSON.parse(raw) as Record<string, unknown>)) : null
+    // A tab still open with an earlier version of the app may have added a day in the form of then.
+    return raw ? saveNewDays(asState(Object.assign(clone(DEF), JSON.parse(raw) as Record<string, unknown>))).S : null
   } catch {
     return null
   }

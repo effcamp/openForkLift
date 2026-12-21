@@ -65,6 +65,7 @@ export const TOKENS = [
   'acc', // a fill: a primary button, a switch that is on
   'acc-2', // the same, pressed
   'on-acc', // text on the accent
+  'acc-suggested', // the accent's light version: an answer that was filled in for you, until you tap it
   'acc-ink', // the accent as text, an icon or a focus ring (4.5:1)
   'knob-ring', // the ring round a white knob on a light accent
   // text and glyphs on a coloured fill
@@ -129,17 +130,25 @@ export type Background = keyof typeof BACKGROUNDS
 export const DEFAULT_BACKGROUND: Background = 'charcoal'
 
 export interface AccentRoles {
-  dark: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc'>
-  light: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc' | 'acc-ink'>
+  dark: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc' | 'acc-suggested'>
+  light: Partial<Theme> & Pick<Theme, 'acc' | 'acc-2' | 'on-acc' | 'acc-suggested' | 'acc-ink'>
   /** The light theme's change under Increase Contrast; the dark accents need none. */
   lightMore: Partial<Theme>
 }
+// Light enough for the page's own text on it, and plainly not the accent itself.
+const SUGGESTED = { dark: 0.32, light: 0.22 }
 const accent = (
   { dark: d, light: l }: (typeof accents)[keyof typeof accents],
   darkToo: Partial<Theme> = {}
 ): AccentRoles => ({
-  dark: { acc: d.fill, 'acc-2': d.press, 'on-acc': d.on, ...darkToo },
-  light: { acc: l.fill, 'acc-2': l.press, 'on-acc': l.on, 'acc-ink': l.ink },
+  dark: { acc: d.fill, 'acc-2': d.press, 'on-acc': d.on, 'acc-suggested': alpha(d.fill, SUGGESTED.dark), ...darkToo },
+  light: {
+    acc: l.fill,
+    'acc-2': l.press,
+    'on-acc': l.on,
+    'acc-suggested': alpha(l.fill, SUGGESTED.light),
+    'acc-ink': l.ink
+  },
   lightMore: { 'acc-ink': l.more }
 })
 

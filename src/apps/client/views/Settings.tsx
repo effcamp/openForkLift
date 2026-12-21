@@ -1068,7 +1068,7 @@ function BeforeSection({ p }: { p: PageCtx }) {
             iconTint="var(--indigo)"
             title={t('Daily check-in')}
             subtitle={t(
-              'Sleep, energy, soreness and stress in four taps before you train. On a rough day it offers to go lighter.'
+              'Sleep, energy, muscles and mind in four taps before you train. On a rough day it offers to go lighter.'
             )}
           >
             <Switch

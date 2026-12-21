@@ -1,5 +1,6 @@
 import { readHealth, syncHealth } from '../../lib/health-sync.ts'
 import { MOBILE, nativeLoad, nativeSave, readJsonFile, syncReminder, writeJsonFile } from '../../lib/mobile.ts'
+import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
 import { type Pairing } from '../../lib/remote.ts'
 import { patchProfile, type Kind } from '../../lib/profile-records.ts'
 import { DEFAULT_AT, isDefault, keyOf, localRecords, type Known } from '../../lib/record-sync.ts'
@@ -115,17 +116,17 @@ function isWhole(of: MirrorOwner | null, who: string, saved: Partial<State>) {
 export function takeMirror(ctx: Ctx, saved: Partial<State>, sync?: unknown) {
   const prev = ctx.get().S
   const { state, broken } = checked(ctx, saved, 'file')
-  const file = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  const file = inNewDays(asState(sanitizeAccent(Object.assign(clone(DEF), state))))
   const { S, rest } = broken.length ? mendFile(ctx, prev, file, { saved, broken }) : { S: file, rest: [] }
   persist(ctx, S, false, false)
-  if (!broken.length && goesOnFrom(ctx, sync)) return
+  if (!broken.length && goesOnFrom(ctx, saved, sync)) return
   noteChange(ctx, prev, ctx.get().S, { at: changedAt(ctx) })
   if (rest.length) noteLeftOvers(ctx, rest)
 }
 
-function goesOnFrom(ctx: Ctx, sync: unknown): boolean {
+function goesOnFrom(ctx: Ctx, saved: Partial<State>, sync: unknown): boolean {
   if (!ctx.get().user || !z.safeParse(recsShape, sync).success) return false
-  const recs = sync as Recs
+  const recs = recsInNewDays(saved, sync as Recs)
   const r = loadRecs(ctx, true)
   if (recs.owner !== r.owner || recs.server !== r.server) return false
   putRecs(r, recs)

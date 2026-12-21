@@ -1,5 +1,6 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { MOBILE, readJsonFile, writeJsonFile } from '../../lib/mobile.ts'
+import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
 import { listSetAside, setAside, setAsideText } from '../../lib/set-aside.ts'
 import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -191,8 +192,13 @@ function syncOf(ctx: Ctx, uid: string): Recs | null {
   return r && { ...r, edits: timedEdits(ctx, r, ctx.get().S) }
 }
 
-/** A kept copy as this version of the app can read it. */
+/** A kept copy as this version of the app can read it, its check-ins in today's form. */
 function readKept(ctx: Ctx, e: Stash): Copy {
+  const { state, sync } = mendKept(ctx, e)
+  return { state: inNewDays(state), sync: sync && recsInNewDays(state, sync) }
+}
+
+function mendKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
   const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   if (!e.sync || !z.safeParse(recsShape, e.sync).success) return { state: S, sync: null }

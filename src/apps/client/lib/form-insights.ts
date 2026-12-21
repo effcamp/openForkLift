@@ -36,7 +36,7 @@ export interface Performance {
   effort: number | null
 }
 export type Metric = 'strength' | 'volume' | 'effort'
-export type Factor = 'sleepHours' | 'sleep' | 'energy' | 'sore' | 'stress' | 'form'
+export type Factor = 'sleepHours' | 'sleep' | 'energy' | 'fresh' | 'calm' | 'form'
 /** One comparison: see formInsights. */
 export interface Insight {
   factor: Factor
@@ -133,8 +133,8 @@ export const FACTORS: Record<Factor, { good: (v: number) => boolean }> = {
   sleepHours: { good: v => v >= 7 },
   sleep: { good: v => v >= 4 },
   energy: { good: v => v >= 4 },
-  sore: { good: v => v <= 2 },
-  stress: { good: v => v <= 2 },
+  fresh: { good: v => v >= 4 },
+  calm: { good: v => v >= 4 },
   form: { good: v => v >= 3.5 }
 }
 export const METRICS: Metric[] = ['strength', 'volume', 'effort']

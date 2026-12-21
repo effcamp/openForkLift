@@ -67,11 +67,11 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
     <DailyCheckin
       lighter={lighter}
       sleep={sleep}
-      onDone={({ form, lighter: kind }) => {
+      onDone={({ form, slept, lighter: kind }) => {
         close()
         if (readForm(form))
           update(s => {
-            s.dayForm = withForm(s.dayForm, today, { ...form, lighter: kind })
+            s.dayForm = withForm(s.dayForm, today, { ...form, ...slept, lighter: kind })
           })
         go(kind ? { lighter: kind } : {})
       }}

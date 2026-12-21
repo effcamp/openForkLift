@@ -1,6 +1,7 @@
 // The daily-form check-in (lib/daily-form.ts): what it stores, when it asks, and going lighter.
 import { describe, it, expect } from 'vitest'
 import { offerCheckin, readForm, formOf, formDays, formScore, isRough, checkinMode, withForm, sleepRatingOf, lighterChanges, goLighter, canGoLighter, LIGHTER_PCT } from './daily-form.ts'
+import { newDayForm } from './profile-records.ts'
 import { isWarmupRow } from '@forklift/core/workout-model'
 import { STAMPED_MAPS, mergeStates } from '@forklift/core/sync-merge'
 
@@ -19,7 +20,10 @@ const session = () => ({
 
 describe('reading and storing a check-in', () => {
   it('keeps 1 to 5 answers and drops anything else', () => {
-    expect(readForm({ sleep: 3, energy: 9, sore: 0, stress: '2', lighter: 'nap' })).toEqual({ sleep: 3, energy: null, sore: null, stress: null, lighter: null })
+    const none = { energy: null, fresh: null, calm: null, lighter: null, sleepHours: null, sleepTapped: null }
+    expect(readForm({ sleep: 3, energy: 9, fresh: 0, calm: '2', lighter: 'nap', sleepHours: '7', sleepTapped: 1 })).toEqual({ ...none, sleep: 3 })
+    // The names from before #487 are not read: such a day is turned round where it comes in (lib/new-days.ts).
+    expect(readForm({ sleep: 2, sore: 4, stress: 1 })).toEqual({ ...none, sleep: 2 })
     expect(readForm({ _ts: 5 })).toBeNull()
     expect(readForm(null)).toBeNull()
   })
@@ -29,6 +33,17 @@ describe('reading and storing a check-in', () => {
     map = withForm(map, '2026-11-06', {}, 200)
     expect(map['2026-11-06']).toEqual({ _ts: 200 })
     expect(formOf({ dayForm: map }, '2026-11-06')).toBeNull()
+  })
+  it('keeps the hours measured beside the sleep answer, and whether it was tapped', () => {
+    const d = '2026-11-06'
+    const stored = f => withForm({}, d, f, 1)[d]
+    expect(stored({ sleep: 5, sleepHours: 7.4, sleepTapped: false })).toEqual({ sleep: 5, sleepHours: 7.4, sleepTapped: false, _ts: 1 })
+    expect(stored({ sleep: 1, sleepHours: 7.4, sleepTapped: true })).toEqual({ sleep: 1, sleepHours: 7.4, sleepTapped: true, _ts: 1 })
+    // Taken back: the hours stay, and there is no answer to say anything of.
+    expect(stored({ sleep: null, energy: 3, sleepHours: 7.4, sleepTapped: true })).toEqual({ energy: 3, sleepHours: 7.4, _ts: 1 })
+    expect(stored({ sleep: 3, sleepHours: null, sleepTapped: true })).toEqual({ sleep: 3, sleepTapped: true, _ts: 1 })
+    expect(stored({ sleepHours: 7.4 })).toEqual({ _ts: 1 })
+    expect(formOf({ dayForm: { [d]: { sleep: 4, _ts: 1 } } }, d)).toMatchObject({ sleep: 4, sleepHours: null, sleepTapped: null })
   })
   it('lists the answered days oldest first', () => {
     const S = { dayForm: { '2026-11-02': { energy: 4, _ts: 1 }, '2026-11-01': { sleep: 5, _ts: 1 }, '2026-11-03': { _ts: 1 } } }
@@ -45,19 +60,32 @@ describe('reading and storing a check-in', () => {
 })
 
 describe('how good a day looks', () => {
-  it('turns soreness and stress round, and averages what was answered', () => {
-    expect(formScore({ sleep: 5, energy: 5, sore: 1, stress: 1 })).toBe(5)
-    expect(formScore({ sleep: 1, energy: null, sore: 5, stress: null })).toBe(1)
-    expect(formScore({ sleep: 3, energy: 4, sore: null, stress: null })).toBe(3.5)
+  it('averages what was answered, high being good for every one', () => {
+    expect(formScore({ sleep: 5, energy: 5, fresh: 5, calm: 5 })).toBe(5)
+    expect(formScore({ sleep: 1, energy: null, fresh: 1, calm: null })).toBe(1)
+    expect(formScore({ sleep: 3, energy: 4, fresh: null, calm: null })).toBe(3.5)
     expect(formScore({})).toBeNull()
   })
-  it('calls a day rough only with two answers or more', () => {
-    expect(isRough({ sleep: 1 })).toBe(false)
-    expect(isRough({ sleep: 2, energy: 2 })).toBe(true)
-    expect(isRough({ sleep: 2, energy: 4, sore: 4, stress: 3 })).toBe(false)
+  it('scores a day from before #487 as it always did, once it is turned round', () => {
+    // As the version before scored it: soreness and stress turned round on every read.
+    const before = f => { const v = [f.sleep, f.energy, f.sore && 6 - f.sore, f.stress && 6 - f.stress].filter(Boolean); return Math.round(v.reduce((a, b) => a + b, 0) / v.length * 100) / 100 }
+    for (const old of [{ sleep: 2, energy: 3, sore: 4, stress: 1 }, { sore: 2 }, { energy: 5, stress: 5 }, { sleep: 4, energy: 4, sore: 2, stress: 2 }])
+      expect(formScore(readForm(newDayForm(old)))).toBe(before(old))
   })
-  it('turns hours of sleep into the scale', () => {
-    expect([4, 5.5, 6.2, 7.4, 8, 9].map(sleepRatingOf)).toEqual([1, 2, 3, 4, 5, 5])
+  it('calls a day rough with two bad answers at least, and more bad than good', () => {
+    const day = (sleep, energy = null, fresh = null, calm = null) => isRough({ sleep, energy, fresh, calm })
+    expect(day(1, 1, 1, 1)).toBe(true)
+    expect(day(5, 5, 5, 5)).toBe(false)
+    expect(day(1, 3, 3, 3)).toBe(false)
+    expect(day(1)).toBe(false)
+    expect(day(1, 1)).toBe(true)
+    expect(day(1, 1, 5, 3)).toBe(true)
+    expect(day(1, 1, 5, 5)).toBe(false)
+    expect(isRough({})).toBe(false)
+    expect(isRough(null)).toBe(false)
+  })
+  it('turns hours of sleep into one of the three answers', () => {
+    expect([4, 5.9, 6, 6.9, 7, 9].map(sleepRatingOf)).toEqual([1, 1, 3, 3, 5, 5])
     expect(sleepRatingOf(null)).toBeNull()
   })
 })
@@ -118,7 +146,7 @@ describe('going lighter', () => {
 describe('the deload suggestion reads the check-ins', () => {
   it('turns each answered day into a 0 to 1 score, only inside the window', async () => {
     const { dailyFormSource } = await import('./daily-form.ts')
-    const S = { dayForm: { '2026-10-20': { sleep: 5, energy: 5, _ts: 1 }, '2026-10-28': { sleep: 1, energy: 2, sore: 5, _ts: 1 }, '2026-11-05': { _ts: 1 } } }
+    const S = { dayForm: { '2026-10-20': { sleep: 5, energy: 5, _ts: 1 }, '2026-10-28': { sleep: 1, energy: 2, fresh: 1, _ts: 1 }, '2026-11-05': { _ts: 1 } } }
     expect(dailyFormSource(S, '2026-10-22', '2026-11-04')).toEqual([{ d: '2026-10-28', score: 0.08 }])
     expect(dailyFormSource(S, '2026-10-01', '2026-11-04')[0]).toEqual({ d: '2026-10-20', score: 1 })
   })
@@ -126,11 +154,13 @@ describe('the deload suggestion reads the check-ins', () => {
     const { registerDailyFormSource } = await import('./daily-form.ts')
     const { deloadSuggestion, formTrend, setDailyFormSource } = await import('@forklift/core/deload-cycle')
     const sess = (d, id, w) => ({ id: d + id, d, entries: [{ id, sets: [{ w, r: 5, done: true }, { w, r: 5, done: true }] }] })
-    const rough = { sleep: 1, energy: 2, sore: 4, stress: 4, _ts: 1 }
+    // Old days and new ones together.
+    const rough = newDayForm({ sleep: 1, energy: 2, sore: 4, stress: 4, _ts: 1 })
+    const roughNow = { sleep: 1, energy: 1, fresh: 3, calm: 3, _ts: 1 }
     const S = {
       weekStart: 1,
       workouts: [sess('2026-10-12', '0025', 100), sess('2026-10-14', '0043', 120), sess('2026-10-27', '0025', 90), sess('2026-10-29', '0043', 105)],
-      dayForm: Object.fromEntries(['2026-10-25', '2026-10-27', '2026-10-30', '2026-11-01', '2026-11-03'].map(d => [d, rough])),
+      dayForm: Object.fromEntries(['2026-10-25', '2026-10-27', '2026-10-30', '2026-11-01', '2026-11-03'].map((d, i) => [d, i % 2 ? rough : roughNow])),
     }
     registerDailyFormSource()
     try {
