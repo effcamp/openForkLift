@@ -308,7 +308,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
       const from = unit.to === 'kg' ? 'lb' : 'kg'
       Object.assign(
         r,
-        editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => turnedOver(S, x, from))
+        editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, (x, back) => turnedOver(S, x, back ? unit.to : from))
       )
     }
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)

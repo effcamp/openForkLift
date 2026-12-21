@@ -197,24 +197,24 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
     weight in it anew, at the time of the switch, and that is no edit. So where nothing else happened to a record
     since the version an edit here was made on (or since what is on its way, for a later one), that edit is one of
     the version the switch made. The server then takes it, and an edit made after the switch still wins over it.
-    `turned`: the hash of a record's data in the unit switched to. */
+    `turned`: the hash of a record's data once it goes over to the unit switched to, or back from it (`back`). */
 export function editsPastSwitch(
   { known, edits, inflight }: Standing,
   records: SyncedRecord[],
-  turned: (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>) => string
+  turned: (r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, back?: boolean) => string
 ): Omit<Standing, 'defaults'> {
   const next = { known: { ...known }, edits: { ...edits }, inflight: inflight && [...inflight] }
   for (const [key, r] of latestOf(records)) {
     const [e, k] = [edits[key], known[key]]
-    if (!e || !k || e.at === DEFAULT_AT || r.deleted || r.version <= k.v) continue
+    if (!e || e.at === DEFAULT_AT || r.deleted || r.version <= (k?.v ?? 0)) continue
     const h = hashOf(r.data)
     const at = inflight?.findIndex(c => keyOf(c.kind, c.id) === key) ?? -1
     const c = inflight?.[at]
     const onSent =
       !!c && !c.deleted && !!e.again && [sentHash(c), turned({ kind: c.kind, id: c.id, data: c.data })].includes(h)
-    if (h !== k.h && !(e.turned?.v === k.v && e.turned.h === h) && !onSent) continue
+    if (!onSent && h !== k?.h && !(k && e.turned?.v === k.v && e.turned.h === h)) continue
     next.known[key] = { v: r.version, h, o: r.ord }
-    next.edits[key] = { ...e, ...(c ? { again: true } : {}) }
+    next.edits[key] = { ...e, ...(c ? { again: true } : {}), turned: { v: r.version, h: turned(r, true) } }
     // Whatever that batch is answered, it is about an older version.
     if (c && next.inflight) next.inflight[at] = { ...c, seen: r.version }
   }
