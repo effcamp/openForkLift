@@ -9,9 +9,9 @@
 // - A meal is reminded on every day, unless something is already logged in it today.
 // - Times are wall-clock times ('HH:MM') on the calendar day the dose or the meal is logged on.
 // - Nothing in the past is handed over: the phone never rings late for a time that has gone.
-// - A supplement's reminder can be snoozed for the lengths the supplement offers. Which dose is
-//   snoozed until when is the phone's own business (FoodReminderPlan.java); it stays the dose of its
-//   day, also when the snooze runs past midnight.
+// - A supplement's reminder can be snoozed for the lengths the supplement offers, a meal's for all of
+//   them. Which one is snoozed until when is the phone's own business (FoodReminderPlan.java); it stays
+//   the dose or the meal of its day, also when the snooze runs past midnight.
 import { addDays, instantAt, isClock, isDay, weekdayOf, zoneHere, type ClockTime } from './time.ts'
 import type { ISODate, Millis } from './model.ts'
 

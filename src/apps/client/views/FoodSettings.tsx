@@ -1,4 +1,4 @@
-// Settings → Food: the meals of a day and their names, kcal or kJ, metric or imperial amounts, and the
+// Settings → Food: the meals of a day, their names and (in the phone app) their reminders, kcal or kJ, metric or imperial amounts, and the
 // food export. Ported from nutrition's settings pages (Meals, General, Data). The settings live on
 // nutrition's user (`food.me.update`), so every device gets them; the food screens follow them
 // through core/food-prefs.ts.
@@ -27,6 +27,7 @@ import {
   type UnitSystem
 } from '@forklift/core/food-prefs'
 import Icon from '../components/Icon.tsx'
+import MealReminderSettings from '../components/MealReminderSettings.tsx'
 import { Button, Row, Section, Segmented, Switch, TextField } from '../components/ui.tsx'
 import './food.css'
 
@@ -217,14 +218,18 @@ export default function FoodSettings() {
 
   if (!user)
     return error ? (
-      <Section>
-        <Row icon="info" iconTint="var(--grey)" title={error.message} />
-        <div className="lrow">
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      </Section>
+      <>
+        <Section>
+          <Row icon="info" iconTint="var(--grey)" title={error.message} />
+          <div className="lrow">
+            <Button size="sm" icon="reset" onClick={() => void refetch()}>
+              {t('Try again')}
+            </Button>
+          </div>
+        </Section>
+        {/* these are in the profile, which is on the phone */}
+        {MOBILE && <MealReminderSettings />}
+      </>
     ) : (
       <div className="muted food-loading">{t('Loading…')}</div>
     )
@@ -234,6 +239,7 @@ export default function FoodSettings() {
     <>
       {/* the key leaves the protein choice out, so switching one keeps names being edited */}
       <Meals key={JSON.stringify(slots.map(s => [s.id, s.name]))} saved={slots} />
+      {MOBILE && <MealReminderSettings slots={slots} />}
       <ProteinMealChoices saved={slots} />
 
       <Section title={t('Units')} footer={t('Body weight follows the weight unit in Settings, Units.')}>
