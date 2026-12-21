@@ -6,7 +6,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { markOwed, owes } from './owed.ts'
-import { loadRecs, noteReplaced, saveRecs, serverDoc } from './records.ts'
+import { loadRecs, noteReplaced, saveRecs, serverDoc, switchedBy } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -194,8 +194,9 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
     r.cursor = Math.max(r.cursor, mergeWith.rev || 0)
     saveRecs(ctx)
   }
+  switchedBy(cur, merged)
   persist(ctx, merged, true)
-  noteReplaced(ctx)
+  noteReplaced(ctx, cur)
 }
 
 // A replace that is meant to reach the server (backup import, reset) is a deliberate
@@ -208,8 +209,11 @@ export function replaceState(ctx: Ctx, S: State, push = false, { known }: { know
     if (known) ctx.replaceRev = { known }
     else ctx.forceNext = true
   }
-  persist(ctx, keepReset(ctx.get().S, clone(S)), push)
-  if (push) noteReplaced(ctx)
+  const cur = ctx.get().S
+  const next = keepReset(cur, clone(S))
+  if (push) switchedBy(cur, next)
+  persist(ctx, next, push)
+  if (push) noteReplaced(ctx, cur)
 }
 
 // Fires after the moments where losing local data would actually hurt — a workout just

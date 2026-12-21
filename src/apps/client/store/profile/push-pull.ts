@@ -138,9 +138,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)
   const S = ctx.get().S
-  const results = kept.map(x =>
-    x.status === 'kept' ? { ...x, record: inOurUnit(r, S, [x.record])[0] ?? x.record } : x
-  )
+  const results = kept.map(x => (x.status === 'kept' ? { ...x, record: inOurUnit(S, [x.record])[0] ?? x.record } : x))
   takeRecords(ctx, applyResults(S, r.known, sent, results, r.edits))
   batch.forEach((c, i) => {
     const x = kept[i]

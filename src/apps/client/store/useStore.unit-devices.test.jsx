@@ -217,6 +217,86 @@ it('only the label switched here: what the other device wrote before it keeps it
   expect([doc.unit, ...['w1', 'w3', 'w4'].map(id => weightOf(doc, id))]).toEqual(['lb', 100, 100, 90])
 })
 
+it('only the label switched while a pull is on its way: what that brings keeps its number', async () => {
+  await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
+  await b.push()
+  const { answer } = a
+  let land
+  a.answer = async (path, opts) => {
+    const got = await answer(path, opts)
+    if (opts?.method === 'POST' || land) return got
+    return new Promise(resolve => { land = () => resolve(got) })
+  }
+  let pull
+  await a.on(s => { pull = s.pullState() })
+  await a.setUnit('lb', { convert: false })
+  await a.push()
+  await a.on(async () => { land(); await pull })
+  a.answer = answer
+  expect(weightOf(await settle(), 'w3')).toBe(100)
+})
+
+describe('a backup in the other unit put in place, or a reset', () => {
+  it('after only the label was switched: a device that was away keeps the numbers', async () => {
+    b.link = 'down'
+    await a.update(S => { S.workouts.push(workout('w3', 80, 'new', '2026-12-03')) })
+    await a.push()
+    const backup = JSON.parse(JSON.stringify(a.S))
+    later()
+    await a.setUnit('lb', { convert: false })
+    await a.push()
+    later()
+    await a.on(s => { s.importBackup(backup) })
+    await a.push()
+    const doc = await settle()
+    expect([doc.unit, ...['w1', 'w2', 'w3'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60, 80])
+  })
+
+  it.each([
+    ['a backup', async backup => { await a.on(s => { s.importBackup(backup) }) }],
+    ['a reset', async () => { await a.on(s => s.resetEverything()) }]
+  ])('%s: what the other device logged in the old unit since is converted', async (_, replace) => {
+    const backup = JSON.parse(JSON.stringify(a.S))
+    await a.setUnit('lb')
+    await b.pull()
+    later()
+    b.link = 'down'
+    await b.update(S => { S.workouts.push(workout('w3', 220.5, 'new', '2026-12-03')) })
+    later()
+    await replace(backup)
+    await a.push()
+    const doc = await settle()
+    expect([doc.unit, weightOf(doc, 'w3')]).toEqual(['kg', 100])
+  })
+})
+
+it('an exercise with a unit of its own, set together with the workout: converted exactly', async () => {
+  await b.update(S => { S.exUnit = { bench: { unit: 'kg', _ts: clock } }; S.workouts.push(workout('w3', 35, 'new', '2026-12-03')) })
+  await b.push()
+  await a.setUnit('lb')
+  await a.pull()
+  expect(weightOf(await settle(), 'w3')).toBe(77.1618)
+})
+
+it('a sign-in meets a record still in the old unit: converted, and an edit of it there is right too', async () => {
+  await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
+  await b.push()
+  const { answer } = a
+  // The switch lands, and what follows it does not.
+  a.answer = (path, opts) => { if (server.doc().unit === 'lb') throw new Error('offline'); return answer(path, opts) }
+  await a.setUnit('lb')
+  expect([server.doc().unit, weightOf(server.doc(), 'w3')]).toEqual(['lb', 100])
+  await b.on(async () => { localStorage.removeItem('gym_records'); localStorage.removeItem('gym_state_v1') })
+  await b.restart()
+  await b.on(s => s.adoptProfile())
+  expect(weightOf(b.S, 'w3')).toBe(LB(100))
+  await b.update(S => { S.workouts.find(w => w.id === 'w3').note = 'edited' })
+  await b.push()
+  a.answer = answer
+  const doc = await settle()
+  expect([noteOf(doc, 'w3'), weightOf(doc, 'w3')]).toEqual(['edited', LB(100)])
+})
+
 it('a server put back from a backup, in the other unit: a change still goes out', async () => {
   await a.setUnit('lb')
   later()

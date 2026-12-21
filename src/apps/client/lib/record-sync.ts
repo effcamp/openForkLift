@@ -511,17 +511,21 @@ export const countPending = (S: Doc, known: Known, edits?: Edits) =>
   pendingChanges(S, known, 0, () => '', { edits }).length
 
 /** The server's profile from every record it holds (a pull from cursor 0): the document as the
-    records make it, null when it has none, and what this device then agrees with it about. */
-export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Known } {
+    records make it, null when it has none, what this device then agrees with it about, and what is still to go
+    there converted. */
+export function fromRecords(records: SyncedRecord[]): { S: Doc | null; known: Known; edits: Edits } {
   const latest = latestOf(records)
   const live = [...latest.values()].filter(r => !r.deleted)
   const known: Known = {}
   for (const r of live)
     known[keyOf(r.kind, r.id)] = { v: r.version, h: hashOf(r.data), o: r.ord, ...(r.unread ? { unread: true } : {}) }
   const read = live.filter(r => !r.unread)
+  const edits: Edits = {}
+  for (const r of read) noteTaken(edits, keyOf(r.kind, r.id), r)
   return {
-    S: live.length ? joinProfile(read.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: r.data }))) : null,
-    known
+    S: live.length ? joinProfile(read.map(r => ({ kind: r.kind, id: r.id, ord: r.ord, data: oursOf(r) }))) : null,
+    known,
+    edits
   }
 }
 

@@ -292,6 +292,10 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
   return out
 }
 
+/** Every record as one to send though nothing of it was edited. */
+export const sentAnew = (S: Doc, known: Known): Edits =>
+  Object.fromEntries([...localRecords(S, known)].map(([key, { h }]) => [key, { at: DEFAULT_AT, h }]))
+
 /** The edits when all of them were made once more, at `time`. */
 export function editedAgain(edits: Edits, inflight: Change[] | null, time: EditTime): Edits {
   const sent = new Set(inflight?.map(c => keyOf(c.kind, c.id)))

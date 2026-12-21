@@ -6,6 +6,7 @@ import {
   firstEdits,
   isEarly,
   noteEdits,
+  sentAnew,
   withUntimed,
   type EditTime
 } from '../../lib/edit-times.ts'
@@ -138,13 +139,22 @@ function editTime(ctx: Ctx, r: Recs): Pick<Edit, 'at' | 'early'> {
   return at < latest ? { at, early: ctx.heard } : { at }
 }
 
+/** Before a backup is put in place or everything is reset (`next`): a change of the unit by that is a switch. What
+    another device wrote in the old unit and has not sent yet is then converted there. */
+export function switchedBy(prev: State, next: State) {
+  if ((next.unit || 'kg') !== (prev.unit || 'kg'))
+    next.unitSet = { at: Math.max(Date.now(), highestStamp(prev), highestStamp(next)) + 1, convert: true }
+}
+
 /** A backup put in place, or a reset: what of it the server does not have yet was chosen now, also what was
-    here already. */
-export function noteReplaced(ctx: Ctx) {
+    here already. In another unit than `prev` was, all of it goes to the server, for each record to say its unit. */
+export function noteReplaced(ctx: Ctx, prev: State) {
   if (!ctx.get().user || ctx.sandbox) return
   const r = loadRecs(ctx, true)
   if (neverSynced(r) || !r.edits) return
-  r.edits = editedAgain(r.edits, r.inflight, editTime(ctx, r))
+  const { S } = ctx.get()
+  const anew = (S.unit || 'kg') === (prev.unit || 'kg') ? {} : sentAnew(S, r.known)
+  r.edits = { ...anew, ...editedAgain(r.edits, r.inflight, editTime(ctx, r)) }
   saveEdits(ctx)
 }
 
@@ -265,14 +275,24 @@ export function unitPending(r: Recs, S: State): boolean {
   return !!k && (k.h !== h || !!editOf(r.edits ?? {}, UNIT, { h }))
 }
 
-/** The server's records, those it has in another unit than this copy is in (`unit`) each with its data converted
-    (`ours`): they were written before a switch, by a device that did not know of it. */
-export function inOurUnit(r: Recs, S: State, records: SyncedRecord[], unit = S.unit || 'kg'): SyncedRecord[] {
-  // Only the label was switched here: the numbers were in this unit all along, also those.
-  if (S.unitSet?.convert === false && unitPending(r, S)) return records
+interface UnitSwitch {
+  to: 'kg' | 'lb'
+  convert: boolean
+}
+const switchOf = (S: State): UnitSwitch => ({ to: S.unit || 'kg', convert: !!S.unitSet?.convert })
+
+/** The server's records, those in another unit than this copy is in each with its data converted (`ours`): they
+    were written before a switch, by a device that did not know of it. `is`: the last switch. When that one changed
+    only the label, the numbers were in this unit all along. */
+export function inOurUnit(S: State, records: SyncedRecord[], is = switchOf(S)): SyncedRecord[] {
+  const old = otherUnit(is.to)
+  if (!is.convert || !records.some(x => x.unit === old)) return records
+  const pins = records.filter(x => x.kind === 'map_entry' && x.id.startsWith('exUnit:') && !x.deleted && !x.unread)
+  const exUnit = { ...(S.exUnit as Doc), ...Object.fromEntries(pins.map(x => [x.id.slice(7), x.data])) }
+  const from = { ...S, exUnit } as State
   return records.map(x => {
-    if (x.unit !== otherUnit(unit) || x.deleted || x.unread || UNIT_SETTINGS.has(keyOf(x.kind, x.id))) return x
-    const ours = inUnit(S, x, x.unit)
+    if (x.unit !== old || x.deleted || x.unread || UNIT_SETTINGS.has(keyOf(x.kind, x.id))) return x
+    const ours = inUnit(from, x, old)
     return hashOf(ours) === hashOf(x.data) ? x : { ...x, ours }
   })
 }
@@ -391,8 +411,8 @@ function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], adopt: boolean) {
   const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
   if (base !== S) r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF })
   // A unit chosen elsewhere comes in with them, and this copy is in that one then.
-  const to = unit && (adopt || !unitPending(r, base)) ? unit.to : undefined
-  return { base, known, records: inOurUnit(r, base, readableRecords(ctx, got), to) }
+  const is = unit && (adopt || !unitPending(r, base)) ? unit : undefined
+  return { base, known, records: inOurUnit(base, readableRecords(ctx, got), is) }
 }
 
 // Another tab may have settled a record while this one's pull was on its way, which only shows in what is
@@ -426,10 +446,15 @@ export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | nul
     got.push(...(res.records || []))
     since = res.cursor
   } while (res.more)
-  const { S, known } = fromRecords(readableRecords(ctx, got))
+  const read = readableRecords(ctx, got)
+  const { S: theirs } = fromRecords(read)
+  // With what is still in the unit before the last switch converted.
+  const records = theirs ? inOurUnit(asState(Object.assign(clone(DEF), theirs)), read) : read
+  const { S, known, edits } = fromRecords(records)
   const take = () => {
     const r = loadRecs(ctx)
     r.known = known
+    if (r.edits) r.edits = { ...edits, ...r.edits } // or it is told from when the copy last changed (noteUntimed)
     r.cursor = since
     saveRecs(ctx)
   }
