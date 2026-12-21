@@ -1,12 +1,10 @@
 import { t } from '@forklift/core/i18n'
-import { unsettled } from '../../lib/edit-times.ts'
-import { patchProfile } from '../../lib/profile-records.ts'
-import { drop, editOf, keyOf, localRecords } from '../../lib/record-sync.ts'
 import { readStored } from '../../lib/stored.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
+import { withOwnEdits } from './own-edits.ts'
 import { loadRecs, neverSynced, putRecs, saveEdits } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { say } from './say.ts'
@@ -29,7 +27,6 @@ import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 import { registerCustom } from '@forklift/core/exercises'
 import { type State } from '@forklift/core/model'
 import { mergeStates } from '@forklift/core/sync-merge'
-import { convertStateUnit } from '@forklift/core/units'
 
 /* Two tabs of one browser share the saved copy, and each writes its own copy over it whole. A
    change one tab saved and had not pushed (offline, the server down, a guest who never pushes)
@@ -168,35 +165,10 @@ function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
   if (!own || own.owner !== ctx.get().user?.id || neverSynced(own)) return false
   const r = savedRecs(ctx, own)
   if (!r) return false
-  const there = localRecords(theirs, r.known)
-  const edits = unsettled(mine, own.known, own.edits ?? {}).filter(({ key, edit }) => {
-    const e = editOf(r.edits ?? {}, key, there.get(key))
-    return !e || e.at < edit.at
-  })
-  const unit = (edits.some(e => e.key === 'setting:unit') ? mine : theirs).unit || 'kg'
-  const converted = localRecords(convertStateUnit(mine, unit), own.known)
-  const known = { ...r.known }
-  const noted = { ...r.edits }
-  // Of those on their way, the ones sent as they were before the edit here.
-  const older = (key: string, at: number) => r.inflight?.some(c => keyOf(c.kind, c.id) === key && c.at < at)
-  for (const { key, edit, base, patch } of edits) {
-    if (base) known[key] = base
-    else drop(known, key)
-    const l = converted.get(key)
-    if (l) patch.data = l.data
-    noted[key] = { ...edit, h: l?.h ?? '', ...(older(key, edit.at) ? { again: true } : {}) }
-  }
-  const patches = edits.map(e => e.patch)
-  const to = convertStateUnit(theirs, unit)
-  const S = asState(
-    Object.assign(
-      clone(DEF),
-      patchProfile(to, patches, (kind, id) => known[keyOf(kind, id)]?.o)
-    )
-  )
+  const { S, known, edits } = withOwnEdits(mine, own, theirs, r)
   S.active = carryActive(theirs, S)
   r.known = known
-  r.edits = noted
+  r.edits = edits
   if (sameCopy(S, theirs)) showSaved(ctx, S, theirs, mine)
   else persist(ctx, S, true, true, false)
   saveEdits(ctx)

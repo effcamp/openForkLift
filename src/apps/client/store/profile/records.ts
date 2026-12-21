@@ -25,6 +25,7 @@ import {
   type Known,
   type SyncedRecord
 } from '../../lib/record-sync.ts'
+import { readStored } from '../../lib/stored.ts'
 import { pullPage, type PullAnswer } from '../../lib/sync-transport.ts'
 import { reached } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -34,7 +35,7 @@ import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { syncFromSaved } from './tabs.ts'
-import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, recsShape } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -91,6 +92,13 @@ export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
   if (r.edits) return
   r.edits = firstEdits(S, { ...r, defaults: DEF }, changedAt(ctx, S))
   saveEdits(ctx)
+}
+
+/** What `S` holds edited and not sent, each with its time: where none was noted, when the copy last changed. */
+export function timedEdits(ctx: Ctx, r: Recs, S: State): Edits {
+  const at = changedAt(ctx, S)
+  const { edits } = r
+  return edits ? withUntimed(S, { ...r, edits, defaults: DEF }, at) : firstEdits(S, { ...r, defaults: DEF }, at)
 }
 
 // The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
@@ -189,6 +197,15 @@ export function loadRecs(ctx: Ctx, unpaired = false): Recs {
   if (ctx.recs && ctx.recs.owner === next.owner && ctx.recs.server === next.server) putRecs(ctx.recs, next)
   else ctx.recs = next
   return ctx.recs
+}
+
+/** What the sync knows of an account whose copy this still is, signed in or not; null when it never synced. */
+export function recsOf(ctx: Ctx, uid: string): Recs | null {
+  const base = serverBase(ctx)
+  const r = ctx.recsUnsaved ? ctx.recs : (readStored(recsShape, RECORDS_KEY) as Recs | null)
+  // A phone that lost its pairing still has what it knew of the server it was paired with.
+  if (!r || r.owner !== uid || !(base === null ? r.server : r.server === base)) return null
+  return neverSynced(r) ? null : r
 }
 
 /** What the sync knows, in the same object while the account and server stay: a push or pull holding it sees what
@@ -442,11 +459,8 @@ function notSettledSince(read: SyncedRecord[], before: Known, now: Known, settle
   return { got, held }
 }
 
-// The server's whole profile, from every record it holds: { state (null when it has none),
-// rev (the cursor), known, take }. take() makes it what this device last agreed with the
-// server, so the next push sends exactly how this copy differs from it (deletions included).
-// null when the answer came for an account or a server this device has left.
-export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
+// Every record the server holds or held (a deleted one stays there as deleted), and the cursor after them.
+async function everyRecord(ctx: Ctx, tok: Session) {
   const got: SyncedRecord[] = []
   let since = 0,
     res: PullAnswer
@@ -456,6 +470,27 @@ export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | nul
     got.push(...(res.records || []))
     since = res.cursor
   } while (res.more)
+  return { got, since }
+}
+
+/** Whether the server never heard of a record it once had (`then`), going by what it has by now: it was made anew, or
+    put back from a backup, and has moved on since. Asked only when one is missing. */
+export async function serverLost(ctx: Ctx, tok: Session, now: Known, then: Known): Promise<boolean> {
+  const missing = Object.keys(then).filter(key => !now[key] && then[key]?.v)
+  if (!missing.length) return false
+  const all = await everyRecord(ctx, tok)
+  const there = new Set(all?.got.map(x => keyOf(x.kind, x.id)))
+  return missing.some(key => !there.has(key))
+}
+
+// The server's whole profile, from every record it holds: { state (null when it has none),
+// rev (the cursor), known, take }. take() makes it what this device last agreed with the
+// server, so the next push sends exactly how this copy differs from it (deletions included).
+// null when the answer came for an account or a server this device has left.
+export async function serverDoc(ctx: Ctx, tok: Session): Promise<ServerDoc | null> {
+  const all = await everyRecord(ctx, tok)
+  if (!all) return null
+  const { got, since } = all
   const read = readableRecords(ctx, got)
   const { S: theirs } = fromRecords(read)
   // With what is still in the unit before the last switch converted.
