@@ -129,7 +129,7 @@ void test('a write over a revision that moved writes nothing; over the current o
   const S = await loadProfile(db)
   await assert.rejects(writeDiff(db, S, renamed(S, 'Stale'), Date.now(), rev - 1), mod.RevisionMoved)
   assert.equal(await currentCursor(db), rev)
-  assert.equal(await writeDiff(db, S, renamed(S, 'Fresh'), Date.now(), rev), 1)
+  assert.equal((await writeDiff(db, S, renamed(S, 'Fresh'), Date.now(), rev)).written, 1)
 })
 
 // The sequence moves before the write that moved it commits: a revision read right then would

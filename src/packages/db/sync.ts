@@ -166,8 +166,9 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
     const result = await db.$client.begin(async sql => {
       // The same change sent twice at once: the second waits here, then finds the first one's answer.
       // A statement of its own, so that the one after it sees what was committed meanwhile.
-      await sql`select pg_advisory_xact_lock_shared(hashtext('forklift.gym.profile'))`
-      await sql`select pg_advisory_xact_lock(hashtext('forklift.sync.op'), hashtext(${c.opId}))`
+      await sql`
+        select pg_advisory_xact_lock_shared(hashtext('forklift.gym.profile')),
+               pg_advisory_xact_lock(hashtext('forklift.sync.op'), hashtext(${c.opId}))`
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result
       const [cur = null] = await sql<
@@ -326,15 +327,16 @@ async function writeChanged(
 /** Writes what a writer of the document changed: the records that differ between `before` (the
     document as it was) and `after`, edited at `at`. Only those: a record a device wrote meanwhile
     and the writer never saw stays as it is. A list item that moved, or is new, takes a place
-    between its neighbours' places in the records. Returns how many were written. With `baseRev`, the
-    `settledCursor` that `before` was read at, it throws RevisionMoved if anything was written since. */
+    between its neighbours' places in the records. Returns how many were written, and the profile's
+    revision right after (`rev`), before anyone else could write. With `baseRev`, the `settledCursor`
+    that `before` was read at, it throws RevisionMoved if anything was written since. */
 export async function writeDiff(
   db: Db,
   before: Record<string, unknown>,
   after: Record<string, unknown>,
   at = Date.now(),
   baseRev?: number
-): Promise<number> {
+): Promise<{ written: number; rev: number }> {
   const old = new Map(splitProfile(before).map(r => [r.kind + '\u0000' + r.id, r]))
   const now = splitProfile(after)
   const nowKeys = new Set(now.map(r => r.kind + '\u0000' + r.id))
@@ -372,6 +374,6 @@ export async function writeDiff(
       await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur.version, at, deleted: true }, cur)
       n++
     }
-    return n
+    return { written: n, rev: await readCursor(sql) }
   })
 }

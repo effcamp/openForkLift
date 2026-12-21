@@ -184,6 +184,25 @@ test('two writes over the same revision at once: one is saved, the other gets th
   }
 });
 
+test('the revision a write answers never counts a change a device made after it', async t => {
+  const h = await startServer(t);
+  const token = (await h.call('POST', '/api/trpc/tokens.create', { headers: page('u_t_1'), body: { scopes: { plans: 'apply' } } })).body.token;
+  let saved = 0;
+  for (let i = 0; i < 40; i++) {
+    const { body: { state, rev } } = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(token) });
+    const routines = state.routines.map(r => ({ ...r, name: `N${i}` }));
+    const put = h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state: { ...state, routines }, baseRev: rev } });
+    await new Promise(r => setTimeout(r, i % 20));
+    const change = { opId: `after-${i}`, kind: 'workout', id: `after-${i}`, baseVersion: 0, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
+    const pushed = await h.call('POST', '/api/trpc/sync.push', { headers: page('u_t_1'), body: { changes: [change] } });
+    const done = await put;
+    if (done.status !== 200) { assert.equal(done.status, 409); continue; } // the device came first
+    saved++;
+    assert.ok(done.body.rev < pushed.body.results[0].seq, `round ${i}: ${done.body.rev} counts ${pushed.body.results[0].seq}`);
+  }
+  assert.ok(saved > 0);
+});
+
 test('revoke and sign out everywhere end a token', async t => {
   const h = await startServer(t);
   const mk = async uid => (await h.call('POST', '/api/trpc/tokens.create', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;

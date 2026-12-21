@@ -2565,9 +2565,10 @@ const ops = {
     for (const k of ['workouts', 'routines'] as const) if (Array.isArray(next[k])) next[k] = records(next[k])
     const wait = TOKEN_WRITES.take(t.row.id)
     if (wait) throw tooManyError(wait)
+    let rev: number
     try {
       // Checked again in there, once no other write can come in between (#192).
-      await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next), Date.now(), p.rev)
+      ;({ rev } = await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next), Date.now(), p.rev))
     } catch (e) {
       if (e instanceof p.r.mod.RevisionMoved) {
         const now = await tokenProfile(t)
@@ -2581,7 +2582,7 @@ const ops = {
     await refreshProfile()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
     for (const cat of merged.touched) noteTokenWrite(t, cat)
-    return { ok: true as const, rev: await p.r.mod.currentCursor(p.r.db) }
+    return { ok: true as const, rev }
   },
 
   // The phone app's background check before a missed-day nudge or a workout-day reminder it

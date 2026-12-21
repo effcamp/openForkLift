@@ -82,8 +82,9 @@ again every ten minutes. Only this server writes the records. An API token reads
 records too (its `rev` is the cursor), and its write goes in as records: only what differs from the
 profile it read (`writeDiff`). The revision is checked inside that write's transaction, under a lock
 that keeps every other write of records out, so of two writes over one revision the second gets the 409
-(#192). The `rev` is read under the same lock: `core.change_seq` moves before a write commits, and a
-`rev` that named a change the `state` beside it lacks would let the next write undo that change.
+(#192). The `rev` of a read, a 409 and a write's answer is read under the same lock: `core.change_seq`
+moves before a write commits, and a `rev` that named a change its reader never saw would let the next
+write undo that change.
 
 Food reads the body weight, the day note and the training days from these records
 (`src/packages/db/body.ts` and `training.ts`), so there is one set of body data.
