@@ -37,19 +37,17 @@ function MealRecipeEdit({ mealId, date, list }: { mealId: string; date: string; 
   // what the recipe starts from is the meal as first read; once replaced, the meal changes under it
   const [first, setFirst] = useState<(MealRecipe & { label: string }) | null>(null)
   if (m && !first) setFirst({ ...recipeOfMeal(m.entries), label: mealLabel(m) })
-  const meal = first?.draft.ings.length ? { ...first, entries: m?.entries ?? [] } : undefined
+  const meal = first?.draft.ings.length ? { ...first, entries: m?.entries ?? [], offered: !!list } : undefined
+  const empty = !meal && !!(first ?? day)
   return (
     <div className="narrow food">
       <PageHeader back={back} from={list ? t('Recipes') : t('Food')} title={t('New recipe')} />
       {!list && !first && !day && <div className="muted food-loading">{t('Loading…')}</div>}
-      {!list && !meal && (first || day) && (
-        <div className="card food-error">{t('Nothing in that meal can go into a recipe.')}</div>
-      )}
+      {!list && empty && <div className="card food-error">{t('Nothing in that meal can go into a recipe.')}</div>}
       {(list || meal) && (
         <RecipeEditor
           start={null}
           meal={meal}
-          offer={!!list}
           save={async (body, _recipe, replace) => {
             if (replace) {
               await createRecipeInMeal(body, { date, mealSlot: mealId, entryIds: replace.map(e => e.id) })

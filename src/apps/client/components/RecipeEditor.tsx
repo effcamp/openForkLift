@@ -33,7 +33,7 @@ import { foodPickerSheet, type PickMore } from '../sheets.tsx'
 import { startBarcode, startLabel } from './FoodScan.ts'
 import Icon from './Icon.tsx'
 import IngredientRow from './IngredientRow.tsx'
-import { MealOffer, MealReplace, MealSkipped, usesMeal, type FromMeal } from './RecipeFromMeal.tsx'
+import { MealOffer, MealReplace, MealSkipped, madeFrom, type FromMeal } from './RecipeFromMeal.tsx'
 import { Button, NumberField, Section, TextArea, TextField } from './ui.tsx'
 import type { DiaryEntry, Food, Recipe, RecipeBody } from '@forklift/contract/food/types'
 
@@ -315,10 +315,18 @@ function waysOf(
 /** The portions a new recipe starts with. */
 const PORTIONS = 2
 
+/** What the meal's foods bring to a form with no ingredients: a name and portions given before stay. */
+const withMeal = (name: string, servings: number | null, d: RecipeDraft) => ({
+  name: name.trim() ? name : d.name,
+  // the meal is one portion
+  servings: servings === PORTIONS ? d.servings : servings,
+  ings: d.ings
+})
+
 /** What the form starts with: the draft it left, or else `start` or the meal's, or else nothing. */
 function firstOf(draft: RecipeDraft | null, start: RecipeStart | null, meal?: FromMeal): RecipeDraft {
   if (draft) return draft
-  if (meal) return meal.draft
+  if (meal && !meal.offered) return meal.draft
   if (!start) return { name: '', servings: PORTIONS, cooked: null, from: null, ings: [], unplaced: [] }
   return {
     name: start.name,
@@ -334,7 +342,6 @@ export default function RecipeEditor({
   start,
   once,
   meal,
-  offer = false,
   save,
   onDelete
 }: {
@@ -342,10 +349,8 @@ export default function RecipeEditor({
   start: RecipeStart | null
   /** one logged portion: its name stays, and it is saved for that meal, or into the recipe too */
   once?: { recipe: boolean }
-  /** a new one made from a meal of the diary */
+  /** a new one made from a meal of the diary, or offered its foods */
   meal?: FromMeal | undefined
-  /** it starts empty, and the meal's foods are offered */
-  offer?: boolean
   /**
    * Saves it and leaves; `recipe` when the recipe itself is to change. `replace` are the meal's
    * entries one portion of it is to take the place of, when the person chose that.
@@ -355,7 +360,7 @@ export default function RecipeEditor({
 }) {
   const nav = useNavigate()
   const { path, draft } = useDraft()
-  const first = firstOf(draft, start, offer ? undefined : meal)
+  const first = firstOf(draft, start, meal)
   const [name, setName] = useState(first.name)
   const [servings, setServings] = useState<number | null>(first.servings)
   const [cooked, setCooked] = useState<number | null>(first.cooked)
@@ -365,8 +370,7 @@ export default function RecipeEditor({
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
-  // the meal it is made from: an offered one once its foods are in
-  const made = meal && (!offer || usesMeal(meal, ings)) ? meal : undefined
+  const made = madeFrom(meal, ings)
   const swap = made && replace ? replacedEntries(ings, made.entries) : null
 
   const calc = servings ? computeRecipe(ings, servings, cooked) : null
@@ -381,11 +385,11 @@ export default function RecipeEditor({
     setIngs(s => [...s, ...more])
     toast(t('Added {0}', foodsCount(more.length)))
   }
-  const useMeal = (m: FromMeal) => {
-    setIngs(m.draft.ings)
-    setName(v => (v.trim() ? v : m.draft.name))
-    // the meal is one portion, unless the portions were set already
-    if (servings === PORTIONS) setServings(m.draft.servings)
+  const takeMeal = (d: RecipeDraft) => {
+    const f = withMeal(name, servings, d)
+    setName(f.name)
+    setServings(f.servings)
+    setIngs(f.ings)
   }
   const ways = waysOf(
     path,
@@ -452,7 +456,7 @@ export default function RecipeEditor({
     <>
       {!once && details}
 
-      {!start && (!meal || offer) && (
+      {!start && (!meal || meal.offered) && (
         <ImportBox
           source={source}
           setSource={setSource}
@@ -484,7 +488,7 @@ export default function RecipeEditor({
             <span className="lrow-t">{t('Add an ingredient')}</span>
           </span>
         </button>
-        {offer && meal && !ings.length && <MealOffer meal={meal} onUse={() => useMeal(meal)} />}
+        <MealOffer meal={meal} ings={ings} onUse={takeMeal} />
       </Section>
 
       {made && <MealSkipped meal={made} />}

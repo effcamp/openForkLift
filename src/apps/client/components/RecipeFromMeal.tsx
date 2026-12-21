@@ -19,6 +19,8 @@ export interface FromMeal {
   draft: RecipeDraft
   /** the meal's name, such as Dinner */
   label: string
+  /** only offered: the form starts empty, and takes its foods when asked */
+  offered: boolean
   /** its entries as they are now */
   entries: DiaryEntry[]
   /** those that cannot be ingredients */
@@ -27,14 +29,28 @@ export interface FromMeal {
 
 const names = (es: DiaryEntry[]) => es.map(e => e.name).join(', ')
 
-/** Whether a food of the meal is in the recipe: an ingredient made from an entry keeps its id (lib/recipe-meal.ts). */
-export const usesMeal = (meal: FromMeal, ings: Ingredient[]): boolean =>
-  ings.some(i => meal.draft.ings.some(x => x.key === i.key))
+/**
+ * The meal a recipe is made from. One that is only offered counts once a food of it is in the recipe:
+ * an ingredient made from an entry keeps its id (lib/recipe-meal.ts).
+ */
+export function madeFrom(meal: FromMeal | undefined, ings: Ingredient[]): FromMeal | undefined {
+  if (!meal?.offered) return meal
+  return ings.some(i => meal.draft.ings.some(x => x.key === i.key)) ? meal : undefined
+}
 
 /** Offers the meal's foods to a recipe with nothing in it yet. */
-export function MealOffer({ meal, onUse }: { meal: FromMeal; onUse: () => void }) {
+export function MealOffer({
+  meal,
+  ings,
+  onUse
+}: {
+  meal: FromMeal | undefined
+  ings: Ingredient[]
+  onUse: (d: RecipeDraft) => void
+}) {
+  if (!meal?.offered || ings.length) return null
   return (
-    <button type="button" className="lrow tap food-entry food-add-ing" onClick={onUse}>
+    <button type="button" className="lrow tap food-entry food-add-ing" onClick={() => onUse(meal.draft)}>
       <span className="lrow-i">
         <Icon name="copy" />
       </span>
