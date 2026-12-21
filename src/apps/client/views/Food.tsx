@@ -19,7 +19,7 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines, shiftDay } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
-import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel, measureText } from '../lib/food-labels.ts'
+import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet, menuPopover } from '../sheets.tsx'
 import { foodAmountSheet } from '../components/FoodAmountSheet.tsx'
@@ -46,7 +46,6 @@ import { isLogged, lastPlanDay, plannedOn, withinPlan } from '../lib/food-plan.t
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
 import type {
-  Companion,
   DayTargets,
   DiaryDay,
   DiaryEntry,
@@ -246,55 +245,15 @@ async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string
   }
 }
 
-/** A food that usually comes with one in the meal: + logs it at its usual portion. */
-function CompanionRow({ c, date, meal }: { c: Companion; date: string; meal: string }) {
-  const amount = c.unit === 'g' || c.unit === 'ml' ? measureText(c.amount, c.unit) : `${fmtNum(c.amount)} ×`
-  const add = async () => {
-    try {
-      const e = await diary.add(
-        { date, mealSlot: meal, foodId: c.foodId, amount: c.amount, unit: c.unit, sourceKind: 'recent' },
-        c.name
-      )
-      toast(t('Logged {0}', c.name), {
-        action: t('Undo'),
-        onAction: () => {
-          diary.remove(e).catch(err => toast(errText(err)))
-        }
-      })
-    } catch (e) {
-      toast(errText(e))
-    }
-  }
-  return (
-    <button
-      type="button"
-      className="lrow tap food-entry food-offer"
-      onClick={add}
-      aria-label={t('Log {0} again, {1}', c.name, amount)}
-    >
-      <span className="food-offer-i" aria-hidden="true">
-        <Icon name="plus" />
-      </span>
-      <span className="lrow-m">
-        <span className="lrow-t">{c.name}</span>
-        <span className="lrow-s">{t('Usually with {0} · {1}', c.with.split(',')[0]!, amount)}</span>
-      </span>
-      <span className="lrow-v muted">{c.energy == null ? '' : energyNum(c.energy)}</span>
-    </button>
-  )
-}
-
 function Meals({
   day,
   date,
   before,
-  comp,
   planned
 }: {
   day: DiaryDay
   date: string
   before: DiaryDay | null
-  comp: Record<string, Companion[]>
   planned: Record<string, PlannedFor>
 }) {
   const meals = day.meals.map(m => ({ id: m.id, name: m.name }))
@@ -342,9 +301,6 @@ function Meals({
             )}
             {m.entries.map(e => (
               <EntryRow key={e.id} e={e} meals={meals} />
-            ))}
-            {(comp[m.id] ?? []).map(c => (
-              <CompanionRow key={c.foodId} c={c} date={date} meal={m.id} />
             ))}
           </FoodMealCard>
         )
@@ -434,13 +390,12 @@ interface DayBodyProps {
   go: (d: string) => void
   fd: FoodDay
   before: DiaryDay | null
-  comp: Record<string, Companion[]>
   planned: Record<string, PlannedFor>
   swipe: ReturnType<typeof useDaySwipe>
   meals: { id: string; name: string }[]
 }
 // The day once it is read: totals, meals, water, supplements and what fits.
-function DayBody({ day, date, today, go, fd, before, comp, planned, swipe, meals }: DayBodyProps) {
+function DayBody({ day, date, today, go, fd, before, planned, swipe, meals }: DayBodyProps) {
   const S = useStore(s => s.S)
   const { targets, targetsKnown, training, error } = fd
   const prev = shiftDay(date, -1)
@@ -473,7 +428,7 @@ function DayBody({ day, date, today, go, fd, before, comp, planned, swipe, meals
             : t('Repeat the day before · {0}', foodsCount(repeat))}
         </Button>
       )}
-      <Meals key={date} day={day} date={date} before={before} comp={comp} planned={planned} />
+      <Meals key={date} day={day} date={date} before={before} planned={planned} />
       <div style={{ height: 18 }} />
       {S.showWater !== false && <WaterCard day={day} date={date} goal={targets?.water} />}
       <SupplementsToday date={date} />
@@ -497,12 +452,6 @@ export default function Food() {
   const prev = shiftDay(date, -1)
   // the day before, for "Repeat yesterday" and an empty meal's "Same as yesterday"
   const before = useDiaryDay(prev)
-  // "usually with": follows what is in each meal, so a change to the day asks for it again
-  const withFood = !!day?.meals.some(m => m.entries.some(e => e.foodId))
-  const { data: companions } = useQuery(
-    trpc.food.diary.companions.queryOptions({ date }, { enabled: withFood, select: r => r.meals })
-  )
-  const comp = (withFood && companions) || {}
   // the meal plan: saved meals set to this weekday, each in its meal until eaten, skipped or the day is over
   useFoodPrefs()
   const onPlan = plannedOn(useFoodUser()?.settings.mealPlan, date, today)
@@ -558,7 +507,6 @@ export default function Food() {
           go={go}
           fd={fd}
           before={before}
-          comp={comp}
           planned={planned}
           swipe={swipe}
           meals={meals}

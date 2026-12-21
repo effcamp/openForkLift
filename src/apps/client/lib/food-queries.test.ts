@@ -26,7 +26,7 @@ const watch = (options: object) => {
 const settled = () => vi.waitFor(() => expect(queryClient.isFetching()).toBe(0))
 const answers = {
   'food.diary.day': () => ({ meals: [] }),
-  'food.diary.companions': () => ({ meals: {} }),
+  'food.diary.gaps': () => ({ items: [] }),
   'food.foods.recent': () => ({ items: [] }),
   'food.foods.get': () => ({ food: food('f1') }),
   'food.foods.barcode': () => ({ status: 'invalid' }),
@@ -49,8 +49,8 @@ afterEach(() => {
 describe('a change to the diary', () => {
   it('asks for the days it touched now, in one request, and for recent foods when next shown', async () => {
     const s = fakeServer(answers)
+    watch(trpc.food.diary.gaps.queryOptions({ from: D, to: D }))
     watch(trpc.food.diary.day.queryOptions({ date: D }))
-    watch(trpc.food.diary.companions.queryOptions({ date: D }))
     watch(trpc.food.diary.day.queryOptions({ date: '2026-12-13' }))
     watch(trpc.food.foods.recent.queryOptions())
     watch(trpc.food.targets.get.queryOptions({ date: D }))
@@ -58,7 +58,7 @@ describe('a change to the diary', () => {
     s.asked()
     s.requests = 0
     await diaryChanged(D, D)
-    expect(s.asked()).toEqual(['food.diary.day', 'food.diary.companions'])
+    expect(s.asked()).toEqual(['food.diary.gaps', 'food.diary.day'])
     expect(s.requests).toBe(1)
     // not moved under the finger now, but asked the next time it opens
     expect(queryClient.getQueryState(trpc.food.foods.recent.queryKey())?.isInvalidated).toBe(true)

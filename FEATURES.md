@@ -172,7 +172,7 @@ Health Connect (openScale) and manual entry.
 | Recent, frequent, favourites, recent searches | Shortcuts | `/api/v1/foods/recent`, `/frequent`, `/favourites`, `/recent-searches` | keep | Speed |
 | Eat again, repeat yesterday, copy, pick several | Fast logging | `/api/v1/diary/copy`, `/entries/[id]/duplicate` | keep | Speed |
 | Describe your meal (no AI) | "2 eggs, a banana and 200 g skyr" → matches via the search | `/api/v1/foods/describe` | keep | Instant, no AI; also a natural MCP tool |
-| Usually with (companions) | Offers the butter that always comes with your toast | `/api/v1/diary/companions` | keep | Small |
+| Usually with (companions) | Offers the butter that always comes with your toast | `/api/v1/diary/companions` | cut | In the app since #94, cut from it on 2026-12-20 (#417): coffee, in every breakfast, kept offering foods for meals that were already complete. The server still answers `diary.companions`, for older apps |
 | Meals collapse | none upstream | — | keep | New, asked for 2026-12-16: every meal on the Diary starts as one line (foods, macros, energy) and opens on a tap, its arrow always in the same place (#364). Switch in Settings → Food to start them open |
 | Quick entry from macros | Type P/C/F, energy worked out | diary | keep | Small |
 | Own portions | "My scoop is 32 g" | `/api/v1/me/servings` | keep | Needed |
