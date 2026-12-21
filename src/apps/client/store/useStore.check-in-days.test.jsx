@@ -212,6 +212,83 @@ describe('a day that was not sent yet', () => {
   })
 })
 
+/* The same start mends what is damaged (#489, useStore.damaged-rows.test.jsx) and turns the days of what is left. */
+describe('in a copy with a damaged row', () => {
+  const WORKOUTS = [1, 2].map(n => ({ id: 'w' + n, d: '2026-11-0' + n, start: n, end: n + 1, entries: [], note: 'n' + n }))
+  const mine = { sleep: 1, energy: 1, sore: 5, stress: 5, _ts: 50 }
+  const mineNow = { sleep: 1, energy: 1, fresh: 1, calm: 1, _ts: 50 }
+  /** The copy as the version before left it, then damaged. `edits` false: from before edits had their times. */
+  const damage = async (mut, { edits = true } = {}) => {
+    server.write({ ...server.doc(), workouts: WORKOUTS }, 5)
+    await a.on(async () => {
+      const S = JSON.parse(localStorage.getItem('gym_state_v1'))
+      const r = JSON.parse(localStorage.getItem('gym_records'))
+      S.workouts = clone(WORKOUTS)
+      for (const x of splitProfile({ workouts: WORKOUTS })) r.known['workout:' + x.id] = { v: server.recs.get('workout:' + x.id).version, h: hashOf(x.data), o: x.ord ?? null }
+      r.cursor = Math.max(...[...server.recs.values()].map(x => x.seq))
+      if (!edits) delete r.edits
+      mut(S)
+      localStorage.setItem('gym_state_v1', JSON.stringify(S))
+      localStorage.setItem('gym_records', JSON.stringify(r))
+    })
+  }
+  const lost = S => { S.workouts[1] = null }
+  const ways = {
+    'another record': lost,
+    'a check-in': S => { S.dayForm['2026-11-02'] = 7 },
+    'a check-in and another record': S => { S.dayForm['2026-11-02'] = 7; S.workouts[0] = {} },
+  }
+  for (const [way, mut] of Object.entries(ways))
+    it.each([['before', true], ['after', false]])(way + ': the days are turned once, nothing is sent, the server updated %s', async (_, first) => {
+      await damage(mut)
+      if (first) updateServer()
+      await a.restart()
+      await a.on(async () => { for (const d of Object.values(saved())) expect(newDayForm(d)).toBe(d) })
+      await settle(a)
+      if (!first) updateServer()
+      await settle(a)
+      await a.restart()
+      await settle(a)
+      expect(a.S.dayForm).toEqual(NEW)
+      await a.on(async () => { expect(saved()).toEqual(NEW) })
+      expect(a.S.workouts).toEqual(WORKOUTS)
+      expect(server.doc().dayForm).toEqual(NEW)
+      expect(server.sent()).toEqual([])
+    })
+
+  it.each([['', {}], [', from before edits had times', { edits: false }]])('a day not sent yet goes out once, turned%s', async (_, opts) => {
+    const at = clock
+    await answeredBefore(a, '2026-11-09', mine, at)
+    await damage(lost, opts)
+    later()
+    updateServer()
+    await a.restart()
+    await settle(a)
+    expect(server.sent().map(c => [c.id, c.at, c.data])).toEqual([['2026-11-09', at, mineNow]])
+    expect(a.S.dayForm).toEqual({ ...NEW, '2026-11-09': mineNow })
+    expect(a.S.workouts).toEqual(WORKOUTS)
+  })
+
+  it.each([['gym_records'], ['gym_state_v1'], ['gym_set_aside']])('without room for %s at the start: turned in memory, and saved so later', async key => {
+    const at = clock
+    await answeredBefore(a, '2026-11-09', mine, at)
+    await damage(lost)
+    later()
+    updateServer()
+    await a.on(async () => { refuse = k => k === key })
+    await a.restart()
+    expect(a.S.dayForm).toEqual({ ...NEW, '2026-11-09': mineNow })
+    refuse = () => false
+    await a.update(s => { s.restSec = 75 })
+    await a.restart()
+    await settle(a)
+    expect(a.S.dayForm).toEqual({ ...NEW, '2026-11-09': mineNow })
+    expect(a.S.workouts).toEqual(WORKOUTS)
+    expect(server.doc().dayForm).toEqual(a.S.dayForm)
+    expect(server.sent().filter(c => c.kind !== 'setting').map(c => [c.id, c.at, c.data])).toEqual([['2026-11-09', at, mineNow]])
+  })
+})
+
 it('a tab still open in the version from before adds a day: it is turned round when this one hears of it', async () => {
   await a.restart()
   updateServer()

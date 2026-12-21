@@ -13,13 +13,14 @@ import { type Recs } from './types.ts'
 import { type State } from '@forklift/core/model'
 
 /** The saved copy as it was read (`S`) with its days in today's form, saved so together with what the sync knows of it.
-    `refused`: storage did not take it, and that is what it should have been given. */
-export function saveNewDays(S: State): { S: State; refused?: Recs | null } {
+    `held`: that, where storage has an older one. `refused`: storage did not take it, and that is what it should
+    have been given. */
+export function saveNewDays(S: State, held: Recs | null = null): { S: State; refused?: Recs | null } {
   const next = inNewDays(S)
   if (next === S) return { S }
   let recs: Recs | null = null
   try {
-    const was = readStored(recsShape, RECORDS_KEY) as Recs | null
+    const was = held ?? (readStored(recsShape, RECORDS_KEY) as Recs | null)
     recs = was && recsInNewDays(S, was)
     // Mended just now, with no room to keep what was broken: the copy as it is saved is the only one of that.
     if (!saveUnsaved()) return { S: next, refused: recs }
@@ -38,13 +39,16 @@ export function saveNewDays(S: State): { S: State; refused?: Recs | null } {
 }
 
 /** The copy this device starts with. Without room for it, both wait in memory for the next save, as after any save
-    that was refused (saveRecs). */
+    that was refused (saveRecs). So does what the sync knows when the copy was just mended without room for that
+    (loading.ts takeRecsAtStart): the days are turned in that one, not in the one storage still has. */
 export function startInNewDays(ctx: Ctx, saved: State): State {
-  const { S, refused } = saveNewDays(saved)
-  if (refused !== undefined) {
-    ctx.storeLag = true
-    ctx.recs = refused
-    ctx.recsUnsaved = !!refused
-  } else if (S !== saved) ctx.seenWid = readWid()
+  const untimed = !!ctx.behind && ctx.behind.wid === readWid()
+  const { S, refused } = saveNewDays(saved, ctx.recsUnsaved ? ctx.recs : null)
+  if (S === saved) return S
+  if (refused === undefined) {
+    Object.assign(ctx, { recs: null, recsUnsaved: false, storeLag: false, seenWid: readWid() })
+    // Edits without a time go by the copy they were saved with (noteUntimed), which has a new number now.
+    if (untimed) ctx.behind = { wid: readWid() }
+  } else Object.assign(ctx, { recs: refused, recsUnsaved: !!refused, storeLag: true })
   return S
 }

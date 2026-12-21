@@ -1,6 +1,7 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
 import { MOBILE, readJsonFile, writeJsonFile } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
+import { strays } from '../../lib/record-sync.ts'
 import { listSetAside, setAside, setAsideText } from '../../lib/set-aside.ts'
 import { failed } from './connection.ts'
 import { type Ctx } from './context.ts'
@@ -202,8 +203,9 @@ function mendKept(ctx: Ctx, e: Stash): Copy {
   const { state, broken } = checked(ctx, e.state, 'kept')
   const S = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
   if (!e.sync || !z.safeParse(recsShape, e.sync).success) return { state: S, sync: null }
-  if (!broken.length) return { state: S, sync: e.sync }
-  const mended = recsAfterMending(S, e.sync, broken)
+  const stray = strays(S, e.sync, broken)
+  if (!broken.length && !stray.length) return { state: S, sync: e.sync }
+  const mended = recsAfterMending(S, e.sync, broken, stray)
   return { state: mended.S, sync: mended.recs }
 }
 
