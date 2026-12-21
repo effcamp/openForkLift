@@ -145,8 +145,8 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     ctx.settled.delete(settled)
   }
   // The first pull on this device for this account: the server's records win, and what only
-  // this copy has goes up after.
-  const adopt = !r.cursor && !Object.keys(r.known).length
+  // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
+  const adopt = !r.cursor && !Object.keys(r.known).length && !r.inflight
   const got = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
@@ -160,6 +160,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
       defaults: DEF,
       inflight: r.inflight
     })
+    r.inflight = out.inflight
     takeRecords(ctx, base === S ? out : { ...out, changed: true })
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }

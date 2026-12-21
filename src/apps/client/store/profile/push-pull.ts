@@ -1,18 +1,11 @@
 import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { MOBILE } from '../../lib/mobile.ts'
-import {
-  type Change,
-  applyResults,
-  countPending,
-  editedSince,
-  knownForReplace,
-  pendingChanges
-} from '../../lib/record-sync.ts'
+import { type Change, applyResults, countPending, knownForReplace, pendingChanges } from '../../lib/record-sync.ts'
 import { pushBatch } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
-import { DEF, asState } from './defaults.ts'
+import { DEF } from './defaults.ts'
 import { markOwed } from './owed.ts'
 import {
   loadRecs,
@@ -31,7 +24,6 @@ import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
 import type { Recs, Session } from './types.ts'
 import { t } from '@forklift/core/i18n'
-import { convertStateUnit } from '@forklift/core/units'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
@@ -87,14 +79,11 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
-  let edited: Set<string> | undefined
-  if (kept.some(x => x.status === 'kept')) {
-    if (!(await pullRecords(ctx, tok))) return false
-    const S = ctx.get().S
-    const other = S.unit === 'lb' ? 'kg' : 'lb'
-    edited = editedSince(S, r.known, batch, then => convertStateUnit(asState({ ...then, unit: other }), S.unit || 'kg'))
-  }
-  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch, kept, edited))
+  if (kept.some(x => x.status === 'kept') && !(await pullRecords(ctx, tok))) return false
+  // Without what a pull brought a later version of meanwhile (applyPulled).
+  const open = new Set(r.inflight?.map(c => c.opId))
+  const still = (_: unknown, i: number) => open.has(batch[i]?.opId ?? '')
+  takeRecords(ctx, applyResults(ctx.get().S, r.known, batch.filter(still), kept.filter(still)))
   batch.forEach((c, i) => {
     const x = kept[i]
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)

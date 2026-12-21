@@ -220,6 +220,21 @@ describe('a pull that meets an edit not on the server yet', () => {
     expect(note()).toBe('first')
   })
 
+  it('but not over what was written on top of it elsewhere, whatever else was edited here since', async () => {
+    edit('w1', 'mine')
+    await lostPush()
+    edit('w1', 'first')
+    await lostPush()
+    noteElsewhere('theirs, later')
+    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000)
+    edit('w2', 'something else')
+    await lostPush()
+    await pulled()
+    await settle()
+    vi.restoreAllMocks()
+    expect(note()).toBe('theirs, later')
+  })
+
   it('keeps a workout put back after its deletion landed unheard', async () => {
     const w1 = store().S.workouts[0]
     drop('w1')
@@ -318,35 +333,7 @@ describe('two pulls answered out of order', () => {
   })
 })
 
-describe('a push answered after another edit here', () => {
-  it('a change that lost does not take the edit made since with it', async () => {
-    noteElsewhere('theirs')
-    edit('w1', 'mine')
-    void store().pushState()
-    await flush()
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000)
-    edit('w1', 'mine, last')
-    await letIn(next('POST'))
-    await settle()
-    vi.restoreAllMocks()
-    expect(note()).toBe('mine, last')
-  })
-
-  it('nor one made while the pull after it brings a unit switch', async () => {
-    noteElsewhere('theirs')
-    edit('w1', 'mine')
-    void store().pushState()
-    await flush()
-    server.write({ ...convertStateUnit(server.doc(), 'lb'), unitSet: { at: Date.now(), convert: true } })
-    await letIn(next('POST'))
-    vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 5000)
-    edit('w1', 'mine, last')
-    await letIn(next('GET'))
-    await settle()
-    vi.restoreAllMocks()
-    expect([store().S.unit, note()]).toEqual(['lb', 'mine, last'])
-  })
-
+describe('a push answered, or sent again, late', () => {
   // #322: what a unit switch converts is not edited by that, though another edit here came after theirs.
   it.each([true, false])('a change that lost and was only converted since stays lost (it had arrived: %s)', async arrived => {
     const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
@@ -367,6 +354,39 @@ describe('a push answered after another edit here', () => {
     await settle()
     vi.restoreAllMocks()
     expect([store().S.unit, note(), store().S.workouts[0].entries[0].sets[0].w]).toEqual(['lb', 'theirs, last', 300])
+  })
+
+  it('an old answer does not bring back what was deleted elsewhere since', async () => {
+    noteElsewhere('theirs')
+    edit('w1', 'mine')
+    await lostPush()
+    edit('w1', 'first')
+    await lostPush()
+    elsewhere(S => { S.workouts.shift() })
+    await pulled()
+    await settle()
+    expect(store().S.workouts.map(w => w.id)).toEqual(['w2'])
+  })
+
+  it('an edit made after the first push of a new profile stays, its answer lost', async () => {
+    held = null
+    localStorage.clear()
+    api.mockReset()
+    server = recordServer(api, null)
+    const answer = api.getMockImplementation()
+    useStore.setState({ S: { ...clone(DEF), unit: 'kg', workouts: [workout('w1', 'one')] }, user: { id: uid + '-new' }, ready: true })
+    api.mockImplementation(async (path, opts) => {
+      const a = await answer(path, opts)
+      if (opts?.method === 'POST') throw new Error('offline')
+      return a
+    })
+    await store().pushState()
+    edit('w1', 'two')
+    await store().pushState()
+    api.mockImplementation(answer)
+    await store().pullState()
+    await settle()
+    expect(note()).toBe('two')
   })
 
   // The server answers a batch sent again as the first time, whatever was written since.
