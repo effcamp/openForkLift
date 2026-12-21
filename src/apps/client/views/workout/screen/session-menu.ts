@@ -1,8 +1,8 @@
 // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
-// values as Settings), then what you do to this workout most: cut it to the time
-// you have left (sheets/ShortWorkout.tsx), add an exercise, write the session note, open or fold the exercises. Adding a whole routine, renaming and keeping the session out
-// of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
-// session away: that is the Finish sheet's (#751).
+// values as Settings), then what you do to this workout most: cut it to the time you have left
+// (sheets/ShortWorkout.tsx), add an exercise, write the session note, open or fold the exercises.
+// Adding a whole routine, renaming and keeping the session out of progression are once-in-a-while
+// and fold under More (v1.4.4). Nothing in it throws the session away: that is the Finish sheet's (#751).
 import { hasOpenSets } from '@forklift/core/cut-sets'
 import { t } from '@forklift/core/i18n'
 import { canPause, isPaused, pauseWorkout, resumeWorkout } from '@forklift/core/workout-pause'
