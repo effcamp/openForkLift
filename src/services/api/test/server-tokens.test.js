@@ -163,6 +163,47 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
 });
 
+test('two writes over the same revision at once: one is saved, the other gets the 409 with what was saved', async t => {
+  const h = await startServer(t);
+  const mk = async name => (await h.call('POST', '/api/trpc/tokens.create', { headers: page('u_t_1'), body: { name, scopes: { plans: 'apply' } } })).body.token;
+  const clients = [await mk('a'), await mk('b')];
+  const put = (token, state, baseRev) => h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state, baseRev } });
+  for (let i = 0; i < 15; i++) {
+    const { body: { state, rev } } = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(clients[0]) });
+    const named = name => ({ ...state, routines: state.routines.map(r => ({ ...r, name })) });
+    const names = [`A${i}`, `B${i}`];
+    const done = await Promise.all(clients.map((c, n) => put(c, named(names[n]), rev)));
+    assert.deepEqual(done.map(r => r.status).sort(), [200, 409], `round ${i}`);
+    const won = done.findIndex(r => r.status === 200);
+    const lost = done[1 - won].body;
+    assert.equal(lost.error, 'conflict');
+    assert.equal(lost.rev, done[won].body.rev);
+    assert.equal(lost.state.routines[0].name, names[won]);
+    assert.equal('workouts' in lost.state, false, 'only what the token may read');
+    assert.equal((await h.profile()).S.routines[0].name, names[won], 'the first write stands');
+  }
+});
+
+test('the revision a write answers never counts a change a device made after it', async t => {
+  const h = await startServer(t);
+  const token = (await h.call('POST', '/api/trpc/tokens.create', { headers: page('u_t_1'), body: { scopes: { plans: 'apply' } } })).body.token;
+  let saved = 0;
+  for (let i = 0; i < 40; i++) {
+    const { body: { state, rev } } = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(token) });
+    const routines = state.routines.map(r => ({ ...r, name: `N${i}` }));
+    const put = h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state: { ...state, routines }, baseRev: rev } });
+    // Close behind the write, and further behind in the later rounds, for a slow machine.
+    await new Promise(r => setTimeout(r, i < 20 ? i : (i - 19) * 5));
+    const change = { opId: `after-${i}`, kind: 'workout', id: `after-${i}`, baseVersion: 0, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
+    const pushed = await h.call('POST', '/api/trpc/sync.push', { headers: page('u_t_1'), body: { changes: [change] } });
+    const done = await put;
+    if (done.status !== 200) { assert.equal(done.status, 409); continue; } // the device came first
+    saved++;
+    assert.ok(done.body.rev < pushed.body.results[0].seq, `round ${i}: ${done.body.rev} counts ${pushed.body.results[0].seq}`);
+  }
+  assert.ok(saved > 0);
+});
+
 test('revoke and sign out everywhere end a token', async t => {
   const h = await startServer(t);
   const mk = async uid => (await h.call('POST', '/api/trpc/tokens.create', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;
