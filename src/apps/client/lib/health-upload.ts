@@ -17,6 +17,7 @@
 import * as z from 'zod/mini'
 import { isOn } from '@forklift/core/modules'
 import type { State } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 import { isAndroid, MOBILE, readJsonFile, writeJsonFile } from './mobile.ts'
 import { plugin } from './health-sync.ts'
 import type { ExportedRecord, HealthPlugin } from './health-sync.ts'
@@ -83,7 +84,6 @@ const MAX_BYTES = 2_000_000
 const PAGE_BYTES = 400_000
 const FIRST_PAGE = 100
 const MIN_PAGE = 10
-const DAY_MS = 24 * 3600e3
 // Without any change a token is moved on after a week, so opening the app now and then sends nothing.
 const TOKEN_KEEP_MS = 7 * DAY_MS
 // Health Connect forgets changes after about 30 days, and a token older than that is not always
@@ -155,6 +155,9 @@ interface Pass {
   check: () => void
   refusedInRow: number
 }
+
+// The types whose history was started over since the app started.
+const restarted = new Set<string>()
 
 const bytesOf = (records: ExportedRecord[]) => records.reduce((n, r) => n + JSON.stringify(r).length, 0)
 
@@ -267,7 +270,6 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
   }
 
   let size = FIRST_PAGE
-  let restarted = false
   while (c.w) {
     r.check()
     let res
@@ -275,9 +277,10 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
       res = await HC.exportPage({ type, size, ...(c.p ? { page: c.p } : {}) })
     } catch (e) {
       const { code } = refusal(e)
-      // A page Health Connect no longer knows: from the newest one again, once.
-      if (code === 'argument' && c.p && !restarted) {
-        restarted = true
+      // A page Health Connect no longer knows: from the newest one again. Once: before
+      // Android 14 a record its library won't read is refused the same way, every time.
+      if (code === 'argument' && c.p && !restarted.has(type)) {
+        restarted.add(type)
         c = { ...c, p: null }
         // Too much in one page, perhaps: once more with a small one.
       } else if (code === 'failed' && size > MIN_PAGE) size = MIN_PAGE
@@ -330,7 +333,8 @@ async function sendChanges(
       res = { expired: true as const }
     }
     if (res.expired) return { ...(await fresh()), d: c.d }
-    const next: Cursor = { ...c, t: res.token, at: Date.now(), d: earlier(c.d, res.oldestDay) }
+    // Not newer than its oldest change still to come, or a cut-off here would hide how old it is.
+    const next: Cursor = { ...c, t: res.token, at: res.more ? c.at : Date.now(), d: earlier(c.d, res.oldestDay) }
     if (res.records.length || res.deleted.length || res.skipped || Date.now() - c.at > TOKEN_KEEP_MS) {
       await send(c, next, res)
       c = next

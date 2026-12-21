@@ -171,7 +171,8 @@ export const usageSummaryInput = z.object({
 /* What the phone reads from Health Connect (docs/HEALTH_DATA.md). The limits are the server's own:
    the whole body is under 5 MB like any other (server.ts MAX_BODY). */
 const source = z.string().min(8).max(64).describe('The installation of the app, an id it made for itself.')
-const moment = z.number().int().min(-2_208_988_800_000).max(253_402_300_799_999)
+// Down to 1897, up to the end of 9999.
+const moment = z.number().int().min(-2_300_000_000_000).max(253_402_300_799_999)
 // Health Connect's class names: Vo2Max has a digit.
 const word = z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,39}$/)
 const hcId = z.string().min(1).max(200)

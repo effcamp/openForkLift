@@ -398,6 +398,24 @@ describe('afterwards', () => {
     expect(h.server.rows.size).toBe(7)
   })
 
+  it('keeps the age of a token whose changes were cut off halfway', async () => {
+    h.hc.HeartRate = many(5)
+    await on()
+    h.log.HeartRate = Array.from({ length: 6 }, (_, i) => ({ up: rec(`new${i}`, 50 + i) }))
+    const t0 = Date.now()
+    const at = vi.spyOn(Date, 'now').mockReturnValue(t0 + 27 * 24 * 3600e3)
+    h.after = () => {
+      h.visible = false
+    }
+    await hu.uploadHealth()
+    expect(h.server.rows.size).toBe(7)
+    Object.assign(h, { after: null, visible: true, calls: [] })
+    at.mockReturnValue(t0 + 40 * 24 * 3600e3)
+    await hu.uploadHealth()
+    at.mockRestore()
+    expect(h.calls.map(c => c[0])).toEqual(['exportTypes', 'exportToken', 'exportPage'])
+  })
+
   it('does not take a refused token of today for one that ran out', async () => {
     h.hc.HeartRate = many(5)
     await on()
@@ -501,8 +519,8 @@ describe('failures', () => {
       if (name === 'exportPage' && o.page) throw refused(undefined, 'argument')
     }
     await on()
-    // `on` makes two passes: newest, refused, newest, refused; then the page kept, newest, refused.
-    expect(h.calls.filter(c => c[0] === 'exportPage')).toHaveLength(7)
+    // `on` makes two passes: newest, refused, newest, refused; then the page kept, refused.
+    expect(h.calls.filter(c => c[0] === 'exportPage')).toHaveLength(5)
     expect(await hu.loadUpload()).toMatchObject({ error: 'failed', at: 0 })
     h.fail = null
     await hu.uploadHealth()

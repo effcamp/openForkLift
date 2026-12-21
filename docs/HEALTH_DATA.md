@@ -88,8 +88,8 @@ Turned on again, the phone sends everything it still has. Older dumps keep their
   To ForkLift that looks like any other deletion: the rows stay, with `deleted_at` set. If you use it, don't
   leave those rows out when you read old months.
 - A record Health Connect holds but its own library won't read (such as a step count that starts and ends in
-  the same millisecond) is left out and counted on the settings page. The same goes for one the server
-  refuses; when it refuses all of a page, nothing is skipped and the page is tried again next time.
+  the same millisecond) is left out and counted on the settings page. That needs Android 14; before it, the
+  history of that type older than such a record is not sent. One the server refuses is left out and counted too; when it refuses all of a page, nothing is skipped and the page is tried again next time.
 - Health Connect's step total leaves out apps that are not among its data sources for activity, and is worked out
   again only for days whose steps change.
 - A deleted `Steps` record has the totals of the last 30 days worked out again, not those before.
