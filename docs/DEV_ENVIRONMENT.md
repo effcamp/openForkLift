@@ -10,7 +10,7 @@ stay out of each other's way.
 node scripts/worktree.mjs new <name> <type>/<topic> [--install <dirs>|all]
 node scripts/worktree.mjs env          # inside a worktree made some other way
 node scripts/worktree.mjs list         # worktrees, their port blocks, their running containers
-node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port slot (+ branch if merged)
+node scripts/worktree.mjs rm <name>    # a finished worktree, its containers, volumes, port slot and branch
 ```
 
 `new` branches from a fresh `origin/main`, then writes a managed block at the top of the worktree's
@@ -21,6 +21,25 @@ node scripts/worktree.mjs rm <name>    # containers + volumes + worktree + port 
   `--install client,e2e` installs only those workspace projects and the ones their types come
   from (the app's tRPC client reads the API's). Names: `client`, `api`, `mcp`, `core`, `db`, `food`,
   `e2e`, `test-postgres`. See [pnpm](#pnpm) for why that's quick.
+
+## Removing a worktree
+
+`rm <name>` finds the worktree by its folder name through `git worktree list`, so it also removes ones that
+another tool made outside `.claude/worktrees/`. Before it removes anything, volumes included, it checks that:
+
+- its branch's PR is merged into `main`, none is open, and the worktree's last commit is the one the PR
+  merged (PRs are squash-merged, so git alone can't tell);
+- nothing is uncommitted or untracked, and the ignored files are ones a build, a test or a dev server makes
+  again. Notes, a `deploy/.env` or your own lines in `.env.local` are not (the list is `REMADE` in
+  `scripts/worktree-checks.mjs`; add to it when a tool writes a new cache);
+- no process of yours runs in it or has its files open, and none of its containers is running. Stop your dev
+  servers and stack first;
+- it isn't locked (`git worktree lock`).
+
+If one of these fails, or can't be checked, it removes nothing, says why and exits with 1. `--dry-run` only
+checks. `--force` skips every check but the lock, and keeps the branch unless its PR is merged. The
+script can't see agent threads or queued tasks: check those yourself. Who may remove which worktree is
+in CLAUDE.md.
 
 ## pnpm
 
@@ -77,7 +96,7 @@ creating worktrees at once can't get the same slot.
 Compose project, `forklift-<name>_gym` (`forklift_gym` in the main checkout), so each worktree gets
 its own containers, named volumes (the Postgres data) and network. Their ports come from the worktree's block and bind to
 `127.0.0.1`. The stack's `./data` (`deploy/data`) bind mount is already per worktree, since it's a path inside the
-checkout. `list` shows the containers and `rm` removes everything whose compose project is
+checkout. `list` shows the containers and `rm`, once its checks pass, removes everything whose compose project is
 `forklift-<name>` or `forklift-<name>_*`, by label, so it cleans up even if the compose files changed
 since the stack started.
 
