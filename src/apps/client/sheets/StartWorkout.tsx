@@ -21,7 +21,8 @@ import {
 } from '../lib/daily-form.ts'
 import { sleepHoursOn } from '../lib/vitals.ts'
 import DailyCheckin from '../components/DailyCheckin.tsx'
-import type { ExCfg, Workout } from '@forklift/core/model'
+import { hasOpenSets } from '@forklift/core/cut-sets'
+import type { Entry, ExCfg, Workout } from '@forklift/core/model'
 import { S, ui, update, toast } from './shared.ts'
 
 /* ============================ workout lifecycle ============================ */
@@ -34,6 +35,8 @@ export interface StartOpts {
   checked?: boolean
   lead?: Leftovers | null
   lighter?: Lighter | null
+  /** Short on time (sheets/ShortWorkout.tsx): the minutes picked, and the session as it was left on that sheet. */
+  short?: { minutes: number; entries: Entry[] } | null
 }
 type RoutineIds = string | readonly string[] | null | undefined
 export function startFlow(routineIds: RoutineIds, opts: StartOpts = {}) {
@@ -51,7 +54,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
   const st = S()
   const today = todayISO()
   // Which ways of going lighter this session can take, worked out on the entries it will start with.
-  const preview = { entries: buildCombinedEntries(st, routineIds).entries }
+  const preview = { entries: opts.short?.entries ?? buildCombinedEntries(st, routineIds).entries }
   const lighter = LIGHTER_KINDS.filter(k => canGoLighter(preview, k))
   // Last night's sleep from the phone's health store, when its vitals are read (lib/vitals.ts).
   const sleep = MOBILE
@@ -82,7 +85,7 @@ function dailyCheckinSheet(routineIds: RoutineIds, opts: StartOpts) {
 export function beginWorkout(
   routineIds: RoutineIds,
   bw: number | null,
-  { lead = null, lighter = null }: StartOpts = {}
+  { lead = null, lighter = null, short = null }: StartOpts = {}
 ) {
   const st = S()
   const built = buildCombinedEntries(st, routineIds)
@@ -90,7 +93,8 @@ export function beginWorkout(
   // The leftovers keep their own routine's `rid`, so the history reads them back per routine;
   // the session stays today's (routineIds), so the plan and the queue count today only.
   const first = leadEntries(st, lead)
-  const entries = first.length ? [...first, ...built.entries] : built.entries
+  const planned: Entry[] = short?.entries ?? built.entries
+  const entries = first.length ? [...first, ...planned] : planned
   update(s => {
     s.active = {
       id: uid(),
@@ -105,8 +109,10 @@ export function beginWorkout(
           ? deriveSessionName(lead!.routines.map(r => r.name))!
           : t('Freestyle'),
       bw: bw || null,
-      cur: 0,
-      entries
+      // A short workout may open with the walk left out.
+      cur: Math.max(0, entries.findIndex(hasOpenSets)),
+      entries,
+      ...(short ? { short: short.minutes } : {})
       // Snapshot the layout at start so the header ⋮ can change it for this session only —
       // changing the saved default (Settings → Workout view) mid-session leaves it alone.
     }

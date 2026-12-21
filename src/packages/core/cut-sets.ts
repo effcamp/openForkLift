@@ -8,8 +8,9 @@
 //   cut       how many planned sets were cut, on the running session and in the finished workout.
 //             Only the sets progression reads: never a warm-up, a back-off set or one added on top.
 //             Progression keeps weight and aim after a session with one (progression/sessions.ts).
+import { isAssisted } from './exercises.ts'
 import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
-import type { Entry, SetRow, Workout } from './model.ts'
+import type { Entry, ExCfg, SetRow, Workout } from './model.ts'
 
 type Rows = readonly SetRow[]
 type Skippable = { skipped?: unknown; sets?: readonly { done?: boolean }[] | null } | null | undefined
@@ -76,3 +77,42 @@ export const withOpenSetsCut = (active: Workout): Workout => ({
   ...active,
   entries: active.entries.map(entry => (hasOpenSets(entry) ? { ...entry, skipped: true } : entry))
 })
+
+/* ---------- short on time (short-session.ts) ---------- */
+
+/** Whether a workout, running or saved, was done short on time. */
+export const isShort = (w: { short?: unknown } | null | undefined): boolean => Number(w?.short) > 0
+
+/**
+ * Whether a short workout says nothing about an exercise's next targets: a set was cut, or not everything asked for
+ * was done. One fresh set to failure is no measure of three, and a rushed one no miss. Only an exercise done
+ * in full counts, and that can only help. In every other workout the session speaks for itself.
+ */
+export function saysNothing(w: { short?: unknown } | null | undefined, entry: Entry): boolean {
+  if (!isShort(w)) return false
+  if ((Number(entry.cut) || 0) > 0) return true
+  const rows = judgedRows(entry.sets)
+  const asked = entry.target ?? {}
+  // Cardio and carries keep no aim of their own to hold them against.
+  const met = (s: SetRow, k: number): boolean =>
+    s.done === true &&
+    s.min == null &&
+    s.m == null &&
+    (s.r == null || s.r >= repsAsked(asked, k)) &&
+    (s.sec == null || s.sec >= (asked.sec ?? 0))
+  return count(rows, false) < (plannedSetCount(entry) ?? 1) || !rows.every(met) || lighterThanAsked(entry, rows)
+}
+
+function repsAsked(asked: ExCfg, k: number): number {
+  const own = asked.rowReps?.[k] ?? asked.pyramid?.[k]
+  return own === 'max' ? 0 : (own ?? asked.reps ?? 0)
+}
+
+// By the heaviest set, as progression reads a session: the ones after it may be planned lighter.
+function lighterThanAsked(entry: Entry, rows: Rows): boolean {
+  const weight = Number(entry.target?.weight) || 0
+  const done = rows.map(s => Number(s.w) || 0)
+  if (!(weight > 0) || !done.length) return false
+  // Weights are rounded when an exercise has a unit of its own, so a hair less is not lighter.
+  return isAssisted(entry) ? Math.min(...done) > weight * 1.01 : Math.max(...done) < weight * 0.99
+}

@@ -39,7 +39,7 @@ import {
   dropsOf,
   clustersOf
 } from './workout-model.ts'
-import { isSkipped } from './cut-sets.ts'
+import { isSkipped, saysNothing } from './cut-sets.ts'
 import { backoffAt, backoffStepOf, backoffWeights } from './backoff.ts'
 import { backoffSetsOf } from './effort-target.ts'
 import { dbLoadOf, bellsIn, volumeFactor, historyAs, ownedFloor } from './dumbbells.ts'
@@ -601,6 +601,8 @@ export interface LastEntry {
   rid?: string
   planned?: Cfg | null
   warmups?: Row[]
+  /** Nothing but workouts short on time to go by (cut-sets.ts saysNothing). */
+  short?: true
 }
 
 /**
@@ -611,18 +613,20 @@ export interface LastEntry {
  * routine that has never trained the exercise falls back to its last session anywhere, so a new
  * or copied routine starts from what you actually lift rather than from nothing. With "Last time
  * means → Any workout" (lastAcrossRoutines) the routine is ignored and the newest session wins.
+ *
+ * What was cut or missed in a workout done short on time is passed over (cut-sets.ts saysNothing), so the next
+ * one opens from the last full session. With no other session to go by, in any routine, it is still the last
+ * one, marked `short`: its weight says something, its one fresh set to failure doesn't.
  */
 export function lastEntryFor(S: State, exId: string, rid?: Maybe<string>): LastEntry | null {
   // An exercise kept per gym (#988, gym-split.ts) reads only this gym's (or brand's) sessions.
   S = gymSplitView(S, exId)
-  if (rid && !lastAcrossRoutines(S)) {
-    const own = lastEntryIn(S, exId, rid)
-    if (own) return own
-  }
-  return lastEntryIn(S, exId, null)
+  const own = rid && !lastAcrossRoutines(S) ? rid : null
+  const find = (short: boolean) => (own ? lastEntryIn(S, exId, own, short) : null) ?? lastEntryIn(S, exId, null, short)
+  return find(false) ?? find(true)
 }
 
-function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | null {
+function lastEntryIn(S: State, exId: string, rid: Maybe<string>, short: boolean): LastEntry | null {
   const workouts = S.workouts || []
   for (let i = workouts.length - 1; i >= 0; i--) {
     const w = workouts[i]
@@ -633,6 +637,7 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
     // session — is not "last time" for the next regular prescription: its reps and durations
     // must not seed the rows any more than its weight seeds the progression.
     if (entryExcluded(w, en)) continue
+    if (saysNothing(w, en) !== short) continue
     // Work sets only. Every caller asks the same question — "what did you actually lift last
     // time" — to seed the next session's rows, to size a freestyle config, and to print "Last
     // time" on the card. A warm-up answers none of them: seeding position 0 from a 50% ramp row
@@ -655,7 +660,8 @@ function lastEntryIn(S: State, exId: string, rid: Maybe<string>): LastEntry | nu
         target: en.target || null,
         ...(slot ? { rid: slot } : {}),
         ...(en.planned ? { planned: en.planned } : {}),
-        ...(warmups.length ? { warmups } : {})
+        ...(warmups.length ? { warmups } : {}),
+        ...(short ? { short: true as const } : {})
       }
     }
   }
@@ -876,6 +882,7 @@ function bandSeed(S: State, cfg: Maybe<PlannedCfg>, options: BuildOptions = {}) 
   const top = num(cfg.repsMax) > 0 ? num(cfg.repsMax) : num(cfg.reps)
   const climb =
     anyBands &&
+    !last?.short &&
     cfg.prog !== 'off' &&
     !(num(cfg.weight) > 0) &&
     top > 0 &&
@@ -938,6 +945,20 @@ interface Seeding {
   planReps: boolean
 }
 
+// A set of a short workout as its plan asked for it, at the weight it was done with.
+function asAsked(row: Row, target: Maybe<Cfg>): Row {
+  const reps = num(target?.reps)
+  if (row.sec != null) return num(target?.sec) > 0 ? { ...row, sec: target?.sec } : row
+  if (!(reps > 0) || row.r == null) return row
+  if (!isSideSet(row)) return { ...row, r: reps }
+  const half = (side: Row, r: number): Row => ({ ...side, r })
+  return {
+    ...row,
+    r: reps,
+    sides: { L: half(row.sides.L, Math.ceil(reps / 2)), R: half(row.sides.R, Math.floor(reps / 2)) }
+  }
+}
+
 function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): Row[] {
   const preferLast = !!options.preferLast
   const useTarget = !!options.useTarget
@@ -951,7 +972,8 @@ function buildWorkSets(S: State, cfg: PlannedCfg, options: BuildOptions = {}): R
   // unless the plan owns them — see planReps below).
   // Back-off sets (effort-target.ts) hang off the top set; none of them says what a top set opens at.
   const topRows = last ? last.sets.filter(s => !s.backoff) : []
-  const lastRows = last && !topRows.length ? last.sets : topRows
+  const logged = last && !topRows.length ? last.sets : topRows
+  const lastRows = last?.short ? logged.map(row => asAsked(row, last.target)) : logged
   const prevAt = (i: number): Row | null => (!useTarget ? (lastRows[i] ?? lastRows.at(-1) ?? null) : null)
   // `options.planReps`: a planned session opens at the routine's own reps, and history only
   // decides the weight (Settings → "Planned sessions start from", session-start.ts). Without

@@ -124,7 +124,7 @@ export function logProduct(
               attribution: f.attribution ?? null
             }
           }
-      await diary.add(entry)
+      await diary.add(entry, f.name, b)
       const m = ctx.meals.find(x => x.id === c.meal)
       useUI.getState().toast(m ? t('Added to {0}', mealLabel(m)) : t('Added'))
       ctx.done()

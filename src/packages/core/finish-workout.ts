@@ -3,7 +3,7 @@
 import { stopAt, pauseSpans, pausedBetween } from './workout-pause.ts'
 import { bestWeightForEntry, bestWeightFor, cleanupSg } from './history.ts'
 import { hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
-import { finishedCut, liveRows } from './cut-sets.ts'
+import { finishedCut, isShort, liveRows } from './cut-sets.ts'
 import { beatsWeight, betterWeight } from './exercises.ts'
 import { is1RMRecord } from './onerm.ts'
 import { entryDbLoad } from './dumbbells.ts'
@@ -160,6 +160,9 @@ export function sessionPrs(
   return { prs, e1prs }
 }
 
+const shortMark = (active: Workout): Pick<Workout, 'short'> =>
+  isShort(active) && active.short ? { short: active.short } : {}
+
 // `brandFor(exId)`: the machine brand an exercise kept per gym was done on (#988, gym-split.ts),
 // for an entry that does not carry one yet.
 export function buildCompletedWorkout(
@@ -246,6 +249,8 @@ export function buildCompletedWorkout(
     prs,
     ...(allNoProg ? { excludeFromProgression: true } : {}),
     ...(sessionNote ? { note: sessionNote } : {}),
+    // Done short on time (short-session.ts): the minutes picked.
+    ...shortMark(active),
     // Circuits, AMRAPs, EMOMs and intervals run on the clock (lib/circuit.ts runResult): rounds,
     // the AMRAP score, the round times, so the history can show them and the next run compare.
     ...(Array.isArray(active.circuits) && active.circuits.length

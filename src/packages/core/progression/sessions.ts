@@ -13,9 +13,9 @@ import {
 import { isAssisted, isLoadedEq } from '../exercises.ts'
 import { isWarmupRow, isSideSet, isRestPauseSet } from '../workout-model.ts'
 import { backoffAt } from '../backoff.ts'
-import { judgedRows } from '../cut-sets.ts'
+import { isShort, judgedRows, saysNothing } from '../cut-sets.ts'
 import { overTarget, rpeOf, rpeTargetOf } from '../effort-target.ts'
-import type { Entry, ExCfg, SetRow } from '../model.ts'
+import type { Entry, ExCfg, SetRow, Workout } from '../model.ts'
 import type { Maybe, PastSession, Planned, ProgressionRule, ProgState, SessionRead } from './types.ts'
 
 type Cfg = ExCfg
@@ -259,6 +259,26 @@ function readReps(entry: Maybe<Logged>, target: Cfg, logged: SetRow[], byReps: b
 }
 
 /**
+ * A session of a workout done short on time (short-session.ts). An exercise done in full, one top set planned and one
+ * done, is judged as usual. Anything else is neutral, a set that fell short included, and stands for what
+ * it asked: neither the reps of one fresh set nor a weight changed on the day move the next target.
+ */
+function readShort(w: Workout, entry: Entry, read: SessionRead): SessionRead {
+  if (!isShort(w) || (read.ok && !saysNothing(w, entry))) return read
+  const { target, goal } = read
+  const asked = target.weight ?? 0
+  return {
+    ...read,
+    ok: false,
+    neutral: true,
+    short: true,
+    weight: asked > 0 ? asked : read.weight,
+    ...(read.reps ? { reps: read.reps.map(() => goal), low: goal, amrap: goal } : {}),
+    ...(read.held ? { held: read.held.map(() => goal), best: goal } : {})
+  }
+}
+
+/**
  * Every past session for one exercise, oldest first. `fallback` — see readSession.
  *
  * With a routine id, the sessions that routine trained (issue #216): a heavy day and a light day
@@ -294,7 +314,7 @@ function sessionsIn(S: ProgState, exId: string, fallback: Maybe<Cfg>, rid: strin
       d: w.d,
       ...(slot ? { rid: slot } : {}),
       ...(entry.planned ? { planned: entry.planned } : {}),
-      ...readSession(entry, fallback)
+      ...readShort(w, entry, readSession(entry, fallback))
     })
   })
   return out

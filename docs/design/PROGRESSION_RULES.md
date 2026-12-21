@@ -45,13 +45,24 @@ planned sets were cut. Warm-ups, back-off sets and sets added on top of the plan
 
 A session without `cut` reads as it always did: fewer sets than planned is a miss.
 
+## A workout short on time
+
+A workout with `short` (#476, [SHORT_ON_TIME.md](SHORT_ON_TIME.md)) can help, never hurt (`cut-sets.ts` `saysNothing`,
+`sessions.ts` `readShort`):
+
+- An exercise with every planned set done at its weight and reps, such as one planned top set, is judged as usual.
+- Everything else is neutral, a set that fell short included. It stands for what it asked: unlike after sets
+  cut in a normal workout, a heavier weight on the day doesn't move the next one, and the reps of one fresh set
+  to failure say nothing about three.
+
 ## Adding a rule
 
 1. Write `rules/<id>.ts`. `ProgressionRule` in `types.ts` explains every field; only `id`, `name`,
    `description`, `modes` and `next` are required. `linear.ts` is the shortest complete example.
 2. Add it to the list in `rules/index.ts`, where the app should show it.
 3. Test it in `src/packages/core/test/`: a clean session, a missed one, a deload, the first session and an
-   edited plan. Add it to `progression.cut-sets.test.js` too, which runs every rule with a set cut.
+   edited plan. Add it to `progression.cut-sets.test.js` and `progression.short.test.js` too, which run every rule with a set cut
+   and short on time.
 
 That is all, unless the rule has a setting of its own (triple progression's most sets, the shortest rest).
 Then it also needs a field in `model.ts`, a value for `setting` in `types.ts` and its input in

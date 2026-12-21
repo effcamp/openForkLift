@@ -4,7 +4,7 @@
 // (the cooked weight, or the ingredients' own) is logged per 100 g with a portion as a unit;
 // otherwise per portion.
 import { t } from '@forklift/core/i18n'
-import { basisOf, defaultAmount, nutrientsFor, toBasis } from './food-amount.ts'
+import { basisOf, defaultAmount, equivalentOf, nutrientsFor, toBasis } from './food-amount.ts'
 import type {
   DiaryEntry,
   Food,
@@ -167,7 +167,9 @@ export function ingredientOf(f: Food, key: string, line?: string): Ingredient {
 /**
  * A food of the diary as an ingredient, at the amount that was logged. Null for what has no food of
  * its own to add: a recipe, or a quick entry. An amount the entry's food cannot weigh any more (a
- * portion named since) is taken as its weight, or else as the food's own start.
+ * portion named since) is taken as its weight, or else as the food's own start; for one still
+ * waiting to be sent it stays as logged, as only the server may know that unit. The person's own
+ * portion ("my scoop") goes in as its weight: the server takes a recipe's amounts in the food's units.
  */
 export function ingredientOfEntry(
   e: Pick<
@@ -178,14 +180,14 @@ export function ingredientOfEntry(
 ): Ingredient | null {
   if (!e.foodId) return null
   const basis = basisOf(e.snapshot)
-  const tries = [
-    { amount: e.amount, unit: e.unit },
-    { amount: e.equivalentQuantity, unit: e.equivalentUnit }
-  ]
+  const own = e.unit.startsWith('serving:u-') ? equivalentOf(basis, e.amount, e.unit) : null
+  const logged = own ? { amount: own.quantity, unit: own.unit } : { amount: e.amount, unit: e.unit }
+  const tries = [logged, { amount: e.equivalentQuantity, unit: e.equivalentUnit }]
   const at = tries.find(
     (x): x is { amount: number; unit: string } => !!x.amount && !!x.unit && !!nutrientsFor(basis, x.amount, x.unit)
   )
-  return { key, foodId: e.foodId, name: e.name, brand: e.brand, basis, ...(at ?? startOf(basis)) }
+  const start = e.snapshot.source === 'pending' ? logged : startOf(basis)
+  return { key, foodId: e.foodId, name: e.name, brand: e.brand, basis, ...(at ?? start) }
 }
 
 /** The ingredients of a saved recipe, back in the editor (one whose food was deleted keeps its snapshot but cannot be saved again). */

@@ -32,7 +32,8 @@ export function LiftKindRow({ ex }: { ex: Exercise }) {
         />
       </div>
       <div className="small dim" style={{ marginBottom: 18 }}>
-        {t('Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.')}
+        {t('Main lifts rest longer and get the automatic warm-ups for compounds. Applies to this exercise everywhere.')}{' '}
+        {t('When you are short on time, main lifts stop before failure. Left on default, only heavy bar lifts do.')}
       </div>
     </>
   )
