@@ -3,7 +3,7 @@
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,
 // whether it counts toward the day's totals. Saved on nutrition's server.
-import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
@@ -239,44 +239,54 @@ function useProductSaves({
   date: string
   close: () => void
 }) {
-  const taking = useSave({
-    mutationFn: ({ servings: n, countsTowardTotals }: { servings: number; countsTowardTotals: boolean }) => {
-      // counts as the next scheduled dose of the day that is still open
-      const time = item ? nextTake(item).scheduledTime : null
-      return takeWithToast(() => takeDose({ supplementId: s.id, countsTowardTotals }, date, time, n))
+  const running = useRef(false)
+  const taking = useSave(
+    {
+      mutationFn: ({ servings: n, countsTowardTotals }: { servings: number; countsTowardTotals: boolean }) => {
+        // counts as the next scheduled dose of the day that is still open
+        const time = item ? nextTake(item).scheduledTime : null
+        return takeWithToast(() => takeDose({ supplementId: s.id, countsTowardTotals }, date, time, n))
+      },
+      onSuccess: taken => {
+        if (taken) close()
+      }
     },
-    onSuccess: taken => {
-      if (taken) close()
-    }
-  })
-  const saving = useSave({
-    mutationFn: (change: StackChange) =>
-      item ? updateInStack({ ...change, id: item.id }) : addToStack({ ...change, supplementId: s.id }),
-    onSuccess: () => {
-      toast(item ? t('Saved') : t('Added to your supplements'))
-      close()
+    running
+  )
+  const saving = useSave(
+    {
+      mutationFn: (change: StackChange) =>
+        item ? updateInStack({ ...change, id: item.id }) : addToStack({ ...change, supplementId: s.id }),
+      onSuccess: () => {
+        toast(item ? t('Saved') : t('Added to your supplements'))
+        close()
+      },
+      onError: fail
     },
-    onError: fail
-  })
-  const removing = useSave({
-    mutationFn: (i: StackItem) => removeFromStack(i.id),
-    onSuccess: (_, i) => {
-      toast(t('{0} left your supplements', s.name), {
-        action: t('Undo'),
-        onAction: () => {
-          addToStack({
-            supplementId: s.id,
-            schedule: i.schedule,
-            snooze: snoozeLengths(i.snooze),
-            countsTowardTotals: i.countsTowardTotals,
-            favourite: i.favourite
-          }).catch(fail)
-        }
-      })
-      close()
+    running
+  )
+  const removing = useSave(
+    {
+      mutationFn: (i: StackItem) => removeFromStack(i.id),
+      onSuccess: (_, i) => {
+        toast(t('{0} left your supplements', s.name), {
+          action: t('Undo'),
+          onAction: () => {
+            addToStack({
+              supplementId: s.id,
+              schedule: i.schedule,
+              snooze: snoozeLengths(i.snooze),
+              countsTowardTotals: i.countsTowardTotals,
+              favourite: i.favourite
+            }).catch(fail)
+          }
+        })
+        close()
+      },
+      onError: fail
     },
-    onError: fail
-  })
+    running
+  )
   return {
     take: taking.save,
     save: saving.save,

@@ -142,6 +142,20 @@ it.each([
   expect(await sent(path, name)).toBe(1)
 })
 
+it('two buttons of a product tapped at once: the first one counts', async () => {
+  stack = [inStack]
+  await screen.open('/food/supplements', SUPPLEMENTS)
+  await screen.tap(/^Zinc/)
+  const [save, remove] = [await screen.get('Save'), await screen.get('Remove from your supplements')]
+  await act(async () => {
+    save.click()
+    remove.click()
+  })
+  answer()
+  await screen.until(() => expect(screen.sheet()).toBeNull())
+  expect([times('food.stack.update'), times('food.stack.remove')]).toEqual([1, 0])
+})
+
 it('a new supplement is made once', async () => {
   await screen.open('/food/supplements/new', SUPPLEMENTS)
   await screen.type('Name', 'Zinc')

@@ -6,7 +6,7 @@
 // (views/EntryRecipe.tsx). An ingredient comes the ways a diary entry does (sheets/FoodPickerSheet.tsx):
 // for a barcode or a label the form is kept while their screens find the food (lib/recipe-draft.ts).
 // A new recipe can also start from a meal of the diary, and take its foods' place (RecipeFromMeal.tsx).
-import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
@@ -379,21 +379,25 @@ export default function RecipeEditor({
     to => void nav(to)
   )
 
-  const reading = useSave({
-    mutationFn: (i: { text: string; unnamed: boolean }) =>
-      readRecipe(isLink(i.text) ? { url: i.text } : { text: i.text }),
-    onSuccess: (d, { unnamed }) => {
-      const { placed, unplaced: left } = placeDraft(d, uid)
-      if (unnamed && d.name) setName(d.name)
-      if (d.servings) setServings(d.servings)
-      if (d.url) setFrom(d.url)
-      setIngs(s => [...s, ...placed])
-      setUnplaced(left)
-      setSource('')
-      toast(t('Found a food for {0} of {1} lines', placed.length, d.ingredients.length))
+  const running = useRef(false)
+  const reading = useSave(
+    {
+      mutationFn: (i: { text: string; unnamed: boolean }) =>
+        readRecipe(isLink(i.text) ? { url: i.text } : { text: i.text }),
+      onSuccess: (d, { unnamed }) => {
+        const { placed, unplaced: left } = placeDraft(d, uid)
+        if (unnamed && d.name) setName(d.name)
+        if (d.servings) setServings(d.servings)
+        if (d.url) setFrom(d.url)
+        setIngs(s => [...s, ...placed])
+        setUnplaced(left)
+        setSource('')
+        toast(t('Found a food for {0} of {1} lines', placed.length, d.ingredients.length))
+      },
+      onError: e => setImportError(importErrorText(e))
     },
-    onError: e => setImportError(importErrorText(e))
-  })
+    running
+  )
   const read = () => {
     const text = source.trim()
     if (text.length < 2) return
@@ -402,10 +406,14 @@ export default function RecipeEditor({
   }
 
   const ready = recipeReady(name, servings, ings, calc)
-  const saving = useSave({
-    mutationFn: (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) => save(i.body, i.recipe, i.replace),
-    onError: e => toast(e.message)
-  })
+  const saving = useSave(
+    {
+      mutationFn: (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) =>
+        save(i.body, i.recipe, i.replace),
+      onError: e => toast(e.message)
+    },
+    running
+  )
   const submit = (recipe: boolean) => {
     if (!ready || !servings) return
     const body = recipeBody(name, servings, cooked, ings, !start && from ? from : undefined)
