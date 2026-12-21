@@ -2,7 +2,7 @@
    health tools and people's own scripts. `health` reads everything but cycle tracking, which is `cycle`.
    Reading only: nothing here writes. */
 import { router, tokenProcedure } from './init.ts'
-import { healthDaysInput, healthRecordsInput, healthSamplesInput } from './schemas.ts'
+import { healthDayInput, healthDaysInput, healthRecordsInput, healthSamplesInput } from './schemas.ts'
 
 export const tokenHealthRouter = router({
   overview: tokenProcedure
@@ -18,6 +18,10 @@ export const tokenHealthRouter = router({
     })
     .input(healthDaysInput)
     .query(({ ctx, input }) => ctx.ops.tokenHealth(ctx.req, ctx.t).days(input)),
+  day: tokenProcedure
+    .meta({ description: 'Everything about one day: its row, the sleep with its stages, and heart rate by the hour.' })
+    .input(healthDayInput)
+    .query(({ ctx, input }) => ctx.ops.tokenHealth(ctx.req, ctx.t).day(input)),
   samples: tokenProcedure
     .meta({ description: 'Heart rate and other readings over time, averaged into buckets or one by one.' })
     .input(healthSamplesInput)

@@ -3,7 +3,7 @@
    packages/db/health-read.ts; nothing here asks the database.
 
    A number that nobody measured is left out of the row, never 0. */
-import { EXERCISE_TYPES, SLEEP_STAGES } from '@forklift/db'
+import { EXERCISE_TYPES, FORKLIFT, SLEEP_STAGES } from '@forklift/db'
 import type { HealthDayValue, HealthMetric, HealthSession } from '@forklift/db'
 import { DAY_MS, dayFrom, isoAt } from '@forklift/core/time'
 
@@ -49,6 +49,17 @@ export const FIRSTS = [
   metric('basalKcalPerDay', 'BasalMetabolicRate', 'kcalPerDay', 0),
   metric('heightMeters', 'Height', 'meters', 3)
 ] as const
+/** The hours of nightHeartRateBpm: 01:00 up to 05:00. */
+export const NIGHT_HOURS: [number, number] = [1, 4]
+// What ForkLift writes to Health Connect that says what somebody did. The rest of it, the energy of a workout, is
+// worked out by ForkLift itself: not a measurement, so it is read only when somebody asks for ForkLift by name.
+const LOGS = new Set(['ExerciseSession', 'Nutrition', 'Hydration'])
+/** The rows without ForkLift's own estimates, unless `app` asks for them. */
+export const measured = <T extends { type: string; origin: string }>(rows: readonly T[], app?: string): T[] =>
+  rows.filter(r => r.origin !== FORKLIFT || LOGS.has(r.type) || app === FORKLIFT)
+/** The apps in the order to read them, the one asked for first. */
+export const preferring = (order: readonly string[], app?: string): string[] =>
+  app === undefined ? [...order] : [app, ...order.filter(a => a !== app)]
 export const asked = (list: readonly (HealthMetric & { digits: number })[]): HealthMetric[] =>
   list.map(({ metric: name, type, path }) => ({ metric: name, type, path }))
 
@@ -63,7 +74,7 @@ export interface HealthWorkout {
 /** A day. Every number is missing when no app wrote it for that day. */
 export interface HealthDay extends Partial<Record<Metric, number>> {
   day: string
-  /** The phone last sent something on this day, or has sent nothing since: more may come. */
+  /** Not a whole day: the first one there is, or the one the phone last sent something on, or later. */
   partial?: true
   steps?: number
   /** How much of the day `totalKcal` covers: under 1440 the total is too low for the whole day. */
@@ -72,6 +83,8 @@ export interface HealthDay extends Partial<Record<Metric, number>> {
   heartRateMinBpm?: number
   heartRateMaxBpm?: number
   heartRateSamples?: number
+  /** The mean from 01:00 to 05:00, by the same app: finer than the watch's own resting heart rate. */
+  nightHeartRateBpm?: number
   skinTemperatureDeltaCelsius?: number
   sleepStart?: string
   sleepEnd?: string
@@ -133,18 +146,36 @@ type Sleep = Pick<
   | 'napMinutes'
 >
 // Awake for longer than this between two sessions, they are two sleeps.
-const SAME_NIGHT = 2 * 60 * MINUTE
+const SAME_NIGHT = 3 * 60 * MINUTE
+// Once its parts are joined, a sleep is a nap when it ends in the afternoon or is this short.
+const NIGHT_ENDS_BEFORE = 15
+const NIGHT_LASTS = 3 * 60 * MINUTE
+
+/** The stages of a session, the ones that make no sense left out. */
+export function stagesOf(s: HealthSession): { start: number; end: number; name: string }[] {
+  const list = Array.isArray(s.data.stages) ? (s.data.stages as unknown[]) : []
+  return list.flatMap(st => {
+    const { start, end, stage } = (st ?? {}) as { start?: unknown; end?: unknown; stage?: unknown }
+    if (typeof start !== 'number' || typeof end !== 'number' || typeof stage !== 'number' || end <= start) return []
+    // Outside its own session a stage is a mistake.
+    if (start < s.start || end > s.end) return []
+    return [{ start, end, name: SLEEP_STAGES[stage] ?? 'unknown' }]
+  })
+}
+/** The sessions of `origin` that end on a day, one that is there twice only once. */
+export const endingOn = (sessions: readonly HealthSession[], day: number, origin: string | undefined) =>
+  apart(
+    sessions
+      .filter(s => s.origin === origin && localDay(s.end, s.endZone) === day)
+      .sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start)
+  ).sort((a, b) => a.start - b.start)
 
 /** Minutes by stage; without any stage (an app that only knows from when to when) all of it is sleep. */
 function minutesOf(s: HealthSession) {
   const by = { awake: 0, light: 0, deep: 0, rem: 0, asleep: 0 }
-  const stages = Array.isArray(s.data.stages) ? (s.data.stages as unknown[]) : []
-  let staged = false
-  for (const st of stages) {
-    const { start, end, stage } = (st ?? {}) as { start?: unknown; end?: unknown; stage?: unknown }
-    if (typeof start !== 'number' || typeof end !== 'number' || typeof stage !== 'number' || end <= start) continue
-    staged = true
-    const name = SLEEP_STAGES[stage]
+  const stages = stagesOf(s)
+  const staged = stages.length > 0
+  for (const { start, end, name } of stages) {
     if (name === 'awake' || name === 'awake in bed') by.awake += end - start
     else if (name === 'light' || name === 'deep' || name === 'rem' || name === 'asleep') by[name] += end - start
   }
@@ -174,17 +205,16 @@ export function sleepByDay(sessions: readonly HealthSession[]): Map<number, Slee
 
 function sleepOf(sleeps: HealthSession[][]): Sleep {
   const length = (parts: HealthSession[]) => parts.reduce((n, s) => n + s.end - s.start, 0)
-  // An hour on the sofa is not the night, also when it is all the day has.
-  const canBeNight = (parts: HealthSession[]) => {
+  const isNight = (parts: HealthSession[]) => {
     const last = parts.at(-1) as HealthSession
-    return localHour(last.end, last.endZone) < 15 || length(parts) >= 180 * MINUTE
+    return localHour(last.end, last.endZone) < NIGHT_ENDS_BEFORE && length(parts) >= NIGHT_LASTS
   }
-  const night = sleeps.filter(canBeNight).sort((a, b) => length(b) - length(a))[0]
+  const night = sleeps.filter(isNight).flat()
   const asleepIn = (parts: HealthSession[]) =>
     parts.map(minutesOf).reduce((n, m) => n + m.asleep + m.light + m.deep + m.rem, 0)
-  const naps = sleeps.filter(s => s !== night)
+  const naps = sleeps.filter(s => !isNight(s))
   const out: Sleep = {}
-  if (night) {
+  if (night.length) {
     const [first, last] = [night[0] as HealthSession, night.at(-1) as HealthSession]
     const minutes = night.map(minutesOf)
     const sum = (k: 'awake' | 'light' | 'deep' | 'rem') => round(minutes.reduce((n, m) => n + m[k], 0) / MINUTE)
@@ -213,10 +243,14 @@ export interface HealthFound {
   last: number
   /** The day the phone last sent something, or null when it never did. */
   uploaded: number | null
+  /** The first days there are records of, which began before the watch or the phone did. */
+  started: readonly number[]
   steps: readonly { day: string; steps: number }[]
   sums: readonly (HealthDayValue & { minutes: number })[]
   readings: readonly (HealthDayValue & { first: number })[]
   heart: readonly { origin: string; day: number; average: number; min: number; max: number; count: number }[]
+  /** Heart rate by hour, of the hours of NIGHT_HOURS. */
+  nights: readonly { origin: string; day: number; total: number; count: number }[]
   skin: readonly { origin: string; day: number; average: number }[]
   sleep: readonly HealthSession[]
   workouts: readonly HealthSession[]
@@ -259,7 +293,10 @@ function addWorkouts(
 export function buildDays(f: HealthFound): HealthDaysAnswer {
   const days = new Map<number, HealthDay>()
   for (let n = f.first; n <= f.last; n++)
-    days.set(n, { day: dayFrom(n), ...(f.uploaded !== null && n >= f.uploaded ? { partial: true as const } : {}) })
+    days.set(n, {
+      day: dayFrom(n),
+      ...((f.uploaded !== null && n >= f.uploaded) || f.started.includes(n) ? { partial: true as const } : {})
+    })
   const from = new Map<string, Map<number, string>>()
   const note = (name: string, day: number, app: string) => {
     const seen = from.get(name) ?? new Map<number, string>()
@@ -308,22 +345,27 @@ export function buildDays(f: HealthFound): HealthDaysAnswer {
     Object.assign(row, values)
     note(name, n, origin)
   }
-  for (const r of pick(f.heart.map(h => ({ ...h, type: 'HeartRate' }))))
+  const nights = Map.groupBy(f.nights, r => `${r.day} ${r.origin}`)
+  for (const r of pick(f.heart.map(h => ({ ...h, type: 'HeartRate' })))) {
+    const hours = nights.get(`${r.day} ${r.origin}`)
+    const count = hours?.reduce((n, h) => n + h.count, 0)
     put(r.day, 'heartRateAverageBpm', r.origin, {
       heartRateAverageBpm: round(r.average, 1),
       heartRateMinBpm: round(r.min),
       heartRateMaxBpm: round(r.max),
-      heartRateSamples: r.count
+      heartRateSamples: r.count,
+      ...(hours && count ? { nightHeartRateBpm: round(hours.reduce((n, h) => n + h.total, 0) / count, 1) } : {})
     })
+  }
   for (const r of pick(f.skin.map(h => ({ ...h, type: 'SkinTemperature' }))))
     put(r.day, 'skinTemperatureDeltaCelsius', r.origin, { skinTemperatureDeltaCelsius: round(r.average, 2) })
 
-  const nights = [...byOrigin(f.sleep)].flatMap(([origin, sessions]) =>
+  const slept = [...byOrigin(f.sleep)].flatMap(([origin, sessions]) =>
     [...sleepByDay(sessions)].map(([day, sleep]) => ({ type: 'SleepSession', origin, day, sleep }))
   )
   // An app that has the night goes before one that only has a nap.
-  const withNight = new Set(nights.filter(n => n.sleep.sleepStart).map(n => n.day))
-  for (const n of pick(nights.filter(n => n.sleep.sleepStart || !withNight.has(n.day))))
+  const withNight = new Set(slept.filter(n => n.sleep.sleepStart).map(n => n.day))
+  for (const n of pick(slept.filter(n => n.sleep.sleepStart || !withNight.has(n.day))))
     put(n.day, 'sleep', n.origin, n.sleep)
 
   addWorkouts(days, f.workouts, rankOf('ExerciseSession'))

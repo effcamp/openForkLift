@@ -133,7 +133,7 @@ interface AppDb {
 interface ReqInfo {
   headers: IncomingHttpHeaders
   url?: string | undefined
-  socket?: { remoteAddress?: string | undefined }
+  socket?: { remoteAddress?: string | undefined; destroyed?: boolean }
 }
 /** A request as the routes get it: the media routes find the hash in the path (the dispatcher),
  * and bodyDeadline gives the upload route a way to take more time. */
@@ -2553,7 +2553,12 @@ const ops = {
     }
     if (!held.length) throw denied('this token may not see health data')
     if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has health data')
-    const who = { user: t.user.id, zone: zoneOf(readState(t.user.id)) ?? 'UTC', scopes: t.row.scopes }
+    const who = {
+      user: t.user.id,
+      zone: zoneOf(readState(t.user.id)) ?? 'UTC',
+      scopes: t.row.scopes,
+      gone: () => req.socket?.destroyed === true
+    }
     /** Refuses what the token does not hold, and notes what it looked at. */
     const look = (type: string) => {
       try {
@@ -2568,10 +2573,14 @@ const ops = {
         noteTokenRead(t, held)
         return healthData.overview(who)
       },
-      days(input: { from?: string | undefined; to?: string | undefined }) {
+      days(input: Parameters<HealthData['days']>[1]) {
         // The daily numbers hold nothing of cycle tracking: any type of `health` stands for them.
         look('StepsDaily')
         return healthData.days(who, input)
+      },
+      day(input: Parameters<HealthData['day']>[1]) {
+        look('StepsDaily')
+        return healthData.day(who, input)
       },
       samples(input: Parameters<HealthData['samples']>[1]) {
         look(input.type)
@@ -2590,6 +2599,7 @@ const ops = {
       }) {
         const types = input.types.length ? [...new Set(input.types)] : typesFor(who.scopes)
         const span = spanOf(input.from ?? '1970-01-01', input.to, who.zone)
+        if (input.app?.includes('\0')) throw new HttpError(400, 'that is not the name of an app')
         for (const type of types) look(type)
         audit(req, 'token.export', { user: t.user, msg: `${t.row.name}: ${held.join(', ')}` })
         return healthData.exportLines(who, { ...span, types, app: input.app })

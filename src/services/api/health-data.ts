@@ -7,7 +7,21 @@ import { HttpError } from './http-error.ts'
 import * as mod from '@forklift/db'
 import { HEALTH_TYPES, SLEEP_STAGES } from '@forklift/db'
 import type { Db, HealthRow, HealthSpan } from '@forklift/db'
-import { AVERAGES, FIRSTS, SUMS, asked, buildDays, exerciseName, offsetZone, round } from './health-days.ts'
+import {
+  AVERAGES,
+  FIRSTS,
+  NIGHT_HOURS,
+  SUMS,
+  asked,
+  buildDays,
+  endingOn,
+  exerciseName,
+  measured,
+  offsetZone,
+  preferring,
+  round,
+  stagesOf
+} from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
 import {
   addDays,
@@ -17,6 +31,7 @@ import {
   daysBetween,
   isDay,
   isoAt,
+  offsetOf,
   parseInstant,
   startOfDay,
   today
@@ -26,14 +41,25 @@ import {
 export const MAX_DAYS = 400
 /** The most characters of records one page holds, one record at least. */
 const PAGE_SIZE = 2_000_000
+// Dates outside these are a slip of the pen, and the farthest of them are more than Postgres holds.
+const YEARS = { first: 1900, last: 2200 }
+const checkYear = (text: string) => {
+  const year = Number(text.slice(0, 4))
+  if (year < YEARS.first || year > YEARS.last)
+    throw new HttpError(400, `"${text}" is not between the years ${YEARS.first} and ${YEARS.last}`)
+}
 // Health queries at a time. The pool is small, and the phone's sync and the diary need it too.
 const AT_ONCE = 2
+// And as many may wait. A client that gave up and asks again must not build a queue.
+const WAITING = 10
 
 export interface HealthReader {
   user: string
   /** The profile's zone: for days, and for records that do not say theirs. */
   zone: string
   scopes: ScopesIn
+  /** Whether who asked has gone away, so that a read still waiting is not made. */
+  gone?: () => boolean
 }
 /** The record types these scopes may read. */
 export const typesFor = (scopes: ScopesIn): string[] =>
@@ -52,6 +78,7 @@ export function checkType(scopes: ScopesIn, type: string): void {
 /** `from` and `to` as instants: a day is the whole day, `to` included; a time is that moment. */
 export function spanOf(from: string, to: string | undefined, zone: string): HealthSpan {
   const at = (text: string, end: boolean): number => {
+    if (/^\d{4}-/.test(text)) checkYear(text)
     if (isDay(text)) return startOfDay(end ? addDays(text, 1) : text, zone)
     const ms = parseInstant(text, zone)
     if (ms === null)
@@ -82,7 +109,7 @@ export interface HealthRecordOut {
 }
 function recordOut(r: HealthRow, zone: string): HealthRecordOut {
   const { endZoneOffset, stages, exerciseType } = r.data
-  const endZone = typeof endZoneOffset === 'number' ? endZoneOffset : r.zone
+  const endZone = typeof endZoneOffset === 'number' && Math.abs(endZoneOffset) <= 64800 ? endZoneOffset : r.zone
   const data = { ...r.data }
   if (r.type === 'SleepSession' && Array.isArray(stages))
     data.stages = (stages as unknown[]).map(s =>
@@ -158,19 +185,79 @@ function typesOf(rows: Awaited<ReturnType<typeof mod.healthTypeDays>>, zone: str
   })
 }
 
+// Measured all day long: the first day of one of these began before the watch or the phone did.
+const ALL_DAY = ['HeartRate', 'StepsDaily', 'TotalCaloriesBurned', 'ActiveCaloriesBurned', 'Distance']
+
+/** All that buildDays needs for some days. `app` goes first where it has anything. */
+async function gather(
+  sql: Parameters<Parameters<typeof mod.readHealth>[1]>[0],
+  who: HealthReader,
+  span: { first: number; last: number },
+  app?: string
+) {
+  const { last, phones } = await mod.healthUploads(sql, who.user)
+  const sums = measured(await mod.healthDaySums(sql, who, span, phones, asked(SUMS)), app)
+  const readings = measured(await mod.healthDayReadings(sql, who, span, phones, asked([...AVERAGES, ...FIRSTS])), app)
+  const heart = await mod.healthDaySamples(sql, who, span, phones, 'HeartRate')
+  const nights = await mod.healthHeartHours(sql, who, span, phones, NIGHT_HOURS)
+  const skin = await mod.healthDaySamples(sql, who, span, phones, 'SkinTemperature')
+  const sleep = await mod.healthSessions(sql, who, span, phones, 'SleepSession')
+  const workouts = await mod.healthSessions(sql, who, span, phones, 'ExerciseSession')
+  // Which app goes first matters only where there are two.
+  const of = (type: string, rows: readonly { origin: string }[]) => rows.map(r => ({ type, origin: r.origin }))
+  const seen = Map.groupBy(
+    [
+      ...sums,
+      ...readings,
+      ...of('HeartRate', heart),
+      ...of('SkinTemperature', skin),
+      ...of('SleepSession', sleep),
+      ...of('ExerciseSession', workouts)
+    ],
+    r => r.type
+  )
+  const several = [...seen].filter(([, l]) => new Set(l.map(r => r.origin)).size > 1).map(([type]) => type)
+  const ranked = await mod.healthApps(sql, who, several)
+  return {
+    uploaded: last === null ? null : dayNumber(dayOf(last, who.zone)),
+    started: (await mod.healthFirstDays(sql, who, ALL_DAY)).map(r => r.day),
+    steps: await mod.healthDaySteps(sql, who.user, dayFrom(span.first), dayFrom(span.last)),
+    apps: new Map([...ranked].map(([type, order]) => [type, preferring(order, app)])),
+    sums,
+    readings,
+    heart,
+    nights,
+    skin,
+    sleep,
+    workouts
+  }
+}
+
+const offsetMs = (at: number, zone: string): number => {
+  const [, sign, h, m] = /^([+-])(\d{2}):(\d{2})/.exec(offsetOf(at, zone)) ?? []
+  return (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m)) * 60_000
+}
+
 export function createHealthData(db: Db) {
   let running = 0
   const waiting: (() => void)[] = []
   /** One read, once fewer than AT_ONCE run. A failed query's error can quote a value, so only its code goes on. */
-  async function read<T>(fn: Parameters<typeof mod.readHealth<T>>[1]): Promise<T> {
-    if (running >= AT_ONCE) await new Promise<void>(go => waiting.push(go))
-    else running++
+  async function read<T>(who: HealthReader, fn: Parameters<typeof mod.readHealth<T>>[1]): Promise<T> {
+    if (running >= AT_ONCE) {
+      if (waiting.length >= WAITING)
+        throw new HttpError(503, 'too many health reads at once: try again in a minute', {
+          code: 'busy',
+          headers: { 'Retry-After': '60' }
+        })
+      await new Promise<void>(go => waiting.push(go))
+    } else running++
     try {
+      if (who.gone?.()) throw new HttpError(503, 'nobody is waiting for this any more', { code: 'gone' })
       return await mod.readHealth(db, fn)
     } catch (e) {
       if (e instanceof HttpError) throw e
       const code = e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : 'no code'
-      if (code === '57014')
+      if (code === '57014' || code === '25P04')
         throw new HttpError(503, 'that took too long: ask for a shorter range', { code: 'too-long' })
       // oxlint-disable-next-line preserve-caught-error -- the cause is what must not reach the log
       throw new Error(`health records: the database refused (${code})`)
@@ -184,7 +271,7 @@ export function createHealthData(db: Db) {
   return {
     /** What is there, type by type. */
     async overview(who: HealthReader) {
-      const { rows, last } = await read(async sql => ({
+      const { rows, last } = await read(who, async sql => ({
         rows: await mod.healthTypeDays(sql, who, typesFor(who.scopes)),
         last: (await mod.healthUploads(sql, who.user)).last
       }))
@@ -201,47 +288,56 @@ export function createHealthData(db: Db) {
     },
 
     /** One row per calendar day, at most MAX_DAYS of them; `next` is the day to go on from. */
-    async days(who: HealthReader, input: { from?: string | undefined; to?: string | undefined }) {
+    async days(
+      who: HealthReader,
+      input: { from?: string | undefined; to?: string | undefined; app?: string | undefined }
+    ) {
       const to = input.to ?? today(who.zone)
+      checkYear(to)
       const from = input.from ?? addDays(to, -29)
+      checkYear(from)
       if (from > to) throw new HttpError(400, '`from` must not be after `to`')
       const end = daysBetween(from, to) >= MAX_DAYS ? addDays(from, MAX_DAYS - 1) : to
       const span = { first: dayNumber(from), last: dayNumber(end) }
-      const found = await read(async sql => {
-        const { last, phones } = await mod.healthUploads(sql, who.user)
-        const sums = await mod.healthDaySums(sql, who, span, phones, asked(SUMS))
-        const readings = await mod.healthDayReadings(sql, who, span, asked([...AVERAGES, ...FIRSTS]))
-        const heart = await mod.healthDaySamples(sql, who, span, 'HeartRate')
-        const skin = await mod.healthDaySamples(sql, who, span, 'SkinTemperature')
-        const sleep = await mod.healthSessions(sql, who, span, phones, 'SleepSession')
-        const workouts = await mod.healthSessions(sql, who, span, phones, 'ExerciseSession')
-        // Which app goes first matters only where there are two.
-        const seen = Map.groupBy(
-          [
-            ...sums,
-            ...readings,
-            ...heart.map(r => ({ type: 'HeartRate', origin: r.origin })),
-            ...skin.map(r => ({ type: 'SkinTemperature', origin: r.origin })),
-            ...sleep.map(r => ({ type: 'SleepSession', origin: r.origin })),
-            ...workouts.map(r => ({ type: 'ExerciseSession', origin: r.origin }))
-          ],
-          r => r.type
-        )
-        const several = [...seen].filter(([, l]) => new Set(l.map(r => r.origin)).size > 1).map(([type]) => type)
-        return {
-          uploaded: last === null ? null : dayNumber(dayOf(last, who.zone)),
-          steps: await mod.healthDaySteps(sql, who.user, from, end),
-          apps: await mod.healthApps(sql, who, several),
-          sums,
-          readings,
-          heart,
-          skin,
-          sleep,
-          workouts
-        }
-      })
+      const found = await read(who, sql => gather(sql, who, span, input.app))
       const answer = buildDays({ ...span, ...found })
       return { timeZone: who.zone, from, to: end, next: end === to ? null : addDays(end, 1), ...answer }
+    },
+
+    /** Everything about one day: its row, the sleep with its stages, and heart rate by the hour. */
+    async day(who: HealthReader, { date, app }: { date: string; app?: string | undefined }) {
+      checkYear(date)
+      const n = dayNumber(date)
+      const { found, hours } = await read(who, async sql => ({
+        found: await gather(sql, who, { first: n, last: n }, app),
+        hours: await mod.healthHeartHours(
+          sql,
+          who,
+          { first: n, last: n },
+          (await mod.healthUploads(sql, who.user)).phones,
+          [0, 23]
+        )
+      }))
+      const { days, sources } = buildDays({ first: n, last: n, ...found })
+      return {
+        timeZone: who.zone,
+        day: days[0] as HealthDay,
+        sources,
+        /** Every sleep that ended on the day, naps too, by the app its numbers are from. */
+        sleep: endingOn(found.sleep, n, sources.sleep).map(s => ({
+          start: isoAt(s.start, offsetZone(s.zone)),
+          end: isoAt(s.end, offsetZone(s.endZone)),
+          stages: stagesOf(s).map(x => ({
+            start: isoAt(x.start, offsetZone(s.zone)),
+            end: isoAt(x.end, offsetZone(s.zone)),
+            name: x.name
+          }))
+        })),
+        /** The hours with readings, in the zone they were taken in. */
+        heartRateByHour: hours
+          .filter(h => h.origin === sources.heartRateAverageBpm)
+          .map(h => ({ hour: h.hour, average: round(h.total / h.count, 1), min: h.min, max: h.max, count: h.count }))
+      }
     },
 
     /** The readings of a type, in buckets or one by one. */
@@ -261,7 +357,7 @@ export function createHealthData(db: Db) {
       if (!unit) throw new HttpError(400, `${input.type} has no samples: read its records instead`)
       const span = spanOf(input.from, input.to, who.zone)
       const bucket = input.bucketMinutes * 60_000
-      const got = await read(async sql => {
+      const got = await read(who, async sql => {
         const apps = await mod.healthAppsIn(sql, who.user, input.type, span)
         const ranked = apps.length > 1 ? ((await mod.healthApps(sql, who, [input.type])).get(input.type) ?? apps) : apps
         const app = input.app ?? ranked.find(a => apps.includes(a)) ?? null
@@ -273,7 +369,10 @@ export function createHealthData(db: Db) {
                 type: input.type,
                 origin: app,
                 ...span,
+                phones: (await mod.healthUploads(sql, who.user)).phones,
                 bucket,
+                // Hours start on the hour where the user lives, also where that is half past in UTC.
+                offset: offsetMs(span.from, who.zone),
                 limit: input.limit
               })
         return { app, otherApps: apps.filter(a => a !== app), ...page }
@@ -309,7 +408,7 @@ export function createHealthData(db: Db) {
       }
     ) {
       checkType(who.scopes, input.type)
-      const page = await read(sql =>
+      const page = await read(who, sql =>
         mod.healthPage(sql, {
           user: who.user,
           type: input.type,
@@ -333,7 +432,7 @@ export function createHealthData(db: Db) {
       for (const type of a.types) {
         let after: { start: number; id: string } | undefined
         for (;;) {
-          const page = await read(sql =>
+          const page = await read(who, sql =>
             mod.healthPage(sql, {
               user: who.user,
               type,

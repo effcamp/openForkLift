@@ -62,7 +62,7 @@ async function startServer(t, env = {}, records = SAMPLE()) {
   return h;
 }
 const RANGE = { from: '2026-06-01', to: '2026-06-30' };
-const CALLS = [['overview', undefined], ['days', RANGE], ['samples', RANGE], ['records', { type: 'Weight', ...RANGE }]];
+const CALLS = [['overview', undefined], ['days', RANGE], ['day', { date: '2026-06-04' }], ['samples', RANGE], ['records', { type: 'Weight', ...RANGE }]];
 
 test('only a token with the scope reads anything, and only the owner’s own', async t => {
   const h = await startServer(t);
@@ -126,7 +126,7 @@ test('what is there, the days, last night’s heart rate and the records', async
   assert.deepEqual(d.days[0], { day: '2026-06-03' }, 'nothing measured: nothing said');
   const { workouts, ...day } = d.days[1];
   assert.deepEqual(day, {
-    day: '2026-06-04', steps: 8000, totalKcal: 1000, totalKcalMinutes: 720, weightKg: 80.12,
+    day: '2026-06-04', partial: true, nightHeartRateBpm: 54.5, steps: 8000, totalKcal: 1000, totalKcalMinutes: 720, weightKg: 80.12,
     heartRateAverageBpm: 54.5, heartRateMinBpm: 50, heartRateMaxBpm: 59, heartRateSamples: 240,
     sleepStart: '2026-06-03T23:30:00-03:00', sleepEnd: '2026-06-04T07:00:00-03:00', asleepMinutes: 450, inBedMinutes: 450,
     awakeMinutes: 0, lightMinutes: 390, deepMinutes: 60, remMinutes: 0, sleepParts: 1, workoutMinutes: 60,
@@ -135,6 +135,15 @@ test('what is there, the days, last night’s heart rate and the records', async
   assert.equal(d.sources.weightKg, WATCH);
   const long = (await h.ask('days', { from: '2024-01-01', to: '2026-06-05' }, token)).body;
   assert.deepEqual([long.days.length, long.to, long.next], [400, '2025-02-03', '2025-02-04']);
+
+  const one = (await h.ask('day', { date: '2026-06-04' }, token)).body;
+  assert.deepEqual(one.day, { ...day, workouts });
+  assert.deepEqual(one.sleep, [{ start: '2026-06-03T23:30:00-03:00', end: '2026-06-04T07:00:00-03:00', stages: [
+    { start: '2026-06-03T23:30:00-03:00', end: '2026-06-04T06:00:00-03:00', name: 'light' }, { start: '2026-06-04T06:00:00-03:00', end: '2026-06-04T07:00:00-03:00', name: 'deep' },
+  ] }]);
+  assert.deepEqual(one.heartRateByHour.map(x => [x.hour, x.average, x.count]), [[0, 54.5, 60], [1, 54.5, 60], [2, 54.5, 60], [3, 54.5, 60]]);
+  assert.deepEqual((await h.ask('day', { date: '2026-06-10' }, token)).body, { timeZone: 'America/Halifax', day: { day: '2026-06-10' }, sources: {}, sleep: [], heartRateByHour: [] });
+  for (const bad of [{ date: '9999-12-31' }, { date: '0000-01-01' }, { date: '2026-06-04', app: 'a\0b' }]) assert.equal((await h.ask('day', bad, token)).status, 400);
 
   const night = { from: '2026-06-03T23:00', to: '2026-06-04T07:00' };
   const buckets = (await h.ask('samples', { ...night, bucketMinutes: 60 }, token)).body;
@@ -165,7 +174,7 @@ test('the export streams every record once, narrowed as asked, and packed when t
   assert.equal(r.headers.get('content-encoding'), 'gzip');
   assert.match(r.headers.get('content-type'), /ndjson/);
   await r.text();
-  assert.equal((await h.export('?from=never', token)).status, 400);
+  for (const bad of ['?from=never', '?to=9999-12-31', '?app=a%00b']) assert.equal((await h.export(bad, token)).status, 400, bad);
   // Somebody who goes away does not keep one of the two places.
   for (let i = 0; i < 4; i++) {
     const stop = new AbortController();

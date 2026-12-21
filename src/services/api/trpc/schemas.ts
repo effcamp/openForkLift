@@ -207,19 +207,31 @@ export const healthUploadInput = z.object({
 const healthDay = z.iso.date()
 const when = z.string().min(10).max(40)
 const healthType = word.describe('The record type, such as HeartRate or SleepSession: tokenHealth.overview lists them.')
-const healthApp = z.string().min(1).max(300).optional()
+const healthApp = z
+  .string()
+  .min(1)
+  .max(300)
+  .refine(s => !s.includes('\0'))
+  .optional()
 const healthFrom = when.describe(
   'Where to start: a day (YYYY-MM-DD, from its first minute) or a time (YYYY-MM-DDTHH:MM, in the profile’s zone unless it has an offset).'
 )
 const healthTo = when
   .optional()
   .describe('Where to stop: a day, that day included, or a time, not included. Now if left out.')
+const FIRST_APP =
+  'Read this app first, by package name, wherever it has the number; the others only where it has none. If left out, the app with the most days.'
 export const healthDaysInput = z
   .object({
     from: healthDay.optional().describe('The first day. 30 days up to `to` if left out.'),
-    to: healthDay.optional().describe('The last day, included. Today if left out.')
+    to: healthDay.optional().describe('The last day, included. Today if left out.'),
+    app: healthApp.describe(FIRST_APP)
   })
   .default({})
+export const healthDayInput = z.object({
+  date: healthDay.describe('The day. A night is on the day it ended.'),
+  app: healthApp.describe(FIRST_APP)
+})
 export const healthSamplesInput = z.object({
   type: healthType.default('HeartRate'),
   from: healthFrom,
@@ -229,9 +241,9 @@ export const healthSamplesInput = z.object({
     .number()
     .int()
     .min(0)
-    .max(1440)
+    .max(60)
     .default(5)
-    .describe('Average, lowest and highest of every so many minutes; 0 for each sample as it was taken.'),
+    .describe('Average, lowest and highest of every so many minutes, 60 at most; 0 for each sample as it was taken.'),
   limit: z.number().int().min(1).max(5000).default(1000).describe('The most buckets or samples in one answer.')
 })
 export const healthRecordsInput = z.object({

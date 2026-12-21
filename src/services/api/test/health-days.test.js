@@ -6,8 +6,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HEALTH_TYPES } from '@forklift/db';
-import { apart, buildDays, offsetZone, sleepByDay } from '../health-days.ts';
-import { spanOf, typesFor } from '../health-data.ts';
+import { apart, buildDays, measured, offsetZone, preferring, sleepByDay } from '../health-days.ts';
+import { createHealthData, spanOf, typesFor } from '../health-data.ts';
 
 const HOUR = 3600000;
 const at = (d, h, m = 0) => Date.UTC(2026, 5, d, h, m);
@@ -15,7 +15,7 @@ const n = d => Date.UTC(2026, 5, d) / (24 * HOUR);
 let id = 0;
 const session = (start, end, over = {}) => ({ id: `s${++id}`, origin: 'watch', start, end, zone: 0, endZone: 0, data: {}, ...over });
 const stage = (start, end, stage) => ({ start, end, stage });
-const found = over => ({ first: n(3), last: n(5), uploaded: null, steps: [], sums: [], readings: [], heart: [], skin: [], sleep: [], workouts: [], apps: new Map(), ...over });
+const found = over => ({ first: n(3), last: n(5), uploaded: null, started: [], steps: [], sums: [], readings: [], heart: [], nights: [], skin: [], sleep: [], workouts: [], apps: new Map(), ...over });
 
 test('a night is of the day you wake up, in the zone you wake up in', () => {
   // 23:30 to 07:00 in Halifax (-3), after a flight an hour east.
@@ -44,8 +44,15 @@ test('a nap is not the night, not even on a day without one', () => {
   assert.equal(both.napMinutes, 60);
   assert.equal(both.sleepEnd, '2026-06-04T07:00:00+00:00');
   assert.deepEqual(sleepByDay([session(at(4, 16), at(4, 17))]).get(n(4)), { napMinutes: 60 });
-  // Someone who works nights sleeps through the day.
-  assert.equal(sleepByDay([session(at(4, 9), at(4, 16))]).get(n(4)).asleepMinutes, 420);
+  // Ends in the afternoon, or shorter than three hours: a nap, kept apart.
+  assert.deepEqual(sleepByDay([session(at(4, 9), at(4, 16))]).get(n(4)), { napMinutes: 420 });
+  assert.deepEqual(sleepByDay([session(at(4, 5), at(4, 7, 59))]).get(n(4)), { napMinutes: 179 });
+});
+
+test('the parts of a night are joined before it is asked whether it is a nap', () => {
+  // Two hours, awake from 03:30 to 06:00, two hours more: each is short, together they are the night.
+  const day = sleepByDay([session(at(4, 1, 30), at(4, 3, 30)), session(at(4, 6), at(4, 8))]).get(n(4));
+  assert.deepEqual([day.asleepMinutes, day.sleepParts, day.napMinutes, day.sleepEnd], [240, 2, undefined, '2026-06-04T08:00:00+00:00']);
 });
 
 test('stages: awake is not sleep, and an app without deep sleep does not say 0', () => {
@@ -104,11 +111,43 @@ test('workouts: one for the same hour in two apps, the first choice’s', () => 
   assert.deepEqual(days[0].workouts.map(w => [w.kind, w.title, w.app]), [['exercise type 999', 'Walk', 'io.github.effcamp.forklift'], ['strength training', undefined, 'watch']]);
 });
 
+test('the first and the current day are marked as not whole', () => {
+  const { days } = buildDays(found({ started: [n(3), n(1)], uploaded: n(5) }));
+  assert.deepEqual(days.map(d => d.partial), [true, undefined, true]);
+});
+
+test('night heart rate is the mean from 01:00 to 05:00 of the app the day is from', () => {
+  const heart = origin => ({ origin, day: n(4), average: 70.04, min: 45, max: 150, count: 900 });
+  const hour = (origin, total, count) => ({ origin, day: n(4), total, count });
+  const { days } = buildDays(found({
+    apps: new Map([['HeartRate', ['watch', 'old']]]),
+    heart: [heart('old'), heart('watch')], nights: [hour('watch', 500, 10), hour('watch', 1100, 20), hour('old', 990, 10)],
+  }));
+  assert.equal(days[1].nightHeartRateBpm, 53.3);
+  assert.ok(!('nightHeartRateBpm' in buildDays(found({ heart: [heart('watch')] })).days[1]), 'no reading then: not said');
+});
+
+test('older days from another app stay, and are named', () => {
+  const beat = (origin, d) => ({ origin, day: n(d), average: 60, min: 50, max: 90, count: 10 });
+  const { days, sources } = buildDays(found({ apps: new Map([['HeartRate', ['watch', 'import']]]), heart: [beat('import', 3), beat('import', 4), beat('watch', 4), beat('watch', 5)] }));
+  assert.deepEqual(days.map(d => d.apps?.heartRateAverageBpm), ['import', undefined, undefined]);
+  assert.equal(sources.heartRateAverageBpm, 'watch');
+});
+
+test('the app asked for goes first, and ForkLift’s own estimates are no measurement', () => {
+  assert.deepEqual(preferring(['a', 'b', 'c'], 'c'), ['c', 'a', 'b']);
+  assert.deepEqual(preferring(['a'], undefined), ['a']);
+  const F = 'io.github.effcamp.forklift';
+  const rows = [{ type: 'ActiveCaloriesBurned', origin: F }, { type: 'Nutrition', origin: F }, { type: 'ActiveCaloriesBurned', origin: 'watch' }];
+  assert.deepEqual(measured(rows).map(r => r.type + r.origin), ['Nutrition' + F, 'ActiveCaloriesBurnedwatch']);
+  assert.equal(measured(rows, F).length, 3);
+});
+
 test('ranges: a day is whole, a time is in the profile’s zone, and nonsense is refused', () => {
   const H = 'America/Halifax';
   assert.deepEqual(spanOf('2026-06-03', '2026-06-03', H), { from: at(3, 3), to: at(4, 3) });
   assert.deepEqual(spanOf('2026-06-03T22:00', '2026-06-04T07:00Z', H), { from: at(4, 1), to: at(4, 7) });
-  for (const [from, to] of [['yesterday', undefined], ['2026-02-30', undefined], ['2026-06-04', '2026-06-03'], ['2026-06-03T25:00', undefined]])
+  for (const [from, to] of [['yesterday', undefined], ['2026-02-30', undefined], ['2026-06-04', '2026-06-03'], ['2026-06-03T25:00', undefined], ['0001-01-01', undefined], ['2026-06-01', '9999-12-31']])
     assert.throws(() => spanOf(from, to, H), { status: 400 });
   assert.equal(offsetZone(-12600), '-03:30');
 });
@@ -122,4 +161,20 @@ test('every type the phone sends has an entry, and cycle tracking is never part 
   assert.deepEqual(typesFor({ health: 'view' }).filter(t => cycle.includes(t)), []);
   assert.equal(typesFor({ health: 'view', cycle: 'view' }).length, sent.length + 1);
   assert.deepEqual(typesFor({ workouts: 'apply', bodyweight: 'apply' }), []);
+});
+
+test('two reads at once, a few wait, more are refused, and one nobody waits for is not made', async () => {
+  let made = 0;
+  const open = [];
+  const db = /** @type {any} */ ({ $client: { begin: () => { made++; return new Promise(done => open.push(() => done({ rows: [], more: false }))); } } });
+  const data = createHealthData(db);
+  const ask = (over = {}) => data.records({ user: 'u1', zone: 'UTC', scopes: { health: 'view' }, ...over }, { type: 'Weight', from: '2026-06-01', limit: 1 });
+  const reads = [ask(), ask(), ask({ gone: () => true }), ...Array.from({ length: 9 }, () => ask())];
+  await assert.rejects(ask(), { status: 503, code: 'busy' });
+  const left = assert.rejects(reads[2], { code: 'gone' });
+  assert.equal(made, 2);
+  for (let i = 0; i < 20; i++) { open.splice(0).forEach(done => done()); await new Promise(r => setImmediate(r)); }
+  await left;
+  assert.equal((await Promise.all(reads.filter((_, i) => i !== 2))).length, 11);
+  assert.equal(made, 11);
 });
