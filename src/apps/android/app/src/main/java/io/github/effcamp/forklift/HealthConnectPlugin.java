@@ -96,8 +96,8 @@ import org.json.JSONException;
  *   await HC.requestPermissions({ read: ['all', 'history'], write: [] });
  *   await HC.exportTypes();                       // { types: [name], history, historyKnown }: what may be read now
  *   await HC.exportToken({ type });               // { token }: where the changes start
- *   await HC.exportPage({ type, page, size });    // { records, page: next | null, oldestDay }, newest first
- *   await HC.exportChanges({ type, token });      // { records, deleted, token, more, expired, oldestDay }
+ *   await HC.exportPage({ type, page, size });    // { records, skipped, page: next | null, oldestDay }, newest first
+ *   await HC.exportChanges({ type, token });      // { records, skipped, deleted, token, more, expired, oldestDay }
  *   await HC.exportSteps({ from: 'YYYY-MM-DD', source });  // { records, deleted, next: day | null }
  * Foreground only: no READ_HEALTH_DATA_IN_BACKGROUND. Without READ_HEALTH_DATA_HISTORY Health
  * Connect gives 30 days back from the first grant, plenty for the workout just done; weigh-ins
@@ -634,20 +634,66 @@ public class HealthConnectPlugin extends Plugin {
         export(call, () -> {
             HealthExport.Type type = exportType(call);
             int size = Math.max(1, Math.min(500, call.getInt("size", 100)));
-            ReadRecordsResponse<? extends Record> res = page(type.cls, call.getString("page"), size);
-            String next = res.getPageToken();
-            JSObject out = exported(res.getRecords(), type);
-            out.put("page", next == null || next.isEmpty() ? JSObject.NULL : next);
+            Batch res = page(type.cls, TimeRangeFilter.after(Instant.EPOCH), call.getString("page"), size);
+            JSObject out = exported(res, type);
+            out.put("page", res.next == null || res.next.isEmpty() ? JSObject.NULL : res.next);
             return out;
         });
     }
 
+    /** What one reading call gave: `skipped` records are there, but can't be read. */
+    private static final class Batch {
+        List<Record> records = new ArrayList<>();
+        Set<String> deleted = new HashSet<>();
+        int skipped;
+        String next;
+        boolean more, expired;
+
+        // A page the library refused, record by record (HealthLenient).
+        Batch from(HealthLenient.Page p) {
+            records = p.records;
+            deleted = new HashSet<>(p.deleted);
+            skipped = p.skipped;
+            next = p.next;
+            more = p.more;
+            return this;
+        }
+    }
+
     @SuppressWarnings("unchecked")
-    private <T extends Record> ReadRecordsResponse<T> page(Class<T> cls, String token, int size) throws InterruptedException {
-        ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(cls),
-                TimeRangeFilter.after(Instant.EPOCH), Collections.emptySet(), false, size, token);
-        return (ReadRecordsResponse<T>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
-                (scope, cont) -> client().readRecords(req, cont));
+    private <T extends Record> Batch page(Class<T> cls, TimeRangeFilter range, String token, int size) throws Exception {
+        ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(cls), range, Collections.emptySet(), false, size, token);
+        Batch b = new Batch();
+        try {
+            ReadRecordsResponse<T> res = (ReadRecordsResponse<T>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                    (scope, cont) -> client().readRecords(req, cont));
+            b.records.addAll(res.getRecords());
+            b.next = res.getPageToken();
+        } catch (IllegalArgumentException e) {
+            if (Build.VERSION.SDK_INT < 34) throw e;
+            b.from(HealthLenient.read(getContext(), req));
+        }
+        return b;
+    }
+
+    private Batch changes(String token) throws Exception {
+        Batch b = new Batch();
+        try {
+            ChangesResponse res = (ChangesResponse) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                    (scope, cont) -> client().getChanges(token, cont));
+            b.expired = res.getChangesTokenExpired();
+            if (b.expired) return b;
+            for (Change c : res.getChanges()) {
+                if (c instanceof UpsertionChange) b.records.add(((UpsertionChange) c).getRecord());
+                else if (c instanceof DeletionChange) b.deleted.add(((DeletionChange) c).getRecordId());
+            }
+            b.next = res.getNextChangesToken();
+            b.more = res.hasMore();
+        } catch (IllegalArgumentException e) {
+            if (Build.VERSION.SDK_INT < 34) throw e;
+            b.from(HealthLenient.changes(getContext(), token));
+        }
+        return b;
     }
 
     @PluginMethod
@@ -655,21 +701,15 @@ public class HealthConnectPlugin extends Plugin {
         export(call, () -> {
             HealthExport.Type type = exportType(call);
             String token = call.getString("token", "");
-            ChangesResponse res = (ChangesResponse) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
-                    (scope, cont) -> client().getChanges(token, cont));
-            if (res.getChangesTokenExpired()) {
+            Batch res = changes(token);
+            if (res.expired) {
                 JSObject out = new JSObject();
                 out.put("expired", true);
                 return out;
             }
             Map<String, Record> records = new LinkedHashMap<>();
-            Set<String> deleted = new HashSet<>();
-            for (Change c : res.getChanges()) {
-                if (c instanceof UpsertionChange) {
-                    Record r = ((UpsertionChange) c).getRecord();
-                    records.put(r.getMetadata().getId(), r);
-                } else if (c instanceof DeletionChange) deleted.add(((DeletionChange) c).getRecordId());
-            }
+            for (Record r : res.records) records.put(r.getMetadata().getId(), r);
+            Set<String> deleted = res.deleted;
             // Both at once does not say which came last: an app that deletes a record and writes it
             // again under its own id gets the same id back. Health Connect knows whether it is there.
             for (String id : new ArrayList<>(deleted)) {
@@ -677,10 +717,11 @@ public class HealthConnectPlugin extends Plugin {
                 if (exists(records.get(id))) deleted.remove(id);
                 else records.remove(id);
             }
-            JSObject out = exported(new ArrayList<>(records.values()), type);
+            res.records = new ArrayList<>(records.values());
+            JSObject out = exported(res, type);
             out.put("deleted", new JSArray(deleted));
-            out.put("token", res.getNextChangesToken());
-            out.put("more", res.hasMore());
+            out.put("token", res.next);
+            out.put("more", res.more);
             out.put("expired", false);
             if (type.cls == StepsRecord.class && !deleted.isEmpty()) {
                 String back = LocalDate.now().minusDays(DELETED_DAYS).toString(), day = out.getString("oldestDay");
@@ -690,21 +731,27 @@ public class HealthConnectPlugin extends Plugin {
         });
     }
 
-    private boolean exists(Record r) throws InterruptedException {
+    private boolean exists(Record r) throws Exception {
         Instant start = HealthExport.startOf(r);
-        for (Record x : read(r.getClass(), TimeRangeFilter.between(start, start.plusMillis(1))))
-            if (x.getMetadata().getId().equals(r.getMetadata().getId())) return true;
+        String token = null;
+        do {
+            Batch b = page(r.getClass(), TimeRangeFilter.between(start, start.plusMillis(1)), token, 500);
+            for (Record x : b.records) if (x.getMetadata().getId().equals(r.getMetadata().getId())) return true;
+            token = b.next;
+        } while (token != null && !token.isEmpty());
         return false;
     }
 
-    // The records as the server takes them, and for steps the first day whose total they change.
-    private static JSObject exported(List<? extends Record> records, HealthExport.Type type) throws JSONException {
+    // The records as the server takes them, and for steps the first day whose total they change. A day
+    // early: which day a record is on depends on where the phone was, and it may have moved since.
+    private static JSObject exported(Batch b, HealthExport.Type type) throws JSONException {
         JSArray a = new JSArray();
-        for (Record r : records) a.put(HealthExport.json(r));
+        for (Record r : b.records) a.put(HealthExport.json(r));
         JSObject out = new JSObject();
         out.put("records", a);
-        LocalDate day = type.cls == StepsRecord.class ? HealthExport.oldestDay(records, ZoneId.systemDefault()) : null;
-        if (day != null) out.put("oldestDay", day.toString());
+        out.put("skipped", b.skipped);
+        LocalDate day = type.cls == StepsRecord.class ? HealthExport.oldestDay(b.records, ZoneId.systemDefault()) : null;
+        if (day != null) out.put("oldestDay", day.minusDays(1).toString());
         return out;
     }
 

@@ -34,7 +34,8 @@ export interface UploadFile {
   user: string | null
   /** This installation, to the server: an id made for this alone. */
   source: string | null
-  /** When a pass last got to the end, and what has been sent and refused in all. */
+  /** When a pass last got to the end, what has been sent in all, and what the server refused or Health
+   *  Connect could not hand over. */
   at: number
   sent: number
   refused: number
@@ -81,10 +82,13 @@ const MAX_RECORDS = 500
 const MAX_BYTES = 2_000_000
 const PAGE_BYTES = 400_000
 const FIRST_PAGE = 100
+const MIN_PAGE = 10
 const DAY_MS = 24 * 3600e3
-// A token lives 30 days. Without any change it is moved on after a week, so opening the app now and
-// then sends nothing.
+// Without any change a token is moved on after a week, so opening the app now and then sends nothing.
 const TOKEN_KEEP_MS = 7 * DAY_MS
+// Health Connect forgets changes after about 30 days, and a token older than that is not always
+// refused: it may just answer with what is left. So past this one the history is read again.
+const TOKEN_LIFE_MS = 28 * DAY_MS
 // After a finished pass, coming back to the app starts another one at most this often.
 const EVERY_MS = 2 * 60e3
 // Records refused one after another before it is the server's fault, not theirs.
@@ -174,6 +178,7 @@ export function parts(records: ExportedRecord[]): ExportedRecord[][] {
 
 /** One record type, from where the server says it is (`held`) to the end. */
 async function sendType(r: Pass, type: string, held: string | null): Promise<void> {
+  r.refusedInRow = 0
   // A batch the server had already, or another run got in between: from its cursor, once more.
   for (let tries = 0; ; tries++) {
     try {
@@ -217,8 +222,13 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
     return true
   }
   // Sends a page in parts the server takes; a part it refuses, in halves, until the record it won't have
-  // is alone. The cursor moves on to `next` with the last of them, so a page cut off is sent again.
-  const send = async (at: Cursor, next: Cursor, records: ExportedRecord[], deleted: string[] = []) => {
+  // is alone. The cursor moves on to `next` with the last of them, so a page cut off is sent again. It
+  // does not when the server took none of them: that is more likely its fault than all of theirs.
+  const send = async (
+    at: Cursor,
+    next: Cursor,
+    { records, deleted = [], skipped = 0 }: { records: ExportedRecord[]; deleted?: string[]; skipped?: number }
+  ) => {
     const todo = parts(records).toReversed()
     let refused = 0
     for (let part = todo.pop(); part; part = todo.pop()) {
@@ -229,14 +239,15 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
         const half = part.length >> 1
         todo.push(part.slice(half), part.slice(0, half))
       } else {
-        if (++r.refusedInRow >= REFUSED_RUN) throw new ServerError({ status: 400 })
         refused++
+        if (++r.refusedInRow >= REFUSED_RUN || refused === records.length) throw new ServerError({ status: 400 })
         // The cursor still has to move, and the deletions to go.
         if (last) todo.push([])
       }
     }
     const f = cached ?? OFF
-    if (records.length) await change({ sent: f.sent + records.length - refused, refused: f.refused + refused })
+    if (records.length || skipped)
+      await change({ sent: f.sent + records.length - refused, refused: f.refused + refused + skipped })
   }
   const fresh = async (): Promise<Cursor> => ({
     v: 1,
@@ -256,30 +267,39 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
   }
 
   let size = FIRST_PAGE
+  let restarted = false
   while (c.w) {
     r.check()
     let res
     try {
       res = await HC.exportPage({ type, size, ...(c.p ? { page: c.p } : {}) })
     } catch (e) {
-      // A page Health Connect no longer knows: from the newest one again.
-      if (refusal(e).code !== 'argument' || !c.p) throw e
-      c = { ...c, p: null }
+      const { code } = refusal(e)
+      // A page Health Connect no longer knows: from the newest one again, once.
+      if (code === 'argument' && c.p && !restarted) {
+        restarted = true
+        c = { ...c, p: null }
+        // Too much in one page, perhaps: once more with a small one.
+      } else if (code === 'failed' && size > MIN_PAGE) size = MIN_PAGE
+      else throw e
       continue
     }
     if (res.page && res.page === c.p) throw new Error('the same page again')
     const next: Cursor = { ...c, p: res.page, w: !!res.page, d: earlier(c.d, res.oldestDay) }
-    await send(c, next, res.records)
+    await send(c, next, res)
     c = next
     if (res.records.length)
-      size = Math.min(MAX_RECORDS, Math.max(10, Math.floor((res.records.length * PAGE_BYTES) / bytesOf(res.records))))
+      size = Math.min(
+        MAX_RECORDS,
+        Math.max(MIN_PAGE, Math.floor((res.records.length * PAGE_BYTES) / bytesOf(res.records)))
+      )
   }
 
   while (c.d) {
     r.check()
     const res = await HC.exportSteps({ from: c.d, source: r.source })
     const next: Cursor = { ...c, d: res.next }
-    await send(c, next, res.records, res.deleted)
+    await send(c, next, res)
     c = next
   }
 }
@@ -290,14 +310,19 @@ async function sendChanges(
   r: Pass,
   type: string,
   c: Cursor,
-  send: (at: Cursor, next: Cursor, records: ExportedRecord[], deleted: string[]) => Promise<void>,
+  send: (
+    at: Cursor,
+    next: Cursor,
+    what: { records: ExportedRecord[]; deleted: string[]; skipped: number }
+  ) => Promise<void>,
   fresh: () => Promise<Cursor>
 ): Promise<Cursor> {
   for (;;) {
     r.check()
     let res
     try {
-      res = await r.HC.exportChanges({ type, token: c.t })
+      const old = Date.now() - c.at > TOKEN_LIFE_MS
+      res = old ? { expired: true as const } : await r.HC.exportChanges({ type, token: c.t })
     } catch (e) {
       // Refused, not run out: Health Connect was reset, or the permission taken away and given
       // back. Not one handed out today, or a fault would read the whole history at every start.
@@ -306,8 +331,8 @@ async function sendChanges(
     }
     if (res.expired) return { ...(await fresh()), d: c.d }
     const next: Cursor = { ...c, t: res.token, at: Date.now(), d: earlier(c.d, res.oldestDay) }
-    if (res.records.length || res.deleted.length || Date.now() - c.at > TOKEN_KEEP_MS) {
-      await send(c, next, res.records, res.deleted)
+    if (res.records.length || res.deleted.length || res.skipped || Date.now() - c.at > TOKEN_KEEP_MS) {
+      await send(c, next, res)
       c = next
     } else c = { ...next, at: c.at }
     if (!res.more) return c

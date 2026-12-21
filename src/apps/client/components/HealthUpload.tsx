@@ -133,7 +133,7 @@ function footer(u: UploadStatus, on: boolean): string {
         ? t('Everything was sent ({0}).', fmtAgo(u.at))
         : t('Not everything is there yet. It goes on when the app is open and reaches your server.'),
     t('{0} records sent.', fmtNum(u.sent)),
-    u.refused ? t('{0} were refused by the server.', fmtNum(u.refused)) : '',
+    u.refused ? t('{0} could not be sent.', fmtNum(u.refused)) : '',
     t('Turning it off stops the sending; what is on your server stays there.')
   ]
     .filter(Boolean)

@@ -108,7 +108,7 @@ it('says so when nothing was allowed, and asks nobody who is signed out', async 
 it('on: the counts, the missing history with a way to allow it, and off without a question', async () => {
   m.file = { ...m.file, on: true, user: 'u1', sent: 1234, refused: 2, at: Date.now(), history: false }
   await mount()
-  expect(host.textContent).toContain('1,234 records sent. 2 were refused by the server.')
+  expect(host.textContent).toContain('1,234 records sent. 2 could not be sent.')
   await act(async () => row('Only the last 30 days')?.click())
   expect(m.enabled).toBe(1)
   expect(m.opened).toBe(1)

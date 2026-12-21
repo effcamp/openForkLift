@@ -39,6 +39,7 @@ interface World {
   after: null | ((u: Upload) => void)
   visible: boolean
   expired: boolean
+  skipped: number
 }
 /** What the app hands the native side. */
 interface Ask {
@@ -61,7 +62,8 @@ const h = vi.hoisted(
     refuse: null,
     after: null,
     visible: true,
-    expired: false
+    expired: false,
+    skipped: 0
   })
 )
 const refused = (status?: number, code?: string) => Object.assign(new Error('no'), { status, code })
@@ -87,7 +89,12 @@ vi.mock('./health-sync.ts', () => {
       const from = Number(o.page ?? 0)
       const list = newest(o.type)
       const end = from + o.size
-      return { records: list.slice(from, end), page: end < list.length ? String(end) : null, ...day(o.type) }
+      return {
+        records: list.slice(from, end),
+        skipped: h.skipped,
+        page: end < list.length ? String(end) : null,
+        ...day(o.type)
+      }
     }),
     // Two changes at a time.
     exportChanges: call('exportChanges', o => {
@@ -97,6 +104,7 @@ vi.mock('./health-sync.ts', () => {
       const part = log.slice(from, from + 2)
       return {
         expired: false,
+        skipped: 0,
         records: part.flatMap(l => (l.up ? [l.up] : [])),
         deleted: part.flatMap(l => (l.del ? [l.del] : [])),
         token: String(from + part.length),
@@ -193,7 +201,7 @@ beforeEach(async () => {
     refuse: null,
     after: null
   })
-  Object.assign(h, { visible: true, expired: false })
+  Object.assign(h, { visible: true, expired: false, skipped: 0 })
   h.files.clear()
   h.server = { cursors: {}, rows: new Map(), uploads: [], asked: 0 }
   user = { id: 'u1' }
@@ -378,6 +386,18 @@ describe('afterwards', () => {
     expect(h.server.rows.size).toBe(7)
   })
 
+  it('reads the history again after four weeks, whatever the token still answers', async () => {
+    h.hc.HeartRate = many(5)
+    await on()
+    h.hc.HeartRate = many(7)
+    h.calls = []
+    const at = vi.spyOn(Date, 'now').mockReturnValue(Date.now() + 29 * 24 * 3600e3)
+    await hu.uploadHealth()
+    at.mockRestore()
+    expect(h.calls.map(c => c[0])).toEqual(['exportTypes', 'exportToken', 'exportPage'])
+    expect(h.server.rows.size).toBe(7)
+  })
+
   it('does not take a refused token of today for one that ran out', async () => {
     h.hc.HeartRate = many(5)
     await on()
@@ -473,6 +493,50 @@ describe('failures', () => {
     h.refuse = null
     await hu.uploadHealth()
     expect(h.server.rows.size).toBe(40)
+  })
+
+  it('starts over once when a page is refused, not for ever', async () => {
+    h.hc.HeartRate = many(900)
+    h.fail = (name, o) => {
+      if (name === 'exportPage' && o.page) throw refused(undefined, 'argument')
+    }
+    await on()
+    // `on` makes two passes: newest, refused, newest, refused; then the page kept, newest, refused.
+    expect(h.calls.filter(c => c[0] === 'exportPage')).toHaveLength(7)
+    expect(await hu.loadUpload()).toMatchObject({ error: 'failed', at: 0 })
+    h.fail = null
+    await hu.uploadHealth()
+    expect(h.server.rows.size).toBe(900)
+  })
+
+  it('tries a small page when a big one fails, and counts what could not be read', async () => {
+    h.hc.HeartRate = many(30)
+    h.skipped = 1
+    let failed = 0
+    h.fail = (name, o) => {
+      if (name === 'exportPage' && o.size === 100 && !failed++) throw refused(undefined, 'failed')
+    }
+    await on()
+    expect(h.calls.filter(c => c[0] === 'exportPage').map(c => (c[1] as Ask).size)).toEqual([100, 10, 500])
+    expect(await hu.loadUpload()).toMatchObject({ sent: 30, refused: 2, error: null })
+  })
+
+  it('leaves a type where it is when the server takes none of a page', async () => {
+    h.types = ['Vo2Max', 'Weight']
+    h.hc = {
+      Vo2Max: Array.from({ length: 12 }, (_, i) => rec(`v${i}`, i, 'Vo2Max')),
+      Weight: Array.from({ length: 5 }, (_, i) => rec(`w${i}`, i, 'Weight'))
+    }
+    h.refuse = u => {
+      if (u.records.some(r => r.type === 'Vo2Max' || r.id === 'w2')) throw refused(400)
+    }
+    await on()
+    // One bad record costs its type that one, also after a type that lost all of its own.
+    expect(sent().toSorted()).toEqual(['w0', 'w1', 'w3', 'w4'])
+    expect(await hu.loadUpload()).toMatchObject({ error: 'server', refused: 1, at: 0 })
+    h.refuse = null
+    await hu.uploadHealth()
+    expect(sent().filter(id => id.startsWith('v'))).toHaveLength(12)
   })
 
   it('goes on with the other types when the server takes nothing of one', async () => {

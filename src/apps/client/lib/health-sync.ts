@@ -107,6 +107,8 @@ export interface HealthPlugin {
 export type ExportedRecord = AppRouterInputs['health']['upload']['records'][number]
 export interface ExportedPage {
   records: ExportedRecord[]
+  /** Records that are there but can't be read (HealthLenient.java). */
+  skipped: number
   /** Where the next, older page starts; null after the last one. */
   page: string | null
   /** Steps only: the first local day these records are of. */
@@ -114,7 +116,15 @@ export interface ExportedPage {
 }
 export type ExportedChanges =
   | { expired: true }
-  | { expired: false; records: ExportedRecord[]; deleted: string[]; token: string; more: boolean; oldestDay?: string }
+  | {
+      expired: false
+      records: ExportedRecord[]
+      skipped: number
+      deleted: string[]
+      token: string
+      more: boolean
+      oldestDay?: string
+    }
 export interface ExportedSteps {
   records: ExportedRecord[]
   deleted: string[]

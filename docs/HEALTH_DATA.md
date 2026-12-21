@@ -36,8 +36,16 @@ API tokens or the MCP server, and the server never logs a value.
 | `received_at` | When this version of it arrived |
 
 Two apps can write the same walk or the same night. All of them are kept, so adding up `Steps` counts some
-twice: for a day's steps read the type `StepsDaily`, the total as Health Connect works it out, with the
-day in `data->>'day'`. For anything else, pick an `origin`.
+twice: for a day's steps read the type `StepsDaily`, the total as Health Connect works it out. Each
+installation of the app has its own row for a day, so after reinstalling, or with a new phone, take the newest:
+
+```sql
+select distinct on (data->>'day') data->>'day' as day, data->>'count' as steps
+from health.records where type = 'StepsDaily' and deleted_at is null
+order by data->>'day', modified_at desc;
+```
+
+For anything else, pick an `origin`.
 
 `health.cursors` holds how far each phone got with each type. The server writes it together with the
 records, so a batch that is sent twice changes nothing, and a server put back from a backup gets what it lost.
@@ -73,8 +81,17 @@ Turned on again, the phone sends everything it still has. Older dumps keep their
 
 ## Known limits
 
-- Health Connect remembers changes for 30 days. After more than that without opening the app, the history is
-  read again: nothing is missed or doubled, but what was deleted on the phone meanwhile is not marked.
+- Health Connect remembers changes for about 30 days. After four weeks without a change being sent or the app
+  opened, the history is read again: nothing still on the phone is missed or doubled, but what was deleted
+  there meanwhile is not marked.
+- **Health Connect can delete old data by itself** (its settings, *Auto-delete*, off unless you turned it on).
+  To ForkLift that looks like any other deletion: the rows stay, with `deleted_at` set. If you use it, don't
+  leave those rows out when you read old months.
+- A record Health Connect holds but its own library won't read (such as a step count that starts and ends in
+  the same millisecond) is left out and counted on the settings page. The same goes for one the server
+  refuses; when it refuses all of a page, nothing is skipped and the page is tried again next time.
+- Health Connect's step total leaves out apps that are not among its data sources for activity, and is worked out
+  again only for days whose steps change.
 - A deleted `Steps` record has the totals of the last 30 days worked out again, not those before.
 - A new phone has its own source. Its Health Connect may give the same records other ids, for example after
   the app that wrote them wrote them again, and then they are in the table twice, with different `source`s.
