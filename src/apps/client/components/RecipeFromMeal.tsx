@@ -1,21 +1,27 @@
 // A recipe made from a meal of the diary (lib/recipe-meal.ts), in its editor (RecipeEditor.tsx):
-// what of the meal was left out, and the choice to put one portion of the recipe in the meal in
-// place of its foods. That choice is the person's, off until they turn it on.
+// the offer to use its foods, for a recipe opened while adding to that meal, what of the meal was
+// left out, and the choice to put one portion of the recipe in the meal in place of its foods. That
+// choice is the person's, off until they turn it on.
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
+import { shortNames } from '../lib/food-copy.ts'
 import { foodsCount } from '../lib/food-labels.ts'
+import { isPending } from '../lib/food-outbox.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import type { Ingredient } from '../lib/recipe.ts'
 import type { RecipeDraft } from '../lib/recipe-draft.ts'
+import Icon from './Icon.tsx'
 import { Row, Section, Switch } from './ui.tsx'
 import type { DiaryEntry } from '@forklift/contract/food/types'
 
-/** The meal a new recipe is made from. */
+/** The meal a new recipe is made from, or can be. */
 export interface FromMeal {
-  /** what the editor starts with */
+  /** what the editor starts with, or takes from the offer */
   draft: RecipeDraft
   /** the meal's name, such as Dinner */
   label: string
+  /** only offered: the form starts empty, and takes its foods when asked */
+  offered: boolean
   /** its entries as they are now */
   entries: DiaryEntry[]
   /** those that cannot be ingredients */
@@ -23,6 +29,39 @@ export interface FromMeal {
 }
 
 const names = (es: DiaryEntry[]) => es.map(e => e.name).join(', ')
+
+/**
+ * The meal a recipe is made from. One that is only offered counts once a food of it is in the recipe:
+ * an ingredient made from an entry keeps its id (lib/recipe-meal.ts).
+ */
+export function madeFrom(meal: FromMeal | undefined, ings: Ingredient[]): FromMeal | undefined {
+  if (!meal?.offered) return meal
+  return ings.some(i => meal.draft.ings.some(x => x.key === i.key)) ? meal : undefined
+}
+
+/** Offers the meal's foods to a recipe with nothing in it yet, once the server has them all. */
+export function MealOffer({
+  meal,
+  ings,
+  onUse
+}: {
+  meal: FromMeal | undefined
+  ings: Ingredient[]
+  onUse: (d: RecipeDraft) => void
+}) {
+  if (!meal?.offered || ings.length || meal.entries.some(e => isPending(e.id))) return null
+  return (
+    <button type="button" className="lrow tap food-entry food-add-ing" onClick={() => onUse(meal.draft)}>
+      <span className="lrow-i">
+        <Icon name="copy" />
+      </span>
+      <span className="lrow-m">
+        <span className="lrow-t">{t('Use the foods in {0}', meal.label)}</span>
+        <span className="lrow-s">{shortNames(meal.draft.ings, 3)}</span>
+      </span>
+    </button>
+  )
+}
 
 /** Says what of the meal is not in the recipe, and why. */
 export function MealSkipped({ meal }: { meal: FromMeal }) {

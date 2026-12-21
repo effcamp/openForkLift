@@ -1,6 +1,8 @@
 // A recipe (nutrition's recipes/[id] page): the form is components/RecipeEditor.tsx. A new one can
-// start from a meal of the diary (?meal=dinner&date=YYYY-MM-DD, from the meal's ⋯), with its foods at
-// the amounts logged, and can then take their place in that meal (lib/recipe-meal.ts).
+// start from a meal of the diary (?from=meal&meal=dinner&date=YYYY-MM-DD, from the meal's ⋯), with its
+// foods at the amounts logged, and can then take their place in that meal (lib/recipe-meal.ts). Opened
+// while adding to a meal, the address names that meal too, for the way back (lib/food-tabs.ts): then it
+// starts empty, and the meal's foods are only offered.
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -21,37 +23,53 @@ import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
 
-/** A new recipe made from a meal of the diary; it goes back to that day. */
-function FromMealEdit({ mealId, date }: { mealId: string; date: string }) {
-  const nav = useNavigate()
-  const today = todayISO()
-  const back = date === today ? '/food' : `/food?date=${date}`
+/**
+ * The meal a new recipe is made from, or is only offered: `meal` when any of its foods can go into
+ * one, `read` once the day has come. What the recipe starts from is the meal as first read, as the
+ * meal changes once the recipe replaces it; one only offered is the meal as it is now, until `hold`.
+ */
+function useMealFoods(mealId: string, date: string, offered: boolean) {
   const day = useDiaryDay(date)
   const m = day?.meals.find(x => x.id === mealId)
-  // what the recipe starts from is the meal as first read; once replaced, the meal changes under it
   const [first, setFirst] = useState<(MealRecipe & { label: string }) | null>(null)
-  if (m && !first) setFirst({ ...recipeOfMeal(m.entries), label: mealLabel(m) })
-  const meal = first && { ...first, entries: m?.entries ?? [] }
+  const from = first ?? (m ? { ...recipeOfMeal(m.entries), label: mealLabel(m) } : null)
+  if (from && !first && !offered) setFirst(from)
+  const meal = from?.draft.ings.length ? { ...from, entries: m?.entries ?? [], offered } : undefined
+  return { meal, read: !!(from ?? day), hold: () => setFirst(from) }
+}
+
+/**
+ * A new recipe that knows a meal of the diary: made from it, it goes back to that day; written while
+ * adding to it, it goes back to `list`, where + logs it into that meal.
+ */
+function MealRecipeEdit({ mealId, date, list }: { mealId: string; date: string; list: string | null }) {
+  const nav = useNavigate()
+  const today = todayISO()
+  const dayPath = date === today ? '/food' : `/food?date=${date}`
+  const back = list ?? dayPath
+  const { meal, read, hold } = useMealFoods(mealId, date, !!list)
   return (
     <div className="narrow food">
-      <PageHeader back={back} from={t('Food')} title={t('New recipe')} />
-      {!first && !day && <div className="muted food-loading">{t('Loading…')}</div>}
-      {(first ? !first.draft.ings.length : !!day) && (
+      <PageHeader back={back} from={list ? t('Recipes') : t('Food')} title={t('New recipe')} />
+      {!list && !read && <div className="muted food-loading">{t('Loading…')}</div>}
+      {!list && read && !meal && (
         <div className="card food-error">{t('Nothing in that meal can go into a recipe.')}</div>
       )}
-      {meal && meal.draft.ings.length > 0 && (
+      {(list || meal) && (
         <RecipeEditor
           start={null}
           meal={meal}
           save={async (body, _recipe, replace) => {
             if (replace) {
+              hold()
               await createRecipeInMeal(body, { date, mealSlot: mealId, entryIds: replace.map(e => e.id) })
-              toast(t('Recipe saved. It is in {0} now.', meal.label))
+              toast(t('Recipe saved. It is in {0} now.', meal?.label ?? ''))
             } else {
               await createRecipe(body)
               toast(t('Recipe saved'))
             }
-            void nav(back, { replace: true })
+            // one that is in the meal now has nothing left to log
+            void nav(replace ? dayPath : back, { replace: true })
           }}
         />
       )}
@@ -69,7 +87,14 @@ export default function RecipeEdit() {
   const { data: recipe = null, error } = useQuery(
     trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
   )
-  if (mealId) return <FromMealEdit mealId={mealId} date={dayFrom(params.get('date'), todayISO())} />
+  if (mealId)
+    return (
+      <MealRecipeEdit
+        mealId={mealId}
+        date={dayFrom(params.get('date'), todayISO())}
+        list={params.get('from') === 'meal' ? null : back}
+      />
+    )
 
   return (
     <div className="narrow food">

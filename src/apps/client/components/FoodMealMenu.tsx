@@ -161,7 +161,7 @@ export function mealMenu(button: HTMLElement, meal: DiaryMeal, date: string, cop
     meal.entries.some(e => e.foodId) && {
       icon: 'note',
       label: t('Make a recipe'),
-      onClick: () => nav('/food/recipes/new?' + new URLSearchParams({ meal: meal.id, date }).toString())
+      onClick: () => nav('/food/recipes/new?' + new URLSearchParams({ from: 'meal', meal: meal.id, date }).toString())
     }
   ])
 }
