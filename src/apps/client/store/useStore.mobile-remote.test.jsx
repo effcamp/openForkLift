@@ -695,7 +695,7 @@ it('a later edit that reached only the phone\'s file still counts as made after 
   const clock = vi.spyOn(Date, 'now').mockReturnValue(at)
   useStore.getState().update(S => { S.restSec = 45 })
   await useStore.getState().pushState()
-  const flushed = { ...localStorage }
+  const flushed = Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])
   srv.write({ ...srv.doc(), restSec: 60 }, at + 1000)
   clock.mockReturnValue(at + 2000)
   useStore.getState().update(S => { S.restSec = 75 })
@@ -703,7 +703,7 @@ it('a later edit that reached only the phone\'s file still counts as made after 
   // Killed before the WebView wrote its storage to disk.
   useStore.setState({ user: null, ready: false })
   localStorage.clear()
-  for (const [k, v] of Object.entries(flushed)) localStorage.setItem(k, v)
+  for (const [k, v] of flushed) localStorage.setItem(k, v)
   clock.mockReturnValue(at + 5000)
   useStore = await freshStore()
   h.server = srv.handle
