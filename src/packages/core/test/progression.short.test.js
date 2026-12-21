@@ -60,33 +60,31 @@ describe.each(CASES)('short workouts under %s', (_name, cfg) => {
     const r = rig(cfg)
     r.full()
     const asked = r.next()
-    for (const s of shorts) r.short(s)
+    for (const lift of shorts) r.short(lift)
     const next = r.next()
     r.full()
-    return { asked, next, then: r.next() }
+    return { asked, next, later: r.next() }
   }
-  const same = ({ asked, next }) => {
-    const planned = { weight: cfg.weight, reps: cfg.reps, sec: cfg.sec }
-    for (const k of ['weight', 'reps', 'sec']) expect(next[k] ?? planned[k] ?? 0).toBe(asked[k] ?? planned[k] ?? 0)
-    if (asked.rowReps) expect(next.rowReps).toEqual(asked.rowReps)
-    if (asked.rest) expect(next.rest).toBe(asked.rest)
-  }
-
-  it('ask for the same again after a week of them, whatever was done', () => {
-    for (const week of [[hit, hit, hit], [plus(6), plus(6), plus(6)], [under, under, under, under], [plus(6), under, hit]])
-      same(after(...week))
+  // What a target comes to, a field left out being the plan's.
+  const numbers = p => ({
+    weight: p.weight ?? cfg.weight ?? 0, reps: p.reps ?? cfg.reps, sec: p.sec ?? cfg.sec, rowReps: p.rowReps, rest: p.rest
   })
 
-  it('leave a weight changed on the day out of it', () => {
-    if (!cfg.weight) return
-    same(after(lighter, lighter))
-    same(after(heavier, heavier))
+  it.each([
+    { how: 'as asked', week: [hit, hit, hit] },
+    { how: 'with more reps', week: [plus(6), plus(6), plus(6)] },
+    { how: 'short of the reps', week: [under, under, under, under] },
+    { how: 'one of each', week: [plus(6), under, hit] },
+    ...(cfg.weight ? [{ how: 'lighter', week: [lighter, lighter] }, { how: 'heavier', week: [heavier, heavier] }] : [])
+  ])('ask for the same again after a week of them, $how', ({ week }) => {
+    const { asked, next } = after(...week)
+    expect(numbers(next)).toEqual(numbers(asked))
   })
 
   it('do not hold up the next full session', () => {
-    const { next, then } = after(plus(6), under)
-    expect(aim(then)).not.toEqual(aim(next))
-    expect(then.kind).not.toBe('deload')
+    const { next, later } = after(plus(6), under)
+    expect(aim(later)).not.toEqual(aim(next))
+    expect(later.kind).not.toBe('deload')
   })
 })
 

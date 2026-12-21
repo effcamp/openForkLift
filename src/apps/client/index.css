@@ -3524,6 +3524,7 @@ button.wl-summary{width:100%;padding:0 0 10px;text-align:start;border-radius:var
 .sb-note{display:flex;align-items:flex-start;gap:8px;margin-top:12px;padding:10px 12px;border-radius:var(--r);background:var(--surface);color:var(--label-2);line-height:var(--lh-small);text-wrap:pretty}
 .sb-note .icon,.sb-note svg{flex:none;margin-top:1px}
 .sb-item .ss{white-space:normal}
+.short-out .lrow-t{color:var(--label-2);text-decoration:line-through}
 .sb-total{margin:10px 2px 0}
 .sb-actions{display:grid;gap:8px;margin-top:16px}
 .sb-actions-2{display:grid;grid-template-columns:1fr 1fr;gap:8px;align-items:stretch}

@@ -2,6 +2,7 @@
 // previous session of the same exercise, and what the next session will open at. "Next" has no
 // rule of its own: it is buildPlannedEntry, the same call Start makes, run on the state right
 // after this workout was saved, so the summary cannot promise a number the next session won't.
+import { isShort } from '@forklift/core/cut-sets'
 import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
 import { buildPlannedEntry } from '@forklift/core/session-start'
 import { workoutAt, modeOf } from '@forklift/core/history'
@@ -119,7 +120,13 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     const { last, lastHolds } = lastTime(workouts, entry.id, today, holds)
     const { next, nextHold } = nextTime(st, w, entry, today, holds)
     // Lifted and held in one session: the lift decides the arrow where it has a last time.
-    const trend = today.length && (last || !holds.length) ? trendOf(today, last) : holdTrendOf(holds, lastHolds)
+    // Fewer sets on purpose (core/short-session.ts) are held against as many of last time's.
+    const alike = <T>(before: T[] | null, now: readonly T[]): T[] | null =>
+      isShort(w) ? (before?.slice(0, now.length) ?? null) : before
+    const trend =
+      today.length && (last || !holds.length)
+        ? trendOf(today, alike(last, today))
+        : holdTrendOf(holds, alike(lastHolds, holds))
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows

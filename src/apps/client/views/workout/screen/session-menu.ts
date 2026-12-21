@@ -1,15 +1,22 @@
 // The header ⋯, in groups: the settings you change at the gym first (their own sheet, the same
-// values as Settings), then what you do to this workout most: add an exercise, write the
-// session note, open or fold the exercises. Adding a whole routine, renaming and keeping the session out
+// values as Settings), then what you do to this workout most: cut it to the time
+// you have left (sheets/ShortWorkout.tsx), add an exercise, write the session note, open or fold the exercises. Adding a whole routine, renaming and keeping the session out
 // of progression are once-in-a-while and fold under More (v1.4.4). Nothing in it throws the
 // session away: that is the Finish sheet's (#751).
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { t } from '@forklift/core/i18n'
 import { canPause, isPaused, pauseWorkout, resumeWorkout } from '@forklift/core/workout-pause'
 import { restSummary } from '../../../components/RestRows.tsx'
 import { workoutSettingsSheet } from '../../../components/WorkoutSettingsSheet.tsx'
 import { activeGym, gymLabel } from '../../../lib/gym-inventory.ts'
 import { sessionNoProg } from '../../../lib/session-noprog.ts'
-import { addRoutineToSessionSheet, menuSheet, renameWorkoutSheet, sessionNoteSheet } from '../../../sheets.tsx'
+import {
+  addRoutineToSessionSheet,
+  menuSheet,
+  renameWorkoutSheet,
+  sessionNoteSheet,
+  shortenWorkoutSheet
+} from '../../../sheets.tsx'
 import { useUI } from '../../../store/useUI.ts'
 import type { Live } from '../types.ts'
 import { addExercise } from './add-exercise.ts'
@@ -106,6 +113,14 @@ export function openSessionMenu(w: Session, flow: Flow, fold: Folding) {
       {
         items: [
           canPause(A) && pause(w),
+          !A.backfill &&
+            !w.editing &&
+            A.entries.some(hasOpenSets) && {
+              icon: 'stopwatch',
+              label: t('Short on time'),
+              sub: t('One hard set of each lift still to come'),
+              onClick: shortenWorkoutSheet
+            },
           A.backfill &&
             A.entries.length > 0 && {
               icon: 'checkCircle',

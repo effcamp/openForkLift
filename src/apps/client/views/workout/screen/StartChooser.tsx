@@ -7,7 +7,7 @@ import { pinState } from '@forklift/core/queue'
 import { Fragment, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import Icon from '../../../components/Icon.tsx'
-import { startOrPreview } from '../../../components/StartSheets.tsx'
+import { startOrPreview, startShort } from '../../../components/StartSheets.tsx'
 import { Button } from '../../../components/ui.tsx'
 import { glyphOf } from '../../../lib/glyphs.ts'
 import { folderOpen, groupRoutines, setFolderOpen } from '../../../lib/routine-folders.ts'
@@ -103,6 +103,10 @@ export function StartChooser() {
           </div>
           <Button variant="primary" icon="play" onClick={() => startOrPreview(todayIds)}>
             {t('Start {0}', todayName)}
+          </Button>
+          <div style={{ height: 8 }} />
+          <Button variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(todayIds)}>
+            {t('Short on time')}
           </Button>
         </div>
       )}
