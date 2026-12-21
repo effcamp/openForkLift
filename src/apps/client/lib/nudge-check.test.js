@@ -22,8 +22,8 @@ const n = (id, iso, hhmm) => ({ id, title: 'x', body: 'y', schedule: { at: at(is
 const NOW = at('2026-10-13', '12:00').getTime()
 // What syncReminder schedules at noon: today's nudge, tomorrow's reminder and nudge.
 const scheduled = [n(1001, '2026-10-14', '08:00'), n(2000, '2026-10-13', '20:00'), n(2001, '2026-10-14', '20:00'), n(1000, '2026-10-13', '08:00')]
-const today = { date: '2026-10-13', at: at('2026-10-13', '20:00').getTime(), reminder: [], nudge: [2000] }
-const tomorrow = { date: '2026-10-14', at: at('2026-10-14', '08:00').getTime(), reminder: [1001], nudge: [2001] }
+const today = { date: '2026-10-13', at: at('2026-10-13', '20:00').getTime(), time: '20:00', reminder: [], nudge: [2000] }
+const tomorrow = { date: '2026-10-14', at: at('2026-10-14', '08:00').getTime(), time: '08:00', reminder: [1001], nudge: [2001] }
 const S = (reminder = { on: true, nudge: true, time: '08:00' }) => ({ reminder })
 
 beforeEach(() => {

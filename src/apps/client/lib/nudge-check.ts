@@ -9,7 +9,7 @@
 //
 // Android runs the check in the window asked for unless the phone is in deep sleep.
 import { MOBILE } from './mobile.ts'
-import { dayOf } from '@forklift/core/time'
+import { clockOf, dayOf } from '@forklift/core/time'
 import { remoteAuth } from './api.ts'
 
 // The id ranges syncReminder schedules (lib/mobile.ts): workout-day reminders, then nudges.
@@ -24,6 +24,8 @@ export interface PlannedNotification {
 export interface CheckDay {
   date: string
   at: number
+  /** `at` on the clock, 'HH:MM': the phone works `at` out again when it changes zone (ReminderZone.java) */
+  time: string
   reminder: number[]
   nudge: number[]
 }
@@ -35,7 +37,7 @@ const inRange = (id: number, [lo, hi]: readonly [number, number]): boolean => id
 
 /**
  * The days a background check is for, from the notifications syncReminder just scheduled:
- * `{ date, at, reminder: [ids], nudge: [ids] }` per calendar day, `at` the first of them to fire
+ * `{ date, at, time, reminder: [ids], nudge: [ids] }` per calendar day, `at` the first of them to fire
  * (ms), soonest first. Only what is still ahead of `now`.
  */
 export function nudgeCheckPlan(
@@ -50,8 +52,9 @@ export function nudgeCheckPlan(
     const kind = inRange(n.id, NUDGE_IDS) ? 'nudge' : inRange(n.id, REMINDER_IDS) ? 'reminder' : null
     if (!kind) continue
     const date = dayOf(when)
-    const e = byDate.get(date) ?? { date, at: when, reminder: [], nudge: [] }
+    const e = byDate.get(date) ?? { date, at: when, time: '', reminder: [], nudge: [] }
     e.at = Math.min(e.at, when)
+    e.time = clockOf(e.at)
     e[kind].push(n.id)
     byDate.set(date, e)
   }
