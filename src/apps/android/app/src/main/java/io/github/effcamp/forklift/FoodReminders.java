@@ -261,7 +261,7 @@ final class FoodReminders {
         String title = r.optString("title", "");
         String link = r.optString("link", "");
         String body = r.optString("body", "");
-        if (rest) body += "\n" + text(config, "longer", "Snooze for how long?");
+        if (rest) body = text(config, "longer", "Snooze for how long?") + "\n" + body;
         Notification.Builder b = builder(ctx, title, body, link, id)
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setOnlyAlertOnce(rest);
         JSONObject action = r.optJSONObject("action");
