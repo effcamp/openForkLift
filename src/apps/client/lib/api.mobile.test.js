@@ -3,12 +3,13 @@
    server, which answers every path — PUT /api/data included — with index.html and a 200. A phone
    whose pairing was gone sent its pushes there and marked every change as synced. Without a
    paired base, api() now refuses before any request goes out. */
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./mobile.ts', () => ({ MOBILE: true }))
 
 import { api, beacon, setRemoteAuth } from './api.ts'
 
+beforeEach(() => setRemoteAuth('', null))   // the start has read the pairing, and there is none
 afterEach(() => { vi.unstubAllGlobals(); setRemoteAuth('', null) })
 
 describe('api() on the phone build', () => {
@@ -27,6 +28,40 @@ describe('api() on the phone build', () => {
     await expect(api('/api/data/rev')).resolves.toEqual({ rev: 3 })
     expect(fetch.mock.calls[0][0]).toBe('https://gym.example.com/api/data/rev')
     expect(fetch.mock.calls[0][1].headers.Authorization).toBe('Bearer TOKEN')
+  })
+})
+
+describe('before the start has read which server the phone is paired with', () => {
+  // A new copy of the module: what the start said once stays known.
+  const fresh = async () => { vi.resetModules(); return import('./api.ts') }
+  const ok = () => vi.fn(async () => new Response('{"ok":true}', { status: 200 }))
+  const settled = p => Promise.race([p.then(() => true, () => true), new Promise(r => setTimeout(() => r(false), 20))])
+
+  it('a request waits, then goes to that server with its token', async () => {
+    const fetch = ok()
+    vi.stubGlobal('fetch', fetch)
+    const a = await fresh()
+    const asked = a.api('/api/me')
+    const file = a.apiBlob('/api/media/x')
+    expect(await settled(asked)).toBe(false)
+    expect(await settled(file)).toBe(false)
+    expect(fetch).not.toHaveBeenCalled()
+    a.setRemoteAuth('https://gym.example.com', 'TOKEN')
+    await expect(asked).resolves.toEqual({ ok: true })
+    await file
+    expect(fetch.mock.calls.map(c => c[0])).toEqual(['https://gym.example.com/api/me', 'https://gym.example.com/api/media/x'])
+    expect(fetch.mock.calls.every(c => c[1].headers.Authorization === 'Bearer TOKEN')).toBe(true)
+  })
+
+  it('a request waits, then is refused when there is no server', async () => {
+    const fetch = ok()
+    vi.stubGlobal('fetch', fetch)
+    const a = await fresh()
+    const asked = [a.api('/api/me'), a.apiBlob('/api/media/x'), a.apiUpload('/api/media/x', new Blob(['x']), 'image/png')]
+    expect(await settled(Promise.race(asked))).toBe(false)
+    a.setRemoteAuth('', null)
+    for (const p of asked) await expect(p).rejects.toMatchObject({ code: 'not-paired', status: 0 })
+    expect(fetch).not.toHaveBeenCalled()
   })
 })
 

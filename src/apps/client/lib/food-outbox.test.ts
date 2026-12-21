@@ -125,6 +125,14 @@ describe('the food outbox', () => {
     expect(await flush(list, () => Promise.reject(old))).toEqual({ left: list, sent: [], refused: [] })
   })
 
+  it('keeps everything while this device is signed out or Cloudflare Access stops it', async () => {
+    const list = enqueueDelete(enqueueAdd([], egg, 'Egg', 'k1'), entry('a'), 'k2')
+    for (const refusal of [{ status: 401 }, { status: 403, code: 'cf-access' }]) {
+      const e = Object.assign(new Error('not let in'), refusal)
+      expect(await flush(list, () => Promise.reject(e))).toEqual({ left: list, sent: [], refused: [] })
+    }
+  })
+
   it('still sends a change made to an add while it was on its way', () => {
     const sent = enqueueAdd(enqueueAdd(enqueueAdd([], egg, 'Egg', 'k1'), egg, 'Egg', 'k2'), egg, 'Egg', 'k3')
     const made = new Map(['k1', 'k2', 'k3'].map(k => [k, entry('e-' + k)]))

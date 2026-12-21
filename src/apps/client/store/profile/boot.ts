@@ -74,6 +74,7 @@ async function bootPaired(ctx: Ctx, remote: Pairing) {
 }
 
 async function bootUnpaired(ctx: Ctx) {
+  setRemoteAuth('', null)
   const saved = (await nativeLoad(unreadFile(ctx, ownerNow()))) as Partial<State> | null
   const S = ctx.get().S
   if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
