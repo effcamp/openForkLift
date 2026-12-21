@@ -11,7 +11,15 @@ import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-qu
 import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
 import { keptDay } from './food-days.ts'
-import type { DayTargets, Food, FoodUser, OwnFoodBody, Recipe, RecipeBody } from '@forklift/contract/food/types'
+import type {
+  CheckInRow,
+  DayTargets,
+  Food,
+  FoodUser,
+  OwnFoodBody,
+  Recipe,
+  RecipeBody
+} from '@forklift/contract/food/types'
 
 const food = trpc.food
 
@@ -113,6 +121,15 @@ export async function targetsChanged(): Promise<void> {
   later(food.analytics.pathFilter())
   await now(food.targets.pathFilter(), food.checkIn.pathFilter())
 }
+/**
+ * The check-in was answered: a screen shows that at once, also when the read after it fails.
+ * What it proposes next is the server's to work out (targetsChanged).
+ */
+export const checkInAnswered = (date: string, row: CheckInRow) =>
+  queryClient.setQueryData(
+    food.checkIn.get.queryKey({ date }),
+    s => s && { ...s, due: false, last: row, current: { ...s.current, ...row.applied } }
+  )
 /** A food or a recipe of one's own came, went or changed. */
 export function libraryChanged(): void {
   later(food.favourites.pathFilter())

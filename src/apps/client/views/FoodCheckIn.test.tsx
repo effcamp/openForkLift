@@ -2,18 +2,23 @@
 // The weekly check-in as a person answers it: the proposal taken, changed or skipped, and the goal it
 // works towards. What was typed stays when a save fails, and a change to one setting leaves the others.
 import { beforeEach, expect, it } from 'vitest'
-import type { CheckInState, FoodSettings, FoodUser, Macros } from '@forklift/contract/food/types'
+import type { CheckInRow, CheckInState, FoodSettings, FoodUser, Macros } from '@forklift/contract/food/types'
 import { todayISO } from '@forklift/core/format'
+import { addDays } from '@forklift/core/time'
 import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { Refuse } from '../test/utils/food-server.ts'
 import { useStore } from '../store/useStore.ts'
 import FoodCheckIn from './FoodCheckIn.tsx'
+import FoodTargets from './FoodTargets.tsx'
 
 const PROPOSAL = { energy: 2310, protein: 160, carbohydrate: 240, fat: 70, raw: 2420, steady: false }
 
 let user: FoodUser
 let current: Macros
-/** This week's answer, once there is one. */
+/** The last answer, once there is one. */
 let answered: CheckInState['last']
+/** Set to take the next answer and lose the word of it on the way back. */
+let lost: boolean
 /** Set to hold back the answers to changed settings, as a slow connection does. */
 let slow: Promise<void> | null
 
@@ -34,6 +39,15 @@ const state = (): CheckInState => ({
   last: answered,
   history: []
 })
+/** Here, or on another device. */
+function decide(action: string, targets?: Macros): CheckInRow {
+  const { energy, protein, carbohydrate, fat } = targets ?? PROPOSAL
+  const applied = action === 'skip' ? null : { energy, protein, carbohydrate, fat }
+  const status = action === 'skip' ? 'skipped' : action === 'edit' ? 'edited' : 'accepted'
+  answered = { id: 'c1', date: todayISO(), tdee: 2600, status, applied, previous: current }
+  current = applied ?? current
+  return answered
+}
 const serve = () =>
   serveFood({
     'food.me.get': () => ({ user }),
@@ -44,19 +58,30 @@ const serve = () =>
       return answer
     },
     'food.checkIn.get': () => state(),
+    'food.targets.get': () => ({ current, base: current, day: { training: null, delta: 0 }, history: [] }),
+    'food.targets.set': ({ targets }: { targets: Macros }) => {
+      current = targets
+      return { target: { effectiveFrom: todayISO(), targets } }
+    },
     'food.checkIn.decide': ({ action, targets }: { action: string; targets?: Macros }) => {
-      const { energy, protein, carbohydrate, fat } = targets ?? PROPOSAL
-      const applied = action === 'skip' ? null : { energy, protein, carbohydrate, fat }
-      const status = action === 'skip' ? 'skipped' : action === 'edit' ? 'edited' : 'accepted'
-      answered = { id: 'c1', date: todayISO(), tdee: 2600, status, applied, previous: current }
-      current = applied ?? current
-      return { ok: true }
+      // as the server: targets are taken once a day
+      if (action !== 'skip' && answered?.date === todayISO() && answered.status !== 'skipped')
+        throw new Refuse(409, 'already_checked_in')
+      const checkIn = decide(action, targets)
+      if (lost) throw new Refuse(502)
+      return { checkIn }
     }
   })
 
 let s: ReturnType<typeof serve>
 const screen = foodScreen()
 const open = () => screen.open('/food/checkin', { '/food/checkin': <FoodCheckIn /> })
+const ANSWERS = ['Use the new targets', 'Edit', 'Skip this week']
+/** Which of the three answers can be tapped. */
+const offered = async () => {
+  await screen.until(() => expect(screen.page()).toContain('Protein150 g160 g'))
+  return ANSWERS.filter(screen.has)
+}
 
 beforeEach(() => {
   user = {
@@ -67,6 +92,7 @@ beforeEach(() => {
   }
   current = { energy: 2200, protein: 150, carbohydrate: 230, fat: 65 }
   answered = null
+  lost = false
   slow = null
   s = serve()
   useStore.setState(st => ({ S: { ...st.S, unit: 'kg' } }))
@@ -80,6 +106,9 @@ it('takes the new targets', async () => {
   // answered for this week, and the new targets are the ones there are now
   await screen.until(() => expect(screen.page()).toContain('A preview of next week'))
   expect(screen.page()).toContain('Energy2,310 kcal2,310 kcal')
+  // the server takes one answer a day: what was chosen is there, and nothing to tap again
+  expect(screen.page()).toContain("Today's check-in: Accepted.")
+  expect(ANSWERS.filter(screen.has)).toEqual([])
 })
 
 it('skips a week without touching the targets', async () => {
@@ -88,6 +117,14 @@ it('skips a week without touching the targets', async () => {
   await screen.until(() => expect(screen.said()).toBe('Skipped. Your targets stay as they are.'))
   expect(s.sent('food.checkIn.decide')).toEqual([{ date: todayISO(), action: 'skip' }])
   expect(current.energy).toBe(2200)
+  // a skipped day can still take them
+  await screen.until(() => expect(screen.page()).toContain('A preview of next week'))
+  expect(screen.page()).not.toContain("Today's check-in")
+  expect(await offered()).toEqual(ANSWERS)
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(current.energy).toBe(2310)
+  expect(ANSWERS.filter(screen.has)).toEqual([])
 })
 
 it('takes the targets as they were changed, typed in kJ too', async () => {
@@ -107,6 +144,8 @@ it('takes the targets as they were changed, typed in kJ too', async () => {
       targets: { energy: 2390, protein: 175, carbohydrate: 240, fat: 70 }
     }
   ])
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Edited."))
+  expect(ANSWERS.filter(screen.has)).toEqual([])
 })
 
 it('changed targets that could not be saved stay in the sheet, to send again', async () => {
@@ -130,7 +169,86 @@ it('a proposal that could not be taken is still there', async () => {
   await screen.tap('Use the new targets')
   await screen.until(() => expect(screen.said()).toBe(BROKE))
   expect(await screen.can('Use the new targets')).toBe(true)
+  expect(await offered()).toEqual(ANSWERS)
   expect(current.energy).toBe(2200)
+})
+
+it('without a connection the answers stay, and work once it is back', async () => {
+  await open()
+  await offered()
+  s.online = false
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.said()).toBe(OFFLINE))
+  expect(await offered()).toEqual(ANSWERS)
+  s.online = true
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(current.energy).toBe(2310)
+})
+
+it('shows the answer also when the check-in cannot be read again after it', async () => {
+  await open()
+  await offered()
+  s.fail('food.checkIn.get', 500)
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(screen.page()).toContain('Energy2,310 kcal2,310 kcal')
+  expect(ANSWERS.filter(screen.has)).toEqual([])
+})
+
+it('an answer that was taken though the word of it got lost shows as taken', async () => {
+  await open()
+  lost = true
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.said()).toBe(BROKE))
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(ANSWERS.filter(screen.has)).toEqual([])
+})
+
+it('an answer given on another device takes the place of the buttons', async () => {
+  await open()
+  await offered()
+  decide('accept')
+  await screen.tap('Use the new targets')
+  await screen.until(() => expect(screen.said()).toBe('You already checked in today.'))
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(ANSWERS.filter(screen.has)).toEqual([])
+  expect(s.sent('food.checkIn.decide')).toEqual([])
+})
+
+it('closes the sheet when the answer was given on another device meanwhile', async () => {
+  await open()
+  await screen.tap('Edit')
+  await screen.type('Energy', '2250')
+  decide('accept')
+  await screen.tap('Save')
+  await screen.until(() => expect(screen.said()).toBe('You already checked in today.'))
+  await screen.until(() => expect(screen.sheet()).toBeNull())
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(current.energy).toBe(2310)
+})
+
+it('offers the answers again on a later day', async () => {
+  answered = { ...decide('accept'), date: addDays(todayISO(), -1) }
+  current = { ...current, protein: 150 }
+  await open()
+  expect(await offered()).toEqual(ANSWERS)
+  expect(screen.page()).toContain('A preview of next week')
+  expect(screen.page()).not.toContain("Today's check-in")
+})
+
+it('the targets can still be changed on their own screen after the answer', async () => {
+  decide('accept')
+  await screen.open('/food/checkin?from=targets', {
+    '/food/checkin': <FoodCheckIn />,
+    '/food/targets': <FoodTargets />
+  })
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  await screen.tap(/Targets/)
+  await screen.type('Energy (kcal)', '2400')
+  await screen.tap('Save')
+  await screen.until(() => expect(screen.said()).toBe('Saved'))
+  expect(current.energy).toBe(2400)
 })
 
 it('changes the pace and pauses, each without losing the other settings', async () => {
