@@ -124,6 +124,9 @@ test('nutrition reads the weights in kg and the day note as a line', async () =>
     { date: '2026-12-01', weightKg: 90.72 },
     { date: '2026-12-02', weightKg: 89.81 }
   ])
+  // Written in kg, and not converted yet since a switch to lb.
+  await db.$client`update gym.weigh_ins set unit = 'kg', weight = 90 where date = '2026-12-02'`
+  assert.equal((await weightsKg(db, '2026-12-02', '2026-12-02'))[0]?.weightKg, 90)
   assert.equal(await dayNoteText(db, '2026-12-01'), 'Travelling')
   assert.equal(await dayNoteText(db, '2026-12-02'), 'Flu')
   assert.equal(await dayNoteText(db, '2026-12-03'), null)

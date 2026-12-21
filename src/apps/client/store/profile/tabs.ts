@@ -1,9 +1,13 @@
 import { t } from '@forklift/core/i18n'
+import { unsettled } from '../../lib/edit-times.ts'
+import { patchProfile } from '../../lib/profile-records.ts'
+import { drop, editOf, keyOf, localRecords } from '../../lib/record-sync.ts'
 import { readStored } from '../../lib/stored.ts'
 import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
+import { loadRecs, neverSynced, putRecs, saveEdits } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { say } from './say.ts'
 import { newSession } from './session.ts'
@@ -14,6 +18,7 @@ import {
   readAdopt,
   readOwner,
   readWid,
+  readWidLine,
   readWidOwner,
   storedOwed,
   userShape
@@ -24,6 +29,7 @@ import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
 import { registerCustom } from '@forklift/core/exercises'
 import { type State } from '@forklift/core/model'
 import { mergeStates } from '@forklift/core/sync-merge'
+import { convertStateUnit } from '@forklift/core/units'
 
 /* Two tabs of one browser share the saved copy, and each writes its own copy over it whole. A
    change one tab saved and had not pushed (offline, the server down, a guest who never pushes)
@@ -75,10 +81,10 @@ export function joinSaved(ctx: Ctx, S: State, prev: State | undefined) {
   return sameCopy(merged, S) ? null : merged
 }
 
-// Another tab saved: its copy joins this one's at once, so this tab shows it and never writes
-// over it. When the saved copy holds everything this tab has, this tab takes it as it is, with
-// where it stands with the server (its marker and dirty flag); otherwise the join is saved and
-// pushed like any change.
+// Another tab saved: this one takes that copy at once, with where it stands with the server (its
+// marker and dirty flag), so it shows it and never writes over it (syncFromSaved). With a change here
+// that storage refused, or that the other tab had not seen when it saved, the two are joined instead,
+// saved and pushed like any change.
 // A tab the owner changed under takes the new owner's saved copy as it is, with where it stands
 // with the server: it has no changes of its own to join, only the previous owner's copy, or a
 // guest's, which must not go into it.
@@ -139,6 +145,73 @@ export function claimSaved(ctx: Ctx) {
   if (u && readOwner() === u.id && readWidOwner() !== u.id) persist(ctx, ctx.get().S, false, false)
 }
 
+// Where the sync stands beside the other tab's copy, as saved; null, with this tab's own (`own`) back in its place,
+// when that says nothing of the copy: nothing from the server in it yet, or saved beside another copy.
+function savedRecs(ctx: Ctx, own: Recs): Recs | null {
+  const wasUnsaved = ctx.recsUnsaved
+  ctx.recsUnsaved = false
+  const r = loadRecs(ctx)
+  const apart = !!r.wid && !readWidLine().includes(r.wid)
+  if (r.server === own.server && !neverSynced(r) && !apart) return r
+  if (r.server === own.server) putRecs(r, own)
+  else ctx.recs = own
+  ctx.recsUnsaved = wasUnsaved
+  return null
+}
+
+// The other tab's copy with what this one edited and the server has not settled put onto it, each edit still with
+// its own time and on the version it was made on, so that the server weighs it against what the other tab knows
+// of the record by now. One edited later in the other tab stays as that one left it. False when one of the two has
+// nothing from the server yet: then the copies are joined.
+function takeWithOwnEdits(ctx: Ctx, mine: State, theirs: State): boolean {
+  const own = ctx.recs && { ...ctx.recs }
+  if (!own || own.owner !== ctx.get().user?.id || neverSynced(own)) return false
+  const r = savedRecs(ctx, own)
+  if (!r) return false
+  const there = localRecords(theirs, r.known)
+  const edits = unsettled(mine, own.known, own.edits ?? {}).filter(({ key, edit }) => {
+    const e = editOf(r.edits ?? {}, key, there.get(key))
+    return !e || e.at < edit.at
+  })
+  const unit = (edits.some(e => e.key === 'setting:unit') ? mine : theirs).unit || 'kg'
+  const converted = localRecords(convertStateUnit(mine, unit), own.known)
+  const known = { ...r.known }
+  const noted = { ...r.edits }
+  // Of those on their way, the ones sent as they were before the edit here.
+  const older = (key: string, at: number) => r.inflight?.some(c => keyOf(c.kind, c.id) === key && c.at < at)
+  for (const { key, edit, base, patch } of edits) {
+    if (base) known[key] = base
+    else drop(known, key)
+    const l = converted.get(key)
+    if (l) patch.data = l.data
+    noted[key] = { ...edit, h: l?.h ?? '', ...(older(key, edit.at) ? { again: true } : {}) }
+  }
+  const patches = edits.map(e => e.patch)
+  const to = convertStateUnit(theirs, unit)
+  const S = asState(
+    Object.assign(
+      clone(DEF),
+      patchProfile(to, patches, (kind, id) => known[keyOf(kind, id)]?.o)
+    )
+  )
+  S.active = carryActive(theirs, S)
+  r.known = known
+  r.edits = noted
+  if (sameCopy(S, theirs)) showSaved(ctx, S, theirs, mine)
+  else persist(ctx, S, true, true, false)
+  saveEdits(ctx)
+  return true
+}
+
+/** The other tab's copy, as saved, in place of this one's, with where it stands with the server. */
+function showSaved(ctx: Ctx, S: State, theirs: State, mine: State) {
+  S._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
+  ctx.meta.set(S, { owed: storedOwed() })
+  registerCustom(S.customEx)
+  registerExerciseAliases(S.exAliases, S.exShownName)
+  ctx.set({ S })
+}
+
 export function syncFromSaved(ctx: Ctx) {
   if (ctx.sandbox) return
   if (ctx.handedOver) {
@@ -146,22 +219,26 @@ export function syncFromSaved(ctx: Ctx) {
     return
   }
   const wid = readWid()
-  if (wid === ctx.seenWid || !savedIsMine(ctx)) return
+  const seen = ctx.seenWid
+  if (wid === seen || !savedIsMine(ctx)) return
   const theirs = readSaved()
   if (!theirs) return
   const mine = ctx.get().S
-  const merged = joinTabs(mine, theirs, false)
   ctx.seenWid = wid
-  if (sameCopy(merged, mine)) return
+  const line = readWidLine()
+  // Made on top of all this tab has, the other tab's copy is the later one. Joined like two devices' copies,
+  // what the other tab had just pulled lost to the older copy here.
+  const onTop = !ctx.storeLag && seen !== null && line.includes(seen)
+  if (!onTop && line.length && takeWithOwnEdits(ctx, mine, theirs)) return
+  const merged = onTop ? theirs : joinTabs(mine, theirs, false)
   if (sameCopy(merged, theirs)) {
-    merged._ts = Math.max(Number(theirs._ts) || 0, Number(mine._ts) || 0)
-    ctx.meta.set(merged, { owed: storedOwed() })
-    registerCustom(merged.customEx)
-    registerExerciseAliases(merged.exAliases, merged.exShownName)
-    ctx.set({ S: merged })
+    if (!sameCopy(theirs, mine)) showSaved(ctx, merged, theirs, mine)
     return
   }
-  persist(ctx, merged, true)
+  // Saved, or each tab would go on sending its own copy: not to a tab of an older version of the app, which
+  // joins every copy it hears of and would answer this one with its own.
+  if (!line.length && sameCopy(merged, mine)) return
+  persist(ctx, merged, true, true, false) // each tab notes its own edits
 }
 
 // The owner check in setUser only runs in the tab that signs in. Another tab of the same

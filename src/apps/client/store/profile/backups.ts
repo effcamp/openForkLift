@@ -6,7 +6,7 @@ import { type Ctx } from './context.ts'
 import { DEF, asState, clone, freshState } from './defaults.ts'
 import { carryActive } from './merging.ts'
 import { markOwed, owes } from './owed.ts'
-import { loadRecs, saveRecs, serverDoc } from './records.ts'
+import { loadRecs, noteReplaced, saveRecs, serverDoc, switchedBy } from './records.ts'
 import { persist } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -138,6 +138,8 @@ export function importBackup(
   const server = read?.state || null
   const now = Math.max(Date.now(), highestStamp(cur) + 1, highestStamp(server) + 1, highestStamp(backup) + 1)
   const next = asState(sanitizeAccent(Object.assign(clone(DEF), backup)))
+  // What it meets is converted to its unit, also when its own last switch changed only the label.
+  delete next.unitSet
   // A workout running here lives on this device only: no backup and no server copy holds it,
   // so the import keeps it (in the backup's unit). Only with none running does a backup taken
   // mid-workout bring its own session back. Both the replace and "Merge them in" dropped it.
@@ -194,7 +196,9 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
     r.cursor = Math.max(r.cursor, mergeWith.rev || 0)
     saveRecs(ctx)
   }
+  switchedBy(cur, merged)
   persist(ctx, merged, true)
+  noteReplaced(ctx)
 }
 
 // A replace that is meant to reach the server (backup import, reset) is a deliberate
@@ -207,7 +211,11 @@ export function replaceState(ctx: Ctx, S: State, push = false, { known }: { know
     if (known) ctx.replaceRev = { known }
     else ctx.forceNext = true
   }
-  persist(ctx, keepReset(ctx.get().S, clone(S)), push)
+  const cur = ctx.get().S
+  const next = keepReset(cur, clone(S))
+  if (push) switchedBy(cur, next)
+  persist(ctx, next, push)
+  if (push) noteReplaced(ctx)
 }
 
 // Fires after the moments where losing local data would actually hurt — a workout just

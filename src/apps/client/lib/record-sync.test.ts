@@ -208,11 +208,14 @@ describe('clockOffset', () => {
     expect(clockOffset(10_000, 1_000, 1_200)).toBe(8_900) // device 8.9 s behind
     expect(clockOffset(1_000, 3_600_000, 3_600_400)).toBe(-3_599_200) // device an hour ahead
   })
-  it('is null for an answer without a clock, a clock that is not one, or a round trip too slow to tell', () => {
+  it('is null for an answer without a clock, a clock that is not one, or one put back meanwhile', () => {
     expect(clockOffset(undefined, 1, 2)).toBeNull()
     expect(clockOffset('5', 1, 2)).toBeNull()
     expect(clockOffset(Number.NaN, 1, 2)).toBeNull()
     expect(clockOffset(5, 20_000, 1_000)).toBeNull()
-    expect(clockOffset(5, 0, 10_001)).toBeNull()
+  })
+  it('stays what it was after a round trip too slow to tell, unless that cannot be right', () => {
+    expect(clockOffset(15_000, 0, 20_000, 700)).toBe(700)
+    expect(clockOffset(86_415_000, 0, 20_000, 700)).toBe(86_405_000)
   })
 })

@@ -76,7 +76,11 @@ const change = z.object({
   at: z.number().describe('When the device made the change, ms since the epoch.'),
   ord: z.number().nullable().optional().describe('Where the record sits in its list, for kinds kept in order.'),
   data: z.unknown().optional().describe('The record itself; left out when deleting.'),
-  deleted: z.boolean().optional().describe('True to delete the record.')
+  deleted: z.boolean().optional().describe('True to delete the record.'),
+  unit: z
+    .string()
+    .optional()
+    .describe('The unit the weights in the record are in (kg or lb). Not written when the profile is in the other one.')
 })
 export const syncPushInput = z.object({
   // A change that does not match is passed on as it came (.catch), not refused with the rest:

@@ -4,7 +4,8 @@
 
      BENCH_OUT=/tmp/x.json pnpm bench:records
 
-   Sync: a first pull, a pull with nothing new, a push of one edited workout. Screens: the first
+   Sync: a first pull, a pull with nothing new, a push of one edited workout, an edit while
+   signed in. Screens: the first
    render of History, Stats and Plan, and an edit until the screen shows it. Medians, in ms. Results
    and how to read them: root docs/perf/gym-query.md. */
 import { writeFileSync } from 'node:fs'
@@ -130,6 +131,14 @@ it('times the gym records', { timeout: 600_000 }, async () => {
     i => editLast('n' + i)
   )
   expect(useStore.getState().sync.status).toBe('ok')
+  // As on a phone: signed in, with an edit's push waiting while the next is made.
+  await time('store: edit a workout, signed in', i => editLast('s' + i))
+  await time('store: tick a set of the running workout, signed in', i =>
+    useStore.getState().update(s => {
+      s.active = { id: 'a', d: today(), start: 1, entries: [], note: 't' + i } as never
+    })
+  )
+  await useStore.getState().pushState()
 
   // The screens next, with no sync in the way.
   useStore.setState({ user: null })

@@ -1,7 +1,7 @@
 // What the parts of the profile store share: the store itself, and what is running or waiting on this device
 // (a push in its wait, a request on its way, a sign-in's open question). None of it is saved as it is; what a
 // restart has to know is written to storage by the part that decides it (storage.ts has the keys).
-import { CLOCK_KEY, readOwner, readWid } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, readOwner, readWid } from './storage.ts'
 import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
 import type { Known } from '../../lib/record-sync.ts'
@@ -84,18 +84,20 @@ export interface Ctx {
   storeLag: boolean
   /** What this device last agreed with the server about each record (records.ts). */
   recs: Recs | null
+  /** `recs` as storage last had it from this tab, to tell whether another has written it. */
+  recsText: string | null
   /** Storage refused `recs`: only then is the copy in memory the one that counts. */
   recsUnsaved: boolean
-  /** When this device's last change was made, on the server's clock. */
-  lastEditAt: number
   /** The server's clock minus this device's, as the last sync measured it. Kept, so an edit made offline after
    *  a restart is corrected too (#92). */
   clockSkew: number
+  /** The server's clock in its last answer. Kept too. */
+  heard: number
 }
 
-const readSkew = () => {
+const readClock = (key: string) => {
   try {
-    return Number(localStorage.getItem(CLOCK_KEY)) || 0
+    return Number(localStorage.getItem(key)) || 0
   } catch {
     return 0
   }
@@ -136,7 +138,8 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   meta: new WeakMap(),
   storeLag: false,
   recs: null,
+  recsText: null,
   recsUnsaved: false,
-  lastEditAt: 0,
-  clockSkew: readSkew()
+  clockSkew: readClock(CLOCK_KEY),
+  heard: readClock(HEARD_KEY)
 })

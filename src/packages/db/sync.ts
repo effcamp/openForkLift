@@ -9,6 +9,10 @@
      every sync answer), and an `at` in the server's future is taken as now, so a phone whose
      clock runs ahead cannot win every conflict (#92). The loser hears what the record is now. `opId` makes a retry harmless: a change
      already applied gets its first answer again and changes nothing.
+     A change may say which unit its weights are in (`unit`). When the profile is in the other one by then, it
+     is answered `invalid` with OTHER_UNIT and not remembered: the device pulls the switch, converts, and sends
+     it anew. One that does not say (an older app) is taken to be in the profile's unit. Each record keeps the
+     unit it was written in, so a device that switches knows what was written before the switch (#442).
    - `changesSince` returns every record written after a cursor (its `seq`), tombstones included,
      oldest first, and the cursor to ask from next time.
    - `writeDiff` writes what changed between two copies of the profile document: how the gym API
@@ -22,7 +26,7 @@
    lock. Whatever writes a record takes that lock first. */
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
-import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'
+import { LIST_KINDS, OTHER_UNIT, liftColumns, listIds, placeList, splitProfile } from './records.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 
 export const TABLE_NAMES: Record<Kind, string> = {
@@ -63,6 +67,8 @@ export interface Change {
   ord?: number | null
   data?: unknown
   deleted?: boolean
+  /** The unit its weights are in, for it to be refused once the profile is in the other. */
+  unit?: string | null
 }
 
 export interface SyncedRecord {
@@ -73,6 +79,8 @@ export interface SyncedRecord {
   ord: number | null
   deleted: boolean
   data: unknown
+  /** The unit the weights in it are in; left out where that is not known. */
+  unit?: string
 }
 
 export type ChangeResult =
@@ -88,6 +96,7 @@ type Row = {
   deleted_at: Date | null
   edited_at: string | number | null
   data: unknown
+  unit: string | null
 }
 const toRecord = (kind: Kind, r: Row): SyncedRecord => ({
   kind,
@@ -96,7 +105,8 @@ const toRecord = (kind: Kind, r: Row): SyncedRecord => ({
   seq: Number(r.seq),
   ord: r.ord,
   deleted: !!r.deleted_at,
-  data: r.data
+  data: r.data,
+  ...(r.unit ? { unit: r.unit } : {})
 })
 
 /** What is wrong with a change, or null. */
@@ -121,7 +131,8 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
   const table = sql(TABLE_NAMES[c.kind])
   const version = (cur?.version || 0) + 1
   const deleted = !!c.deleted
-  const data = deleted ? (cur?.data ?? null) : (c.data ?? null)
+  // A deleted record stays as it was, in the unit it was in.
+  const { data = null, unit = null } = (deleted ? cur : c) ?? {}
   const ord = c.ord !== undefined ? c.ord : (cur?.ord ?? null)
   // A map entry's columns come from its id and may not be null, which Postgres checks on the row to
   // insert even when the record is there and only updated: a deletion needs them too.
@@ -134,9 +145,11 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
     id: c.id,
     version,
     ord,
-    edited_at: c.at,
+    // Made on top of the edit before it, so never older: an item only placed anew comes with 0.
+    edited_at: Math.max(c.at, Number(cur?.edited_at ?? c.at)),
     deleted_at: deleted ? now : null,
     data: data === null ? null : JSON.stringify(data),
+    unit,
     updated_at: now,
     ...cols
   }
@@ -153,6 +166,28 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
 /** Waits for every write of records under way, and keeps new ones out until the transaction ends. A
     statement of its own, so that the one after it sees what was committed meanwhile. */
 const lockProfile = (sql: TransactionSql) => sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
+
+/** The unit the profile is in, null when it says none. */
+async function profileUnit(sql: TransactionSql): Promise<string | null> {
+  const [is] = await sql<
+    { unit: string | null }[]
+  >`select data #>> '{}' as unit from gym.settings where id = 'unit' and deleted_at is null`
+  return is?.unit ?? null
+}
+/** Every record is in this unit now without its numbers changing: "Keep the numbers, change the label". */
+async function relabel(sql: TransactionSql, unit: string | null): Promise<void> {
+  for (const kind of KINDS)
+    await sql`update ${sql(TABLE_NAMES[kind])} set unit = ${unit} where unit is distinct from ${unit}`
+}
+const relabels = (c: Change) =>
+  c.kind === 'setting' && c.id === 'unitSet' && (c.data as { convert?: boolean } | null)?.convert === false
+
+/** Writes a change to a profile in `unit`. */
+async function writeIn(sql: TransactionSql, unit: string | null, c: Change, cur: Row | null) {
+  const written = await write(sql, { ...c, unit: c.unit ?? unit }, cur)
+  if (relabels(c)) await relabel(sql, unit)
+  return written
+}
 
 /** Applies a batch of changes in order, each in its own transaction. */
 export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<ChangeResult[]> {
@@ -172,20 +207,25 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
       await lockProfile(sql)
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result
+      const unit = await profileUnit(sql)
+      if (c.unit && unit && c.unit !== unit) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
       const [cur = null] = await sql<
         Row[]
-      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[c.kind])} where id = ${c.id} for update`
+      >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[c.kind])} where id = ${c.id} for update`
       let r: ChangeResult
       const onBase = (cur?.version || 0) === c.baseVersion
       // A conflict: the later edit wins, the incoming one on a tie. A record from the import has
       // no edit time and loses to any edit.
       if (onBase || !cur || c.at >= Number(cur.edited_at ?? -Infinity)) {
-        // Deleting what is already deleted, or a record that never was, changes nothing.
-        if (c.deleted && (!cur || cur.deleted_at))
+        // Deleting what is already deleted, or a record that never was, changes nothing but when it was deleted
+        // last: an edit made before that does not bring it back.
+        if (c.deleted && (!cur || cur.deleted_at)) {
+          if (cur && c.at > Number(cur.edited_at ?? -Infinity))
+            await sql`update ${sql(TABLE_NAMES[c.kind])} set edited_at = ${c.at} where id = ${c.id}`
           r = cur
             ? { opId: c.opId, status: 'ok', version: cur.version, seq: Number(cur.seq) }
             : { opId: c.opId, status: 'ok', version: 0, seq: 0 }
-        else r = { opId: c.opId, status: 'ok', ...(await write(sql, c, cur)) }
+        } else r = { opId: c.opId, status: 'ok', ...(await writeIn(sql, unit, c, cur)) }
       } else {
         r = { opId: c.opId, status: 'kept', record: toRecord(c.kind, cur) }
       }
@@ -208,7 +248,7 @@ export async function changesSince(
   const sql = db.$client
   const parts = KINDS.map(
     k =>
-      sql`select ${k}::text as kind, id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[k])} where seq > ${since}`
+      sql`select ${k}::text as kind, id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[k])} where seq > ${since}`
   )
   const union = parts.reduce((a, b) => sql`${a} union all ${b}`)
   const rows = await sql<(Row & { kind: Kind })[]>`select * from (${union}) all_records order by seq limit ${limit + 1}`
@@ -257,6 +297,8 @@ const canonical = (v: unknown): unknown =>
       : v
 const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
+const unitOf = (S: Record<string, unknown>) => (typeof S.unit === 'string' ? S.unit : null)
+
 /** Writes the document `S` as records, edited at `at`: a record that differs is rewritten, one the
     document no longer has is deleted, the rest stay as they are. Returns how many were written. */
 export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date.now()): Promise<number> {
@@ -267,7 +309,7 @@ export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date
     for (const kind of KINDS) {
       const rows = await sql<
         Row[]
-      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[kind])}`
+      >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[kind])}`
       const have = new Map(rows.map(r => [r.id, r]))
       for (const r of rows) {
         if (r.deleted_at || want.has(kind + '\u0000' + r.id)) continue
@@ -280,13 +322,23 @@ export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date
         if (cur && !cur.deleted_at && same(cur.data, rec.data ?? null) && (cur.ord ?? null) === rec.ord) continue
         await write(
           sql,
-          { opId: '', kind, id: rec.id, baseVersion: cur?.version || 0, at, ord: rec.ord, data: rec.data },
+          {
+            opId: '',
+            kind,
+            id: rec.id,
+            baseVersion: cur?.version || 0,
+            at,
+            ord: rec.ord,
+            data: rec.data,
+            unit: unitOf(S)
+          },
           cur
         )
         n++
         want.delete(key)
       }
     }
+    await relabel(sql, unitOf(S))
     return n
   })
 }
@@ -314,15 +366,16 @@ async function writeChanged(
   r: ProfileRecord,
   prev: ProfileRecord | undefined,
   place: number | undefined,
-  at: number
+  { at, unit }: { at: number; unit: string | null }
 ): Promise<boolean> {
   if (prev && place === undefined && same(prev.data, r.data)) return false
   const [cur = null] = await sql<
     Row[]
-  >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
+  >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
   const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
   if (cur && !cur.deleted_at && same(cur.data, r.data) && (cur.ord ?? null) === ord) return false
-  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur?.version || 0, at, ord, data: r.data }, cur)
+  const baseVersion = cur?.version || 0
+  await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion, at, ord, data: r.data, unit }, cur)
   return true
 }
 
@@ -363,19 +416,21 @@ export async function writeDiff(
       )
     }
     let n = 0
+    const unit = unitOf(after)
     for (const r of now) {
       const prev = old.get(r.kind + '\u0000' + r.id)
-      if (await writeChanged(sql, r, prev, places.get(r.kind)?.get(r.id), at)) n++
+      if (await writeChanged(sql, r, prev, places.get(r.kind)?.get(r.id), { at, unit })) n++
     }
     for (const [key, r] of old) {
       if (nowKeys.has(key)) continue
       const [cur = null] = await sql<
         Row[]
-      >`select id, version, seq, ord, deleted_at, edited_at, data from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
+      >`select id, version, seq, ord, deleted_at, edited_at, data, unit from ${sql(TABLE_NAMES[r.kind])} where id = ${r.id} for update`
       if (!cur || cur.deleted_at) continue
       await write(sql, { opId: '', kind: r.kind, id: r.id, baseVersion: cur.version, at, deleted: true }, cur)
       n++
     }
+    if (unit !== unitOf(before)) await relabel(sql, unit)
     return { written: n, rev: await readCursor(sql) }
   })
 }

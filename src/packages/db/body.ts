@@ -6,7 +6,8 @@
      `body_measurements`, `day_notes`) into the records, once: a day the records already have
      keeps theirs, and the nutrition rows go either way, so a second run finds nothing to do.
 
-   The gym keeps a weight in the profile's unit (the `unit` setting, kg or lb) and a length in cm. */
+   The gym keeps a weight in the profile's unit (the `unit` setting, kg or lb), or for a while after a switch in
+   the one before it (the record's own `unit`), and a length in cm. */
 import type { Db } from './index.ts'
 import { applyChanges, TABLE_NAMES } from './sync.ts'
 import type { Change } from './sync.ts'
@@ -26,14 +27,14 @@ export async function weightUnit(db: Db): Promise<'kg' | 'lb'> {
     the day's own value, the last one written when a day has more than one record. */
 export async function weightsKg(db: Db, from: string, to: string): Promise<{ date: string; weightKg: number }[]> {
   const unit = await weightUnit(db)
-  const rows = await db.$client<{ date: string; weight: number }[]>`
-    select distinct on (date) to_char(date, 'YYYY-MM-DD') as date, weight
+  const rows = await db.$client<{ date: string; weight: number; unit: string | null }[]>`
+    select distinct on (date) to_char(date, 'YYYY-MM-DD') as date, weight, unit
       from gym.weigh_ins
      where deleted_at is null and weight > 0 and date between ${from} and ${to}
      order by date, seq desc`
   return rows.map(r => ({
     date: r.date,
-    weightKg: unit === 'lb' ? Math.round((r.weight / LB_PER_KG) * 100) / 100 : r.weight
+    weightKg: (r.unit ?? unit) === 'lb' ? Math.round((r.weight / LB_PER_KG) * 100) / 100 : r.weight
   }))
 }
 
