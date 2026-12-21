@@ -12,7 +12,7 @@
    An entry holds the hash of what its edit left, so one the copy moved on from in another way (an
    older copy put back, another tab's merged in) is not read as the time of what is there now. */
 import { isRecordField, LIST_KINDS, listIds, placeList, splitProfile } from './profile-records.ts'
-import type { Kind, ProfileRecord } from './profile-records.ts'
+import type { Kind, ProfileRecord, RecordPatch } from './profile-records.ts'
 import {
   DEFAULT_AT,
   differs,
@@ -110,8 +110,7 @@ export function noteEdits(
     const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
     const e = edits[key]
     const last = e?.h === (before ? hashOf(before.data) : '') ? e : undefined
-    // With a switch before it still on its way, what waits is converted too, and is to go out the other way.
-    const byUnit = converted && sent.has(key) && key !== 'setting:unitSet' && !sent.has('setting:unit')
+    const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
     const again = !!last?.again || (sent.has(key) && !byUnit)
     if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
     else next[key] = entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again)
@@ -203,6 +202,21 @@ export function editsPastSwitch(
       out[key] = entry({ at }, e.h, sent.has(key))
   }
   return out
+}
+
+/** What this copy holds edited and not settled, as changes to put onto another copy, each on the version it was
+    made on and with its entry of `edits`. */
+export function unsettled(S: Doc, known: Known, edits: Edits) {
+  const local = localRecords(S, known)
+  const of = (key: string): RecordPatch => {
+    const l = local.get(key)
+    if (l) return { kind: l.kind, id: l.id, ord: l.ord, data: l.data }
+    const at = key.indexOf(':')
+    return { kind: key.slice(0, at) as Kind, id: key.slice(at + 1), deleted: true }
+  }
+  return Object.keys(edits)
+    .filter(key => editOf(edits, key, local.get(key)))
+    .map(key => ({ key, patch: of(key), edit: edits[key]!, base: known[key] }))
 }
 
 /** The edits after this copy (`S`) was mended on load. An edit whose record lost nothing is still that edit; of

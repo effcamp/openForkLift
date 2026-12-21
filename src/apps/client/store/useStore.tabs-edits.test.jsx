@@ -121,6 +121,28 @@ describe('a pull of one tab that lands after the other has pushed', () => {
     for (const S of everywhere()) expect(S.get('w1')).toBe('B')
   })
 
+  it.each([['edited', S => { S.workouts[0].note = 'theirs' }, 'theirs'], ['deleted', S => { S.workouts.shift() }, undefined]])('nor what another device %s, with no room for the copy of that one', async (_, mut, ends) => {
+    there(mut)
+    clock += 10_000
+    const set = Storage.prototype.setItem
+    let full
+    await lateWhile(async () => {
+      full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+        if (k === 'gym_state_v1') throw new Error('full')
+        return set.call(this, k, v)
+      })
+      tabs[1].getState().update(S => { S.restSec = 45 })
+      clock += 1000
+      await tabs[1].getState().pushState()
+    })
+    full.mockRestore()
+    clock += 1000
+    tabs[0].getState().update(S => { S.warmupSec = 75 })
+    tell()
+    await settle()
+    for (const S of everywhere()) expect([S.get('w1'), S.get('rest')]).toEqual([ends, 45])
+  })
+
   it('nor bring back what that one deleted', async () => {
     edit('A')
     await tabs[1].getState().pushState()
@@ -157,7 +179,7 @@ it('an edit saved in the same moment as the other tab saves a pull is not lost',
   tell()
   expect(tabs[0].getState().S.workouts[0].note).toBe('mine')
   await settle()
-  for (const S of everywhere()) expect(S.get('w1')).toBe('mine')
+  for (const S of everywhere()) expect([S.get('w1'), S.get('rest')]).toEqual(['mine', 45])
 })
 
 describe('any order', () => {

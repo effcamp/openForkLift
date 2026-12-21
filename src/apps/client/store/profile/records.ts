@@ -123,7 +123,7 @@ export function noteReplaced(ctx: Ctx) {
   saveEdits(ctx)
 }
 
-const neverSynced = (r: Recs) => !r.cursor && !Object.keys(r.known).length && !r.inflight
+export const neverSynced = (r: Recs) => !r.cursor && !Object.keys(r.known).length && !r.inflight
 
 /** What the sync knows of this account on this server. `unpaired`: a phone that has not read yet which server it
     is paired with, or lost that, gets what it had with the last one. */
@@ -207,6 +207,13 @@ export function takeRecords(ctx: Ctx, out: { S: Doc; known: Known; edits: Edits;
 // unit before the records are taken in, so what it logged in the old unit is not read under the
 // new label (55 kg shown as 55 lb). The records that converts differ from the server's and go up.
 export function inPulledUnit(S: State, got: SyncedRecord[]): State {
+  const unit = pulledUnit(got)
+  if (!unit?.convert || unit.to === (S.unit || 'kg') || unit.at <= (S.unitSet?.at || 0)) return S
+  return convertStateUnit(S, unit.to)
+}
+
+/** The unit these records bring, whether the switch to it converted, and when it was made. */
+function pulledUnit(got: SyncedRecord[]) {
   const last = (id: string) => {
     let x: SyncedRecord | null = null
     for (const r of got) if (r.kind === 'setting' && r.id === id && !r.deleted) x = r
@@ -214,17 +221,23 @@ export function inPulledUnit(S: State, got: SyncedRecord[]): State {
   }
   const to = last('unit')?.data as 'kg' | 'lb' | undefined
   const set = last('unitSet')?.data as { convert?: boolean; at?: number } | undefined
-  if (!to || to === (S.unit || 'kg') || !set?.convert || (set.at || 0) <= (S.unitSet?.at || 0)) return S
-  return convertStateUnit(S, to)
+  return to && { to, convert: !!set?.convert, at: set?.at || 0, version: last('unit')?.version ?? 0 }
 }
 
-// Whether a switch of the unit writes this record anew. `to`: the other unit than the one it is in.
-function hasWeights(r: SyncedRecord, to: 'kg' | 'lb'): boolean {
+// A pulled switch is one this device knows already, or sent and has not heard the answer of.
+function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): boolean {
+  if ((r.known['setting:unit']?.v ?? 0) >= version) return true
+  const made = (c: { data?: unknown }) => (c.data as { at?: number } | null)?.at === at
+  return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
+}
+
+// Whether a switch of the unit writes this record, which is in `unit`, anew.
+function hasWeights(r: SyncedRecord, unit: 'kg' | 'lb'): boolean {
   const { S, known } = fromRecords([r])
   if (!S) return false
-  const one = asState(Object.assign(clone(DEF), S, { unit: to === 'kg' ? 'lb' : 'kg' }))
+  const one = asState(Object.assign(clone(DEF), S, { unit }))
   const hash = (of: State) => localRecords(of, known).get(keyOf(r.kind, r.id))?.h
-  return hash(convertStateUnit(one, to)) !== hash(one)
+  return hash(convertStateUnit(one, unit === 'kg' ? 'lb' : 'kg')) !== hash(one)
 }
 
 /** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
@@ -276,10 +289,10 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S) {
-      const edits = editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => hasWeights(x, S.unit || 'kg'), serverNow(ctx))
-      r.edits = convertEdits(S, base, { ...r, known: converted, edits, defaults: DEF })
-    }
+    const unit = pulledUnit(got)
+    if (unit?.convert && !ownSwitch(r, unit))
+      r.edits = editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, x => hasWeights(x, unit.to), serverNow(ctx))
+    if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
     const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,

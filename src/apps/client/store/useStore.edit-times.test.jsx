@@ -491,6 +491,59 @@ it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a r
   expect([store().S.unit, w1()]).toEqual(['lb', ends])
 })
 
+describe.each([['', async () => {}], [', with a restart', restart]])('a unit switch elsewhere is no edit of what it converts%s', (_, between) => {
+  const lbThere = () => there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+  const shown = S => [S.unit, ...S.workouts.map(w => `${w.id} ${w.note} ${Math.round(w.entries[0].sets[0].w)}`)]
+  const ends = async expected => {
+    await between()
+    await settle()
+    expect([shown(store().S), shown(server.doc())]).toEqual([expected, expected])
+  }
+
+  it.each([['waiting', async () => {}], ['made while another waited', () => here(rest(45))]])('an edit here from before it, %s, stays', async (_, first) => {
+    link = 'down'
+    await first()
+    await here(note('corrected'))
+    lbThere()
+    await ends(['lb', 'w1 corrected 221', 'w2 other 221'])
+  })
+
+  it('a deletion too', async () => {
+    link = 'down'
+    await here(drop)
+    lbThere()
+    await ends(['lb', 'w2 other 221'])
+  })
+
+  it('an edit made there after it wins over an earlier one here', async () => {
+    link = 'down'
+    await here(note('corrected'))
+    lbThere()
+    there(note('later'))
+    await ends(['lb', 'w1 later 221', 'w2 other 221'])
+  })
+
+  it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
+    link = 'down'
+    await store().setUnit('lb')
+    later()
+    lbThere()
+    await store().setUnit('kg')
+    later()
+    await ends(['kg', 'w1 first 100', 'w2 other 100'])
+  })
+
+  it('switched here and back with nothing switched there, an edit made there stays', async () => {
+    link = 'down'
+    await store().setUnit('lb')
+    later()
+    there(note('theirs'))
+    await store().setUnit('kg')
+    later()
+    await ends(['kg', 'w1 theirs 100', 'w2 other 100'])
+  })
+})
+
 it('of more converted records than one push takes, each loses to an edit made elsewhere', async () => {
   there(S => { for (let i = 0; i < 700; i++) S.workouts.push(workout('x' + i, 'old', '2026-11-01')) })
   await store().pullState()
