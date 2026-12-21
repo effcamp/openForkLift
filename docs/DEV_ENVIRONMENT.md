@@ -110,6 +110,10 @@ change can affect, and leave the full run for before you push. From `src/apps/cl
 store, `test/setup.js`, the Vite config) still runs most or all of the suite. `pnpm test` runs
 everything.
 
+**Time zones.** `pnpm test:tz [files]` (here and in `src/packages/core`) runs tests in UTC, America/Halifax and
+Australia/Lord_Howe, one after the other; run it on what you change around dates and times. `TZ_ZONES=Asia/Tokyo`
+picks other zones. CI runs both suites in all three: UTC is the runner's own, the other two have jobs of their own.
+
 **DOM only where needed.** Test files run in Node by default. A file that needs a browser DOM starts
 with `// @vitest-environment happy-dom`; leave it off for logic, API and storage tests, since setting up
 happy-dom costs time in every file that asks for it. `test/setup.js` loads happy-dom only in DOM

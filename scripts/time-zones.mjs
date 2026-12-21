@@ -5,7 +5,7 @@
 // (`pnpm test:tz lib/time.test.ts`). TZ_ZONES=Asia/Tokyo,UTC picks other zones.
 import { spawnSync } from 'node:child_process'
 
-const zones = (process.env.TZ_ZONES ?? 'UTC,America/Halifax,Australia/Lord_Howe').split(',')
+const zones = (process.env.TZ_ZONES || 'UTC,America/Halifax,Australia/Lord_Howe').split(',')
 const failed = []
 for (const zone of zones) {
   console.log(`\n── TZ=${zone} ──`)

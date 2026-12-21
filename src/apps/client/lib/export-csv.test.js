@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { csvField, workoutsCSV, workoutRows, bodyCSV, WORKOUT_COLUMNS } from './export-csv.ts'
 import { parseCSV } from '../test/utils/csv.js'
 
@@ -67,6 +67,8 @@ describe('the workout CSV', () => {
     expect(text.startsWith('﻿')).toBe(true)
     expect(text).toContain('\r\n')
     expect(rows[0]).toEqual(WORKOUT_COLUMNS)
+    // drops, sides, holds and cardio too: a short row would put its values under the wrong heading
+    expect(rows.filter(r => r.length !== WORKOUT_COLUMNS.length)).toEqual([])
     // 3 bench (the unticked one is left out) + 2 raises + 1 curl, 2 drops, 2 sides + 2 holds + 1 grip + 2 cardio + 1 squat
     expect(body.length).toBe(16)
   })
@@ -120,6 +122,32 @@ describe('the workout CSV', () => {
 
 })
 
+describe('the times of the workout CSV (#92)', () => {
+  const tz = process.env.TZ
+  afterEach(() => { if (tz === undefined) delete process.env.TZ; else process.env.TZ = tz })
+  const times = (start, end) => {
+    const rows = workoutRows({ unit: 'kg', workouts: [{ id: 'w', d: '2026-11-01', start, end, name: 'Push', entries: [{ id: '0025', sets: [{ w: 80, r: 8, done: true }] }] }] })
+    return ['date', 'start_time', 'start_utc_offset', 'end_time', 'end_utc_offset'].map(c => rows[0][WORKOUT_COLUMNS.indexOf(c)])
+  }
+
+  it('say how far they are from UTC, on each side of a clock change', () => {
+    // Halifax puts its clocks back at 02:00 on 1 November 2026, so 01:30 comes twice.
+    process.env.TZ = 'America/Halifax'
+    const first = Date.parse('2026-11-01T04:30:00Z')
+    expect(times(first, first + 3600e3)).toEqual(['2026-11-01', '2026-11-01 01:30', 'UTC-03:00', '2026-11-01 01:30', 'UTC-04:00'])
+    process.env.TZ = 'Australia/Lord_Howe'
+    expect(times(first, first + 3600e3)).toEqual(['2026-11-01', '2026-11-01 15:30', 'UTC+11:00', '2026-11-01 16:30', 'UTC+11:00'])
+  })
+  it('leave the offset out where there is no time', () => {
+    expect(times(0, 0)).toEqual(['2026-11-01', '', '', '', ''])
+    expect(times(1.79e18, 1.8e18)).toEqual(['2026-11-01', '', '', '', ''])
+  })
+  it('reach the file as they are, not marked as a formula', () => {
+    const [head, row] = parseCSV(workoutsCSV(state())).slice(0, 2)
+    expect(row[head.indexOf('start_utc_offset')]).toMatch(/^UTC[+-]\d\d:\d\d$/)
+  })
+})
+
 describe('the body CSV', () => {
   const text = bodyCSV(state())
   const rows = parseCSV(text)
@@ -141,10 +169,8 @@ describe('a note on one set (v1.4.5)', () => {
     ] }] }
     const rows = workoutRows(S)
     const col = name => WORKOUT_COLUMNS.indexOf(name)
-    expect(WORKOUT_COLUMNS.at(-4)).toBe('set_note')
-    expect(WORKOUT_COLUMNS.at(-3)).toBe('tempo')
-    expect(WORKOUT_COLUMNS.at(-2)).toBe('bands')
-    expect(WORKOUT_COLUMNS.at(-1)).toBe('set_color')
+    // New columns go at the end, so one a spreadsheet already reads keeps its place.
+    expect(WORKOUT_COLUMNS.slice(-6)).toEqual(['set_note', 'tempo', 'bands', 'set_color', 'start_utc_offset', 'end_utc_offset'])
     expect(rows.map(r => [r[col('note')], r[col('set_note')]])).toEqual([['all good', ''], ['', 'grip slipped']])
   })
 })

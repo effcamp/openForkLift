@@ -14,6 +14,7 @@ import {
   isDay,
   isoWeek,
   noonOf,
+  offsetOf,
   startOfDay,
   startOfWeek,
   today,
@@ -127,6 +128,9 @@ describe.each(ZONES)('in %s', zone => {
     expect(dayOf(evening, 'UTC')).toBe('2026-12-15')
     expect(clockOf(evening, 'UTC')).toBe('01:30')
     expect(clockOf(evening, 'Australia/Lord_Howe')).toBe('12:30')
+    expect(offsetOf(evening, 'America/Halifax')).toBe('-04:00')
+    expect(offsetOf(evening, 'UTC')).toBe('+00:00')
+    expect(offsetOf(at('2026-07-01T00:00:00Z'), 'Australia/Lord_Howe')).toBe('+10:30')
     expect(dayOf(evening)).toBe(dayOf(evening, zone))
     expect(clockOf(evening + 0.5, 'UTC')).toBe('01:30')
   })
