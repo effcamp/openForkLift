@@ -1,13 +1,18 @@
 import { readHealth, syncHealth } from '../../lib/health-sync.ts'
 import { MOBILE, nativeLoad, nativeSave, readJsonFile, syncReminder, writeJsonFile } from '../../lib/mobile.ts'
 import { type Pairing } from '../../lib/remote.ts'
+import { patchProfile, type Kind } from '../../lib/profile-records.ts'
+import { isDefault, keyOf, localRecords, type Known } from '../../lib/record-sync.ts'
+import { type Broken } from '../../lib/saved-data.ts'
 import { setAsideText } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone } from './defaults.ts'
+import { recsAfterMending } from './loading.ts'
+import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
-import { changedAt, noteChange } from './records.ts'
+import { changedAt, loadRecs, neverSynced, noteChange, putRecs, saveRecs } from './records.ts'
 import { live, persist, stopTimer } from './saving.ts'
-import { readable, tellSetAside } from './set-aside.ts'
+import { checked, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner } from './storage.ts'
 import { type User } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -99,8 +104,54 @@ function isWhole(of: MirrorOwner | null, who: string, saved: Partial<State>) {
     later than that, and localStorage lost it. */
 export function takeMirror(ctx: Ctx, saved: Partial<State>) {
   const prev = ctx.get().S
-  persist(ctx, asState(sanitizeAccent(Object.assign(clone(DEF), readable(ctx, saved, 'file')))), false, false)
+  const { state, broken } = checked(ctx, saved, 'file')
+  const file = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
+  persist(ctx, broken.length ? mendFile(ctx, prev, file, { saved, broken }) : file, false, false)
   noteChange(ctx, prev, ctx.get().S, { at: changedAt(ctx) })
+}
+
+// The file's copy where some of it could not be read (#452). That is no edit, and no deletion: each record that lost
+// something stays as the copy here (`prev`) has it, with what the sync knows and noted of it. One that is not here
+// either is treated as one broken in localStorage is (mendRecords), and comes back from the server. What the
+// sync knows goes first: stopped before the copy is saved, the next start takes the same file again.
+function mendFile(ctx: Ctx, prev: State, file: State, was: { saved: Partial<State>; broken: Broken[] }): State {
+  const { saved, broken } = was
+  const r = ctx.get().user ? loadRecs(ctx, true) : null
+  const known = r?.known ?? {}
+  // Its numbers are most likely in the unit this copy is in, not in the default one.
+  if (broken.some(b => b.key === 'setting:unit')) file.unit = prev.unit
+  // In a list, each goes where the broken one stood.
+  const places = localRecords(saved, known)
+  const placeOf = (kind: Kind, id: string) => places.get(keyOf(kind, id))?.ord ?? known[keyOf(kind, id)]?.o
+  const here = stillHere(inUnitWith(prev, file), file, broken, known)
+  const S = asState(
+    patchProfile(
+      file,
+      here.map(l => ({ ...l, ord: placeOf(l.kind, l.id) ?? l.ord })),
+      placeOf
+    )
+  )
+  const taken = new Set(here.map(l => keyOf(l.kind, l.id)))
+  const rest = broken.filter(b => !b.whole && !taken.has(b.key))
+  if (!r || neverSynced(r) || !rest.length) return S
+  const mended = recsAfterMending(S, r, rest)
+  putRecs(r, mended.recs)
+  saveRecs(ctx)
+  return mended.S
+}
+
+/** The records of `prev` that stand in for those of the file that lost something. Of a whole list that is gone, or
+    one with a row that lost its name too ('#3', its place), that is every record the file does not hold. */
+function stillHere(prev: State, file: State, broken: Broken[], known: Known) {
+  const there = localRecords(file, known)
+  // Two rows of one name, told apart by their order: which is which is not certain any more.
+  const renamed = new Set(broken.filter(b => !b.whole && b.gone && !b.lost).map(b => b.key))
+  const named = new Set(broken.filter(b => b.lost && !renamed.has(b.key)).map(b => b.key))
+  const lists = broken.filter(b => b.whole || /^\w+:#\d+$/.test(b.key)).map(b => b.key.replace(/#\d+$/, ''))
+  return [...localRecords(prev, known)]
+    .filter(([key]) => named.has(key) || (!there.has(key) && lists.some(of => key.startsWith(of))))
+    .filter(([key, l]) => !isDefault(l, known[key], DEF)) // never chosen here: what is left in the file says more
+    .map(([, l]) => l)
 }
 
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
