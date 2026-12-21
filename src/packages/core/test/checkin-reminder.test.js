@@ -54,6 +54,8 @@ describe('check-in reminder', () => {
     const early = buildCheckinNotifications(S, { now: new Date(2026, 10, 8, 6, 0) })
     expect(early[0].schedule.at.getHours()).toBe(7)
     expect(early[0].title).toBe('Check-in time')
+    // the day and time it is meant for, for a phone that changes zone
+    expect(early[0].extra).toEqual({ date: '2026-11-08', time: '07:30' })
     expect(buildCheckinNotifications({ ...S, checkinReminder: { on: false } }, { now })).toEqual([])
   })
 })

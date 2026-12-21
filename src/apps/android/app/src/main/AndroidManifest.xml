@@ -94,6 +94,18 @@
             android:permission="android.permission.BIND_JOB_SERVICE"
             android:exported="false" />
 
+        <!-- Workout-day, missed-day and check-in reminders after a change of zone (ReminderZone):
+             queued as moments, they are moved to the same time on the new clock. After a boot too,
+             for a zone that changed before the first unlock. -->
+        <receiver
+            android:name=".ReminderZoneReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
+
         <!-- Supplement and meal reminders (FoodReminders): the alarm, the tap on Mark as taken or
              Log it, and what makes the alarm need setting again. System broadcasts and this app's
              own PendingIntents only. The job sends a tap that found no connection, once there is
@@ -230,7 +242,8 @@
     <uses-permission android:name="android.permission.health.READ_BASAL_METABOLIC_RATE" />
     <!-- Vitals (v1.4.5), asked for together when their switch is turned on, after an explanation
          in the app: last night's sleep, resting heart rate, heart rate variability and steps, for
-         the Daily form card and the pre-workout check-in. Foreground only, kept on the phone. -->
+         the Daily form card and the pre-workout check-in. Foreground only, kept on the phone unless
+         everything is sent to the server (below). -->
     <uses-permission android:name="android.permission.health.READ_SLEEP" />
     <uses-permission android:name="android.permission.health.READ_RESTING_HEART_RATE" />
     <uses-permission android:name="android.permission.health.READ_HEART_RATE_VARIABILITY" />
@@ -239,6 +252,36 @@
          run from Strava or the watch, a padel match), shown as activities in the calendar and
          the recovery map. Foreground only, the last 30 days. -->
     <uses-permission android:name="android.permission.health.READ_EXERCISE" />
+    <!-- Everything else Health Connect holds (issue 412), asked for together with the ones above when
+         "Send all Health Connect data to my server" is turned on, and read only while it is on. Each
+         can be refused in Health Connect's own dialog. Foreground only. Not asked for: the routes of
+         workouts and medical records. -->
+    <uses-permission android:name="android.permission.health.READ_HEIGHT" />
+    <uses-permission android:name="android.permission.health.READ_OXYGEN_SATURATION" />
+    <uses-permission android:name="android.permission.health.READ_RESPIRATORY_RATE" />
+    <uses-permission android:name="android.permission.health.READ_VO2_MAX" />
+    <uses-permission android:name="android.permission.health.READ_BODY_TEMPERATURE" />
+    <uses-permission android:name="android.permission.health.READ_BASAL_BODY_TEMPERATURE" />
+    <uses-permission android:name="android.permission.health.READ_SKIN_TEMPERATURE" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_PRESSURE" />
+    <uses-permission android:name="android.permission.health.READ_BLOOD_GLUCOSE" />
+    <uses-permission android:name="android.permission.health.READ_PLANNED_EXERCISE" />
+    <uses-permission android:name="android.permission.health.READ_MINDFULNESS" />
+    <uses-permission android:name="android.permission.health.READ_NUTRITION" />
+    <uses-permission android:name="android.permission.health.READ_HYDRATION" />
+    <uses-permission android:name="android.permission.health.READ_MENSTRUATION" />
+    <uses-permission android:name="android.permission.health.READ_INTERMENSTRUAL_BLEEDING" />
+    <uses-permission android:name="android.permission.health.READ_CERVICAL_MUCUS" />
+    <uses-permission android:name="android.permission.health.READ_OVULATION_TEST" />
+    <uses-permission android:name="android.permission.health.READ_SEXUAL_ACTIVITY" />
+    <uses-permission android:name="android.permission.health.READ_FLOORS_CLIMBED" />
+    <uses-permission android:name="android.permission.health.READ_ELEVATION_GAINED" />
+    <uses-permission android:name="android.permission.health.READ_WHEELCHAIR_PUSHES" />
+    <uses-permission android:name="android.permission.health.READ_DISTANCE" />
+    <uses-permission android:name="android.permission.health.READ_ACTIVE_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_TOTAL_CALORIES_BURNED" />
+    <uses-permission android:name="android.permission.health.READ_POWER" />
+    <uses-permission android:name="android.permission.health.READ_SPEED" />
 
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <!-- The updater: Android asks the person once whether ForkLift may install apps; after that the

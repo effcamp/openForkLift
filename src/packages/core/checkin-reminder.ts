@@ -143,6 +143,8 @@ export interface CheckinNotification {
   title: string
   body: string
   schedule: { at: Date; allowWhileIdle: boolean }
+  /** the day and wall-clock time it is meant for, kept when the phone changes zone (ReminderZone.java) */
+  extra: { date: ISODate; time: string }
 }
 export function buildCheckinNotifications(
   S: CheckinState,
@@ -168,7 +170,8 @@ export function buildCheckinNotifications(
       id: CHECKIN_ID_BASE + offset,
       title: t(CHECKIN_PUSH.title),
       body: what ? t(CHECKIN_PUSH[kind]) + ' ' + what : t(CHECKIN_PUSH[kind]),
-      schedule: { at, allowWhileIdle: true }
+      schedule: { at, allowWhileIdle: true },
+      extra: { date: iso, time: r.time }
     })
   }
   return out

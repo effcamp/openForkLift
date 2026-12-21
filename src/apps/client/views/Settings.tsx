@@ -13,6 +13,7 @@ import {
   enableRead,
   disableRead
 } from '../lib/health-sync.ts'
+import { HealthUpload } from '../components/HealthUpload.tsx'
 import type { HealthFile, HealthStatus } from '../lib/health-sync.ts'
 import { workoutControls } from '../lib/workout-controls.ts'
 import { speedUnitOf } from '@forklift/core/speed'
@@ -3103,6 +3104,7 @@ function HealthPage({ S, toast }: { S: State; toast: Toast }) {
   return (
     <>
       <HealthConnectCard S={S} toast={toast} />
+      <HealthUpload toast={toast} />
       <p className="sect-f">
         {t(
           'Your watch or scale writes here too? Garmin, COROS, Fitbit, Withings, Oura and friends reach ForkLift this way.'
@@ -3357,7 +3359,7 @@ function ReadRows({
         iconTint="var(--indigo)"
         title={t('Sleep, resting heart rate, HRV and steps')}
         subtitle={t(
-          'For the Daily form card in Stats and your check-in. Read on this phone only, never sent anywhere.'
+          'For the Daily form card in Stats and your check-in. This switch reads them on this phone only and sends them nowhere.'
         )}
       >
         <Switch
@@ -3368,7 +3370,7 @@ function ReadRows({
               ? confirmSheet({
                   title: t('Read your vitals?'),
                   message: t(
-                    'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. They stay on this phone, in ForkLift’s own file, and never go to a server.'
+                    'ForkLift asks Health Connect for your sleep, resting heart rate, heart rate variability and steps. Allow the ones you like. For this they stay on this phone, in ForkLift’s own file. Only “Send all Health Connect data to my server”, further down, sends them anywhere.'
                   ),
                   confirmText: t('Continue'),
                   onConfirm: () => toggleRead('vitals')(true)

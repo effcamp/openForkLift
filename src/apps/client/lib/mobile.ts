@@ -33,6 +33,8 @@ export interface DayNotification {
   title: string
   body: string
   schedule: { at: Date; allowWhileIdle: boolean }
+  /** The day and wall-clock time it is meant for: ReminderZone.java moves it to them when the phone changes zone. */
+  extra: { date: string; time: string }
   channelId?: string
   /** Set by lib/exact-alarm.ts withoutAlarmPrompt. */
   isExactNotification?: boolean
@@ -242,7 +244,8 @@ export function buildReminderNotifications(S: Profile | null | undefined, now: D
       id: REMINDER_ID_BASE + offset,
       title: t('Workout day'),
       body: t('{0} is on the plan today. Let’s go!', label),
-      schedule: { at, allowWhileIdle: true }
+      schedule: { at, allowWhileIdle: true },
+      extra: { date: iso, time: clock }
     })
   }
   return notifications
@@ -278,7 +281,8 @@ export function buildNudgeNotifications(S: Profile | null | undefined, now: Date
       id: NUDGE_ID_BASE + offset,
       title: t(copy.title),
       body: t(copy.lines[lineIndex(iso, copy.lines.length)], label),
-      schedule: { at: when, allowWhileIdle: true }
+      schedule: { at: when, allowWhileIdle: true },
+      extra: { date: iso, time: clockAt(at) }
     })
   }
   return notifications

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { isoOf } from '@forklift/core/format'
-import { buildReminderNotifications } from './mobile.ts'
+import { buildNudgeNotifications, buildReminderNotifications } from './mobile.ts'
 
 const push = { id: 'push', name: 'Push' }
 const pull = { id: 'pull', name: 'Pull' }
@@ -100,5 +100,14 @@ describe('buildReminderNotifications', () => {
     expect(n[0].body).toContain('Push')
     expect(iso(n[1].schedule.at)).toBe(iso(new Date(2026, 8, 9)))   // Tuesday has its workout
     expect(n[1].body).toContain('Pull')
+  })
+})
+
+describe('what a reminder carries for a phone that changes zone (ReminderZone.java)', () => {
+  it('its day and its time on the clock, the reminder and the nudge', () => {
+    const now = new Date(2026, 5, 1, 7, 0) // Monday
+    const S = state({ week: { 1: 'push' }, reminder: { on: true, time: '08:05', nudge: true } })
+    expect(buildReminderNotifications(S, now)[0].extra).toEqual({ date: '2026-06-01', time: '08:05' })
+    expect(buildNudgeNotifications(S, now)[0].extra).toEqual({ date: '2026-06-01', time: '20:00' })
   })
 })
