@@ -14,10 +14,10 @@ import { exerciseNameText, fmtDate, fmtNum, todayISO } from '@forklift/core/form
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
 import { kgToUnit, perWeekText, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
-import { checkInAnswered, foodUser, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
-import { queryClient, trpc } from '../lib/query.ts'
+import { answerCheckIn, foodUser, targetsChanged, todaysAnswer, useFoodUser } from '../lib/food-queries.ts'
+import { trpc } from '../lib/query.ts'
+import { useSave } from '../lib/use-save.ts'
 import type { ApiError } from '../lib/api.ts'
-import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
 import { Button, NumberField, Row, Section, Segmented, SelectRow, Switch } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
@@ -99,15 +99,29 @@ function Strength({
   )
 }
 
-function EditSheet({
-  start,
-  onSave,
-  close
-}: {
-  start: Required<Macros>
-  onSave: (m: Required<Macros>) => Promise<void>
-  close: () => void
-}) {
+interface Answer {
+  action: 'accept' | 'edit' | 'skip'
+  targets?: Required<Macros>
+}
+/** Sends an answer to today's check-in and says how that went; `saved` once it is all up to date. */
+function useAnswer(today: string, { saved, refused }: { saved?: () => void; refused?: (e: ApiError) => void } = {}) {
+  return useSave({
+    mutationFn: ({ action, targets }: Answer) => answerCheckIn(today, action, targets),
+    onSuccess: async (_, { action }) => {
+      toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
+      await targetsChanged()
+      saved?.()
+    },
+    onError: e => {
+      // answered on another device, or taken though its answer got lost: the server says which
+      void targetsChanged()
+      toast(e.message)
+      refused?.(e)
+    }
+  })
+}
+
+function EditSheet({ start, today, close }: { start: Required<Macros>; today: string; close: () => void }) {
   // energy is typed in kcal or kJ, as the settings say, and saved in kcal
   const unitE = foodPrefs().energyUnit
   const [m, setM] = useState<Record<string, number | null>>({
@@ -115,7 +129,14 @@ function EditSheet({
     energy: Math.round(energyIn(start.energy, unitE))
   })
   const kcalNow = m.energy ? kcalFrom(m.energy, unitE) : 0
-  const [busy, setBusy] = useState(false)
+  // one that fails leaves the sheet as it is, with what was typed
+  const { save, busy } = useAnswer(today, {
+    saved: close,
+    refused: e => {
+      // nothing left to send again: today has its answer, and the page behind shows it
+      if (e.code === 'already_checked_in') close()
+    }
+  })
   return (
     <div className="food-amount">
       <h2>{t('Edit the new targets')}</h2>
@@ -139,24 +160,17 @@ function EditSheet({
       <Button
         variant="primary"
         disabled={busy || kcalNow < 800}
-        onClick={async () => {
-          setBusy(true)
-          try {
-            await onSave({
+        onClick={() =>
+          save({
+            action: 'edit',
+            targets: {
               energy: kcalNow,
               protein: m.protein ?? 0,
               carbohydrate: m.carbohydrate ?? 0,
               fat: m.fat ?? 0
-            })
-            close()
-          } catch (e) {
-            toast((e as Error).message)
-            // nothing left to send again: today has its answer, and the page behind shows it
-            if ((e as ApiError).code === 'already_checked_in') close()
-          } finally {
-            setBusy(false)
-          }
-        }}
+            }
+          })
+        }
       >
         {t('Save')}
       </Button>
@@ -417,9 +431,6 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
 
 const statusText = (c: CheckInRow) =>
   c.status === 'skipped' ? t('Skipped') : c.status === 'edited' ? t('Edited') : t('Accepted')
-// The server takes targets once a day (decideCheckIn in packages/food/modules/checkin/service.ts). A
-// day that was skipped can still take them.
-const answerToday = (s: CheckIn) => (s.last?.date === s.today && s.last.status !== 'skipped' ? s.last : null)
 
 // The targets the check-in proposes, against the ones you have now. Answered today, they are only a
 // look ahead: changing the targets again is for the Targets screen.
@@ -433,10 +444,10 @@ function ProposalCard({
   s: CheckIn
   proposal: NonNullable<CheckIn['proposal']>
   busy: boolean
-  decide: (action: 'accept' | 'skip') => Promise<void>
+  decide: (action: 'accept' | 'skip') => void
   openEdit: () => void
 }) {
-  const answer = answerToday(s)
+  const answer = todaysAnswer(s)
   return (
     <div className="card">
       <b>{s.due ? t('New targets for this week') : t('A preview of next week')}</b>
@@ -475,14 +486,14 @@ function ProposalCard({
       {!answer && (
         <>
           <div style={{ height: 10 }} />
-          <Button variant="primary" disabled={busy} onClick={() => void decide('accept')}>
+          <Button variant="primary" disabled={busy} onClick={() => decide('accept')}>
             {proposal.steady ? t('Keep my targets') : t('Use the new targets')}
           </Button>
           <div className="food-ci-btns">
             <Button disabled={busy} onClick={openEdit}>
               {t('Edit')}
             </Button>
-            <Button variant="plain" disabled={busy} onClick={() => void decide('skip')}>
+            <Button variant="plain" disabled={busy} onClick={() => decide('skip')}>
               {t('Skip this week')}
             </Button>
           </div>
@@ -536,8 +547,7 @@ function openGoalSheet(s: CheckIn | undefined, unit: WeightUnit, setGoal: (v: nu
     ))
 }
 
-// `save` throws when it fails: the sheet says so and stays, with what was typed.
-function openEditSheet(s: CheckIn | undefined, save: (m: Required<Macros>) => Promise<void>) {
+function openEditSheet(s: CheckIn | undefined, today: string) {
   return (
     s?.proposal &&
     useUI.getState().openSheet((close: () => void) => (
@@ -548,7 +558,7 @@ function openEditSheet(s: CheckIn | undefined, save: (m: Required<Macros>) => Pr
           carbohydrate: s.proposal!.carbohydrate,
           fat: s.proposal!.fat
         }}
-        onSave={save}
+        today={today}
         close={close}
       />
     ))
@@ -570,7 +580,7 @@ function Ready({
   unit: WeightUnit
   goal: Omit<GoalProps, 's' | 'unit'>
   busy: boolean
-  decide: (action: 'accept' | 'skip') => Promise<void>
+  decide: (action: 'accept' | 'skip') => void
   openEdit: () => void
 }) {
   const b = s.estimate.basis
@@ -598,7 +608,7 @@ export default function FoodCheckIn() {
   const unit = weightUnitOf(S)
   const today = todayISO()
   const { data: s, error, refetch } = useQuery(trpc.food.checkIn.get.queryOptions({ date: today }))
-  const [busy, setBusy] = useState(false)
+  const { save: answer, busy } = useAnswer(today)
 
   const set: CheckInSettings = useFoodUser()?.settings.checkIn ?? {}
   // What is sent takes the place of all of them, so each change goes on from the answer to the one
@@ -616,37 +626,6 @@ export default function FoodCheckIn() {
     }
     patching.current = run()
     return patching.current
-  }
-  const send = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
-    try {
-      // the server lets a skip take the place of any answer, so one given on another device is looked for first
-      if (action === 'skip') {
-        const now = trpc.food.checkIn.get.queryOptions({ date: today }, { staleTime: 0, retry: false })
-        if (answerToday(await queryClient.query(now))) throw new Error(t('You already checked in today.'))
-      }
-      const { checkIn } = await trpcClient.food.checkIn.decide.mutate({
-        date: today,
-        action,
-        ...(targets ? { targets } : {})
-      })
-      checkInAnswered(today, checkIn)
-    } catch (e) {
-      // answered on another device, or taken though its answer got lost: the server says which
-      void targetsChanged()
-      throw e
-    }
-    toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
-    await targetsChanged()
-  }
-  const decide = async (action: 'accept' | 'skip') => {
-    setBusy(true)
-    try {
-      await send(action)
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
   }
   const setGoal = async (v: number | null) => {
     useStore.getState().update((st: Record<string, unknown>) => {
@@ -668,7 +647,7 @@ export default function FoodCheckIn() {
   const setPace = (v: number) => void patch(paceSetting(pctMode, v))
   const confText = confTextOf(s)
   const openGoal = () => openGoalSheet(s, unit, setGoal)
-  const openEdit = () => openEditSheet(s, m => send('edit', m))
+  const openEdit = () => openEditSheet(s, today)
   return (
     <div className="narrow food">
       <PageHeader {...backTo(fromTargets)} title={t('Weekly check-in')} />
@@ -684,7 +663,7 @@ export default function FoodCheckIn() {
           unit={unit}
           goal={{ pace, pctMode, bodyKg, paceText, setPace, patch, taper: set.taper !== false, openGoal }}
           busy={busy}
-          decide={decide}
+          decide={action => answer({ action })}
           openEdit={openEdit}
         />
       )}

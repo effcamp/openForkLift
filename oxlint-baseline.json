@@ -108,7 +108,6 @@
   "src/apps/client/components/DescribeSheet.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "jsx-a11y(prefer-tag-over-role)": 3,
-   "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 3
   },
   "src/apps/client/components/ExerciseAliases.tsx": {
@@ -1465,7 +1464,7 @@
   },
   "src/apps/client/views/FoodCheckIn.tsx": {
    "jsx-a11y(control-has-associated-label)": 1,
-   "typescript(no-misused-promises)": 2,
+   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 5
   },
   "src/apps/client/views/FoodHow.tsx": {
@@ -1713,7 +1712,6 @@
   "src/apps/client/views/SupplementEdit.tsx": {
    "jsx-a11y(no-autofocus)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 1,
    "typescript(prefer-optional-chain)": 1
   },
@@ -1724,7 +1722,7 @@
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 1,
    "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 7,
+   "typescript(no-misused-promises)": 3,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/views/Tools.tsx": {

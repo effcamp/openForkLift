@@ -3,32 +3,35 @@
 // nobody but you knows which it was. One question at a time, the newest first, for the last week on
 // today's diary, or for the day you are looking at. A meal you seldom log is not asked about; the
 // server decides (nutrition's lib/full-days.ts).
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtDate } from '@forklift/core/format'
 import { mealLabel } from '../lib/food-labels.ts'
 import { gapsChanged } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { trpcClient } from '../lib/trpc.ts'
 import { Button } from './ui.tsx'
 import type { MealGap } from '@forklift/contract/food/types'
 import { addDays } from '@forklift/core/time'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
 
-async function answer(gap: MealGap, said: 'skipped' | 'unknown' | null) {
-  try {
-    await trpcClient.food.diary.answerGap.mutate({ date: gap.date, mealSlot: gap.mealSlot, answer: said })
-    await gapsChanged()
-    if (said)
-      toast(said === 'skipped' ? t('Noted: the day counts without it.') : t('Noted: that day is left out.'), {
-        action: t('Undo'),
-        onAction: () => void answer(gap, null)
-      })
-  } catch (e) {
-    toast((e as Error).message)
-  }
+/** Answers for a meal, with Undo, which works too when the card or the diary is gone by then. */
+function useAnswer() {
+  const { mutate } = useMutation(
+    trpc.food.diary.answerGap.mutationOptions({
+      onSuccess: async (_, { answer, ...gap }) => {
+        await gapsChanged()
+        if (answer)
+          toast(answer === 'skipped' ? t('Noted: the day counts without it.') : t('Noted: that day is left out.'), {
+            action: t('Undo'),
+            onAction: () => mutate({ ...gap, answer: null })
+          })
+      },
+      onError: e => toast(e.message)
+    })
+  )
+  return (gap: MealGap, answer: 'skipped' | 'unknown') => mutate({ date: gap.date, mealSlot: gap.mealSlot, answer })
 }
 
 export function FoodMealGap({ date, today, go }: { date: string; today: string; go: (d: string) => void }) {
@@ -37,6 +40,7 @@ export function FoodMealGap({ date, today, go }: { date: string; today: string; 
   const { data } = useQuery(
     trpc.food.diary.gaps.queryOptions(range, { enabled: date <= today, select: (r): MealGap[] => r.items })
   )
+  const answer = useAnswer()
   const gap = data?.[0]
   if (!gap) return null
   const name = mealLabel({ id: gap.mealSlot, name: gap.name })
@@ -48,7 +52,7 @@ export function FoodMealGap({ date, today, go }: { date: string; today: string; 
         {t('Did you skip it, or forget to log it? A day counts only when nothing is missing.')}
       </p>
       <div className="food-gap-btns">
-        <Button size="sm" variant="tinted" onClick={() => void answer(gap, 'skipped')}>
+        <Button size="sm" variant="tinted" onClick={() => answer(gap, 'skipped')}>
           {t('Skipped it')}
         </Button>
         {onToday && (
@@ -56,7 +60,7 @@ export function FoodMealGap({ date, today, go }: { date: string; today: string; 
             {t('Log it')}
           </Button>
         )}
-        <Button size="sm" variant="plain" onClick={() => void answer(gap, 'unknown')}>
+        <Button size="sm" variant="plain" onClick={() => answer(gap, 'unknown')}>
           {t('Don’t remember')}
         </Button>
       </div>

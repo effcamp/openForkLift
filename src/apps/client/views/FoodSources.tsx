@@ -9,8 +9,8 @@ import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import { pctOf, per100kcal } from '../lib/food-numbers.ts'
+import { getFood } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { trpcClient } from '../lib/trpc.ts'
 import { mealFor } from '../lib/food-day.ts'
 import { foodToLog, logSheet } from '../components/FoodLog.ts'
 import { Section, Segmented } from '../components/ui.tsx'
@@ -36,7 +36,7 @@ export default function FoodSources() {
 
   async function open(id: string) {
     try {
-      const { food: f } = await trpcClient.food.foods.get.query({ id })
+      const f = await getFood(id)
       // a food you ate before opens at the portion you logged last time
       const meal = mealFor(meals, null, new Date().getHours())
       logSheet(foodToLog(f, 'search'), { date: today, meal, meals }, { done: () => {} })
