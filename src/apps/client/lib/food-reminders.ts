@@ -3,7 +3,7 @@
 // What is due comes from core/food-reminders.ts; this file words it, says what a tap does, and hands
 // the next two weeks to the phone (android/.../FoodReminders.java), which rings them with the app
 // closed and sends their action itself:
-//   - a dose: "Time for Magnesium (2 capsules)", Mark as taken takes it as the supplements screen
+//   - a dose: "Magnesium", "2 capsules, due at 21:30", Take takes it as the supplements screen
 //     does (food.intakes.take, that dose of that day). Beside it are the snooze lengths the
 //     supplement offers: the phone rings the same dose again after one, on its own
 //     (FoodReminders.java snooze);
@@ -55,7 +55,7 @@ export interface NativeReminder {
   body: string
   link: string
   action: { label: string; calls: ReminderCall[] } | null
-  /** the snooze buttons, shortest first; none for a meal or a supplement with snooze off */
+  /** the snooze lengths, shortest first: that one is Snooze, the others are behind More; none for a meal or with snooze off */
   snooze: { minutes: number; label: string }[]
   check:
     | { proc: string; input: Record<string, unknown>; kind: 'dose'; supplementId: string; time: string }
@@ -82,11 +82,12 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
     key: doseKey(d.supplementId, d.date, d.time),
     date: d.date,
     time: d.time,
-    title: t('Time for {0} ({1})', s.name, doseAmount(d.servings, s)),
-    body: s.brand ? t('{0}, due at {1}', s.brand, d.time) : t('Due at {0}', d.time),
+    // The name alone, and the brand last: a phone cuts a long title, and the dose must not go with it.
+    title: s.name,
+    body: t('{0}, due at {1}', doseAmount(d.servings, s), d.time) + (s.brand ? ` · ${s.brand}` : ''),
     link: `forklift://food?open=supplements&date=${d.date}`,
     action: {
-      label: t('Mark as taken'),
+      label: t('Take'),
       calls: [
         {
           proc: 'food.intakes.take',
@@ -100,7 +101,7 @@ function doseReminder(d: DueDose, item: StackItem): NativeReminder {
         }
       ]
     },
-    snooze: snoozeLengths(item.snooze).map(minutes => ({ minutes, label: t('Snooze {0} min', minutes) })),
+    snooze: snoozeLengths(item.snooze).map(minutes => ({ minutes, label: t('{0} min', minutes) })),
     check: {
       proc: 'food.stack.list',
       input: { date: d.date },
@@ -249,7 +250,9 @@ export async function armFoodReminders(r: Handover): Promise<boolean> {
         saving: t('Saving…'),
         queued: t('Saved on the phone. It goes to your server once you are online.'),
         failed: t('Could not save this. Open ForkLift to do it there.'),
-        more: t('More…'),
+        snooze: t('Snooze'),
+        more: t('More'),
+        longer: t('Snooze for how long?'),
         // {0} is filled in on the phone, which knows the time only when it is tapped
         snoozed: t('Snoozed until {0}')
       },

@@ -228,7 +228,7 @@ function ScheduleFields({
           </div>
           <p className="muted small food-note">
             {snooze.length > 0
-              ? t('The reminder on your phone offers these next to Mark as taken.')
+              ? t('On the reminder, Snooze is the shortest of these and More has the others.')
               : t('No snooze: the reminder on your phone rings once.')}
           </p>
         </>

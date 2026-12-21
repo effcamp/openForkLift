@@ -68,7 +68,7 @@ pnpm phone alarms                            # set for 21:30?
 pnpm phone kill                              # the app's process is gone, its alarms stay
 pnpm phone time 21:29:55                     # the clock jumps, instead of waiting; a few seconds later:
 pnpm phone notifications                     # what it says, and its buttons
-pnpm phone tap --shade "Mark as taken"       # any words on the screen; --shade opens the notifications first
+pnpm phone tap --shade "Take"                # any words on the screen; --shade opens the notifications first
 pnpm phone shot after-the-tap
 ```
 

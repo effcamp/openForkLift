@@ -34,7 +34,7 @@ import org.json.JSONObject;
 /**
  * Supplement and meal reminders (frontend lib/food-reminders.ts, which works out what is due with
  * core/food-reminders.ts and hands it over through FoodRemindersPlugin). They ring with the app
- * closed, and their action (Mark as taken, Log it) is sent from here without opening it.
+ * closed, and their action (Take, Log it) is sent from here without opening it.
  *
  * - What is kept: the paired server, the headers a request carries (the device token among them,
  *   so the whole of it is sealed with the Keystore key NudgeCheck uses), the app's contract and the
@@ -240,7 +240,10 @@ final class FoodReminders {
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setContentIntent(open(ctx, link, id))
                 .setAutoCancel(true);
-        if (body != null && !body.isEmpty()) b.setContentText(body).setStyle(new Notification.BigTextStyle().bigText(body));
+        if (body != null && !body.isEmpty()) {
+            float scale = ctx.getResources().getConfiguration().fontScale;
+            b.setContentText(body).setStyle(new Notification.BigTextStyle().bigText(FoodReminderPlan.bigText(title, body, scale)));
+        }
         return b;
     }
 
@@ -248,7 +251,7 @@ final class FoodReminders {
         return PendingIntent.getBroadcast(ctx, id, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     }
 
-    /** Shows a reminder. `rest`: again, without a sound, with the snooze lengths behind More… */
+    /** Shows a reminder. `rest`: again, without a sound, asking which of the snooze lengths behind More. */
     static void show(Context ctx, JSONObject config, JSONObject r, boolean rest) {
         NotificationManager nm = channel(ctx);
         if (nm == null) return;
@@ -256,7 +259,7 @@ final class FoodReminders {
         int id = FoodReminderPlan.notificationId(key);
         String title = r.optString("title", "");
         String link = r.optString("link", "");
-        Notification.Builder b = builder(ctx, title, r.optString("body", ""), link, id)
+        Notification.Builder b = builder(ctx, title, rest ? text(config, "longer", "Snooze for how long?") : r.optString("body", ""), link, id)
                 .setWhen(System.currentTimeMillis()).setShowWhen(true).setOnlyAlertOnce(rest);
         JSONObject action = r.optJSONObject("action");
         JSONArray calls = action == null ? null : action.optJSONArray("calls");
@@ -278,13 +281,15 @@ final class FoodReminders {
                     .setData(Uri.parse("snooze:" + minutes))
                     .putExtra("minutes", minutes)
                     .putExtra("reminder", r.toString());
-            b.addAction(new Notification.Action.Builder(null, o.optString("label", minutes + " min"), tap(ctx, i, id)).build());
+            // Kept to a word: with three buttons a phone gives each about ten letters, fewer in large text.
+            String label = rest ? o.optString("label", minutes + " min") : text(config, "snooze", "Snooze");
+            b.addAction(new Notification.Action.Builder(null, label, tap(ctx, i, id)).build());
         }
         if (FoodReminderPlan.hasMore(r, rest)) {
             Intent i = new Intent(ctx, FoodReminderReceiver.class)
                     .setAction(FoodReminderReceiver.MORE)
                     .putExtra("reminder", r.toString());
-            b.addAction(new Notification.Action.Builder(null, text(config, "more", "More\u2026"), tap(ctx, i, id)).build());
+            b.addAction(new Notification.Action.Builder(null, text(config, "more", "More"), tap(ctx, i, id)).build());
         }
         try {
             nm.notify(id, b.build());
@@ -313,7 +318,7 @@ final class FoodReminders {
 
     // ---------------------------------------------------------------- the snooze
 
-    /** A tap on More…: the same notification with the other snooze lengths. */
+    /** A tap on More: the same notification with the other snooze lengths. */
     static void more(Context ctx, String reminder) throws JSONException {
         show(ctx, config(ctx), new JSONObject(reminder), true);
     }
@@ -347,7 +352,7 @@ final class FoodReminders {
         if (nm != null) nm.cancel(id);
     }
 
-    /** A tap on Mark as taken or Log it: sent now, or kept to send once there is a connection. */
+    /** A tap on Take or Log it: sent now, or kept to send once there is a connection. */
     static void act(Context ctx, int id, String key, String title, String link, String callsJson) {
         JSONObject config = config(ctx);
         // Snooze and then this, tapped before the buttons went: this one counts.

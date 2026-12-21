@@ -179,7 +179,7 @@ const look = async (phone) => onScreen(await phone.adb(['exec-out', 'uiautomator
 async function tap(args) {
   const shade = flag(args, '--shade')
   const words = args.join(' ')
-  if (!words) stopWith('Say what to tap: pnpm phone tap "Mark as taken"')
+  if (!words) stopWith('Say what to tap: pnpm phone tap "Take"')
   const phone = await mine()
   if (shade) await phone.sh('cmd statusbar expand-notifications')
   // Things slide into place: it has to be in the same spot twice.
