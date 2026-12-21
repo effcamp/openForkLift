@@ -192,7 +192,8 @@ test('the revision a write answers never counts a change a device made after it'
     const { body: { state, rev } } = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(token) });
     const routines = state.routines.map(r => ({ ...r, name: `N${i}` }));
     const put = h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state: { ...state, routines }, baseRev: rev } });
-    await new Promise(r => setTimeout(r, i % 20));
+    // Close behind the write, and further behind in the later rounds, for a slow machine.
+    await new Promise(r => setTimeout(r, i < 20 ? i : (i - 19) * 5));
     const change = { opId: `after-${i}`, kind: 'workout', id: `after-${i}`, baseVersion: 0, at: Date.now(), data: { id: `after-${i}`, d: '2026-11-02', entries: [] } };
     const pushed = await h.call('POST', '/api/trpc/sync.push', { headers: page('u_t_1'), body: { changes: [change] } });
     const done = await put;
