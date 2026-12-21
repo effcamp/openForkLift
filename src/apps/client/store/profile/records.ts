@@ -149,18 +149,18 @@ export function switchedBy(prev: State, next: State) {
 }
 
 /** A backup put in place, or a reset: what of it the server does not have yet was chosen now, also what was
-    here already. In another unit than `prev` was, all of it goes to the server, for each record to say its unit. */
-export function noteReplaced(ctx: Ctx, prev: State) {
+    here already. All of it goes to the server, for each record to say its unit: the server's may be in another by
+    a switch elsewhere. What the server has already goes with time 0, so it wins over no edit. */
+export function noteReplaced(ctx: Ctx) {
   if (!ctx.get().user || ctx.sandbox) return
   const r = loadRecs(ctx, true)
   if (neverSynced(r) || !r.edits) return
   const { S } = ctx.get()
-  const anew = (S.unit || 'kg') === (prev.unit || 'kg') ? {} : sentAnew(S, r.known)
   const time = editTime(ctx, r)
   // The unit is chosen also where the server had it already, as in noteSwitch.
   const again = r.inflight?.some(c => keyOf(c.kind, c.id) === UNIT) ? { again: true as const } : {}
   const unit = { ...time, h: hashOf(S.unit || 'kg'), ...again }
-  r.edits = { ...anew, [UNIT]: unit, ...editedAgain(r.edits, r.inflight, time) }
+  r.edits = { ...sentAnew(S, r.known), [UNIT]: unit, ...editedAgain(r.edits, r.inflight, time) }
   saveEdits(ctx)
 }
 
@@ -310,6 +310,10 @@ function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): b
   return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
 }
 
+// The unit the server had already, chosen once more by a backup or a reset: nothing was converted.
+const chosenAgain = (r: Recs, { to, version }: { to: string; version: number }) =>
+  r.known[UNIT]?.h === hashOf(to) && version <= r.known[UNIT].v + 1
+
 // The data of a record of `S` gone over from one unit to the other. The exercises with a unit of their own are
 // read in `S`.
 function inUnit(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): unknown {
@@ -407,7 +411,7 @@ function overUnits(ctx: Ctx, r: Recs, got: SyncedRecord[], adopt: boolean) {
   const base = inPulledUnit(S, got)
   if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
   const unit = pulledUnit(got)
-  if (unit?.convert && !ownSwitch(r, unit)) {
+  if (unit?.convert && !ownSwitch(r, unit) && !chosenAgain(r, unit)) {
     const from = otherUnit(unit.to)
     Object.assign(
       r,

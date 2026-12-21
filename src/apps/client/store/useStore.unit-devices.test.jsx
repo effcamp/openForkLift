@@ -305,6 +305,51 @@ describe('a backup or a reset that keeps the unit, after a switch the other devi
     expect([doc.unit, ...['w1', 'w3', 'w9'].map(id => weightOf(doc, id))]).toEqual(['lb', LB(100), LB(100), 200])
   })
 
+  it.each([
+    ['put in place', 'up', false], ['put in place', 'down', false], ['merged in', 'up', true],
+  ])('only the label switched there, and a backup %s here before that was known (%s): its numbers stay', async (_, link, merge) => {
+    const backup = copy()
+    await b.setUnit('lb', { convert: false })
+    later()
+    a.link = link
+    const mergeWith = merge ? await a.on(s => s.importConflict({ ...backup, workouts: [] })) : null
+    await a.on(s => { s.importBackup(backup, { mergeWith }) })
+    await a.push().catch(() => {})
+    const doc = await settle()
+    expect([doc.unit, ...['w1', 'w2'].map(id => weightOf(doc, id))]).toEqual(['kg', 100, 60])
+  })
+
+  it.each([['a reset', true], ['a backup', false]])('%s after an edit there of what it does not know was changed: the later one stays', async (_, reset) => {
+    const backup = copy()
+    const rest = backup.restSec
+    await a.update(S => { S.restSec = rest + 15 })
+    await a.push()
+    later()
+    b.link = 'down'
+    await b.update(S => { S.restSec = rest + 30 })
+    later()
+    await a.on(s => reset ? s.resetEverything() : s.importBackup(backup))
+    await a.push()
+    expect((await settle()).restSec).toBe(rest)
+  })
+
+  it.each([[false], [true]])('a backup that was last switched with only the label: the workout under way is converted (merged in: %j)', async merge => {
+    await a.update(S => { S.active = { id: 'now', start: 1, entries: [{ id: 'bench', sets: [{ w: 100, r: 5 }] }] } })
+    const backup = { ...copy(), active: null, unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', 200)] }
+    const mergeWith = merge ? await a.on(s => s.importConflict(backup)) : null
+    await a.on(s => { s.importBackup(backup, { mergeWith }) })
+    expect(a.S.active.entries[0].sets[0].w).toBe(LB(100))
+  })
+
+  it('such a backup merged in with nobody signed in: what is here is converted', async () => {
+    const backup = { ...copy(), unit: 'lb', unitSet: { at: 1000, convert: false }, workouts: [workout('w9', 200)] }
+    await a.on(async s => {
+      a.useStore.setState({ user: null })
+      s.importBackup(backup, { mergeWith: await s.importConflict(backup) })
+    })
+    expect(['w1', 'w9'].map(id => weightOf(a.S, id))).toEqual([LB(100), 200])
+  })
+
   it('switched there, and a backup put in place here before that was known: the unit of the backup', async () => {
     const backup = copy()
     await b.setUnit('lb')
