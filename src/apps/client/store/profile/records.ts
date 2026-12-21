@@ -2,6 +2,7 @@ import {
   applyPulled,
   clockOffset,
   fromRecords,
+  keyOf,
   knownAfterConversion,
   type Known,
   type SyncedRecord
@@ -112,32 +113,58 @@ export function inPulledUnit(S: State, got: SyncedRecord[]): State {
   return convertStateUnit(S, to)
 }
 
+/** A record this device now has at `version`, for the pulls still under way (ctx.settled). */
+export function noteSettled(ctx: Ctx, { kind, id }: Pick<SyncedRecord, 'kind' | 'id'>, version: number) {
+  const key = keyOf(kind, id)
+  for (const pull of ctx.settled) pull.set(key, Math.max(pull.get(key) ?? 0, version))
+}
+
 // Records written on the server since the last pull, taken into this copy. False when the answer
 // came for an account or a server this device has left.
+//
+// A push does not wait for a pull under way, and makes one of its own when a change lost (sendBatch), so this
+// answer can be older than what the device has by the time it is here (#435). Left out then: what a pull that
+// landed meanwhile had already read (up to the cursor), and a record it brought or a push settled at a later
+// version, a deletion included. Only against this pull's own time: a server put back from a backup counts its
+// versions from a lower number again, and its records are to be taken.
 export async function pullRecords(ctx: Ctx, tok: Session) {
   const r = loadRecs(ctx)
-  // The first pull on this device for this account: the server's records win, and what only
-  // this copy has goes up after.
-  const adopt = !r.cursor && !Object.keys(r.known).length
-  const got: SyncedRecord[] = []
+  const read: SyncedRecord[] = []
+  const settled = new Map<string, number>()
   let since = r.cursor,
     res: PullAnswer
-  do {
-    res = await timed(ctx, () => pullPage(since))
-    if (!isCurrent(ctx, tok)) return false
-    got.push(...(res.records || []))
-    since = res.cursor
-  } while (res.more)
+  ctx.settled.add(settled)
+  try {
+    do {
+      res = await timed(ctx, () => pullPage(since))
+      if (!isCurrent(ctx, tok)) return false
+      read.push(...(res.records || []))
+      since = res.cursor
+    } while (res.more)
+  } finally {
+    ctx.settled.delete(settled)
+  }
+  // The first pull on this device for this account: the server's records win, and what only
+  // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
+  const adopt = !r.cursor && !Object.keys(r.known).length && !r.inflight
+  const got = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
+  for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
     const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got)
-    const out = applyPulled(base, known, readableRecords(ctx, got), { adopt, defaults: DEF })
+    const out = applyPulled(base, known, readableRecords(ctx, got), {
+      adopt,
+      defaults: DEF,
+      inflight: r.inflight
+    })
+    r.inflight = out.inflight
     takeRecords(ctx, base === S ? out : { ...out, changed: true })
+    if (out.held !== null) since = Math.min(since, out.held - 1)
   }
-  r.cursor = since
+  r.cursor = Math.max(r.cursor, since)
   saveRecs(ctx)
   return true
 }

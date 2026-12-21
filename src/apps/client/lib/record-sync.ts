@@ -9,8 +9,9 @@
      to a later edit elsewhere ('kept') takes the server's record into the copy.
    - applyPulled: records the server has had written since this device last asked. A record this
      copy has changed and not yet sent stays as this copy has it: its change goes out on the
-     version it was made on, and the server decides. On the first pull (`adopt`) the server's
-     records win, and what only this device has goes up after.
+     version it was made on, and the server decides. The server's is then not taken yet, so the
+     cursor stays before it (`held`) and the next pull brings it again. On the first pull (`adopt`)
+     the server's records win, and what only this device has goes up after.
 
    A setting an update added starts at its default here (the store's DEF), which nobody chose:
    `defaults` tells those apart. It is sent as the oldest edit there can be, so any choice made
@@ -48,6 +49,8 @@ export interface Change {
   ord?: number | null
   data?: unknown
   deleted?: boolean
+  /** This device's own note, never sent: the version a pull took of the record while this waited for its answer. */
+  seen?: number
 }
 export type ChangeResult =
   | { opId: string; status: 'ok'; version: number; seq: number }
@@ -184,6 +187,13 @@ export function pendingChanges(
 
 const ordOf = (known: Known) => (kind: Kind, id: string) => known[keyOf(kind, id)]?.o
 
+// The answer is older than what a pull took of the record since: a batch sent again gets the first answer it
+// got, whatever was written on top. One that is newer counts: that pull was read before the change arrived.
+function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
+  if (seen === undefined) return false
+  return r.status === 'invalid' || (r.status === 'ok' ? r.version : r.record.version) <= seen
+}
+
 /** The server's answer to `sent`: `known` moves on, and a record that lost comes into the copy. */
 export function applyResults(
   S: Doc,
@@ -200,6 +210,7 @@ export function applyResults(
     const r = results[i]
     if (!r || r.opId !== c.opId) return
     const key = keyOf(c.kind, c.id)
+    if (answeredBefore(c, r)) return
     if (r.status === 'ok' || r.status === 'invalid') {
       // Invalid: the server will never take it, so it is not sent again until it changes.
       if (c.deleted) delete next[key]
@@ -237,11 +248,22 @@ export function applyResults(
   return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
 }
 
+const holds = (r: SyncedRecord, c: Change) => (c.deleted ? r.deleted : !r.deleted && hashOf(c.data) === hashOf(r.data))
+
 // Changed here and not sent yet (an edit, a new record, a deletion): it goes out as it is ...
 // unless the server now holds just what this copy does (the same change made on two devices, a
 // unit both converted): then there is nothing to send.
-function keepsLocal(l: Local | undefined, k: KnownRecord | undefined, r: SyncedRecord, defaults: Doc): boolean {
-  const pending = l ? differs(l, k) && !isDefault(l, k, defaults) : !!k && !k.unread
+// An edit sent and taken back before its answer came (`sent`) looks unchanged here: the server's record is
+// then that very edit, and taking it would lose the taking back. What another device wrote on top is taken.
+function keepsLocal(
+  l: Local | undefined,
+  k: KnownRecord | undefined,
+  r: SyncedRecord,
+  defaults: Doc,
+  sent: Change | undefined
+): boolean {
+  const own = !!sent && !k?.unread && r.version > (k?.v ?? 0) && holds(r, sent)
+  const pending = l ? (differs(l, k) || own) && !isDefault(l, k, defaults) : (!!k && !k.unread) || own
   const agrees = !!l && !r.deleted && !differs(l, { v: r.version, h: hashOf(r.data), o: r.ord })
   return pending && !agrees
 }
@@ -263,26 +285,39 @@ function takeRecord(key: string, r: SyncedRecord, l: Local | undefined, next: Kn
     patches.push({ kind: r.kind, id: r.id, ord: r.ord, data: r.data })
 }
 
-/** Records the server had written since this device last asked, taken into the copy. */
+/** Records the server had written since this device last asked, taken into the copy. `inflight` is the batch
+    sent without an answer yet, and comes back with the version taken of each of its records (`seen`).
+    `held` is the `seq` of the first record not taken, for the cursor to stay before. */
 export function applyPulled(
   S: Doc,
   known: Known,
   records: SyncedRecord[],
-  { adopt = false, defaults = {} }: { adopt?: boolean; defaults?: Doc } = {}
-): { S: Doc; known: Known; changed: boolean } {
-  if (!records.length) return { S, known, changed: false }
+  {
+    adopt = false,
+    defaults = {},
+    inflight = null
+  }: { adopt?: boolean; defaults?: Doc; inflight?: Change[] | null } = {}
+): { S: Doc; known: Known; changed: boolean; inflight: Change[] | null; held: number | null } {
+  if (!records.length) return { S, known, changed: false, inflight, held: null }
   const latest = new Map<string, SyncedRecord>()
   for (const r of records) latest.set(keyOf(r.kind, r.id), r)
   const local = localRecords(S, known)
   const next: Known = { ...known }
   const patches: RecordPatch[] = []
+  const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c]))
+  let held: number | null = null
   for (const [key, r] of latest) {
     const l = local.get(key)
-    if (!adopt && keepsLocal(l, known[key], r, defaults)) continue
-    takeRecord(key, r, l, next, patches)
+    if (!adopt && keepsLocal(l, known[key], r, defaults, sent.get(key))) held = Math.min(held ?? r.seq, r.seq)
+    else {
+      takeRecord(key, r, l, next, patches)
+      const c = sent.get(key)
+      if (c && r.version > (known[key]?.v ?? 0)) sent.set(key, { ...c, seen: r.version })
+    }
   }
-  if (!patches.length) return { S, known: next, changed: false }
-  return { S: patchProfile(S, patches, ordOf(known)), known: next, changed: true }
+  const out = { S, known: next, changed: false, inflight: inflight && [...sent.values()], held }
+  if (!patches.length) return out
+  return { ...out, S: patchProfile(S, patches, ordOf(known)), changed: true }
 }
 
 /** `known` after this copy went from `before` to `after`, the same profile in the other unit, for a
