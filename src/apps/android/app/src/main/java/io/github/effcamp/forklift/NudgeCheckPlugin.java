@@ -14,7 +14,7 @@ import org.json.JSONObject;
  *
  * Usage from JS:
  *   const NudgeCheck = registerPlugin('NudgeCheck');
- *   await NudgeCheck.arm({ server, headers, entries: [{ date, at, reminder: [ids], nudge: [ids] }] });
+ *   await NudgeCheck.arm({ server, headers, entries: [{ date, at, time, reminder: [ids], nudge: [ids] }] });
  *   await NudgeCheck.disarm();
  */
 @CapacitorPlugin(name = "NudgeCheck")
