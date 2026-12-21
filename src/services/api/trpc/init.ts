@@ -94,14 +94,14 @@ const answer = t.middleware(async ({ ctx, next }) => {
   return result
 })
 
-/* An app from before a breaking change, or one newer than this server, does not sync and does not change
-   food (docs/API_CONTRACT.md): it may send or read something the other side takes wrong. A 503, which
+/* An app from before a breaking change, or one newer than this server, does not sync, does not change
+   food and sends no health records (docs/API_CONTRACT.md): it may send or read something the other side takes wrong. A 503, which
    every app treats as "later": what it has waits on the device and goes out once both are up to date.
    The rest still answers, so signing in, looking things up and sending a problem report work. The app
    says its contract in the address (a header would need the CORS consent of older servers); one that
    says nothing is from before there were any breaking changes. */
 const waits = (path: string, type: string) =>
-  path.startsWith('sync.') || (type === 'mutation' && path.startsWith('food.'))
+  path.startsWith('sync.') || (type === 'mutation' && /^(food|health)\./.test(path))
 const sameContract = t.middleware(({ ctx, path, type, next }) => {
   if (waits(path, type)) {
     const said = new URL(ctx.req.url ?? '', 'http://localhost').searchParams.get('contract')

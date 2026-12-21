@@ -17,6 +17,7 @@ export * from './server-store.ts'
 export * from './body.ts'
 export * from './training.ts'
 export * from './usage.ts'
+export * from './health.ts'
 
 export type Db = PostgresJsDatabase<typeof schema> & { $client: postgres.Sql }
 
@@ -44,7 +45,7 @@ export function openDb(url: string, { max = 5 }: { max?: number } = {}): Db {
   return drizzle(client, { schema }) as Db
 }
 
-/** Brings the core and gym schemas up to date. Safe to run on every start. */
+/** Brings the core, gym and health schemas up to date. Safe to run on every start. */
 export async function migrate(db: Db): Promise<void> {
   await runMigrations(db, {
     migrationsFolder: MIGRATIONS,
