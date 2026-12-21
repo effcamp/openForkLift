@@ -107,7 +107,7 @@ export function cleanTokenScopes(input: unknown): Scopes {
   // Every category was set just above.
   return out as Scopes
 }
-type ScopesIn = Partial<Record<string, unknown>> | null | undefined
+export type ScopesIn = Partial<Record<string, unknown>> | null | undefined
 export const grantsNothing = (scopes: ScopesIn): boolean => TOKEN_CATEGORY_IDS.every(id => rank(scopes?.[id]) === 0)
 /** Whether `scopes` hold `category` at `level` or more. */
 export const allows = (scopes: ScopesIn, category: string, level: TokenLevel): boolean =>

@@ -10,6 +10,7 @@ import { ROUTINE_TOOLS } from './routine-tools.ts'
 import { FOOD_TOOLS } from './food-tools.ts'
 import { FOOD_WRITE_TOOLS } from './food-write-tools.ts'
 import { REPORT_TOOLS } from './report-tools.ts'
+import { HEALTH_TOOLS } from './health-tools.ts'
 import { WithPicture, type Tool } from './tool.ts'
 import type { Scopes } from './state.ts'
 
@@ -20,7 +21,8 @@ export const ALL_TOOLS: Tool[] = [
   ...WRITE_TOOLS,
   ...ROUTINE_TOOLS,
   ...FOOD_WRITE_TOOLS,
-  ...REPORT_TOOLS
+  ...REPORT_TOOLS,
+  ...HEALTH_TOOLS
 ]
 
 // What each tool needs of a scoped token: [category, level] (src/packages/contract/tokens.ts).
@@ -60,7 +62,19 @@ export const TOOL_NEEDS: Record<string, Need | Need[]> = {
   list_problem_reports: ['reports', 'view'],
   get_problem_report: ['reports', 'view'],
   close_problem_report: ['reports', 'apply'],
-  get_app_usage: ['reports', 'view']
+  get_app_usage: ['reports', 'view'],
+  get_health_days: ['health', 'view'],
+  get_health_day: ['health', 'view'],
+  get_health_samples: ['health', 'view'],
+  // Which types they answer follows from the two (services/api/health-data.ts).
+  get_health_overview: [
+    ['health', 'view'],
+    ['cycle', 'view']
+  ],
+  get_health_records: [
+    ['health', 'view'],
+    ['cycle', 'view']
+  ]
 }
 type Level = 'off' | 'view' | 'apply'
 const RANK: Record<string, number> = { off: 0, view: 1, apply: 2 }
@@ -92,13 +106,14 @@ export function toolAllowed(name: string, scopes: Scopes | null | undefined): bo
 /* What the assistant reads once when it connects (MCP `instructions`): how the tools fit together,
    so Claude, ChatGPT or Gemini plan with the library's ids and ask before they write. */
 export const INSTRUCTIONS = [
-  "ForkLift is the user's own tracker for training and food: their routines, weekly plan, logged workouts, body weight and food diary.",
+  "ForkLift is the user's own tracker for training and food: their routines, weekly plan, logged workouts, body weight, food diary and, if they allow it, the health data of their phone.",
   'Read before you advise: list_routines and get_week_plan for the plan, list_workouts and estimate_1rm for how training went, muscle_balance for what is under- or over-trained, get_bodyweight and get_measurements for the body.',
   'For food, get_food_day shows one day and get_food_history a range against the targets; both can be read beside list_workouts by date. Food data has gaps: a value that is missing is unknown, not zero, and a day with nothing logged says nothing about what was eaten. get_food_and_weight says whether the food log explains the scale. get_nutrients is about intake, not a diagnosis.',
   'To log food, match_meal turns words into foods (search_foods when a match is wrong), then log_food answers a preview: show it, and save with its save_key only after the user agrees. Do not guess an amount silently.',
   'To build or change a plan, find each exercise with search_exercises and pass its id, then call create_routine or update_routine with dry_run: true, show the user the preview and save only after they agree.',
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
+  'For what the phone or a watch measured, get_health_overview says what there is, get_health_days gives one line per day (start with it), get_health_day everything about one date, get_health_samples the heart rate of a night or a workout, and get_health_records single records. They are measurements and estimates of a consumer device: no diagnosis. A missing value is unknown, not zero.',
   "Weights are in the profile's unit (kg or lb) unless you say otherwise. Deleting needs the user's explicit yes.",
   'A tool that is missing was not granted: the user picks what you may see and change when they connect ForkLift.'
 ].join(' ')

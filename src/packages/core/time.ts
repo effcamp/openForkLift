@@ -137,3 +137,22 @@ const noons = new Map<string, Millis>()
 
 /** The instant a day begins in a zone: 00:00, or the first minute there is when the clocks skip it. */
 export const startOfDay = (day: ISODate, tz: string = zoneHere()): Millis => instantAt(day, '00:00', tz)
+
+/** An instant as ISO 8601 in a zone (or at an offset such as '-03:00'), its offset included: '2026-07-01T23:41:00-03:00'. */
+export const isoAt = (ms: Millis, tz: string = zoneHere()): string =>
+  instant(ms).toZonedDateTimeISO(tz).toString({ timeZoneName: 'never' })
+
+/** The day `n` days after 1970-01-01: dayNumber the other way round. */
+export const dayFrom = (n: number): ISODate => addDays('1970-01-01', n)
+
+/** The instant an ISO 8601 date and time names; one without an offset is wall-clock time in `tz`. Null for anything else. */
+export function parseInstant(text: string, tz: string = zoneHere()): Millis | null {
+  if (!/^\d{4}-\d{2}-\d{2}T[\dZz:.+-]+$/.test(text)) return null
+  try {
+    return /(?:Z|[+-]\d{2}(?::?\d{2})?)$/i.test(text)
+      ? Temporal.Instant.from(text).epochMilliseconds
+      : Temporal.PlainDateTime.from(text, { overflow: 'reject' }).toZonedDateTime(tz).epochMilliseconds
+  } catch {
+    return null
+  }
+}

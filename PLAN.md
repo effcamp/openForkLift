@@ -210,7 +210,8 @@ Absorbing openScale itself is possible (both are open source) but not worth it u
 - **Only while the app is open.** No background-read permission: a phone opened every few days misses
   nothing, since a token lives 30 days.
 - **The API** stores the raw records in `health.records`, keyed by Health Connect record ID (safe to
-  re-upload, no duplicates): [docs/HEALTH_DATA.md](docs/HEALTH_DATA.md). Views and MCP tools on it come next.
+  re-upload, no duplicates): [docs/HEALTH_DATA.md](docs/HEALTH_DATA.md). Tokens and the MCP server read them (`tokenHealth.*`), as days, samples or
+  records; the app's own screens do not yet.
 - **Avoid loops**: the app also *writes* workouts and nutrition to Health Connect (both upstreams do).
   The server's copy keeps those with their origin; whatever reads it leaves out our own package.
 - Start from upstream's two native plugins (`src/apps/android/…` and
@@ -313,11 +314,12 @@ Each phase ends with something working. Tick items off here as they're done.
 ### Phase 6: Health Connect
 - [ ] One merged native plugin: read (changes token) and write (workouts, nutrition)
 - [x] Health records in the API and Postgres; upload with dedupe by record ID (#412)
-- [ ] Read them: views, MCP tools, and Stats from the server's copy (#412, step 5)
+- [x] Read them with a token or over MCP: overview, days, samples, records, a bulk export (#412, step 5)
+- [ ] Stats from the server's copy (#412, step 5)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 
 ### Phase 7: Claude
-- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete
+- [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools
 - [ ] cloudflared + `mcp.example.com` + OAuth, added as a custom connector in Claude chat. Repo side done (#210: Better Auth OAuth, public door, `tunnel` profile); left: the Cloudflare tunnel and a first connection from claude.ai
 - [ ] Charts: Claude-made artifacts first; in-app trends/dashboards later
 
@@ -403,4 +405,5 @@ The repo is meant to be public, and done properly:
 | 17 | Usage counts (2026-12-15) | Built in, not PostHog, Umami or Plausible: one table of counts per day, screen and button on the owner's server, read by agents with the MCP tool `get_app_usage`. Off unless `USAGE_STATS` is set. Those tools compare many users and are another stack to run, or send the data to a company. Look again if the app ever has many users. docs/USAGE_STATS.md |
 | 18 | Sign-in, day notes and sync (Waves 2 and 3, 2026-12-14) | One owner per server with one password; browsers get a session, phones a device token that ends after 180 days unused, and a lost password is set again on the server itself. One note per day, about the day and not about training or food; only its *tag* (sick, travelling, rest, injured) excuses a missed workout from the reminder, a line of text does not. The profile syncs record by record and the later edit of a record wins whole, not field by field. docs/ARCHITECTURE.md, docs/design/SYNC.md |
 | 19 | Dates and times (2026-12-14, #92) | Every day starts at local midnight, food included: no setting for it (the food diary's "A new food day starts at" was removed; days already logged stay as they are). An instant is shown in the device's current zone, and no zone is stored on records. A device stamps its edits on the server's clock |
-| 20 | Health data on the server (2026-12-21, #412) | Reverses "vitals stay on the phone" (upstream's choice, kept until now): with one switch, off by default, the app sends everything Health Connect lets it read, with its history, to the owner's server. Health Connect is not a safe archive (a new phone starts empty) and nothing else can read it. Kept raw in `health.records`, every source and ForkLift's own records included, with Health Connect's daily step total beside them; what to count is decided on reading. A deletion marks the row. No retention limit. In the Postgres dump, not in the profile, its backup, the exports, API tokens or the MCP server. Foreground only, no workout routes, no medical records. The vitals the app shows still come from the phone. docs/HEALTH_DATA.md |
+| 20 | Health data on the server (2026-12-21, #412) | Reverses "vitals stay on the phone" (upstream's choice, kept until now): with one switch, off by default, the app sends everything Health Connect lets it read, with its history, to the owner's server. Health Connect is not a safe archive (a new phone starts empty) and nothing else can read it. Kept raw in `health.records`, every source and ForkLift's own records included, with Health Connect's daily step total beside them; what to count is decided on reading. A deletion marks the row. No retention limit. In the Postgres dump, not in the profile, its backup or the exports; tokens and the MCP server only with Decision 21. Foreground only, no workout routes, no medical records. The vitals the app shows still come from the phone. docs/HEALTH_DATA.md |
+| 21 | Who reads the health data (2026-12-21, #412) | API tokens and assistants, read only, with a category of their own (`health`), off by default and never part of a token or connection made before. The consent page leaves it off even when the assistant asks. Cycle tracking and sexual activity are a second category (`cycle`): reproductive health is not what somebody means who shares their sleep and heart rate. A day's numbers are made when read, from one app each (most days first, ForkLift's own copies last, or the one asked for), never added up between apps; missing stays missing. No summary tables: a year is a few seconds on a small server, helped by one generated column (`health.records.readings`). docs/HEALTH_DATA.md |

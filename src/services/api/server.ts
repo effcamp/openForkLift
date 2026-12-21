@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import https from 'node:https'
 import zlib from 'node:zlib'
+import { Readable } from 'node:stream'
 import { pipeline } from 'node:stream/promises'
 import * as webpush from 'web-push' // v4 is ESM with named exports only
 import { checkinPush, dayReminderPush, nudgePush, restTimerPush, testPush } from './push-messages.ts'
@@ -42,10 +43,12 @@ import { excusedOn } from '@forklift/core/day-notes'
 import { nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
+import { HEALTH_TYPES } from '@forklift/db'
 import type { HealthBatch, UsageCount } from '@forklift/db'
+import { checkType, createHealthData, spanOf, typesFor, type HealthData } from './health-data.ts'
 import { cleaner, createFiling } from './report-filing.ts'
 import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_DAYS } from './tokens.ts'
-import { createGrants, clientHostAllowed, ALL_SCOPES } from './grants.ts'
+import { createGrants, letClientsAsk, clientHostAllowed, ALL_SCOPES } from './grants.ts'
 import type { Grant } from './grants.ts'
 import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
 import { callFood, exportFood, nutritionReady, openNutrition, type ExportAsked } from './nutrition.ts'
@@ -130,7 +133,7 @@ interface AppDb {
 interface ReqInfo {
   headers: IncomingHttpHeaders
   url?: string | undefined
-  socket?: { remoteAddress?: string | undefined }
+  socket?: { remoteAddress?: string | undefined; destroyed?: boolean }
 }
 /** A request as the routes get it: the media routes find the hash in the path (the dispatcher),
  * and bodyDeadline gives the upload route a way to take more time. */
@@ -401,6 +404,7 @@ const AUTH = createAuth({
     : {})
 })
 const GRANTS = createGrants(AUTH, { issuer: PUBLIC_ORIGIN })
+if (config.API_TOKENS) await letClientsAsk(AUTH, ALL_SCOPES)
 // Every profile is a Better Auth user, and Better Auth's copy of the password hash is the one that
 // counts: `pw.h` follows it, for what reads it here (hasPassword, the races in login).
 {
@@ -2283,6 +2287,8 @@ async function healthDb<T>(query: Promise<T>): Promise<T> {
     throw new Error(`health records: the database refused (${code})`)
   }
 }
+const healthData: HealthData = createHealthData(DATABASE.db)
+type KnownCategory = { id: Exclude<TokenCategory, 'health' | 'cycle'>; max: TokenLevel }
 const ops = {
   /** Resolves once the save in flight, if any, has finished (json() waits the same way). */
   settled: async (): Promise<void> => {
@@ -2450,7 +2456,8 @@ const ops = {
     if (!API_TOKENS) throw new HttpError(404, 'not found')
     return {
       tokens: await GRANTS.list(user.id),
-      categories: TOKEN_CATEGORIES,
+      // As apps from before the health categories know it. The app goes by its own list.
+      categories: TOKEN_CATEGORIES.filter((c): c is KnownCategory => c.id !== 'health' && c.id !== 'cycle'),
       days: TOKEN_DAYS,
       defaultDays: DEFAULT_DAYS,
       mcp: MCP_ON
@@ -2491,10 +2498,11 @@ const ops = {
   // every write of a record.
   async tokenData(t: TokenAuth) {
     const p = await tokenProfile(t)
-    // The document has no food and no reports in it: those are read, and noted, on their own (below).
+    // The document has no food, no reports and no health records in it: those are read, and noted, on
+    // their own (below).
     noteTokenRead(
       t,
-      readCategories(t.row.scopes).filter(c => c !== 'nutrition' && c !== 'reports')
+      readCategories(t.row.scopes).filter(c => !['nutrition', 'reports', 'health', 'cycle'].includes(c))
     )
     return { state: p.S ? scopedState(p.S, t.row.scopes) : null, rev: p.rev }
   },
@@ -2534,6 +2542,69 @@ const ops = {
   async tokenUsage(req: ReqInfo, t: TokenAuth, days: number) {
     ops.tokenReports(req, t, 'view')
     return { on: config.USAGE_STATS, days, ...(await DATABASE.mod.usageSummary(DATABASE.db, days, usageDay(t.user))) }
+  },
+  /** The health records for a token that holds `health` or `cycle` (trpc/token-health.ts), reading only;
+   *  throws the 403 otherwise. Which types it gets follows from the two (health-data.ts). */
+  tokenHealth(req: ReqInfo, t: TokenAuth) {
+    const held = (['health', 'cycle'] as const).filter(c => allows(t.row.scopes, c, 'view'))
+    const denied = (message: string) => {
+      auditFail(req, 'token.denied', { ok: false, user: t.user, msg: t.row.name })
+      return new HttpError(403, message, { code: 'scope' })
+    }
+    if (!held.length) throw denied('this token may not see health data')
+    if (!isOwner(t.user)) throw new HttpError(403, 'only the owner has health data')
+    const who = {
+      user: t.user.id,
+      zone: zoneOf(readState(t.user.id)) ?? 'UTC',
+      scopes: t.row.scopes,
+      gone: () => req.socket?.destroyed === true
+    }
+    /** Refuses what the token does not hold, and notes what it looked at. */
+    const look = (type: string) => {
+      try {
+        checkType(who.scopes, type)
+      } catch (e) {
+        throw e instanceof HttpError && e.code === 'scope' ? denied(e.message) : e
+      }
+      noteTokenRead(t, [HEALTH_TYPES[type]?.cycle ? 'cycle' : 'health'])
+    }
+    return {
+      overview() {
+        noteTokenRead(t, held)
+        return healthData.overview(who)
+      },
+      days(input: Parameters<HealthData['days']>[1]) {
+        // The daily numbers hold nothing of cycle tracking: any type of `health` stands for them.
+        look('StepsDaily')
+        return healthData.days(who, input)
+      },
+      day(input: Parameters<HealthData['day']>[1]) {
+        look('StepsDaily')
+        return healthData.day(who, input)
+      },
+      samples(input: Parameters<HealthData['samples']>[1]) {
+        look(input.type)
+        return healthData.samples(who, input)
+      },
+      records(input: Parameters<HealthData['records']>[1]) {
+        look(input.type)
+        return healthData.records(who, input)
+      },
+      /** Lines of JSON of the types asked for, or of every type the token holds. */
+      exportLines(input: {
+        types: string[]
+        from: string | undefined
+        to: string | undefined
+        app: string | undefined
+      }) {
+        const types = input.types.length ? [...new Set(input.types)] : typesFor(who.scopes)
+        const span = spanOf(input.from ?? '1970-01-01', input.to, who.zone)
+        if (input.app?.includes('\0')) throw new HttpError(400, 'that is not the name of an app')
+        for (const type of types) look(type)
+        audit(req, 'token.export', { user: t.user, msg: `${t.row.name}: ${held.join(', ')}` })
+        return healthData.exportLines(who, { ...span, types, app: input.app })
+      }
+    }
   },
   tokenCloseReport(req: ReqInfo, t: TokenAuth, id: string, note: string) {
     const open = ops.tokenReports(req, t, 'apply')
@@ -2776,6 +2847,9 @@ const ops = {
 /** What the tRPC procedures call (trpc/init.ts Context, trpc/router.ts): the operations above. */
 export type Ops = typeof ops
 
+// Exports being sent: each one reads the database for as long as it runs.
+const HEALTH_EXPORTS_AT_ONCE = 2
+let healthExports = 0
 const query = (req: Req) => new URL(req.url ?? '', 'http://x').searchParams
 /** Exported for test/server-csrf-routes.test.js, which tries every one of them from another site. */
 export const routes: Record<string, Route> = {
@@ -2809,6 +2883,52 @@ export const routes: Record<string, Route> = {
       'Cache-Control': 'no-store'
     })
     res.end(f.text)
+  },
+
+  // The health records as a file, for a script with a scoped token: one JSON record a line, sent on as it
+  // is read (docs/HEALTH_DATA.md). ?type=A,B&from=&to=&app=, each may be left out.
+  'GET /api/health-records/export': async (req, res) => {
+    const t = await ops.token(req)
+    if (healthExports >= HEALTH_EXPORTS_AT_ONCE) throw tooManyError(30, 'exports at once')
+    const q = query(req)
+    const lines = ops.tokenHealth(req, t).exportLines({
+      types: (q.get('type') ?? '').split(',').filter(Boolean),
+      from: q.get('from') ?? undefined,
+      to: q.get('to') ?? undefined,
+      app: q.get('app') ?? undefined
+    })
+    healthExports++
+    try {
+      // The first page before the headers: what fails there is still answered as an error.
+      const first = await lines.next()
+      const gzip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '')
+      res.writeHead(200, {
+        'Content-Type': 'application/x-ndjson; charset=utf-8',
+        'Content-Disposition': 'attachment; filename="forklift-health.ndjson"',
+        'Cache-Control': 'no-store',
+        'X-Content-Type-Options': 'nosniff',
+        // Not through a temporary file of the web container (nginx): a slow reader slows the database instead.
+        'X-Accel-Buffering': 'no',
+        ...(gzip ? { 'Content-Encoding': 'gzip' } : {})
+      })
+      // A reader that stops reading does not keep its place.
+      res.setTimeout(120_000, () => res.destroy())
+      const body = Readable.from(
+        (async function* () {
+          if (first.value) yield first.value
+          yield* lines
+        })()
+      )
+      // One that fails half way cuts the connection, so that a short file is never taken for a whole one.
+      await (gzip ? pipeline(body, zlib.createGzip(), res) : pipeline(body, res))
+    } catch (e) {
+      if (!res.headersSent) throw e
+      if (!res.destroyed) res.destroy()
+      if (!(e instanceof Error && 'code' in e && e.code === 'ERR_STREAM_PREMATURE_CLOSE'))
+        console.error('health export stopped:', errMessage(e))
+    } finally {
+      healthExports--
+    }
   },
 
   // Everything else the app and the MCP server call: the operations above as tRPC procedures

@@ -19,7 +19,7 @@ import { ACCESS_PREFIX, KEY_PREFIX, REFRESH_PREFIX, grantHash } from './auth.ts'
 import type { Auth } from './auth.ts'
 import { ScopeError, TOKENS_MAX, DEFAULT_DAYS, cleanTokenScopes, grantsNothing } from './tokens.ts'
 import type { Scopes } from './tokens.ts'
-import { TOKEN_CATEGORIES, TOKEN_DAYS, TOKEN_LEVELS, type TokenLevel } from '@forklift/contract/tokens'
+import { START_OFF, TOKEN_CATEGORIES, TOKEN_DAYS, TOKEN_LEVELS, type TokenLevel } from '@forklift/contract/tokens'
 
 /** A key or a connection, as server.ts uses it: never the token, never its hash. */
 export interface Grant {
@@ -147,7 +147,7 @@ export interface ConsentRequest {
   assistant: string
   redirectHost: string
   loopback: boolean
-  /** What the page starts on: every category asked for, read only. */
+  /** What the page starts on: every category asked for, read only, but health data off (START_OFF). */
   scopes: Scopes
   /** The most the owner can allow per category: what the assistant asked for. */
   limits: Scopes
@@ -301,6 +301,30 @@ function grantRows(ready: Auth['auth']['$context']) {
   return { clientOf, connectionGrant, endConnection, keysOf, connectionsOf }
 }
 
+/** What the consent page starts on: read only, health data off. The owner raises what they want. */
+const startingScopes = (limits: Scopes): Scopes =>
+  cleanTokenScopes(
+    Object.fromEntries(
+      TOKEN_CATEGORIES.map(c => [c.id, limits[c.id] === 'off' || START_OFF.has(c.id) ? 'off' : 'view'])
+    )
+  )
+
+/** Better Auth keeps with each assistant the scopes the server had when it registered, and refuses to be asked
+    for any other. So when the server gains a scope, an assistant from before may ask for it too. It gets
+    nothing by that: what it may do is in its consent, which the owner gives. */
+export async function letClientsAsk({ auth }: Auth, scopes: readonly string[]): Promise<void> {
+  const ctx = await auth.$context
+  for (const c of await ctx.adapter.findMany<Row>({ model: 'oauthClient', limit: 1000 })) {
+    const has = Array.isArray(c.scopes) ? (c.scopes as string[]) : null
+    if (!has || scopes.every(s => has.includes(s))) continue
+    await ctx.adapter.update({
+      model: 'oauthClient',
+      where: [{ field: 'clientId', value: String(c.clientId) }],
+      update: { scopes: [...new Set([...has, ...scopes])] }
+    })
+  }
+}
+
 export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
   const { auth } = AUTH
   const ready = auth.$context
@@ -431,10 +455,7 @@ export function createGrants(AUTH: Auth, { issuer }: { issuer: string }) {
       if (!client) return null
       const { redirectHost, loopback } = redirectOf(q.get('redirect_uri') || '')
       const limits = scopesFrom(q.get('scope'))
-      // Read only to start with: the owner raises what they want it to change.
-      const scopes = cleanTokenScopes(
-        Object.fromEntries(TOKEN_CATEGORIES.map(c => [c.id, limits[c.id] === 'off' ? 'off' : 'view']))
-      )
+      const scopes = startingScopes(limits)
       return {
         client: clientName(client, clientId),
         assistant: assistantFor(client, clientId),

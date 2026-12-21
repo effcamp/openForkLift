@@ -10,7 +10,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, rpcQuery } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, rpcQuery, authQuery } from './helpers.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SECRET = crypto.randomBytes(32).toString('hex');
@@ -18,14 +18,19 @@ const session = uid => { const p = `${uid}:${Date.now() + 86400000}:0`; return t
 
 const qs = o => new URLSearchParams(o).toString();
 
-async function start(t, env = {}) {
+function newDataDir(t) {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gym-oauth-'));
   fs.writeFileSync(path.join(dataDir, 'secret'), SECRET, { mode: 0o600 });
   fs.writeFileSync(path.join(dataDir, 'db.json'), JSON.stringify(withSessions({ users: [{ id: 'u1', name: 'One', created: new Date().toISOString() }], creds: [], subs: [] })));
+  t.after(() => fs.rmSync(dataDir, { recursive: true, force: true }));
+  return dataDir;
+}
+
+async function start(t, env = {}, dataDir = newDataDir(t)) {
   const child = spawn(process.execPath, ['server.ts'], { cwd: API, stdio: ['ignore', 'pipe', 'pipe'], env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN: 'https://gym.example', ...env } });
   let log = '';
   child.stdout.on('data', d => log += d); child.stderr.on('data', d => log += d);
-  t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
+  t.after(() => { child.kill('SIGKILL'); });
   const port = await boundPort(child, () => log);
   return `http://127.0.0.1:${port}`;
 }
@@ -73,7 +78,7 @@ void test('register, authorize, approve with a session, exchange: the token read
   assert.ok(list.tokens.some(x => x.name === 'Claude (connector)'));
   const me = await fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + body.access_token } });
   assert.equal(me.status, 200);
-  assert.deepEqual((await me.json()).result.data.token.scopes, { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off', reports: 'off' });
+  assert.deepEqual((await me.json()).result.data.token.scopes, { workouts: 'view', plans: 'view', bodyweight: 'off', measurements: 'off', notes: 'off', nutrition: 'off', reports: 'off', health: 'off', cycle: 'off' });
   // Asking for more than was asked of the owner is not something the consent page can do.
   const tokens = list.tokens.filter(x => x.connector);
   assert.equal(tokens.length, 1);
@@ -185,6 +190,49 @@ void test('with MCP_PUBLIC_URL: Claude reaches the issuer, token endpoint and /m
   const { back, tok } = await signIn(api, { resource: 'https://mcp.example/mcp' });
   assert.equal(back.searchParams.get('iss'), 'https://mcp.example');
   assert.match(tok.access_token, /^oat_/);
+});
+
+void test('health data starts off on the consent page, and a connection from before gets it only by asking again', async t => {
+  const api = await start(t, { MCP: 'on', OAUTH_REGISTRATION: 'on' });
+  const { reg, tok, cookie } = await signIn(api);
+  const scopesOf = async token => (await (await fetch(api + '/api/trpc/tokenData.me', { headers: { Authorization: 'Bearer ' + token } })).json()).result.data.token.scopes;
+  const health = async token => (await fetch(api + '/api/trpc/tokenHealth.overview', { headers: { Authorization: 'Bearer ' + token } })).status;
+  assert.equal((await scopesOf(tok.access_token)).health, 'off');
+  assert.equal(await health(tok.access_token), 403);
+  // A refresh cannot ask for more than was allowed.
+  const more = await (await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: tok.refresh_token, client_id: reg.client_id, scope: 'workouts:view health:view offline_access' }) })).json();
+  assert.equal(more.access_token, undefined);
+
+  // Connected again, asking for it: the owner is asked, and it is off until they turn it on.
+  const redirect = 'https://claude.ai/api/mcp/auth_callback';
+  const verifier = crypto.randomBytes(32).toString('base64url');
+  const ask = async pick => {
+    const az = await fetch(api + '/api/oauth/authorize?' + qs({ client_id: reg.client_id, redirect_uri: redirect, response_type: 'code', code_challenge: crypto.createHash('sha256').update(verifier).digest('base64url'), code_challenge_method: 'S256', state: 'abc', scope: 'workouts:view plans:view health:view cycle:view offline_access' }), { redirect: 'manual', headers: { Cookie: cookie.Cookie } });
+    const id = az.headers.get('location').split('/#/connect/')[1];
+    assert.ok(id, 'the consent page, not a code');
+    const shown = await (await fetch(api + '/api/oauth/request?id=' + id, { headers: cookie })).json();
+    assert.deepEqual([shown.scopes.workouts, shown.scopes.health, shown.scopes.cycle, shown.limits.health, shown.limits.cycle], ['view', 'off', 'off', 'view', 'view']);
+    const ok = await (await fetch(api + '/api/oauth/approve', { method: 'POST', headers: { ...cookie, 'content-type': 'application/json' }, body: JSON.stringify({ id, scopes: { ...shown.scopes, ...pick } }) })).json();
+    return (await (await fetch(api + '/api/oauth/token', { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' }, body: new URLSearchParams({ grant_type: 'authorization_code', code: new URL(ok.redirect).searchParams.get('code'), code_verifier: verifier, client_id: reg.client_id, redirect_uri: redirect }) })).json()).access_token;
+  };
+  assert.equal(await health(await ask({})), 403, 'allowed as the page came');
+  const token = await ask({ health: 'view' });
+  assert.deepEqual((({ health: a, cycle: b }) => [a, b])(await scopesOf(token)), ['view', 'off']);
+});
+
+void test('an assistant registered before the server knew a scope may ask for it, and holds no more than before', async t => {
+  const dataDir = newDataDir(t);
+  const env = { MCP: 'on', OAUTH_REGISTRATION: 'on' };
+  const { reg, tok } = await signIn(await start(t, env, dataDir));
+  const old = 'workouts:view plans:view offline_access'.split(' ');
+  await authQuery(dataDir, 'update core.auth_oauth_client set scopes = $1', [old]);
+  const api = await start(t, env, dataDir);
+  const redirect = 'https://claude.ai/api/mcp/auth_callback';
+  const az = await fetch(api + '/api/oauth/authorize?' + qs({ client_id: reg.client_id, redirect_uri: redirect, response_type: 'code', code_challenge: 'x'.repeat(43), code_challenge_method: 'S256', state: 'abc', scope: 'workouts:view health:view offline_access' }), { redirect: 'manual' });
+  assert.match(az.headers.get('location'), /\/#\/connect\//, 'the consent page, not invalid_scope');
+  const auth = { Authorization: 'Bearer ' + tok.access_token };
+  assert.equal((await fetch(api + '/api/trpc/tokenData.me', { headers: auth })).status, 200);
+  assert.equal((await fetch(api + '/api/trpc/tokenHealth.overview', { headers: auth })).status, 403);
 });
 
 void test('sign out everywhere ends a connection', async t => {
