@@ -6,10 +6,10 @@
 // "calculated"; the app never fills in a value the label does not give. The label can be photographed
 // instead (lib/supplement-parse.ts): the lines are then filled with what was read, to compare with it.
 import { useMemo, useState, type ChangeEvent, type ReactNode } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { stackChanged, takenCorrected } from '../lib/supplement-data.ts'
+import { deleteSupplement, saveSupplement } from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import {
@@ -35,14 +35,14 @@ import {
 import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLabel } from '../lib/supplement-labels.ts'
 import { ONCE } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { trpcClient } from '../lib/trpc.ts'
+import { useSave } from '../lib/use-save.ts'
 import { confirmSheet } from '../sheets.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { keptSupplement } from '../lib/label-scan.ts'
 import Icon from '../components/Icon.tsx'
 import { Button, MenuButton, NumberField, Row, Section, Switch, TextField } from '../components/ui.tsx'
 import { PageHeader } from '../components/PageHeader.tsx'
-import type { Compound } from '@forklift/contract/food/types'
+import type { Compound, SupplementBody } from '@forklift/contract/food/types'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -303,7 +303,6 @@ export default function SupplementEdit() {
   )
   const compounds = compoundsQ.data ?? []
   const error = compoundsQ.error ?? productQ.error
-  const [busy, setBusy] = useState(false)
   const [correct, setCorrect] = useState(true)
 
   const product = productQ.data
@@ -343,42 +342,33 @@ export default function SupplementEdit() {
     })
   const { lines, problem } = linesOf(form)
 
-  const save = async () => {
-    if (!form || problem) return
-    setBusy(true)
-    try {
-      const body = supplementBody(form)
-      const { supplement: s } = isNew
-        ? await trpcClient.food.supplements.create.mutate(body)
-        : await trpcClient.food.supplements.update.mutate({ ...body, id, correctTaken: correct })
-      await Promise.all([stackChanged(), !isNew && correct && takenCorrected()])
+  const { save, busy } = useSave({
+    mutationFn: (i: { body: SupplementBody; correct: boolean }) =>
+      saveSupplement(i.body, isNew ? null : (id ?? null), i.correct),
+    onSuccess: s => {
       toast(t('Saved'))
       // back to the list, with the product open to add it to the stack
       const url = new URL(back, 'http://x')
       url.searchParams.set('product', s.id)
       nav(url.pathname + url.search, { replace: true })
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+    },
+    onError: e => toast(e.message)
+  })
+  const { mutate: deleteIt } = useMutation({
+    mutationFn: deleteSupplement,
+    onSuccess: () => {
+      toast(t('Deleted'))
+      nav(back, { replace: true })
+    },
+    onError: e => toast(e.message)
+  })
   const remove = () =>
     confirmSheet({
       title: t('Delete this supplement?'),
       message: t('It leaves the catalogue and your supplements. What you took keeps its label.'),
       confirmText: t('Delete'),
       danger: true,
-      onConfirm: async () => {
-        try {
-          await trpcClient.food.supplements.remove.mutate({ id: id! })
-          await stackChanged()
-          toast(t('Deleted'))
-          nav(back, { replace: true })
-        } catch (e) {
-          toast((e as Error).message)
-        }
-      }
+      onConfirm: () => deleteIt(id!)
     })
 
   return (
@@ -437,7 +427,11 @@ export default function SupplementEdit() {
             <p className="muted small food-note">{t('Enter the serving size the values are for.')}</p>
           )}
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
+          <Button
+            variant="primary"
+            onClick={() => !problem && save({ body: supplementBody(form), correct })}
+            disabled={busy || label.reading || !!problem}
+          >
             {t('Save')}
           </Button>
           {!isNew && (

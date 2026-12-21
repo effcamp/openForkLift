@@ -4,10 +4,10 @@
 // the diary day is asked again after one.
 import { useQuery } from '@tanstack/react-query'
 import { queryClient, trpc } from './query.ts'
-import { trpcClient } from './trpc.ts'
-import { daysChanged, diaryChanged } from './food-queries.ts'
+import { trpcClient, type AppRouterInputs } from './trpc.ts'
+import { AT_A_TAP, daysChanged, diaryChanged } from './food-queries.ts'
 import { doseSettled } from './food-reminders.ts'
-import type { Intake, StackItem } from '@forklift/contract/food/types'
+import type { Intake, StackItem, Supplement, SupplementBody } from '@forklift/contract/food/types'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 
@@ -29,6 +29,41 @@ export async function takenCorrected(): Promise<void> {
   void queryClient.invalidateQueries(trpc.food.analytics.pathFilter())
   await Promise.all([queryClient.invalidateQueries(trpc.food.intakes.pathFilter()), daysChanged()])
 }
+
+/** A product as it is now, to open it. */
+export const getSupplement = async (id: string): Promise<Supplement> =>
+  (await queryClient.query(trpc.food.supplements.get.queryOptions({ id }, AT_A_TAP))).supplement
+/** Saves a product of your own, a new one without an id. `correctTaken`: the doses already taken get its values too. */
+export async function saveSupplement(
+  body: SupplementBody,
+  id: string | null,
+  correctTaken: boolean
+): Promise<Supplement> {
+  const { supplements } = trpcClient.food
+  const { supplement } = id
+    ? await supplements.update.mutate({ ...body, id, correctTaken })
+    : await supplements.create.mutate(body)
+  await Promise.all([stackChanged(), id && correctTaken && takenCorrected()])
+  return supplement
+}
+export async function deleteSupplement(id: string): Promise<void> {
+  await trpcClient.food.supplements.remove.mutate({ id })
+  await stackChanged()
+}
+
+export async function addToStack(item: AppRouterInputs['food']['stack']['add']): Promise<void> {
+  await trpcClient.food.stack.add.mutate(item)
+  await stackChanged()
+}
+export async function updateInStack(item: AppRouterInputs['food']['stack']['update']): Promise<void> {
+  await trpcClient.food.stack.update.mutate(item)
+  await stackChanged()
+}
+export async function removeFromStack(id: string): Promise<void> {
+  await trpcClient.food.stack.remove.mutate({ id })
+  await stackChanged()
+}
+
 async function dosesChanged(date: string): Promise<void> {
   await Promise.all([
     queryClient.invalidateQueries(trpc.food.stack.pathFilter()),

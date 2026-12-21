@@ -3,11 +3,19 @@
 // the catalogue, in the NIH label database (DSLD) or from its label; a product opens with its
 // label, "Take now", and its place in the stack: times of day, weekdays, servings per dose,
 // whether it counts toward the day's totals. Saved on nutrition's server.
-import { useEffect, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
 import { keepPreviousData, useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
-import { stackChanged, takeDose, untake, useStack } from '../lib/supplement-data.ts'
+import {
+  addToStack,
+  getSupplement,
+  removeFromStack,
+  takeDose,
+  untake,
+  updateInStack,
+  useStack
+} from '../lib/supplement-data.ts'
 import { t } from '@forklift/core/i18n'
 import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom } from '../lib/food-day.ts'
@@ -26,6 +34,7 @@ import { LABEL_NUTRIENTS, categoryLabel, formLabel, nutrientLabel, servingUnitLa
 import { ALONE } from '../lib/food-queries.ts'
 import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
+import { useSave } from '../lib/use-save.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import { addsText, clockOf, doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import { startLabel } from '../components/FoodScan.ts'
@@ -216,6 +225,76 @@ function ScheduleFields({
   )
 }
 
+type StackChange = Omit<Parameters<typeof addToStack>[0], 'supplementId'>
+
+/** What a product's sheet saves, one at a time; it closes once that is done. */
+function useProductSaves({
+  s,
+  item,
+  date,
+  close
+}: {
+  s: Supplement
+  item: StackItem | null
+  date: string
+  close: () => void
+}) {
+  const running = useRef(false)
+  const taking = useSave(
+    {
+      mutationFn: ({ servings: n, countsTowardTotals }: { servings: number; countsTowardTotals: boolean }) => {
+        // counts as the next scheduled dose of the day that is still open
+        const time = item ? nextTake(item).scheduledTime : null
+        return takeWithToast(() => takeDose({ supplementId: s.id, countsTowardTotals }, date, time, n))
+      },
+      onSuccess: taken => {
+        if (taken) close()
+      }
+    },
+    running
+  )
+  const saving = useSave(
+    {
+      mutationFn: (change: StackChange) =>
+        item ? updateInStack({ ...change, id: item.id }) : addToStack({ ...change, supplementId: s.id }),
+      onSuccess: () => {
+        toast(item ? t('Saved') : t('Added to your supplements'))
+        close()
+      },
+      onError: fail
+    },
+    running
+  )
+  const removing = useSave(
+    {
+      mutationFn: (i: StackItem) => removeFromStack(i.id),
+      onSuccess: (_, i) => {
+        toast(t('{0} left your supplements', s.name), {
+          action: t('Undo'),
+          onAction: () => {
+            addToStack({
+              supplementId: s.id,
+              schedule: i.schedule,
+              snooze: snoozeLengths(i.snooze),
+              countsTowardTotals: i.countsTowardTotals,
+              favourite: i.favourite
+            }).catch(fail)
+          }
+        })
+        close()
+      },
+      onError: fail
+    },
+    running
+  )
+  return {
+    take: taking.save,
+    save: saving.save,
+    remove: removing.save,
+    busy: taking.busy || saving.busy || removing.busy
+  }
+}
+
 /** A product: take it now, its label, and its place in the stack. */
 function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: ProductProps) {
   const [servings, setServings] = useState(item?.schedule?.servings ?? 1)
@@ -224,66 +303,8 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
   const [snooze, setSnooze] = useState(() => snoozeLengths(item?.snooze))
   const [counts, setCounts] = useState(item?.countsTowardTotals ?? true)
   const [fav, setFav] = useState(item?.favourite ?? false)
-  const [busy, setBusy] = useState(false)
 
-  const takeNow = async () => {
-    setBusy(true)
-    // counts as the next scheduled dose of the day that is still open
-    const time = item ? nextTake(item).scheduledTime : null
-    const taken = await takeWithToast(() =>
-      takeDose({ supplementId: s.id, countsTowardTotals: counts }, date, time, servings)
-    )
-    setBusy(false)
-    if (taken) close()
-  }
-  const save = async () => {
-    setBusy(true)
-    const change = {
-      schedule: scheduleFrom(times, days, servings),
-      snooze,
-      countsTowardTotals: counts,
-      favourite: fav
-    }
-    try {
-      if (item) await trpcClient.food.stack.update.mutate({ ...change, id: item.id })
-      else await trpcClient.food.stack.add.mutate({ ...change, supplementId: s.id })
-      await stackChanged()
-      toast(item ? t('Saved') : t('Added to your supplements'))
-      close()
-    } catch (e) {
-      fail(e)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const remove = async () => {
-    if (!item) return
-    setBusy(true)
-    try {
-      await trpcClient.food.stack.remove.mutate({ id: item.id })
-      await stackChanged()
-      toast(t('{0} left your supplements', s.name), {
-        action: t('Undo'),
-        onAction: () => {
-          trpcClient.food.stack.add
-            .mutate({
-              supplementId: s.id,
-              schedule: item.schedule,
-              snooze: snoozeLengths(item.snooze),
-              countsTowardTotals: item.countsTowardTotals,
-              favourite: item.favourite
-            })
-            .then(stackChanged)
-            .catch(fail)
-        }
-      })
-      close()
-    } catch (e) {
-      fail(e)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const { take, save, remove, busy } = useProductSaves({ s, item, date, close })
 
   return (
     <div className="food-supp">
@@ -306,7 +327,12 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
           ariaLabel={t('Servings per dose')}
         />
       </div>
-      <Button variant="primary" icon="check" onClick={takeNow} disabled={busy || !(servings > 0)}>
+      <Button
+        variant="primary"
+        icon="check"
+        onClick={() => take({ servings, countsTowardTotals: counts })}
+        disabled={busy || !(servings > 0)}
+      >
         {t('Take now')}
       </Button>
 
@@ -352,13 +378,24 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
           <Switch checked={fav} onChange={setFav} aria-label={t('Favourite')} />
         </div>
         <div style={{ height: 8 }} />
-        <Button variant="tinted" onClick={save} disabled={busy}>
+        <Button
+          variant="tinted"
+          onClick={() =>
+            save({
+              schedule: scheduleFrom(times, days, servings),
+              snooze,
+              countsTowardTotals: counts,
+              favourite: fav
+            })
+          }
+          disabled={busy}
+        >
           {item ? t('Save') : t('Add to your supplements')}
         </Button>
         {item && (
           <>
             <div style={{ height: 8 }} />
-            <Button variant="ghost" icon="minus" onClick={remove} disabled={busy}>
+            <Button variant="ghost" icon="minus" onClick={() => remove(item)} disabled={busy}>
               {t('Remove from your supplements')}
             </Button>
           </>
@@ -386,13 +423,13 @@ function FindSheet({
   const dsld = useMutation({
     mutationFn: (words: string) => trpcClient.food.supplements.searchDsld.query({ q: words }, ALONE)
   })
-  const importLabel = async (id: string) => {
-    try {
-      onOpen((await trpcClient.food.supplements.importDsld.mutate({ labelId: id }, ALONE)).supplement)
-    } catch (e) {
-      fail(e)
-    }
-  }
+  const importing = useMutation(
+    trpc.food.supplements.importDsld.mutationOptions({
+      trpc: ALONE,
+      onSuccess: r => onOpen(r.supplement),
+      onError: fail
+    })
+  )
   return (
     <div className="food-supp-find">
       <h3>{t('Find a supplement')}</h3>
@@ -452,7 +489,7 @@ function FindSheet({
                   {d.offMarket ? ` · ${t('no longer sold')}` : ''}
                 </span>
               </span>
-              <Button size="xs" variant="tinted" onClick={() => importLabel(d.id)}>
+              <Button size="xs" variant="tinted" onClick={() => importing.mutate({ labelId: d.id })}>
                 {t('Import')}
               </Button>
             </div>
@@ -580,8 +617,8 @@ export default function Supplements() {
   useEffect(() => {
     if (!productParam || !items) return
     let live = true
-    trpcClient.food.supplements.get.query({ id: productParam }).then(
-      ({ supplement: s }) => {
+    getSupplement(productParam).then(
+      s => {
         if (live) {
           nav(here, { replace: true })
           openProduct(s, items.find(i => i.supplementId === s.id) ?? null)

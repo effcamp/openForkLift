@@ -5,7 +5,8 @@ import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { trpcClient } from '../lib/trpc.ts'
+import { trpc } from '../lib/query.ts'
+import { useSave } from '../lib/use-save.ts'
 import { energyNum, energyText, foodsCount } from '../lib/food-labels.ts'
 import { basisOf, unitName, unitOptions } from '../lib/food-amount.ts'
 import { describedItems, describedNutrients, describedTotal, type DescribedItem } from '../lib/food-shortcuts.ts'
@@ -27,43 +28,33 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
   const [text, setText] = useState('')
   const [items, setItems] = useState<DescribedItem[] | null>(null)
   const [meal, setMeal] = useState(m0)
-  const [busy, setBusy] = useState(false)
-  const toast = (msg: string) => useUI.getState().toast(msg)
-  const find = async () => {
-    setBusy(true)
-    try {
-      setItems(describedItems((await trpcClient.food.foods.describe.mutate({ text: text.trim() })).items))
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+  const onError = (e: { message: string }) => useUI.getState().toast(e.message)
+  const finding = useSave(
+    trpc.food.foods.describe.mutationOptions({ onSuccess: r => setItems(describedItems(r.items)), onError })
+  )
   const set = (key: string, p: Partial<DescribedItem>) =>
     setItems(s => s?.map(x => (x.key === key ? { ...x, ...p } : x)) ?? s)
   const { chosen, kcal, atLeast } = describedTotal(items ?? [])
-  const logAll = async () => {
-    setBusy(true)
-    try {
-      await diary.addMany(
-        chosen.map(i => ({
+  const logging = useSave({
+    mutationFn: ({ foods, mealSlot }: { foods: DescribedItem[]; mealSlot: string }) =>
+      diary.addMany(
+        foods.map(i => ({
           date,
-          mealSlot: meal,
+          mealSlot,
           foodId: i.food!.id,
           amount: i.amount!,
           unit: i.unit,
           sourceKind: 'search' as const
         })),
-        chosen.map(i => i.food!.name)
-      )
+        foods.map(i => i.food!.name)
+      ),
+    onSuccess: (_, { foods, mealSlot }) => {
       close()
-      onLogged(chosen.length, meal)
-    } catch (e) {
-      toast((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
+      onLogged(foods.length, mealSlot)
+    },
+    onError
+  })
+  const busy = finding.busy || logging.busy
   return (
     <div className="food-describe">
       <h3>{t('Describe your meal')}</h3>
@@ -83,7 +74,11 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
         {t('Write what you ate, with amounts where you know them. Each part is looked up in the food search.')}
       </p>
       {!items && (
-        <Button variant="tinted" onClick={find} disabled={busy || text.trim().length < 2}>
+        <Button
+          variant="tinted"
+          onClick={() => finding.save({ text: text.trim() })}
+          disabled={busy || text.trim().length < 2}
+        >
           {busy ? t('Loading…') : t('Find foods')}
         </Button>
       )}
@@ -126,7 +121,11 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
             )}
           </div>
           <div style={{ height: 16 }} />
-          <Button variant="primary" onClick={logAll} disabled={busy || !chosen.length}>
+          <Button
+            variant="primary"
+            onClick={() => logging.save({ foods: chosen, mealSlot: meal })}
+            disabled={busy || !chosen.length}
+          >
             {t('Log {0} · {1}', foodsCount(chosen.length), (atLeast ? '≥ ' : '') + energyText(kcal))}
           </Button>
         </>
