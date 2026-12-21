@@ -186,16 +186,32 @@ public class FoodReminderPlanTest {
         assertFalse(FoodReminderPlan.settled(check, answer(String.format(stack, "false"))));
     }
 
+    private static JSONObject dose(String key, String supplementId) throws Exception {
+        return reminder(key, "2026-12-18", "12:00")
+                .put("check", new JSONObject().put("kind", "dose").put("supplementId", supplementId).put("time", "12:00"));
+    }
+
     @Test
-    public void takenInTheAppOrSwitchedOffEndsTheSnooze() throws Exception {
+    public void takenInTheAppRescheduledOrSwitchedOffEndsTheSnooze() throws Exception {
         long tap = at("2026-12-18", "12:00", HALIFAX);
-        JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), reminder("a", "2026-12-18", "12:00"), 15, tap);
-        snoozed = FoodReminderPlan.snooze(snoozed, reminder("b", "2026-12-18", "12:00"), 15, tap);
-        JSONObject left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray().put("a"), true);
+        JSONObject snoozed = FoodReminderPlan.snooze(new JSONObject(), dose("a", "s1"), 15, tap);
+        snoozed = FoodReminderPlan.snooze(snoozed, dose("b", "s2"), 15, tap);
+        JSONArray both = new JSONArray().put("s1:12:00").put("s2:12:00");
+        assertEquals(2, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), both).length());
+        // taken
+        JSONObject left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray().put("a"), both);
         assertFalse(left.has("a"));
         assertTrue(left.has("b"));
-        assertEquals(2, FoodReminderPlan.snoozedAfter(snoozed, null, true).length());
-        assertEquals(0, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), false).length());
+        // moved to 13:00 (paused and taken off the stack look the same)
+        left = FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), new JSONArray().put("s1:13:00").put("s2:12:00"));
+        assertFalse(left.has("a"));
+        assertTrue(left.has("b"));
+        // supplement reminders off
+        assertEquals(0, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray(), new JSONArray()).length());
+        // only what was taken is said (FoodReminders.settle), or an app that hands over no list
+        assertEquals(1, FoodReminderPlan.snoozedAfter(snoozed, new JSONArray().put("a"), null).length());
+        assertTrue(FoodReminderPlan.scheduled(dose("a", "s1"), both));
+        assertFalse(FoodReminderPlan.scheduled(dose("a", "s1"), new JSONArray()));
     }
 
     private static List<Integer> minutes(List<JSONObject> buttons) {

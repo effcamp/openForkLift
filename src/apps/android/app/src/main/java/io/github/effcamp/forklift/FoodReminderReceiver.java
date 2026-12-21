@@ -34,8 +34,8 @@ public class FoodReminderReceiver extends BroadcastReceiver {
                 work = () -> FoodReminders.ring(ctx);
                 break;
             case ACT:
-                work = () -> FoodReminders.act(ctx, intent.getIntExtra("id", 0), intent.getStringExtra("title"),
-                        intent.getStringExtra("link"), intent.getStringExtra("calls"));
+                work = () -> FoodReminders.act(ctx, intent.getIntExtra("id", 0), intent.getStringExtra("key"),
+                        intent.getStringExtra("title"), intent.getStringExtra("link"), intent.getStringExtra("calls"));
                 break;
             case SNOOZE:
                 work = () -> FoodReminders.snooze(ctx, intent.getStringExtra("reminder"), intent.getIntExtra("minutes", 0));

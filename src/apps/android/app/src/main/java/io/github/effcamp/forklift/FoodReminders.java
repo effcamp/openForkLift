@@ -51,7 +51,8 @@ import org.json.JSONObject;
  *   taken off the shade.
  * - A dose can be snoozed for the lengths its supplement offers. The phone keeps the reminder with
  *   the moment it rings again, beside what went out; the same alarm rings it, after the same
- *   question to the server. A dose taken in the app, or supplement reminders switched off, ends it.
+ *   question to the server. A dose taken in the app or no longer scheduled, or supplement
+ *   reminders switched off, ends it.
  * - A tap on the action goes to the server as the app's own call would (the same procedure, the
  *   same retry key, so it counts once however often it is sent). Without a connection it waits and
  *   FoodReminderJob sends it once there is one.
@@ -106,22 +107,23 @@ final class FoodReminders {
         if (sealed == null) return false;
         synchronized (LOCK) {
             prefs(ctx).edit().putString("iv", sealed[0]).putString("config", sealed[1]).apply();
-            // Done in the app since it rang (the dose taken there): off the shade.
-            NotificationManager nm = (NotificationManager) ctx.getSystemService(Context.NOTIFICATION_SERVICE);
-            JSONArray settled = config.optJSONArray("settled");
-            SharedPreferences p = prefs(ctx);
-            JSONObject snoozed = FoodReminderPlan.snoozedAfter(json(p, "snoozed"), settled, config.optBoolean("doses", true));
-            p.edit().putString("snoozed", snoozed.toString()).apply();
-            if (nm != null && settled != null) {
-                for (int i = 0; i < settled.length(); i++) {
-                    String key = settled.optString(i, "");
-                    if (!key.isEmpty()) nm.cancel(FoodReminderPlan.notificationId(key));
-                }
-            }
+            settle(ctx, config.optJSONArray("settled"), config.optJSONArray("doses"));
         }
-        arm(ctx);
         if (queue(prefs(ctx)).length() > 0) scheduleFlush(ctx);
         return true;
+    }
+
+    /** Done in the app since they rang (a dose taken there): off the shade, and not snoozed any more. */
+    static void settle(Context ctx, JSONArray settled, JSONArray doses) {
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(ctx);
+            p.edit().putString("snoozed", FoodReminderPlan.snoozedAfter(json(p, "snoozed"), settled, doses).toString()).apply();
+        }
+        for (int i = 0; settled != null && i < settled.length(); i++) {
+            String key = settled.optString(i, "");
+            if (!key.isEmpty()) cancel(ctx, FoodReminderPlan.notificationId(key));
+        }
+        arm(ctx);
     }
 
     /** No more reminders (switched off, signed out). Taps still waiting are still sent. */
@@ -129,8 +131,7 @@ final class FoodReminders {
         synchronized (LOCK) {
             prefs(ctx).edit().remove("iv").remove("config").remove("snoozed").apply();
         }
-        AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
-        if (am != null) am.cancel(alarmIntent(ctx));
+        arm(ctx);
     }
 
     // ---------------------------------------------------------------- the alarm
@@ -144,7 +145,7 @@ final class FoodReminders {
     static void arm(Context ctx) {
         AlarmManager am = (AlarmManager) ctx.getSystemService(Context.ALARM_SERVICE);
         if (am == null) return;
-        long at;
+        // Under the lock to the end: two at once would otherwise leave the alarm of the one that knew less.
         synchronized (LOCK) {
             JSONObject config = config(ctx);
             JSONArray reminders = config == null ? null : config.optJSONArray("reminders");
@@ -154,20 +155,18 @@ final class FoodReminders {
             JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), now);
             for (String key : FoodReminderPlan.stale(reminders, fired, now, zone)) put(fired, key, now);
             p.edit().putString("fired", fired.toString()).apply();
-            at = FoodReminderPlan.next(reminders, fired, now, zone);
+            long at = FoodReminderPlan.next(reminders, fired, now, zone);
             // Without the server's address nothing rings, a snoozed one either.
             long again = config == null ? -1 : FoodReminderPlan.nextSnoozed(json(p, "snoozed"), now);
             if (again >= 0 && (at < 0 || again < at)) at = again;
-        }
-        PendingIntent pi = alarmIntent(ctx);
-        if (at < 0) {
-            am.cancel(pi);
-            return;
-        }
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
-            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
-        } else {
-            am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            PendingIntent pi = alarmIntent(ctx);
+            if (at < 0) {
+                am.cancel(pi);
+            } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || am.canScheduleExactAlarms()) {
+                am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            } else {
+                am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, pi);
+            }
         }
     }
 
@@ -265,6 +264,7 @@ final class FoodReminders {
             Intent i = new Intent(ctx, FoodReminderReceiver.class)
                     .setAction(FoodReminderReceiver.ACT)
                     .putExtra("id", id)
+                    .putExtra("key", key)
                     .putExtra("title", title)
                     .putExtra("link", link)
                     .putExtra("calls", calls.toString());
@@ -326,8 +326,8 @@ final class FoodReminders {
         JSONObject config;
         synchronized (LOCK) {
             config = config(ctx);
-            // Signed out or switched off since it rang: there is nothing to ring it again.
-            if (config == null || !config.optBoolean("doses", true)) {
+            // Signed out, switched off or taken off the schedule since it rang: it does not ring again.
+            if (config == null || !FoodReminderPlan.scheduled(r, config.optJSONArray("doses"))) {
                 cancel(ctx, id);
                 return;
             }
@@ -348,8 +348,14 @@ final class FoodReminders {
     }
 
     /** A tap on Mark as taken or Log it: sent now, or kept to send once there is a connection. */
-    static void act(Context ctx, int id, String title, String link, String callsJson) {
+    static void act(Context ctx, int id, String key, String title, String link, String callsJson) {
         JSONObject config = config(ctx);
+        // Snooze and then this, tapped before the buttons went: this one counts.
+        synchronized (LOCK) {
+            SharedPreferences p = prefs(ctx);
+            JSONObject snoozed = json(p, "snoozed");
+            if (key != null && snoozed.remove(key) != null) p.edit().putString("snoozed", snoozed.toString()).apply();
+        }
         // The button goes at once, so it is not tapped twice while this is sent.
         note(ctx, id, title, text(config, "saving", "Saving\u2026"), link, 0);
         JSONArray calls;

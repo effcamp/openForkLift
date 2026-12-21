@@ -136,19 +136,34 @@ final class FoodReminderPlan {
         return best < 0 ? -1 : Math.max(best, now);
     }
 
-    /** The snoozed reminders after a handover: one done in the app is dropped, and all of them with supplement reminders off. */
-    static JSONObject snoozedAfter(JSONObject snoozed, JSONArray settled, boolean doses) {
+    /** The snoozed reminders after a handover: without those done in the app and those no longer scheduled. */
+    static JSONObject snoozedAfter(JSONObject snoozed, JSONArray settled, JSONArray doses) {
         JSONObject out = new JSONObject();
-        if (!doses) return out;
         for (Iterator<String> it = snoozed.keys(); it.hasNext(); ) {
             String k = it.next();
-            boolean done = false;
-            for (int i = 0; settled != null && i < settled.length(); i++) done |= k.equals(settled.optString(i, null));
+            JSONObject s = snoozed.optJSONObject(k);
+            if (s == null || has(settled, k) || !scheduled(s.optJSONObject("reminder"), doses)) continue;
             try {
-                if (!done) out.put(k, snoozed.opt(k));
+                out.put(k, s);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
         }
         return out;
+    }
+
+    /**
+     * Whether a dose's reminder is still one of the doses the app says are scheduled
+     * ("supplementId:HH:MM"; none while supplement reminders are off). A handover from an app
+     * without the list (null) says nothing against it.
+     */
+    static boolean scheduled(JSONObject reminder, JSONArray doses) {
+        JSONObject check = reminder == null ? null : reminder.optJSONObject("check");
+        if (check == null) return false;
+        return doses == null || has(doses, check.optString("supplementId") + ":" + check.optString("time"));
+    }
+
+    private static boolean has(JSONArray a, String value) {
+        for (int i = 0; a != null && i < a.length(); i++) if (value.equals(a.optString(i, null))) return true;
+        return false;
     }
 
     /**

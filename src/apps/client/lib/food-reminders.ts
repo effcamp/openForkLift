@@ -167,22 +167,25 @@ export interface Handover {
   reminders: NativeReminder[]
   /** done today: off the shade, and no longer snoozed */
   settled: string[]
-  /** whether supplement reminders are on: off, a snoozed dose does not ring again */
-  doses: boolean
+  /** the doses scheduled, "supplementId:HH:MM", none with supplement reminders off: any other one snoozed does not ring again */
+  doses: string[]
 }
 
 export function foodReminders(i: ReminderInputs): Handover {
   const w = { today: i.today, dayStartHour: i.dayStartHour, now: i.now ?? Date.now(), ...(i.tz ? { tz: i.tz } : {}) }
   const out: { at: number; r: NativeReminder }[] = []
   const settled: string[] = []
+  const doses: string[] = []
   if (i.settings.supplements && i.stack) {
     const byId = new Map(i.stack.map(s => [s.supplementId, s]))
     for (const d of dueDoses(i.stack, w)) {
       const item = byId.get(d.supplementId)
       if (item) out.push({ at: d.at, r: doseReminder(d, item) })
     }
-    for (const item of i.stack)
+    for (const item of i.stack) {
+      if (item.active) for (const time of item.schedule?.times ?? []) doses.push(`${item.supplementId}:${time}`)
       for (const d of item.today.doses) if (d.taken) settled.push(doseKey(item.supplementId, i.today, d.time))
+    }
   }
   if (anyMealOn(i.settings) && i.day) {
     const logged = i.day.meals.filter(m => m.entries.length > 0).map(m => m.id)
@@ -202,7 +205,7 @@ export function foodReminders(i: ReminderInputs): Handover {
     }
     for (const id of logged) if ((REMINDER_MEALS as readonly string[]).includes(id)) settled.push(mealKey(id, i.today))
   }
-  return { reminders: out.sort((a, b) => a.at - b.at).map(x => x.r), settled, doses: i.settings.supplements }
+  return { reminders: out.sort((a, b) => a.at - b.at).map(x => x.r), settled, doses }
 }
 
 // ------------------------------------------------------------------- the phone --
@@ -216,6 +219,7 @@ interface FoodRemindersPlugin {
       texts: Record<string, string>
     }
   ): Promise<unknown>
+  settle(o: { keys: string[] }): Promise<unknown>
   clear(): Promise<unknown>
 }
 
@@ -257,6 +261,16 @@ export async function armFoodReminders(r: Handover): Promise<boolean> {
   } catch {
     return false
   }
+}
+
+/**
+ * A scheduled dose was taken in the app: off the shade, and it does not ring again if it was
+ * snoozed. The handover says so too, but only of today, and a dose snoozed past midnight is
+ * yesterday's.
+ */
+export async function doseSettled(supplementId: string, date: string, time: string): Promise<void> {
+  const pl = await plugin()
+  await pl?.p.settle({ keys: [doseKey(supplementId, date, time)] }).catch(() => {})
 }
 
 /** No more reminders on this phone. */

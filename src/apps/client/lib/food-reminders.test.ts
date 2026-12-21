@@ -96,10 +96,12 @@ describe('supplement reminders', () => {
     expect(labels([60, 30])).toEqual(['Snooze 30 min', 'Snooze 60 min'])
     expect(labels([])).toEqual([])
   })
-  it('says whether supplement reminders are on, so the phone drops a snoozed one when they are not', () => {
-    expect(foodReminders(inputs()).doses).toBe(true)
+  it('names the doses still scheduled, so the phone drops a snoozed one that is not', () => {
+    expect(foodReminders(inputs()).doses).toEqual(['s-mag:21:30'])
+    expect(foodReminders(inputs({ stack: [mag({ active: false })] })).doses).toEqual([])
+    expect(foodReminders(inputs({ stack: [mag({ schedule: null })] })).doses).toEqual([])
     const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
-    expect(foodReminders(inputs({ settings })).doses).toBe(false)
+    expect(foodReminders(inputs({ settings })).doses).toEqual([])
   })
   it('none with supplement reminders off', () => {
     const settings: FoodReminderSettings = { ...DEFAULT_FOOD_REMINDERS, supplements: false }
