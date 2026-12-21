@@ -12,7 +12,7 @@ import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
 import { t, tn } from '@forklift/core/i18n'
 import { exerciseNameText, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
-import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
+import { kgToUnit, perWeekText, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
 import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
@@ -361,7 +361,7 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
           label: paceText(p),
           subtitle:
             pctMode && p !== 0 && bodyKg
-              ? t('About {0} a week now', `${fmtNum(kgToUnit(Math.abs(p * bodyKg) / 100, unit))} ${unit}`)
+              ? t('About {0} a week now', perWeekText(Math.abs(p * bodyKg) / 100, unit))
               : undefined
         }))}
         onChange={setPace}
@@ -397,7 +397,7 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
             s.pace.taper !== undefined
               ? t(
                   'Easing off near your goal: {0} a week now.',
-                  `${fmtNum(kgToUnit(Math.abs(s.pace.kgPerWeek), unit))} ${unit}`
+                  perWeekText(Math.abs(s.pace.kgPerWeek), unit)
                 )
               : t('The pace eases off over the last weeks before your goal.')
           }
@@ -498,8 +498,8 @@ const paceTextOf = (p: number, pctMode: boolean, unit: WeightUnit) =>
   p === 0
     ? t('Hold my weight')
     : pctMode
-      ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', fmtNum(Math.abs(p)))
-      : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', `${fmtNum(kgToUnit(Math.abs(p), unit))} ${unit}`)
+      ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', Math.abs(p))
+      : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', perWeekText(Math.abs(p), unit))
 // The pace is kept in the unit it is shown in, and the other one cleared.
 const paceSetting = (pctMode: boolean, v: number): CheckInSettings =>
   pctMode ? { pctPerWeek: v, kgPerWeek: undefined } : { kgPerWeek: v, pctPerWeek: undefined }

@@ -9,9 +9,9 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum, todayISO } from '@forklift/core/format'
+import { todayISO } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
-import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
+import { kgToUnit, latestWeightKg, perWeekText, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@forklift/contract/food/targets'
 import { bodyOk, trainingDaysFromLog } from '../lib/food-targets.ts'
 import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
@@ -170,9 +170,7 @@ function PaceSection({
         />
       </div>
       <div className="lrow">
-        <span className="lrow-s">
-          {t('About {0} a week', `${fmtNum(kgToUnit(PACE_KG_PER_WEEK[goal][pace], unit))} ${unit}`)}
-        </span>
+        <span className="lrow-s">{t('About {0} a week', perWeekText(PACE_KG_PER_WEEK[goal][pace], unit))}</span>
       </div>
     </Section>
   )
