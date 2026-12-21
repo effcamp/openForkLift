@@ -39,7 +39,8 @@ With a [scoped token](API_TOKENS.md) that holds **Health data**, for your own sc
 |---|---|---|
 | `tokenHealth.overview` | `get_health_overview` | What is there: each type with its unit, first and last record, counts, the days missing in between and the apps that wrote it |
 | `tokenHealth.days` | `get_health_days` | One row per calendar day ([below](#the-numbers-of-a-day)). `from`, `to`; the last 30 days if left out, 400 at most, then `next` |
-| `tokenHealth.samples` | `get_health_samples` | Heart rate, speed, power, cadence or skin temperature in buckets of `bucketMinutes` (5 if left out; 0 for every reading): average, lowest, highest, how many |
+| `tokenHealth.day` | `get_health_day` | Everything about one `date`: its row, the sleep with its stages, heart rate by the hour |
+| `tokenHealth.samples` | `get_health_samples` | Heart rate, speed, power, cadence or skin temperature in buckets of `bucketMinutes` (5 if left out, 60 at most; 0 for every reading): average, lowest, highest, how many |
 | `tokenHealth.records` | `get_health_records` | The records of one type as an app wrote them, a page at a time with a `cursor` |
 | `GET /api/health-records/export` | | Everything, or the types, range and app you name, as one streamed file |
 
@@ -61,7 +62,8 @@ The export is NDJSON: one record a line, by type and then by time, with `id`, `t
 run at once. A download that breaks off half way ends in an error (`curl` says so), never as a short file that
 looks whole. It is at the app's own address, not at the public one for `/mcp`.
 
-An assistant's answer is at most about 30,000 characters. One that was cut says so and how to get the rest.
+An assistant's answer is at most about 30,000 characters. One that was cut says so and how to get the rest. A very
+long note or list inside a record is shortened there; the calls and the export have all of it.
 
 ### The numbers of a day
 
@@ -70,19 +72,25 @@ estimates: good for trends, not as exact amounts.
 
 - **One app for each number.** Two apps that counted the same walk are never added up or averaged. For each type
   the app with records on the most days goes first, and on a day it has nothing the next one; ForkLift's own
-  copies come last. `sources` says which app each number is from, `apps` in a row where that day differs.
+  copies come last, and the energy it works out for a workout is not used at all: that is no measurement. `sources` says
+  which app each number is from, `apps` in a row where that day differs. With `app` you choose the one that goes first.
 - **Steps** are Health Connect's own total of the day (`StepsDaily`), which knows which apps overlap.
-- **Sleep** belongs to the day you woke up, in the time zone it was slept in. Parts at most two hours apart are one
-  night. The night is the longest sleep that ends before 15:00 or lasts three hours or more; the rest is
-  `napMinutes`. An app that knows no stages gives only the time asleep.
+- **Sleep** belongs to the day you woke up, in the time zone it was slept in. Parts at most three hours apart are
+  joined first: waking at 05:00 and sleeping again from 07:00 is one broken night. Then what ends after 15:00 or lasts
+  under three hours is a nap (`napMinutes`), and the rest is the night. An app that knows no stages gives only the
+  time asleep.
 - **Energy, distance and the like** are added up; a record over midnight is split between the two days. Where
   `totalKcalMinutes` is well under 1440, `totalKcal` covers only that much of the day.
 - **Average heart rate** is the mean of the day's readings. A watch reads more often during sport, which pulls it
-  up. **Resting heart rate, HRV, blood oxygen** and other single readings are the day's mean.
+  up. `nightHeartRateBpm` is the mean from 01:00 to 05:00, which shows more than the watch's own resting heart rate,
+  a rounded number that hardly moves. **Resting heart rate, HRV, blood oxygen** and other single readings are the day's mean.
 - **Weight, body fat** and the rest from a scale are the first of the day.
 - **Workouts** count on the day they start. The same one from two apps is listed once.
-- `partial` marks the days from the last upload on: more may still come.
+- `partial` marks days that are not whole: the first one there is, and those from the last upload on. Leave them out
+  of averages.
 - Deleted records are left out. When an old and a new phone both sent the same span from the same app, it counts once.
+  Single records and the export show both.
+- A day is the one of each record's own time zone; where the app that wrote it did not say, your profile's.
 
 ## The table
 
@@ -171,9 +179,9 @@ at most 5 MB, unpacked. Only the owner, signed in, can call it; a scoped token c
 `src/packages/db/health.ts`.
 
 Reading: 400 days, 5000 buckets or readings, or 500 records in one call, with where to go on in `next`. Two reads
-run at a time, so that syncing never waits long for a database connection, and one that takes over 90 seconds is
-stopped (503, `too-long`). The queries are in `src/packages/db/health-read.ts`, the rules of a day in
+run at a time, so that syncing never waits long for a database connection, ten more wait, and past that the answer is 503
+(`busy`). One that takes over 90 seconds is stopped (503, `too-long`). The queries are in `src/packages/db/health-read.ts`, the rules of a day in
 `src/services/api/health-days.ts`, the types and which of them are cycle tracking in
 `src/packages/db/health-types.ts`. A new type in `HealthExport.java` needs a line there before it can be read.
 On made-up data with 6.3 million heart rate samples in 1.6 million records and two processor cores: 30 days in under a
-second, 365 days in 6 to 7 seconds, a night of heart rate in 25 milliseconds.
+second, 365 days in 10 seconds, one day in 0.1, a night of heart rate in 25 milliseconds.

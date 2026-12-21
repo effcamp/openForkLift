@@ -7,7 +7,8 @@ and `docker compose up -d`.
 
 Only with a lot of Health Connect data on the server: the new version adds a column to `health.records` when it
 starts, and the app and the MCP server answer again once that is done. That took under a minute for 1.6
-million records with 6 million heart rate samples, and needs as much free disk space as the table takes. Nothing to do.
+million records with 6 million heart rate samples, and needs as much free disk space as the table takes. Until it
+is done Docker may show the api container as unhealthy; leave it running.
 
 To let an API token or an assistant read health data, turn it on for that one:
 [HEALTH_DATA.md](HEALTH_DATA.md#reading-it).

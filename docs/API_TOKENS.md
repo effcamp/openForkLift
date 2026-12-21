@@ -71,7 +71,7 @@ Food (`src/services/api/trpc/token-food.ts`), for a token that holds Nutrition:
 | `tokenFood.remove` | deletes an entry, and answers what it was (Change directly) |
 
 Health (`src/services/api/trpc/token-health.ts`), for a token that holds Health data or Cycle tracking: `tokenHealth.overview`,
-`.days`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
+`.days`, `.day`, `.samples`, `.records`, and the file `GET /api/health-records/export`. What they take and answer, with
 examples: [HEALTH_DATA.md](HEALTH_DATA.md#reading-it).
 
 Problem reports (`src/services/api/trpc/token-reports.ts`), for a token that holds them: `tokenReports.list`

@@ -195,7 +195,7 @@ preview writes with `dry_run`, save after the user agrees.
 | get_bodyweight | Body weight: See |
 | get_measurements | Measurements: See |
 | get_food_day, get_food_history, get_nutrition_targets, get_food_check_in, get_food_and_weight, get_nutrients, search_foods, match_meal | Nutrition: See |
-| get_health_days, get_health_samples | Health data: See |
+| get_health_days, get_health_day, get_health_samples | Health data: See |
 | get_health_overview, get_health_records | Health data or Cycle tracking: See (each its own record types) |
 | log_workout | Workouts: Change directly |
 | log_food, update_food_entry, delete_food_entry | Nutrition: Change directly |
