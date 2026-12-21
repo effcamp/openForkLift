@@ -146,3 +146,16 @@ test('a device writes records one change at a time; a retry is answered the same
   assert.equal((await h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes: 'no' } })).status, 400);
   assert.equal((await h.req('POST', '/api/trpc/sync.push', { body: { changes: [] } })).status, 401);
 });
+
+test('the same push sent twice at once answers both with the stored result', async t => {
+  const h = await startServer(t, { env: { DATABASE_URL: await freshDb() } });
+  await h.ready();
+  for (let i = 0; i < 15; i++) {
+    const changes = [1, 2, 3].map(n => ({ opId: `twin-${i}-${n}`, kind: 'workout', id: `t${i}-${n}`, baseVersion: 0, at: Date.now(), data: { id: `t${i}-${n}`, d: '2026-12-02', entries: [] } }));
+    const send = () => h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: { changes } });
+    const [one, two] = await Promise.all([send(), send()]);
+    assert.deepEqual([one.status, two.status], [200, 200], `round ${i}: ${JSON.stringify([one.body, two.body])}`);
+    assert.deepEqual(one.body.results, two.body.results);
+    assert.deepEqual(one.body.results.map(r => [r.status, r.version]), [['ok', 1], ['ok', 1], ['ok', 1]]);
+  }
+});

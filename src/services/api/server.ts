@@ -1495,7 +1495,7 @@ async function tokenProfile(t: TokenAuth) {
   const r = recordsOpen() ? recordStore() : null
   if (!r) throw new HttpError(503, 'records not ready', { code: 'records-not-ready' })
   if (t.user?.id !== ownerId()) return { r, S: null, rev: 0 }
-  const rev = await r.mod.currentCursor(r.db)
+  const rev = await r.mod.settledCursor(r.db)
   const S = rev && (await r.mod.hasProfile(r.db)) ? await r.mod.loadProfile(r.db) : null
   return { r, S, rev }
 }
@@ -2565,16 +2565,24 @@ const ops = {
     for (const k of ['workouts', 'routines'] as const) if (Array.isArray(next[k])) next[k] = records(next[k])
     const wait = TOKEN_WRITES.take(t.row.id)
     if (wait) throw tooManyError(wait)
+    let rev: number
     try {
-      await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next))
+      // Checked again in there, once no other write can come in between (#192).
+      ;({ rev } = await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next), Date.now(), p.rev))
     } catch (e) {
+      if (e instanceof p.r.mod.RevisionMoved) {
+        const now = await tokenProfile(t)
+        throw new HttpError(409, 'conflict', {
+          extra: { rev: now.rev, state: now.S && scopedState(now.S, t.row.scopes) }
+        })
+      }
       if (e instanceof RangeError) throw new HttpError(400, 'invalid state')
       throw e
     }
     await refreshProfile()
     audit(req, 'token.write', { user: t.user, msg: `${t.row.name}: ${merged.touched.join(', ')}` })
     for (const cat of merged.touched) noteTokenWrite(t, cat)
-    return { ok: true as const, rev: await p.r.mod.currentCursor(p.r.db) }
+    return { ok: true as const, rev }
   },
 
   // The phone app's background check before a missed-day nudge or a workout-day reminder it
