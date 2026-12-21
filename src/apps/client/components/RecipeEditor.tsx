@@ -382,11 +382,11 @@ export default function RecipeEditor({
   const running = useRef(false)
   const reading = useSave(
     {
-      mutationFn: (i: { text: string; unnamed: boolean }) =>
-        readRecipe(isLink(i.text) ? { url: i.text } : { text: i.text }),
-      onSuccess: (d, { unnamed }) => {
+      mutationFn: (text: string) => readRecipe(isLink(text) ? { url: text } : { text }),
+      onSuccess: d => {
         const { placed, unplaced: left } = placeDraft(d, uid)
-        if (unnamed && d.name) setName(d.name)
+        // a name given before, or typed while the page was read, stays
+        setName(n => (n.trim() ? n : d.name || n))
         if (d.servings) setServings(d.servings)
         if (d.url) setFrom(d.url)
         setIngs(s => [...s, ...placed])
@@ -402,7 +402,7 @@ export default function RecipeEditor({
     const text = source.trim()
     if (text.length < 2) return
     setImportError(null)
-    reading.save({ text, unnamed: !name.trim() })
+    reading.save(text)
   }
 
   const ready = recipeReady(name, servings, ings, calc)

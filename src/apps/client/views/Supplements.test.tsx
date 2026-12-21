@@ -2,6 +2,7 @@
 // The supplements as a person keeps them: a dose taken and taken back, a product added, given other
 // times and removed, and one of your own typed from its label. Everything here needs a connection: what
 // fails says so and leaves what was typed.
+import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type {
   Intake,
@@ -189,6 +190,57 @@ describe('a dose', () => {
     await screen.tap('Undo')
     await screen.until(() => expect(taken).toEqual([]))
     await screen.until(() => expect(screen.page()).not.toContain('Dose taken'))
+  })
+
+  // The server answers before the second tap of a double tap, 40 to 300 ms after the first: waiting
+  // for the answer alone would take that one as a dose of its own.
+  const doubleTap = async (name: string, nth = 0) => {
+    const el = await screen.get(name, nth)
+    await screen.tap(name, nth)
+    await screen.until(() => expect(screen.said()).toBe('Marked as taken'))
+    await act(async () => new Promise(r => setTimeout(r, 200)))
+    await act(async () => el.click())
+    await act(async () => new Promise(r => setTimeout(r, 100)))
+  }
+
+  it('without a set time is taken once by a double tap, and again by a tap after it', async () => {
+    stack = stack.map(k => ({ ...k, schedule: null }))
+    await open()
+    await doubleTap('Take')
+    expect(taken).toHaveLength(1)
+    await screen.tap('Take')
+    await screen.until(() => expect(taken).toHaveLength(2))
+    expect(taken.map(i => i.scheduledTime)).toEqual([null, null])
+  })
+
+  it('taken by a double tap in the list leaves the next one of the day open', async () => {
+    await open()
+    await doubleTap('Take', 2) // below the two that are due
+    expect(taken.map(i => i.scheduledTime)).toEqual(['08:00'])
+  })
+
+  it('taken by a double tap in the sheet keeps it open, so that nothing under it is tapped', async () => {
+    await open()
+    await screen.tap(/^MagnesiumOwn/)
+    await doubleTap('Take now')
+    expect(taken).toHaveLength(1)
+    expect(screen.sheet()).not.toBeNull()
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    expect(taken).toHaveLength(1)
+  })
+
+  it('of one supplement does not hold up the next one', async () => {
+    stack = stack.flatMap(k => [
+      { ...k, schedule: null },
+      { ...k, id: id(101), supplementId: ZINC.id, schedule: null }
+    ])
+    await open()
+    const [first, second] = [await screen.get('Take'), await screen.get('Take', 1)]
+    await act(async () => {
+      first.click()
+      second.click()
+    })
+    await screen.until(() => expect(new Set(taken.map(i => i.supplementId))).toEqual(new Set([MAGNESIUM.id, ZINC.id])))
   })
 
   it('that did not go through is still to take', async () => {

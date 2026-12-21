@@ -10,6 +10,9 @@ let alice: Awaited<ReturnType<typeof signUp>>
 const TODAY = new Date().toISOString().slice(0, 10)
 const day = (n: number) => new Date(Date.parse(TODAY + 'T12:00:00Z') - n * 86_400_000).toISOString().slice(0, 10)
 
+/** The answer there is, as the database has it. */
+const answered = async () => (await h.db.select().from(checkIns).where(eq(checkIns.userId, alice.id)))[0]
+
 beforeAll(async () => {
   h = await freshDb()
   alice = await signUp('alice')
@@ -55,6 +58,10 @@ describe('weekly check-in', () => {
     expect(after.json.history).toHaveLength(1)
     // accepting twice on the same day would move the targets again on the same data
     expect((await run(alice, 'checkIn.decide', { action: 'accept', date: TODAY })).status).toBe(409)
+    // nor does a skip take back what was accepted, sent at the same moment as another answer or not
+    const skip = await run(alice, 'checkIn.decide', { action: 'skip', date: TODAY })
+    expect(skip).toMatchObject({ status: 409, json: { error: { code: 'already_checked_in' } } })
+    expect(await answered()).toMatchObject({ status: 'accepted' })
     // a week later it is due again
     await h.db.update(checkIns).set({ date: day(7) }).where(eq(checkIns.userId, alice.id))
     expect((await run(alice, 'checkIn.get', { date: TODAY })).json.due).toBe(true)
@@ -67,6 +74,21 @@ describe('weekly check-in', () => {
     expect((await run(alice, 'checkIn.decide', { action: 'edit', date: TODAY })).status).toBe(400)
     const far = await run(alice, 'checkIn.decide', { action: 'skip', date: '2099-01-01' })
     expect(far.json.checkIn.date).toBe(TODAY)
+  })
+
+  it('takes one set of targets when two devices answer at the same moment', async () => {
+    const edit = (energy: number) =>
+      run(alice, 'checkIn.decide', { action: 'edit', date: TODAY, targets: { energy, protein: 170, carbohydrate: 200, fat: 70 } })
+    for (let n = 0; n < 5; n++) {
+      await h.db.delete(checkIns).where(eq(checkIns.userId, alice.id))
+      const [a, b] = await Promise.all([edit(2100), edit(2300), run(alice, 'checkIn.decide', { action: 'skip', date: TODAY })])
+      // the skip is taken when it came first; of the two edits one is, whatever the order
+      expect([a.status, b.status].toSorted((x, y) => x - y)).toEqual([200, 409])
+      const applied = { energy: a.status === 200 ? 2100 : 2300, protein: 170, carbohydrate: 200, fat: 70 }
+      expect(await answered()).toMatchObject({ status: 'edited', applied })
+      expect(await run(alice, 'targets.get', { date: TODAY })).toMatchObject({ json: { current: applied } })
+    }
+    await h.db.delete(checkIns).where(eq(checkIns.userId, alice.id))
   })
 
   it('a pace in % of body weight and per-kg macros both follow the trend weight', async () => {

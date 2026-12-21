@@ -36,7 +36,7 @@ import { queryClient, trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import { useSave } from '../lib/use-save.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import { addsText, clockOf, doseText, takeWithToast } from '../components/FoodSupplements.tsx'
+import { TakeButton, addsText, clockOf, doseText, takeWithToast } from '../components/FoodSupplements.tsx'
 import { startLabel } from '../components/FoodScan.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
@@ -634,7 +634,7 @@ export default function Supplements() {
   const due = items ? dueDoses(items) : []
   const quickTake = (i: StackItem) => {
     const n = nextTake(i)
-    takeWithToast(() => takeDose(i, date, n.scheduledTime, n.servings))
+    return takeDose(i, date, n.scheduledTime, n.servings)
   }
 
   return (
@@ -668,13 +668,7 @@ export default function Supplements() {
                     {t('Dose taken')}
                   </span>
                 ) : (
-                  <Button
-                    size="xs"
-                    variant="tinted"
-                    onClick={() => takeWithToast(() => takeDose(d.item, date, d.time, d.servings))}
-                  >
-                    {t('Take')}
-                  </Button>
+                  <TakeButton take={() => takeDose(d.item, date, d.time, d.servings)} />
                 )}
               </div>
             ))}
@@ -718,9 +712,7 @@ export default function Supplements() {
                         .join(' · ')}
                     </span>
                   </button>
-                  <Button size="xs" variant="tinted" onClick={() => quickTake(i)}>
-                    {t('Take')}
-                  </Button>
+                  <TakeButton take={() => quickTake(i)} />
                 </div>
               ))}
             </div>
