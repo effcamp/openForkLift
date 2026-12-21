@@ -258,6 +258,17 @@ it('a record that does not read any more is not deleted on the server', async ()
     ['w1', 'mine', '2026-12-01', 100], ['w2', 'other', '2026-12-02', 60], ['w3', 'third', '2026-12-03', 80]])
 })
 
+it('nor is one whose row lost its id', async () => {
+  a.link = 'down'
+  await a.update(note('w1', 'mine'))
+  await signOut()
+  await changeStash(e => { delete find(e.state, 'w2').id; e.state.workouts[2] = null })
+  await signIn()
+  const doc = await settled()
+  for (const [id, text] of [['w1', 'mine'], ['w2', 'other'], ['w3', 'third']]) expect(find(doc, id)?.note).toBe(text)
+  expect(server.sent().filter(c => c.deleted)).toEqual([])
+})
+
 it('a guest whose sign-in was never answered signs in again: the account keeps all it has', async () => {
   await a.on(s => s.signOut())
   await a.update(S => { S.workouts.push(workout('g1', 50, 'guest', '2026-12-05')) })

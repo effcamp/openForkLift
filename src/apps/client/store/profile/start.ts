@@ -11,7 +11,7 @@ import { keptHashes } from '@forklift/core/media-refs'
 import { checkRev, flush, schedulePoll } from './checks.ts'
 import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
-import { loadState, takeBehindAtStart } from './loading.ts'
+import { loadState, takeRecsAtStart } from './loading.ts'
 import { serverBase } from './session.ts'
 import { OLD_SYNC_KEY, RECORDS_KEY, SYNCED_AT_KEY, WID_KEY, readAdopt, storedOwed, userShape } from './storage.ts'
 import { followSignIn, ownerChanged, syncFromSaved } from './tabs.ts'
@@ -69,7 +69,9 @@ export function listen(ctx: Ctx) {
 /** The copy this device starts with, whose it is, and the connection as far as storage knows. */
 export function firstCopy(ctx: Ctx) {
   const S0 = loadState()
-  ctx.behind = takeBehindAtStart()
+  const { behind, unsaved } = takeRecsAtStart()
+  ctx.behind = behind
+  if (unsaved) Object.assign(ctx, { recs: unsaved, recsUnsaved: true, storeLag: true })
   S0.customEx = healCustomEx(S0.customEx)
   registerCustom(S0.customEx)
   registerExerciseAliases(S0.exAliases, S0.exShownName)
