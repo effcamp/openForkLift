@@ -73,7 +73,7 @@ function WarmupRest({ d }: SectionProps) {
 
 // The break between the two sides of a per-side set. A reps set has none by default, so 0 in the
 // picker is its "no timer". A hold's default is the 10 s switch (SWITCH_SIDES_SEC in
-// views/workout/screen/after-tick.ts), so it gets the three choices to turn it off (#636).
+// core/rest-in-unit.ts), so it gets the three choices to turn it off (#636).
 function SideRest({ d }: SectionProps) {
   const { c, setC, mode } = d
   return (

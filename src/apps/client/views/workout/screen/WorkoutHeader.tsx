@@ -4,7 +4,6 @@ import { fmtDate, fmtVol } from '@forklift/core/format'
 import { isBw, modeOf, sessionVolume, setsDoneActive, setUnitsTotal } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { ReactNode, RefObject } from 'react'
-import Elapsed from '../../../components/Elapsed.tsx'
 import Icon from '../../../components/Icon.tsx'
 import LinkSign, { showLinkSign } from '../../../components/LinkSign.tsx'
 import { SessionMapButton } from '../../../components/SessionMuscles.tsx'
@@ -14,6 +13,7 @@ import type { LiveEntry } from '../types.ts'
 import { useLiveStore as useStore } from '../types.ts'
 import { gymShown, gymSwitchable, openGymMenu } from './gym.ts'
 import type { Session } from './session.ts'
+import { Timeline } from './Timeline.tsx'
 
 // ⌄ leaves the screen and keeps the session running (the tab bar's Resume brings it back);
 // in the editor of a saved workout it is the ✕ that closes the editor.
@@ -48,53 +48,76 @@ function GymName({ w }: { w: Session }) {
   )
 }
 
+// The session's volume so far (#774), from the first second whenever it holds something to weigh, so nothing
+// moves when the first set is ticked; runs, holds and bodyweight work alone have no tonnage to show.
+function volumeOf({ S, A }: Session): string | null {
+  const vol = sessionVolume(A, S)
+  const weighable = A.entries.some((e: LiveEntry) => {
+    const c = { ...e.target, id: e.id }
+    return modeOf(c) === 'reps' && !isBw(c)
+  })
+  return vol > 0 || weighable ? fmtVol(vol, S.unit ?? 'kg') : null
+}
+
+/** Running now, so with a clock and a finish: not a past workout being logged, or a saved one edited. */
+const isLive = ({ A, editing }: Session): boolean => !A.backfill && !editing
+
+const setsOf = (A: Session['A']): string => setsDoneActive(A) + '/' + setUnitsTotal(A.entries)
+
+// The sets and the volume of a running workout, on one line that never wraps (index.css .whdr-count).
+function LiveCount({ w }: { w: Session }) {
+  const vol = volumeOf(w)
+  return (
+    <div className={'sub whdr-count' + (vol ? ' vol' : '')}>
+      <span>
+        {setsOf(w.A)}
+        <span className="whdr-word"> {t('sets')}</span>
+      </span>{' '}
+      {vol && (
+        <span>
+          · <span data-session-volume>{vol}</span>
+        </span>
+      )}
+    </div>
+  )
+}
+
 function Title({ w }: { w: Session }) {
-  const { A, editing, paused } = w
+  const { A } = w
   return (
     <div className="whdr-mid">
       <div className="whdr-name">
         <span className="whdr-title">{A.name}</span>
       </div>
-      <div className="sub">
-        {A.backfill || editing ? (
-          fmtDate(A.d, true)
-        ) : (
-          <>
-            {paused && <span className="whdr-paused">{t('Paused')} </span>}
-            <Elapsed start={A.start!} pausedAt={A.pausedAt} />
-          </>
-        )}{' '}
-        · {t('{0} sets', setsDoneActive(A) + '/' + setUnitsTotal(A.entries))}
-      </div>
+      {isLive(w) ? (
+        <LiveCount w={w} />
+      ) : (
+        <div className="sub">
+          {fmtDate(A.d, true)} · {t('{0} sets', setsOf(A))}
+        </div>
+      )}
       <GymName w={w} />
     </div>
   )
 }
 
-// The volume so far (#774), in the header every layout shares. It shows from the first second
-// whenever the session holds something to weigh, so nothing moves when the first set is
-// ticked; runs, holds and bodyweight work alone have no tonnage to show.
-// It rides at the end of the progress bar (#774): one line that never wraps,
-// so a growing number cannot reflow the header the way a third item in the line above did
-// on a 320 px phone.
-function Progress({ S, A }: Session) {
+// Without a clock to go by, the bar fills by the sets, with the volume at its end (#774): one line that never
+// wraps, so a growing number cannot reflow the header.
+function Progress(w: Session) {
+  const { A } = w
   const total = setUnitsTotal(A.entries)
   const bar = (
     <div className="wprog">
       <i style={{ width: (total ? (setsDoneActive(A) / total) * 100 : 0) + '%' }} />
     </div>
   )
-  const vol = sessionVolume(A, S)
-  const weighable = A.entries.some((e: LiveEntry) => {
-    const c = { ...e.target, id: e.id }
-    return modeOf(c) === 'reps' && !isBw(c)
-  })
-  if (!(vol > 0) && !weighable) return bar
+  const vol = volumeOf(w)
+  if (!vol) return bar
   return (
     <div className="wprog-row">
       {bar}
       <span className="wvol" data-session-volume>
-        {fmtVol(vol, S.unit ?? 'kg')}
+        {vol}
       </span>
     </div>
   )
@@ -146,7 +169,7 @@ export function WorkoutHeader({ w, headerRef, visible, onPick, onMenu, onMinimiz
           {editing ? t('Save') : t('Finish')}
         </button>
       </div>
-      <Progress {...w} />
+      {isLive(w) ? <Timeline {...w} /> : <Progress {...w} />}
       {/* In the header, so any exercise is one tap away from anywhere in a long stack. */}
       {chips && (
         <div className="wchips-row">

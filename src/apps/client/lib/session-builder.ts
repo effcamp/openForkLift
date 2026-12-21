@@ -41,9 +41,9 @@ import { plannedSetsOf } from '@forklift/core/effort-target'
 import { isoOf } from '@forklift/core/format'
 import { addDays } from '@forklift/core/time'
 import { activityStimuli } from './activities.ts'
-import { defaultRest } from '@forklift/core/rest-defaults'
+import { sessionMinutes } from './time-left.ts'
 import type { PerMuscle } from '@forklift/core/muscles'
-import type { Exercise, ExCfg, Routine, State } from '@forklift/core/model'
+import type { Entry, Exercise, ExCfg, Routine, State } from '@forklift/core/model'
 
 type Profile = Partial<State> | null | undefined
 /** A routine entry as the builder sets it up. */
@@ -170,16 +170,15 @@ export function pickConfig(S: Profile, e: Exercise, compound: boolean): PickConf
   return { ...base, sets: 3, reps }
 }
 
-/** The minutes a list of routine entries takes, roughly: work, rest and a minute and a half to set up each. */
-export function estimateMinutes(S: Profile, cfgs: readonly ExCfg[]): number {
-  let sec = 0
-  for (const c of cfgs) {
-    const sets = plannedSetsOf(c)
-    const work = c.mode === 'time' ? c.sec || 30 : Math.max(35, (c.reps || 10) * 4)
-    sec += sets * work + (sets - 1) * (c.restSec || defaultRest(S, c.id) || 90) + 90
-  }
-  return Math.round(sec / 60)
-}
+/** The minutes the session takes, by the app's one estimate (core/time-left.ts). */
+export const minutesOf = (S: Profile, cfgs: readonly PickConfig[]): number => sessionMinutes(S ?? {}, cfgs.map(entryOf))
+
+// A pick as a session would open with it.
+const entryOf = (cfg: PickConfig): Entry => ({
+  id: cfg.id,
+  target: cfg,
+  sets: Array.from({ length: plannedSetsOf(cfg) }, () => (cfg.mode === 'time' ? { sec: cfg.sec } : { r: cfg.reps }))
+})
 
 /**
  * The session for `terms` in about `minutes`. `seed` shuffles among close calls; `now` and
@@ -237,7 +236,7 @@ export function buildSession(
   // Big lifts first, then the rest in the order they were picked.
   picks.sort((a, b) => Number(b.compound) - Number(a.compound))
   out.picks = picks
-  out.minutes = estimateMinutes(
+  out.minutes = minutesOf(
     S,
     picks.map(p => p.cfg)
   )
@@ -329,7 +328,7 @@ function pickRounds(
   const hits: Record<string, number> = Object.fromEntries(fresh.map(m => [m, 0]))
   const cap = (m: string): number => capOf(m, fresh.length === 1)
   const picks: SessionPick[] = []
-  const time = (extra: ExCfg[] = []): number => estimateMinutes(S, [...picks.map(p => p.cfg), ...extra])
+  const time = (extra: PickConfig[] = []): number => minutesOf(S, [...picks.map(p => p.cfg), ...extra])
   for (let guard = 0; guard < 40 && picks.length < MAX_PICKS; guard++) {
     if (picks.length && time() >= minutes - 3) break
     const open = fresh.filter(m => (hits[m] as number) < cap(m))
@@ -369,7 +368,7 @@ function whyOf(c: Candidate, favs: Set<string>): SessionPick['why'] {
 // Time left over with every muscle covered: a set more (4, then 5 on the big lifts), the big lifts first.
 function addSets(S: Partial<State>, picks: SessionPick[], minutes: number) {
   const time = (): number =>
-    estimateMinutes(
+    minutesOf(
       S,
       picks.map(p => p.cfg)
     )
@@ -379,7 +378,7 @@ function addSets(S: Partial<State>, picks: SessionPick[], minutes: number) {
       if (p.cfg.sets >= (p.compound ? 5 : 4)) continue
       const more = { ...p.cfg, sets: p.cfg.sets + 1 }
       if (
-        estimateMinutes(
+        minutesOf(
           S,
           picks.map(x => (x === p ? more : x.cfg))
         ) >
@@ -416,7 +415,7 @@ export function swapPick(
   return {
     ...session,
     picks,
-    minutes: estimateMinutes(
+    minutes: minutesOf(
       S,
       picks.map(x => x.cfg)
     )
