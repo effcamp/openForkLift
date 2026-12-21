@@ -415,7 +415,7 @@ const byKey = (batch: Change[] | null) => new Map(batch?.map(c => [keyOf(c.kind,
 export const latestOf = (records: SyncedRecord[]) => new Map(records.map(r => [keyOf(r.kind, r.id), r]))
 
 // The record is taken because the server had the same as an edit left here. That edit still counts when something
-// else may have come between: what was sent before it (`c`), or what was written there after this was read and
+// else may have come between: what was sent before it (`c`, also when only a unit switch made it differ since), or what was written there after this was read and
 // before the edit.
 const stillCounts = (
   e: Edit | undefined,
@@ -423,7 +423,7 @@ const stillCounts = (
   l: Local | undefined,
   r: SyncedRecord,
   askedAt: number
-) => !!e && agrees(l, r) && ((!!e.again && !!c) || e.at > askedAt)
+) => !!e && agrees(l, r) && ((!!c && (!!e.again || sentHash(c) !== e.h)) || e.at > askedAt)
 
 /** What applyPulled reads the records beside. */
 interface PullOptions {

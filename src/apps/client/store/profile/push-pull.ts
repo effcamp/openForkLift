@@ -28,7 +28,8 @@ import {
   saveRecs,
   serverDoc,
   takeRecords,
-  timed
+  timed,
+  unitPending
 } from './records.ts'
 import { stopTimer } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
@@ -63,12 +64,12 @@ export async function recordPush(ctx: Ctx, tok: Session) {
     for (let pass = 0; pass < 200; pass++) {
       const batch = r.inflight || nextBatch(ctx, r, unitSaid)
       if (!batch.length) break
-      const unit = ctx.get().S.unit
       const answer = await sendBatch(ctx, tok, r, batch)
       if (!answer) return
       // The unit is another one there, and no pull says so (a server put back from a backup): sent as it is, or
       // nothing would ever go out again.
-      if (answer === 'old unit' && ctx.get().S.unit === unit) unitSaid = false
+      const { S } = ctx.get()
+      if (answer === 'old unit' && !unitPending(r, S) && batch.some(c => c.unit === (S.unit || 'kg'))) unitSaid = false
     }
     pushLanded(ctx)
   } catch (e) {

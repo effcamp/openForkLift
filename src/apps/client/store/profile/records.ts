@@ -259,7 +259,7 @@ const UNIT_SETTINGS = new Set([UNIT, UNIT_SET])
 const otherUnit = (unit: 'kg' | 'lb') => (unit === 'kg' ? 'lb' : 'kg')
 
 /** Whether this copy's unit was chosen here and the server is still to hear of it. */
-function unitPending(r: Recs, S: State): boolean {
+export function unitPending(r: Recs, S: State): boolean {
   const h = hashOf(S.unit || 'kg')
   const k = r.known[UNIT]
   return !!k && (k.h !== h || !!editOf(r.edits ?? {}, UNIT, { h }))
