@@ -84,14 +84,6 @@ it('what another device changed or deleted is taken by both, and neither puts it
   expect(server.sent()).toEqual([])
 })
 
-it('an edit in a tab that has not heard of the other yet keeps what that one pulled', async () => {
-  there(S => { S.workouts = S.workouts.filter(w => w.id !== 'w1') })
-  await tabs[0].getState().pullState()
-  tabs[1].getState().update(S => { S.restSec = 45 })
-  await settle()
-  for (const S of everywhere()) expect([...S]).toEqual([['w2', 'other'], ['rest', 45]])
-})
-
 it('a push of a tab that has not heard of the other yet deletes nothing that one pulled', async () => {
   there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
   await tabs[0].getState().pullState()
@@ -100,14 +92,58 @@ it('a push of a tab that has not heard of the other yet deletes nothing that one
   for (const S of everywhere()) expect(S.get('w3')).toBe('new')
 })
 
-it('a switch of the unit in a tab that has not heard of the other yet keeps what that one pulled', async () => {
-  there(S => { S.workouts[0].note = 'theirs' })
-  await tabs[0].getState().pullState()
-  clock += 10_000
-  await tabs[1].getState().setUnit('lb')
+describe('a pull of one tab that lands after the other has pushed', () => {
+  /** Tab 0 asks, the server answers, and tab 1 pushes before that answer is there. */
+  async function lateWhile(push) {
+    const whole = wire.answer
+    let land
+    wire.answer = async (...a) => { const answer = await whole(...a); return new Promise(resolve => { land = () => resolve(answer) }) }
+    const pull = tabs[0].getState().pullState()
+    await flush()
+    wire.answer = whole
+    clock += 1000
+    await push()
+    land()
+    await pull
+    tell()
+  }
+  const edit = note => { tabs[1].getState().update(S => { S.workouts[0].note = note }); clock += 1000 }
+
+  it('does not undo what that one sent', async () => {
+    edit('A')
+    await tabs[1].getState().pushState()
+    edit('B')
+    tell()
+    await lateWhile(() => tabs[1].getState().pushState())
+    for (const S of everywhere()) expect(S.get('w1')).toBe('B')
+    tabs[0].getState().update(S => { S.workouts[0].end = 99 })
+    await settle()
+    for (const S of everywhere()) expect(S.get('w1')).toBe('B')
+  })
+
+  it('nor bring back what that one deleted', async () => {
+    edit('A')
+    await tabs[1].getState().pushState()
+    tell()
+    await lateWhile(async () => {
+      tabs[1].getState().update(S => { S.workouts = S.workouts.slice(1) })
+      await tabs[1].getState().pushState()
+    })
+    for (const S of everywhere()) expect(S.has('w1')).toBe(false)
+    await settle()
+    for (const S of everywhere()) expect(S.has('w1')).toBe(false)
+  })
+})
+
+it('an edit is made on what the tab shows, also when the other switched the unit just before', async () => {
+  await tabs[0].getState().setUnit('lb')
+  clock += 1000
+  tabs[1].getState().update(S => { S.bodyweight.push({ d: '2026-12-01', w: 80, t: 5 }) })
   await settle()
-  for (const S of everywhere()) expect(S.get('w1')).toBe('theirs')
-  expect(server.doc().unit).toBe('lb')
+  for (const S of [...tabs.map(t => t.getState().S), server.doc()]) {
+    expect(S.unit).toBe('lb')
+    expect(Math.round(S.bodyweight[0].w)).toBe(176)
+  }
 })
 
 it('an edit saved in the same moment as the other tab saves a pull is not lost', async () => {

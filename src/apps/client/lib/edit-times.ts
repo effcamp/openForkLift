@@ -112,7 +112,7 @@ export function noteEdits(
     const last = e?.h === (before ? hashOf(before.data) : '') ? e : undefined
     const byUnit = converted && sent.has(key) && key !== 'setting:unit' && key !== 'setting:unitSet'
     const again = !!last?.again || (sent.has(key) && !byUnit)
-    if (!again && isSettled(l, known[key], defaults)) drop(next, key)
+    if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
     else next[key] = entry(byUnit && last?.again ? last : { at, early }, l?.h ?? '', again)
   }
   for (const [key, r] of now) {
@@ -176,7 +176,7 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
     if (old?.h === l.h) continue
     const e = editOf(edits, key, old)
     if (e) out[key] = { ...e, h: l.h }
-    else if (differs(l, known[key]) && !isDefault(l, known[key], defaults))
+    else if (sent.has(key) || (differs(l, known[key]) && !isDefault(l, known[key], defaults)))
       out[key] = { at: sent.get(key) ?? DEFAULT_AT, h: l.h }
     else drop(out, key)
   }
@@ -206,7 +206,7 @@ export function noteSent(edits: Edits, pending: Change[], batch: Change[]): Edit
   for (const c of pending) {
     const key = keyOf(c.kind, c.id)
     const h = sentHash(c)
-    if (c.at === DEFAULT_AT) continue
+    if (c.at === DEFAULT_AT && (sent.has(c) || edits[key]?.h !== h)) continue
     out[key] = entry(c, h, !sent.has(c) && edits[key]?.h === h && !!edits[key].again)
   }
   return out

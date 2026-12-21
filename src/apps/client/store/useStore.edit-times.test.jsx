@@ -491,6 +491,41 @@ it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a r
   expect([store().S.unit, w1()]).toEqual(['lb', ends])
 })
 
+it('of more converted records than one push takes, each loses to an edit made elsewhere', async () => {
+  there(S => { for (let i = 0; i < 700; i++) S.workouts.push(workout('x' + i, 'old', '2026-11-01')) })
+  await store().pullState()
+  const seen = server.seen(), at = clock
+  const other = server.doc()
+  for (const w of other.workouts) if (w.id === 'x10' || w.id === 'x650') w.note = 'later'
+  later()
+  await here(rest(45))
+  there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+  // The switch alone has come through: the workouts here are the ones to convert.
+  for (const r of server.recs.values()) if (r.kind === 'workout') Object.assign(r, { ...seen.find(o => o.id === r.id), seq: r.seq, version: 1, at: 0 })
+  await store().pullState()
+  await store().pushState()
+  server.sendFrom(seen, other, at)
+  await settle()
+  expect(['x10', 'x650'].map(id => store().S.workouts.find(w => w.id === id).note)).toEqual(['later', 'later'])
+})
+
+it('a unit switched and switched back before the first push was answered keeps its time', async () => {
+  link = 'slow'
+  const push = store().setUnit('lb')
+  await flush()
+  later()
+  link = 'down'
+  void store().setUnit('kg')
+  later()
+  there(note('later'))
+  quietly(rest(45))
+  link = 'up'
+  waiting.shift()()
+  await push
+  await settle()
+  expect(w1()).toBe('later')
+})
+
 it('a time there was no room for is saved once there is', async () => {
   link = 'down'
   const set = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('full') })

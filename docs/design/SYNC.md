@@ -138,8 +138,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
     leaves a time that could be right and is later than the edit before it, is not noticed.
 - **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it is
-  there, so the copy saved last is the later one: a tab takes it when it hears of it, before each edit and
-  before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
+  there, so the copy saved last is the later one: a tab takes it when it hears of it, when
+  it asks the server and before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
   pushed as if it had been edited here.
   Each save says which ones it was made on top of (`gym_state_wids`). When two tabs saved in the same moment, neither
   on top of the other, they are merged like two devices' copies, so an edit in either stays.

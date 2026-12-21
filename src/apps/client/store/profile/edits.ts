@@ -7,7 +7,6 @@ import { type Ctx } from './context.ts'
 import { clone } from './defaults.ts'
 import { draftOf } from './draft.ts'
 import { noteChange } from './records.ts'
-import { syncFromSaved } from './tabs.ts'
 import { persist, stopTimer } from './saving.ts'
 import { highestStamp, stampChange } from '@forklift/core/sync-merge'
 import { convertStateUnit } from '@forklift/core/units'
@@ -15,8 +14,6 @@ import { convertStateUnit } from '@forklift/core/units'
 // Mutate a draft of S via producer fn, then persist + schedule sync. Every routine the change
 // touched carries the time of it, for a conflict to keep the version edited last.
 export function update(ctx: Ctx, mut: (S: State) => void, push = true) {
-  // Made on top of what another tab has saved by now, never on an older copy.
-  if (!ctx.handedOver) syncFromSaved(ctx)
   const prev = ctx.get().S
   // Under test, every change proves it left the previous state as it was: the draft shares
   // whatever the producer did not touch, so a write into one of those would change history.
@@ -84,7 +81,6 @@ export function deleteHistoryEdit(ctx: Ctx) {
 // still logging in the old unit meets it on its very next push, and a copy it pushed first is
 // converted before it is merged in.
 export function setUnit(ctx: Ctx, to: 'kg' | 'lb', { convert = true }: { convert?: boolean } = {}) {
-  if (!ctx.handedOver) syncFromSaved(ctx)
   const S0 = ctx.get().S
   if ((S0.unit || 'kg') === to) return null
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })

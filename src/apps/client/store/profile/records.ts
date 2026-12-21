@@ -236,6 +236,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const read: SyncedRecord[] = []
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
+  const known = r.known // as it was when this pull was asked for: never changed in place
   let since = r.cursor,
     res: PullAnswer
   ctx.settled.add(settled)
@@ -255,16 +256,18 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = neverSynced(r)
-  const got = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
+  const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
+  const { got, held } = notSettledSince(fresh, known, r.known, settled)
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
   if (got.length) {
     const S = ctx.get().S
     const base = inPulledUnit(S, got)
-    const known = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
-    if (base !== S) r.edits = convertEdits(S, base, { ...r, known, edits: r.edits ?? {}, defaults: DEF })
-    const out = applyPulled(base, known, readableRecords(ctx, got), {
+    const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
+    if (base !== S)
+      r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
+    const out = applyPulled(base, converted, readableRecords(ctx, got), {
       adopt,
       defaults: DEF,
       inflight: r.inflight,
@@ -275,9 +278,26 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     takeRecords(ctx, base === S ? out : { ...out, changed: true })
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }
-  r.cursor = Math.max(r.cursor, since)
+  r.cursor = Math.max(r.cursor, Math.min(since, held - 1))
   saveRecs(ctx)
   return true
+}
+
+// Another tab may have settled a record while this one's pull was on its way, which only shows in what is
+// `known` by now, against what was when the pull was asked for (`before`). What it read is left out when the
+// other tab has a later version. One the other tab deleted is known at no version: the pull says nothing of it,
+// and the next one brings what became of it (`held`: the cursor stays before that).
+function notSettledSince(read: SyncedRecord[], before: Known, now: Known, settled: ReadonlyMap<string, number>) {
+  let held = Infinity
+  const got = read.filter(x => {
+    const key = keyOf(x.kind, x.id)
+    const is = now[key]?.v
+    if (is === before[key]?.v || (is === undefined && settled.has(key))) return true
+    if (is !== undefined) return x.version >= is
+    held = Math.min(held, x.seq)
+    return false
+  })
+  return { got, held }
 }
 
 // The server's whole profile, from every record it holds: { state (null when it has none),
