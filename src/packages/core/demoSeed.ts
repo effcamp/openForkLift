@@ -1,9 +1,10 @@
 // The example profile behind the demo build (see demo.ts). Imported dynamically, so it stays
 // out of the bundle self-hosters ship.
-import { isoOf, uid } from './format.ts'
+import { uid } from './format.ts'
 import { modeOf } from './history.ts'
 import { emptyMeasurement, type MeasurementEntry } from './measurements.ts'
 import type { BodyCompRecord, Entry, Routine, SetRow, State, Weighin, Workout } from './model.ts'
+import { addDays, DAY_MS, daysBetween, instantAt, startOfWeek, today, weekdayOf } from './time.ts'
 
 // The three routines the demo trains on, push, pull and legs: [id, sets, reps] per exercise.
 const PPL: [string, string, [string, number, number][]][] = [
@@ -110,20 +111,12 @@ function rng(seed: number): () => number {
   }
 }
 const round = (w: number, step: number): number => Math.round(w / step) * step
-const at = (date: Date, h: number, m: number): number => {
-  const d = new Date(date)
-  d.setHours(h, m, 0, 0)
-  return d.getTime()
-}
-// The Monday of a date. The effort trend is plotted per calendar week, so the training block
+const at = (day: string, h: number, m: number): number =>
+  instantAt(day, String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0'))
+// Weeks counted from Monday to Monday. The effort trend is plotted per calendar week, so the training block
 // has to run on calendar weeks too — a deload counted off the first day of the history would
 // straddle two points and average itself away in both.
-const monday = (date: Date): number => {
-  const d = new Date(date)
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7))
-  d.setHours(12, 0, 0, 0)
-  return +d
-}
+const weeksSince = (from: string, day: string): number => daysBetween(startOfWeek(from), startOfWeek(day)) / 7
 
 // A full example profile: 12 weeks of Mon/Wed/Fri sessions on those routines, with linear
 // progression, the odd missed session, twice-weekly weigh-ins trending toward the goal, and
@@ -189,10 +182,8 @@ export function buildDemoState(): DemoState {
   const byWeekday: Partial<Record<number, Routine>> = { 1: push, 3: pull, 5: legs }
 
   const nowH = new Date().getHours()
-  const today = new Date()
-  today.setHours(12, 0, 0, 0)
-  const start = new Date(today)
-  start.setDate(start.getDate() - WEEKS * 7)
+  const tIso = today()
+  const start = addDays(tIso, -WEEKS * 7)
 
   const workouts: Workout[] = []
   const bodyweight: Weighin[] = []
@@ -202,21 +193,20 @@ export function buildDemoState(): DemoState {
   const exWeights: Record<string, { w: number; d: string }> = {}
   const best: Record<string, number> = {}
 
-  for (let d = new Date(start); d <= today; d.setDate(d.getDate() + 1)) {
-    const day = new Date(d)
-    const iso = isoOf(day)
-    const weekIdx = Math.floor((day.getTime() - start.getTime()) / (7 * 86400000))
+  for (let iso = start; iso <= tIso; iso = addDays(iso, 1)) {
+    const weekday = weekdayOf(iso)
+    const weekIdx = Math.floor(daysBetween(start, iso) / 7)
     const p = Math.min(1, weekIdx / WEEKS)
 
     // weigh-ins: Monday and Thursday mornings
-    if (day.getDay() === 1 || day.getDay() === 4) {
+    if (weekday === 1 || weekday === 4) {
       const w = BW_FROM + (BW_TO - BW_FROM) * p + (rnd() - 0.5) * 0.7
-      bodyweight.push({ d: iso, w: Math.round(w * 10) / 10, t: at(day, 7, 30) })
-      const tt = at(day, 7, 30)
+      bodyweight.push({ d: iso, w: Math.round(w * 10) / 10, t: at(iso, 7, 30) })
+      const tt = at(iso, 7, 30)
       bodyComp['bdemo-fat-' + iso] = {
         k: 'fat',
         t: tt,
-        v: Math.round((20.6 - p * 3.8 + Math.sin(tt / 86400000) * 0.2) * 10) / 10,
+        v: Math.round((20.6 - p * 3.8 + Math.sin(tt / DAY_MS) * 0.2) * 10) / 10,
         src: 'hc',
         _ts: tt
       }
@@ -231,9 +221,9 @@ export function buildDemoState(): DemoState {
 
     // A fortnightly tape check gives every measurement chart enough points to be useful in
     // the public demo. The asymmetry is intentional and small — real bodies are not mirrored.
-    if (day.getDay() === 0 && weekIdx % 2 === 0) {
+    if (weekday === 0 && weekIdx % 2 === 0) {
       const e = emptyMeasurement(iso)
-      e.t = at(day, 8, 10)
+      e.t = at(iso, 8, 10)
       e.neck = Math.round((39.8 - p * 0.8 + (mrnd() - 0.5) * 0.2) * 10) / 10
       e.shoulders = Math.round((119.5 + p * 1.6 + (mrnd() - 0.5) * 0.4) * 10) / 10
       e.chest = Math.round((103 - p * 1.4 + (mrnd() - 0.5) * 0.3) * 10) / 10
@@ -251,13 +241,13 @@ export function buildDemoState(): DemoState {
       measurements.push(e)
     }
 
-    const routine = byWeekday[day.getDay()]
+    const routine = byWeekday[weekday]
     if (!routine) continue
     if (rnd() < 0.09) continue // life happens — a few missed sessions
-    if (iso === isoOf(today) && nowH < 18) continue // leave today's session to try out, unless it's already evening
+    if (iso === tIso && nowH < 18) continue // leave today's session to try out, unless it's already evening
 
     const prs: string[] = []
-    const blockWk = Math.round((monday(day) - monday(start)) / (7 * 86400000))
+    const blockWk = weeksSince(start, iso)
     const rir0 = weekTarget(blockWk)
     const scale = blockWk < RPE_UNTIL ? 'rpe' : 'rir'
     const entries: Entry[] = routine.ex.map((cfg, exIdx) => {
@@ -278,7 +268,7 @@ export function buildDemoState(): DemoState {
     })
 
     const bw = bodyweight[bodyweight.length - 1]?.w ?? BW_FROM
-    const startMs = at(day, 18, 5 + Math.floor(rnd() * 25))
+    const startMs = at(iso, 18, 5 + Math.floor(rnd() * 25))
     const w: Workout = {
       id: uid(),
       d: iso,
@@ -297,8 +287,7 @@ export function buildDemoState(): DemoState {
   // A visitor should always have something to press "Start" on, so if they land on a rest day
   // the next routine in the rotation is moved onto today — which also shows off rescheduling.
   const dayPlan: Record<string, string> = {}
-  const tIso = isoOf(today)
-  if (!byWeekday[today.getDay()] && !workouts.some(w => w.d === tIso)) {
+  if (!byWeekday[weekdayOf(tIso)] && !workouts.some(w => w.d === tIso)) {
     const order = [push, pull, legs]
     const lastName = workouts.length ? workouts[workouts.length - 1]?.name : legs.name
     dayPlan[tIso] = (order[(order.findIndex(r => r.name === lastName) + 1) % order.length] as Routine).id

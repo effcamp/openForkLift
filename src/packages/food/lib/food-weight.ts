@@ -7,6 +7,7 @@
 import { FAT_CLAMP, trendOf } from '@forklift/core/weight-trend'
 import type { FatTrend, FoodWeightWait, PairWeek, Verdict } from '@forklift/contract/food/types'
 import { estimateExpenditure, KCAL_PER_KG, typicalDay, type ExpDay, type ExpPoint } from './expenditure'
+import { addDays, startOfWeek } from '@forklift/core/time'
 
 /** A day as the comparison reads it. */
 export interface PairDay extends ExpDay {
@@ -34,10 +35,6 @@ const FAT_READINGS = 8
 /** A change of body fat smaller than this (in points) is called steady. */
 const FAT_STEADY = 0.5
 
-const DAY = 86_400_000
-const shift = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
-/** The Monday of the week a day is in. */
-const mondayOf = (iso: string) => shift(iso, -((new Date(iso + 'T12:00:00Z').getUTCDay() + 6) % 7))
 const sum = (v: number[]) => v.reduce((a, x) => a + x, 0)
 const mean = (v: number[]) => sum(v) / v.length
 const round2 = (v: number) => Math.round(v * 100) / 100
@@ -50,7 +47,7 @@ export const fatTrend = (days: PairDay[]) => trendOf(days.map((d) => d.fatPct), 
 function weeksOf(days: PairDay[]): { from: string; start: number; end: number }[] {
   const out: { from: string; start: number; end: number }[] = []
   days.forEach((d, i) => {
-    const from = mondayOf(d.date)
+    const from = startOfWeek(d.date)
     const last = out.at(-1)
     if (last?.from === from) last.end = i
     else out.push({ from, start: i, end: i })
@@ -93,7 +90,7 @@ export function pairWeeks(days: PairDay[], points: ExpPoint[]): PairWeek[] {
     out.push({
       from,
       to: days[end].date,
-      done: shift(from, 6) === days[end].date,
+      done: addDays(from, 6) === days[end].date,
       fullDays: full.length,
       weighIns,
       eaten: eaten === null ? null : Math.round(eaten),
@@ -177,9 +174,9 @@ export function waitFor(days: PairDay[], prior: number, weeks: PairWeek[]): Food
     let day = days.length ? ahead[ahead.length - 1].date : null
     if (!day) break
     do {
-      day = shift(day, 1)
+      day = addDays(day, 1)
       ahead.push({ date: day, ...typical })
-    } while (shift(mondayOf(day), 6) !== day)
+    } while (addDays(startOfWeek(day), 6) !== day)
     if (verdictOf(pairWeeks(ahead, estimateExpenditure(ahead, prior).points))) return { reason, weeks: n }
   }
   return { reason, weeks: null }

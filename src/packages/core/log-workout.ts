@@ -24,6 +24,7 @@ import { exerciseMuscleSnapshot } from './muscles.ts'
 import { fromSpeed, speedUnitOf, KMH_PER_MPH } from './speed.ts'
 import { clampIncline, inclineFits } from './incline.ts'
 import type { DbLoad, Entry, Exercise, SetRow, State, Workout } from './model.ts'
+import { dayOf, isDay, startOfDay } from './time.ts'
 
 /**
  * A described set, as the caller sent it. The fields are checked here, not trusted: a tool's
@@ -133,12 +134,7 @@ export const BODY_PARTS = [
 
 // The least a "just did" squeezed in after today's last session lasts.
 const MIN_ROOM_MS = 5 * 60000
-const ISO = /^\d{4}-\d{2}-\d{2}$/
 const HHMM = /^([01]\d|2[0-3]):([0-5]\d)$/
-const localIso = (t: number | Date) => {
-  const d = new Date(t)
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0')
-}
 const nameKey = (n: unknown) =>
   String(n || '')
     .toLowerCase()
@@ -476,7 +472,7 @@ function logHead(
   fallbackUnit: string | null | undefined,
   problems: LogProblem[]
 ): LogHead {
-  const today = localIso(now)
+  const today = dayOf(now)
   const { date, dur } = whenProblems(input, today, problems)
   const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
   const unit = input?.unit ?? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit)
@@ -492,7 +488,7 @@ function logHead(
 function whenProblems(input: LogInput | null | undefined, today: string, problems: LogProblem[]) {
   // Checked just below: past the problems it is a real day.
   const date = input?.date as string
-  if (typeof date !== 'string' || !ISO.test(date) || localIso(new Date(date + 'T12:00:00')) !== date) {
+  if (!isDay(date)) {
     problems.push({ field: 'date', problem: 'must be a real YYYY-MM-DD date' })
   } else if (date > today) problems.push({ field: 'date', problem: 'is in the future' })
   if (input?.start != null && !HHMM.test(String(input.start)))
@@ -511,7 +507,7 @@ const spanProblem = (field: string, problem: string): Span => ({ problems: [{ fi
 // session just logged in the app rather than overlapping it.
 function endsNow(S: Profile, date: string, dur: number | undefined, now: number, timedMin: number): Span {
   const end = now
-  const midnight = new Date(date + 'T00:00:00').getTime()
+  const midnight = startOfDay(date)
   if (dur != null) {
     const start = end - dur * 60000
     if (start < midnight)

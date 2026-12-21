@@ -32,6 +32,7 @@ import { estimate1RM } from './onerm.ts'
 import { isWarmupRow, isSideSet } from './workout-model.ts'
 import { isAssisted } from './exercises.ts'
 import type { Entry, State } from './model.ts'
+import { addDays, daysBetween, isDay } from './time.ts'
 
 type Profile = Partial<State> | null | undefined
 /** S.deloadCycle with every default filled in (deloadCycleOf). Week keys are 'YYYY-MM-DD'. */
@@ -76,13 +77,9 @@ export const DELOAD_SET_SHARE = 0.6 // 40 % fewer sets
 export const MIN_GAP = 3 // weeks between a deload and the next suggestion
 const LIST_MAX = 24
 
-const ISO = /^\d{4}-\d{2}-\d{2}$/
-const isISO = (v: unknown): v is string => typeof v === 'string' && ISO.test(v)
-const DAY = 86400000
-const ms = (iso: string): number => Date.parse(iso + 'T12:00:00Z')
-const isoAt = (t: number): string => new Date(t).toISOString().slice(0, 10)
-export const plusWeeks = (wk: string, n: number): string => isoAt(ms(wk) + n * 7 * DAY)
-const weeksBetween = (a: string, b: string): number => Math.round((ms(b) - ms(a)) / (7 * DAY))
+const isISO = (v: unknown): v is string => isDay(v)
+export const plusWeeks = (wk: string, n: number): string => addDays(wk, n * 7)
+const weeksBetween = (a: string, b: string): number => Math.round(daysBetween(a, b) / 7)
 const list = (v: unknown): string[] => (Array.isArray(v) ? [...new Set(v.filter(isISO))].sort().slice(-LIST_MAX) : [])
 
 /* ---------- the daily-form hook ---------- */
@@ -277,12 +274,11 @@ const e1rmOf = (entry: Entry | null | undefined): number => {
 export const MIN_COMPARE = 2
 // The best estimated 1RM per exercise in the last fortnight and in the one before.
 function bestByFortnight(S: Profile, today: string) {
-  const t0 = ms(today)
   const recent = new Map<string, number>(),
     before = new Map<string, number>()
   for (const w of Array.isArray(S?.workouts) ? S.workouts : []) {
     if (!w || !isISO(w.d) || w.noProg === true) continue
-    const age = (t0 - ms(w.d)) / DAY
+    const age = daysBetween(w.d, today)
     if (age < 0 || age >= 28) continue
     const into = age < 14 ? recent : before
     for (const e of w.entries || []) {
@@ -316,7 +312,7 @@ export function performanceTrend(S: Profile, today: string = todayISO()): PerfTr
 export const FORM_MIN = 4
 export const FORM_LOW = 0.4
 export function formTrend(S: Profile, today: string = todayISO()): FormTrend | null {
-  const from = isoAt(ms(today) - 13 * DAY)
+  const from = addDays(today, -13)
   const scores = dailyFormScores(S, from, today)
   if (scores.length < FORM_MIN) return null
   const mean = scores.reduce((a, x) => a + x.score, 0) / scores.length

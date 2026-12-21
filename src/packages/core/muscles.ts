@@ -22,6 +22,7 @@ import { weekTargetOf } from './week-left.ts'
 import { workoutAt } from './history.ts'
 import { plannedSetsOf } from './effort-target.ts'
 import type { Entry, Routine, SetRow, State, Workout } from './model.ts'
+import { DAY_MS } from './time.ts'
 
 /** A number per muscle slug: effective sets, weights or shade levels. */
 export type PerMuscle = Record<string, number>
@@ -477,7 +478,7 @@ export function muscleBalanceWindow<W extends Pick<Workout, 'd' | 'start'>>(
       ? true
       : win === 7
         ? weekKey(workout.d, ws) === weekKey(today, ws)
-        : workoutAt(workout) > now - win * 86400000
+        : workoutAt(workout) > now - win * DAY_MS
   )
 }
 

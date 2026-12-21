@@ -29,13 +29,14 @@
 // "Your last session" would have opened with, and the reps are the routine's. An RPE target is
 // shown with it and leaves the weight to the policy. A deload week without a %1RM takes the policy's
 // weight down by the usual deload factor, and none of its sessions count for progression.
-import { isoOf, todayISO, uid, weekKey, weekStartOf } from './format.ts'
+import { todayISO, uid, weekKey, weekStartOf } from './format.ts'
 import { queueOf } from './queue.ts'
 import { REST, saveRotation, startPass, stopPass, chooseFixedWeek } from './rotation.ts'
 import { best1RM } from './onerm.ts'
 import { t } from './i18n.ts'
 import type { Best1RM } from './onerm.ts'
 import type { ProgrammeRun, State } from './model.ts'
+import { addDays, daysBetween, isDay } from './time.ts'
 
 /** A target for one exercise in one week: a %1RM, an RPE, or both. */
 export interface ProgTarget {
@@ -260,16 +261,9 @@ export function stepWeek(week: unknown, step: number = REPEAT_BUMP): ProgWeek {
 /* ------------------------------- the running programme ------------------------------- */
 
 const wsOf = weekStartOf
-const daysBetween = (a: string, b: string): number =>
-  Math.round((new Date(b + 'T12:00:00').getTime() - new Date(a + 'T12:00:00').getTime()) / 86400000)
 const weeksBetween = (a: string, b: string, ws: number): number =>
   Math.round(daysBetween(weekKey(a, ws), weekKey(b, ws)) / 7)
-const addDays = (iso: string, n: number): string => {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() + n)
-  return isoOf(d)
-}
-const isISO = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const isISO = (v: unknown): v is string => isDay(v)
 
 /**
  * Where the running programme stands on `today`: `{ programme, run, week (1-based), weeks, paused,

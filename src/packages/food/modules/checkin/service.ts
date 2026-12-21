@@ -15,14 +15,12 @@ import type { User } from '@/server/user'
 import { loggedDays } from '../diary/days'
 import { setTargets, targetHistory, targetsOn } from '../account/service'
 import type { decideSchema } from '@forklift/contract/food/schemas'
+import { addDays, daysBetween } from '@forklift/core/time'
 
 // Days of history the estimate walks through: all of it for two years, so that it is the same number
 // wherever it is shown, however far back a screen looks.
 const LOOKBACK = 760
 export const READY = 0.25 // confidence, 0..1
-const DAY = 86_400_000
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).toISOString().slice(0, 10)
-const daysBetween = (a: string, b: string) => Math.round((Date.parse(b + 'T12:00:00Z') - Date.parse(a + 'T12:00:00Z')) / DAY)
 
 /**
  * The soft landing: over the last stretch before the goal weight the pace fades, so the diet does
