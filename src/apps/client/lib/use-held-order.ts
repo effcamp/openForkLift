@@ -13,7 +13,7 @@ export function inOrder<T>(rows: readonly T[], ids: readonly string[], idOf: (ro
 /**
  * Rows that never move once they show: what a later answer adds goes to the end, so nothing slips under
  * a finger. While the server is being asked (`asking`) they wait for it, but not for long. Another `key`
- * (what the list is sorted by), or coming back to the app, starts over.
+ * (what the list is sorted by), or coming back to the app, starts over; until then a list that was there stays.
  */
 export function useHeldOrder<T>(
   rows: T[] | undefined,
@@ -22,7 +22,7 @@ export function useHeldOrder<T>(
   const [visit, setVisit] = useState(0)
   const now = `${visit} ${key}`
   const [waited, setWaited] = useState('')
-  const [held, setHeld] = useState<{ key: string; ids: string[] }>({ key: '', ids: [] })
+  const [held, setHeld] = useState<{ key: string; now: string; ids: string[] }>({ key: '', now: '', ids: [] })
   useEffect(() => {
     const timer = setTimeout(() => setWaited(now), WAIT_MS)
     return () => clearTimeout(timer)
@@ -35,9 +35,10 @@ export function useHeldOrder<T>(
     return () => document.removeEventListener('visibilitychange', back)
   }, [])
 
-  const ids = held.key === now ? held.ids : []
-  if (!rows || (asking && !ids.length && waited !== now)) return undefined
+  const ids = held.now === now ? held.ids : []
+  if (!rows) return undefined
+  if (asking && !ids.length && waited !== now) return held.key === key ? inOrder(rows, held.ids, idOf) : undefined
   const added = rows.map(idOf).filter(id => !ids.includes(id))
-  if (added.length) setHeld({ key: now, ids: [...ids, ...added] })
+  if (added.length) setHeld({ key, now, ids: [...ids, ...added] })
   return inOrder(rows, ids, idOf)
 }

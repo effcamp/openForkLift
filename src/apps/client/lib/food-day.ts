@@ -66,13 +66,13 @@ const FROM = { lunch: '12:00', dinner: '16:00' }
 /**
  * From which minute of the day a main meal is the one to log. A reminder that is on only moves that when
  * the two disagree: a meal is on by the time it is usually eaten, half an hour before its reminder, and
- * the one before it stays on for an hour after its own.
+ * the ones before it stay on for an hour after their own.
  */
 function startOf(id: ReminderMeal, reminders: MealClock['reminders']): number {
   if (id === 'breakfast') return 0
   const own = reminders[id]
-  const before = reminders[id === 'lunch' ? 'breakfast' : 'lunch']
-  const from = Math.max(minutesOf(FROM[id]), before.on ? minutesOf(before.time) + 60 : 0)
+  const before = REMINDER_MEALS.slice(0, REMINDER_MEALS.indexOf(id)).map(m => reminders[m])
+  const from = Math.max(minutesOf(FROM[id]), ...before.filter(m => m.on).map(m => minutesOf(m.time) + 60))
   return own.on ? Math.min(from, minutesOf(own.time) - MEAL_REMINDER_DELAY_MIN) : from
 }
 

@@ -62,6 +62,15 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+/** The server answers nothing from now on, until the function this returns is called. */
+function slowServer(): () => void {
+  let answer = () => {}
+  const slow = new Promise<void>(r => (answer = r))
+  const ask = globalThis.fetch
+  vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => slow.then(() => ask(...a)))
+  return () => answer()
+}
+
 it('goes by the meal it was opened for, and sorts again when another is picked', async () => {
   await open(`/food/add?date=${TODAY}&meal=dinner`)
   await screen.until(() => expect(rows()).toEqual(['Rice', 'Soup', 'Oats']))
@@ -123,10 +132,7 @@ it('sorts what the phone has without a connection, and never takes it away', asy
 })
 
 it('shows what the phone has when the server is slow, and does not move it for the answer', async () => {
-  let answer = () => {}
-  const slow = new Promise<void>(r => (answer = r))
-  const ask = globalThis.fetch
-  vi.stubGlobal('fetch', async (...a: Parameters<typeof fetch>) => slow.then(() => ask(...a)))
+  const answer = slowServer()
   queryClient.setQueryData(trpc.food.foods.recent.queryKey(), { items: recent }, { updatedAt: 1 })
   recent = [KIWI, OATS, RICE, SOUP]
   await open(`/food/add?date=${TODAY}&meal=breakfast`)
@@ -149,6 +155,9 @@ it('keeps the rows where they are when later data arrives, until the app is open
   await act(
     async () => void queryClient.invalidateQueries({ ...trpc.food.foods.recent.queryFilter(), refetchType: 'none' })
   )
+  const answer = slowServer()
   await shown(false)
+  expect(rows()).toEqual(['Oats', 'Soup', 'Kiwi']) // what was there stays until the answer
+  await act(async () => answer())
   await screen.until(() => expect(rows()).toEqual(['Kiwi', 'Soup', 'Oats', 'Rice']))
 })

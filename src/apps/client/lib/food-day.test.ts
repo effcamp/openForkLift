@@ -96,6 +96,7 @@ describe('mealFor', () => {
     expect(byClock('17:29', meals, { lunch: on('16:30') })).toBe('lunch')
     expect(byClock('17:30', meals, { lunch: on('16:30') })).toBe('dinner')
     expect(byClock('12:29', meals, { breakfast: on('11:30') })).toBe('breakfast')
+    expect(byClock('17:00', meals, { breakfast: on('17:00') })).toBe('breakfast')
     // one that is off says nothing
     expect(byClock('11:30', meals, { lunch: { on: false, time: '11:00' } })).toBe('breakfast')
   })

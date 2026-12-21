@@ -336,7 +336,8 @@ function Recent({ into, tab, onSearch }: { into: Into; tab: boolean; onSearch: (
     key: `${often} ${into.meal}`,
     asking: often ? most.asking : asking(latest)
   })
-  const { error } = often ? most : latest
+  // an error of last time says nothing about rows that are only waiting
+  const error = (often ? most.data : latest.data) ? null : (often ? most : latest).error
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
