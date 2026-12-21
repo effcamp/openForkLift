@@ -10,7 +10,7 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings, saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { DAYN, DAYS, fmtDate, fmtNum } from '@forklift/core/format'
+import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { shiftDay } from '../lib/food-day.ts'
 import { latestWeightKg, kgToUnit, weightUnitOf } from '../lib/food-body.ts'
 import {
@@ -32,7 +32,7 @@ import FoodTop from '../components/FoodTop.tsx'
 import { LoadError } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { energyIn, energyStep, foodToday, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
+import { energyIn, energyStep, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
@@ -260,7 +260,7 @@ function TargetsForm({
   const user = useFoodUser()
   const savedPk = savedPkOf(user)
   const initial = valsOf(base)
-  const today = foodToday()
+  const today = todayISO()
   // What is saved until something is typed: an answer that comes in later never undoes typing.
   const [typed, setTyped] = useState<Vals | null>(null)
   const vals = typed ?? initial
@@ -268,7 +268,9 @@ function TargetsForm({
   const [pkSet, setPk] = useState<{ protein: number; fat: number } | null | undefined>(undefined)
   const pk = pkSet === undefined ? savedPk : pkSet
   const [own, setOwn] = useState<{ p: number | null; c: number | null; f: number | null } | null>(null)
-  const [from, setFrom] = useState(today)
+  // today until another day is picked, so a screen left open past midnight does not start yesterday
+  const [fromSet, setFrom] = useState<string | null>(null)
+  const from = fromSet ?? today
   const [busy, setBusy] = useState(false)
   const kcal = vals.energy
   const dirty =
@@ -318,7 +320,7 @@ function TargetsForm({
       if (from <= today) {
         setTyped(null)
         setPk(undefined)
-        setFrom(today)
+        setFrom(null)
       }
       toast(t('Saved'))
     } catch (e) {
@@ -529,10 +531,14 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
 export default function FoodTargets() {
   const nav = useNavigate()
   const S = useStore(s => s.S)
-  const today = foodToday()
+  const today = todayISO()
   const targetsQ = useQuery(targetsQuery(today))
   const userQ = useQuery(userQuery())
-  const info = targetsQ.data
+  // At midnight the last answer stays until the new day's is read, however long that takes, so the
+  // form is not taken away with what was typed in it.
+  const [last, setLast] = useState(targetsQ.data)
+  if (targetsQ.data && targetsQ.data !== last) setLast(targetsQ.data)
+  const info = targetsQ.data ?? last
   const error = (!info && targetsQ.error) || (!userQ.data && userQ.error)
   const weightKg = latestWeightKg(S)
   const unit = weightUnitOf(S)

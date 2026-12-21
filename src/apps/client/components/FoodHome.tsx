@@ -7,8 +7,8 @@ import { useNavigate } from 'react-router-dom'
 import { useFoodDay, useFoodPrefs } from '../store/useFood.ts'
 import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
-import { foodToday, volumeIn } from '@forklift/core/food-prefs'
+import { fmtNum, todayISO } from '@forklift/core/format'
+import { volumeIn } from '@forklift/core/food-prefs'
 import { DEMO } from '../lib/demo.ts'
 import { macroLines } from '../lib/food-day.ts'
 import { energyNum, energyText, volumeUnitLabel } from '../lib/food-labels.ts'
@@ -36,9 +36,9 @@ function energySub(energy: MacroLine, logged: boolean): string {
 
 export default function FoodHome() {
   const nav = useNavigate()
-  // the food day, with the person's day start; energy and water in the units of Settings → Food
+  // energy and water in the units of Settings → Food
   const prefs = useFoodPrefs()
-  const today = foodToday()
+  const today = todayISO()
   const { day, targets } = useFoodDay(today)
   const showWater = useStore(s => s.S.showWater !== false)
   // Home must never fall over on an answer it did not expect: then the card stays away.

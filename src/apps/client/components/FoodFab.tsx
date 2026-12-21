@@ -4,7 +4,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { foodsCount, mealLabel } from '../lib/food-labels.ts'
 import { withinPlan } from '../lib/food-plan.ts'
@@ -16,7 +16,7 @@ import Fab, { type Way } from './Fab.tsx'
 export default function FoodFab() {
   const nav = useNavigate()
   const { search } = useLocation()
-  const today = foodToday()
+  const today = todayISO()
   const date = withinPlan(dayFrom(new URLSearchParams(search).get('date'), today), today)
   const day = useDiaryDay(date) // the meals to log into
 

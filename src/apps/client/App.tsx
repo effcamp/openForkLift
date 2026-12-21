@@ -37,6 +37,7 @@ import { installViewportGuard } from './lib/viewport-guard.ts'
 import { installChipDrag } from './lib/hchips.ts'
 import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE } from './lib/mobile.ts'
+import { useToday } from './lib/today.ts'
 import FoodReminderSync from './components/FoodReminderSync.tsx'
 import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, startFlow, bwSheet, finishWorkoutNow } from './sheets.tsx'
@@ -375,6 +376,8 @@ function Shell() {
   const loc = useLocation()
   const navType = useNavigationType()
   const { S, user, ready } = useStore()
+  // Draws the page and its sheets again when the day changes: each reads today for itself.
+  useToday()
   useProfileEffects(S, ready)
   const isGuest = useStore(s => s.isGuest())
   const needsMobileOnboarding = useStore(s => s.needsMobileOnboarding)

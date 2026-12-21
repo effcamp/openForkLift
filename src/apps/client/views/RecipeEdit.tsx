@@ -7,7 +7,7 @@ import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
-import { foodToday } from '@forklift/core/food-prefs'
+import { todayISO } from '@forklift/core/format'
 import { dayFrom } from '../lib/food-day.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { ONCE, createRecipe, createRecipeInMeal, updateRecipe } from '../lib/food-queries.ts'
@@ -24,7 +24,7 @@ const toast = (msg: string) => useUI.getState().toast(msg)
 /** A new recipe made from a meal of the diary; it goes back to that day. */
 function FromMealEdit({ mealId, date }: { mealId: string; date: string }) {
   const nav = useNavigate()
-  const today = foodToday()
+  const today = todayISO()
   const back = date === today ? '/food' : `/food?date=${date}`
   const day = useDiaryDay(date)
   const m = day?.meals.find(x => x.id === mealId)
@@ -69,7 +69,7 @@ export default function RecipeEdit() {
   const { data: recipe = null, error } = useQuery(
     trpc.food.recipes.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.recipe })
   )
-  if (mealId) return <FromMealEdit mealId={mealId} date={dayFrom(params.get('date'), foodToday())} />
+  if (mealId) return <FromMealEdit mealId={mealId} date={dayFrom(params.get('date'), todayISO())} />
 
   return (
     <div className="narrow food">

@@ -87,7 +87,7 @@ export interface UserSettings {
     /** measured resting energy, kcal; replaces the formula */
     restingKcal?: number
   }
-  /** the hour (0 to 6) at which a new day starts: what is logged before it counts for the day before */
+  /** what an older app saved; nothing reads it, a day starts at midnight (issue #92) */
   dayStartHour?: number
 }
 

@@ -1,7 +1,8 @@
-// The food settings the screens follow: kcal or kJ, metric or imperial amounts, and the hour a
-// food day starts. Nutrition keeps them on its user (`energyUnit`, `unitSystem`,
-// `settings.dayStartHour`, PATCH /me); values stay stored in kcal, grams and millilitres, and only
-// what is shown and typed changes. Ported from nutrition's lib/client/format.ts.
+// The food settings the screens follow: kcal or kJ, and metric or imperial amounts. Nutrition keeps
+// them on its user (`energyUnit`, `unitSystem`, PATCH /me); values stay stored in kcal, grams and
+// millilitres, and only what is shown and typed changes. Ported from nutrition's lib/client/format.ts.
+// A food day is the calendar day, from midnight, as everywhere else in the app (issue #92): an older
+// app could start it later (`settings.dayStartHour`), which nothing here reads.
 //
 // The rules are pure and take the setting. The screens read the person's settings through
 // `foodPrefs()`, which store/useFood.ts keeps current (and remembers on this device, so the first
@@ -13,14 +14,9 @@ export type UnitSystem = 'metric' | 'imperial'
 export interface FoodPrefs {
   energyUnit: EnergyUnit
   unitSystem: UnitSystem
-  /** 0 (midnight) to 6: a snack at 01:30 with a day start of 4 still belongs to the evening before */
-  dayStartHour: number
 }
 
-export const DEFAULT_PREFS: FoodPrefs = { energyUnit: 'kcal', unitSystem: 'metric', dayStartHour: 0 }
-
-/** The hours a day can start at, as nutrition allows them. */
-export const DAY_START_HOURS = [0, 1, 2, 3, 4, 5, 6] as const
+export const DEFAULT_PREFS: FoodPrefs = { energyUnit: 'kcal', unitSystem: 'metric' }
 
 export const KJ_PER_KCAL = 4.184
 /** a US fluid ounce in ml, and an ounce in grams */
@@ -28,24 +24,12 @@ export const FL_OZ_ML = 29.5735295625
 export const OZ_G = 28.349523125
 export const CM_PER_IN = 2.54
 
-/** A day start nutrition accepts: a whole hour from 0 to 6, anything else is midnight. */
-export const cleanDayStart = (h: unknown): number => (typeof h === 'number' && h > 0 && h <= 6 ? Math.floor(h) : 0)
-
 /** The settings out of nutrition's user, with the defaults where it says nothing. */
-export function prefsOf(
-  user: { energyUnit?: unknown; unitSystem?: unknown; settings?: { dayStartHour?: unknown } } | null | undefined
-): FoodPrefs {
+export function prefsOf(user: { energyUnit?: unknown; unitSystem?: unknown } | null | undefined): FoodPrefs {
   return {
     energyUnit: user?.energyUnit === 'kj' ? 'kj' : 'kcal',
-    unitSystem: user?.unitSystem === 'imperial' ? 'imperial' : 'metric',
-    dayStartHour: cleanDayStart(user?.settings?.dayStartHour)
+    unitSystem: user?.unitSystem === 'imperial' ? 'imperial' : 'metric'
   }
-}
-
-/** The food day `now` belongs to: the wall-clock date `dayStartHour` hours earlier. */
-export function foodDay(now: Date, dayStartHour: number): string {
-  const d = new Date(now.getTime() - cleanDayStart(dayStartHour) * 3_600_000)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }
 
 /** kcal in the unit shown, not rounded. */
@@ -188,6 +172,3 @@ export const foodPrefs = (): FoodPrefs => current
 export function setFoodPrefs(p: FoodPrefs): void {
   current = p
 }
-
-/** Today, for the food screens: the person's day start applied. */
-export const foodToday = (now: Date = new Date()): string => foodDay(now, current.dayStartHour)

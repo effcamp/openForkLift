@@ -111,7 +111,8 @@ keeps the two in step.
 - A supplement says what its amount means: the nutrient itself, a chemical form, or another ingredient.
   A form becomes an elemental amount only for exactly defined compounds
   (`src/packages/food/modules/supplements/compounds.ts`).
-- A food day is the person's local day, decided on the device.
+- A food day is the calendar day where the person is, from midnight, decided on the device. A screen left
+  open moves to the new day by itself (`src/apps/client/lib/today.ts`).
 - Workout-day, missed-day and check-in reminders are queued on the phone as moments (`lib/mobile.ts`
   `syncReminder`), each with the day and wall-clock time it is meant for. When the phone changes zone,
   `ReminderZone.java` moves them to that time on the new clock without the app being opened.

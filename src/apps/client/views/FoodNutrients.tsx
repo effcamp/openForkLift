@@ -10,7 +10,7 @@ import { useNavigate } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { patchSettings } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { amountText, nutrientLabel } from '../lib/food-labels.ts'
 import {
   avgKnown,
@@ -27,7 +27,6 @@ import Icon from '../components/Icon.tsx'
 import { Button, NumberField, Row, Section, Segmented } from '../components/ui.tsx'
 import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import type { NutrientReportItem, NutrientStatus } from '@forklift/contract/food/types'
-import { foodToday } from '@forklift/core/food-prefs'
 import './food.css'
 import './food-numbers.css'
 
@@ -167,7 +166,7 @@ export default function FoodNutrients() {
     data: shown,
     error,
     refetch
-  } = useQuery(trpc.food.analytics.nutrients.queryOptions(reportRange(foodToday(), range)))
+  } = useQuery(trpc.food.analytics.nutrients.queryOptions(reportRange(todayISO(), range)))
   const [open, setOpen] = useState<string | null>(null)
 
   return (
