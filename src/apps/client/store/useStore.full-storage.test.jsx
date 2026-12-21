@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 
-/* No room for the copy any more (#453): what was saved before stays as it was, the copy and what the sync knows of
-   it (gym_records) together, so a restart goes on from there. An edit saved by then is not lost, and nothing is
+/* No room for the copy any more (#453): what was saved before stays as it was, the copy and what the sync knows
+   of the copy, together, so a restart goes on from there. An edit saved by then is not lost, and nothing is
    deleted on the server. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -19,14 +19,14 @@ const shown = S => S.workouts.map(w => [w.id, w.note])
 
 let clock, dev, a, b, server
 let refuse = () => false // which keys there is no room for
-const realSet = Storage.prototype.setItem
 beforeEach(async () => {
   clock = Date.UTC(2026, 11, 1, 12)
   refuse = () => false
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(function (k, v) {
+  const set = localStorage.setItem.bind(localStorage)
+  vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
     if (refuse(k)) throw new DOMException('quota', 'QuotaExceededError')
-    return realSet.call(this, k, v)
+    set(k, v)
   })
   dev = await twoDevices(wire, () => clock, { workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] })
   ;({ a, b, server } = dev)
