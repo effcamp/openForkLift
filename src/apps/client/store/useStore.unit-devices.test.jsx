@@ -18,7 +18,7 @@ import { twoDevices } from './two-devices.test-helper.js'
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
 
-let clock, a, b, server, history, close
+let clock, a, b, server, history, close, reach
 const later = (ms = 10_000) => { clock += ms }
 const weightOf = (S, id) => S.workouts.find(w => w.id === id)?.entries[0].sets[0].w
 const noteOf = (S, id) => S.workouts.find(w => w.id === id)?.note
@@ -33,7 +33,7 @@ beforeEach(async () => {
   vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }) // a push waits to be asked for
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   localStorage.clear()
-  ;({ a, b, server, history, close } = await twoDevices(wire, () => clock, { workouts: [workout('w1', 100, 'first'), workout('w2', 60, 'other', '2026-12-02')] }))
+  ;({ a, b, server, history, close, reach } = await twoDevices(wire, () => clock, { workouts: [workout('w1', 100, 'first'), workout('w2', 60, 'other', '2026-12-02')] }))
   history.length = 0
   later()
 })
@@ -190,5 +190,113 @@ describe.each(Object.entries(between))('a unit switch and a change the other dev
     await restarts()
     const doc = await settle()
     expect([noteOf(doc, 'w1'), weightOf(doc, 'w1')]).toEqual(['theirs', LB(110)])
+  })
+})
+
+it('switched here and back without a connection, while the other device switched before that: the unit chosen last', async () => {
+  a.link = 'down'
+  await a.setUnit('lb')
+  later()
+  await b.setUnit('lb')
+  await b.update(edit('w1', 'theirs', LB(110)))
+  later()
+  await a.setUnit('kg')
+  const doc = await settle()
+  expect([doc.unit, noteOf(doc, 'w1'), weightOf(doc, 'w1'), weightOf(doc, 'w2')]).toEqual(['kg', 'theirs', 110, 60])
+})
+
+it('a server put back from a backup, in the other unit: a change still goes out', async () => {
+  await a.setUnit('lb')
+  later()
+  Object.assign(server.recs.get('setting:unit'), { data: 'kg' })
+  await a.update(edit('w1', 'mine', 200))
+  await a.push()
+  expect(noteOf(server.doc(), 'w1')).toBe('mine')
+})
+
+it('a server from before a change said its unit takes it all the same', async () => {
+  server.anyUnit = true
+  await a.setUnit('lb')
+  later()
+  await b.update(S => { S.workouts.push(workout('w3', 100, 'new', '2026-12-03')) })
+  await b.push()
+  expect(weightOf(await settle(), 'w3')).toBe(LB(100))
+})
+
+// In orders nobody thought of. Every edit has a time of its own, so what each record ends as is known: what the
+// last edit of it left, whichever device that was made on, in the unit switched to last.
+describe('any order', () => {
+  async function play(seed) {
+    let x = seed
+    const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
+    const pages = seed % 2 ? 3 : Infinity
+    for (const d of [a, b]) {
+      d.onWay = []
+      d.straight = d.answer
+      d.answer = (path, opts) => new Promise((resolve, reject) => {
+        const lose = () => reject(new Error('offline'))
+        d.onWay.push({ lose, go: async () => {
+          const got = await reach(path, opts)
+          if (got.records) {
+            const records = got.records.slice(0, pages)
+            Object.assign(got, { records, more: got.records.length > pages, cursor: records.at(-1)?.seq ?? got.cursor })
+          }
+          d.onWay.push({ lose, go: async () => resolve(got) })
+        } })
+      })
+    }
+    const last = new Map([['w1', { note: 'first', kg: 100 }], ['w2', { note: 'other', kg: 60 }]])
+    let unit = 'kg', made = 2, target = null
+    const typed = (d, kg) => (d.S.unit === 'lb' ? LB(kg) : kg)
+    const change = async (d, step) => {
+      const note = d.name + step, kg = 40 + 5 * rnd(30)
+      const id = d.S.workouts[rnd(d.S.workouts.length || 1)]?.id
+      const what = rnd(8)
+      if (what === 7) { target = kg; return d.update(S => { S.targetW = S.unit === 'lb' ? kg * 2 : kg }) }
+      if (!id || what === 0) {
+        const at = 'w' + ++made
+        last.set(at, { note, kg })
+        return d.update(S => { S.workouts.push(workout(at, typed(d, kg), note, '2026-12-1' + rnd(9))) })
+      }
+      if (what === 1) { last.set(id, null); return d.update(S => { S.workouts = S.workouts.filter(w => w.id !== id) }) }
+      last.set(id, { note, kg })
+      return d.update(edit(id, note, typed(d, kg)))
+    }
+    const T = import.meta.env.VITE_TRACE ? (...m) => console.log(...m) : () => {}
+    for (let i = 0; i < 60; i++) {
+      clock += 20_000 // an answer is so late that it says nothing of the clock (clockOffset)
+      const d = [a, b][rnd(2)]
+      const act = rnd(15)
+      if (act < 3) await change(d, i)
+      else if (act === 3) await d.on(s => { void s.pushState() })
+      else if (act === 4) await d.on(s => { void s.pullState() })
+      else if (act < 12 && d.onWay.length) {
+        const [m] = d.onWay.splice(rnd(d.onWay.length), 1)
+        await d.on(() => (rnd(6) ? m.go() : m.lose()))
+      } else if (act === 12) {
+        const to = d.S.unit === 'lb' ? 'kg' : 'lb'
+        unit = to
+        await d.on(s => { void s.setUnit(to) })
+      } else if (act === 13 && !rnd(3)) {
+        d.onWay.length = 0
+        await d.restart()
+      }
+      { const W = import.meta.env.VITE_TRACE; const r = d.recs(); T(i, d.name, 'act', act, d.S.unit, weightOf(d.S, W), noteOf(d.S, W), 'known', r.known['setting:unit']?.v, r.known['workout:' + W]?.v, 'e', JSON.stringify([r.edits['setting:unit']?.at, r.edits['workout:' + W]]), 'there', JSON.stringify(r.unitThere), 'fly', r.inflight?.length, 'cur', r.cursor, 'set', JSON.stringify(d.S.unitSet?.at), JSON.stringify(server.recs.get('setting:unitSet')?.data), server.recs.get('setting:unitSet')?.at, server.recs.get('setting:unit')?.at, '| srv', server.recs.get('setting:unit')?.data, server.recs.get('setting:unit')?.version, server.recs.get('setting:unit')?.seq, JSON.stringify(((x) => x && [x.version, x.seq, x.at, x.deleted, x.data.note, x.data.entries[0].sets[0].w])(server.recs.get('workout:' + W)))) }
+    }
+    for (const d of [a, b]) {
+      while (d.onWay.length) await d.on(() => d.onWay.shift().go())
+      d.answer = d.straight
+    }
+    later()
+    const doc = await settle()
+    const near = (w, kg) => Math.abs((doc.unit === 'lb' ? w / 2.2046 : w) - kg) < 1
+    const wrong = [...last].filter(([id, e]) => (e ? noteOf(doc, id) !== e.note || !near(weightOf(doc, id), e.kg) : noteOf(doc, id) !== undefined))
+      .map(([id, e]) => ({ id, ...e, is: [noteOf(doc, id), weightOf(doc, id)] }))
+    return { unit: doc.unit === unit, wrong, target: target === null || doc.targetW > 0 }
+  }
+  const N = Number(import.meta.env.VITE_SWEEP) || 20
+  const from = Number(import.meta.env.VITE_SWEEP_FROM) || 0
+  it.each(Array.from({ length: N }, (_, i) => from + i + 1))('every number in the unit chosen last, as its last edit left it (%i)', async seed => {
+    expect(await play(seed)).toEqual({ unit: true, wrong: [], target: true })
   })
 })

@@ -78,6 +78,7 @@ export async function hasProfile(db: Db): Promise<boolean> {
  */
 export async function importProfile(db: Db, S: Record<string, unknown>): Promise<boolean> {
   const records = splitProfile(S)
+  const unit = typeof S.unit === 'string' ? S.unit : null
   return db.transaction(async tx => {
     // The lock of every write of records (sync.ts lockProfile): a second import waits here, then finds
     // the first one's records.
@@ -93,7 +94,7 @@ export async function importProfile(db: Db, S: Record<string, unknown>): Promise
           .values(
             list
               .slice(i, i + 500)
-              .map(r => ({ id: r.id, ord: r.ord, data: r.data ?? null, ...liftColumns(kind, r.id, r.data) })) as never
+              .map(r => ({ id: r.id, ord: r.ord, data: r.data ?? null, unit, ...liftColumns(kind, r.id, r.data) })) as never
           )
       }
     }

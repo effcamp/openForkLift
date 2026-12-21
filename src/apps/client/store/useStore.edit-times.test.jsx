@@ -367,7 +367,7 @@ it('unchanged records stay the same objects, and nothing is noted for a tick in 
   store().update(s => { s.active = { id: 'a', d: '2026-12-01', start: 1, entries: lift(50) } })
   expect(localStorage.getItem('gym_records')).toBe(saved)
   await store().pushState()
-  for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'baseVersion', 'data', 'id', 'kind', 'opId', 'ord'])
+  for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'baseVersion', 'data', 'id', 'kind', 'opId', 'ord', 'unit'])
   await settle()
 })
 
@@ -631,6 +631,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
   describe('a record sent in the old unit after it, and converted here since', () => {
     /** It is sent, the switch is taken in, and the push after that does not get through. */
     async function sentThenConverted(mut) {
+      server.anyUnit = true // or it would not have been written
       lbThere()
       link = 'slow'
       store().update(mut)

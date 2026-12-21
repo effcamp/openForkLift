@@ -4,7 +4,7 @@
    that device has it, written as the records that differ. `server.doc()` is the profile as the
    records make it now. Routes the store does not sync through can be added with `server.route`,
    and `fallback(path, opts)` answers any other request (it throws otherwise). */
-import { joinProfile, splitProfile } from '../lib/profile-records.ts'
+import { OTHER_UNIT, joinProfile, splitProfile } from '../lib/profile-records.ts'
 import { fromRecords } from '../lib/record-sync.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
@@ -21,6 +21,7 @@ const written = (c, cur, version) => ({
   deleted: !!c.deleted,
   data: c.deleted ? (cur?.data ?? null) : clone(c.data ?? null),
   at: Math.max(c.at, cur?.at ?? 0),
+  unit: c.deleted ? cur?.unit : c.unit,
 })
 
 export function recordServer(api, initial = null, { fallback } = {}) {
@@ -31,6 +32,9 @@ export function recordServer(api, initial = null, { fallback } = {}) {
   const pulls = []
   const routes = []
   const put = (r) => { recs.set(key(r.kind, r.id), { ...r, seq: ++seq }) }
+  const profileUnit = () => { const r = recs.get('setting:unit'); return r && !r.deleted ? r.data : undefined }
+  // "Keep the numbers, change the label": everything is in the new unit as it stands.
+  const relabel = (unit) => { for (const r of recs.values()) r.unit = unit }
   const live = () => [...recs.values()].filter(r => !r.deleted)
 
   const server = {
@@ -46,9 +50,10 @@ export function recordServer(api, initial = null, { fallback } = {}) {
         seen.add(k)
         const cur = recs.get(k)
         if (cur && !cur.deleted && same(cur.data, r.data) && cur.ord === r.ord) continue
-        put({ kind: r.kind, id: r.id, version: (cur?.version || 0) + 1, ord: r.ord, deleted: false, data: clone(r.data), at })
+        put({ kind: r.kind, id: r.id, version: (cur?.version || 0) + 1, ord: r.ord, deleted: false, data: clone(r.data), at, unit: S.unit })
       }
       for (const [k, cur] of recs) if (!cur.deleted && !seen.has(k)) put({ ...cur, version: cur.version + 1, deleted: true, at })
+      if (S.unitSet?.convert === false) relabel(S.unit)
     },
     cursor: () => seq,
     /** The changes devices sent, flattened. */
@@ -62,16 +67,21 @@ export function recordServer(api, initial = null, { fallback } = {}) {
     },
     /** Makes the next requests fail: (err) => throw err, or null to stop. */
     failing: null,
+    /** A server from before a change said its unit: it writes whatever comes, and says no unit. */
+    anyUnit: false,
   }
   // A device's changes, answered as POST /api/gym/sync does.
   function apply(changes) {
     return changes.map(c => {
+      const unit = profileUnit()
+      if (!server.anyUnit && c.unit && unit && unit !== c.unit) return { opId: c.opId, status: 'invalid', error: OTHER_UNIT }
       const cur = recs.get(key(c.kind, c.id)) || null
       if (wins(c, cur)) {
         if (c.deleted && cur?.deleted) cur.at = Math.max(c.at, cur.at ?? 0)
         if (c.deleted && (!cur || cur.deleted)) return { opId: c.opId, status: 'ok', version: cur?.version || 0, seq: cur?.seq || 0 }
         const version = (cur?.version || 0) + 1
-        put(written(c, cur, version))
+        put(written({ ...c, unit: server.anyUnit ? undefined : c.unit ?? unit }, cur, version))
+        if (c.id === 'unitSet' && c.data?.convert === false) relabel(unit)
         return { opId: c.opId, status: 'ok', version, seq }
       }
       const { at, ...record } = cur
@@ -114,8 +124,9 @@ export function recordServer(api, initial = null, { fallback } = {}) {
       const { changes } = JSON.parse(opts.body)
       posts.push(changes)
       const results = changes.map(c => {
-        if (!answers.has(c.opId)) answers.set(c.opId, apply([c])[0])
-        return clone(answers.get(c.opId))
+        const a = answers.get(c.opId) ?? apply([c])[0]
+        if (a.error !== OTHER_UNIT) answers.set(c.opId, a)
+        return clone(a)
       })
       return { results, cursor: seq }
     }

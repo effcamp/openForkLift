@@ -14,10 +14,12 @@ import {
   applyPulled,
   clockOffset,
   fromRecords,
+  editOf,
   hashOf,
   keyOf,
   knownAfterConversion,
   type Change,
+  type Edit,
   type Edits,
   type Known,
   type SyncedRecord
@@ -93,12 +95,31 @@ export function noteUntimed(ctx: Ctx, r: Recs, S: State = ctx.get().S) {
 // The records this change edited, and when (lib/edit-times.ts), saved after the copy that has them.
 // Nothing is noted before the first pull, which takes the server's records whatever was edited here.
 export function noteChange(ctx: Ctx, prev: State, S: State, how: Partial<EditTime> = {}) {
+  noteEditsOf(ctx, prev, r => editsAfter(ctx, r, prev, S, how))
+}
+
+/** A switch of the unit made here. Only the setting is an edit: what the switch converted keeps the time of its
+    last edit, so it neither wins over an edit made elsewhere that this copy has not got yet, nor makes one of
+    this copy look like a later one (#442). */
+export function noteSwitch(ctx: Ctx, prev: State, S: State) {
+  noteEditsOf(ctx, prev, r => {
+    const of = (edits: Edits | undefined) => ({ ...r, edits: edits ?? {}, defaults: DEF })
+    const edits = withUntimed(prev, of(r.edits), changedAt(ctx, prev))
+    const chosen = { ...prev, unit: S.unit, unitSet: S.unitSet }
+    const noted = editsAfter(ctx, { ...r, edits }, prev, chosen)
+    // Switched back to what the server has is chosen too: the other device may have switched meanwhile.
+    const unit = { ...editTime(ctx, r), h: hashOf(S.unit) }
+    return convertEdits(chosen, S, of({ [UNIT]: unit, ...noted }))
+  })
+}
+
+function noteEditsOf(ctx: Ctx, prev: State, edited: (r: Recs) => Edits) {
   if (!ctx.get().user || ctx.sandbox) return
   const r = loadRecs(ctx, true)
   if (neverSynced(r)) return
   noteUntimed(ctx, r, prev)
   const was = r.edits
-  r.edits = editsAfter(ctx, r, prev, S, how)
+  r.edits = edited(r)
   // Or not saved yet, from when there was no room for them.
   if (r.edits !== was || ctx.recsUnsaved) saveEdits(ctx)
 }
@@ -110,7 +131,7 @@ function editsAfter(ctx: Ctx, r: Recs, prev: State, S: State, how: Partial<EditT
 
 // Now, as the time of an edit. Before the server's last answer or an edit made earlier, this device's clock was
 // put back since.
-function editTime(ctx: Ctx, r: Recs): EditTime {
+function editTime(ctx: Ctx, r: Recs): Pick<Edit, 'at' | 'early'> {
   const at = serverNow(ctx)
   let latest = ctx.heard
   for (const x of [...(r.inflight ?? []), ...Object.values(r.edits ?? {})]) latest = Math.max(latest, x.at)
@@ -232,6 +253,30 @@ function pulledUnit(got: SyncedRecord[]) {
   return to && { to, convert: !!set?.convert, at: set?.at || 0, version: last('unit')?.version ?? 0 }
 }
 
+const UNIT = keyOf('setting', 'unit')
+const UNIT_SET = keyOf('setting', 'unitSet')
+const UNIT_SETTINGS = new Set([UNIT, UNIT_SET])
+const otherUnit = (unit: 'kg' | 'lb') => (unit === 'kg' ? 'lb' : 'kg')
+
+/** Whether this copy's unit was chosen here and the server is still to hear of it. */
+function unitPending(r: Recs, S: State): boolean {
+  const h = hashOf(S.unit || 'kg')
+  const k = r.known[UNIT]
+  return !!k && (k.h !== h || !!editOf(r.edits ?? {}, UNIT, { h }))
+}
+
+/** The server's records, those it has in another unit than this copy is in (`unit`) each with its data converted
+    (`ours`): they were written before a switch, by a device that did not know of it. */
+export function inOurUnit(r: Recs, S: State, records: SyncedRecord[], unit = S.unit || 'kg'): SyncedRecord[] {
+  // Only the label was switched here: the numbers were in this unit all along, also those.
+  if (S.unitSet?.convert === false && unitPending(r, S)) return records
+  return records.map(x => {
+    if (x.unit !== otherUnit(unit) || x.deleted || x.unread || UNIT_SETTINGS.has(keyOf(x.kind, x.id))) return x
+    const ours = inUnit(S, x, x.unit)
+    return hashOf(ours) === hashOf(x.data) ? x : { ...x, ours }
+  })
+}
+
 // A pulled switch is one this device knows already, or sent and has not heard the answer of.
 function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): boolean {
   if ((r.known['setting:unit']?.v ?? 0) >= version) return true
@@ -239,17 +284,18 @@ function ownSwitch(r: Recs, { at, version }: { at: number; version: number }): b
   return r.inflight?.some(c => c.id === 'unitSet' && c.kind === 'setting' && made(c)) || false
 }
 
-// The hash of a record of `S` once its data goes over from one unit to the other. The exercises with a unit of
-// their own are read in `S`.
-function turnedOver(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): string {
+// The data of a record of `S` gone over from one unit to the other. The exercises with a unit of their own are
+// read in `S`.
+function inUnit(S: State, r: Pick<SyncedRecord, 'kind' | 'id' | 'data'>, from: 'kg' | 'lb'): unknown {
   const part = joinProfile([{ kind: r.kind, id: r.id, ord: 0, data: r.data }])
   const none = Object.fromEntries(Object.values(LIST_KINDS).map(field => [field, []]))
   // `part` has every map, most of them empty: the units of the exercises are this copy's.
   const exUnit = { ...(S.exUnit as Doc), ...(part.exUnit as Doc) }
-  const turned = convertStateUnit(asState({ ...S, ...none, ...part, exUnit, unit: from }), from === 'kg' ? 'lb' : 'kg')
+  const turned = convertStateUnit(asState({ ...S, ...none, ...part, exUnit, unit: from }), otherUnit(from))
   const own = Object.fromEntries(Object.keys(part).map(field => [field, (turned as Doc)[field]]))
-  return hashOf(splitProfile(own).find(x => x.kind === r.kind && x.id === r.id)?.data)
+  return splitProfile(own).find(x => x.kind === r.kind && x.id === r.id)?.data
 }
+const turnedOver = (...a: Parameters<typeof inUnit>) => hashOf(inUnit(...a))
 
 /** An edit made since `c` was sent is one of the version that made there. */
 export function noteBase(ctx: Ctx, r: Recs, c: Change, version: number) {
@@ -312,7 +358,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     if (base !== S) r.edits = withUntimed(S, { ...r, edits: r.edits ?? {}, defaults: DEF }, changedAt(ctx, S))
     const unit = pulledUnit(got)
     if (unit?.convert && !ownSwitch(r, unit)) {
-      const from = unit.to === 'kg' ? 'lb' : 'kg'
+      const from = otherUnit(unit.to)
       Object.assign(
         r,
         editsPastSwitch({ ...r, edits: r.edits ?? {} }, got, (x, back) => turnedOver(S, x, back ? unit.to : from))
@@ -320,7 +366,10 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     }
     const converted = base === S ? r.known : knownAfterConversion(S, base, r.known, got, r.edits)
     if (base !== S) r.edits = convertEdits(S, base, { ...r, known: converted, edits: r.edits ?? {}, defaults: DEF })
-    const out = applyPulled(base, converted, readableRecords(ctx, got), {
+    const read = readableRecords(ctx, got)
+    // A unit chosen elsewhere comes in with them, and this copy is in that one then.
+    const to = unit && (adopt || !unitPending(r, base)) ? unit.to : undefined
+    const out = applyPulled(base, converted, inOurUnit(r, base, read, to), {
       adopt,
       defaults: DEF,
       inflight: r.inflight,
@@ -328,6 +377,9 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
       askedAt
     })
     r.inflight = out.inflight
+    // The server has the unit chosen here already, by an earlier switch there: one between the two must not win,
+    // so the unit goes along with when it was chosen (unitSet).
+    if (out.edits[UNIT_SET] && r.edits?.[UNIT]) out.edits[UNIT] ??= r.edits[UNIT]
     takeRecords(ctx, base === S ? out : { ...out, changed: true })
     if (out.held !== null) since = Math.min(since, out.held - 1)
   }

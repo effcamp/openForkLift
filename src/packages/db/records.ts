@@ -340,3 +340,6 @@ export function placeList(ids: string[], known: (id: string) => number | null | 
   }
   return out
 }
+
+/** What the server answers (`error`) to a change whose weights are in the unit the profile is no longer in. */
+export const OTHER_UNIT = 'the profile is in the other unit'

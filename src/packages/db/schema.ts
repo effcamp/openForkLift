@@ -51,6 +51,8 @@ const synced = () => ({
   // a record that came in through the one-time import.
   editedAt: bigint('edited_at', { mode: 'number' }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
+  // The unit the weights in `data` are in, kg or lb: after a switch, a record may still be in the one before it.
+  unit: text('unit'),
   // JSON null is stored as SQL null: a setting such as targetW is often null.
   data: jsonb('data')
 })

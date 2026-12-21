@@ -6,7 +6,7 @@ import { AUTO_BACKUP_SOON_MS, gainedWorkoutMedia } from './backups.ts'
 import { type Ctx } from './context.ts'
 import { clone } from './defaults.ts'
 import { draftOf } from './draft.ts'
-import { noteChange } from './records.ts'
+import { noteSwitch } from './records.ts'
 import { persist, stopTimer } from './saving.ts'
 import { highestStamp, stampChange } from '@forklift/core/sync-merge'
 import { convertStateUnit } from '@forklift/core/units'
@@ -79,13 +79,14 @@ export function deleteHistoryEdit(ctx: Ctx) {
 // copy still in the old unit brings that copy over rather than mixing the two (core/sync-merge.ts),
 // and a conversion goes to the server at once, as an ordinary conditional push: another device
 // still logging in the old unit meets it on its very next push, and a copy it pushed first is
-// converted before it is merged in.
+// converted before it is merged in. The pull after that push brings what other devices wrote in the
+// old unit before the switch, to be converted here too.
 export function setUnit(ctx: Ctx, to: 'kg' | 'lb', { convert = true }: { convert?: boolean } = {}) {
   const S0 = ctx.get().S
   if ((S0.unit || 'kg') === to) return null
   const S = clone(convert ? convertStateUnit(S0, to) : { ...S0, unit: to })
   S.unitSet = { at: Math.max(Date.now(), highestStamp(S0) + 1), convert }
   persist(ctx, S, true, true, false)
-  noteChange(ctx, S0, S, { converted: convert })
-  return convert && ctx.get().ready ? ctx.get().pushState() : null
+  noteSwitch(ctx, S0, S)
+  return convert && ctx.get().ready ? ctx.get().pullState() : null
 }

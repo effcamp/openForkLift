@@ -84,13 +84,9 @@ function recordsIn(S: Doc, fields: string[], known: Known, maps: ReadonlySet<str
 }
 
 export interface EditTime extends Pick<Edit, 'at' | 'early'> {
-  /** By a switch of the unit made here, which edits nothing: what is on its way stays the edit it is. */
-  converted?: boolean
   /** The hash of what a record of the copy before the edit is after a switch to the other unit. */
   turned?: (r: ProfileRecord) => string
 }
-
-const UNIT = new Set(['setting:unit', 'setting:unitSet'])
 
 /** The edits after this copy went from `prev` to `S` at `at`: every record that differs was edited then.
     One put back as the server has it, and never sent otherwise, is no edit any more. */
@@ -98,7 +94,7 @@ export function noteEdits(
   prev: Doc,
   S: Doc,
   { known, edits, inflight, defaults = {} }: Standing,
-  { at, early, converted = false, turned }: EditTime
+  { at, early, turned }: EditTime
 ): Edits {
   const fields = changedFields(prev, S)
   if (!fields.length) return edits
@@ -113,13 +109,13 @@ export function noteEdits(
     const l: Local | undefined = r && { kind: r.kind, id: r.id, data: r.data, ord: r.ord, h: hashOf(r.data) }
     const e = edits[key]
     const last = editOf(edits, key, before && { h: hashOf(before.data) })
-    const byUnit = converted && sent.has(key) && !UNIT.has(key)
-    const again = !!last?.again || (sent.has(key) && !byUnit)
+    const again = !!last?.again || sent.has(key)
     if (!again && !sent.has(key) && isSettled(l, known[key], defaults)) drop(next, key)
-    else {
-      const time = byUnit && last?.again ? last : { at, early }
-      next[key] = withTurned(entry(time, l?.h ?? '', again), turnedBase(before, known[key], turned) ?? e?.turned)
-    }
+    else
+      next[key] = withTurned(
+        entry({ at, early }, l?.h ?? '', again),
+        turnedBase(before, known[key], turned) ?? e?.turned
+      )
   }
   for (const [key, r] of now) {
     const before = was.get(key)
@@ -196,8 +192,9 @@ export function withUntimed(S: Doc, { known, edits, inflight, defaults }: Standi
   return out
 }
 
-/** The edits after a unit switch made on another device was carried out on this copy: they stay the edits they
-    were, and what only that changed is none: it loses to any edit it meets (DEFAULT_AT). `known` is as knownAfterConversion leaves it. */
+/** The edits after a unit switch was carried out on this copy, one made here or on another device: they stay the
+    edits they were, and what only that changed is none: it loses to any edit it meets (DEFAULT_AT). For a switch
+    made elsewhere, `known` is as knownAfterConversion leaves it. */
 export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, defaults = {} }: Standing): Edits {
   const was = localRecords(before, known)
   const sent = new Map(inflight?.map(c => [keyOf(c.kind, c.id), c.at]))
@@ -206,7 +203,9 @@ export function convertEdits(before: Doc, after: Doc, { known, edits, inflight, 
     const old = was.get(key)
     if (old?.h === l.h) continue
     const e = editOf(edits, key, old)
-    if (e) out[key] = { ...e, h: l.h }
+    // Converted there and back before it was sent: as the server has it again.
+    const undone = e?.at === DEFAULT_AT && !sent.has(key) && !differs(l, known[key])
+    if (e && !undone) out[key] = { ...e, h: l.h }
     else if (sent.has(key) || (differs(l, known[key]) && !isDefault(l, known[key], defaults)))
       out[key] = { at: sent.get(key) ?? DEFAULT_AT, h: l.h }
     else drop(out, key)
