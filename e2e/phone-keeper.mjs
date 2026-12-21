@@ -127,6 +127,7 @@ async function boot() {
     if (made.status !== 0) throw new Error(`Could not make the AVD ${avd}: ${made.stderr}`)
     log(`made the AVD ${avd}`)
   }
+  if (closing) throw new Error('the session is closing') // or this server would outlive it
   spawnSync(phone.adbPath, ['start-server'], { env: phone.env })
   // Its helper netsimd is found through XDG_RUNTIME_DIR and shared by all emulators: this one gets its own.
   // -read-only: what happens on this phone is thrown away with it, so every session starts from the same one.
