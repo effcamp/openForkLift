@@ -140,9 +140,7 @@ export function clientHostAllowed(hosts: readonly string[], url: string): boolea
 
 type Row = Record<string, unknown>
 export type AuthorizeResult =
-  | { kind: 'consent'; query: string }
-  | { kind: 'redirect'; url: string }
-  | { kind: 'error'; message: string }
+  { kind: 'consent'; query: string } | { kind: 'redirect'; url: string } | { kind: 'error'; message: string }
 /** What the consent page shows for a waiting sign-in. */
 export interface ConsentRequest {
   client: string
