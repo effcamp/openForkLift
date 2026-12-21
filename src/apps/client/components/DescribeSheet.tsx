@@ -46,7 +46,7 @@ function Describe({ date, meal: m0, meals, onLogged, close }: Props) {
           unit: i.unit,
           sourceKind: 'search' as const
         })),
-        foods.map(i => i.food!.name)
+        foods.flatMap(({ food }) => (food ? { name: food.name, basis: basisOf(food) } : []))
       ),
     onSuccess: (_, { foods, mealSlot }) => {
       close()

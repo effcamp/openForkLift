@@ -9,7 +9,7 @@ import { mealLabel } from '../lib/food-labels.ts'
 import { withOwnServings } from '../lib/food-shortcuts.ts'
 import { recipeBasis } from '../lib/recipe.ts'
 import type { ItemActions } from './FoodLibraryMenu.tsx'
-import { foodAmountSheet } from './FoodAmountSheet.tsx'
+import { foodAmountSheet, type AmountChoice } from './FoodAmountSheet.tsx'
 import type { DiaryEntry, Food, MyServing, NewEntry, NutritionBasis, Recipe } from '@forklift/contract/food/types'
 
 export interface Loggable {
@@ -67,10 +67,11 @@ const mealName = (into: LogInto, id: string): string | null => {
   const m = into.meals.find(x => x.id === id)
   return m ? mealLabel(m) : null
 }
-const add = (item: Loggable, date: string, c: { amount: number; unit: string; meal: string }) =>
+const add = (item: Loggable, date: string, c: AmountChoice) =>
   diary.add(
     { date, mealSlot: c.meal, amount: c.amount, unit: c.unit, sourceKind: item.sourceKind, ...item.ref },
-    item.name
+    item.name,
+    c.basis
   )
 
 /** The amount sheet; `done` once it is logged. `actions` are for one's own: edit, duplicate, delete. */
@@ -118,4 +119,6 @@ export async function logNow(name: string, into: LogInto, run: () => Promise<Dia
 
 /** A row's +: the portion the row shows, into the meal, staying on the list for the next one. */
 export const logAgain = (item: Loggable, into: LogInto): Promise<void> =>
-  logNow(item.name, into, async () => [await add(item, into.date, { ...item.start, meal: into.meal })])
+  logNow(item.name, into, async () => [
+    await add(item, into.date, { ...item.start, meal: into.meal, basis: item.basis })
+  ])
