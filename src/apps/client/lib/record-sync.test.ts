@@ -120,6 +120,49 @@ describe('record sync, the app side', () => {
     expect(pendingChanges(out.S, out.known, 1, id).map(c => [c.id, c.baseVersion])).toEqual([['r1', 1]])
   })
 
+  it('says where the first record it did not take stands, and none when it took them all', () => {
+    const S = doc()
+    const known = synced(S)
+    const mine = { ...S, routines: [{ id: 'r1', name: 'Push (mine)' }] }
+    const theirs = rec({ kind: 'routine', id: 'r1', seq: 7, data: { id: 'r1', name: 'Push (theirs)' } })
+    const other = rec({ kind: 'setting', id: 'unit', seq: 6, data: 'lb' })
+    expect(applyPulled(mine, known, [other, theirs]).held).toBe(7)
+    const all = applyPulled(S, known, [other, theirs])
+    expect(all.held).toBeNull()
+    // The records it did not touch are the very same objects.
+    expect(all.S.workouts).toBe(S.workouts)
+  })
+
+  it('an edit sent and taken back does not come back from the server; what was written on top of it does', () => {
+    const S = doc()
+    const known = synced(S)
+    const inflight = pendingChanges({ ...S, unit: 'lb' }, known, 2, id)
+    const landed = rec({ kind: 'setting', id: 'unit', seq: 9, data: 'lb' })
+    const out = applyPulled(S, known, [landed], { inflight })
+    expect([out.S.unit, out.held]).toEqual(['kg', 9])
+    const theirs = applyPulled(S, known, [{ ...landed, version: 3, data: 'st' }], { inflight })
+    expect([theirs.S.unit, theirs.held]).toEqual(['st', null])
+  })
+
+  it('of an answer and a pull of the same record, the one with the later version counts', () => {
+    const S = { ...doc(), unit: 'lb' }
+    const known = synced(doc())
+    const inflight = pendingChanges(S, known, 2, id)
+    const pulled = applyPulled(S, known, [rec({ kind: 'setting', id: 'unit', version: 5, data: 'lb' })], { inflight })
+    expect(pulled.inflight?.map(c => c.seen)).toEqual([5])
+    const answer = (version: number) => {
+      const theirs = rec({ kind: 'setting', id: 'unit', version, data: 'theirs' })
+      const results = inflight.map((c): ChangeResult => ({ opId: c.opId, status: 'kept', record: theirs }))
+      const out = applyResults(pulled.S, pulled.known, pulled.inflight ?? [], results)
+      return [out.S.unit, out.known['setting:unit']?.v]
+    }
+    expect(answer(4)).toEqual(['lb', 5])
+    expect(answer(6)).toEqual(['theirs', 6])
+    // What it did not take, or knew already, is not noted.
+    const other = rec({ kind: 'setting', id: 'unit', version: 5, data: 'st' })
+    expect(applyPulled(S, known, [other], { inflight }).inflight).toEqual(inflight)
+  })
+
   it('a change made the same way on two devices is not sent again once the pull brings it', () => {
     const S = doc()
     const known = synced(S)

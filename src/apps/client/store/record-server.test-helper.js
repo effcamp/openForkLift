@@ -26,6 +26,7 @@ const written = (c, cur, version) => ({
 export function recordServer(api, initial = null, { fallback } = {}) {
   let seq = 0
   const recs = new Map()   // key -> { kind, id, version, seq, ord, deleted, data, at }
+  const answers = new Map() // opId -> the answer it got: a change sent again gets the same one
   const posts = []
   const pulls = []
   const routes = []
@@ -111,7 +112,11 @@ export function recordServer(api, initial = null, { fallback } = {}) {
     if (path === '/api/gym/sync' && opts?.method === 'POST') {
       const { changes } = JSON.parse(opts.body)
       posts.push(changes)
-      return { results: apply(changes), cursor: seq }
+      const results = changes.map(c => {
+        if (!answers.has(c.opId)) answers.set(c.opId, apply([c])[0])
+        return clone(answers.get(c.opId))
+      })
+      return { results, cursor: seq }
     }
     if (fallback) return fallback(path, opts)
     throw new Error('unexpected ' + (opts?.method || 'GET') + ' ' + path)
