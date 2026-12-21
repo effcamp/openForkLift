@@ -74,6 +74,9 @@ made after the record's last edit. `lib/record-sync.ts` is the app's side (what 
 `lib/sync-transport.ts` its two calls, `src/packages/db` the server's. The API's reminders, the API
 tokens and the MCP server read and write the same records.
 
+Health Connect's records are not part of that. With its switch on, the phone sends them one way, to
+`health.records` (`lib/health-upload.ts`, `health.upload`): [HEALTH_DATA.md](HEALTH_DATA.md).
+
 ## The API
 
 What the app and the MCP server call are tRPC procedures at `/api/trpc`: `trpc/router.ts` lists them,

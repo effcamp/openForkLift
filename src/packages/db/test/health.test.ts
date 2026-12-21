@@ -63,7 +63,15 @@ void test('a batch is kept with its cursor, and the same one again changes nothi
       zone_offset, jsonb_typeof(data) as kind, data->'samples'->0->>1 as bpm from health.records where hc_id = 'a'`
   assert.deepEqual(
     { ...row },
-    { type: 'HeartRate', origin: 'com.example.watch', s: T, e: T + 60_000, zone_offset: 7200, kind: 'object', bpm: '61' }
+    {
+      type: 'HeartRate',
+      origin: 'com.example.watch',
+      s: T,
+      e: T + 60_000,
+      zone_offset: 7200,
+      kind: 'object',
+      bpm: '61'
+    }
   )
 })
 

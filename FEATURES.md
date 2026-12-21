@@ -261,9 +261,9 @@ one app and one database, so the link itself goes; the features built on it stay
 | Write workouts | Exercise sessions with active-energy estimate | `gym/…/HealthWrite.java`, `lib/health-sync.ts`, `lib/active-energy.ts` | rewrite | Into the merged plugin (PLAN Phase 6) |
 | Write weight | gym writes weigh-ins | `HealthWrite.java` | cut | Decided 2026-12-13: no weight writes; openScale owns weight in Health Connect. Removed in Wave 1 |
 | Write nutrition and hydration | Daily energy/macros/water | `nut/mobile/android/…/OnHealthPlugin.java` | rewrite | Into the merged plugin. The shell's `OnHealthPlugin.java` deleted in #110 (git history has it) |
-| Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.ts` | rewrite | Becomes the general reader (changes token, background) |
+| Read weight from other apps | Smart-scale weigh-ins | `gym/…/HealthRead.java`, `lib/health-read.ts` | rewrite | Becomes the general reader (changes token) |
 | Read heart rate per set | Matches watch HR samples to sets | `lib/heart-rate.ts` | keep | Pure matching logic; data via the new reader |
-| Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced to health-api (the opposite of upstream's choice) |
+| Vitals: sleep, resting HR, HRV, steps | Read on the phone only, never synced | `lib/vitals.ts` | rewrite | We **do** want these synced (the opposite of upstream's choice). Raw records go to the server since #412; Stats still reads the phone |
 | Read activities (other workouts) | Runs and rides from other apps | `lib/activities.ts`, `components/ActivitySheet.tsx` | keep | Shows the whole training load |
 | Recovery tips on Home | From health data | `components/RecoveryHint.tsx` | rewrite | Decided 2026-12-13: later (Phase 8) |
 | Recovery sessions (sauna etc.) | Log non-training recovery | `lib/recovery-sessions.js` | cut | Decided 2026-12-13: cut |

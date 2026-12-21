@@ -1,0 +1,447 @@
+// Everything Health Connect lets ForkLift read, sent to the user's own server (issue #412,
+// docs/HEALTH_DATA.md). Off until the switch in Settings, Integrations, Health Connect is turned on;
+// only then are the permissions asked for. Apart from lib/health-sync.ts, whose switches read what the
+// app itself shows: this one keeps nothing on the phone but its switch and its counts.
+//
+// One record type at a time (HealthExport.java has them, the small ones first), and for each:
+//   - what changed since last time, deletions included (Health Connect's changes token);
+//   - the history, a page at a time, newest first, until there is no older page. The token is taken
+//     before the first page, so nothing falls between the two.
+//   - for steps, the total of every day either of them touched, as Health Connect adds it up.
+// How far that got is the type's cursor, and the server keeps it, written together with the records
+// it is about. So a page is sent again after a cut-off and changes nothing, the next start goes on
+// from the page the server has, and a server put back from a backup is sent what it lost.
+//
+// Only while the app is on screen: a pass stops between two pages when it leaves, and there is no
+// background permission. Nothing of a record goes into a log, a report or the profile.
+import * as z from 'zod/mini'
+import { isOn } from '@forklift/core/modules'
+import type { State } from '@forklift/core/model'
+import { isAndroid, MOBILE, readJsonFile, writeJsonFile } from './mobile.ts'
+import { plugin } from './health-sync.ts'
+import type { ExportedRecord, HealthPlugin } from './health-sync.ts'
+import { parseAs } from './stored.ts'
+import { trpcClient } from './trpc.ts'
+
+export const UPLOAD_FILE = 'forklift-health-upload.json'
+
+/** Why the last pass did not finish. Not reaching the server is no error: the next one goes on. */
+export type UploadError = 'permission' | 'server' | 'server-old' | 'app-old' | 'failed'
+/** This phone's own note of the switch (UPLOAD_FILE), never in the profile. */
+export interface UploadFile {
+  on: boolean
+  /** The account it was turned on for: signed in as another one, it is off. */
+  user: string | null
+  /** This installation, to the server: an id made for this alone. */
+  source: string | null
+  /** When a pass last got to the end, and what has been sent and refused in all. */
+  at: number
+  sent: number
+  refused: number
+  /** Whether Health Connect gave the history too; null where it has no such permission. */
+  history: boolean | null
+  error: UploadError | null
+}
+/** What Settings shows: the file, and the record type being sent right now. */
+export interface UploadStatus extends UploadFile {
+  sending: string | null
+}
+const OFF: UploadFile = {
+  on: false,
+  user: null,
+  source: null,
+  at: 0,
+  sent: 0,
+  refused: 0,
+  history: null,
+  error: null
+}
+/** The signed-in account and the profile, as the store has them now. */
+type Now = () => { S: State; user: { id: string } | null }
+
+/** How far one record type has got. The server only keeps it. */
+const cursorShape = z.object({
+  v: z.literal(1),
+  /** Health Connect's changes token, and when it was handed out or last moved on. */
+  t: z.string(),
+  at: z.number(),
+  /** The history is still being read, and the page to read next (null: the newest). */
+  w: z.boolean(),
+  p: z.nullable(z.string()),
+  /** It was read with the history permission. */
+  h: z.boolean(),
+  /** Steps: the first day whose total has to be worked out again. */
+  d: z.optional(z.nullable(z.string()))
+})
+type Cursor = z.infer<typeof cursorShape>
+
+/* The server takes 500 records and 5 MB a call (trpc/schemas.ts, server.ts MAX_BODY). A page is asked
+   for by count and aims at PAGE_BYTES, since a record may hold one heartbeat or a day of them. */
+const MAX_RECORDS = 500
+const MAX_BYTES = 2_000_000
+const PAGE_BYTES = 400_000
+const FIRST_PAGE = 100
+const DAY_MS = 24 * 3600e3
+// A token lives 30 days. Without any change it is moved on after a week, so opening the app now and
+// then sends nothing.
+const TOKEN_KEEP_MS = 7 * DAY_MS
+// After a finished pass, coming back to the app starts another one at most this often.
+const EVERY_MS = 2 * 60e3
+// Records refused one after another before it is the server's fault, not theirs.
+const REFUSED_RUN = 10
+
+let cached: UploadFile | null = null
+let sending: string | null = null
+export async function loadUpload(): Promise<UploadStatus> {
+  if (!cached) {
+    const f = (await readJsonFile(UPLOAD_FILE)) as Partial<UploadFile> | null
+    cached = f && typeof f === 'object' ? { ...OFF, ...f } : { ...OFF }
+  }
+  return { ...cached, sending }
+}
+const listeners = new Set<(s: UploadStatus) => void>()
+/** Called with the new status whenever it changes, for Settings. */
+export function onUploadChange(cb: (s: UploadStatus) => void): () => boolean {
+  listeners.add(cb)
+  return () => listeners.delete(cb)
+}
+// `keep`: also in the file. A count that goes up with every page is only shown.
+async function change(patch: Partial<UploadFile>, keep = true): Promise<UploadStatus> {
+  cached = { ...(cached ?? OFF), ...patch }
+  const s = { ...cached, sending }
+  for (const cb of listeners) cb(s)
+  if (keep) await writeJsonFile(UPLOAD_FILE, cached)
+  return s
+}
+
+/** Whether it is on for the account signed in now. */
+export const uploadOn = (f: UploadFile | null | undefined, user: { id: string } | null | undefined): boolean =>
+  !!f?.on && !!user && f.user === user.id
+
+/* ------------------------------------------------------------------------------ one pass -- */
+
+const STOP = new Error('stopped')
+interface Refusal {
+  status?: number
+  code?: string
+}
+const refusal = (e: unknown): Refusal => (e && typeof e === 'object' ? e : {})
+/** A failure of the server or the way to it; the rest are Health Connect's. */
+class ServerError extends Error {
+  readonly why: UploadError | null
+  constructor(e: unknown) {
+    super('server')
+    const { status, code } = refusal(e)
+    // Nothing answered, no server any more, or signed out: the rest of the app says so already.
+    if (!status || status === 401) this.why = null
+    else if (code === 'app-old') this.why = 'app-old'
+    // No such call there: a server from before this.
+    else this.why = code === 'server-old' || status === 404 ? 'server-old' : 'server'
+  }
+}
+
+interface Pass {
+  HC: HealthPlugin
+  source: string
+  history: boolean
+  /** Throws STOP once it may not go on: switched off, signed out, or off the screen. */
+  check: () => void
+  refusedInRow: number
+}
+
+const bytesOf = (records: ExportedRecord[]) => records.reduce((n, r) => n + JSON.stringify(r).length, 0)
+
+/** `records` in parts the server takes. */
+export function parts(records: ExportedRecord[]): ExportedRecord[][] {
+  const out: ExportedRecord[][] = [[]]
+  let bytes = 0
+  for (const r of records) {
+    const n = JSON.stringify(r).length
+    const last = out[out.length - 1]!
+    if (last.length && (last.length >= MAX_RECORDS || bytes + n > MAX_BYTES)) {
+      out.push([r])
+      bytes = n
+    } else {
+      last.push(r)
+      bytes += n
+    }
+  }
+  return out
+}
+
+/** One record type, from where the server says it is (`held`) to the end. */
+async function sendType(r: Pass, type: string, held: string | null): Promise<void> {
+  // A batch the server had already, or another run got in between: from its cursor, once more.
+  for (let tries = 0; ; tries++) {
+    try {
+      await sendFrom(r, type, held)
+      return
+    } catch (e) {
+      if (!(e instanceof Moved) || tries >= 5) throw e
+      held = e.cursor
+    }
+  }
+}
+/** The server holds another cursor than the one a batch went on from. */
+class Moved extends Error {
+  readonly cursor: string | null
+  constructor(cursor: string | null) {
+    super('moved')
+    this.cursor = cursor
+  }
+}
+
+const earlier = (a: string | null | undefined, b: string | null | undefined) => (a && b ? (a < b ? a : b) : a || b)
+
+async function sendFrom(r: Pass, type: string, start: string | null): Promise<void> {
+  const { HC } = r
+  let held = start
+  const call = async (records: ExportedRecord[], deleted: string[], to: string) => {
+    r.check()
+    let res
+    try {
+      res = await trpcClient.health.upload.mutate(
+        { source: r.source, stream: type, from: held, to, records, deleted },
+        { context: { alone: true, gzip: true } }
+      )
+    } catch (e) {
+      const { status } = refusal(e)
+      if ((status === 400 || status === 413) && records.length) return false
+      throw new ServerError(e)
+    }
+    if (!res.applied) throw new Moved(res.cursor)
+    held = to
+    return true
+  }
+  // Sends a part; one the server refuses, in halves, until the record it won't have is alone. `mid`
+  // is the cursor to leave behind before the last half: that of the page being sent.
+  const put = async (records: ExportedRecord[], deleted: string[], to: string, mid: string): Promise<number> => {
+    if (await call(records, deleted, to)) {
+      if (records.length) r.refusedInRow = 0
+      return 0
+    }
+    if (records.length > 1) {
+      const half = records.length >> 1
+      const n = await put(records.slice(0, half), [], mid, mid)
+      return n + (await put(records.slice(half), deleted, to, mid))
+    }
+    if (++r.refusedInRow >= REFUSED_RUN) throw new ServerError({ status: 400 })
+    await call([], deleted, to)
+    return 1
+  }
+  const send = async (at: Cursor, next: Cursor, records: ExportedRecord[], deleted: string[] = []) => {
+    const mid = JSON.stringify(at)
+    const list = parts(records)
+    const last = list.pop()!
+    let refused = 0
+    for (const part of list) refused += await put(part, [], mid, mid)
+    refused += await put(last, deleted, JSON.stringify(next), mid)
+    const f = cached ?? OFF
+    await change({ sent: f.sent + records.length - refused, refused: f.refused + refused }, false)
+  }
+  const fresh = async (): Promise<Cursor> => ({
+    v: 1,
+    t: (await HC.exportToken({ type })).token,
+    at: Date.now(),
+    w: true,
+    p: null,
+    h: r.history
+  })
+
+  const known = parseAs(cursorShape, held)
+  let c = known ?? (await fresh())
+  if (known) {
+    // The history was allowed since: all of it, from the newest page again.
+    if (r.history && !c.h) c = { ...c, w: true, p: null, h: true }
+    c = await sendChanges(r, type, c, send, fresh)
+  }
+
+  let size = FIRST_PAGE
+  while (c.w) {
+    r.check()
+    let res
+    try {
+      res = await HC.exportPage({ type, size, ...(c.p ? { page: c.p } : {}) })
+    } catch (e) {
+      // A page Health Connect no longer knows: from the newest one again.
+      if (refusal(e).code !== 'argument' || !c.p) throw e
+      c = { ...c, p: null }
+      continue
+    }
+    if (res.page && res.page === c.p) throw new Error('the same page again')
+    const next: Cursor = { ...c, p: res.page, w: !!res.page, d: earlier(c.d, res.oldestDay) }
+    await send(c, next, res.records)
+    c = next
+    if (res.records.length)
+      size = Math.min(MAX_RECORDS, Math.max(10, Math.floor((res.records.length * PAGE_BYTES) / bytesOf(res.records))))
+  }
+
+  while (c.d) {
+    r.check()
+    const res = await HC.exportSteps({ from: c.d, source: r.source })
+    const next: Cursor = { ...c, d: res.next }
+    await send(c, next, res.records, res.deleted)
+    c = next
+  }
+}
+
+/** What changed since the cursor's token. A token that ran out starts the history over: the server
+ *  has most of it, and takes it as it is. */
+async function sendChanges(
+  r: Pass,
+  type: string,
+  c: Cursor,
+  send: (at: Cursor, next: Cursor, records: ExportedRecord[], deleted: string[]) => Promise<void>,
+  fresh: () => Promise<Cursor>
+): Promise<Cursor> {
+  for (;;) {
+    r.check()
+    let res
+    try {
+      res = await r.HC.exportChanges({ type, token: c.t })
+    } catch (e) {
+      // Refused, not run out: Health Connect was reset, or the permission taken away and given
+      // back. Not one handed out today, or a fault would read the whole history at every start.
+      if (refusal(e).code !== 'argument' || Date.now() - c.at < DAY_MS) throw e
+      res = { expired: true as const }
+    }
+    if (res.expired) return { ...(await fresh()), d: c.d }
+    const next: Cursor = { ...c, t: res.token, at: Date.now(), d: earlier(c.d, res.oldestDay) }
+    if (res.records.length || res.deleted.length || Date.now() - c.at > TOKEN_KEEP_MS) {
+      await send(c, next, res.records, res.deleted)
+      c = next
+    } else c = { ...next, at: c.at }
+    if (!res.more) return c
+  }
+}
+
+let nowRef: Now | null = null
+let running: Promise<void> | null = null
+let again = false
+let doneAt = 0
+
+const onScreen = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+function mayRun(): boolean {
+  const now = nowRef?.()
+  return !!now && uploadOn(cached, now.user) && isOn(now.S, 'health') && onScreen()
+}
+
+async function pass(): Promise<void> {
+  const p = await plugin()
+  const source = cached?.source
+  if (!p || !source || !mayRun()) return
+  let error: UploadError | null = null
+  let done = false
+  try {
+    const may = await p.HC.exportTypes()
+    await change({ history: may.historyKnown ? may.history : null }, false)
+    if (!may.types.length) error = 'permission'
+    else {
+      let held: Record<string, string>
+      try {
+        held = await trpcClient.health.cursors.query({ source }, { context: { alone: true } })
+      } catch (e) {
+        throw new ServerError(e)
+      }
+      const r: Pass = {
+        HC: p.HC,
+        source,
+        history: may.history,
+        refusedInRow: 0,
+        check: () => {
+          if (!mayRun()) throw STOP
+        }
+      }
+      for (const type of may.types) {
+        r.check()
+        sending = type
+        await change({}, false)
+        try {
+          await sendType(r, type, held[type] ?? null)
+        } catch (e) {
+          if (e === STOP || e instanceof ServerError) throw e
+          // Health Connect would not give this one (it also refuses when asked too often): the
+          // others may still go, and this one goes on next time.
+          error = 'failed'
+        }
+      }
+      done = true
+    }
+  } catch (e) {
+    if (e === STOP) return
+    error = e instanceof ServerError ? e.why : 'failed'
+  } finally {
+    sending = null
+    if (done && !error) doneAt = Date.now()
+    // The switch may have been turned off meanwhile: only what this pass knows.
+    await change({ ...(done && !error ? { at: doneAt } : {}), error })
+  }
+}
+
+/** Starts a pass, or has the running one followed by another. A no-op while it is off. */
+export function uploadHealth(): Promise<void> {
+  if (!MOBILE || !mayRun()) return Promise.resolve()
+  if (running) {
+    again = true
+    return running
+  }
+  running = (async () => {
+    do {
+      again = false
+      await pass()
+    } while (again && mayRun())
+  })().finally(() => {
+    running = null
+  })
+  return running
+}
+
+/** Turns it on: asks for every read permission and the history, then starts sending. */
+export async function enableUpload(): Promise<{ ok: boolean; reason: string | null }> {
+  const user = nowRef?.().user
+  if (!user) return { ok: false, reason: 'signed-out' }
+  const p = await plugin()
+  if (!p) return { ok: false, reason: 'unsupported' }
+  await p.HC.requestPermissions({ read: ['all', 'history'], write: [] }).catch(() => null)
+  const may = await p.HC.exportTypes().catch(() => null)
+  if (!may?.types.length) return { ok: false, reason: 'denied' }
+  const f = await loadUpload()
+  await change({
+    on: true,
+    user: user.id,
+    source: f.source ?? crypto.randomUUID(),
+    error: null,
+    history: may.historyKnown ? may.history : null,
+    ...(f.user === user.id ? {} : { at: 0, sent: 0, refused: 0 })
+  })
+  doneAt = 0
+  void uploadHealth()
+  return { ok: true, reason: null }
+}
+
+/** Turns it off: nothing more is read or sent. What the server has stays there. */
+export async function disableUpload(): Promise<UploadStatus> {
+  await loadUpload()
+  return change({ on: false, error: null })
+}
+
+let started = false
+export function initHealthUpload(now: Now): void {
+  if (!MOBILE || started) return
+  started = true
+  nowRef = now
+  const back = () => {
+    if (Date.now() - doneAt >= EVERY_MS) void uploadHealth()
+  }
+  // After the start has settled (the sign-in, the profile's own sync), and whenever it is back on screen.
+  setTimeout(() => {
+    void isAndroid().then(async yes => {
+      if (!yes) return
+      await loadUpload()
+      document.addEventListener('visibilitychange', () => {
+        if (onScreen()) back()
+      })
+      back()
+    })
+  }, 5000)
+}

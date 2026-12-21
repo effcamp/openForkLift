@@ -8,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 
 const mocks = vi.hoisted(() => ({
-  user: null, config: null, MOBILE: false, health: null, sheets: [], navs: [], toast: null, calls: [], answers: {}, confirm: null, menu: null,
+  user: null, config: null, MOBILE: false, health: null, upload: null, sheets: [], navs: [], toast: null, calls: [], answers: {}, confirm: null, menu: null,
 }))
 vi.mock('../store/useStore.ts', () => {
   const snap = () => ({ S: {}, user: mocks.user, config: mocks.config, coachLocal: null })
@@ -35,6 +35,12 @@ vi.mock('../lib/api.ts', () => ({
 }))
 vi.mock('../lib/mobile.ts', () => ({ get MOBILE() { return mocks.MOBILE } }))
 vi.mock('../lib/demo.ts', () => ({ DEMO: false }))
+vi.mock('../lib/health-upload.ts', () => ({
+  loadUpload: () => Promise.resolve({ on: !!mocks.upload, user: mocks.upload }),
+  onUploadChange: () => () => {},
+  uploadOn: (f, user) => !!f?.on && f.user === user?.id,
+  disableUpload: async () => { mocks.calls.push(['disableUpload']) },
+}))
 vi.mock('../lib/health-sync.ts', () => ({
   healthStatus: () => Promise.resolve(mocks.health ? { status: mocks.health.status, platform: mocks.health.platform } : { status: 'unsupported' }),
   loadHealth: () => Promise.resolve(mocks.health || {}),
@@ -54,7 +60,7 @@ import IntegrationsPage from './Integrations.tsx'
 
 let host, root, sheetHost, sheetRoot
 beforeEach(() => {
-  Object.assign(mocks, { search: '', user: null, config: null, MOBILE: false, health: null, sheets: [], navs: [], calls: [], answers: {}, confirm: null, menu: null, toast: vi.fn() })
+  Object.assign(mocks, { search: '', user: null, config: null, MOBILE: false, health: null, upload: null, sheets: [], navs: [], calls: [], answers: {}, confirm: null, menu: null, toast: vi.fn() })
   host = document.createElement('div'); document.body.appendChild(host); root = createRoot(host)
   sheetHost = document.createElement('div'); document.body.appendChild(sheetHost); sheetRoot = createRoot(sheetHost)
 })
@@ -123,6 +129,24 @@ describe('the cards', () => {
     act(() => sheetBtn('Disconnect').click())
     expect(mocks.menu.title).toBe('Disconnect Health Connect?')
     expect(mocks.menu.items.map(i => i.label)).toEqual(['Stop, keep what it wrote', 'Stop and remove what it wrote'])
+  })
+
+  it('only sending to the server is connected too, for the account it was turned on for; Disconnect stops it', async () => {
+    mocks.MOBILE = true
+    mocks.health = { status: 'available', on: false }
+    mocks.upload = 'u1'
+    mocks.user = { id: 'u2' }
+    await mount()
+    expect(pill('health-connect')).toBe('Off')
+    act(() => root.unmount()); root = createRoot(host)
+    mocks.user = { id: 'u1' }
+    await mount()
+    expect(pill('health-connect')).toBe('Connected')
+    act(() => card('health-connect').querySelector('.intg-open').click())
+    await showSheet()
+    act(() => sheetBtn('Disconnect').click())
+    await act(async () => { await mocks.menu.items[0].onClick() })
+    expect(mocks.calls).toContainEqual(['disableUpload'])
   })
 
   it('signed in, even as the owner: no webhook, Strava or calendar card, and nothing asks the server about them', async () => {

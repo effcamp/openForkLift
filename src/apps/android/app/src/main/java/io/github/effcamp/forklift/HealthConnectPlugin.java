@@ -23,9 +23,14 @@ import androidx.health.connect.client.records.RestingHeartRateRecord;
 import androidx.health.connect.client.records.HeartRateVariabilityRmssdRecord;
 import androidx.health.connect.client.records.StepsRecord;
 import androidx.health.connect.client.aggregate.AggregationResultGroupedByPeriod;
+import androidx.health.connect.client.changes.Change;
+import androidx.health.connect.client.changes.DeletionChange;
+import androidx.health.connect.client.changes.UpsertionChange;
 import androidx.health.connect.client.request.AggregateGroupByPeriodRequest;
 import androidx.health.connect.client.records.metadata.Metadata;
+import androidx.health.connect.client.request.ChangesTokenRequest;
 import androidx.health.connect.client.request.ReadRecordsRequest;
+import androidx.health.connect.client.response.ChangesResponse;
 import androidx.health.connect.client.response.ReadRecordsResponse;
 import androidx.health.connect.client.time.TimeRangeFilter;
 import com.getcapacitor.JSArray;
@@ -43,7 +48,9 @@ import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -84,6 +91,14 @@ import org.json.JSONException;
  *   await HC.readBody({ since });           // { records: [{ kind, t, v, id, origin, clientId }] } (v1.4.5)
  *   await HC.readVitals({ from: 'YYYY-MM-DD' });  // { sleep, rhr, hrv, steps, hrvKind } (v1.4.5, lib/vitals.ts)
  *   await HC.readWorkouts({ since });       // { records: [{ id, sport, start, end, title, origin, clientId }] } (v1.4.5, lib/activities.ts)
+ * Everything, for the user's own server (issue #412, lib/health-upload.ts, HealthExport), one record
+ * type at a time and only after its switch was turned on:
+ *   await HC.requestPermissions({ read: ['all', 'history'], write: [] });
+ *   await HC.exportTypes();                       // { types: [name], history, historyKnown }: what may be read now
+ *   await HC.exportToken({ type });               // { token }: where the changes start
+ *   await HC.exportPage({ type, page, size });    // { records, page: next | null, oldestDay }, newest first
+ *   await HC.exportChanges({ type, token });      // { records, deleted, token, more, expired, oldestDay }
+ *   await HC.exportSteps({ from: 'YYYY-MM-DD', source });  // { records, deleted, next: day | null }
  * Foreground only: no READ_HEALTH_DATA_IN_BACKGROUND. Without READ_HEALTH_DATA_HISTORY Health
  * Connect gives 30 days back from the first grant, plenty for the workout just done; weigh-ins
  * ask for it too (read: ['weight', 'history']) where Health Connect has the feature, which
@@ -149,8 +164,12 @@ public class HealthConnectPlugin extends Plugin {
     // Whether this Health Connect knows the history permission at all (newer provider versions
     // only). Asked before it is requested: an unknown permission is not offered in the dialog.
     private boolean historyAvailable() {
+        return available(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY);
+    }
+
+    private boolean available(int feature) {
         try {
-            return client().getFeatures().getFeatureStatus(HealthConnectFeatures.FEATURE_READ_HEALTH_DATA_HISTORY)
+            return client().getFeatures().getFeatureStatus(feature)
                     == HealthConnectFeatures.FEATURE_STATUS_AVAILABLE;
         } catch (Exception e) {
             return false;
@@ -203,6 +222,8 @@ public class HealthConnectPlugin extends Plugin {
             return;
         }
         if (!historyAvailable()) asked.remove(READ_HISTORY);
+        // The same for a record type this Health Connect does not have yet.
+        for (HealthExport.Type t : HealthExport.types()) if (t.feature != 0 && !available(t.feature)) asked.remove(t.permission);
         ActivityResultContract<Set<String>, Set<String>> contract = PermissionController.createRequestPermissionResultContract(PROVIDER);
         Intent intent = contract.createIntent(getContext(), asked);
         startActivityForResult(call, intent, "permissionsResult");
@@ -544,6 +565,183 @@ public class HealthConnectPlugin extends Plugin {
         });
     }
 
+    /* ------------------------------------------- everything, for the user's server (#412) -- */
+
+    // The days of step totals worked out in one go, and how far back a deletion has them worked out
+    // again: Health Connect says which record went, not from which day.
+    private static final int STEP_DAYS = 100;
+    private static final int DELETED_DAYS = 30;
+
+    private interface Reading { JSObject read() throws Exception; }
+
+    // One reading call on the worker. What failed is said by kind only: an exception's own words may
+    // hold what it was reading, and a problem report keeps what the page logs.
+    private void export(PluginCall call, Reading reading) {
+        if (!"available".equals(sdkStatus())) {
+            call.reject("Health Connect is not available", "unavailable");
+            return;
+        }
+        worker.execute(() -> {
+            try {
+                call.resolve(reading.read());
+            } catch (SecurityException e) {
+                call.reject("not allowed", "permission");
+            } catch (IllegalArgumentException e) {
+                call.reject("refused", "argument");
+            } catch (Throwable e) {
+                call.reject("reading failed: " + e.getClass().getSimpleName(), "failed");
+            }
+        });
+    }
+
+    private static HealthExport.Type exportType(PluginCall call) {
+        HealthExport.Type t = HealthExport.byName(call.getString("type", ""));
+        if (t == null) throw new IllegalArgumentException("type");
+        return t;
+    }
+
+    @PluginMethod
+    public void exportTypes(PluginCall call) {
+        export(call, () -> {
+            Set<String> got = granted();
+            JSArray types = new JSArray();
+            for (HealthExport.Type t : HealthExport.types())
+                if (got.contains(t.permission) && (t.feature == 0 || available(t.feature))) types.put(t.name);
+            JSObject out = new JSObject();
+            out.put("types", types);
+            out.put("history", got.contains(READ_HISTORY));
+            out.put("historyKnown", historyAvailable());
+            return out;
+        });
+    }
+
+    @PluginMethod
+    public void exportToken(PluginCall call) {
+        export(call, () -> {
+            ChangesTokenRequest req = new ChangesTokenRequest(
+                    Collections.singleton(JvmClassMappingKt.getKotlinClass(exportType(call).cls)), Collections.emptySet());
+            JSObject out = new JSObject();
+            out.put("token", (String) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                    (scope, cont) -> client().getChangesToken(req, cont)));
+            return out;
+        });
+    }
+
+    // One page, newest first, from the start of what may be read: 30 days before the first grant, or
+    // everything with the history permission. The page token stays good after the app was closed.
+    @PluginMethod
+    public void exportPage(PluginCall call) {
+        export(call, () -> {
+            HealthExport.Type type = exportType(call);
+            int size = Math.max(1, Math.min(500, call.getInt("size", 100)));
+            ReadRecordsResponse<? extends Record> res = page(type.cls, call.getString("page"), size);
+            String next = res.getPageToken();
+            JSObject out = exported(res.getRecords(), type);
+            out.put("page", next == null || next.isEmpty() ? JSObject.NULL : next);
+            return out;
+        });
+    }
+
+    @SuppressWarnings("unchecked")
+    private <T extends Record> ReadRecordsResponse<T> page(Class<T> cls, String token, int size) throws InterruptedException {
+        ReadRecordsRequest<T> req = new ReadRecordsRequest<>(JvmClassMappingKt.getKotlinClass(cls),
+                TimeRangeFilter.after(Instant.EPOCH), Collections.emptySet(), false, size, token);
+        return (ReadRecordsResponse<T>) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                (scope, cont) -> client().readRecords(req, cont));
+    }
+
+    @PluginMethod
+    public void exportChanges(PluginCall call) {
+        export(call, () -> {
+            HealthExport.Type type = exportType(call);
+            String token = call.getString("token", "");
+            ChangesResponse res = (ChangesResponse) BuildersKt.runBlocking(EmptyCoroutineContext.INSTANCE,
+                    (scope, cont) -> client().getChanges(token, cont));
+            if (res.getChangesTokenExpired()) {
+                JSObject out = new JSObject();
+                out.put("expired", true);
+                return out;
+            }
+            Map<String, Record> records = new LinkedHashMap<>();
+            Set<String> deleted = new HashSet<>();
+            for (Change c : res.getChanges()) {
+                if (c instanceof UpsertionChange) {
+                    Record r = ((UpsertionChange) c).getRecord();
+                    records.put(r.getMetadata().getId(), r);
+                } else if (c instanceof DeletionChange) deleted.add(((DeletionChange) c).getRecordId());
+            }
+            // Both at once does not say which came last: an app that deletes a record and writes it
+            // again under its own id gets the same id back. Health Connect knows whether it is there.
+            for (String id : new ArrayList<>(deleted)) {
+                if (!records.containsKey(id)) continue;
+                if (exists(records.get(id))) deleted.remove(id);
+                else records.remove(id);
+            }
+            JSObject out = exported(new ArrayList<>(records.values()), type);
+            out.put("deleted", new JSArray(deleted));
+            out.put("token", res.getNextChangesToken());
+            out.put("more", res.hasMore());
+            out.put("expired", false);
+            if (type.cls == StepsRecord.class && !deleted.isEmpty()) {
+                String back = LocalDate.now().minusDays(DELETED_DAYS).toString(), day = out.getString("oldestDay");
+                if (day == null || back.compareTo(day) < 0) out.put("oldestDay", back);
+            }
+            return out;
+        });
+    }
+
+    private boolean exists(Record r) throws InterruptedException {
+        Instant start = HealthExport.startOf(r);
+        for (Record x : read(r.getClass(), TimeRangeFilter.between(start, start.plusMillis(1))))
+            if (x.getMetadata().getId().equals(r.getMetadata().getId())) return true;
+        return false;
+    }
+
+    // The records as the server takes them, and for steps the first day whose total they change.
+    private static JSObject exported(List<? extends Record> records, HealthExport.Type type) throws JSONException {
+        JSArray a = new JSArray();
+        for (Record r : records) a.put(HealthExport.json(r));
+        JSObject out = new JSObject();
+        out.put("records", a);
+        LocalDate day = type.cls == StepsRecord.class ? HealthExport.oldestDay(records, ZoneId.systemDefault()) : null;
+        if (day != null) out.put("oldestDay", day.toString());
+        return out;
+    }
+
+    /** The step totals of up to STEP_DAYS days from `from`, and the day to go on from. */
+    @PluginMethod
+    public void exportSteps(PluginCall call) {
+        export(call, () -> {
+            LocalDate from = LocalDate.parse(call.getString("from", "")), today = LocalDate.now();
+            String source = call.getString("source", "");
+            LocalDate to = from.plusDays(STEP_DAYS);
+            if (to.isAfter(today)) to = today.plusDays(1);
+            ZoneId zone = ZoneId.systemDefault();
+            long now = System.currentTimeMillis();
+            JSArray records = new JSArray(), empty = new JSArray();
+            if (from.isBefore(to)) {
+                AggregateGroupByPeriodRequest req = new AggregateGroupByPeriodRequest(Collections.singleton(StepsRecord.COUNT_TOTAL),
+                        TimeRangeFilter.between(from.atStartOfDay(), to.atStartOfDay()), Period.ofDays(1), Collections.emptySet());
+                @SuppressWarnings("unchecked")
+                List<AggregationResultGroupedByPeriod> groups = (List<AggregationResultGroupedByPeriod>) BuildersKt.runBlocking(
+                        EmptyCoroutineContext.INSTANCE, (scope, cont) -> client().aggregateGroupByPeriod(req, cont));
+                Map<LocalDate, Long> counts = new LinkedHashMap<>();
+                for (AggregationResultGroupedByPeriod g : groups) counts.put(g.getStartTime().toLocalDate(), g.getResult().get(StepsRecord.COUNT_TOTAL));
+                for (LocalDate d = from; d.isBefore(to); d = d.plusDays(1)) {
+                    Long n = counts.get(d);
+                    // A day with nothing left takes its total along, if the server has one.
+                    if (n == null) empty.put(HealthExport.stepsDayId(source, d));
+                    else records.put(HealthExport.stepsDay(source, d, n, zone, now));
+                }
+            }
+            JSObject out = new JSObject();
+            out.put("records", records);
+            out.put("deleted", empty);
+            out.put("next", to.isAfter(today) ? JSObject.NULL : to.toString());
+            return out;
+        });
+    }
+
     private static JSObject span(Instant s, Instant e, int awake) {
         JSObject o = new JSObject();
         o.put("s", s.toEpochMilli());
@@ -587,6 +785,7 @@ public class HealthConnectPlugin extends Plugin {
         }
         Set<String> out = new HashSet<>();
         if (read != null) for (int i = 0; i < read.length(); i++) {
+            if ("all".equals(read.getString(i))) for (HealthExport.Type t : HealthExport.types()) out.add(t.permission);
             String p = HealthRead.readPermission(read.getString(i));
             if (p != null) out.add(p);
         }
