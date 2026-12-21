@@ -34,7 +34,7 @@ export function notificationsOf(dump, pkg) {
       channel: /Notification\(channel=(\S+)/.exec(record)?.[1] ?? '',
       buttons: [...record.matchAll(/^\s+\[\d+\] "(.*)" -> PendingIntent/gm)].map((m) => m[1])
     }
-  })
+  }).filter((n) => n.title || n.text) // not the wordless one that holds a group together
 }
 
 /** The alarms `pkg` has set, from `dumpsys alarm`: what for, when (the phone's clock) and whether to the minute. */

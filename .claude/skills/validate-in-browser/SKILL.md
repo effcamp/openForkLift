@@ -80,6 +80,8 @@ there too; `pnpm phone` lists them all.
   and stop yours as soon as you are done: others wait. Unused for two hours, it closes by itself.
 - Every session starts from the same clean phone: what you did in the last one (the clock, the app's data)
   is gone. What the app sent to this worktree's API stays.
+- The app asks the server again when it is opened, not while it is in front: after adding something
+  through the API, `kill` and `open` it.
 - After changing the app, `stop` and `start` again. `--no-build` skips the build when only the API changed.
 - `readFile failed ... does not exist` errors in the console are the app's first start, not a problem.
 

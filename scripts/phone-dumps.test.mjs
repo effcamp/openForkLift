@@ -31,7 +31,7 @@ void test('only the app\'s own notifications, and none that are gone', () => {
                 android.text=String (Due at 04:38)
             }
 `
-  const dump = `Current Notification Manager state:\n  Notification List:\n${record('android', 'Serial console', 'Off')}${record(PKG, 'Time for Magnesium (2 capsules)', 'Mark as taken')}  \n  mArchive=Archive (1 notifications)\n${record(PKG, 'Yesterday', 'x')}`
+  const dump = `Current Notification Manager state:\n  Notification List:\n${record('android', 'Serial console', 'Off')}${record(PKG, 'Time for Magnesium (2 capsules)', 'Mark as taken')}${record(PKG, '', '').replace('Due at 04:38', '')}  \n  mArchive=Archive (1 notifications)\n${record(PKG, 'Yesterday', 'x')}`
   assert.deepEqual(notificationsOf(dump, PKG), [
     { title: 'Time for Magnesium (2 capsules)', text: 'Due at 04:38', channel: 'food-reminders', buttons: ['Mark as taken'] }
   ])

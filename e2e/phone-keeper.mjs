@@ -216,7 +216,7 @@ async function reboot() {
     return now && now !== before
   })
   record()
-  await phone.heard()
+  await phone.settled()
   return { ok: true }
 }
 

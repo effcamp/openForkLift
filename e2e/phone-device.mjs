@@ -54,8 +54,10 @@ export function phoneOf(s, note = async () => {}) {
 
   /** Which start of Android this is, once it is up; empty before. */
   const booted = () => quiet(sh('[ "$(getprop sys.boot_completed)" = 1 ] && pm path android >/dev/null && cat /proc/sys/kernel/random/boot_id', { timeout: 5000 }))
-  /** Until the app has heard what just happened (a boot, another zone), or a while has passed. */
-  const heard = () => quiet(sh('am wait-for-broadcast-idle', { timeout: 40_000 }))
+  /** Until the app has heard of what just happened (another zone), or a while has passed. */
+  const heard = () => quiet(sh('am wait-for-broadcast-barrier', { timeout: 20_000 }))
+  /** The same after a boot, which apps hear of one by one, seconds after Android is up. */
+  const settled = () => quiet(sh('am wait-for-broadcast-idle', { timeout: 60_000 }))
   const pid = () => quiet(sh(`pidof ${APP}`))
 
   async function cli(args, { timeout = 60_000 } = {}) {
@@ -116,7 +118,7 @@ export function phoneOf(s, note = async () => {}) {
 
   const screenshot = async (file) => writeFileSync(file, await adb(['exec-out', 'screencap -p'], { encoding: 'buffer' }))
 
-  return { env, adb, adbPath, sh, booted, heard, pid, cli, attach, detach, open, kill, screenshot }
+  return { env, adb, adbPath, sh, booted, heard, settled, pid, cli, attach, detach, open, kill, screenshot }
 }
 
 /** Gives a session's folder the names a browse session has: trace/ (trace-2/ for the app's second start, ...). */
