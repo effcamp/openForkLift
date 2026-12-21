@@ -199,7 +199,7 @@ export function syncFromSaved(ctx: Ctx) {
   const theirs = readSaved()
   if (!theirs) return
   const mine = ctx.get().S
-  ctx.seenWid = wid
+  ctx.seenWid = readWid() // not `wid`: readSaved saves a copy whose check-ins it had to turn round
   const line = readWidLine()
   // Made on top of all this tab has, the other tab's copy is the later one. Joined like two devices' copies,
   // what the other tab had just pulled lost to the older copy here.
