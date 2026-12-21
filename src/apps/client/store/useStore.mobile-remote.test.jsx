@@ -13,6 +13,7 @@
    at BASE and Capacitor's local server for any other URL. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { recordServer } from './record-server.test-helper.js'
+import { hashOf } from '../lib/record-sync.ts'
 import { trpcHttpOverRest } from '../test/utils/trpc.ts'
 
 const h = vi.hoisted(() => {
@@ -620,6 +621,33 @@ describe('the file mirror never brings back a copy that is not this account\'s l
   })
 })
 
+/* The file as the version before #487 wrote it: a check-in's soreness and stress, where 5 was bad. */
+describe('a check-in from before in the phone\'s file', () => {
+  const day = { sleep: 2, sore: 4, stress: 1, _ts: 1 }
+  const now = { sleep: 2, fresh: 2, calm: 5, _ts: 1 }
+  const file = { ...clone(DEF), ...SERVER_STATE, _ts: 3000, dayForm: { '2026-09-10': day, '2026-09-11': { energy: 1, stress: 5, _ts: 2 } } }
+  const want = { '2026-09-10': now, '2026-09-11': { energy: 1, calm: 1, _ts: 2 } }
+
+  it.each([['with', true], ['without', false]])('is turned round as it is taken, %s what the sync knew beside it: only the unsent day goes out', async (_, beside) => {
+    pairedPhone({ mirror: file, localStorage: beside })
+    // The server has migrated the first day; the second was never sent.
+    const srv = serverWith({ ...SERVER_STATE, dayForm: { '2026-09-10': now } })
+    if (beside) {
+      const known = JSON.parse(localStorage.getItem('gym_records')).known
+      known['day_form:2026-09-10'] = { v: 1, h: hashOf(day), o: null }
+      const sync = { ...JSON.parse(localStorage.getItem('gym_records')), known, edits: { 'day_form:2026-09-11': { at: 2500, h: hashOf(file.dayForm['2026-09-11']) } } }
+      h.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: USER.id, ts: 3000, sync }))
+    }
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pushState()
+    expect(useStore.getState().S.dayForm).toEqual(want)
+    expect(srv.doc().dayForm).toEqual(want)
+    expect(srv.sent().filter(c => c.kind === 'day_form').map(c => [c.id, c.data, ...(beside ? [c.at] : [])]))
+      .toEqual([['2026-09-11', want['2026-09-11'], ...(beside ? [2500] : [])]])
+  })
+})
+
 describe('the device token', () => {
   it('never changes at boot: a device token does not run out, so nothing renews it', async () => {
     pairedPhone()
@@ -854,7 +882,6 @@ describe('a file newer than storage with a broken record in it', { timeout: 3000
   })
 
   it('that was only mended keeps the time of the edit that waits', async () => {
-    const { hashOf } = await import('../lib/record-sync.ts')
     const at = Date.now() - 600_000
     const { S } = await startWith(f => { Object.assign(f.workouts[1], { note: 'mine', bw: '80' }) }, {
       here: s => { Object.assign(s.workouts[1], { note: 'mine', bw: 80 }) },

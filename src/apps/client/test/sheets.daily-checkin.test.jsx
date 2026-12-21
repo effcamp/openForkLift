@@ -7,6 +7,7 @@ import { createRoot } from 'react-dom/client'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { startFlow } from '../sheets.tsx'
+import DailyCheckin from '../components/DailyCheckin.tsx'
 import { isWarmupRow } from '@forklift/core/workout-model'
 
 const BENCH = '0025'
@@ -23,7 +24,8 @@ function mountTopSheet() {
   return host
 }
 const button = (host, text) => [...host.querySelectorAll('button')].find(b => b.textContent.trim() === text)
-const pip = (host, row, n) => host.querySelectorAll('.dfc-scale')[row].querySelectorAll('button')[n - 1]
+// Row 0 to 3, and the choice: 0 bad, 1 middle, 2 good.
+const pip = (host, row, i) => host.querySelectorAll('.dfc-scale')[row].querySelectorAll('button')[i]
 
 function install(extra = {}) {
   const st = clone(DEF)
@@ -69,11 +71,11 @@ describe('the daily check-in on Start', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    act(() => pip(host, 0, 4).click())
-    act(() => pip(host, 1, 5).click())
+    act(() => pip(host, 0, 1).click())
+    act(() => pip(host, 1, 2).click())
     expect(host.querySelector('.dfc-light')).toBeNull()
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 4, energy: 5 })
+    expect(S().dayForm['2026-11-06']).toEqual({ sleep: 3, energy: 5, sleepTapped: true, _ts: expect.any(Number) })
     const work = S().active.entries[0].sets.filter(r => !isWarmupRow(r))
     expect(work.every(r => r.w === 80)).toBe(true)
     expect(S().active.noProg).toBeUndefined()
@@ -83,18 +85,32 @@ describe('the daily check-in on Start', () => {
     install({ dailyForm: true })
     act(() => startFlow(['A']))
     const host = mountTopSheet()
-    act(() => pip(host, 0, 1).click())
-    act(() => pip(host, 1, 2).click())
+    act(() => pip(host, 0, 0).click())
+    expect(host.querySelector('.dfc-light')).toBeNull()
+    act(() => pip(host, 1, 0).click())
     const light = host.querySelector('.dfc-light')
     expect(light).not.toBeNull()
     expect(light.querySelector('[aria-checked="true"], .on, [aria-pressed="true"]')?.textContent || 'As planned').toMatch(/As planned/)
     act(() => button(light, 'One set fewer').click())
     act(() => button(host, 'Start workout').click())
-    expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 2, lighter: 'sets' })
+    expect(S().dayForm['2026-11-06']).toMatchObject({ sleep: 1, energy: 1, lighter: 'sets' })
     expect(S().active.entries[0].sets.filter(r => !isWarmupRow(r))).toHaveLength(2)
     expect(S().active.noProg).toBe(true)
     expect(S().routines[0].ex[0].sets).toBe(3)
     expect(useUI.getState().toastMsg).toMatch(/one set fewer/i)
+  })
+
+  it('a short workout is asked about too, and made lighter as it was cut', () => {
+    install({ dailyForm: true })
+    const entries = [{ id: BENCH, target: { sets: 2, reps: 5, weight: 80 }, sets: [{ w: 80, r: 5, done: false }, { w: 80, r: 5, done: false }] }]
+    act(() => startFlow(['A'], { short: { minutes: 20, entries } }))
+    const host = mountTopSheet()
+    for (const row of [2, 3]) act(() => pip(host, row, 0).click())
+    act(() => button(host, 'One set fewer').click())
+    act(() => button(host, 'Start workout').click())
+    expect(S().dayForm['2026-11-06']).toMatchObject({ fresh: 1, calm: 1, lighter: 'sets' })
+    expect(S().active.short).toBe(20)
+    expect(S().active.entries[0].sets).toHaveLength(1)
   })
 
   it('asks once a day: the second workout of the day starts straight away', () => {
@@ -102,5 +118,64 @@ describe('the daily check-in on Start', () => {
     act(() => startFlow(['A']))
     expect(useUI.getState().sheets).toHaveLength(0)
     expect(S().active).not.toBeNull()
+  })
+})
+
+describe('the questions', () => {
+  let done
+  async function open(hours) {
+    done = null
+    const host = document.createElement('div')
+    document.body.appendChild(host)
+    const root = createRoot(host)
+    mounted.push(root)
+    const sleep = hours === undefined ? null : Promise.resolve({ hours })
+    await act(async () => root.render(<DailyCheckin lighter={['load']} sleep={sleep} onDone={r => { done = r }} onSkip={() => {}} />))
+    return host
+  }
+  const start = host => { act(() => button(host, 'Start workout').click()); return done }
+  const state = b => [b.className.replace('dfc-pip', '').trim(), b.getAttribute('aria-checked'), b.getAttribute('aria-label')]
+  const SUGGESTED = 'Great, suggested by Health Connect'
+
+  it('say the question and three words, bad to good, and no number', async () => {
+    const host = await open()
+    const rows = [...host.querySelectorAll('[role="radiogroup"]')].map(g => [
+      document.getElementById(g.getAttribute('aria-labelledby')).textContent,
+      ...[...g.querySelectorAll('[role="radio"]')].map(b => b.getAttribute('aria-label') ?? b.textContent)
+    ])
+    expect(rows).toEqual([['Sleep', 'Poor', 'OK', 'Great'], ['Energy', 'Low', 'OK', 'High'], ['Muscles', 'Sore', 'Meh', 'Fresh'], ['Mind', 'Stressed', 'OK', 'Calm']])
+    expect(host.querySelector('[aria-checked="true"]')).toBeNull()
+  })
+
+  it('write 1, 3 and 5; a second tap clears, another answer replaces', async () => {
+    const host = await open()
+    for (const [row, i] of [0, 1, 2, 2].entries()) act(() => pip(host, row, i).click())
+    act(() => pip(host, 3, 2).click())
+    act(() => pip(host, 2, 0).click())
+    expect(start(host)).toEqual({ form: { sleep: 1, energy: 3, fresh: 1, calm: null }, slept: { sleepHours: null, sleepTapped: true }, lighter: null })
+  })
+
+  it('sleep from Health Connect looks suggested until a tap confirms it; the next one clears it', async () => {
+    const host = await open(7.4)
+    expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
+    expect(start(host)).toMatchObject({ form: { sleep: 5 }, slept: { sleepHours: 7.4, sleepTapped: false } })
+    act(() => pip(host, 1, 1).click()) // another question says nothing of it
+    expect(state(pip(host, 0, 2))).toEqual(['suggested', 'true', SUGGESTED])
+    act(() => pip(host, 0, 2).click())
+    expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
+    expect(start(host)).toMatchObject({ form: { sleep: 5 }, slept: { sleepHours: 7.4, sleepTapped: true } })
+    act(() => pip(host, 0, 2).click())
+    expect(state(pip(host, 0, 2))).toEqual(['', 'false', null])
+    expect(start(host)).toMatchObject({ form: { sleep: null, energy: 3 }, slept: { sleepHours: 7.4, sleepTapped: null } })
+    act(() => pip(host, 0, 2).click())
+    expect(state(pip(host, 0, 2))).toEqual(['on', 'true', null])
+  })
+
+  it('another sleep answer overrides the suggestion, and the hours stay', async () => {
+    const host = await open(5.4)
+    expect(state(pip(host, 0, 0))[0]).toBe('suggested')
+    act(() => pip(host, 0, 1).click())
+    expect([0, 1, 2].map(i => state(pip(host, 0, i))[0])).toEqual(['', 'on', ''])
+    expect(start(host)).toMatchObject({ form: { sleep: 3 }, slept: { sleepHours: 5.4, sleepTapped: true } })
   })
 })

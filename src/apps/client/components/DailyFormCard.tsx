@@ -10,7 +10,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { MOBILE } from '../lib/mobile.ts'
 import { loadHealth, onHealthChange, type HealthFile } from '../lib/health-sync.ts'
 import { vitalsSummary } from '../lib/vitals.ts'
-import { formDays, formScore, offerCheckin } from '../lib/daily-form.ts'
+import { formDays, formScore, isRough, offerCheckin, type DayForm } from '../lib/daily-form.ts'
 import { useStore } from '../store/useStore.ts'
 import { Button } from './ui.tsx'
 import {
@@ -31,10 +31,10 @@ export type { Insight }
 // The good side of each factor, as the row's title.
 const FACTOR_LABEL: Record<string, (() => string) | undefined> = {
   sleepHours: () => t('After 7 hours of sleep or more'),
-  sleep: () => t('When you rate your sleep 4 or 5'),
-  energy: () => t('When your energy is 4 or 5'),
-  sore: () => t('When soreness is 1 or 2'),
-  stress: () => t('When stress is 1 or 2'),
+  sleep: () => t('When you rate your sleep Great'),
+  energy: () => t('When your energy is High'),
+  fresh: () => t('When your muscles are Fresh'),
+  calm: () => t('When your mind is Calm'),
   form: () => t('On your good-form days')
 }
 const METRIC_LABEL: Record<string, (() => string) | undefined> = {
@@ -126,7 +126,7 @@ function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
         eyebrow={t('Daily form')}
         title={t('Check in before workouts?')}
         sub={t(
-          'Four taps on sleep, energy, soreness and stress. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.'
+          'Four taps on sleep, energy, muscles and mind. On a rough day ForkLift offers to go lighter, and after a few weeks you see what your good days have in common.'
         )}
       />
       <div className="card-head-indent row" style={{ gap: 8, marginTop: 10 }}>
@@ -141,14 +141,11 @@ function OfferCard({ setOn }: { setOn: (v: boolean) => void }) {
   )
 }
 
-function dayTitle(score: number | null): string {
-  return score != null
-    ? score >= 3.5
-      ? t('Today looks like a good one')
-      : score > 2.5
-        ? t('Today is a middling sort of day')
-        : t('Today is a take-it-easy day')
-    : t('How your days and your workouts line up')
+// A take-it-easy day is one the check-in offered to go lighter on.
+function dayTitle(today: DayForm | undefined): string {
+  if (!today) return t('How your days and your workouts line up')
+  if (isRough(today)) return t('Today is a take-it-easy day')
+  return (formScore(today) ?? 0) >= 3.5 ? t('Today looks like a good one') : t('Today is a middling sort of day')
 }
 
 const hm = (m: number): string => {
@@ -314,9 +311,7 @@ export default function DailyFormCard({
   if (shows === 'offer') return <OfferCard setOn={setOn} />
 
   const recent = days.filter(d => d.d > addDays(today, -14))
-  const todays = days.find(d => d.d === today)
-  const score = todays ? formScore(todays) : null
-  const title = dayTitle(score)
+  const title = dayTitle(days.find(d => d.d === today))
   const sub = recent.length
     ? tn('{0} check-in in the last two weeks', '{0} check-ins in the last two weeks', recent.length)
     : null

@@ -31,7 +31,7 @@ it('nothing logged: no card on Home, not even the offer', async () => {
 
 it("today's check-in: the verdict, no insights walk, and a tap opens Stats", async () => {
   const open = vi.fn()
-  const s = S({ dailyForm: true, dayForm: { [todayISO()]: { sleep: 5, energy: 5, sore: 1, stress: 1 } } })
+  const s = S({ dailyForm: true, dayForm: { [todayISO()]: { sleep: 5, energy: 5, fresh: 5, calm: 5 } } })
   await act(async () => root.render(<DailyFormCard S={s} compact onOpen={open} />))
   const card = host.querySelector('[data-daily-form]')
   expect(card.textContent).toContain('Today looks like a good one')
