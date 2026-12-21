@@ -95,6 +95,7 @@ export const mapSetWeights = <T extends SetRow | null | undefined>(set: T, c: Co
   return out as T
 }
 const listOf = (v: unknown): unknown[] | undefined => (Array.isArray(v) ? (v as unknown[]) : undefined)
+/** One exercise's plan. Its backups' own plans (`subCfg`) are other exercises', and stay as they are. */
 export const mapTargetWeights = <T extends ExCfg | null | undefined>(
   cfg: T,
   c: Conv,
@@ -190,8 +191,22 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
   // grid made a 0.1 kg step 0 lb (and so the default again) and a 2.5 kg one 5.5 lb.
   const incOf = (id: string | undefined): Conv =>
     exUnitPin(S, id) ? v => convertStep(v, from, to) : v => convertStep(v, from, to, 2)
-  const convEntry = (e: Entry): Entry => mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
-  const convTarget = <C extends ExCfg>(cfg: C): C => mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id))
+  // The plans of a slot's backups (`subCfg`, by exercise) each go by the backup's own rules, not by those of
+  // the exercise it stands in for. Only here: ex-unit.ts leaves them in the profile's unit (mapTargetWeights).
+  const convBackups = <C extends ExCfg | null | undefined>(cfg: C): C => {
+    const plans = objOf(cfg?.subCfg)
+    if (!plans || Array.isArray(plans)) return cfg
+    const subCfg = Object.fromEntries(
+      Object.entries(plans).map(([id, plan]) => [id, mapTargetWeights(plan as ExCfg, convOf(id), null, incOf(id))])
+    )
+    return { ...cfg, subCfg }
+  }
+  const convEntry = (e: Entry): Entry => {
+    const out = mapEntryWeights(e, convOf(e?.id), null, incOf(e?.id))
+    return out?.target ? { ...out, target: convBackups(out.target) } : out
+  }
+  const convTarget = <C extends ExCfg>(cfg: C): C =>
+    convBackups(mapTargetWeights(cfg, convOf(cfg?.id), null, incOf(cfg?.id)))
   const bw = <V>(v: V): V | number => convertBodyWeight(v, from, to)
   // A session carries its body weight of the day and a cached total volume; History rows, the
   // detail header, the month calendar and the heatmap tooltips read those rather than summing
@@ -200,6 +215,8 @@ export function convertStateUnit(S: State, to: 'kg' | 'lb'): State {
   const convSession = (s: Workout): Workout => {
     const out = { ...s, entries: (s.entries || []).map(convEntry) }
     if (out.bw != null) out.bw = bw(out.bw)
+    // What the editor of a logged workout opened with (lib/session-edit.ts): a Save holds `bw` against it.
+    if (out.editBase?.bw != null) out.editBase = { ...out.editBase, bw: bw(out.editBase.bw) }
     if (Number.isFinite(out.vol)) out.vol = workoutVolume({ entries: out.entries.filter(e => Array.isArray(e?.sets)) })
     return out
   }
