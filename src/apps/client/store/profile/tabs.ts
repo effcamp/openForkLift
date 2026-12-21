@@ -147,6 +147,7 @@ export function claimSaved(ctx: Ctx) {
 function savedRecs(ctx: Ctx, own: Recs): Recs | null {
   const wasUnsaved = ctx.recsUnsaved
   ctx.recsUnsaved = false
+  ctx.recsText = null // read anew, also what this tab saved itself: `own` may know more by now than that copy has
   const r = loadRecs(ctx)
   const apart = !!r.wid && !readWidLine().includes(r.wid)
   if (r.server === own.server && !neverSynced(r) && !apart) return r
@@ -242,6 +243,9 @@ export function ownerChanged(ctx: Ctx) {
   ctx.handedOver = true
   const user = ctx.get().user
   ctx.set({ ...(user && user.id !== owner ? { user: null } : {}), S })
+  // Nor is what is known in memory, also when the same account comes back.
+  ctx.recs = null
+  ctx.recsUnsaved = false
   // The copy in memory is no longer the one the requests in flight were made for.
   newSession(ctx)
   takeSaved(ctx)

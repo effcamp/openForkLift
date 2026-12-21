@@ -255,6 +255,22 @@ export function saveTaken(ctx: Ctx) {
   saveRecs(ctx)
 }
 
+/** Room for the copy, which was just refused: what the sync knows makes way when it holds nothing the server has not
+    settled. Without it a restart is a first pull, and that loses nothing then. Gives back how to undo it; null when
+    it stays, for the edits in it. */
+export function giveRoom(ctx: Ctx): (() => void) | null {
+  if (!ctx.get().user || ctx.adoptHold || ctx.storeLag || ctx.recsUnsaved || ctx.behind) return null
+  const r = loadRecs(ctx, true)
+  const text = localStorage.getItem(RECORDS_KEY)
+  if (!text || !r.edits || Object.keys(r.edits).length || r.inflight) return null
+  localStorage.removeItem(RECORDS_KEY)
+  ctx.recsUnsaved = true
+  return () => {
+    localStorage.setItem(RECORDS_KEY, text)
+    ctx.recsUnsaved = false
+  }
+}
+
 export function newOpId() {
   return globalThis.crypto?.randomUUID?.() || Date.now().toString(36) + Math.random().toString(36).slice(2, 10)
 }

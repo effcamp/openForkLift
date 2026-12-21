@@ -297,6 +297,16 @@ it('an edit saved in one tab is not lost when the other has no room for what it 
   for (const S of everywhere()) expect([S.get('w1'), S.get('w3')]).toEqual(['mine', 'new'])
 })
 
+it('what a tab without room pulled is not deleted when the other saves its copy alone', async () => {
+  there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+  await withNoRoom(() => tabs[0].getState().pullState())
+  tabs[1].getState().update(S => { S.active = { id: 'a', start: 1, entries: [] } }) // no record: gym_records stays as it is
+  tell()
+  await settle()
+  for (const S of everywhere()) expect(S.get('w3')).toBe('new')
+  expect(server.sent().filter(c => c.deleted)).toEqual([])
+})
+
 describe('any order', () => {
   // VITE_SWEEP and VITE_SWEEP_FROM: more of them, and which.
   const N = Number(import.meta.env.VITE_SWEEP) || 20

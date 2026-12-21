@@ -5,7 +5,7 @@ import { hasData } from './defaults.ts'
 import { keepAside } from './kept.ts'
 import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
-import { noteChange } from './records.ts'
+import { giveRoom, noteChange } from './records.ts'
 import { say } from './say.ts'
 import { KEY, WID_KEY, WID_LINE_KEY, WID_OWNER_KEY, readOwner, readWidLine, storedOwed } from './storage.ts'
 import { joinSaved, savedIsMine, takeSaved } from './tabs.ts'
@@ -79,7 +79,7 @@ export function persist(ctx: Ctx, S: State, push = true, stamp = true, edit = st
   S.customEx = healCustomEx(S.customEx)
   registerCustom(S.customEx)
   registerExerciseAliases(S.exAliases, S.exShownName)
-  const saved = writeCopy(ctx, S)
+  const saved = writeCopy(ctx, S, edit)
   ctx.meta.set(S, { owed: owed || !saved || (!!joined && storedOwed()) })
   if (!saved) saveOwed(ctx, true)
   const moved = workoutMoved(ctx, S)
@@ -106,7 +106,21 @@ function workoutMoved(ctx: Ctx, S: State) {
 // and marked as owed to the server (persist), so a signed-in device still gets it there; and it is
 // said out loud once, because a change that is not on the device is the one thing the screen cannot
 // show on its own. False when it was refused.
-function writeCopy(ctx: Ctx, S: State): boolean {
+function writeCopy(ctx: Ctx, S: State, edit: boolean): boolean {
+  if (storeCopy(ctx, S) || (edit && storeInRoomOfRecords(ctx, S))) {
+    ctx.toldNoRoom = false
+    ctx.storeLag = false // the saved copy is this one again
+    return true
+  }
+  ctx.storeLag = true
+  if (!ctx.toldNoRoom) {
+    ctx.toldNoRoom = true
+    say(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.'))
+  }
+  return false
+}
+
+function storeCopy(ctx: Ctx, S: State): boolean {
   try {
     // The copy it replaces is joined or taken by now, if it is this owner's (joinSaved).
     const line = savedIsMine(ctx) ? readWidLine().slice(-19) : []
@@ -117,17 +131,23 @@ function writeCopy(ctx: Ctx, S: State): boolean {
     localStorage.setItem(WID_KEY, wid)
     ctx.seenWid = wid
     ctx.seenOwner = readOwner()
-    ctx.toldNoRoom = false
-    ctx.storeLag = false // the saved copy is this one again
     return true
   } catch {
-    ctx.storeLag = true
-    if (!ctx.toldNoRoom) {
-      ctx.toldNoRoom = true
-      say(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.'))
-    }
     return false
   }
+}
+
+// Only for an edit made here, which is nowhere else yet: what a pull brought comes again.
+function storeInRoomOfRecords(ctx: Ctx, S: State): boolean {
+  try {
+    const undo = giveRoom(ctx)
+    if (!undo) return false
+    if (storeCopy(ctx, S)) return true
+    undo()
+  } catch {
+    /* storage blocked */
+  }
+  return false
 }
 
 // A change on its way to the server. Before boot has pulled, the copy in hand may be older than the

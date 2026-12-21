@@ -25,7 +25,7 @@ beforeEach(async () => {
   vi.spyOn(Date, 'now').mockImplementation(() => clock)
   const set = localStorage.setItem.bind(localStorage)
   vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => {
-    if (refuse(k)) throw new DOMException('quota', 'QuotaExceededError')
+    if (refuse(k, v)) throw new DOMException('quota', 'QuotaExceededError')
     set(k, v)
   })
   dev = await twoDevices(wire, () => clock, { workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] })
@@ -154,6 +154,24 @@ describe('there is no room for a copy with the server\'s records in it', () => {
     expect(server.doc().workouts.map(w => w.id)).toEqual(expect.arrayContaining(['w1', 'w2']))
     expect(deletions()).toEqual([])
   })
+})
+
+/* The two share the room there is: what the sync knows makes way for the copy when it holds nothing unsent. */
+it('workouts logged offline are saved in the room of gym_records, and sent after a restart', async () => {
+  a.link = 'down'
+  await a.on(async () => {})
+  const size = () => Object.entries(localStorage).reduce((n, [k, v]) => n + k.length + v.length, 0)
+  const most = size() + 20
+  refuse = (k, v) => size() - (localStorage.getItem(k)?.length ?? -k.length) + v.length > most
+  for (const id of ['n1', 'n2', 'n3']) {
+    await edit(a, S => { S.workouts.push(workout(id, id, '2026-12-04')) })
+    await a.push()
+  }
+  await a.restart()
+  refuse = () => false
+  a.link = 'up'
+  await settle()
+  expect(server.doc().workouts.map(w => w.id)).toEqual(['w1', 'w2', 'n1', 'n2', 'n3'])
 })
 
 /* Stopped between the two writes of an edit, or without room for the second: the copy has it, and gym_records does
