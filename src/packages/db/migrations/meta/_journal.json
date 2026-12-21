@@ -50,6 +50,13 @@
       "when": 1797828382477,
       "tag": "0006_health",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797858878451,
+      "tag": "0007_health_readings",
+      "breakpoints": true
     }
   ]
 }
