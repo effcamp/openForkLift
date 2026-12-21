@@ -2,7 +2,8 @@
 // A recipe's ingredient comes the ways a diary entry does: from the foods of a day's meals at the
 // amounts logged, from what was logged lately, and from a barcode, whose screen adds the product and
 // comes back to the recipe as it was left. A meal's ⋯ makes a recipe of the meal itself, which can
-// then take its foods' place.
+// then take its foods' place. One written while adding to a meal starts empty and goes back to the
+// list, where it is logged into that meal (#457).
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -14,6 +15,7 @@ import { leaveRecipe } from '../lib/recipe-draft.ts'
 import { queryClient } from '../lib/query.ts'
 import { useUI } from '../store/useUI.ts'
 import Modals from '../components/Modals.tsx'
+import FoodAdd from './FoodAdd.tsx'
 import FoodBarcode from './FoodBarcode.tsx'
 import OwnFood from './OwnFood.tsx'
 import RecipeEdit from './RecipeEdit.tsx'
@@ -55,6 +57,7 @@ const entry = (id: string, name: string, more: object) => ({
   snapshot: { source: 'off', basisUnit: 'g', nutrients: { energy: 40 } },
   ...more
 })
+let recipes: object[] = []
 const serve = () =>
   fakeServer({
     'food.diary.day': ({ date }: { date: string }) => ({
@@ -68,7 +71,8 @@ const serve = () =>
             entry('e1', 'Veggie mix', { foodId: VEG, brand: 'Valley', amount: 200, unit: 'g' }),
             entry('e2', 'Chicken noodles', { recipeId: 'r9', unit: 'serving:portion' })
           ]
-        }
+        },
+        { id: 'lunch', name: 'Lunch', subtotal: { totals: {} }, entries: [] }
       ],
       drinks: { entries: [], ml: 0 },
       totals: {}
@@ -81,7 +85,22 @@ const serve = () =>
       provider: null,
       food: food(NOODLES, 'Rice noodles')
     }),
-    'food.recipes.create': () => ({ recipe: { id: 'r1' } }),
+    'food.foods.recentSearches': () => ({ items: [] }),
+    'food.servings.list': () => ({ items: [] }),
+    'food.recipes.create': ({ name, servings }: { name: string; servings: number }) => {
+      recipes.push({
+        id: 'r1',
+        name,
+        servings,
+        cookedWeightG: null,
+        notes: null,
+        ingredients: [],
+        nutrition: { total: {}, perServing: { energy: 100 }, flags: {}, missing: {}, rawWeightG: 200, weightG: 200 }
+      })
+      return { recipe: { id: 'r1' } }
+    },
+    'food.recipes.list': () => ({ items: recipes }),
+    'food.diary.add': () => ({ entry: entry('e3', 'Oat bake', { recipeId: 'r1' }) }),
     'food.foods.create': () => ({ food: food(PASTE, 'Curry paste') })
   })
 
@@ -104,6 +123,7 @@ async function open(path = '/food/recipes/new?view=recipes') {
             <Route path="/food/barcode" element={<FoodBarcode />} />
             <Route path="/food/barcode/:code" element={<FoodBarcode />} />
             <Route path="/food/foods/:id" element={<OwnFood />} />
+            <Route path="/food/add" element={<FoodAdd />} />
             <Route path="/food/foods" element={<p>Recipes</p>} />
             <Route path="/food" element={<p>Diary</p>} />
           </Routes>
@@ -140,6 +160,7 @@ beforeEach(() => {
   queryClient.clear()
   localStorage.clear()
   _forgetDays()
+  recipes = []
   s = serve()
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
@@ -217,7 +238,7 @@ it('puts a food added from its label into the recipe that asked for it', async (
   expect(amountOf('Curry paste')).toBeTruthy()
 })
 
-const FROM_MEAL = '/food/recipes/new?meal=dinner&date=2026-12-18'
+const FROM_MEAL = '/food/recipes/new?from=meal&meal=dinner&date=2026-12-18'
 
 it('makes a recipe of a meal, and puts one portion of it in the meal instead of its foods', async () => {
   await open(FROM_MEAL)
@@ -252,4 +273,77 @@ it('cannot put the recipe in the meal once none of its foods is left in it', asy
   await until(() => expect(amountOf('Veggie mix')).toBeTruthy())
   await act(async () => button('Remove Veggie mix')?.click())
   await until(() => expect(button('Put it in Dinner instead of its foods')?.hasAttribute('disabled')).toBe(true))
+})
+
+const ADD_TO = (meal: string) => `/food/add?date=2026-12-18&meal=${meal}&view=recipes`
+const NEW_IN = (meal: string) => `/food/recipes/new?date=2026-12-18&meal=${meal}&view=recipes`
+/** New recipe on the list that adds to a meal, once the day is read. */
+const newWhileAdding = async (meal: string) => {
+  await open(ADD_TO(meal))
+  await tap('New recipe')
+  await until(() => expect(at()).toBe(NEW_IN(meal)))
+}
+
+it('writes a new recipe while adding to an empty meal, and logs it into that meal', async () => {
+  await newWhileAdding('lunch')
+  await until(() => expect(document.querySelector('#rc-name')).toBeTruthy())
+  expect(document.body.textContent).not.toContain('Nothing in that meal')
+  expect(document.body.textContent).not.toContain('Use the foods in')
+  await type(document.querySelector('#rc-name'), 'Oat bake')
+  await tap('Add an ingredient')
+  // every way in there is
+  for (const way of ['Scan a barcode', 'Scan a label', 'Recent', 'Favourites', 'From your diary'])
+    expect(button(way)).toBeTruthy()
+  await until(() => expect(document.querySelector('.food-picker-list .food-entry')).toBeTruthy())
+  await act(async () => document.querySelector<HTMLElement>('.food-picker-list .food-entry')?.click())
+  await tap('Save')
+  await until(() => expect(at()).toBe(ADD_TO('lunch')))
+  expect(created()).toMatchObject({ name: 'Oat bake', ingredients: [{ foodId: OATS }] })
+  await tap('Log Oat bake, 1 portion')
+  await until(() =>
+    expect(s.calls.find(c => c.path === 'food.diary.add')?.input).toMatchObject({
+      date: '2026-12-18',
+      mealSlot: 'lunch',
+      recipeId: 'r1'
+    })
+  )
+})
+
+it('goes back to the list, for that day and meal', async () => {
+  await newWhileAdding('dinner')
+  await tap('Recipes')
+  await until(() => expect(at()).toBe(ADD_TO('dinner')))
+})
+
+it('keeps the day and the meal while a barcode is found', async () => {
+  await newWhileAdding('lunch')
+  await until(() => expect(document.querySelector('#rc-name')).toBeTruthy())
+  await type(document.querySelector('#rc-name'), 'Noodle bowl')
+  await tap('Add an ingredient')
+  await tap('Scan a barcode')
+  await type(document.querySelector('[aria-label="Type the barcode"]'), BARCODE)
+  await tap('Look up')
+  await tap('Add to the recipe')
+  await until(() => expect(at()).toBe(NEW_IN('lunch')))
+  expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Noodle bowl')
+  expect(amountOf('Rice noodles')).toBeTruthy()
+})
+
+it('starts empty while adding to a meal with foods, and offers to use them', async () => {
+  await newWhileAdding('dinner')
+  await until(() => expect(document.body.textContent).toContain('Use the foods in Dinner'))
+  expect(amountOf('Veggie mix')).toBeNull()
+  expect(button('Put it in Dinner instead of its foods')).toBeUndefined()
+  await type(document.querySelector('#rc-name'), 'Veggie bowl')
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('.food-add-ing')].find(b => b.textContent?.includes('Dinner'))?.click()
+  )
+  expect(amountOf('Veggie mix')?.value).toBe('200')
+  expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Veggie bowl')
+  expect(document.querySelector<HTMLInputElement>('#rc-serv')?.value).toBe('1')
+  await tap('Put it in Dinner instead of its foods')
+  await tap('Save and put it in Dinner')
+  // it is in the meal: the day shows it, there is nothing left to log
+  await until(() => expect(at()).toMatch(/^\/food(\?date=2026-12-18)?$/))
+  expect(created()).toMatchObject({ replace: { date: '2026-12-18', mealSlot: 'dinner', entryIds: ['e1'] } })
 })

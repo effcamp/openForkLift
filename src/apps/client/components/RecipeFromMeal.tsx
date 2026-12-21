@@ -1,18 +1,21 @@
 // A recipe made from a meal of the diary (lib/recipe-meal.ts), in its editor (RecipeEditor.tsx):
-// what of the meal was left out, and the choice to put one portion of the recipe in the meal in
-// place of its foods. That choice is the person's, off until they turn it on.
+// the offer to use its foods, for a recipe opened while adding to that meal, what of the meal was
+// left out, and the choice to put one portion of the recipe in the meal in place of its foods. That
+// choice is the person's, off until they turn it on.
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
+import { shortNames } from '../lib/food-copy.ts'
 import { foodsCount } from '../lib/food-labels.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import type { Ingredient } from '../lib/recipe.ts'
 import type { RecipeDraft } from '../lib/recipe-draft.ts'
+import Icon from './Icon.tsx'
 import { Row, Section, Switch } from './ui.tsx'
 import type { DiaryEntry } from '@forklift/contract/food/types'
 
-/** The meal a new recipe is made from. */
+/** The meal a new recipe is made from, or can be. */
 export interface FromMeal {
-  /** what the editor starts with */
+  /** what the editor starts with, or takes from the offer */
   draft: RecipeDraft
   /** the meal's name, such as Dinner */
   label: string
@@ -23,6 +26,25 @@ export interface FromMeal {
 }
 
 const names = (es: DiaryEntry[]) => es.map(e => e.name).join(', ')
+
+/** Whether a food of the meal is in the recipe: an ingredient made from an entry keeps its id (lib/recipe-meal.ts). */
+export const usesMeal = (meal: FromMeal, ings: Ingredient[]): boolean =>
+  ings.some(i => meal.draft.ings.some(x => x.key === i.key))
+
+/** Offers the meal's foods to a recipe with nothing in it yet. */
+export function MealOffer({ meal, onUse }: { meal: FromMeal; onUse: () => void }) {
+  return (
+    <button type="button" className="lrow tap food-entry food-add-ing" onClick={onUse}>
+      <span className="lrow-i">
+        <Icon name="copy" />
+      </span>
+      <span className="lrow-m">
+        <span className="lrow-t">{t('Use the foods in {0}', meal.label)}</span>
+        <span className="lrow-s">{shortNames(meal.draft.ings, 3)}</span>
+      </span>
+    </button>
+  )
+}
 
 /** Says what of the meal is not in the recipe, and why. */
 export function MealSkipped({ meal }: { meal: FromMeal }) {
