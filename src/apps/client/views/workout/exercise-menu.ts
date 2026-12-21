@@ -75,7 +75,7 @@ function skipItem({ entry, props }: Block) {
     icon: 'skipForward',
     label: t('Skip'),
     sub: done
-      ? tn('Keeps the {0} set you did, cuts the rest', 'Keeps the {0} sets you did, cuts the rest', done)
+      ? tn('Keeps the set you did, cuts the rest', 'Keeps the {0} sets you did, cuts the rest', done)
       : t('Not today. It doesn’t count as missed'),
     onClick: props.onSkip
   }

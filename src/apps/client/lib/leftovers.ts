@@ -55,8 +55,7 @@ export function leftoversOf(S: Profile, today: ISODate): Leftovers | null {
     const r = (S?.routines || []).find(x => x && x.id === rid)
     if (!r) continue
     const left = (r.ex || []).filter(
-      e =>
-        e && e.id != null && modeOf(e) !== 'cardio' && !done.has(canonicalExId(String(e.id)))
+      e => e && e.id != null && modeOf(e) !== 'cardio' && !done.has(canonicalExId(String(e.id)))
     )
     if (!left.length) continue
     routines.push({ id: r.id, name: r.name })
