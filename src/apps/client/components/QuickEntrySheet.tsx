@@ -4,7 +4,7 @@
 import { useState } from 'react'
 import { useUI } from '../store/useUI.ts'
 import { diary, useFoodPrefs } from '../store/useFood.ts'
-import { energyIn, kcalFrom } from '@forklift/core/food-prefs'
+import { energyIn, kcalTyped } from '@forklift/core/food-prefs'
 import { t } from '@forklift/core/i18n'
 import { MACROS } from '../lib/food-day.ts'
 import { energyNum, energyText, macroLabel } from '../lib/food-labels.ts'
@@ -41,7 +41,7 @@ function QuickEntry({ date, meal: m0, meals, onLogged, entry, close }: Props) {
   const { energyUnit: eu, unitSystem } = useFoodPrefs()
   const oz = unitSystem === 'imperial'
   const shown = (code: string, v: number | null) => (code === 'energy' && v != null ? Math.round(energyIn(v, eu)) : v)
-  const kept = (code: string, v: number | null) => (code === 'energy' && v != null ? kcalFrom(v, eu) : v)
+  const kept = (code: string, v: number | null) => (code === 'energy' && v != null ? kcalTyped(v, eu) : v)
   const field = (code: (typeof MACROS)[number]) => (
     <label key={code} className="food-quick-f">
       <span className="muted small">

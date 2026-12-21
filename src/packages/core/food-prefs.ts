@@ -37,6 +37,12 @@ export const energyIn = (kcal: number, unit: EnergyUnit): number => (unit === 'k
 
 /** A number typed in the unit shown, back in kcal (what the server keeps), whole. */
 export const kcalFrom = (v: number, unit: EnergyUnit): number => Math.round(unit === 'kj' ? v / KJ_PER_KCAL : v)
+/**
+ * The same while it is being typed: kJ to a hundredth of a kcal, so the field finds the number typed
+ * again (1 kJ is no whole kcal, and read back as 0). Saved with kcalFrom's whole number.
+ */
+export const kcalTyped = (v: number, unit: EnergyUnit): number =>
+  unit === 'kj' ? Math.round((v / KJ_PER_KCAL) * 100) / 100 : Math.round(v)
 
 /** The step of an energy stepper (50 kcal), in the unit shown: 200 kJ is about 50 kcal. */
 export const energyStep = (unit: EnergyUnit): number => (unit === 'kj' ? 200 : 50)

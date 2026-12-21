@@ -230,9 +230,11 @@ function ProductSheet({ supplement: s, item, date, manage, onEditOwn, close }: P
     setBusy(true)
     // counts as the next scheduled dose of the day that is still open
     const time = item ? nextTake(item).scheduledTime : null
-    await takeWithToast(() => takeDose({ supplementId: s.id, countsTowardTotals: counts }, date, time, servings))
+    const taken = await takeWithToast(() =>
+      takeDose({ supplementId: s.id, countsTowardTotals: counts }, date, time, servings)
+    )
     setBusy(false)
-    close()
+    if (taken) close()
   }
   const save = async () => {
     setBusy(true)
