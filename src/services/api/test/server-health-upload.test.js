@@ -106,3 +106,15 @@ test('an app of another contract waits, and the log holds nothing of a record', 
   assert.match(h.log, /health records: the database refused \(23514\)/);
   assert.doesNotMatch(h.log, /Secret run|com\.example\.watch/);
 });
+
+test('every record type the phone knows is taken', async t => {
+  const { base } = await startServer(t);
+  const java = fs.readFileSync(path.join(API, '../../apps/android/app/src/main/java/io/github/effcamp/forklift/HealthExport.java'), 'utf8');
+  const types = [...java.matchAll(/\btype\((\w+)Record\.class\)|new Type\((\w+)Record\.class/g)].map(m => m[1] ?? m[2]);
+  assert.equal(types.length, 41);
+  assert.ok(types.includes('Vo2Max'));
+  for (const type of [...types, 'StepsDaily']) {
+    const r = await rpcMutate(base, upload, batch(null, 'c1', { stream: type, records: [rec(`id-${type}`, { type })] }), as(ANA));
+    assert.deepEqual(r.body, { applied: true, cursor: 'c1' }, type);
+  }
+});

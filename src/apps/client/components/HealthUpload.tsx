@@ -130,7 +130,7 @@ function footer(u: UploadStatus, on: boolean): string {
     u.sending
       ? t('Sending now: {0}. Keep the app open; if it stops, it goes on next time.', typeName(u.sending))
       : u.at
-        ? t('Everything was sent: {0}.', fmtAgo(u.at))
+        ? t('Everything was sent ({0}).', fmtAgo(u.at))
         : t('Not everything is there yet. It goes on when the app is open and reaches your server.'),
     t('{0} records sent.', fmtNum(u.sent)),
     u.refused ? t('{0} were refused by the server.', fmtNum(u.refused)) : '',

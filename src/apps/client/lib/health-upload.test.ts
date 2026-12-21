@@ -283,6 +283,7 @@ describe('the first upload', () => {
     const before = sent()
     expect(before.length).toBeGreaterThan(0)
     expect(before.length).toBeLessThan(1500)
+    expect(file()).toMatchObject({ sent: before.length })
     h.refuse = null
     await start()
     await hu.uploadHealth()
@@ -472,6 +473,17 @@ describe('failures', () => {
     h.refuse = null
     await hu.uploadHealth()
     expect(h.server.rows.size).toBe(40)
+  })
+
+  it('goes on with the other types when the server takes nothing of one', async () => {
+    h.types = ['Vo2Max', 'Weight']
+    h.hc = { Weight: [rec('w', 1, 'Weight')] }
+    h.refuse = u => {
+      if (u.stream === 'Vo2Max') throw refused(400)
+    }
+    await on()
+    expect(sent()).toEqual(['w'])
+    expect(await hu.loadUpload()).toMatchObject({ error: 'server', at: 0 })
   })
 
   it('names an older server, and is quiet about no connection', async () => {

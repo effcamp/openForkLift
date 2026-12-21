@@ -105,7 +105,7 @@ export function onUploadChange(cb: (s: UploadStatus) => void): () => boolean {
   listeners.add(cb)
   return () => listeners.delete(cb)
 }
-// `keep`: also in the file. A count that goes up with every page is only shown.
+// `keep`: also in the file, not only shown.
 async function change(patch: Partial<UploadFile>, keep = true): Promise<UploadStatus> {
   cached = { ...(cached ?? OFF), ...patch }
   const s = { ...cached, sending }
@@ -129,9 +129,12 @@ const refusal = (e: unknown): Refusal => (e && typeof e === 'object' ? e : {})
 /** A failure of the server or the way to it; the rest are Health Connect's. */
 class ServerError extends Error {
   readonly why: UploadError | null
+  /** It took the call and refused what was in it: the other record types may still go. */
+  readonly refused: boolean
   constructor(e: unknown) {
     super('server')
     const { status, code } = refusal(e)
+    this.refused = status === 400 || status === 413
     // Nothing answered, no server any more, or signed out: the rest of the app says so already.
     if (!status || status === 401) this.why = null
     else if (code === 'app-old') this.why = 'app-old'
@@ -233,7 +236,7 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
       }
     }
     const f = cached ?? OFF
-    await change({ sent: f.sent + records.length - refused, refused: f.refused + refused }, false)
+    if (records.length) await change({ sent: f.sent + records.length - refused, refused: f.refused + refused })
   }
   const fresh = async (): Promise<Cursor> => ({
     v: 1,
@@ -323,56 +326,55 @@ function mayRun(): boolean {
   return uploadOn(cached, user) && isOn(S, 'health') && onScreen()
 }
 
+/** Every type that may be read, one after another. Answers what went wrong on the way, if anything. */
+async function sendAll(HC: HealthPlugin, source: string): Promise<UploadError | null> {
+  const may = await HC.exportTypes()
+  await change({ history: may.historyKnown ? may.history : null }, false)
+  if (!may.types.length) return 'permission'
+  let held: Record<string, string>
+  try {
+    held = await trpcClient.health.cursors.query({ source }, { context: { alone: true } })
+  } catch (e) {
+    throw new ServerError(e)
+  }
+  const check = () => {
+    if (!mayRun()) throw STOP
+  }
+  const r: Pass = { HC, source, history: may.history, refusedInRow: 0, check }
+  let error: UploadError | null = null
+  for (const type of may.types) {
+    check()
+    sending = type
+    await change({}, false)
+    try {
+      await sendType(r, type, held[type] ?? null)
+    } catch (e) {
+      if (e === STOP || (e instanceof ServerError && !e.refused)) throw e
+      // Health Connect would not give this one (it also refuses when asked too often), or the server
+      // not take it: the others may still go, and this one goes on next time.
+      error = e instanceof ServerError ? 'server' : 'failed'
+    }
+  }
+  return error
+}
+
 async function pass(): Promise<void> {
   const p = await plugin()
   const source = cached?.source
   if (!p || !source || !mayRun()) return
   let error: UploadError | null = null
-  let done = false
+  let stopped = false
   try {
-    const may = await p.HC.exportTypes()
-    await change({ history: may.historyKnown ? may.history : null }, false)
-    if (!may.types.length) error = 'permission'
-    else {
-      let held: Record<string, string>
-      try {
-        held = await trpcClient.health.cursors.query({ source }, { context: { alone: true } })
-      } catch (e) {
-        throw new ServerError(e)
-      }
-      const r: Pass = {
-        HC: p.HC,
-        source,
-        history: may.history,
-        refusedInRow: 0,
-        check: () => {
-          if (!mayRun()) throw STOP
-        }
-      }
-      for (const type of may.types) {
-        r.check()
-        sending = type
-        await change({}, false)
-        try {
-          await sendType(r, type, held[type] ?? null)
-        } catch (e) {
-          if (e === STOP || e instanceof ServerError) throw e
-          // Health Connect would not give this one (it also refuses when asked too often): the
-          // others may still go, and this one goes on next time.
-          error = 'failed'
-        }
-      }
-      done = true
-    }
+    error = await sendAll(p.HC, source)
+    stopped = !!error
   } catch (e) {
-    if (e === STOP) return
-    error = e instanceof ServerError ? e.why : 'failed'
-  } finally {
-    sending = null
-    if (done && !error) doneAt = Date.now()
-    // The switch may have been turned off meanwhile: only what this pass knows.
-    await change({ ...(done && !error ? { at: doneAt } : {}), error })
+    stopped = true
+    if (e !== STOP) error = e instanceof ServerError ? e.why : 'failed'
   }
+  sending = null
+  if (!stopped) doneAt = Date.now()
+  // The switch may have been turned off meanwhile: only what this pass knows.
+  await change({ ...(stopped ? {} : { at: doneAt }), error })
 }
 
 /** Starts a pass, or has the running one followed by another. A no-op while it is off. */
