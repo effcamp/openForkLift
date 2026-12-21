@@ -213,15 +213,7 @@ export interface SupplementIngredient {
 }
 
 export type SupplementCategory =
-  | 'creatine'
-  | 'protein'
-  | 'preworkout'
-  | 'electrolyte'
-  | 'vitamin'
-  | 'mineral'
-  | 'multivitamin'
-  | 'omega3'
-  | 'other'
+  'creatine' | 'protein' | 'preworkout' | 'electrolyte' | 'vitamin' | 'mineral' | 'multivitamin' | 'omega3' | 'other'
 export type SupplementForm = 'powder' | 'capsule' | 'tablet' | 'softgel' | 'liquid' | 'gummy' | 'other'
 
 /** A product: from the NIH label database (DSLD) or entered by this person from its label. */

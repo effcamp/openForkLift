@@ -10,17 +10,7 @@ import type { NewEntry, NutrientMap } from '@forklift/contract/food/types'
 export const DRINKS_SLOT = 'drinks'
 
 export type DrinkId =
-  | 'water'
-  | 'sparkling'
-  | 'tea'
-  | 'coffee'
-  | 'soda'
-  | 'diet'
-  | 'juice'
-  | 'energy'
-  | 'beer'
-  | 'wine'
-  | 'spirits'
+  'water' | 'sparkling' | 'tea' | 'coffee' | 'soda' | 'diet' | 'juice' | 'energy' | 'beer' | 'wine' | 'spirits'
 
 export interface DrinkKind {
   id: DrinkId

@@ -25,8 +25,7 @@ export interface WeightWeek<E extends BwEntry = BwEntry> {
 }
 /** weightRate's answer. */
 export type WeightRate =
-  | { enough: false; n: number }
-  | { enough: true; n: number; perWeek: number; pct: number; mean: number }
+  { enough: false; n: number } | { enough: true; n: number; perWeek: number; pct: number; mean: number }
 /** S.rateGoal. */
 export interface RateGoal {
   dir?: unknown

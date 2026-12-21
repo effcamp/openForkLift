@@ -45,8 +45,7 @@ export type TokenCall = keyof TokenCalls
 /** A call's answer: its output, or (a write only) the 409 with the profile as it is now. The body
  *  is the server's JSON, so the callers still check the fields they lean on. */
 export type CallAnswer<K extends TokenCall> =
-  | { status: 200; body: Partial<TokenCalls[K]['output']> | null }
-  | { status: 409; body: Partial<Conflict> | null }
+  { status: 200; body: Partial<TokenCalls[K]['output']> | null } | { status: 409; body: Partial<Conflict> | null }
 /** The fields of an answer the MCP server reads; the rest is passed on as it came. */
 export interface ApiBody {
   user?: { id?: unknown; name?: unknown }

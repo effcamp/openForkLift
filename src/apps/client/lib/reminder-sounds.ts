@@ -21,9 +21,7 @@ import { textOf } from '@forklift/core/text'
 export const REMINDER_KINDS: string[] = ['workout', 'checkin']
 /** A reminder kind's sound: none, one of the app's tones, or a sound on the phone. */
 export type ReminderSound =
-  | { tone: 'none' }
-  | { tone: 'sys'; uri: string; name: string }
-  | { tone: string; uri?: undefined; name?: undefined }
+  { tone: 'none' } | { tone: 'sys'; uri: string; name: string } | { tone: string; uri?: undefined; name?: undefined }
 /** S.reminderSounds, by kind. */
 interface SoundsState {
   reminderSounds?: unknown
