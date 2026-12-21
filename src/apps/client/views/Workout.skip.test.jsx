@@ -65,7 +65,7 @@ beforeEach(() => {
   useUI.setState({ sheets: [], toastMsg: '', toastAction: null, timer: null, work: null })
 })
 afterEach(() => {
-  mounted.splice(0).forEach(r => act(() => r.unmount()))
+  mounted.splice(0).forEach(r => { act(() => r.unmount()) })
   document.body.innerHTML = ''
   useUI.getState().stopRest()
   useUI.getState().stopWork()
