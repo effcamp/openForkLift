@@ -14,7 +14,7 @@ import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
-import { namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
+import { byLastUse, namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import {
@@ -303,20 +303,35 @@ function Pages({
   )
 }
 
-function Recent({ into, asked, onSearch }: { into: Into; asked: string | null; onSearch: (q: string) => void }) {
+function Recent({
+  into,
+  asked,
+  onSearch,
+  edit
+}: {
+  into: Into
+  asked: string | null
+  onSearch: (q: string) => void
+  /** opens a recipe's form */
+  edit: (id: string) => void
+}) {
   const today = todayISO()
   const [often, setOften] = useState(readOften)
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
   )
-  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often, select: r => r.items }))
+  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often }))
+  const recipes = useQuery({ ...recipesQuery(), enabled: !often })
   const most = useQuery(
     trpc.food.foods.frequent.queryOptions(
       { today, ...(asked ? { meal: asked } : {}) },
-      { enabled: often, select: r => r.items }
+      { enabled: often, select: r => r.items.map(food => ({ food })) }
     )
   )
-  const { data, error } = often ? most : latest
+  // asked in one request; foods this device already has do not wait for the recipes
+  const used = latest.data && byLastUse(latest.data, recipes.data ?? [])
+  const data = often ? most.data : used
+  const { error } = often ? most : latest
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
@@ -345,11 +360,17 @@ function Recent({ into, asked, onSearch }: { into: Into; asked: string | null; o
           <div className="muted small food-note">
             {often
               ? t('Foods you log more than once show up here, most often first.')
-              : t('Search for a food to log it. What you log shows up here next time.')}
+              : t('Search for a food to log it. What you log or put in a recipe shows up here next time.')}
           </div>
         }
       >
-        {f => <FoodRow key={f.id} f={f} kind="recent" into={into} />}
+        {x =>
+          'recipe' in x ? (
+            <RecipeRow key={x.recipe.id} r={x.recipe} into={into} edit={edit} />
+          ) : (
+            <FoodRow key={x.food.id} f={x.food} kind="recent" into={into} />
+          )
+        }
       </Rows>
     </>
   )
@@ -674,7 +695,9 @@ export default function FoodList({
       ) : (
         <>
           <ViewChips view={view} onPick={go} />
-          {view === 'recent' && <Recent into={into} asked={params.get('meal')} onSearch={setQ} />}
+          {view === 'recent' && (
+            <Recent into={into} asked={params.get('meal')} onSearch={setQ} edit={edit('recipes', 'recent')} />
+          )}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
           {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}
