@@ -44,6 +44,12 @@ export const isInstant = (ms: unknown): ms is Millis =>
 /** A wall-clock time in 'HH:MM' form, 00:00 to 23:59. */
 export const isClock = (value: unknown): boolean => typeof value === 'string' && CLOCK.test(value)
 
+/**
+ * 24 hours in ms: a span of time (how long something is kept, how far back from now a chart reaches),
+ * never the step from one calendar day to the next, which is addDays.
+ */
+export const DAY_MS = 86_400_000
+
 const plain = (day: ISODate): Temporal.PlainDate => Temporal.PlainDate.from(day, { overflow: 'reject' })
 
 // Temporal takes whole milliseconds only; Date took any number (an average of two instants, say).
@@ -72,6 +78,26 @@ export const addDays = (day: ISODate, n: number): ISODate => plain(day).add({ da
 export const daysBetween = (from: ISODate, to: ISODate): number =>
   plain(from).until(plain(to), { largestUnit: 'days' }).days
 
+/** Every day from `from` to `to`, both included; none when `to` is the earlier one. */
+export const eachDay = (from: ISODate, to: ISODate): ISODate[] =>
+  // Counted, not compared: past 9999-12-31 a day is written '+010000-01-01', which sorts first.
+  Array.from({ length: Math.max(0, daysBetween(from, to) + 1) }, (_, i) => addDays(from, i))
+
+/** Days from 1970-01-01 to `day`, by the calendar: a day as a number, for a line through days or a rotation. */
+export const dayNumber = (day: ISODate): number => daysBetween('1970-01-01', day)
+
+/** The same day `n` months later (earlier, for a negative `n`), or that month's last day when it is shorter. */
+export const addMonths = (day: ISODate, n: number): ISODate => plain(day).add({ months: n }).toString()
+
+/** How many days the month of `day` has. */
+export const daysInMonth = (day: ISODate): number => plain(day).daysInMonth
+
+/** The ISO week of a day, '2026-W41': weeks start on Monday, and the first one holds the year's first Thursday. */
+export function isoWeek(day: ISODate): string {
+  const d = plain(day)
+  return `${d.yearOfWeek}-W${String(d.weekOfYear).padStart(2, '0')}`
+}
+
 /** The weekday of a calendar day, numbered as Date#getDay does: 0 is Sunday, 6 Saturday. */
 export const weekdayOf = (day: ISODate): Weekday => (plain(day).dayOfWeek % 7) as Weekday
 
@@ -92,3 +118,19 @@ export function instantAt(day: ISODate, clock: ClockTime, tz: string = zoneHere(
   const time = new Temporal.PlainTime(Number(match[1]), Number(match[2]))
   return plain(day).toZonedDateTime({ timeZone: tz, plainTime: time }).epochMilliseconds
 }
+
+/** Noon of a day in a zone: where something that has a day but no time sits on a time line. */
+export function noonOf(day: ISODate, tz: string = zoneHere()): Millis {
+  // Remembered: charts and imported history without times ask for the same days on every render.
+  const key = day + tz
+  let at = noons.get(key)
+  if (at === undefined) {
+    if (noons.size >= 20000) noons.clear()
+    noons.set(key, (at = instantAt(day, '12:00', tz)))
+  }
+  return at
+}
+const noons = new Map<string, Millis>()
+
+/** The instant a day begins in a zone: 00:00, or the first minute there is when the clocks skip it. */
+export const startOfDay = (day: ISODate, tz: string = zoneHere()): Millis => instantAt(day, '00:00', tz)

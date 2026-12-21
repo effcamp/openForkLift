@@ -82,6 +82,7 @@ import { mergeDay, dailyModeOf, settleAll, type WeighInDay, type WeighInState } 
 import { applyExerciseMerges } from './exercise-merge.ts'
 
 import type { Entry, State } from './model.ts'
+import { DAY_MS } from './time.ts'
 
 /**
  * A stored record as the merge reads it: any copy, any version, so nothing is trusted to be there.
@@ -989,7 +990,7 @@ export function orderMoved(a: unknown, b: unknown): boolean {
   return JSON.stringify(ida.filter(id => inB.has(id))) !== JSON.stringify(idb.filter(id => inA.has(id)))
 }
 // A per-key stamp of a key neither copy holds any more is dropped after this long.
-const EDIT_KEEP_MS = 180 * 86400000
+const EDIT_KEEP_MS = 180 * DAY_MS
 const same = (x: unknown, y: unknown) => JSON.stringify(x) === JSON.stringify(y)
 
 /**

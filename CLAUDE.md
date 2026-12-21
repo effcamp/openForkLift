@@ -51,7 +51,7 @@ number.
   API and the MCP server all use it). An instant is epoch ms or `timestamptz`; a calendar day is `YYYY-MM-DD`,
   decided once on the device and never re-derived from an instant; a wall-clock time is `HH:MM` plus its
   zone. Never `new Date('YYYY-MM-DD')`, `toISOString().slice(0, 10)` for a local day, or ± 86 400 000 ms
-  for "tomorrow". `pnpm test:tz [files]` (in `src/apps/client` or `src/packages/core`) runs tests in UTC, Halifax and Lord Howe.
+  for "tomorrow" (the lint rule `forklift/no-hand-made-days` refuses these). `pnpm test:tz [files]` (in `src/apps/client` or `src/packages/core`) runs tests in UTC, Halifax and Lord Howe.
 - **Node 26** everywhere (`.nvmrc`, `engines`), including Dockerfiles.
 - **Android builds** (JDK, SDK, debug APKs, installing on a phone):
   [docs/DEV_ENVIRONMENT.md](docs/DEV_ENVIRONMENT.md#building-the-android-app).

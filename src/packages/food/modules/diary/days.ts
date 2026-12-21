@@ -10,6 +10,7 @@ import { dayGaps, expectedMeals, type DayGaps, type DiaryDayFacts } from '@/lib/
 import type { User } from '@/server/user'
 import { targetHistory, targetsOn } from '../account/service'
 import { DRINKS_SLOT } from './service'
+import { addDays } from '@forklift/core/time'
 
 export interface LoggedDay extends DiaryDayFacts, DayGaps {
   date: string
@@ -17,12 +18,11 @@ export interface LoggedDay extends DiaryDayFacts, DayGaps {
   guessed: number
 }
 
-const DAY = 86_400_000
 const LOOK_BACK = 28 // what expectedMeals reads before a day
 
 /** The days from `from` to `to` with something logged, oldest first, each with what is missing in it. */
 export async function loggedDays(db: Db, user: User, from: string, to: string, targets?: Awaited<ReturnType<typeof targetHistory>>): Promise<LoggedDay[]> {
-  const start = new Date(Date.parse(from + 'T12:00:00Z') - LOOK_BACK * DAY).toISOString().slice(0, 10)
+  const start = addDays(from, -LOOK_BACK)
   const kcal = sql`(${diaryEntries.nutrients}->>'energy')::float`
   const rows = await db
     .select({

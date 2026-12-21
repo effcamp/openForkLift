@@ -7,6 +7,7 @@ import { exportUserData } from '@/modules/account/service'
 import type { OpCtx } from '@/ops'
 import { HttpError, limit } from '@/server/http'
 import { LIMITS } from '@/server/ratelimit'
+import { today } from '@forklift/core/time'
 
 /** What the request asks for: null (or nothing) for what it leaves out. */
 export interface ExportAsked {
@@ -22,7 +23,7 @@ export interface ExportFile {
 /** Everything as JSON, or with `format` csv one table (`kind`, the diary when left out). */
 export async function exportFile({ db, user }: OpCtx, { format, kind: asked }: ExportAsked): Promise<ExportFile> {
   limit('export', user.id, LIMITS.export)
-  const day = new Date().toISOString().slice(0, 10)
+  const day = today('UTC')
   if (format === 'csv') {
     const kind = asked ?? 'diary'
     if (!CSV_KINDS.includes(kind as CsvKind)) throw new HttpError(400, 'bad_kind', `kind must be one of ${CSV_KINDS.join(', ')}`)

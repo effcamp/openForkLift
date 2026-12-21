@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { freshDb, run, signUp, userOf, type Person } from '../helpers'
-import { isoWeek, rings } from '@/modules/analytics/service'
+import { rings } from '@/modules/analytics/service'
 
 let h: Awaited<ReturnType<typeof freshDb>>
 let alice: Awaited<ReturnType<typeof signUp>>
@@ -45,6 +45,8 @@ describe('history', () => {
     expect(gap.json.consistency.currentStreak).toBe(0)
   })
   it('averages over logged days only and labels them', async () => {
+    // the last day a date can be written: it used to be followed by itself for ever
+    expect((await run(alice, 'analytics.history', { from: '9999-12-31', to: '9999-12-31' })).status).toBe(200)
     const r = await run(alice, 'analytics.history', { from: '2026-10-05', to: '2026-10-11' })
     const week = r.json.weeks.find((w: { period: string }) => w.period === '2026-W41')
     expect(week.days).toBe(7)
@@ -58,11 +60,6 @@ describe('history', () => {
     expect(r.json.days[0].food.energy).toBe(9999)
     expect((await run(alice, 'analytics.history', { from: '2026-10-09', to: '2026-10-01' })).status).toBe(400)
     expect((await run(alice, 'analytics.history', { from: '2020-01-01', to: '2026-01-01' })).status).toBe(400)
-  })
-  it('computes ISO weeks', () => {
-    expect(isoWeek('2026-10-05')).toBe('2026-W41')
-    expect(isoWeek('2026-01-01')).toBe('2026-W01')
-    expect(isoWeek('2027-01-01')).toBe('2026-W53')
   })
 })
 

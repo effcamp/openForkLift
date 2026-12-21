@@ -1,6 +1,7 @@
 // Training days and rest days: more food (mostly carbs) when you train, a little less when you
 // rest, and the weekly total stays exactly what your targets say. Protein and fat do not move.
 import type { MacroTargets } from '@/db/schema'
+import { weekdayOf } from '@forklift/core/time'
 
 export interface DayTargetsConf {
   enabled: boolean
@@ -22,7 +23,7 @@ export interface DayTargetsConf {
 export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | undefined, training: boolean | null, perWeek: number, date?: string): { targets: MacroTargets | null; delta: number } {
   if (t && conf?.enabled && conf.source === 'custom' && t.energy !== undefined) {
     // a day never drops below 60 % of the base target, whatever was typed
-    const delta = date ? Math.max(Math.round(conf.perDay?.[weekday(date)] || 0), -Math.round(t.energy * 0.4)) : 0
+    const delta = date ? Math.max(Math.round(conf.perDay?.[weekdayOf(date)] || 0), -Math.round(t.energy * 0.4)) : 0
     if (!delta) return { targets: t, delta: 0 }
     const out: MacroTargets = { ...t, energy: t.energy + delta }
     if (t.carbohydrate !== undefined) out.carbohydrate = Math.max(0, Math.round(t.carbohydrate + delta / 4))
@@ -36,15 +37,13 @@ export function adjustForDay(t: MacroTargets | null, conf: DayTargetsConf | unde
   return { targets: out, delta }
 }
 
-const weekday = (iso: string) => new Date(iso + 'T12:00:00Z').getUTCDay()
-
 /**
  * Whether a date is a training day. Weekdays: fixed. The gym: a workout done that day, else the plan
  * for that day (routine = training, 'rest' = rest); unknown days count as rest.
  */
 export function isTrainingDay(conf: DayTargetsConf, date: string, og?: { done: Set<string>; plan: Record<string, string> } | null): boolean | null {
   if (!conf.enabled || conf.source === 'custom') return null
-  if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekday(date))
+  if (conf.source === 'weekdays' || !og) return conf.weekdays.includes(weekdayOf(date))
   if (og.done.has(date)) return true
   const p = og.plan[date]
   return p !== undefined ? p !== 'rest' : false

@@ -7,6 +7,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import crypto from 'node:crypto'
 import { atomicWrite } from './durable.ts'
+import { DAY_MS, dayOf } from '@forklift/core/time'
 
 /** Who did something: the member themselves, or someone on the other side of a grant or token. */
 export interface Actor {
@@ -53,7 +54,6 @@ interface ShareDoc {
 type ActorIn = { kind: string; id: string | null; name?: string }
 const isList = (v: unknown): v is unknown[] => Array.isArray(v)
 
-const DAY = 86400000
 const safe = (uid: string) => uid.replace(/[^a-zA-Z0-9_-]/g, '')
 
 const INBOX_DAYS = 365
@@ -99,7 +99,7 @@ export function createShareLog({
   }
   function write(uid: string, doc: ShareDoc) {
     // Retention: older than keepDays goes, and the file never grows past maxEntries lines.
-    const cut = keepDays > 0 ? now() - keepDays * DAY : -Infinity
+    const cut = keepDays > 0 ? now() - keepDays * DAY_MS : -Infinity
     doc.log = doc.log.filter(e => e.at >= cut).slice(-maxEntries)
     // The inbox: an answered or expired item goes after INBOX_DAYS, an open one stays until it is
     // answered or its offer runs out. Undo material lives UNDO_DAYS (design 4.3: 30 days).
@@ -107,11 +107,11 @@ export function createShareLog({
     doc.inbox = doc.inbox
       .filter(i =>
         i.status === 'open'
-          ? !(i.expires && i.expires < t - INBOX_DAYS * DAY)
-          : (i.answeredAt || i.at) >= t - INBOX_DAYS * DAY
+          ? !(i.expires && i.expires < t - INBOX_DAYS * DAY_MS)
+          : (i.answeredAt || i.at) >= t - INBOX_DAYS * DAY_MS
       )
       .slice(-500)
-    doc.undo = doc.undo.filter(u => u.at >= t - undoDays * DAY).slice(-300)
+    doc.undo = doc.undo.filter(u => u.at >= t - undoDays * DAY_MS).slice(-300)
     fs.mkdirSync(dir, { recursive: true, mode: 0o700 })
     atomicWrite(file(uid), JSON.stringify(doc), 0o600)
     cache.set(uid, doc)
@@ -152,7 +152,7 @@ export function createShareLog({
     /** A look at one category: counted into today's line for that person and category. */
     noteAccess(uid: string, actor: ActorIn, cat: string): void {
       const doc = read(uid)
-      const day = new Date(now()).toISOString().slice(0, 10)
+      const day = dayOf(now(), 'UTC')
       const hit = doc.log.findLast(
         e =>
           e.ev === 'access' &&

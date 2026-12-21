@@ -6,6 +6,7 @@ import { and, eq, gte, isNotNull, lte } from 'drizzle-orm'
 import type { Db } from '@/db'
 import { diaryEntries } from '@/db/schema'
 import { DRINKS_SLOT } from './service'
+import { addDays } from '@forklift/core/time'
 
 const LOOK_BACK = 90
 
@@ -17,8 +18,6 @@ export interface Companion {
   energy: number | null
   with: string
 }
-
-const addDays = (iso: string, n: number) => new Date(Date.parse(iso + 'T12:00:00Z') + n * 86_400_000).toISOString().slice(0, 10)
 
 // The foods that come with this meal's foods in past meals, each with its share and what it comes with.
 function usualWith(here: { foodId: string | null; name: string }[], meals: Map<string, Set<string>>): Map<string, { score: number; with: string }> {
