@@ -176,19 +176,18 @@ then
 
 ```sh
 sdkmanager "emulator" "system-images/android-37.0/google_apis/x86_64"
-echo no | avdmanager create avd -n s24 -k "system-images;android-37.0;google_apis;x86_64" -d pixel_7
 ```
 
-Start it with `emulator -avd s24 -no-window -no-audio -gpu swiftshader_indirect -no-snapshot`, then
-`adb install -r -g <apk>`, `adb shell input tap <x> <y>` and `adb exec-out screencap -p > shot.png`.
-Playwright's `_android` reaches the app's WebView in a debug build. It takes 2 to 3 GB of RAM while it
-runs, which counts against the limits below, so stop it when done.
+`pnpm phone start` in `e2e/` does the rest: it makes the virtual device, starts it, installs this worktree's
+debug APK, connects it to this worktree's API and records the screen; `pnpm phone stop` stops it all. One
+session runs at a time on a machine, and it takes about 5 GB of RAM (the Android 37 image won't start with less than
+4 GB of its own). Everything it can do: [e2e/README.md](../e2e/README.md#on-the-phone).
 
 ## Limits
 
 - **Memory.** The dev machine has about 10 GB of RAM. A full stack with a browser (gym API,
   Vite, Postgres, Chromium) takes roughly 1.5 to 2 GB, so about 3 or 4 agents can run the whole app at
-  the same time. Many more can run unit tests or Testcontainers at once. Stop your stack when you're done.
+  the same time. The Android emulator takes about 5 GB, which is why only one runs. Many more can run unit tests or Testcontainers at once. Stop your stack when you're done.
 - **Ports bind to every interface** when the compose files run without `scripts/compose.mjs` (as a
   deployment does). Use the `compose:*` scripts in development, and `127.0.0.1` for anything else you
   start yourself.

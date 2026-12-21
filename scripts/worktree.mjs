@@ -14,6 +14,7 @@
 import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
+import { closeSessionOf } from './phone-lock.mjs'
 
 // ---- port layout --------------------------------------------------------------------------------
 // Slot 0 is the main checkout and keeps every app's own defaults. Worktree slot n (1..99) owns
@@ -259,13 +260,14 @@ function cmdList() {
   }
 }
 
-function cmdRm(args) {
+async function cmdRm(args) {
   const [name] = args._
   if (!validName(name)) throw new Error('usage: worktree.mjs rm <name> [--force]')
   const root = mainRoot()
   const dir = join(root, '.claude/worktrees', name)
   const wt = worktrees().find((w) => resolve(w.path) === dir)
 
+  await closeSessionOf(dir)
   // Containers and volumes first: they are found by compose project label, so this works even if
   // the compose files have changed since they were started.
   const project = `forklift-${name}`
@@ -316,7 +318,7 @@ if (import.meta.main) {
     process.exit(cmd ? 1 : 0)
   }
   try {
-    commands[cmd](parseArgs(rest))
+    await commands[cmd](parseArgs(rest))
   } catch (e) {
     console.error(`worktree.mjs ${cmd}: ${e.message}`)
     process.exit(1)
