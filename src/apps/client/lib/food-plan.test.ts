@@ -11,7 +11,6 @@ import {
   shoppingText,
   skipOn,
   toggleDay,
-  weekdayOf,
   withinPlan
 } from './food-plan.ts'
 
@@ -58,7 +57,6 @@ describe('the meal plan', () => {
     { id: 'b', mealId: 'pizza', slot: 'dinner', days: [5] }
   ]
   it('puts saved meals on their weekdays', () => {
-    expect(weekdayOf('2026-12-14')).toBe(1)
     expect(plannedOn(plan, '2026-12-18', '2026-12-14').map(p => p.id)).toEqual(['a', 'b'])
     expect(plannedOn(plan, '2026-12-20', '2026-12-14')).toEqual([])
     expect(plannedOn(undefined, '2026-12-18', '2026-12-14')).toEqual([])

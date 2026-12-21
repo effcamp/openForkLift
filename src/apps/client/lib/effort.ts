@@ -11,6 +11,7 @@ import { weekKey, weekStartOf, startOfWeek } from '@forklift/core/format'
 import { isWarmupRow, isFailureSet, modeForSet } from '@forklift/core/workout-model'
 import { isAssisted } from '@forklift/core/exercises'
 import type { Entry, SetRow, State, Workout } from '@forklift/core/model'
+import { DAY_MS } from '@forklift/core/time'
 
 type Maybe<T> = T | null | undefined
 /** What a resolver says of a set: an RIR, or one with where it came from. */
@@ -71,7 +72,7 @@ function eachDoneSet(S: Pick<State, 'workouts'>, fn: Visit): void {
 
 // A window in days, counted back from now. 0 = everything, which is also what an empty
 // history means for every caller here.
-const inWindow = (w: Workout, days: Maybe<number>): boolean => !days || workoutAt(w) > Date.now() - days * 86400000
+const inWindow = (w: Workout, days: Maybe<number>): boolean => !days || workoutAt(w) > Date.now() - days * DAY_MS
 
 // A set's RIR plus where it came from. The default resolver is logged effort only
 // (historical behaviour, unchanged); pass a resolver built on

@@ -16,12 +16,11 @@ import { loadOfWorkouts, rankOf, MUSCLE_NAME } from '@forklift/core/muscles'
 import { e1rmSeries, bestSetOf, formulaOf } from '@forklift/core/onerm'
 import { isAssisted } from '@forklift/core/exercises'
 import { weighInAt } from '@forklift/core/bodyweight'
-import { isoOf, todayISO, weekKey, weekStartOf } from '@forklift/core/format'
+import { todayISO, weekKey, weekStartOf } from '@forklift/core/format'
 import { activityTotals } from './activities.ts'
 import type { Entry, State, Weighin, Workout } from '@forklift/core/model'
 import type { BestSet, E1rmPoint } from '@forklift/core/onerm'
-
-const DAY = 86400000
+import { addDays, addMonths, daysBetween, eachDay, isDay } from '@forklift/core/time'
 
 /** A report's days, both ends included. */
 export interface ReportRange {
@@ -69,15 +68,7 @@ export interface ReportPr {
   best: BestSet | null
 }
 
-const dateOf = (iso: string): Date => new Date(iso + 'T12:00:00')
-const addDays = (iso: string, n: number): string => {
-  const d = dateOf(iso)
-  d.setDate(d.getDate() + n)
-  return isoOf(d)
-}
-const daysBetween = (a: string, b: string): number => Math.round((dateOf(b).getTime() - dateOf(a).getTime()) / DAY)
-const validIso = (s: unknown): s is string =>
-  typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && isoOf(dateOf(s)) === s
+const validIso = (s: unknown): s is string => isDay(s)
 
 /**
  * The days a report covers, both ends included. '7d' is the last seven days with today, '4w' the
@@ -93,14 +84,8 @@ export function reportRange(
     end = today
   if (range === '7d') start = addDays(today, -6)
   else if (range === '4w') start = addDays(today, -27)
-  else if (range === '3m') {
-    const d = dateOf(today)
-    const day = d.getDate()
-    d.setDate(1)
-    d.setMonth(d.getMonth() - 3)
-    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()))
-    start = addDays(isoOf(d), 1)
-  } else {
+  else if (range === '3m') start = addDays(addMonths(today, -3), 1)
+  else {
     start = validIso(from) ? from : addDays(today, -27)
     end = validIso(to) ? to : today
     if (start > end) [start, end] = [end, start]
@@ -181,7 +166,7 @@ export function bucketsOf(
     unit === 'day' ? iso : unit === 'week' ? weekKey(iso, ws) : iso.slice(0, 7) + '-01'
   const buckets: Bucket[] = []
   const byKey: Record<string, Bucket | undefined> = {}
-  for (let d = from; d <= to; d = addDays(d, 1)) {
+  for (const d of eachDay(from, to)) {
     const k = keyOf(d)
     if (!byKey[k]) {
       const b: Bucket = { key: k, from: d, volume: 0, sets: 0, workouts: 0 }
@@ -226,7 +211,7 @@ export function calendarOf(
     t2 = q(0.5),
     t3 = q(0.75)
   const out: CalendarDay[] = []
-  for (let d = from; d <= to; d = addDays(d, 1)) {
+  for (const d of eachDay(from, to)) {
     const a = agg[d]
     const level = !a ? 0 : !a.volume ? 1 : a.volume >= t3 ? 4 : a.volume >= t2 ? 3 : a.volume >= t1 ? 2 : 1
     out.push({ d, n: a ? a.n : 0, volume: a ? Math.round(a.volume * 10) / 10 : 0, level })

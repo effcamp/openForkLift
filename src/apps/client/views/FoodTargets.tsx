@@ -11,7 +11,6 @@ import { useUI } from '../store/useUI.ts'
 import { patchSettings, saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
 import { DAYN, DAYS, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
-import { shiftDay } from '../lib/food-day.ts'
 import { latestWeightKg, kgToUnit, weightUnitOf } from '../lib/food-body.ts'
 import {
   DEFAULT_DAY_TARGETS,
@@ -34,6 +33,7 @@ import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
 import { energyIn, energyStep, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
+import { addDays } from '@forklift/core/time'
 import './food.css'
 
 const toast = (msg: string) => useUI.getState().toast(msg)
@@ -357,7 +357,7 @@ function TargetsForm({
             type="date"
             className="food-date"
             value={from}
-            max={shiftDay(today, 365)}
+            max={addDays(today, 365)}
             aria-label={t('From')}
             onChange={e => e.target.value && setFrom(e.target.value)}
           />

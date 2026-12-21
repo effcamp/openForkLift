@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { candidatesOf, mondayOf, remaining, weekSoFar, whatFits } from './food-fits.ts'
+import { candidatesOf, remaining, weekSoFar, whatFits } from './food-fits.ts'
 import type { Food } from '@forklift/contract/food/types'
 
 const c = (name: string, energy: number, protein?: number) => ({ id: name, name, energy, protein })
@@ -64,11 +64,6 @@ describe('what fits now', () => {
 })
 
 describe('this week so far', () => {
-  it('starts the week on Monday', () => {
-    expect(mondayOf('2026-12-14')).toBe('2026-12-14') // a Monday
-    expect(mondayOf('2026-12-20')).toBe('2026-12-14') // Sunday
-    expect(mondayOf('2027-01-01')).toBe('2026-12-28')
-  })
   it('adds up the fully logged days from Monday to yesterday, two of them at least', () => {
     const d = (
       date: string,

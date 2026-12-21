@@ -1,6 +1,7 @@
 // Reading a diary day back for the Food screen: the day's headline numbers against its targets,
 // and stepping between days. Pure, so the rules have tests beside them.
 import type { DayTargets, NutrientMap, NutrientTotals } from '@forklift/contract/food/types'
+import { isDay } from '@forklift/core/time'
 
 /** The four numbers the day view leads with, in this order. */
 export const MACROS = ['energy', 'protein', 'carbohydrate', 'fat'] as const
@@ -39,18 +40,9 @@ export function macroLines(t: NutrientTotals, targets: DayTargets | null): Macro
 /** kcal for a list row: whole numbers; null when the entry does not know its energy. */
 export const kcalOf = (n: NutrientMap): number | null => (typeof n.energy === 'number' ? Math.round(n.energy) : null)
 
-/** The calendar day `days` away from an ISO date. Noon, so a clock change never skips or repeats a day. */
-export function shiftDay(iso: string, days: number): string {
-  const d = new Date(iso + 'T12:00:00Z')
-  d.setUTCDate(d.getUTCDate() + days)
-  return d.toISOString().slice(0, 10)
-}
-
 /** A date from the address (?date=), or today when it is missing or not a real day. */
 export function dayFrom(param: string | null | undefined, today: string): string {
-  if (!param || !/^\d{4}-\d{2}-\d{2}$/.test(param)) return today
-  const d = new Date(param + 'T12:00:00Z')
-  return Number.isNaN(d.getTime()) || d.toISOString().slice(0, 10) !== param ? today : param
+  return param && isDay(param) ? param : today
 }
 
 /**

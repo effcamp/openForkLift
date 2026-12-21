@@ -24,6 +24,7 @@ import { displayScale } from '../lib/effort.ts'
 import CardHead from './CardHead.tsx'
 import Icon from './Icon.tsx'
 import type { State } from '@forklift/core/model'
+import { addDays } from '@forklift/core/time'
 
 export type { Insight }
 
@@ -312,7 +313,7 @@ export default function DailyFormCard({
     })
   if (shows === 'offer') return <OfferCard setOn={setOn} />
 
-  const recent = days.filter(d => d.d > isoBack(today, 14))
+  const recent = days.filter(d => d.d > addDays(today, -14))
   const todays = days.find(d => d.d === today)
   const score = todays ? formScore(todays) : null
   const title = dayTitle(score)
@@ -337,10 +338,4 @@ export default function DailyFormCard({
       <Findings insights={insights} progress={progress} S={S} />
     </div>
   )
-}
-
-function isoBack(iso: string, n: number) {
-  const d = new Date(iso + 'T12:00:00')
-  d.setDate(d.getDate() - n)
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 }

@@ -3,16 +3,16 @@
 // what was logged. The arrows keep their place whatever day is shown.
 import { t } from '@forklift/core/i18n'
 import { fmtDate } from '@forklift/core/format'
-import { shiftDay } from '../lib/food-day.ts'
 import { lastPlanDay } from '../lib/food-plan.ts'
 import { foodCalendarSheet } from './FoodCalendar.tsx'
 import Icon from './Icon.tsx'
+import { addDays } from '@forklift/core/time'
 
 /** "Today", "Yesterday", or the date. */
 export function dayTitle(date: string, today: string): string {
   if (date === today) return t('Today')
-  if (date === shiftDay(today, -1)) return t('Yesterday')
-  if (date === shiftDay(today, 1)) return t('Tomorrow')
+  if (date === addDays(today, -1)) return t('Yesterday')
+  if (date === addDays(today, 1)) return t('Tomorrow')
   return fmtDate(date, true)
 }
 
@@ -21,7 +21,7 @@ export default function FoodDayBar({ date, today, go }: { date: string; today: s
   const last = lastPlanDay(today)
   return (
     <div className="food-daybar">
-      <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(shiftDay(date, -1))}>
+      <button type="button" className="iconbtn" aria-label={t('Previous day')} onClick={() => go(addDays(date, -1))}>
         <Icon name="chevronLeft" />
       </button>
       <div className="food-daybar-m">
@@ -49,7 +49,7 @@ export default function FoodDayBar({ date, today, go }: { date: string; today: s
         className="iconbtn"
         aria-label={t('Next day')}
         disabled={date >= last}
-        onClick={() => go(shiftDay(date, 1))}
+        onClick={() => go(addDays(date, 1))}
       >
         <Icon name="chevronRight" />
       </button>
