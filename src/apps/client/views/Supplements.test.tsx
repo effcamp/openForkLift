@@ -84,6 +84,19 @@ const stackOn = (date: string): StackItem[] =>
       intakeCount: 0
     }
   }))
+const takenAt = (
+  { id: supplementId, name, brand, servingQuantity, servingUnit }: Supplement,
+  time: string
+): Intake => ({
+  id: id(200),
+  supplementId,
+  date: todayISO(),
+  takenAt: '2026-12-15T12:00:00.000Z',
+  scheduledTime: time,
+  servings: 2,
+  countsTowardTotals: true,
+  snapshot: { name, brand, servingQuantity, servingUnit }
+})
 const saved = (which: string, b: SupplementBody): Supplement => ({
   ...product(0, b.name),
   ...b,
@@ -111,14 +124,7 @@ const serve = () =>
     },
     'food.intakes.list': () => ({ items: taken }),
     'food.intakes.take': (b: Pick<Intake, 'supplementId' | 'date' | 'scheduledTime' | 'servings'>) => {
-      const { name, brand, servingQuantity, servingUnit } = named(b.supplementId ?? '')
-      const intake: Intake = {
-        ...b,
-        id: id(200 + ++made),
-        takenAt: '2026-12-15T12:00:00.000Z',
-        countsTowardTotals: true,
-        snapshot: { name, brand, servingQuantity, servingUnit }
-      }
+      const intake = { ...takenAt(named(b.supplementId ?? ''), ''), ...b, id: id(200 + ++made) }
       taken = [intake, ...taken]
       return { intake }
     },
@@ -215,9 +221,11 @@ describe('a dose', () => {
     expect(await screen.value('Servings per dose')).toBe('3')
     // one taken elsewhere meanwhile is taken: nothing is left to do here
     s.fail('food.intakes.take', 409, 'already_taken')
+    taken = [takenAt(MAGNESIUM, '08:00')]
     await screen.tap('Take now')
     await screen.until(() => expect(screen.said()).toBe('Already taken for this time'))
     await screen.until(() => expect(screen.sheet()).toBeNull())
+    await screen.until(() => expect(screen.page()).toContain('Dose taken'))
   })
 })
 
