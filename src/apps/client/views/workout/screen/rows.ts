@@ -8,6 +8,7 @@
 // the running hold (its callback writes the seconds to a row) and the rest a set started
 // (timer.forSet). Removing the set either one belongs to stops it first; Undo does not start it
 // again. Rows above or below just shift.
+import { noteCut } from '@forklift/core/cut-sets'
 import { cleanupSg, copyRowAt, copySpanAt, insertRowAt, removeRowAt, setSpanAt } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { SetRow } from '@forklift/core/model'
@@ -24,6 +25,8 @@ interface UndoToken {
   i: number
   rows?: SetRow[]
   row?: SetRow
+  /** The exercise's cut sets before it (core/cut-sets.ts). */
+  cut?: number
 }
 
 /** The row a hold was started on. */
@@ -78,6 +81,14 @@ function stopTimersOf(idx: number, inSpan: (j: number | null | undefined) => boo
   return stopped
 }
 
+/** Stops the hold of exercise `idx`, whichever of its sets it is on. */
+export function stopHoldOf(idx: number) {
+  const ui = useUI.getState()
+  if (!ui.work || (holdAt?.idx !== idx && ui.work.owner?.idx !== idx)) return
+  holdAt = null
+  ui.stopWork()
+}
+
 /** Removes set `i` of active entry `idx`, with an Undo on the toast. In a live session one set
  *  always stays (removeRowAt); the editor of a saved workout may take them all. */
 export function deleteActiveSet(idx: number, i: number, { editing = false } = {}) {
@@ -102,13 +113,19 @@ export function deleteActiveSet(idx: number, i: number, { editing = false } = {}
     idx,
     entryId: e.id,
     i: start,
-    rows: structuredClone(e.sets.slice(start, start + count))
+    rows: structuredClone(e.sets.slice(start, start + count)),
+    ...(e.cut ? { cut: e.cut } : {})
   }
   useStore.getState().update((s: Live) => {
     const en = s.active?.entries?.[idx]
     if (!en) return
-    if (editing) en.sets.splice(start, count)
-    else en.sets = removeRowAt(en.sets, i)
+    if (editing) {
+      en.sets.splice(start, count)
+      return
+    }
+    en.sets = removeRowAt(en.sets, i)
+    // A planned set taken off is one cut, not one missed.
+    noteCut(en, token.rows)
   }, true)
   const msg = warm ? t('Warm-up gone.') : stopped ? t('Set {0} gone. Its timer stopped too.', n) : t('Set {0} gone.', n)
   ui.toast(msg, { action: t('Undo'), onAction: () => undoDeleteSet(token) })
@@ -137,6 +154,8 @@ export function undoDeleteSet(token: UndoToken) {
   useStore.getState().update((s: Live) => {
     const en = s.active.entries[at]!
     en.sets = (rows as SetRow[]).reduce((acc: SetRow[], r: SetRow, k: number) => insertRowAt(acc, i + k, r), en.sets)
+    if (token.cut) en.cut = token.cut
+    else delete en.cut
   }, true)
   setUI({ setFlash: { idx: at, i, id: ++flashSeq } })
   return true

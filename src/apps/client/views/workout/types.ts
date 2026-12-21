@@ -64,6 +64,8 @@ export interface BlockProps {
   onRest: (() => void) | null
   onNoProg: ((on: boolean) => void) | null
   routineUpdate: { sub: string; run: () => void } | null
+  /** Skips the exercise for today; null when nothing of it is open. */
+  onSkip?: (() => void) | null
   onSwap: () => void
   onSwapBackup: (id: string) => void
   onMoveUp: () => void

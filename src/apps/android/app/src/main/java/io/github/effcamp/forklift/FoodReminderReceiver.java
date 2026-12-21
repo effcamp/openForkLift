@@ -7,7 +7,7 @@ import android.content.Intent;
 
 /**
  * The food reminders' alarm (FoodReminders.ring), the tap on a reminder's action (FoodReminders.act),
- * on a snooze length (FoodReminders.snooze) or on More… (FoodReminders.more), and what makes the
+ * on a snooze length (FoodReminders.snooze) or on More (FoodReminders.more), and what makes the
  * alarm need setting again: a reboot, this app updated, the phone's time or zone changed, the
  * exact-alarm permission granted or taken. Never exported: only its own PendingIntents and the
  * system reach it.
