@@ -10,7 +10,9 @@ import type { PastSession, ProgressionRule, Restart } from '../types.ts'
  */
 export function restartReps(cfg: ExCfg, last: PastSession, { newWeight }: Restart, lastGoal?: number): number {
   const { reps: top, repsMin: bottom } = repRangeOf(cfg, lastGoal)
-  return newWeight ? bottom : Math.min(top, Math.max(bottom, (last.low ?? 0) + repStep(cfg)))
+  // A short workout stands for the reps it asked for, not for having managed them.
+  const step = last.short ? 0 : repStep(cfg)
+  return newWeight ? bottom : Math.min(top, Math.max(bottom, (last.low ?? 0) + step))
 }
 
 export const double: ProgressionRule = {

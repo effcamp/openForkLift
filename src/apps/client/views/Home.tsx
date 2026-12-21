@@ -14,8 +14,8 @@ import {
   weighInsSheet,
   workoutDetailSheet
 } from '../sheets.tsx'
-import { startOrPreview, startPickerSheet } from '../components/StartSheets.tsx'
-import { daySessionsStatus } from '../lib/day-sessions.ts'
+import { startOrPreview, startPickerSheet, startShort } from '../components/StartSheets.tsx'
+import { daySessionsStatus, nextSessionIds } from '../lib/day-sessions.ts'
 import { deriveSessionName } from '../lib/session-merge.ts'
 import LineChart from '../components/LineChart.tsx'
 import Icon from '../components/Icon.tsx'
@@ -375,11 +375,18 @@ function TodayCard({
 function TodayActions({ S, rotating, todayName }: { S: State; rotating: boolean; todayName: string }) {
   const canRest = canRestOn(S, todayISO())
   const behindRest = plannedWithoutRest(S, todayISO())
+  // Today's session, while there is one to do.
+  const next = nextSessionIds(S)
   return (
     <div className="today-acts">
       <Button size="sm" variant="ghost" className="dim" icon="swap" onClick={startPickerSheet}>
         {t('Choose a different workout')}
       </Button>
+      {next && (
+        <Button size="sm" variant="ghost" className="dim" icon="stopwatch" onClick={() => startShort(next)}>
+          {t('Short on time')}
+        </Button>
+      )}
       {/* A day off, and back again: the plan waits behind it (core/rest-day.ts). */}
       {canRest ? (
         <Button size="sm" variant="ghost" className="dim" icon="moon" onClick={() => restToday(S, rotating, todayName)}>

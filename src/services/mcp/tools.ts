@@ -1,6 +1,7 @@
 /* The read-only tools. Each handler returns JSON; labels.ts pre-substitutes any
    {0}/{1} template the lib returns so the LLM gets final text, not template strings.
    ISO dates are validated on the way in; the handlers never see 'yesterday'. */
+import { isShort } from '@forklift/core/cut-sets'
 import { backoffSetsOf, rpeTargetOf } from '@forklift/core/effort-target'
 import { z } from 'zod'
 import { defineTool } from './tool.ts'
@@ -469,6 +470,7 @@ export const listWorkouts = defineTool({
         duration_ms: w.end && w.start ? w.end - w.start : null,
         duration: w.end && w.start ? friendlyDuration(w.end - w.start) : null,
         prs: (w.prs ?? []).length,
+        ...shortOf(w),
         bodyweight_at_workout: w.bw || null,
         // The gym (equipment profile) it was done at, since 1.4.4; null before, or with no gyms.
         gym: gymOf(w)
@@ -482,6 +484,9 @@ const gymOf = (w: ProfileWorkout | undefined) => {
   const gym = w?.gym
   return (gym && typeof gym === 'object' && String(gym.name || '').trim()) || null
 }
+
+// Done "Short on time", for this many minutes: fewer sets on purpose, so not a miss or a loss.
+const shortOf = (w: ProfileWorkout) => (isShort(w) ? { short_on_time_minutes: w.short } : {})
 
 /** get_workout — full entry/set breakdown for one date. */
 export const getWorkout = defineTool({
@@ -531,6 +536,7 @@ export const getWorkout = defineTool({
       unit: S.unit || 'kg',
       bodyweight_at_workout: w.bw || null,
       gym: gymOf(w),
+      ...shortOf(w),
       volume: workoutVolume(w),
       sets_done: setsDone(w),
       sets_planned: setUnitsTotal(w.entries),

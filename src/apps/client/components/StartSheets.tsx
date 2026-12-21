@@ -1,9 +1,10 @@
 import { favRoutinesFirst, isFavRoutine } from '../lib/routine-favs.ts'
 import Icon from './Icon.tsx'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { startFlow, menuSheet } from '../sheets.tsx'
+import { startFlow, menuSheet, shortWorkoutSheet } from '../sheets.tsx'
+import { shortOnAt } from '../lib/short-session.ts'
 import { t, tn, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import { exCount, todayISO, DAYN, fmtDaysAgo } from '@forklift/core/format'
 import { setLabel } from '@forklift/core/history'
@@ -14,7 +15,7 @@ import { exOr } from '@forklift/core/exercises'
 import { speedUnitOf } from '@forklift/core/speed'
 import { glyphOf } from '../lib/glyphs.ts'
 import { leftoversBefore, type Leftovers } from '../lib/leftovers.ts'
-import { Button, Row } from './ui.tsx'
+import { Button, Row, Switch } from './ui.tsx'
 import MiniBodyMap from './MiniBodyMap.tsx'
 import type { Routine, State } from '@forklift/core/model'
 import { weekdayOf } from '@forklift/core/time'
@@ -32,6 +33,8 @@ const S = () => useStore.getState().S
 // the way it always did. Every start of a planned session goes through here.
 export function startOrPreview(routineIds?: string | readonly string[] | null) {
   const ids = idsOf(routineIds)
+  // Short on time stays on until it is switched off (#476), and never asks for more exercises.
+  if (shortOnAt(S()) && startShort(ids)) return
   // #985: the last session ended before its routine did. Asked once per such session, then the
   // answer is remembered (S.leftoverSeen) and Start goes back to one tap.
   const left = ids.length ? leftoversBefore(S(), todayISO(), ids) : null
@@ -41,6 +44,18 @@ export function startOrPreview(routineIds?: string | readonly string[] | null) {
     return
   }
   startFlow(ids)
+}
+
+/** Opens the quick version of a session (#476). False when there is nothing in it to shorten. */
+export function startShort(routineIds?: string | readonly string[] | null): boolean {
+  const ids = idsOf(routineIds)
+  if (!S().routines.some(r => ids.includes(r.id) && r.ex.length)) return false
+  shortWorkoutSheet(ids, () => startOrPreview(ids))
+  return true
+}
+/** Start from a widget: straight away, as it always did, but for a short week. */
+export function startFromWidget(ids: string[]) {
+  if (!shortOnAt(S()) || !startShort(ids)) startFlow(ids)
 }
 
 const answered = (left: Leftovers) =>
@@ -90,9 +105,10 @@ function StartPicker({ close }: { close: () => void }) {
   const planned = new Set(sessions.flatMap(x => x.ids))
   // Starred routines first (lib/routine-favs.ts, #327), each half in Plan's order.
   const others = favRoutinesFirst<Routine>((st.routines || []).filter((r: Routine) => !planned.has(r.id)))
+  const [short, setShort] = useState(shortOnAt(st) !== null)
   const go = (ids: string[]) => {
     close()
-    startOrPreview(ids)
+    if (!short || !startShort(ids)) startOrPreview(ids)
   }
   const nameOf = (s: DaySession) => deriveSessionName(s.routines.map(r => r.name))
   const firstOpen = sessions.find(x => !x.done)
@@ -105,7 +121,19 @@ function StartPicker({ close }: { close: () => void }) {
           ? t('Today is {0}. Or pick anything else.', sessions.map(nameOf).join(', '))
           : t('Rest day, but no one’s stopping you.')}
       </div>
-      {left && (
+      {(sessions.length > 0 || others.length > 0) && (
+        <div className="list menu-list" style={{ marginBottom: 14 }}>
+          <Row
+            icon="stopwatch"
+            iconTint="var(--acc)"
+            title={t('Short on time')}
+            subtitle={t('Pick a workout and get its quick version')}
+          >
+            <Switch checked={short} onChange={setShort} />
+          </Row>
+        </div>
+      )}
+      {left && !short && (
         <div className="list menu-list" style={{ marginBottom: 14 }}>
           <Row
             icon="history"
@@ -255,6 +283,19 @@ function Preview({ ids, close }: { ids: string[]; close: () => void }) {
         {t('Start {0}', name)}
       </Button>
       <div style={{ height: 8 }} />
+      {built.entries.length > 0 && (
+        <Button
+          variant="ghost"
+          className="dim"
+          icon="stopwatch"
+          onClick={() => {
+            close()
+            startShort(built.routineIds)
+          }}
+        >
+          {t('Short on time')}
+        </Button>
+      )}
       <Button variant="ghost" className="dim" icon="swap" onClick={other}>
         {t('Choose a different workout')}
       </Button>

@@ -3,7 +3,7 @@
 
 import { lastAcrossRoutines } from '../history.ts'
 import { gymSplitView } from '../gym-split.ts'
-import { CUT_WHY, FIRST_WHY, keptWeight, liftOf } from './lift.ts'
+import { againWhy, FIRST_WHY, keptWeight, liftOf } from './lift.ts'
 import { climbsReps, countStalls, isNewPlan } from './sessions.ts'
 import { setsReached, withoutLoad } from './bodyweight.ts'
 import type { ExCfg } from '../model.ts'
@@ -73,14 +73,17 @@ function newPlanWhy({ S, cfg, routine, mode }: Lift, last: PastSession, rule: Pr
  */
 function sameAgain(lift: TrainedLift, rule: ProgressionRule): Prescription {
   const { cfg, last, w, mode, policy } = lift
-  const again = { policy, kind: 'hold' as const, why: CUT_WHY }
+  const again = { policy, kind: 'hold' as const, why: againWhy(last) }
   if (mode === 'time') return { ...again, sec: last.goal || cfg.sec }
   const reps = last.goal || cfg.reps || undefined
   if (!(w > 0) && climbsReps(cfg)) {
     const { reached: _reached, ...sets } = setsReached(lift)
     return { ...again, weight: 0, reps, ...sets, ...rule.again?.(lift) }
   }
-  return { ...again, ...(w > 0 ? { weight: w } : {}), reps, ...rule.again?.(lift) }
+  // With "Last time" for the reps (session-start.ts startsFromLast), rows that opened above the aim still do.
+  const full = lift.sessions.findLast(s => !s.neutral)
+  const beyond = last.short === true && !rule.climbsRange && reps === cfg.reps && (full?.low ?? 0) >= (reps ?? 0)
+  return { ...again, ...(w > 0 ? { weight: w } : {}), ...(beyond ? {} : { reps }), ...rule.again?.(lift) }
 }
 
 export function prescribe(

@@ -4,6 +4,8 @@ import { t } from '@forklift/core/i18n'
 import { EXIDX } from '@forklift/core/exercises'
 import { fmtNum } from '@forklift/core/format'
 import { exView, viewEntry } from '@forklift/core/ex-unit'
+import { isShort } from '@forklift/core/cut-sets'
+import { shortAim } from '@forklift/core/short-session'
 import { easedSets, keepPlannedWeights } from '@forklift/core/effort-target'
 import Icon from '../../components/Icon.tsx'
 import { progressionGuidance, type Guidance } from '../../lib/progression-copy.ts'
@@ -76,6 +78,23 @@ function Eased({ b }: { b: Block }) {
   )
 }
 
+// How the one set of a workout short on time is meant (core/short-session.ts).
+function ShortAim({ b }: { b: Block }) {
+  const { active } = b.S
+  const aim = isShort(active) && !b.props.editing ? shortAim(b.S, b.entry) : null
+  if (!aim) return null
+  return (
+    <div className="progline">
+      <Icon name="stopwatch" />
+      <span>
+        {aim === 'top'
+          ? t('One top set. Do as many good reps as you have, and stop with 1 or 2 left.')
+          : t('One set, to failure.')}
+      </span>
+    </div>
+  )
+}
+
 export function ProgressionLines({ b, guidance }: { b: Block; guidance: Guidance | null }) {
   const { plan } = b.entry
   // The skill ladder (core/ladders.ts): the next rung, and one tap to put it in the routine.
@@ -83,6 +102,7 @@ export function ProgressionLines({ b, guidance }: { b: Block; guidance: Guidance
   return (
     <>
       {guidance && <Reason b={b} guidance={guidance} />}
+      <ShortAim b={b} />
       <Eased b={b} />
       {rung && <LadderNext entry={b.entry} next={rung} />}
     </>
