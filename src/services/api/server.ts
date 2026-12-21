@@ -2285,7 +2285,9 @@ async function healthDb<T>(query: Promise<T>): Promise<T> {
   try {
     return await query
   } catch (e) {
-    throw new Error(`health records: the database refused (${errCode(e) ?? 'no code'})`)
+    const code = e && typeof e === 'object' && 'code' in e && typeof e.code === 'string' ? e.code : 'no code'
+    // oxlint-disable-next-line preserve-caught-error -- the cause is what must not reach the log
+    throw new Error(`health records: the database refused (${code})`)
   }
 }
 const ops = {

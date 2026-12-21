@@ -153,18 +153,18 @@ const bytesOf = (records: ExportedRecord[]) => records.reduce((n, r) => n + JSON
 
 /** `records` in parts the server takes. */
 export function parts(records: ExportedRecord[]): ExportedRecord[][] {
-  const out: ExportedRecord[][] = [[]]
+  let last: ExportedRecord[] = []
+  const out = [last]
   let bytes = 0
   for (const r of records) {
     const n = JSON.stringify(r).length
-    const last = out[out.length - 1]!
     if (last.length && (last.length >= MAX_RECORDS || bytes + n > MAX_BYTES)) {
-      out.push([r])
-      bytes = n
-    } else {
-      last.push(r)
-      bytes += n
+      last = []
+      out.push(last)
+      bytes = 0
     }
+    last.push(r)
+    bytes += n
   }
   return out
 }
@@ -213,29 +213,25 @@ async function sendFrom(r: Pass, type: string, start: string | null): Promise<vo
     held = to
     return true
   }
-  // Sends a part; one the server refuses, in halves, until the record it won't have is alone. `mid`
-  // is the cursor to leave behind before the last half: that of the page being sent.
-  const put = async (records: ExportedRecord[], deleted: string[], to: string, mid: string): Promise<number> => {
-    if (await call(records, deleted, to)) {
-      if (records.length) r.refusedInRow = 0
-      return 0
-    }
-    if (records.length > 1) {
-      const half = records.length >> 1
-      const n = await put(records.slice(0, half), [], mid, mid)
-      return n + (await put(records.slice(half), deleted, to, mid))
-    }
-    if (++r.refusedInRow >= REFUSED_RUN) throw new ServerError({ status: 400 })
-    await call([], deleted, to)
-    return 1
-  }
+  // Sends a page in parts the server takes; a part it refuses, in halves, until the record it won't have
+  // is alone. The cursor moves on to `next` with the last of them, so a page cut off is sent again.
   const send = async (at: Cursor, next: Cursor, records: ExportedRecord[], deleted: string[] = []) => {
-    const mid = JSON.stringify(at)
-    const list = parts(records)
-    const last = list.pop()!
+    const todo = parts(records).toReversed()
     let refused = 0
-    for (const part of list) refused += await put(part, [], mid, mid)
-    refused += await put(last, deleted, JSON.stringify(next), mid)
+    for (let part = todo.pop(); part; part = todo.pop()) {
+      const last = !todo.length
+      if (await call(part, last ? deleted : [], JSON.stringify(last ? next : at))) {
+        if (part.length) r.refusedInRow = 0
+      } else if (part.length > 1) {
+        const half = part.length >> 1
+        todo.push(part.slice(half), part.slice(0, half))
+      } else {
+        if (++r.refusedInRow >= REFUSED_RUN) throw new ServerError({ status: 400 })
+        refused++
+        // The cursor still has to move, and the deletions to go.
+        if (last) todo.push([])
+      }
+    }
     const f = cached ?? OFF
     await change({ sent: f.sent + records.length - refused, refused: f.refused + refused }, false)
   }
@@ -320,10 +316,11 @@ let running: Promise<void> | null = null
 let again = false
 let doneAt = 0
 
-const onScreen = () => typeof document === 'undefined' || document.visibilityState !== 'hidden'
+const onScreen = () => document.visibilityState !== 'hidden'
 function mayRun(): boolean {
-  const now = nowRef?.()
-  return !!now && uploadOn(cached, now.user) && isOn(now.S, 'health') && onScreen()
+  if (!nowRef) return false
+  const { S, user } = nowRef()
+  return uploadOn(cached, user) && isOn(S, 'health') && onScreen()
 }
 
 async function pass(): Promise<void> {
@@ -435,13 +432,13 @@ export function initHealthUpload(now: Now): void {
   }
   // After the start has settled (the sign-in, the profile's own sync), and whenever it is back on screen.
   setTimeout(() => {
-    void isAndroid().then(async yes => {
-      if (!yes) return
+    void (async () => {
+      if (!(await isAndroid())) return
       await loadUpload()
       document.addEventListener('visibilitychange', () => {
         if (onScreen()) back()
       })
       back()
-    })
+    })()
   }, 5000)
 }

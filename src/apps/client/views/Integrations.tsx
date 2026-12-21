@@ -56,16 +56,13 @@ function useHealth(user: { id: string } | null) {
   useEffect(() => {
     if (!MOBILE) return
     let gone = false
-    Promise.all([healthStatus(), loadHealth() as Promise<Health>])
-      .then(([s, f]) => {
-        if (!gone) setH({ ...f, status: s?.status })
-      })
-      .catch(() => {})
-    loadUpload()
-      .then(u => {
-        if (!gone) setUpload(u)
-      })
-      .catch(() => {})
+    const load = async () => {
+      const [s, f, u] = await Promise.all([healthStatus(), loadHealth() as Promise<Health>, loadUpload()])
+      if (gone) return
+      setH({ ...f, status: s?.status })
+      setUpload(u)
+    }
+    load().catch(() => {})
     const off = onHealthChange((f: Health) => {
       if (!gone) setH(prev => ({ ...(prev || {}), ...f }))
     })

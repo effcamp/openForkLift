@@ -24,11 +24,17 @@ const m = vi.hoisted(() => ({
   result: { ok: true, reason: null } as { ok: boolean; reason: string | null }
 }))
 vi.mock('../store/useStore.ts', () => ({ useStore: (f: (s: unknown) => unknown) => f({ user: m.user }) }))
-vi.mock('../sheets.tsx', () => ({ confirmSheet: (o: unknown) => void (m.ask = o) }))
+vi.mock('../sheets.tsx', () => ({
+  confirmSheet: (o: unknown) => {
+    m.ask = o
+  }
+}))
 vi.mock('../lib/api.ts', () => ({ remoteAuth: () => ({ base: 'https://gym.example.com/' }) }))
 vi.mock('../lib/health-sync.ts', () => ({
   healthStatus: async () => ({ status: m.status }),
-  openHealthConnect: async () => void m.opened++
+  openHealthConnect: async () => {
+    m.opened++
+  }
 }))
 vi.mock('../lib/health-upload.ts', () => ({
   loadUpload: async () => m.file,
@@ -38,15 +44,17 @@ vi.mock('../lib/health-upload.ts', () => ({
     m.enabled++
     return m.result
   },
-  disableUpload: async () => void m.disabled++
+  disableUpload: async () => {
+    m.disabled++
+  }
 }))
 import { HealthUpload } from './HealthUpload.tsx'
 
 let host: HTMLElement
 let root: Root
-const toast = vi.fn()
+const toast = vi.fn<(text: string) => void>()
 const mount = () => act(async () => root.render(<HealthUpload toast={toast} />))
-const box = () => host.querySelector<HTMLElement>('[role="switch"], input[type="checkbox"]')!
+const box = () => host.querySelector<HTMLElement>('[role="switch"], input[type="checkbox"]')
 const row = (text: string) =>
   [...host.querySelectorAll<HTMLElement>('button, .row')].find(e => e.textContent.includes(text))
 beforeEach(() => {
@@ -65,7 +73,7 @@ afterEach(() => {
 it('is off, and asks before anything: what is sent, where, and what stays there', async () => {
   await mount()
   expect(host.textContent).toContain('Off: nothing is read for this or sent.')
-  act(() => box().click())
+  act(() => box()?.click())
   expect(m.enabled).toBe(0)
   const ask = m.ask as Ask
   for (const s of [
@@ -84,7 +92,7 @@ it('is off, and asks before anything: what is sent, where, and what stays there'
 it('says so when nothing was allowed, and asks nobody who is signed out', async () => {
   m.result = { ok: false, reason: 'denied' }
   await mount()
-  act(() => box().click())
+  act(() => box()?.click())
   await act(async () => (m.ask as Ask).onConfirm())
   expect(toast).toHaveBeenLastCalledWith('Health Connect permission not granted')
   act(() => root.unmount())
@@ -92,7 +100,7 @@ it('says so when nothing was allowed, and asks nobody who is signed out', async 
   m.user = null
   m.ask = null
   await mount()
-  act(() => box().click())
+  act(() => box()?.click())
   expect(m.ask).toBeNull()
   expect(toast).toHaveBeenLastCalledWith('Connect to your server first')
 })
@@ -101,10 +109,10 @@ it('on: the counts, the missing history with a way to allow it, and off without 
   m.file = { ...m.file, on: true, user: 'u1', sent: 1234, refused: 2, at: Date.now(), history: false }
   await mount()
   expect(host.textContent).toContain('1,234 records sent. 2 were refused by the server.')
-  await act(async () => row('Only the last 30 days')!.click())
+  await act(async () => row('Only the last 30 days')?.click())
   expect(m.enabled).toBe(1)
   expect(m.opened).toBe(1)
-  await act(async () => box().click())
+  await act(async () => box()?.click())
   expect(m.ask).toBeNull()
   expect(m.disabled).toBe(1)
 })

@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import type * as HealthUpload from './health-upload.ts'
 
 // #412: everything in Health Connect, to the server, a page at a time. The native side
 // (HealthConnectPlugin.java, one record type: HeartRate, and Steps where it matters) and the server
@@ -20,28 +21,49 @@ type Upload = {
   deleted: string[]
 }
 type Log = { up?: Rec; del?: string }
-const h = vi.hoisted(() => {
-  vi.stubEnv('VITE_MOBILE', '1')
-  return {
-    files: new Map<string, string>(),
-    hc: {} as Record<string, Rec[]>,
-    log: {} as Record<string, Log[]>,
-    calls: [] as unknown[][],
+interface World {
+  files: Map<string, string>
+  hc: Record<string, Rec[]>
+  log: Record<string, Log[]>
+  calls: unknown[][]
+  types: string[]
+  history: boolean
+  fail: null | ((name: string, o: Ask) => void)
+  server: {
+    cursors: Record<string, string>
+    rows: Map<string, { rec: Rec; gone: boolean }>
+    uploads: Upload[]
+    asked: number
+  }
+  refuse: null | ((u: Upload) => void)
+  after: null | ((u: Upload) => void)
+  visible: boolean
+  expired: boolean
+}
+/** What the app hands the native side. */
+interface Ask {
+  type: string
+  size: number
+  page?: string
+  token: string
+  from: string
+}
+const h = vi.hoisted(
+  (): World => ({
+    files: new Map(),
+    hc: {},
+    log: {},
+    calls: [],
     types: ['HeartRate'],
     history: true,
-    fail: null as null | ((name: string, o: Record<string, unknown>) => void),
-    server: {
-      cursors: {} as Record<string, string>,
-      rows: new Map<string, { rec: Rec; gone: boolean }>(),
-      uploads: [] as Upload[],
-      asked: 0
-    },
-    refuse: null as null | ((u: Upload) => void),
-    after: null as null | ((u: Upload) => void),
+    fail: null,
+    server: { cursors: {}, rows: new Map(), uploads: [], asked: 0 },
+    refuse: null,
+    after: null,
     visible: true,
     expired: false
-  }
-})
+  })
+)
 const refused = (status?: number, code?: string) => Object.assign(new Error('no'), { status, code })
 
 vi.mock('./mobile.ts', () => ({
@@ -51,7 +73,7 @@ vi.mock('./mobile.ts', () => ({
   writeJsonFile: async (n: string, v: unknown) => void h.files.set(n, JSON.stringify(v))
 }))
 vi.mock('./health-sync.ts', () => {
-  const call = (name: string, fn: (o: Record<string, never>) => unknown) => async (o: Record<string, never>) => {
+  const call = (name: string, fn: (o: Ask) => unknown) => async (o: Ask) => {
     h.calls.push([name, o])
     h.fail?.(name, o)
     return fn(o)
@@ -64,8 +86,8 @@ vi.mock('./health-sync.ts', () => {
     exportPage: call('exportPage', o => {
       const from = Number(o.page ?? 0)
       const list = newest(o.type)
-      const end = from + Number(o.size)
-      return { records: list.slice(from, end), page: end < list.length ? String(end) : null, ...day(o.type, list) }
+      const end = from + o.size
+      return { records: list.slice(from, end), page: end < list.length ? String(end) : null, ...day(o.type) }
     }),
     // Two changes at a time.
     exportChanges: call('exportChanges', o => {
@@ -79,16 +101,16 @@ vi.mock('./health-sync.ts', () => {
         deleted: part.flatMap(l => (l.del ? [l.del] : [])),
         token: String(from + part.length),
         more: from + 2 < log.length,
-        ...(part.length ? day(o.type, []) : {})
+        ...(part.length ? day(o.type) : {})
       }
     }),
     exportSteps: call('exportSteps', o => ({
-      records: [rec('steps-daily:' + String(o.from), 0, 'StepsDaily')],
+      records: [rec('steps-daily:' + o.from, 0, 'StepsDaily')],
       deleted: ['steps-daily:none'],
       next: o.from === '2026-05-01' ? '2026-08-09' : null
     }))
   }
-  const day = (type: string, _: unknown) => (type === 'Steps' ? { oldestDay: '2026-05-01' } : {})
+  const day = (type: string) => (type === 'Steps' ? { oldestDay: '2026-05-01' } : {})
   return { plugin: async () => ({ HC }) }
 })
 vi.mock('./trpc.ts', () => ({
@@ -138,7 +160,7 @@ const many = (n: number) => Array.from({ length: n }, (_, i) => rec('r' + i, i))
 const sent = () => h.server.uploads.flatMap(u => u.records.map(r => r.id))
 const file = () => JSON.parse(h.files.get('forklift-health-upload.json') ?? 'null') as Record<string, unknown> | null
 
-let hu: typeof import('./health-upload.ts')
+let hu: typeof HealthUpload
 let user: { id: string } | null
 let S: Record<string, unknown>
 // A start of the app: the module's memory gone, the phone's file and the server as they were.
@@ -225,7 +247,7 @@ describe('the first upload', () => {
   it('keeps nothing of a record on the phone', async () => {
     h.hc.HeartRate = many(3)
     await on()
-    expect(Object.keys(file()!).toSorted()).toEqual([
+    expect(Object.keys(file() ?? {}).toSorted()).toEqual([
       'at',
       'error',
       'history',
@@ -391,7 +413,7 @@ describe('off again, and other accounts', () => {
       off ??= hu.disableUpload()
     }
     await on()
-    await off
+    await Promise.resolve(off)
     expect(h.server.uploads).toHaveLength(1)
     expect(file()).toMatchObject({ on: false })
     await start()

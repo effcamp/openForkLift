@@ -40,13 +40,13 @@ export function HealthUpload({ toast }: { toast: (text: string) => void }) {
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     let gone = false
-    Promise.all([healthStatus(), loadUpload()])
-      .then(([s, f]) => {
-        if (gone) return
-        setThere(s.status === 'available')
-        setU(f)
-      })
-      .catch(() => {})
+    const load = async () => {
+      const [s, f] = await Promise.all([healthStatus(), loadUpload()])
+      if (gone) return
+      setThere(s.status === 'available')
+      setU(f)
+    }
+    load().catch(() => {})
     const off = onUploadChange(f => {
       if (!gone) setU(f)
     })
