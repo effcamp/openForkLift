@@ -26,12 +26,12 @@ test('the header says when the workout is over, on one line however narrow', asy
 
   // Two times 90 s to set up, 3 × 40 s of sets and 2 × 90 s of rest: 13 minutes.
   const left = page.locator('[data-time-left]')
-  await expect(left).toHaveText(/^−1[34] min · \d\d:\d\d$/)
-  await expect(page.locator('[data-time-said]')).toHaveText(/^About 1[34] minutes left, done around \d\d:\d\d$/)
+  await expect(left).toHaveText(/^−1[34] min · \d\d?:\d\d\s[AP]M$/)
+  await expect(page.locator('[data-time-said]')).toHaveText(/^About 1[34] minutes left, done around \d\d?:\d\d\s[AP]M$/)
 
   await page.getByRole('checkbox', { name: 'Set 1 done' }).first().click()
   await expect(page.locator('.whdr')).toContainText('1/6')
-  await expect(left).toHaveText(/^−1\d min · \d\d:\d\d$/)
+  await expect(left).toHaveText(/^−1\d min · \d\d?:\d\d\s[AP]M$/)
 
   // Two hours on, at 320 px with the largest text.
   await page.clock.fastForward('02:00:00')

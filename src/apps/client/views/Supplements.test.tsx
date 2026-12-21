@@ -184,7 +184,7 @@ beforeEach(() => {
 })
 
 /** "Taken 08:24" on a line of the day. */
-const TAKEN = /Taken \d\d:\d\d/
+const TAKEN = /Taken \d\d?:\d\d\s[AP]M/
 
 describe('the day', () => {
   const kept = (n: number, p: Supplement, schedule: StackSchedule | null = null): Kept => ({
@@ -209,7 +209,7 @@ describe('the day', () => {
     await screen.until(() => expect(count('Magnesium')).toBe(1))
     expect([count('Creatine'), count('Zinc')]).toEqual([1, 1])
     // what was taken without a time is on the day's list, not below it
-    expect(screen.page()).toMatch(/Today.*Magnesium.*12:00\u00a0PM.*Creatine.*Taken.*Other supplements.*Zinc/)
+    expect(screen.page()).toMatch(/Today.*Magnesium.*12:00\sPM.*Creatine.*Taken.*Other supplements.*Zinc/)
     // it opens as the others do: its schedule, and to take another
     await screen.tap(/^Creatine/)
     await screen.tap('Take now')
@@ -430,7 +430,7 @@ describe('a product', () => {
         favourite: false
       }
     ])
-    await screen.get(/^Zinc.*07:30/)
+    await screen.get(/^Zinc.*7:30\sAM/)
   })
 
   it('gets other times, and a save that fails keeps them in the sheet', async () => {
