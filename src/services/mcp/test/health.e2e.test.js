@@ -21,7 +21,7 @@ if (!HAVE_API && process.env.CI) throw new Error('api/node_modules is missing: r
 
 const A = 'u_health'
 const WATCH = 'com.example.watch'
-const HEALTH_TOOLS = ['get_health_days', 'get_health_overview', 'get_health_records', 'get_health_samples']
+const HEALTH_TOOLS = ['get_health_day', 'get_health_days', 'get_health_overview', 'get_health_records', 'get_health_samples']
 const phone = { Authorization: `Bearer ${tokenFor(`${A}:${Date.now() + 86400000}:0`)}` }
 
 // Local times in Halifax (-3 in summer).
@@ -33,6 +33,7 @@ const RECORDS = [
   ...Array.from({ length: 8 }, (_, h) => rec('HeartRate', at(6, 4, h), at(6, 4, h, 59), { samples: Array.from({ length: 360 }, (_, i) => [at(6, 4, h) + i * 10000, 50 + (i % 10)]) })),
   // From May on, a day without any now and then.
   ...Array.from({ length: 80 }, (_, i) => i).filter(i => i % 9).map(i => rec('RestingHeartRate', at(5, 1 + i, 8), null, { bpm: 55 + (i % 5) })),
+  rec('Vo2Max', at(6, 7, 8), null, { mlPerMinutePerKg: 44, note: 'made up '.repeat(20000) }),
   // A record long enough that a page of them does not fit.
   ...Array.from({ length: 30 }, (_, i) => rec('ExerciseSession', at(6, 5, 1) + i * 600000, at(6, 5, 1) + i * 600000 + 300000, { exerciseType: 56, notes: 'made up '.repeat(200) })),
   rec('MenstruationPeriod', at(6, 4, 0), at(6, 6, 0), {})
@@ -88,7 +89,7 @@ describe.skipIf(!HAVE_API)('the health tools', () => {
     const c = await connect({ workouts: 'apply', plans: 'apply', bodyweight: 'apply', measurements: 'apply', notes: 'view', nutrition: 'apply', reports: 'apply' })
     expect(await toolNames(c)).toEqual([])
     for (const name of HEALTH_TOOLS) {
-      const r = await c.callTool({ name, arguments: { type: 'HeartRate', from: '2026-06-04' } }).catch(e => ({ isError: true, content: [{ text: String(e) }] }))
+      const r = await c.callTool({ name, arguments: { type: 'HeartRate', from: '2026-06-04', date: '2026-06-04' } }).catch(e => ({ isError: true, content: [{ text: String(e) }] }))
       expect(r.isError, name).toBe(true)
       expect(JSON.stringify(r)).not.toMatch(/com\.example|bpm/)
     }
@@ -115,13 +116,17 @@ describe.skipIf(!HAVE_API)('the health tools', () => {
     expect(resting).toMatchObject({ unit: 'bpm', records: 71, first: '2026-05-02', last: '2026-07-19', days: 71, missing_days: 8, apps: [`${WATCH}: 71 records on 71 days`] })
 
     const days = await call(c, 'get_health_days', { from: '2026-05-01', to: '2026-07-19' })
-    expect(days.columns).toBe('day,asleepMinutes,sleepStart,sleepEnd,deepMinutes,remMinutes,restingHeartRateBpm,heartRateAverageBpm,workouts')
+    expect(days.columns).toBe('day,asleepMinutes,sleepStart,sleepEnd,deepMinutes,remMinutes,restingHeartRateBpm,nightHeartRateBpm,heartRateAverageBpm,workouts')
     expect(days.rows).toHaveLength(80)
-    expect(days.rows[0], 'nothing measured is empty, not 0').toBe('2026-05-01,,,,,,,,')
-    expect(days.rows.find(r => r.startsWith('2026-06-04'))).toBe('2026-06-04,450,23:30,07:00,60,0,59,54.5,')
+    expect(days.rows[0], 'nothing measured is empty, not 0').toBe('2026-05-01,,,,,,,,,')
+    expect(days.rows.find(r => r.startsWith('2026-06-04'))).toBe('2026-06-04,450,23:30,07:00,60,0,59,54.5,54.5,')
     expect(days.sources).toMatchObject({ sleep: WATCH, restingHeartRateBpm: WATCH })
     expect(days.nothing_measured).toContain('steps')
     expect(days.cut).toBeUndefined()
+
+    const one = await call(c, 'get_health_day', { date: '2026-06-04' })
+    expect(one).toMatchObject({ day: '2026-06-04', asleepMinutes: 450, nightHeartRateBpm: 54.5, sleep: [{ stages: ['23:30-06:00 light', '06:00-07:00 deep'] }] })
+    expect(one.heart_rate[0]).toBe('0,54.5,50,59,360')
 
     const night = { from: '2026-06-03T23:00', to: '2026-06-04T07:00' }
     const beats = await call(c, 'get_health_samples', { ...night, bucket_minutes: 60 })
@@ -157,6 +162,7 @@ describe.skipIf(!HAVE_API)('the health tools', () => {
     }
     expect(starts).toHaveLength(30)
     expect(new Set(starts).size).toBe(30)
+    expect((await call(c, 'get_health_records', { type: 'Vo2Max', from: '2026-06-07' })).records[0].note).toMatch(/cut, 160000 characters/)
     const night = await call(c, 'get_health_records', { type: 'SleepSession', from: '2026-06-03' })
     expect(night.records[0]).toMatchObject({ start: '2026-06-03T23:30:00-03:00', app: WATCH, stages: [{ at: '23:30-06:00 light' }, { at: '06:00-07:00 deep' }].map(s => s.at) })
   })

@@ -19,6 +19,8 @@ const ESTIMATES =
 const MISSING = 'A missing value means nobody measured it: it is unknown, not 0.'
 
 const app = z.string().max(300).optional()
+const FIRST_APP =
+  'Read this app first, by package name, wherever it has the number. If left out, the app with the most days.'
 const from = z
   .string()
   .max(40)
@@ -40,6 +42,7 @@ const COLUMNS = {
   deepMinutes: d => d.deepMinutes,
   remMinutes: d => d.remMinutes,
   restingHeartRateBpm: d => d.restingHeartRateBpm,
+  nightHeartRateBpm: d => d.nightHeartRateBpm,
   heartRateAverageBpm: d => d.heartRateAverageBpm,
   hrvRmssdMs: d => d.hrvRmssdMs,
   activeKcal: d => d.activeKcal,
@@ -89,7 +92,7 @@ const DEFAULT_COLUMNS = DAY_COLUMNS.slice(0, DAY_COLUMNS.indexOf('lightMinutes')
 const sourceName = (c: Column): string =>
   /^(asleep|sleep|deep|rem|light|awake|inBed|nap)/.test(c)
     ? 'sleep'
-    : c.startsWith('heartRate')
+    : c.startsWith('heartRate') || c === 'nightHeartRateBpm'
       ? 'heartRateAverageBpm'
       : c === 'totalKcalMinutes'
         ? 'totalKcal'
@@ -115,7 +118,8 @@ export function dayTable(answer: HealthAnswers['days'], asked: readonly Column[]
     days.flatMap(d => names.flatMap(n => (d.apps?.[n] ? [`${n}: ${d.apps[n]}`] : []))),
     s => s
   )
-  const partial = days.find(d => d.partial)?.day
+  // Those after the last upload have nothing at all: only what looks like a whole day needs the warning.
+  const partial = days.filter(d => d.partial && Object.keys(d).length > 2).map(d => d.day)
   return {
     time_zone: answer.timeZone,
     columns: ['day', ...columns].join(','),
@@ -123,7 +127,7 @@ export function dayTable(answer: HealthAnswers['days'], asked: readonly Column[]
     ...(columns.length < asked.length ? { nothing_measured: asked.filter(c => !columns.includes(c)) } : {}),
     sources: Object.fromEntries(names.flatMap(n => (sources[n] ? [[n, sources[n]]] : []))),
     ...(others.size ? { other_sources: [...others].map(([s, l]) => `${s} on ${l.length} days`) } : {}),
-    ...(partial ? { not_complete_from: partial } : {}),
+    ...(partial.length ? { partial_days: partial } : {}),
     ...(next
       ? { cut: `Not all days fit. Call again with from: "${next}" for the rest, or ask for fewer columns.` }
       : {})
@@ -132,10 +136,21 @@ export function dayTable(answer: HealthAnswers['days'], asked: readonly Column[]
 
 /* ------------------------------------------------------------- the records ---- */
 
+const isTime = (n: unknown): n is number => typeof n === 'number' && Math.abs(n) < 8e15
+// One record must not fill an answer: a long note or list is cut, and says so.
+const MAX_TEXT = 1000
+const MAX_LIST = 300
+function short(v: unknown): unknown {
+  if (typeof v === 'string' && v.length > MAX_TEXT) return `${v.slice(0, MAX_TEXT)}… (cut, ${v.length} characters)`
+  if (Array.isArray(v))
+    return [...v.slice(0, MAX_LIST).map(short), ...(v.length > MAX_LIST ? [`… ${v.length - MAX_LIST} more`] : [])]
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, short(x)]))
+  return v
+}
 // Sleep stages, workout segments and laps come with ms: as clock times of the record's own zone.
 const spanText = (o: Record<string, unknown>, tz: string): unknown => {
   const { start, end, stage, name, ...rest } = o
-  if (typeof start !== 'number' || typeof end !== 'number') return o
+  if (!isTime(start) || !isTime(end)) return o
   const at = `${clockOf(start, tz)}-${clockOf(end, tz)}`
   if (typeof name === 'string') return `${at} ${name}`
   return { at, ...(stage === undefined ? {} : { stage }), ...rest }
@@ -152,7 +167,12 @@ export function readableRecord(r: HealthRecord) {
       return [[k, v.map((x: unknown) => (x && typeof x === 'object' ? spanText(x as Record<string, unknown>, tz) : x))]]
     return [[k, v]]
   })
-  return { start: r.start, ...(r.end ? { end: r.end } : {}), app: r.app, ...Object.fromEntries(data) }
+  return {
+    start: r.start,
+    ...(r.end ? { end: r.end } : {}),
+    app: r.app,
+    ...(short(Object.fromEntries(data)) as object)
+  }
 }
 
 export const HEALTH_TOOLS = [
@@ -187,7 +207,7 @@ export const HEALTH_TOOLS = [
   }),
   defineTool({
     name: 'get_health_days',
-    description: `One line per calendar day of the user’s health data: steps, sleep, resting and average heart rate, HRV, energy, workouts, weight and more. The best start for trends and for anything over more than a day or two; months fit in one answer. ${MISSING} ${ESTIMATES} A night counts for the day the user woke up, so \`sleepStart\` is often the evening before; naps are apart. Each number is from one app (\`sources\`), so two apps counting the same walk are never added up. Days from \`not_complete_from\` on may still grow. Where \`totalKcalMinutes\` is under 1440, \`totalKcal\` covers only that much of the day. Food is better read with get_food_history, and lifting with list_workouts.`,
+    description: `One line per calendar day of the user’s health data: steps, sleep, resting and average heart rate, HRV, energy, workouts, weight and more. The best start for trends and for anything over more than a day or two; months fit in one answer. ${MISSING} ${ESTIMATES} A night counts for the day the user woke up, so \`sleepStart\` is often the evening before; naps are apart. Each number is from one app (\`sources\`), so two apps counting the same walk are never added up. Leave \`partial_days\` out of averages: the first day there is, and the one the phone last sent on. \`nightHeartRateBpm\` is the mean from 01:00 to 05:00, finer than the watch’s own rounded resting heart rate. Where \`totalKcalMinutes\` is under 1440, \`totalKcal\` covers only that much of the day. Food is better read with get_food_history, and lifting with list_workouts.`,
     schema: {
       from: z.iso.date().optional().describe('The first day, YYYY-MM-DD. 30 days up to `to` if left out.'),
       to: z.iso.date().optional().describe('The last day, included. Today if left out.'),
@@ -195,13 +215,37 @@ export const HEALTH_TOOLS = [
         .array(z.enum(DAY_COLUMNS as [Column, ...Column[]]))
         .max(DAY_COLUMNS.length)
         .optional()
-        .describe(`Which numbers. If left out: ${DEFAULT_COLUMNS.join(', ')}.`)
+        .describe(`Which numbers. If left out: ${DEFAULT_COLUMNS.join(', ')}.`),
+      app: app.describe(FIRST_APP)
     },
     handler: async p =>
       dayTable(
-        await healthCall(apiConfig(), 'days', { from: p.from, to: p.to }),
+        await healthCall(apiConfig(), 'days', { from: p.from, to: p.to, app: p.app }),
         p.columns?.length ? [...new Set(p.columns)] : DEFAULT_COLUMNS
       )
+  }),
+  defineTool({
+    name: 'get_health_day',
+    description: `Everything about one day of the user’s health data: every number there is, the night that ended that day with its stages, naps, workouts, and heart rate by the hour. For a question about one date, such as last night (today’s date). ${MISSING} ${ESTIMATES} \`sources\` says which app each number is from. With \`partial\`, the day is not whole.`,
+    schema: {
+      date: z.iso.date().describe('YYYY-MM-DD. A night is on the day the user woke up.'),
+      app: app.describe(FIRST_APP)
+    },
+    async handler(p) {
+      const a = await healthCall(apiConfig(), 'day', { date: p.date, app: p.app })
+      return {
+        time_zone: a.timeZone,
+        ...a.day,
+        sources: a.sources,
+        sleep: a.sleep.map(s => ({
+          start: s.start,
+          end: s.end,
+          stages: fitting(s.stages.map(x => `${clock(x.start)}-${clock(x.end)} ${x.name}`))
+        })),
+        heart_rate_columns: 'hour,average,min,max,readings',
+        heart_rate: a.heartRateByHour.map(h => [h.hour, h.average, h.min, h.max, h.count].join(','))
+      }
+    }
   }),
   defineTool({
     name: 'get_health_samples',
@@ -215,7 +259,7 @@ export const HEALTH_TOOLS = [
         .number()
         .int()
         .min(0)
-        .max(1440)
+        .max(60)
         .default(5)
         .describe('Minutes per line: 1, 5 or 60, for example. 0 gives every reading as it was taken: a lot of lines.'),
       app: app.describe('Only this app’s, by package name. If left out, the app with the most days.')

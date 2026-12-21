@@ -74,6 +74,7 @@ Twenty-one read-only tools, and eight that write:
 | `get_app_usage` | Which screens and buttons of the app are used most, and which hardly ever ([USAGE_STATS.md](../../../docs/USAGE_STATS.md))? |
 | `get_health_overview` | What did my phone send from Health Connect: which types, since when, from which apps, with which gaps? |
 | `get_health_days` | One line per day: steps, sleep, resting and average heart rate, HRV, energy, workouts, weight. Months fit in one answer. |
+| `get_health_day` | Everything about one date: the night that ended then with its stages, naps, workouts, heart rate by the hour. |
 | `get_health_samples` | Heart rate through a night or a workout, in buckets of minutes or every reading. |
 | `get_health_records` | Single records as an app wrote them: a night with its stages, each blood pressure reading. |
 
