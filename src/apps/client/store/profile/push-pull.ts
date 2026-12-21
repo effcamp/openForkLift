@@ -31,6 +31,8 @@ import { t } from '@forklift/core/i18n'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
+  // A record another tab has just pulled, and this copy does not have yet, would go out as deleted.
+  syncFromSaved(ctx)
   const r = loadRecs(ctx)
   noteUntimed(ctx, r)
   const force = ctx.forceNext,
@@ -95,11 +97,13 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // As storage has it by now: another tab may have edited something, or heard this answer first.
   syncFromSaved(ctx)
   loadRecs(ctx)
-  if (r.inflight?.[0]?.opId !== batch[0]?.opId) return true
+  const settled = () => r.inflight?.[0]?.opId !== batch[0]?.opId
+  if (settled()) return true
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322).
   if (kept.some(x => x.status === 'kept') && !(await pullRecords(ctx, tok))) return false
+  if (settled()) return true // by another tab, while this one pulled
   // With what a pull took of these records while they waited (applyPulled).
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)

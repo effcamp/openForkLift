@@ -130,11 +130,16 @@ batch sent without an answer yet, which goes again as it is so the server answer
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
-    the batch on its way counts as edited since.
-  - **A clock that was changed**: a time before the server's last answer, or one in the server's future, cannot
-    be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
+    the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
+  - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
+  - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
+    in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
-    leaves a time that could be right, is not noticed.
+    leaves a time that could be right and is later than the edit before it, is not noticed.
+- **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it is
+  there, so the copy saved last is the later one: a tab takes it when it hears of it, before each edit and
+  before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
+  pushed as if it had been edited here.
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it

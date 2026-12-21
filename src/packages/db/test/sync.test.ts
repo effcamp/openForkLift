@@ -264,12 +264,12 @@ void test('a change on the current version never makes the record look older tha
 
 void test('a record deleted twice is deleted since the last time: an edit made in between does not bring it back', async () => {
   const send = (opId: string, baseVersion: number, at: number, rest: { deleted: true } | { data: unknown }) =>
-    applyChanges(db, [{ opId, kind: 'workout', id: 'w9', baseVersion, at, ord: 9, ...rest }]).then(r => r[0])
-  const w9 = { ...w3, id: 'w9' }
-  await send('twice-1', 0, 1000, { data: w9 })
+    applyChanges(db, [{ opId, kind: 'workout', id: 'w12', baseVersion, at, ord: 9, ...rest }]).then(r => r[0])
+  const w12 = { ...w3, id: 'w12' }
+  await send('twice-1', 0, 1000, { data: w12 })
   assert.equal((await send('twice-2', 1, 2000, { deleted: true }))?.status, 'ok')
   const again = await send('twice-3', 1, 4000, { deleted: true })
   assert.ok(again?.status === 'ok' && again.version === 2)
-  assert.equal((await send('twice-4', 1, 3000, { data: { ...w9, name: 'Between' } }))?.status, 'kept')
-  assert.equal((await send('twice-5', 1, 5000, { data: { ...w9, name: 'After' } }))?.status, 'ok')
+  assert.equal((await send('twice-4', 1, 3000, { data: { ...w12, name: 'Between' } }))?.status, 'kept')
+  assert.equal((await send('twice-5', 1, 5000, { data: { ...w12, name: 'After' } }))?.status, 'ok')
 })

@@ -1,0 +1,151 @@
+// @vitest-environment happy-dom
+
+/* Two tabs of one browser, both open and signed in, while another device edits the same records: in both, as
+   on the server, the edit made last stands (lib/edit-times.ts), and what one tab pulled is not undone by the
+   other's older copy (store/profile/tabs.ts). */
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+const wire = vi.hoisted(() => ({ answer: null }))
+vi.mock('../lib/api.ts', async () => {
+  const api = (...a) => wire.answer(...a)
+  return { api, trpcFetch: (await import('../test/utils/trpc.ts')).trpcOverRest(api), setRemoteAuth: vi.fn() }
+})
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
+
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+
+const clone = v => JSON.parse(JSON.stringify(v))
+const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], note })
+const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve() }
+const shown = S => new Map([...S.workouts.map(w => [w.id, w.note]), ['rest', S.restSec]])
+/** The browser tells the tabs that one of them saved. */
+const tell = () => window.dispatchEvent(Object.assign(new Event('storage'), { key: 'gym_state_wid', newValue: localStorage.getItem('gym_state_wid') }))
+
+let tabs, server, clock
+
+async function openTab() {
+  vi.resetModules()
+  const { useStore } = await import('./useStore.ts')
+  useStore.setState({ user: { id: 'me' }, ready: true })
+  tabs.push(useStore)
+}
+
+beforeEach(async () => {
+  clock = Date.UTC(2026, 11, 1, 12)
+  tabs = []
+  vi.spyOn(Date, 'now').mockImplementation(() => clock)
+  localStorage.clear()
+  localStorage.setItem('gym_owner', 'me')
+  let whole
+  server = recordServer({ mockImplementation: f => { whole = f } },
+    { ...clone(DEF), unit: 'kg', workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] })
+  wire.answer = async (path, opts) => ({ ...await whole(path, opts), now: clock })
+  await openTab()
+  await settle()
+  await openTab()
+  server.posts.length = 0
+})
+afterEach(() => {
+  vi.restoreAllMocks()
+  for (const t of tabs) t.setState({ user: null, ready: false })
+  localStorage.clear()
+})
+
+/** Each tab asks a few times, in turn; the last round has nothing left to send. */
+async function settle() {
+  for (let i = 0; i < 5; i++) for (const t of tabs) {
+    clock += 10_000
+    await t.getState().pullState()
+    tell()
+    await flush()
+  }
+  const posts = server.posts.length
+  for (const t of tabs) await t.getState().pullState()
+  expect(server.posts.length).toBe(posts)
+}
+function there(mut) {
+  const S = server.doc()
+  mut(S)
+  server.sendFrom(server.seen(), S, clock)
+}
+const everywhere = () => [...tabs.map(t => t.getState().S), server.doc()].map(shown)
+
+it('what another device changed or deleted is taken by both, and neither puts it back', async () => {
+  there(S => { S.restSec = 45; S.workouts = S.workouts.filter(w => w.id !== 'w1') })
+  await tabs[0].getState().pullState()
+  tell()
+  await settle()
+  for (const S of everywhere()) expect([...S]).toEqual([['w2', 'other'], ['rest', 45]])
+  expect(server.sent()).toEqual([])
+})
+
+it('an edit in a tab that has not heard of the other yet keeps what that one pulled', async () => {
+  there(S => { S.workouts = S.workouts.filter(w => w.id !== 'w1') })
+  await tabs[0].getState().pullState()
+  tabs[1].getState().update(S => { S.restSec = 45 })
+  await settle()
+  for (const S of everywhere()) expect([...S]).toEqual([['w2', 'other'], ['rest', 45]])
+})
+
+it('a push of a tab that has not heard of the other yet deletes nothing that one pulled', async () => {
+  there(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
+  await tabs[0].getState().pullState()
+  await tabs[1].getState().pushState()
+  await settle()
+  for (const S of everywhere()) expect(S.get('w3')).toBe('new')
+})
+
+describe('any order', () => {
+  // VITE_SWEEP and VITE_SWEEP_FROM: more of them, and which.
+  const N = Number(import.meta.env.VITE_SWEEP) || 20
+  const from = Number(import.meta.env.VITE_SWEEP_FROM) || 0
+  it.each(Array.from({ length: N }, (_, i) => from + i + 1))('each record ends as its last edit left it (%i)', async seed => {
+    let x = seed
+    const rnd = k => { x = (Math.imul(x, 1103515245) + 12345) >>> 0; return (x >>> 8) % k }
+    const whole = wire.answer
+    const onWay = []
+    wire.answer = (path, opts) => new Promise((resolve, reject) => {
+      const lose = () => reject(new Error('offline'))
+      onWay.push({ lose, go: async () => { const a = await whole(path, opts); onWay.push({ lose, go: async () => resolve(a) }) } })
+    })
+    const last = new Map()
+    let made = 2
+    const edited = (S, mut) => {
+      const was = shown(S())
+      mut()
+      const is = shown(S())
+      for (const id of new Set([...was.keys(), ...is.keys()])) if (was.get(id) !== is.get(id)) last.set(id, is.get(id))
+    }
+    const change = (S, who, step) => {
+      const w = S.workouts[rnd(S.workouts.length || 1)]
+      const what = rnd(8)
+      if (what > 5) S.restSec = 100 + step
+      else if (!w || what === 0) S.workouts.push(workout('w' + ++made + who, who + step, '2026-12-1' + rnd(9)))
+      else if (what === 1) S.workouts = S.workouts.filter(o => o !== w)
+      else w.note = who + step
+    }
+    for (let i = 0; i < 50; i++) {
+      clock += 20_000
+      const tab = tabs[rnd(2)]
+      const act = rnd(12)
+      // An edit is made on what the tab shows: it has heard of the other one by then.
+      if (act < 3) { tell(); edited(() => tab.getState().S, () => tab.getState().update(S => change(S, 'here', i))) }
+      else if (act === 3) void tab.getState().pushState()
+      else if (act === 4) void tab.getState().pullState()
+      else if (act < 10 && onWay.length) {
+        const [m] = onWay.splice(rnd(onWay.length), 1)
+        if (rnd(6)) await m.go()
+        else m.lose()
+      } else if (act >= 10) edited(() => server.doc(), () => there(S => change(S, 'there', i)))
+      await flush()
+      if (rnd(3)) tell()
+      await flush()
+    }
+    while (onWay.length) { await onWay.shift().go(); await flush() }
+    wire.answer = whole
+    await settle()
+    const ends = everywhere()
+    expect([...last].filter(([id, is]) => ends.some(S => S.get(id) !== is)).map(([id, is]) => [id, is, ...ends.map(S => S.get(id))])).toEqual([])
+  })
+})

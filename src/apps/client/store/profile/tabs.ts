@@ -75,10 +75,9 @@ export function joinSaved(ctx: Ctx, S: State, prev: State | undefined) {
   return sameCopy(merged, S) ? null : merged
 }
 
-// Another tab saved: its copy joins this one's at once, so this tab shows it and never writes
-// over it. When the saved copy holds everything this tab has, this tab takes it as it is, with
-// where it stands with the server (its marker and dirty flag); otherwise the join is saved and
-// pushed like any change.
+// Another tab saved: this one takes that copy at once, with where it stands with the server (its
+// marker and dirty flag), so it shows it and never writes over it (syncFromSaved). With a change here
+// that storage refused, the two are joined instead, saved and pushed like any change.
 // A tab the owner changed under takes the new owner's saved copy as it is, with where it stands
 // with the server: it has no changes of its own to join, only the previous owner's copy, or a
 // guest's, which must not go into it.
@@ -150,7 +149,9 @@ export function syncFromSaved(ctx: Ctx) {
   const theirs = readSaved()
   if (!theirs) return
   const mine = ctx.get().S
-  const merged = joinTabs(mine, theirs, false)
+  // All this tab has is saved, and the other tab's copy was made on top of it: that one is the later. Joined
+  // like two devices' copies, what the other tab had just pulled lost to the older copy here.
+  const merged = ctx.storeLag ? joinTabs(mine, theirs, false) : theirs
   ctx.seenWid = wid
   if (sameCopy(merged, mine)) return
   if (sameCopy(merged, theirs)) {
