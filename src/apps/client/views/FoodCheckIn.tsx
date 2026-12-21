@@ -588,14 +588,19 @@ export default function FoodCheckIn() {
   // What is sent takes the place of all of them, so each change goes on from the answer to the one
   // before, and from the server's when they were not read yet.
   const patching = useRef(Promise.resolve())
-  const patch = (next: CheckInSettings) =>
-    (patching.current = patching.current.then(async () => {
+  const patch = (next: CheckInSettings) => {
+    const before = patching.current
+    const run = async () => {
+      await before
       try {
         await patchSettings({ checkIn: { ...(await foodUser()).settings.checkIn, ...next } })
       } catch (e) {
         toast((e as Error).message)
       }
-    }))
+    }
+    patching.current = run()
+    return patching.current
+  }
   const send = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
     await trpcClient.food.checkIn.decide.mutate({ date: today, action, ...(targets ? { targets } : {}) })
     toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
