@@ -65,7 +65,8 @@ transaction:
 - **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
   no-op.
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,
-  so a device that lost the response can send its outbox again.
+  so a device that lost the response can send its outbox again. Sent twice at once, the second
+  waits for the first and gets its answer (#192).
 - **Not a change** (unknown kind, no id, a `map_entry` id without `<map>:`) comes back `invalid`,
   and the rest of the batch goes ahead.
 
@@ -79,7 +80,10 @@ profile from memory (`src/services/api/records.ts` `cachedProfile`): put back to
 start, brought up to date after every write of records, before the write is answered, and read whole
 again every ten minutes. Only this server writes the records. An API token reads the profile from the
 records too (its `rev` is the cursor), and its write goes in as records: only what differs from the
-profile it read (`writeDiff`).
+profile it read (`writeDiff`). The revision is checked inside that write's transaction, under a lock
+that keeps every other write of records out, so of two writes over one revision the second gets the 409
+(#192). The `rev` is read under the same lock: `core.change_seq` moves before a write commits, and a
+`rev` that named a change the `state` beside it lacks would let the next write undo that change.
 
 Food reads the body weight, the day note and the training days from these records
 (`src/packages/db/body.ts` and `training.ts`), so there is one set of body data.

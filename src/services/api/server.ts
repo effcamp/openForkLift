@@ -1495,7 +1495,7 @@ async function tokenProfile(t: TokenAuth) {
   const r = recordsOpen() ? recordStore() : null
   if (!r) throw new HttpError(503, 'records not ready', { code: 'records-not-ready' })
   if (t.user?.id !== ownerId()) return { r, S: null, rev: 0 }
-  const rev = await r.mod.currentCursor(r.db)
+  const rev = await r.mod.settledCursor(r.db)
   const S = rev && (await r.mod.hasProfile(r.db)) ? await r.mod.loadProfile(r.db) : null
   return { r, S, rev }
 }
@@ -2566,8 +2566,15 @@ const ops = {
     const wait = TOKEN_WRITES.take(t.row.id)
     if (wait) throw tooManyError(wait)
     try {
-      await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next))
+      // Checked again in there, once no other write can come in between (#192).
+      await p.r.mod.writeDiff(p.r.db, profileOf(cur), profileOf(next), Date.now(), p.rev)
     } catch (e) {
+      if (e instanceof p.r.mod.RevisionMoved) {
+        const now = await tokenProfile(t)
+        throw new HttpError(409, 'conflict', {
+          extra: { rev: now.rev, state: now.S && scopedState(now.S, t.row.scopes) }
+        })
+      }
       if (e instanceof RangeError) throw new HttpError(400, 'invalid state')
       throw e
     }

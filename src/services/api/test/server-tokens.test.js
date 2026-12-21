@@ -163,6 +163,27 @@ test('reads only its categories, writes only its keys, over the exact revision, 
   assert.ok(log.some(e => e.ev === 'access' && e.actor.kind === 'token' && e.cat === 'workouts'));
 });
 
+test('two writes over the same revision at once: one is saved, the other gets the 409 with what was saved', async t => {
+  const h = await startServer(t);
+  const mk = async name => (await h.call('POST', '/api/trpc/tokens.create', { headers: page('u_t_1'), body: { name, scopes: { plans: 'apply' } } })).body.token;
+  const clients = [await mk('a'), await mk('b')];
+  const put = (token, state, baseRev) => h.call('POST', '/api/trpc/tokenData.put', { headers: bearer(token), body: { state, baseRev } });
+  for (let i = 0; i < 15; i++) {
+    const { body: { state, rev } } = await h.call('GET', '/api/trpc/tokenData.get', { headers: bearer(clients[0]) });
+    const named = name => ({ ...state, routines: state.routines.map(r => ({ ...r, name })) });
+    const names = [`A${i}`, `B${i}`];
+    const done = await Promise.all(clients.map((c, n) => put(c, named(names[n]), rev)));
+    assert.deepEqual(done.map(r => r.status).sort(), [200, 409], `round ${i}`);
+    const won = done.findIndex(r => r.status === 200);
+    const lost = done[1 - won].body;
+    assert.equal(lost.error, 'conflict');
+    assert.equal(lost.rev, done[won].body.rev);
+    assert.equal(lost.state.routines[0].name, names[won]);
+    assert.equal('workouts' in lost.state, false, 'only what the token may read');
+    assert.equal((await h.profile()).S.routines[0].name, names[won], 'the first write stands');
+  }
+});
+
 test('revoke and sign out everywhere end a token', async t => {
   const h = await startServer(t);
   const mk = async uid => (await h.call('POST', '/api/trpc/tokens.create', { headers: page(uid), body: { scopes: { workouts: 'view' } } })).body;

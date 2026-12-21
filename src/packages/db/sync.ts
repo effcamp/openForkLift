@@ -14,7 +14,11 @@
    - `writeDiff` writes what changed between two copies of the profile document: how the gym API
      keeps the records in step with a save of the document (an app that still syncs the document,
      an API token's write).
-   - `writeProfile` writes a whole profile document as records, changing only what differs. */
+   - `writeProfile` writes a whole profile document as records, changing only what differs.
+
+   Two at once (#192): a write of the document holds the profile's lock alone, and changes share it,
+   so changes wait for a document's write and never for each other, but for one with the same
+   `opId`. Locks are taken in the order profile, `opId`, records. */
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, liftColumns, listIds, placeList, splitProfile } from './records.ts'
@@ -145,6 +149,9 @@ async function write(sql: AnySql, c: Change, cur: Row | null): Promise<{ version
   return { version, seq: Number(out!.seq) }
 }
 
+/** Waits for every write of records under way, and keeps new ones out until the transaction ends. */
+const lockProfile = (sql: TransactionSql) => sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
+
 /** Applies a batch of changes in order, each in its own transaction. */
 export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<ChangeResult[]> {
   const out: ChangeResult[] = []
@@ -157,6 +164,10 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
     // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
     const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
     const result = await db.$client.begin(async sql => {
+      // The same change sent twice at once: the second waits here, then finds the first one's answer.
+      // A statement of its own, so that the one after it sees what was committed meanwhile.
+      await sql`select pg_advisory_xact_lock_shared(hashtext('forklift.gym.profile'))`
+      await sql`select pg_advisory_xact_lock(hashtext('forklift.sync.op'), hashtext(${c.opId}))`
       const seen = await sql<{ result: ChangeResult }[]>`select result from core.sync_ops where op_id = ${c.opId}`
       if (seen.length) return seen[0]!.result
       const [cur = null] = await sql<
@@ -204,10 +215,30 @@ export async function changesSince(
   return { records, cursor, more }
 }
 
-/** The newest place in the sequence: a device that has everything asks from here. */
-export async function currentCursor(db: Db): Promise<number> {
-  const [r] = await db.$client<{ v: string | null }[]>`select last_value as v from core.change_seq where is_called`
+async function readCursor(sql: Db['$client'] | TransactionSql): Promise<number> {
+  const [r] = await sql<{ v: string | null }[]>`select last_value as v from core.change_seq where is_called`
   return r?.v != null ? Number(r.v) : 0
+}
+
+/** The newest place in the sequence: a device that has everything asks from here. */
+export const currentCursor = (db: Db): Promise<number> => readCursor(db.$client)
+
+/** The same with no write under way, as the revision of a profile read after it: the sequence moves
+    before the write that moved it commits, so `currentCursor` can name a change that a read of the
+    profile does not find yet, and a write made on that read would undo it. */
+export async function settledCursor(db: Db): Promise<number> {
+  return db.$client.begin(async sql => {
+    await lockProfile(sql)
+    return readCursor(sql)
+  })
+}
+
+/** The profile was written since the revision a writer read it at: nothing of its write was saved. */
+export class RevisionMoved extends Error {
+  constructor() {
+    super('the profile was written since the revision this write was made on')
+    this.name = 'RevisionMoved'
+  }
 }
 
 // Postgres keeps jsonb keys in its own order, so two copies are compared with their keys sorted.
@@ -228,7 +259,7 @@ const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.s
 export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date.now()): Promise<number> {
   const want = new Map(splitProfile(S).map(r => [r.kind + '\u0000' + r.id, r]))
   return db.$client.begin(async sql => {
-    await sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
+    await lockProfile(sql)
     let n = 0
     for (const kind of KINDS) {
       const rows = await sql<
@@ -295,18 +326,21 @@ async function writeChanged(
 /** Writes what a writer of the document changed: the records that differ between `before` (the
     document as it was) and `after`, edited at `at`. Only those: a record a device wrote meanwhile
     and the writer never saw stays as it is. A list item that moved, or is new, takes a place
-    between its neighbours' places in the records. Returns how many were written. */
+    between its neighbours' places in the records. Returns how many were written. With `baseRev`, the
+    `settledCursor` that `before` was read at, it throws RevisionMoved if anything was written since. */
 export async function writeDiff(
   db: Db,
   before: Record<string, unknown>,
   after: Record<string, unknown>,
-  at = Date.now()
+  at = Date.now(),
+  baseRev?: number
 ): Promise<number> {
   const old = new Map(splitProfile(before).map(r => [r.kind + '\u0000' + r.id, r]))
   const now = splitProfile(after)
   const nowKeys = new Set(now.map(r => r.kind + '\u0000' + r.id))
   return db.$client.begin(async sql => {
-    await sql`select pg_advisory_xact_lock(hashtext('forklift.gym.profile'))`
+    await lockProfile(sql)
+    if (baseRev !== undefined && (await readCursor(sql)) !== baseRev) throw new RevisionMoved()
     // The places the records have for every list, so a moved or new item lands between its neighbours.
     const places = new Map<string, Map<string, number>>()
     for (const [kind, field] of Object.entries(LIST_KINDS) as [Kind, string][]) {
