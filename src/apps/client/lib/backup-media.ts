@@ -18,6 +18,7 @@
  * and links go through the same gates as everywhere else (sanitizeCustomMedia).
  */
 import { checkProfile } from './saved-data.ts'
+import { inNewDays } from './new-days.ts'
 import { zipStore, readZip, looksLikeZip, type ZipEntry } from './zip.ts'
 import {
   referencedFiles,
@@ -193,7 +194,7 @@ export async function readBackupFile(file: Blob): Promise<{ state: Loose; files:
   }
   // Rows no screen can read (a null among the workouts) stay out (lib/saved-data.ts); the file keeps them.
   // The food diary's export rides along in the file (lib/backup-food.ts) but is not part of the profile.
-  return { state: sanitizeCustomMedia(checkProfile(withoutFood(state)).state), files, zip }
+  return { state: sanitizeCustomMedia(inNewDays(checkProfile(withoutFood(state)).state)), files, zip }
 }
 
 /**

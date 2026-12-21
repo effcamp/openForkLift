@@ -26,7 +26,7 @@
    lock. Whatever writes a record takes that lock first. */
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
-import { LIST_KINDS, OTHER_UNIT, liftColumns, listIds, placeList, splitProfile } from './records.ts'
+import { LIST_KINDS, OTHER_UNIT, inNewForm, liftColumns, listIds, placeList, splitProfile } from './records.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 
 export const TABLE_NAMES: Record<Kind, string> = {
@@ -200,6 +200,8 @@ export async function applyChanges(db: Db, changes: Partial<Change>[]): Promise<
     }
     // An edit cannot have been made after it arrived: a clock running ahead is taken as now.
     const c = { ...(raw as Change), at: Math.min((raw as Change).at, Date.now()) }
+    // An app that has not updated yet may send a record in the form of before.
+    if (!c.deleted) c.data = inNewForm(c.kind, c.data)
     const result = await db.$client.begin(async sql => {
       // Whatever else is being written goes first: the same change sent twice, whose answer is then
       // found below, and a new record made on another device, which could not be seen here before it
@@ -297,12 +299,16 @@ const canonical = (v: unknown): unknown =>
       : v
 const same = (a: unknown, b: unknown) => JSON.stringify(canonical(a)) === JSON.stringify(canonical(b))
 
+/** The document as records, also one an older app wrote. */
+export const recordsOf = (S: Record<string, unknown>): ProfileRecord[] =>
+  splitProfile(S).map(r => ({ ...r, data: inNewForm(r.kind, r.data) }))
+
 const unitOf = (S: Record<string, unknown>) => (typeof S.unit === 'string' ? S.unit : null)
 
 /** Writes the document `S` as records, edited at `at`: a record that differs is rewritten, one the
     document no longer has is deleted, the rest stay as they are. Returns how many were written. */
 export async function writeProfile(db: Db, S: Record<string, unknown>, at = Date.now()): Promise<number> {
-  const want = new Map(splitProfile(S).map(r => [r.kind + '\u0000' + r.id, r]))
+  const want = new Map(recordsOf(S).map(r => [r.kind + '\u0000' + r.id, r]))
   return db.$client.begin(async sql => {
     await lockProfile(sql)
     let n = 0
@@ -392,8 +398,8 @@ export async function writeDiff(
   at = Date.now(),
   baseRev?: number
 ): Promise<{ written: number; rev: number }> {
-  const old = new Map(splitProfile(before).map(r => [r.kind + '\u0000' + r.id, r]))
-  const now = splitProfile(after)
+  const old = new Map(recordsOf(before).map(r => [r.kind + '\u0000' + r.id, r]))
+  const now = recordsOf(after)
   const nowKeys = new Set(now.map(r => r.kind + '\u0000' + r.id))
   return db.$client.begin(async sql => {
     await lockProfile(sql)

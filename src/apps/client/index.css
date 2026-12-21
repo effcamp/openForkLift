@@ -920,23 +920,27 @@ body.chips-dragging *{cursor:inherit}
 .hc-body-cell b i{font-style:normal;font-weight:400;font-size:var(--fs-footnote);color:var(--label-3)}
 .hc-body-s{font-size:var(--fs-caption);color:var(--label-3)}
 /* Daily form (v1.4.5, gm-insights): the check-in sheet before a workout (components/DailyCheckin.tsx)
-   and the card in Stats (components/DailyFormCard.tsx). The scale is five equal pips in a tone-step
-   track; the chosen one takes the accent. No borders, the surfaces step in tone. */
+   and the card in Stats (components/DailyFormCard.tsx). A question's three words sit side by side in a
+   tone-step track, or one under the other where they don't fit (large text): the basis of each is far
+   below nothing in a track wide enough for the longest word three times, and far over its width in a narrower
+   one. The chosen one takes the accent; one filled in by Health Connect its light version, until it is tapped.
+   No borders, the surfaces step in tone. */
 .dfc-sub{margin:-2px 0 14px;line-height:1.45}
 .dfc-row{margin-bottom:12px}
 .dfc-q{display:flex;align-items:center;gap:8px;font-size:var(--fs-subhead);font-weight:600;color:var(--label);margin-bottom:6px}
 .dfc-q .ico,.dfc-q svg{width:18px;height:18px;color:var(--label-2)}
-.dfc-scale{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:var(--surface-2);border-radius:12px;padding:3px}
-.dfc-pip{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--label-2);font:inherit;font-size:var(--fs-body);font-weight:600;font-variant-numeric:tabular-nums;cursor:pointer;
+.dfc-scale{display:flex;flex-wrap:wrap;gap:4px;background:var(--surface-2);border-radius:12px;padding:3px;font-size:var(--fs-body)}
+.dfc-pip{flex:1 1 calc((14.5em - 100%) * 999);min-width:0;min-height:44px;padding:4px 2px;border:0;border-radius:9px;background:transparent;color:var(--label-2);font:inherit;font-weight:600;cursor:pointer;
   transition:background-color var(--fast,160ms) var(--ease,ease-out),color var(--fast,160ms) var(--ease,ease-out),transform 120ms ease-out;touch-action:manipulation}
 .dfc-pip:active{transform:scale(.95)}
 .dfc-pip.on{background:var(--acc);color:var(--on-acc)}
+.dfc-pip.suggested{background:var(--acc-suggested);box-shadow:inset 0 0 0 1.5px var(--acc);color:var(--label);font-weight:400}
 .dfc-pip:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-.dfc-ends{display:flex;justify-content:space-between;gap:12px;margin-top:4px;font-size:var(--fs-caption);color:var(--label-2)}
-.dfc-ends span:last-child{text-align:end}
 .dfc-hint{margin:-6px 0 12px}
 .dfc-light{background:var(--surface-2);border-radius:var(--r);padding:12px 14px;margin:4px 0 14px;display:flex;flex-direction:column;gap:8px}
 .dfc-light .seg-inline{margin-inline-start:0;width:100%}
+.dfc-light .seg>button{padding-inline:4px}
+.dfc-light .seg>button span{white-space:normal}
 .dfc-light-t{font-weight:600;color:var(--label)}
 .dform-card .dfc-vitals{display:grid;grid-template-columns:1fr 1fr;gap:12px 10px;margin-top:12px}
 .dfc-vital{min-width:0;display:flex;flex-direction:column;gap:2px}

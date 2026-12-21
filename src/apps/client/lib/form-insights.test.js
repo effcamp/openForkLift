@@ -1,6 +1,7 @@
 // Daily form insights (lib/form-insights.ts): only with enough data, with counts on both sides,
 // a word on how sure, and lighter days left out.
 import { describe, it, expect } from 'vitest'
+import { newDayForm } from './profile-records.ts'
 import { workoutPerformance, formInsights, insightProgress, MIN_GROUP, MIN_TOTAL } from './form-insights.ts'
 
 const BENCH = '0025'
@@ -39,6 +40,18 @@ describe('the insights', () => {
     expect(x.confidence).toBe('consistent')
     expect(x.flat).toBe(false)
     expect(ins[0].flat).toBe(false)
+  })
+  it('counts more as better for all four, old days and new ones together', () => {
+    const S = profile()
+    S.workouts.forEach((w, i) => {
+      const good = i % 2 === 0
+      S.dayForm[w.d] = i < 10
+        ? newDayForm({ sleep: good ? 4 : 2, energy: good ? 5 : 1, sore: good ? 2 : 4, stress: good ? 1 : 3, _ts: 1 })
+        : { sleep: good ? 5 : 3, energy: good ? 5 : 1, fresh: good ? 5 : 3, calm: good ? 5 : 1, _ts: 1 }
+    })
+    const ins = formInsights(S).filter(i => i.metric === 'strength')
+    expect(ins.map(i => i.factor).sort()).toEqual(['calm', 'energy', 'form', 'fresh', 'sleep'])
+    for (const i of ins) expect([i.factor, i.diff > 5, i.good.n + i.other.n]).toEqual([i.factor, true, 18])
   })
   it('stays quiet until there is enough on both sides', () => {
     expect(formInsights(profile(MIN_GROUP + 2))).toEqual([])

@@ -59,6 +59,12 @@ transaction:
   it had not edited, and the server has a newer version of, is taken from the server; only what the
   server still has in the old unit goes up converted. Otherwise a correction made after the switch
   would be undone by a device that slept through both.
+- **A check-in's answers, turned round once** (#487). A day used to hold `sore` and `stress`, where 5 was bad; it
+  holds `fresh` and `calm` now, where 5 is good, like `sleep` and `energy`. The names changed with the meaning, so a value
+  says itself whether it was turned, and doing it again changes nothing. Migration `0009` turns the stored days: a new
+  `version` and `seq`, so every device pulls them, and the edit time as it was, so an answer still waiting on a phone wins
+  or loses as before. An app that has not updated goes on sending the old names: `newDayForm` (`records.ts`) turns
+  them as the change is written, so no old day gets back in. That app shows a turned day's sleep and energy only.
 - **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
   write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
   the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
@@ -144,6 +150,9 @@ batch sent without an answer yet, which goes again as it is so the server answer
     server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
     had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
     wins over an edit made here between the two.
+  - Check-ins in the old form (#487) are turned round once, when a copy is taken: at the start, from the phone's file,
+    another tab, a kept copy or a backup (`store/profile/day-forms.ts`, `lib/new-days.ts`). The hashes in `gym_records` are
+    turned with them, so a day the server had is not sent, and one it had not goes out with the time it was given.
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from

@@ -1,3 +1,4 @@
+import { inNewForm } from '../../lib/profile-records.ts'
 import { type SyncedRecord } from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords } from '../../lib/saved-data.ts'
 import { dropSetAside, listSetAside, saveUnsaved, setAside, type Source } from '../../lib/set-aside.ts'
@@ -28,7 +29,11 @@ export function checked<S extends object>(ctx: Ctx, doc: S, from: Source) {
 export function readableRecords(ctx: Ctx, got: SyncedRecord[]): SyncedRecord[] {
   const { records, broken } = checkRecords(got)
   if (broken.length) tellSetAside(ctx, setAside(broken, 'server', ctx.get().user?.id || ''))
-  return records
+  // From a server that has not updated yet, a check-in may come in the form of before (#487).
+  return records.map(r => {
+    const data = inNewForm(r.kind, r.data)
+    return data === r.data ? r : { ...r, data }
+  })
 }
 
 export function setAsideList() {

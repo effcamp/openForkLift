@@ -7,7 +7,8 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { migrate as runMigrations } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import * as schema from './schema.ts'
-import { liftColumns, splitProfile, joinProfile } from './records.ts'
+import { liftColumns, joinProfile } from './records.ts'
+import { recordsOf } from './sync.ts'
 import type { Kind, ProfileRecord } from './records.ts'
 
 export { schema }
@@ -79,7 +80,7 @@ export async function hasProfile(db: Db): Promise<boolean> {
  * false, and nothing written, when there are records already.
  */
 export async function importProfile(db: Db, S: Record<string, unknown>): Promise<boolean> {
-  const records = splitProfile(S)
+  const records = recordsOf(S)
   const unit = typeof S.unit === 'string' ? S.unit : null
   return db.transaction(async tx => {
     // The lock of every write of records (sync.ts lockProfile): a second import waits here, then finds

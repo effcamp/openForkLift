@@ -1,4 +1,4 @@
-// Daily form (v1.4.5, gm-insights): a four-tap check-in before a workout, and "go lighter" when
+// Daily form (v1.4.5, gm-insights; three choices each since #487): a four-tap check-in before a workout, and "go lighter" when
 // the day is a rough one. Optional on every level:
 //
 //   - S.dailyForm: off until switched on. Undefined means never asked: the Daily form card in Stats
@@ -11,10 +11,13 @@
 //
 // What it stores, one entry per day, the way day notes do (core/day-notes.ts):
 //
-//   S.dayForm = { '2026-11-06': { sleep: 2, energy: 3, sore: 4, stress: 2, lighter: 'load', _ts }, … }
+//   S.dayForm = { '2026-11-06': { sleep: 1, energy: 3, fresh: 1, calm: 5, lighter: 'load',
+//                                 sleepHours: 5.4, sleepTapped: true, _ts }, … }
 //
-// Each answer is 1 to 5. Sleep and energy: 5 is great. Soreness and stress: 5 is a lot of it, so
-// the score turns those two round. A stamped map (core/sync-merge.ts STAMPED_MAPS), so the phone and
+// High is good for every answer. The three choices write 1, 3 and 5; a day from before #487 may hold a 2 or a 4 (and
+// was turned round for good where 5 was bad: lib/new-days.ts). Beside the sleep answer: the hours Health Connect gave,
+// whatever was answered, and whether the answer was tapped or only filled in from them. A day without
+// `sleepTapped` doesn't say. A stamped map (core/sync-merge.ts STAMPED_MAPS), so the phone and
 // the laptop each keep the days they answered, and a day answered twice keeps the later answer.
 //
 // Going lighter changes today's session only, through the same handlers the Coach's mid-workout
@@ -32,36 +35,44 @@ import type { AdaptChange } from './session-changes.ts'
 import type { Entry, ISODate, Millis, State, Workout } from '@forklift/core/model'
 
 /** The four questions. */
-export type FormKey = 'sleep' | 'energy' | 'sore' | 'stress'
-/** Each answer 1 to 5, or null when skipped. */
+export type FormKey = 'sleep' | 'energy' | 'fresh' | 'calm'
+/** Each answer 1 (bad) to 5 (good), or null when skipped. */
 export type FormAnswers = Record<FormKey, number | null>
 /** A lighter session: 10% less load, or one set fewer. */
 export type Lighter = 'load' | 'sets'
+/** What is kept beside the sleep answer; null where a day doesn't say. */
+export interface SleepSaid {
+  /** What Health Connect measured, in hours. */
+  sleepHours: number | null
+  /** The answer was tapped (true), or only filled in from those hours (false). */
+  sleepTapped: boolean | null
+}
 /** A stored day read back (readForm): every answer, and the lighter session picked, if any. */
-export interface DayForm extends FormAnswers {
+export interface DayForm extends FormAnswers, SleepSaid {
   lighter: Lighter | null
 }
 /** A day as S.dayForm stores it: the answers given, the lighter pick, and its stamp. */
 export interface StoredDayForm extends Partial<Record<FormKey, number>> {
   lighter?: Lighter
+  sleepHours?: number
+  sleepTapped?: boolean
   _ts: Millis
 }
 type Profile = Partial<State> | null | undefined
 
-export const FORM_KEYS: readonly FormKey[] = ['sleep', 'energy', 'sore', 'stress']
-// The two that read the other way round: 5 is bad.
-const INVERTED = new Set(['sore', 'stress'])
-// At or below this average (on the 1-to-5 "how good" scale) the check-in offers to go lighter.
-export const ROUGH_AT = 2.5
+export const FORM_KEYS: readonly FormKey[] = ['sleep', 'energy', 'fresh', 'calm']
+/** What the three choices of a question write, bad to good. */
+export const CHOICES = [1, 3, 5] as const
 export const LIGHTER_KINDS: readonly Lighter[] = ['load', 'sets']
 export const LIGHTER_PCT = 10
 
 const isMap = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
 const rating = (v: unknown): number | null =>
   Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5 ? (v as number) : null
+const hoursOf = (v: unknown): number | null => (typeof v === 'number' && v > 0 && v <= 24 ? v : null)
 const isLighter = (v: unknown): v is Lighter => LIGHTER_KINDS.includes(v as Lighter)
 
-/** A stored entry read back: { sleep, energy, sore, stress, lighter } with what is missing as null, or null for none. */
+/** A stored entry read back, with what is missing as null; null when it holds no answer. */
 export function readForm(entry: unknown): DayForm | null {
   if (!isMap(entry)) return null
   const out = {} as DayForm
@@ -72,6 +83,8 @@ export function readForm(entry: unknown): DayForm | null {
   }
   if (!any) return null
   out.lighter = isLighter(entry.lighter) ? entry.lighter : null
+  out.sleepHours = hoursOf(entry.sleepHours)
+  out.sleepTapped = out.sleep != null && typeof entry.sleepTapped === 'boolean' ? entry.sleepTapped : null
   return out
 }
 
@@ -90,23 +103,20 @@ export function formDays(S: Profile): (DayForm & { d: ISODate })[] {
     .filter(f => f !== null)
 }
 
-/** How good a day looks, 1 (rough) to 5 (great): the mean of the answers given, soreness and stress turned round. null for none. */
+/** How good a day looks, 1 (rough) to 5 (great): the mean of the answers given. null for none. */
 export function formScore(f: Partial<FormAnswers> | null | undefined): number | null {
   if (!f) return null
-  const vals = FORM_KEYS.map(k => {
-    const v = f[k]
-    return v == null ? null : INVERTED.has(k) ? 6 - v : v
-  }).filter(v => v != null)
+  const vals = FORM_KEYS.map(k => f[k]).filter(v => v != null)
   if (!vals.length) return null
   return Math.round((vals.reduce((a, b) => a + b, 0) / vals.length) * 100) / 100
 }
 
-/** Whether the answers make a rough day: two answers at least, and a score at or under ROUGH_AT. */
+/** Whether the answers make a rough day: at least two bad ones, and more bad than good. */
 export function isRough(f: Partial<FormAnswers> | null | undefined): boolean {
   if (!f) return false
-  const given = FORM_KEYS.filter(k => f[k] != null).length
-  const score = formScore(f)
-  return given >= 2 && score != null && score <= ROUGH_AT
+  const vals = FORM_KEYS.map(k => f[k]).filter(v => v != null)
+  const bad = vals.filter(v => v < 3).length
+  return bad >= 2 && bad > vals.filter(v => v > 3).length
 }
 
 /**
@@ -132,22 +142,18 @@ export function withForm(map: unknown, iso: ISODate, f: unknown, now: Millis = D
       if (v != null) entry[k] = v
     }
     if (clean.lighter) entry.lighter = clean.lighter
+    if (clean.sleepHours != null) entry.sleepHours = clean.sleepHours
+    if (clean.sleepTapped != null) entry.sleepTapped = clean.sleepTapped
   }
   return { ...(isMap(map) ? map : {}), [iso]: entry }
 }
 
-/**
- * Hours of sleep (from the phone's health store) as the check-in's 1-to-5: under 5 h is 1, then
- * one step per hour, 8 h and more is 5. null without a number.
- */
+/** Hours of sleep (from the phone's health store) as an answer: under 6 h is Poor, under 7 h OK, from there on
+    Great. null without a number. */
 export function sleepRatingOf(hours: unknown): number | null {
   const h = Number(hours)
   if (!(h > 0)) return null
-  if (h < 5) return 1
-  if (h < 6) return 2
-  if (h < 7) return 3
-  if (h < 8) return 4
-  return 5
+  return h < 6 ? 1 : h < 7 ? 3 : 5
 }
 
 const openWork = (entry: Entry | null | undefined) =>
