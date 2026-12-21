@@ -827,32 +827,22 @@ const clearCookie = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly;${SECURE} SameSite=
 //
 // So a state-changing request that came from a browser has to come from ORIGIN.
 //
-// The phone app's two ways in (POST /api/login/device, /api/register/device) are exempt, and have
-// to be: the app calls them from its own WebView origin, which is never ORIGIN. They are not a
-// hole: they set no cookie, and the token comes back in the body, which a cross-site form or a
-// no-cors fetch cannot read.
-//
 // The browser's password routes are deliberately NOT exempt: a cross-site POST that set a cookie
 // would let any site sign a visitor's browser in or out behind their back (login CSRF).
-// A scoped token's write (tokens.ts) is the same kind: the token in the
-// Authorization header is the only credential the route reads, and no browser attaches one.
-// The connector's OAuth registration and token exchange (grants.ts) are called by the assistant's
-// own server: the code and verifier in the body are the credential, and no cookie is read.
-const CSRF_EXEMPT = new Set([
-  'POST /api/oauth/register',
-  'POST /api/oauth/token',
-  'POST /api/oauth/revoke',
-  'POST /api/login/device',
-  'POST /api/register/device'
-])
+//
+// Exempt are the connector's OAuth routes (grants.ts), called by the assistant's own server. None
+// reads a cookie: the code and verifier, or the token itself, in the body are the credential, and
+// a registration (off unless OAUTH_REGISTRATION=on) opens nothing until the owner approves it.
+// test/server-csrf-routes.test.js tries every route and holds the list of what is let through.
+const CSRF_EXEMPT = new Set(['POST /api/oauth/register', 'POST /api/oauth/token', 'POST /api/oauth/revoke'])
+// The phone app's two ways in: it calls them from its own WebView origin, which is never ORIGIN, so
+// that origin is let through as well (csrfOk), and no other: only the app calls them from a page.
+const DEVICE_ROUTES = new Set(['POST /api/login/device', 'POST /api/register/device'])
+// The Capacitor WebView origins of the phone app.
+const APP_ORIGINS = new Set(['https://localhost', 'http://localhost'])
 // The ways in: the password in the body is the credential, never a Bearer, so a Bearer buys no
 // shortcut on them (csrfOk below).
-const SIGN_IN_ROUTES = new Set([
-  'POST /api/login/password',
-  'POST /api/register/password',
-  'POST /api/login/device',
-  'POST /api/register/device'
-])
+const SIGN_IN_ROUTES = new Set(['POST /api/login/password', 'POST /api/register/password', ...DEVICE_ROUTES])
 
 const originsMatch = (a: string, b: string) => a.replace(/\/+$/, '') === b.replace(/\/+$/, '')
 // Whether a Bearer is the credential that would act on this request: it verifies, and no session
@@ -863,6 +853,7 @@ function bearerAuthenticates(req: ReqInfo): boolean {
 function csrfOk(req: Req, key: string): boolean {
   if (req.method === 'GET' || req.method === 'HEAD' || req.method === 'OPTIONS') return true
   if (CSRF_EXEMPT.has(key)) return true
+  if (DEVICE_ROUTES.has(key) && req.headers.origin && APP_ORIGINS.has(req.headers.origin)) return true
   // The scoped token's calls: the token in the Authorization header is
   // the only credential they read, and no browser attaches one. Only a request that calls nothing else.
   // Read as it was sent: tRPC decodes the path before it splits the batch, so an encoded comma
@@ -2787,7 +2778,8 @@ const ops = {
 export type Ops = typeof ops
 
 const query = (req: Req) => new URL(req.url ?? '', 'http://x').searchParams
-const routes: Record<string, Route> = {
+/** Exported for test/server-csrf-routes.test.js, which tries every one of them from another site. */
+export const routes: Record<string, Route> = {
   // 503 rather than a flag in a 200: the container healthcheck is `wget --spider`, which reads
   // the status and nothing else, and an instance that cannot write its data directory is exactly
   // what "unhealthy" is for. The 200 keeps the shape it had, plus the flag it is now asserting.
@@ -2881,9 +2873,6 @@ function bodyDeadline(req: Req): void {
   req.once('end', clear)
   req.allowSlowBody = clear
 }
-
-// The Capacitor WebView origins of the phone app.
-const APP_ORIGINS = new Set(['https://localhost', 'http://localhost'])
 
 // The answer to a CORS preflight.
 function answerPreflight(req: Req, res: Res, origin: string | undefined): void {

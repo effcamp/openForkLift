@@ -181,10 +181,10 @@ test('the account pause outlives a restart', async t => {
   assert.ok(still.body.retryAfter > 0 && still.body.retryAfter <= 60);
 });
 
-test('the browser routes are origin-checked; the app routes answer from any origin and set no cookie', async t => {
+test('every sign-in route is origin-checked; the app routes also take the origin of the app, and set no cookie', async t => {
   const h = await startServer(t, { users: [owner()] });
   const cross = { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://evil.test' };
-  for (const p of ['/api/login/password', '/api/register/password', '/api/account/password']) {
+  for (const p of ['/api/login/password', '/api/register/password', '/api/account/password', '/api/login/device', '/api/register/device']) {
     const r = await h.req('POST', p, { body: { password: GOOD, name: 'x' }, headers: cross });
     assert.equal(r.status, 403, p);
     assert.equal(r.body.code, 'origin-mismatch');
@@ -192,6 +192,8 @@ test('the browser routes are origin-checked; the app routes answer from any orig
   const app = await h.req('POST', '/api/login/device', { body: { password: GOOD }, headers: { 'Sec-Fetch-Site': 'cross-site', Origin: 'https://localhost' } });
   assert.equal(app.status, 200);
   assert.equal(app.setCookie.length, 0);
+  // Without a browser's headers (the app's native request, curl) there is no origin to check.
+  assert.equal((await h.req('POST', '/api/login/device', { body: { password: GOOD } })).status, 200);
   // A form cannot post JSON: a body not declared as JSON is refused before anything reads it.
   const form = await fetch(`${h.api}/api/login/device`, { method: 'POST', headers: { 'Content-Type': 'text/plain' }, body: JSON.stringify({ password: GOOD }) });
   assert.equal(form.status, 415);
