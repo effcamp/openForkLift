@@ -27,6 +27,7 @@ import type {
   NutrientMap,
   NutrientReport,
   NutrientSources,
+  RecentRecipe,
   Recipe,
   RecipeDraft,
   SavedMeal,
@@ -94,7 +95,7 @@ export interface FoodOps {
   'savedMeals.log': Op<Parsed<'logSavedMealInput'>, { entries: DiaryEntry[] }>
 
   'foods.search': Op<Parsed<'searchFoodsInput'>, { items: Food[]; hasMore: boolean; page: number }>
-  'foods.recent': Op<undefined, { items: Food[] }>
+  'foods.recent': Op<undefined, { items: Food[]; recipes?: RecentRecipe[] }>
   'foods.frequent': Op<Parsed<'frequentFoodsInput'>, { items: Food[] }>
   'foods.recentSearches': Op<undefined, { items: string[] }>
   'foods.categories': Op<undefined, { items: FoodCategory[] }>

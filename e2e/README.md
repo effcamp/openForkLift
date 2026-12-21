@@ -89,6 +89,7 @@ database before the first of them starts.
   text models) fills in a new food, which is then logged.
 - `tests/recipe-ingredients.spec.ts`: a food logged at dinner goes into a new recipe from the diary at the
   amount eaten, and a typed barcode's product goes in from the barcode's screen, which comes back to the recipe as it was left.
+  Once saved, that product is in Recent, in the ingredient picker and in Add food.
 - `tests/meal-recipe.spec.ts`: a meal's ⋯ makes a recipe of its foods at the amounts eaten (a quick entry left out); saved
   with its switch on, one portion takes the foods' place in the meal, and with it off the meal stays as it was.
 - `tests/meal-fold.spec.ts`: the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.

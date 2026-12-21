@@ -1,6 +1,7 @@
 // A recipe's ingredient comes the ways a diary entry does: a food logged at dinner goes in from the
 // diary at the amount eaten, and a product found by its barcode goes in from the barcode's screen,
-// which comes back to the recipe as it was left. In a browser the barcode is typed.
+// which comes back to the recipe as it was left. In a browser the barcode is typed. A product only ever
+// put in a recipe is then in Recent, in both places that have it.
 //
 // Runs against the whole stack (`pnpm dev:gym`, catalogue seeded), as the one owner of a fresh or
 // reused dev database.
@@ -97,6 +98,12 @@ test('ingredients from the diary and from a barcode', async ({ page, baseURL }) 
   const id = saved?.id ?? ''
   const { recipe } = (await api.ask('recipes.get', { id })) as { recipe: { ingredients: { amount: number }[] } }
   expect(recipe.ingredients.map(i => i.amount)).toEqual([200, 100])
+
+  // the noodles were never logged, and are easy to find again
+  await openApp(page, '/#/food/recipes/new', page.getByRole('heading', { name: 'New recipe' }))
+  await page.getByRole('button', { name: 'Add an ingredient' }).click()
+  await expect(sheet().getByRole('button', { name: /^Rice noodles \(e2e\)/ })).toBeVisible()
+  await openApp(page, '/#/food/add?meal=dinner', page.getByRole('button', { name: 'Log Rice noodles (e2e), 100 g' }))
 
   await api.post('recipes.remove', { id })
   await api.post('diary.remove', { id: (logged.body as { entry: { id: string } }).entry.id })
