@@ -14,8 +14,9 @@ import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
 import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
 import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
-import { byLastUse, namedLike, proteinPer100kcal, tidySearches } from '../lib/food-shortcuts.ts'
+import { mostOften, namedLike, proteinPer100kcal, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
+import { useHeldOrder } from '../lib/use-held-order.ts'
 import { useSettled } from '../lib/use-settled.ts'
 import {
   foodToLog,
@@ -303,35 +304,40 @@ function Pages({
   )
 }
 
-function Recent({
-  into,
-  asked,
-  onSearch,
-  edit
-}: {
-  into: Into
-  asked: string | null
-  onSearch: (q: string) => void
-  /** opens a recipe's form */
-  edit: (id: string) => void
-}) {
+const idOf = (f: Food) => f.id
+
+/** The server is being asked, and has not failed to answer yet. */
+const asking = (...queries: { isFetching: boolean; failureCount: number }[]) =>
+  queries.some(q => q.isFetching && !q.failureCount)
+
+/** The foods logged most, those of the meal first. */
+function useMostOften({ enabled, meal, tab }: { enabled: boolean; meal: string; tab: boolean }) {
   const today = todayISO()
+  const all = useQuery(trpc.food.foods.frequent.queryOptions({ today }, { enabled, select: r => r.items }))
+  // Adding to a meal, its own list too: more of its foods than the 20 of all meals have. The Foods tab
+  // is for any meal and only puts those first.
+  const own = useQuery(
+    trpc.food.foods.frequent.queryOptions({ today, meal }, { enabled: enabled && !tab, select: r => r.items })
+  )
+  const foods = (all.data ?? own.data) && mostOften(all.data ?? [], own.data ?? [], meal)
+  return { data: foods, error: all.error, asking: asking(all, own) }
+}
+
+/** What was used lately, or most often: the usual foods of the meal it goes into first (#456). */
+function Recent({ into, tab, onSearch }: { into: Into; tab: boolean; onSearch: (q: string) => void }) {
   const [often, setOften] = useState(readOften)
   const { data: searches = [] } = useQuery(
     trpc.food.foods.recentSearches.queryOptions(undefined, { select: r => tidySearches(r.items) })
   )
-  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often }))
-  const recipes = useQuery({ ...recipesQuery(), enabled: !often })
-  const most = useQuery(
-    trpc.food.foods.frequent.queryOptions(
-      { today, ...(asked ? { meal: asked } : {}) },
-      { enabled: often, select: r => r.items.map(food => ({ food })) }
-    )
-  )
-  // asked in one request; foods this device already has do not wait for the recipes
-  const used = latest.data && byLastUse(latest.data, recipes.data ?? [])
-  const data = often ? most.data : used
-  const { error } = often ? most : latest
+  const latest = useQuery(trpc.food.foods.recent.queryOptions(undefined, { enabled: !often, select: r => r.items }))
+  const most = useMostOften({ enabled: often, meal: into.meal, tab })
+  const data = useHeldOrder(often ? most.data : latest.data && usualFirst(latest.data, into.meal), {
+    idOf,
+    key: `${often} ${into.meal}`,
+    asking: often ? most.asking : asking(latest)
+  })
+  // an error of last time says nothing about rows that are only waiting
+  const error = (often ? most.data : latest.data) ? null : (often ? most : latest).error
   return (
     <>
       {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
@@ -364,13 +370,7 @@ function Recent({
           </div>
         }
       >
-        {x =>
-          'recipe' in x ? (
-            <RecipeRow key={x.recipe.id} r={x.recipe} into={into} edit={edit} />
-          ) : (
-            <FoodRow key={x.food.id} f={x.food} kind="recent" into={into} />
-          )
-        }
+        {f => <FoodRow key={f.id} f={f} kind="recent" into={into} />}
       </Rows>
     </>
   )
@@ -695,9 +695,7 @@ export default function FoodList({
       ) : (
         <>
           <ViewChips view={view} onPick={go} />
-          {view === 'recent' && (
-            <Recent into={into} asked={params.get('meal')} onSearch={setQ} edit={edit('recipes', 'recent')} />
-          )}
+          {view === 'recent' && <Recent into={into} tab={tab} onSearch={setQ} />}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
           {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}

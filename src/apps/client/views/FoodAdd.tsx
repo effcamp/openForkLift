@@ -8,6 +8,7 @@ import { t } from '@forklift/core/i18n'
 import { todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
+import { useMealClock } from '../lib/meal-clock.ts'
 import { foodListPath } from '../lib/food-tabs.ts'
 import { mealLabel } from '../lib/food-labels.ts'
 import { MealChips } from '../components/FoodAmountSheet.tsx'
@@ -22,7 +23,7 @@ export default function FoodAdd() {
   const date = dayFrom(params.get('date'), today)
   const day = useDiaryDay(date) // the meals to log into
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
-  const meal = mealFor(meals, params.get('meal'), new Date().getHours())
+  const meal = mealFor(meals, params.get('meal'), date, useMealClock())
   const into = meals.find(m => m.id === meal)
   const pickMeal = (id: string) => {
     const next = new URLSearchParams(params)
