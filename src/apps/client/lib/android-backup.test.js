@@ -29,11 +29,11 @@ describe('Android backup rules', () => {
     // An <include> would turn either list into an allowlist and drop everything else.
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
-    // Device transfer takes everything but the pairing, the gym reminder's places and the
-    // health file.
+    // Device transfer takes everything but the pairing, the gym reminder's places and the two
+    // health files.
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(3)
+    expect(transfer.match(/<exclude/g)).toHaveLength(4)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -57,6 +57,14 @@ describe('Android backup rules', () => {
     // the file name the page writes
     const js = readFileSync(new URL('./health-sync.ts', import.meta.url), 'utf8')
     expect(js).toMatch(/HEALTH_FILE = 'opengym-health\.json'/)
+  })
+
+  it('sending Health Connect to the server is asked for again on a new phone', () => {
+    const UPLOAD = /<exclude\s+domain="file"\s+path="forklift-health-upload\.json"\s*\/>/
+    expect(legacy).toMatch(UPLOAD)
+    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(UPLOAD)
+    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(UPLOAD)
+    expect(readFileSync(new URL('./health-upload.ts', import.meta.url), 'utf8')).toMatch(/UPLOAD_FILE = 'forklift-health-upload\.json'/)
   })
 
   it('no comment carries a double dash, which breaks the Android build (v1.3.6)', () => {

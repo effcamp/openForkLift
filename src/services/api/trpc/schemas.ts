@@ -167,3 +167,36 @@ export const usageInput = z.object({
 export const usageSummaryInput = z.object({
   days: z.number().int().min(1).max(400).default(30).describe('How many days back.')
 })
+
+/* What the phone reads from Health Connect (docs/HEALTH_DATA.md). The limits are the server's own:
+   the whole body is under 5 MB like any other (server.ts MAX_BODY). */
+const source = z.string().min(8).max(64).describe('The installation of the app, an id it made for itself.')
+// Down to 1897, up to the end of 9999.
+const moment = z.number().int().min(-2_300_000_000_000).max(253_402_300_799_999)
+// Health Connect's class names: Vo2Max has a digit.
+const word = z.string().regex(/^[A-Za-z][A-Za-z0-9]{0,39}$/)
+const hcId = z.string().min(1).max(200)
+const place = z.string().min(1).max(4000)
+export const healthCursorsInput = z.object({ source })
+export const healthUploadInput = z.object({
+  source,
+  stream: word.describe('What the cursor is about: the record type being sent.'),
+  from: place.nullable().describe('The cursor this batch goes on from, as the server holds it. Null for the first.'),
+  to: place.describe('The cursor after this batch, in the phone’s own words.'),
+  records: z
+    .array(
+      z.object({
+        id: hcId.describe('Health Connect’s own id of the record.'),
+        type: word.describe('The record type, such as HeartRate or SleepSession.'),
+        origin: z.string().max(300).describe('The app that wrote it to Health Connect, by package name.'),
+        start: moment.describe('When it starts, or was measured, ms since the epoch.'),
+        end: moment.nullish().describe('When it ends; left out for a single moment.'),
+        zoneOffset: z.number().int().min(-64_800).max(64_800).nullish().describe('Seconds east of UTC where it was.'),
+        modified: moment.describe('When it last changed in Health Connect, ms since the epoch.'),
+        data: z.record(z.string(), z.unknown()).describe('The rest of the record, its samples included.')
+      })
+    )
+    .max(500)
+    .describe('New and changed records.'),
+  deleted: z.array(hcId).max(5000).describe('Ids of records deleted from Health Connect.')
+})

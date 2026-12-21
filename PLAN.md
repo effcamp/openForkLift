@@ -204,15 +204,14 @@ Health Connect:
 | openScale Sync | Read openScale's data straight from its content provider (the same way openScale Sync does), and drop one app. Low priority: Health Connect already works. |
 
 Absorbing openScale itself is possible (both are open source) but not worth it until everything else works.
-- **The app reads** the record types we want (weight, body fat, lean mass, steps, sleep, heart rate,
-  resting HR, exercise sessions, nutrition, hydration) with a **changes token** (Health Connect's
-  incremental sync), so each run only fetches what's new.
-- **Background reads**: Android 14+ has a background-read permission; a WorkManager job (e.g. every few
-  hours plus on app open) reads changes and queues them for upload.
-- **The API** stores the raw records keyed by Health Connect record ID (safe to re-upload, no
-  duplicates) and exposes daily summaries.
+- **The app reads** every record type it may (issue #412, off until switched on), the history once and then
+  with a **changes token** (Health Connect's incremental sync), so each run only fetches what's new.
+- **Only while the app is open.** No background-read permission: a phone opened every few days misses
+  nothing, since a token lives 30 days.
+- **The API** stores the raw records in `health.records`, keyed by Health Connect record ID (safe to
+  re-upload, no duplicates): [docs/HEALTH_DATA.md](docs/HEALTH_DATA.md). Views and MCP tools on it come next.
 - **Avoid loops**: the app also *writes* workouts and nutrition to Health Connect (both upstreams do).
-  When reading, skip records whose data origin is our own package.
+  The server's copy keeps those with their origin; whatever reads it leaves out our own package.
 - Start from upstream's two native plugins (`src/apps/android/…` and
   openNutrition's `OnHealthPlugin.java`, deleted with the WebView shell; git
   history has it) and merge them into one.
@@ -311,8 +310,9 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Retire the openNutrition Next.js pages; food runs in the one API (#110)
 
 ### Phase 6: Health Connect
-- [ ] One merged native plugin: read (changes token, background) and write (workouts, nutrition)
-- [ ] Health records in the API and Postgres; upload with dedupe by record ID
+- [ ] One merged native plugin: read (changes token) and write (workouts, nutrition)
+- [x] Health records in the API and Postgres; upload with dedupe by record ID (#412)
+- [ ] Read them: views, MCP tools, and Stats from the server's copy (#412, step 5)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
 
 ### Phase 7: Claude
@@ -401,3 +401,4 @@ The repo is meant to be public, and done properly:
 | 17 | Usage counts (2026-12-15) | Built in, not PostHog, Umami or Plausible: one table of counts per day, screen and button on the owner's server, read by agents with the MCP tool `get_app_usage`. Off unless `USAGE_STATS` is set. Those tools compare many users and are another stack to run, or send the data to a company. Look again if the app ever has many users. docs/USAGE_STATS.md |
 | 18 | Sign-in, day notes and sync (Waves 2 and 3, 2026-12-14) | One owner per server with one password; browsers get a session, phones a device token that ends after 180 days unused, and a lost password is set again on the server itself. One note per day, about the day and not about training or food; only its *tag* (sick, travelling, rest, injured) excuses a missed workout from the reminder, a line of text does not. The profile syncs record by record and the later edit of a record wins whole, not field by field. docs/ARCHITECTURE.md, docs/design/SYNC.md |
 | 19 | Dates and times (2026-12-14, #92) | Every day starts at local midnight, food included: no setting for it (the food diary's "A new food day starts at" was removed; days already logged stay as they are). An instant is shown in the device's current zone, and no zone is stored on records. A device stamps its edits on the server's clock |
+| 20 | Health data on the server (2026-12-21, #412) | Reverses "vitals stay on the phone" (upstream's choice, kept until now): with one switch, off by default, the app sends everything Health Connect lets it read, with its history, to the owner's server. Health Connect is not a safe archive (a new phone starts empty) and nothing else can read it. Kept raw in `health.records`, every source and ForkLift's own records included, with Health Connect's daily step total beside them; what to count is decided on reading. A deletion marks the row. No retention limit. In the Postgres dump, not in the profile, its backup, the exports, API tokens or the MCP server. Foreground only, no workout routes, no medical records. The vitals the app shows still come from the phone. docs/HEALTH_DATA.md |
