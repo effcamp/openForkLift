@@ -112,8 +112,8 @@ export const recordsStarted = (): boolean => started && !!state.db
  * media store. `cursor` is the place in the change sequence it was read up to. Null until
  * the first read. Brought up to date after every write of records (refreshProfile), and only this
  * server writes them: with the records written since the cursor, so a set logged does not read the
- * whole history again, and read whole every ten minutes all the same, in case a write took its
- * place in the sequence before one already read and committed after it. */
+ * whole history again, and read whole every ten minutes all the same, so nothing read wrong stays
+ * wrong for long. */
 const FULL_EVERY_MS = 10 * 60_000
 let cached: Cached | null = null
 let places: Map<string, number | null> | null = null // kind + '\u0000' + id -> ord, of every live record: the order of the lists
@@ -126,8 +126,9 @@ export const onProfile = (fn: (c: Cached) => void): void => {
 }
 
 async function readWhole({ db, mod }: Records): Promise<Cached> {
-  // The cursor first: a write landing in between is read again next time.
-  const cursor = await mod.currentCursor(db)
+  // The cursor first: a write landing in between is read again next time. Settled, so that it does not
+  // name one still on its way, which would be missing from this read and from the next (#426).
+  const cursor = await mod.settledCursor(db)
   const recs = await mod.loadRecords(db)
   places = new Map(recs.map((r: ProfileRecord) => [r.kind + '\u0000' + r.id, r.ord]))
   fullAt = Date.now()

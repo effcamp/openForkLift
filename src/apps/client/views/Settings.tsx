@@ -1959,7 +1959,7 @@ function DataPage({ p }: { p: PageCtx }) {
             onClick={doExportZip}
           />
         )}
-        {/* One row per set for spreadsheets and other apps (#647); our own importer reads it back. */}
+        {/* One row per set for spreadsheets and other apps (#647). */}
         <Row
           icon="share"
           iconTint="var(--green)"

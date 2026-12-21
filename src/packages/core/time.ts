@@ -71,6 +71,9 @@ export function clockOf(ms: Millis, tz: string = zoneHere()): ClockTime {
   return String(t.hour).padStart(2, '0') + ':' + String(t.minute).padStart(2, '0')
 }
 
+/** How far a zone's clocks are from UTC at an instant, as '-04:00': tells apart the two 01:30s of a fall-back night. */
+export const offsetOf = (ms: Millis, tz: string = zoneHere()): string => instant(ms).toZonedDateTimeISO(tz).offset
+
 /** The day `n` calendar days after `day` (before, for a negative `n`). */
 export const addDays = (day: ISODate, n: number): ISODate => plain(day).add({ days: n }).toString()
 
