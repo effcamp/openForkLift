@@ -35,23 +35,32 @@ const DAY = 86_400_000
 const LONGEST = 7 * DAY
 // Days are local and offsets go up to 18 hours either way.
 const ZONES = 18 * 3_600_000
-/** A query that runs longer than this is stopped, so that a wide range cannot keep the database busy. */
+/** A read that runs longer than this is stopped, so that a wide range cannot keep the database busy. */
 const STOP_AFTER_MS = 90_000
+// Beyond this a number is nonsense, and adding it up can go past what a double holds. Also in readings_of (migration 0007).
+const SANE = 1e15
 
 const iso = (ms: number): string => new Date(ms).toISOString()
 
-/** Runs `fn` in one read-only transaction: every number in an answer is of the same moment. */
-export const readHealth = <T>(db: Db, fn: (sql: Sql) => Promise<T>): Promise<T> =>
+/** Runs `fn` in one read-only transaction: every number in an answer is of the same moment. Past `stopAfter`
+    ms Postgres ends it (57014 for one statement, 25P04 for all of them together). */
+export const readHealth = <T>(db: Db, fn: (sql: Sql) => Promise<T>, stopAfter = STOP_AFTER_MS): Promise<T> =>
   db.$client.begin('isolation level repeatable read read only', async sql => {
     // Compiling these queries takes longer than it saves, and a year's records are sorted in memory, not on disk.
-    await sql`select set_config('statement_timeout', ${String(STOP_AFTER_MS)}, true), set_config('jit', 'off', true),
+    await sql`select set_config('statement_timeout', ${String(stopAfter)}, true),
+      set_config('transaction_timeout', ${String(stopAfter)}, true), set_config('jit', 'off', true),
       set_config('work_mem', '64MB', true)`
     return fn(sql)
   }) as Promise<T>
 
 /** Seconds east of UTC at the record's start. */
-const offset = (sql: Sql, zone: string) => sql`coalesce(r.zone_offset,
-  extract(epoch from (r.start_at at time zone ${zone}) - (r.start_at at time zone 'UTC'))::int)`
+const offset = (sql: Sql, zone: string) => {
+  // Postgres reads '+03:00' as three hours west, so a zone that is an offset goes in as seconds.
+  const [, sign, h, m] = /^([+-])(\d{2}):?(\d{2})$/.exec(zone) ?? []
+  if (sign) return sql`coalesce(r.zone_offset, ${(sign === '-' ? -1 : 1) * (Number(h) * 3600 + Number(m) * 60)}::int)`
+  return sql`coalesce(r.zone_offset,
+    extract(epoch from (r.start_at at time zone ${zone}) - (r.start_at at time zone 'UTC'))::int)`
+}
 const ms = (sql: Sql, at: postgres.Fragment) => sql`(extract(epoch from ${at}) * 1000)::float8`
 
 /* ---------------------------------------------------------------- overview ---- */
@@ -164,8 +173,12 @@ export interface HealthSamplesAsked extends HealthSpan {
   user: string
   type: string
   origin: string
+  /** healthUploads says how many. */
+  phones: number
   /** The width of a bucket in ms, or 0 for every sample. */
   bucket: number
+  /** How far the clocks the buckets go by are from UTC, in ms. */
+  offset?: number
   limit: number
 }
 /** A bucket, or one sample (then `average`, `min` and `max` are its value). */
@@ -185,15 +198,18 @@ export async function healthAppsIn(sql: Sql, user: string, type: string, s: Heal
   return rows.map(r => r.origin)
 }
 const touches = (sql: Sql, { from, to }: HealthSpan) => sql`(r.start_at >= ${iso(from - LONGEST)}
-  and r.start_at < ${iso(to)} and (r.end_at > ${iso(from)} or r.start_at >= ${iso(from)}))`
+  and r.start_at < ${iso(to)} and coalesce(r.end_at, r.start_at) >= ${iso(from)})`
+
+/** A number out of `data`, or null for anything else and for nonsense. */
+const sane = (sql: Sql, value: postgres.Fragment) => sql`case jsonb_typeof(${value}) when 'number' then
+  case when abs((${value})::float8) < ${SANE}::float8 then (${value})::float8 end end`
 
 // The readings of a record as [ms, value] pairs, whatever a phone sent in their place left out.
 const readings = (sql: Sql, key: string) => sql`
   cross join lateral jsonb_array_elements(
     case jsonb_typeof(r.data->${key}) when 'array' then r.data->${key} else '[]'::jsonb end) e(pair)
   cross join lateral (select
-    case jsonb_typeof(e.pair->0) when 'number' then (e.pair->0)::float8 end as at,
-    case jsonb_typeof(e.pair->1) when 'number' then (e.pair->1)::float8 end as v offset 0) s`
+    ${sane(sql, sql`e.pair->0`)} as at, ${sane(sql, sql`e.pair->1`)} as v offset 0) s`
 
 /** One app's samples in the span, oldest first, and where to go on when there are more. A long span is
     read a window at a time, so that the first page of a year does not unpack the year. */
@@ -203,24 +219,33 @@ export async function healthSamples(
 ): Promise<{ rows: HealthSample[]; next: number | null }> {
   const key = HEALTH_TYPES[a.type]?.samples?.key
   if (!key) return { rows: [], next: null }
-  // Where the first record at or after `from` starts, or `from` when one is running then.
+  // Where the first record at or after `from` starts, or `from` when one is running then. One that ends right at
+  // `from` can still have its last reading there.
   const begins = async (from: number): Promise<number | null> => {
     const [r] = await sql<{ start: number }[]>`
       select ${ms(sql, sql`r.start_at`)} as start from health.records r
       where r.user_id = ${a.user} and r.type = ${a.type} and r.origin = ${a.origin} and r.deleted_at is null
-        and ${touches(sql, { from, to: a.to })} order by r.start_at limit 1`
+        and ${touches(sql, { from, to: a.to })}
+        and (r.end_at > ${iso(from)} or r.start_at >= ${iso(from)} or exists (
+          select 1 from (select r.data) r ${readings(sql, key)} where s.at >= ${from}))
+      order by r.start_at limit 1`
     return r ? Math.max(from, Math.floor(r.start)) : null
   }
+  const off = a.offset ?? 0
+  const start = (at: number) => (a.bucket ? Math.floor((at + off) / a.bucket) * a.bucket - off : at)
   let from = await begins(a.from)
   while (from !== null) {
-    const first = a.bucket ? Math.floor(from / a.bucket) * a.bucket : from
-    const to = Math.min(a.to, first + (a.bucket ? a.bucket * a.limit : DAY))
-    const at = a.bucket ? sql`floor(s.at / ${a.bucket}::float8) * ${a.bucket}::float8` : sql`s.at`
+    const to = Math.min(a.to, start(from) + (a.bucket ? a.bucket * a.limit : DAY))
+    const at = a.bucket
+      ? sql`floor((s.at + ${off}::float8) / ${a.bucket}::float8) * ${a.bucket}::float8 - ${off}::float8`
+      : sql`s.at`
     const rows = await sql<HealthSample[]>`
       select ${at} as at, avg(s.v)::float8 as average, min(s.v) as min, max(s.v) as max, count(*)::int as count
-      from health.records r ${readings(sql, key)}
-      where r.user_id = ${a.user} and r.type = ${a.type} and r.origin = ${a.origin} and r.deleted_at is null
-        and ${touches(sql, { from, to })} and s.at >= ${from} and s.at < ${to} and s.v is not null
+      from (
+        select r.data, ${once(sql, a.phones)} as counts from health.records r
+        where r.user_id = ${a.user} and r.type = ${a.type} and r.origin = ${a.origin} and r.deleted_at is null
+          and ${touches(sql, { from, to })}) r ${readings(sql, key)}
+      where r.counts and s.at >= ${from} and s.at < ${to} and s.v is not null
       group by 1 order by 1 limit ${a.limit + 1}`
     const over = rows[a.limit]
     if (over) return { rows: rows.slice(0, a.limit), next: over.at }
@@ -278,7 +303,7 @@ export const healthDaySums = (
       greatest(floor(a / 86400000), ceil(b / 86400000) - 1)::int as db
     from (
       select m.metric, r.type, r.origin, ${once(sql, phones)} as counts,
-        case jsonb_typeof(r.data #> m.path) when 'number' then (r.data #> m.path)::float8 end as v,
+        ${sane(sql, sql`r.data #> m.path`)} as v,
         (extract(epoch from r.start_at)::float8 + ${offset(sql, zone)}) * 1000 as a,
         (extract(epoch from coalesce(r.end_at, r.start_at))::float8 + ${offset(sql, zone)}) * 1000 as b
       from health.records r join ${metricList(sql, metrics)} on m.type = r.type
@@ -303,32 +328,42 @@ export const healthDayReadings = (
   sql: Sql,
   { user, zone }: HealthWho,
   days: HealthDays,
+  phones: number,
   metrics: readonly HealthMetric[]
 ) => sql<(HealthDayValue & { first: number })[]>`
-  select m.metric, x.type, x.origin, x.day, avg((x.data #> m.path)::float8)::float8 as value,
-    (array_agg((x.data #> m.path)::float8 order by x.start_at))[1] as first
+  select metric, type, origin, day, avg(v)::float8 as value, (array_agg(v order by start_at))[1] as first
   from (
-    select r.type, r.origin, r.data, r.start_at,
+  select m.metric, x.type, x.origin, x.day, x.start_at, ${sane(sql, sql`x.data #> m.path`)} as v
+  from (
+    select r.type, r.origin, r.data, r.start_at, ${once(sql, phones)} as counts,
       floor((extract(epoch from r.start_at) + ${offset(sql, zone)}) / 86400)::int as day
     from health.records r
     where r.user_id = ${user} and r.type = any(${typesOf(metrics)}) and r.deleted_at is null and ${within(sql, days)}) x
   join ${metricList(sql, metrics)} on m.type = x.type
-  where x.day between ${days.first} and ${days.last} and jsonb_typeof(x.data #> m.path) = 'number'
+  where x.counts and x.day between ${days.first} and ${days.last}) y
+  where v is not null
   group by 1, 2, 3, 4`
 
 /** The day's samples of a type: average, lowest and highest. From each record's own summary (`readings`,
     schema.ts); only one that runs over midnight is taken apart. */
-export const healthDaySamples = (sql: Sql, { user, zone }: HealthWho, days: HealthDays, type: string) => {
+export const healthDaySamples = (
+  sql: Sql,
+  { user, zone }: HealthWho,
+  days: HealthDays,
+  phones: number,
+  type: string
+) => {
   const key = HEALTH_TYPES[type]?.samples?.key ?? 'samples'
   return sql<{ origin: string; day: number; average: number; min: number; max: number; count: number }[]>`
   with r as not materialized (
     select r.*, floor((extract(epoch from r.start_at) + r.zone) / 86400)::int as da,
       floor((extract(epoch from coalesce(r.end_at, r.start_at)) + r.zone) / 86400)::int as db
     from (
-      select r.origin, r.start_at, r.end_at, r.readings, r.data, ${offset(sql, zone)} as zone
+      select r.origin, r.start_at, r.end_at, r.readings, r.data, ${offset(sql, zone)} as zone,
+        ${once(sql, phones)} as counts
       from health.records r
       where r.user_id = ${user} and r.type = ${type} and r.deleted_at is null and r.readings is not null
-        and ${within(sql, days)}) r)
+        and ${within(sql, days)}) r where counts)
   select origin, day, sum(total) / sum(count) as average, min(min) as min, max(max) as max, sum(count)::int as count
   from (
     select r.origin, r.da as day, r.readings[1] as count, r.readings[2] as total, r.readings[3] as min,
@@ -341,6 +376,50 @@ export const healthDaySamples = (sql: Sql, { user, zone }: HealthWho, days: Heal
   where day between ${days.first} and ${days.last}
   group by 1, 2`
 }
+
+/** Heart rate by hour of the day (0 to 23, in the record's own zone), the hours from `hours[0]` to `hours[1]`.
+    A record within one hour is read from its summary, as in healthDaySamples. */
+export const healthHeartHours = (
+  sql: Sql,
+  { user, zone }: HealthWho,
+  days: HealthDays,
+  phones: number,
+  hours: [number, number]
+) => sql<{ origin: string; day: number; hour: number; total: number; min: number; max: number; count: number }[]>`
+  with r as not materialized (
+    select r.*, floor((extract(epoch from r.start_at) + r.zone) / 3600)::int as ha,
+      floor((extract(epoch from coalesce(r.end_at, r.start_at)) + r.zone) / 3600)::int as hb
+    from (
+      select r.origin, r.start_at, r.end_at, r.readings, r.data, ${offset(sql, zone)} as zone,
+        ${once(sql, phones)} as counts
+      from health.records r
+      where r.user_id = ${user} and r.type = 'HeartRate' and r.deleted_at is null and r.readings is not null
+        and ${within(sql, days)}) r where counts)
+  select origin, floor(h / 24.0)::int as day, (h - 24 * floor(h / 24.0))::int as hour, sum(total) as total,
+    min(min) as min, max(max) as max, sum(count)::int as count
+  from (
+    select r.origin, r.ha as h, r.readings[1] as count, r.readings[2] as total, r.readings[3] as min,
+      r.readings[4] as max
+    from r where r.ha = r.hb
+    union all
+    select r.origin, floor((s.at / 1000 + r.zone) / 3600)::int, 1, s.v, s.v, s.v
+    from r ${readings(sql, 'samples')}
+    -- Only those that reach into the hours asked for are taken apart.
+    where r.ha <> r.hb and s.at is not null and s.v is not null
+      and (floor(r.ha / 24.0) <> floor(r.hb / 24.0)
+        or (r.hb - 24 * floor(r.hb / 24.0) >= ${hours[0]} and r.ha - 24 * floor(r.ha / 24.0) <= ${hours[1]}))) x
+  where h >= ${days.first * 24} and h < ${(days.last + 1) * 24}
+    and h - 24 * floor(h / 24.0) between ${hours[0]} and ${hours[1]}
+  group by 1, 2, 3 order by 1, 2, 3`
+
+/** The first day with a record of each of the types. */
+export const healthFirstDays = (sql: Sql, { user, zone }: HealthWho, types: readonly string[]) => sql<
+  { day: number }[]
+>`
+  select floor((extract(epoch from r.start_at) + ${offset(sql, zone)}) / 86400)::int as day
+  from unnest(${types as string[]}::text[]) t(type) cross join lateral (
+    select r.start_at, r.zone_offset from health.records r
+    where r.user_id = ${user} and r.type = t.type and r.deleted_at is null order by r.start_at limit 1) r`
 
 /** Health Connect's own step total of each day, the newest when two installations of the app sent one. */
 export const healthDaySteps = (sql: Sql, user: string, first: string, last: string) => sql<
@@ -373,7 +452,7 @@ export const healthSessions = (
   select id, origin, start, "end", zone, coalesce("endZone", zone) as "endZone", data from (
     select r.hc_id as id, r.origin, ${ms(sql, sql`r.start_at`)} as start, ${ms(sql, sql`r.end_at`)} as "end",
       ${offset(sql, zone)} as zone, r.data, ${once(sql, phones)} as counts,
-      case jsonb_typeof(r.data->'endZoneOffset') when 'number' then (r.data->'endZoneOffset')::float8::int end as "endZone"
+      case when abs(${sane(sql, sql`r.data->'endZoneOffset'`)}) <= 64800 then (r.data->'endZoneOffset')::float8::int end as "endZone"
     from health.records r
     where r.user_id = ${user} and r.type = ${type} and r.deleted_at is null and r.end_at > r.start_at
       and ${within(sql, { first: first - 1, last: last + 1 })}) x

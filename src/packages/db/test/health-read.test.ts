@@ -10,6 +10,8 @@ import {
   healthDaySamples,
   healthDaySteps,
   healthDaySums,
+  healthFirstDays,
+  healthHeartHours,
   healthPage,
   healthSamples,
   healthSessions,
@@ -99,7 +101,7 @@ void test('a record without a zone of its own is in the profile’s', async () =
   const weight = [{ metric: 'kg', type: 'Weight', path: ['kg'] }]
   const on = (zone: string) =>
     readHealth(db, async sql =>
-      (await healthDayReadings(sql, { user: 'u1', zone }, days(1, 5), weight)).map(r => r.day)
+      (await healthDayReadings(sql, { user: 'u1', zone }, days(1, 5), 1, weight)).map(r => r.day)
     )
   assert.deepEqual(await on('UTC'), [day(3)])
   assert.deepEqual(await on('America/Halifax'), [day(2)])
@@ -113,7 +115,7 @@ void test('the day’s average and first reading, and only numbers count', async
     rec('Nutrition', at(3, 8), at(3, 9), { kcal: 100, grams: { protein: 7 } })
   ])
   const r = await readHealth(db, sql =>
-    healthDayReadings(sql, who, days(3, 3), [
+    healthDayReadings(sql, who, days(3, 3), 1, [
       { metric: 'kg', type: 'Weight', path: ['kg'] },
       { metric: 'protein', type: 'Nutrition', path: ['grams', 'protein'] }
     ])
@@ -159,7 +161,7 @@ void test('samples by day go by their own time, not the record’s start', async
     rec('HeartRate', at(3, 5), at(3, 6), { samples: 'none' }),
     rec('HeartRate', at(3, 5), at(3, 6), { samples: [[at(3, 5), null], 'x', []] })
   ])
-  const r = await readHealth(db, sql => healthDaySamples(sql, who, days(3, 4), 'HeartRate'))
+  const r = await readHealth(db, sql => healthDaySamples(sql, who, days(3, 4), 1, 'HeartRate'))
   assert.deepEqual(
     [...r].sort((a, b) => a.day - b.day).map(x => [x.day, x.average, x.min, x.max, x.count]),
     [
@@ -178,7 +180,16 @@ void test('buckets and single samples come in pages that go on where the last on
   ])
   const ask = (from: number, bucket: number, limit: number) =>
     readHealth(db, sql =>
-      healthSamples(sql, { user: 'u1', type: 'HeartRate', origin: WATCH, from, to: at(30, 0), bucket, limit })
+      healthSamples(sql, {
+        user: 'u1',
+        type: 'HeartRate',
+        origin: WATCH,
+        phones: 1,
+        from,
+        to: at(30, 0),
+        bucket,
+        limit
+      })
     )
   const first = await ask(at(1, 0), 300_000, 2)
   assert.deepEqual(
@@ -270,13 +281,14 @@ void test('deleted records are only counted, and nobody reads another’s', asyn
           r.records,
           r.deleted
         ]),
-        heart: (await healthDaySamples(sql, w, all, 'HeartRate')).length,
+        heart: (await healthDaySamples(sql, w, all, 1, 'HeartRate')).length,
         kcal: (await healthDaySums(sql, w, all, 1, kcal)).length,
         nights: (await healthSessions(sql, w, all, 1, 'SleepSession')).length,
         page: (await healthPage(sql, { user, type: 'HeartRate', ...span, limit: 9, size: 9999 })).rows.length,
         apps: await healthAppsIn(sql, user, 'HeartRate', span),
-        samples: (await healthSamples(sql, { user, type: 'HeartRate', origin: WATCH, ...span, bucket: 0, limit: 9 }))
-          .rows.length
+        samples: (
+          await healthSamples(sql, { user, type: 'HeartRate', origin: WATCH, phones: 1, ...span, bucket: 0, limit: 9 })
+        ).rows.length
       }
     })
   assert.deepEqual(await read('u1'), {
@@ -308,4 +320,200 @@ void test('a read cannot write', async () => {
     readHealth(db, sql => sql`delete from health.records`),
     /read-only/
   )
+})
+
+void test('a last reading at the very end of its record is in the pages too', async () => {
+  // Ten records, each ending on its fifth reading.
+  await send(
+    Array.from({ length: 10 }, (_, k) => {
+      const start = at(3, 8, k * 5)
+      return rec('HeartRate', start, start + 240_000, {
+        samples: Array.from({ length: 5 }, (_x, i) => [start + i * 60_000, 60 + i])
+      })
+    })
+  )
+  const all = async (bucket: number, limit: number) => {
+    const seen: number[] = []
+    let from: number | null = at(1, 0)
+    while (from !== null) {
+      const start: number = from
+      const page = await readHealth(db, sql =>
+        healthSamples(sql, {
+          user: 'u1',
+          type: 'HeartRate',
+          origin: WATCH,
+          phones: 1,
+          from: start,
+          to: at(30, 0),
+          bucket,
+          limit
+        })
+      )
+      seen.push(...page.rows.map(r => r.at))
+      from = page.next
+    }
+    return seen
+  }
+  const every = Array.from({ length: 50 }, (_, i) => at(3, 8, i))
+  for (const limit of [1, 4, 5, 7, 9, 24, 50]) assert.deepEqual(await all(0, limit), every, `limit ${limit}`)
+  for (const limit of [1, 3, 100])
+    assert.deepEqual(
+      await all(240_000, limit),
+      Array.from({ length: 13 }, (_, i) => at(3, 8, i * 4)),
+      `buckets, ${limit}`
+    )
+})
+
+void test('buckets start on the hour of the clocks asked for', async () => {
+  await send([
+    rec('HeartRate', at(3, 8), at(3, 9), {
+      samples: [
+        [at(3, 8, 10), 60],
+        [at(3, 8, 40), 80]
+      ]
+    })
+  ])
+  const r = await readHealth(db, sql =>
+    healthSamples(sql, {
+      user: 'u1',
+      type: 'HeartRate',
+      origin: WATCH,
+      phones: 1,
+      from: at(3, 0),
+      to: at(4, 0),
+      bucket: HOUR,
+      limit: 10,
+      offset: 5.5 * HOUR
+    })
+  )
+  assert.deepEqual(
+    r.rows.map(x => [x.at, x.average]),
+    [
+      [at(3, 7, 30), 60],
+      [at(3, 8, 30), 80]
+    ]
+  )
+})
+
+void test('heart rate by hour is in the record’s own zone, and only the hours asked for', async () => {
+  const beats = (start: number, end: number, samples: [number, number][], more = {}) =>
+    rec('HeartRate', start, end, { samples }, { zoneOffset: -10800, ...more })
+  // 01:00 to 05:00 there is 04:00 to 08:00 UTC.
+  await send([
+    beats(at(4, 3), at(4, 3, 59), [[at(4, 3, 30), 90]]),
+    beats(at(4, 4), at(4, 4, 59), [
+      [at(4, 4), 50],
+      [at(4, 4, 30), 52]
+    ]),
+    beats(at(4, 7, 30), at(4, 8, 30), [
+      [at(4, 7, 59), 54],
+      [at(4, 8), 100]
+    ]),
+    beats(at(4, 20), at(5, 5), [
+      [at(4, 20), 120],
+      [at(5, 4, 30), 48]
+    ])
+  ])
+  const r = await readHealth(db, sql => healthHeartHours(sql, who, days(4, 5), 1, [1, 4]))
+  assert.deepEqual(
+    r.map(x => [x.day, x.hour, x.total, x.min, x.max, x.count]),
+    [
+      [day(4), 1, 102, 50, 52, 2],
+      [day(4), 4, 54, 54, 54, 1],
+      [day(5), 1, 48, 48, 48, 1]
+    ]
+  )
+  const whole = await readHealth(db, sql => healthHeartHours(sql, who, days(4, 4), 1, [0, 23]))
+  assert.deepEqual(
+    whole.map(x => x.hour),
+    [0, 1, 4, 5, 17]
+  )
+})
+
+void test('the first day of a type, and nothing for one that is not there', async () => {
+  await send([
+    rec('HeartRate', at(4, 1), at(4, 2), {}, { zoneOffset: -10800 }),
+    rec('HeartRate', at(9, 1), at(9, 2), {})
+  ])
+  const r = await readHealth(db, sql => healthFirstDays(sql, who, ['HeartRate', 'Distance']))
+  assert.deepEqual(
+    r.map(x => x.day),
+    [day(3)]
+  )
+})
+
+void test('the same heart rate from an old and a new phone counts once', async () => {
+  const beats = () =>
+    rec('HeartRate', at(3, 1), at(3, 1, 10), {
+      samples: [
+        [at(3, 1), 60],
+        [at(3, 1, 5), 70]
+      ]
+    })
+  await send([beats()])
+  await send([beats()], 'u1', 'phone-two')
+  await readHealth(db, async sql => {
+    assert.equal((await healthDaySamples(sql, who, days(3, 3), 2, 'HeartRate'))[0]?.count, 2)
+    assert.equal((await healthHeartHours(sql, who, days(3, 3), 2, [0, 23]))[0]?.count, 2)
+    const all = { user: 'u1', type: 'HeartRate', origin: WATCH, phones: 2, from: at(1, 0), to: at(9, 0) }
+    assert.equal((await healthSamples(sql, { ...all, bucket: 0, limit: 10 })).rows.length, 2)
+    assert.equal((await healthSamples(sql, { ...all, bucket: HOUR, limit: 10 })).rows[0]?.count, 2)
+  })
+})
+
+void test('numbers that make no sense are left out, and break nothing', async () => {
+  await send([
+    rec('TotalCaloriesBurned', at(3, 1), at(3, 2), { kcal: 1e308 }),
+    rec('TotalCaloriesBurned', at(3, 2), at(3, 3), { kcal: 1e308 }),
+    rec('TotalCaloriesBurned', at(3, 3), at(3, 4), { kcal: 70 }),
+    rec('HeartRate', at(3, 1), at(3, 2), {
+      samples: [
+        [at(3, 1), 1e308],
+        [at(3, 1), 1e308],
+        [1e300, 60],
+        [at(3, 1), 61]
+      ]
+    }),
+    rec('HeartRate', at(3, 22), at(4, 2), {
+      samples: [
+        [1e300, 60],
+        [at(3, 23), 63]
+      ]
+    }),
+    rec('SleepSession', at(3, 0), at(3, 7), { endZoneOffset: 1e12 })
+  ])
+  assert.deepEqual(
+    (await sums(days(3, 3))).map(x => x.value),
+    [70]
+  )
+  await readHealth(db, async sql => {
+    const [r] = await healthDaySamples(sql, who, days(3, 3), 1, 'HeartRate')
+    assert.deepEqual([r?.count, r?.average], [2, 62])
+    assert.equal((await healthHeartHours(sql, who, days(3, 4), 1, [0, 23])).length, 2)
+    assert.equal((await healthSessions(sql, who, days(3, 3), 1, 'SleepSession'))[0]?.endZone, 0)
+  })
+})
+
+void test('a profile zone that is an offset is read the right way round', async () => {
+  await send([rec('TotalCaloriesBurned', at(4, 22), at(4, 23), { kcal: 5 }, { zoneOffset: null })])
+  assert.deepEqual(
+    (await sums(days(1, 9), 1, { user: 'u1', zone: '+03:00' })).map(x => x.day),
+    [day(5)]
+  )
+  assert.deepEqual(
+    (await sums(days(1, 9), 1, { user: 'u1', zone: '-03:30' })).map(x => x.day),
+    [day(4)]
+  )
+})
+
+void test('several slow statements together are stopped, and the database works on', async () => {
+  const slow = readHealth(
+    db,
+    async sql => {
+      for (let i = 0; i < 20; i++) await sql`select pg_sleep(0.1)`
+    },
+    500
+  )
+  await assert.rejects(slow, (e: unknown) => ['25P04', '57014'].includes((e as { code: string }).code))
+  assert.deepEqual(await sums(days(1, 2)), [])
 })
