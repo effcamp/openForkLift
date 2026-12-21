@@ -3,7 +3,7 @@
 // expenditure), why the number is what it is, your lifts next to the diet, the pace and the soft
 // landing before the goal weight, and new targets to accept, edit or skip. Nothing changes until
 // you say so. The weigh-ins, the workouts and the goal weight are the gym's own records.
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -12,9 +12,9 @@ import { patchSettings, useFoodPrefs } from '../store/useFood.ts'
 import { t, tn } from '@forklift/core/i18n'
 import { exerciseNameText, fmtDate, fmtNum, todayISO } from '@forklift/core/format'
 import { EXIDX, canonicalExId } from '@forklift/core/exercises'
-import { kgToUnit, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
+import { kgToUnit, perWeekText, weightUnitOf, type WeightUnit } from '../lib/food-body.ts'
 import { PACES, confidenceLevel, nextCheckIn, paceNow, slowerPace, switchPaceUnit } from '../lib/food-targets.ts'
-import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
+import { foodUser, targetsChanged, useFoodUser } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { trpcClient } from '../lib/trpc.ts'
 import LineChart from '../components/LineChart.tsx'
@@ -361,7 +361,7 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
           label: paceText(p),
           subtitle:
             pctMode && p !== 0 && bodyKg
-              ? t('About {0} a week now', `${fmtNum(kgToUnit(Math.abs(p * bodyKg) / 100, unit))} ${unit}`)
+              ? t('About {0} a week now', perWeekText(Math.abs(p * bodyKg) / 100, unit))
               : undefined
         }))}
         onChange={setPace}
@@ -395,10 +395,7 @@ function GoalSection({ s, pace, pctMode, bodyKg, paceText, setPace, patch, taper
           title={t('Soft landing')}
           subtitle={
             s.pace.taper !== undefined
-              ? t(
-                  'Easing off near your goal: {0} a week now.',
-                  `${fmtNum(kgToUnit(Math.abs(s.pace.kgPerWeek), unit))} ${unit}`
-                )
+              ? t('Easing off near your goal: {0} a week now.', perWeekText(Math.abs(s.pace.kgPerWeek), unit))
               : t('The pace eases off over the last weeks before your goal.')
           }
         >
@@ -498,8 +495,8 @@ const paceTextOf = (p: number, pctMode: boolean, unit: WeightUnit) =>
   p === 0
     ? t('Hold my weight')
     : pctMode
-      ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', fmtNum(Math.abs(p)))
-      : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', `${fmtNum(kgToUnit(Math.abs(p), unit))} ${unit}`)
+      ? t(p < 0 ? 'Lose {0} % a week' : 'Gain {0} % a week', Math.abs(p))
+      : t(p < 0 ? 'Lose {0} a week' : 'Gain {0} a week', perWeekText(Math.abs(p), unit))
 // The pace is kept in the unit it is shown in, and the other one cleared.
 const paceSetting = (pctMode: boolean, v: number): CheckInSettings =>
   pctMode ? { pctPerWeek: v, kgPerWeek: undefined } : { kgPerWeek: v, pctPerWeek: undefined }
@@ -523,7 +520,8 @@ function openGoalSheet(s: CheckIn | undefined, unit: WeightUnit, setGoal: (v: nu
     ))
 }
 
-function openEditSheet(s: CheckIn | undefined, decide: (action: 'edit', m: Required<Macros>) => Promise<void>) {
+// `save` throws when it fails: the sheet says so and stays, with what was typed.
+function openEditSheet(s: CheckIn | undefined, save: (m: Required<Macros>) => Promise<void>) {
   return (
     s?.proposal &&
     useUI.getState().openSheet((close: () => void) => (
@@ -534,7 +532,7 @@ function openEditSheet(s: CheckIn | undefined, decide: (action: 'edit', m: Requi
           carbohydrate: s.proposal!.carbohydrate,
           fat: s.proposal!.fat
         }}
-        onSave={m => decide('edit', m)}
+        onSave={save}
         close={close}
       />
     ))
@@ -587,19 +585,31 @@ export default function FoodCheckIn() {
   const [busy, setBusy] = useState(false)
 
   const set: CheckInSettings = useFoodUser()?.settings.checkIn ?? {}
-  const patch = async (next: CheckInSettings) => {
-    try {
-      await patchSettings({ checkIn: { ...set, ...next } })
-    } catch (e) {
-      toast((e as Error).message)
+  // What is sent takes the place of all of them, so each change goes on from the answer to the one
+  // before, and from the server's when they were not read yet.
+  const patching = useRef(Promise.resolve())
+  const patch = (next: CheckInSettings) => {
+    const before = patching.current
+    const run = async () => {
+      await before
+      try {
+        await patchSettings({ checkIn: { ...(await foodUser()).settings.checkIn, ...next } })
+      } catch (e) {
+        toast((e as Error).message)
+      }
     }
+    patching.current = run()
+    return patching.current
   }
-  const decide = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
+  const send = async (action: 'accept' | 'edit' | 'skip', targets?: Required<Macros>) => {
+    await trpcClient.food.checkIn.decide.mutate({ date: today, action, ...(targets ? { targets } : {}) })
+    toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
+    await targetsChanged()
+  }
+  const decide = async (action: 'accept' | 'skip') => {
     setBusy(true)
     try {
-      await trpcClient.food.checkIn.decide.mutate({ date: today, action, ...(targets ? { targets } : {}) })
-      toast(action === 'skip' ? t('Skipped. Your targets stay as they are.') : t('New targets saved.'))
-      await targetsChanged()
+      await send(action)
     } catch (e) {
       toast((e as Error).message)
     } finally {
@@ -626,7 +636,7 @@ export default function FoodCheckIn() {
   const setPace = (v: number) => void patch(paceSetting(pctMode, v))
   const confText = confTextOf(s)
   const openGoal = () => openGoalSheet(s, unit, setGoal)
-  const openEdit = () => openEditSheet(s, decide)
+  const openEdit = () => openEditSheet(s, m => send('edit', m))
   return (
     <div className="narrow food">
       <PageHeader {...backTo(fromTargets)} title={t('Weekly check-in')} />

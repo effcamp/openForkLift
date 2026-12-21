@@ -1,0 +1,240 @@
+// @vitest-environment happy-dom
+// Logging a food and changing what was logged, from the screens a person does it on (FoodAdd and the
+// diary, Food), against a diary that keeps what it is sent. A write that is refused leaves the sheet
+// as it was; one without a connection waits on this device and is sent once.
+import { beforeEach, describe, expect, it } from 'vitest'
+import type { DiaryEntry, Food as FoodItem } from '@forklift/contract/food/types'
+import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { aDay, aFood, anEntry, id } from '../test/utils/food-fixtures.ts'
+import Food from './Food.tsx'
+import FoodAdd from './FoodAdd.tsx'
+
+const DATE = '2026-12-15'
+const OATS = aFood(1, 'Oats', { last: { amount: 60, unit: 'g' } })
+const RICE = aFood(2, 'Rice')
+const foods: FoodItem[] = [OATS, RICE]
+
+let entries: DiaryEntry[]
+let energyUnit: 'kcal' | 'kj'
+const find = (entry: string) => {
+  const e = entries.find(x => x.id === entry)
+  if (!e) throw new Error(`no entry ${entry}`)
+  return e
+}
+const serve = () =>
+  serveFood({
+    'food.diary.day': ({ date }: { date: string }) => aDay(date, entries),
+    'food.diary.add': (e: { foodId: string; amount: number; date: string; mealSlot: string }) => {
+      const food = foods.find(f => f.id === e.foodId) ?? RICE
+      const entry = anEntry(100 + entries.length, food, e.amount, { date: e.date, mealSlot: e.mealSlot })
+      entries = [...entries, entry]
+      return { entry }
+    },
+    'food.diary.update': ({ id: which, ...patch }: { id: string } & Partial<DiaryEntry>) => {
+      entries = entries.map(e => (e.id === which ? { ...e, ...patch } : e))
+      return { entry: find(which) }
+    },
+    'food.diary.remove': ({ id: which }: { id: string }) => {
+      entries = entries.filter(e => e.id !== which)
+      return { ok: true }
+    },
+    'food.targets.get': () => ({ current: null, base: null, day: { training: null, delta: 0 }, history: [] }),
+    'food.foods.recent': () => ({ items: [OATS] }),
+    'food.foods.recentSearches': () => ({ items: [] }),
+    'food.foods.search': () => ({ items: [RICE], page: 1, hasMore: false }),
+    'food.favourites.list': () => ({ items: [] }),
+    'food.servings.list': () => ({ items: [] }),
+    'food.savedMeals.list': () => ({ items: [] }),
+    'food.stack.list': () => ({ items: [] }),
+    'food.intakes.list': () => ({ items: [] }),
+    'food.me.get': () => ({ user: { id: 'u', energyUnit, unitSystem: 'metric', settings: {} } })
+  })
+
+let s: ReturnType<typeof serve>
+const screen = foodScreen()
+const open = (path: string) => screen.open(path, { '/food': <Food />, '/food/add': <FoodAdd /> })
+
+beforeEach(() => {
+  entries = []
+  energyUnit = 'kcal'
+  s = serve()
+})
+
+describe('adding a food', () => {
+  const add = () => open(`/food/add?meal=lunch&date=${DATE}`)
+
+  it('logs the amount typed into the meal picked, and shows it on the day', async () => {
+    await add()
+    await screen.tap(/^Oats/)
+    expect(await screen.value('Amount')).toBe('60') // as last time
+    await screen.type('Amount', '85.5')
+    await screen.tap('Dinner')
+    await screen.tap('Log')
+    await screen.until(() => expect(screen.at()).toBe(`/food?date=${DATE}`))
+    expect(s.sent('food.diary.add')).toEqual([
+      { date: DATE, mealSlot: 'dinner', foodId: OATS.id, amount: 85.5, unit: 'g', sourceKind: 'recent' }
+    ])
+    expect(screen.said()).toBe('Added to Dinner')
+    expect(screen.sheet()).toBeNull()
+    await screen.tap(/^Dinner 1 food/)
+    await screen.get(/^Oats85.5 g/)
+  })
+
+  it('logs into the meal picked on the page, one after the other', async () => {
+    await add()
+    await screen.tap('Dinner')
+    await screen.until(() => expect(screen.page()).toContain('Add to Dinner'))
+    await screen.tap('Log Oats, 60 g')
+    await screen.until(() => expect(screen.said()).toBe('Logged Oats · Dinner'))
+    await screen.tap('Log Oats, 60 g')
+    await screen.until(() => expect(entries).toHaveLength(2))
+    expect(entries.map(e => e.mealSlot)).toEqual(['dinner', 'dinner'])
+    expect(screen.at()).toContain('/food/add')
+  })
+
+  it('one that fails keeps the sheet with what was typed, to send again', async () => {
+    await add()
+    await screen.tap(/^Oats/)
+    await screen.type('Amount', '90')
+    s.fail('food.diary.add', 500)
+    await screen.tap('Log')
+    await screen.until(() => expect(screen.said()).toBe(BROKE))
+    expect(await screen.value('Amount')).toBe('90')
+    expect(entries).toEqual([])
+    s.fail('food.diary.add', null)
+    await screen.tap('Log')
+    await screen.until(() => expect(entries).toMatchObject([{ amount: 90, mealSlot: 'lunch' }]))
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+  })
+
+  it('without a connection it waits on the day, and is sent once when the connection is back', async () => {
+    await add()
+    await screen.get(/^Oats/)
+    s.online = false
+    await screen.tap(/^Oats/)
+    await screen.type('Amount', '75')
+    await screen.tap('Log')
+    await screen.until(() => expect(screen.page()).toContain('Waiting to send: 1.'))
+    await screen.tap(/^Lunch 1 food/)
+    await screen.get(/^OatsWaiting to send/)
+    s.online = true
+    await screen.online()
+    await screen.online()
+    await screen.get(/^Oats75 g/)
+    await screen.until(() => expect(screen.page()).not.toContain('Waiting to send'))
+    expect(s.sent('food.diary.add')).toMatchObject([{ date: DATE, mealSlot: 'lunch', foodId: OATS.id, amount: 75 }])
+  })
+})
+
+describe('changing what was logged', () => {
+  const day = async () => {
+    await open(`/food?date=${DATE}`)
+    await screen.tap(/^Lunch 2 foods/)
+  }
+  beforeEach(() => {
+    entries = [anEntry(10, OATS, 60), anEntry(11, RICE, 150)]
+  })
+
+  it('saves another amount in another meal, and leaves the rest alone', async () => {
+    await day()
+    await screen.tap(/^Rice/)
+    expect(await screen.value('Amount')).toBe('150')
+    await screen.type('Amount', '200')
+    await screen.tap('Dinner')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    expect(s.sent('food.diary.update')).toEqual([{ id: id(11), amount: 200, unit: 'g', mealSlot: 'dinner' }])
+    await screen.tap(/^Dinner 1 food/)
+    await screen.get(/^Rice200 g/)
+    await screen.get(/^Oats60 g/)
+  })
+
+  it('one that fails keeps the sheet with what was typed', async () => {
+    await day()
+    await screen.tap(/^Rice/)
+    await screen.type('Amount', '210')
+    s.fail('food.diary.update', 500)
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.said()).toBe(BROKE))
+    expect(await screen.value('Amount')).toBe('210')
+    expect(find(id(11)).amount).toBe(150)
+  })
+
+  it('without a connection it shows at once, and is sent when the connection is back', async () => {
+    await day()
+    await screen.get(/^Rice/)
+    s.online = false
+    await screen.tap(/^Rice/)
+    await screen.type('Amount', '180')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    await screen.until(() => expect(screen.page()).toContain('Waiting to send: 1.'))
+    await screen.get(/^Rice180 g/)
+    expect(find(id(11)).amount).toBe(150)
+    s.online = true
+    await screen.online()
+    await screen.until(() => expect(find(id(11)).amount).toBe(180))
+    await screen.until(() => expect(screen.page()).not.toContain('Waiting to send'))
+    await screen.get(/^Rice180 g/)
+  })
+
+  it('a quick entry takes its numbers again, in kJ', async () => {
+    energyUnit = 'kj'
+    const quick = { source: 'custom', basisUnit: 'serving' as const, nutrients: { energy: 500, protein: 20 } }
+    entries.push(
+      anEntry(12, RICE, 1, {
+        foodId: null,
+        name: 'Lunch out',
+        unit: 'serving',
+        nutrients: { energy: 500, protein: 20 },
+        snapshot: quick
+      })
+    )
+    await open(`/food?date=${DATE}`)
+    await screen.tap(/^Lunch 3 foods/)
+    await screen.tap(/^Lunch out/)
+    await screen.tap('More for Lunch out')
+    await screen.tap('Edit')
+    await screen.until(async () => expect(await screen.value('kJ')).toBe('2092'))
+    await screen.type('kJ', '2500')
+    expect(await screen.value('kJ')).toBe('2500')
+    await screen.tap('Save')
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    const [sent] = s.sent('food.diary.update') as [{ custom: { nutrients: Record<string, number> } }]
+    expect(sent.custom.nutrients.energy).toBeCloseTo(2500 / 4.184, 1)
+    expect(sent.custom.nutrients.protein).toBe(20)
+  })
+
+  it('deletes one, and Undo logs it again as it was', async () => {
+    await day()
+    await screen.tap(/^Rice/)
+    await screen.tap('More for Rice')
+    await screen.tap('Delete')
+    await screen.until(() => expect(screen.said()).toBe('Deleted'))
+    expect(entries.map(e => e.name)).toEqual(['Oats'])
+    expect(screen.has(/^Rice/)).toBe(false)
+    await screen.tap('Undo')
+    await screen.get(/^Rice150 g/)
+    expect(entries).toMatchObject([{ name: 'Oats' }, { name: 'Rice', amount: 150, mealSlot: 'lunch', date: DATE }])
+  })
+
+  it('says why a delete did not go through, and keeps the food', async () => {
+    await day()
+    s.fail('food.diary.remove', 500)
+    await screen.tap(/^Rice/)
+    await screen.tap('More for Rice')
+    await screen.tap('Delete')
+    await screen.until(() => expect(screen.said()).toBe(BROKE))
+    await screen.get(/^Rice150 g/)
+  })
+})
+
+it('says it could not load a day it has never seen, and reads it once there is a connection', async () => {
+  entries = [anEntry(10, OATS, 60)]
+  s.online = false
+  await open(`/food?date=${DATE}`)
+  await screen.until(() => expect(screen.page()).toContain(OFFLINE))
+  s.online = true
+  await screen.tap('Try again')
+  await screen.get(/^Lunch 1 food/)
+})

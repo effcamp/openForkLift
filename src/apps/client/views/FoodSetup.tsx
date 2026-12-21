@@ -9,9 +9,9 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { fmtNum, todayISO } from '@forklift/core/format'
+import { todayISO } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
-import { kgToUnit, latestWeightKg, unitToKg, weightUnitOf } from '../lib/food-body.ts'
+import { kgToUnit, latestWeightKg, perWeekText, unitToKg, weightUnitOf } from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@forklift/contract/food/targets'
 import { bodyOk, trainingDaysFromLog } from '../lib/food-targets.ts'
 import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
@@ -19,7 +19,7 @@ import { Button, NumberField, Row, Section, Segmented } from '../components/ui.t
 import { PageHeader } from '../components/PageHeader.tsx'
 import type { DayTargets, Everyday, FoodProfile, Goal, Pace, Sex } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { cmFrom, energyIn, feetInches, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
+import { cmFrom, energyIn, feetInches, kcalTyped, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import './food.css'
 
@@ -170,9 +170,7 @@ function PaceSection({
         />
       </div>
       <div className="lrow">
-        <span className="lrow-s">
-          {t('About {0} a week', `${fmtNum(kgToUnit(PACE_KG_PER_WEEK[goal][pace], unit))} ${unit}`)}
-        </span>
+        <span className="lrow-s">{t('About {0} a week', perWeekText(PACE_KG_PER_WEEK[goal][pace], unit))}</span>
       </div>
     </Section>
   )
@@ -321,7 +319,7 @@ function BodySection(b: BodyProps) {
           value={resting == null ? null : Math.round(energyIn(resting, prefs.energyUnit))}
           decimal={false}
           nullable
-          onChange={v => setResting(v == null ? null : kcalFrom(v, prefs.energyUnit))}
+          onChange={v => setResting(v == null ? null : kcalTyped(v, prefs.energyUnit))}
           placeholder="–"
           aria-label={`${t('Measured resting energy')} (${energyUnitLabel()})`}
         />
@@ -354,7 +352,7 @@ function ResultRow({
           ? volumeIn(v0, prefs.unitSystem)
           : v0
   const keep = (v: number | null) =>
-    v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
+    v == null ? null : k === 'energy' ? kcalTyped(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
   return (
     <label className="lrow food-t-row">
       <span className="lrow-m">
@@ -448,7 +446,7 @@ export default function FoodSetup() {
       const targets: DayTargets = {}
       for (const [k] of RESULT) {
         const v = final[k]
-        if (v != null) targets[k] = v
+        if (v != null) targets[k] = k === 'energy' ? Math.round(v) : v
       }
       const profile: FoodProfile = {
         goal,

@@ -3,7 +3,7 @@
 // food when you train, read from the gym's workouts and plan, fixed weekdays, or your own week.
 // Saved on nutrition's server; the body weight is the gym's own. The check-in, and vitamins and
 // minerals, open from here.
-import { Fragment, useState, type Dispatch, type SetStateAction } from 'react'
+import { Fragment, useRef, useState, type Dispatch, type SetStateAction } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
 import { useStore } from '../store/useStore.ts'
@@ -31,7 +31,7 @@ import FoodTop from '../components/FoodTop.tsx'
 import { LoadError } from '../components/PageHeader.tsx'
 import type { DayTargets, DayTargetsConf } from '@forklift/contract/food/types'
 import type { State } from '@forklift/core/model'
-import { energyIn, energyStep, kcalFrom, mlFrom, volumeIn } from '@forklift/core/food-prefs'
+import { energyIn, energyStep, kcalFrom, kcalTyped, mlFrom, volumeIn } from '@forklift/core/food-prefs'
 import { energyText, energyUnitLabel, volumeUnitLabel } from '../lib/food-labels.ts'
 import { addDays } from '@forklift/core/time'
 import './food.css'
@@ -85,7 +85,7 @@ const shownIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
         ? volumeIn(v, prefs.unitSystem)
         : v
 const storedIn = (prefs: Prefs, k: Field, v: number | null): number | null =>
-  v == null ? null : k === 'energy' ? kcalFrom(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
+  v == null ? null : k === 'energy' ? kcalTyped(v, prefs.energyUnit) : k === 'water' ? mlFrom(v, prefs.unitSystem) : v
 const unitIn = (prefs: Prefs, k: Field, u: string): string =>
   k === 'energy' ? energyUnitLabel(prefs) : k === 'water' ? volumeUnitLabel(prefs) : u
 const savedPkOf = (user: ReturnType<typeof useFoodUser>): PerKg | null =>
@@ -310,7 +310,7 @@ function TargetsForm({
     const targets: DayTargets = {}
     for (const [k] of FIELDS) {
       const v = vals[k]
-      if (v !== null) targets[k] = v
+      if (v !== null) targets[k] = k === 'energy' ? Math.round(v) : v
     }
     setBusy(true)
     try {
@@ -413,28 +413,88 @@ function dayTargetsFooter(
           )
 }
 
+/** kcal in the unit shown, on a stepper. A number is saved as typed once it is within the limits, and else when the field is left. */
+function EnergyStepper({
+  kcal,
+  min,
+  max,
+  ariaLabel,
+  onChange
+}: {
+  kcal: number
+  min: number
+  max: number
+  ariaLabel: string
+  onChange: (kcal: number) => void
+}) {
+  const eu = useFoodPrefs().energyUnit
+  // what is in the field while someone types in it: "3", on the way to 350, is not a value to save
+  const [typed, setTyped] = useState<number | null>(null)
+  // left empty, a field that cannot be 0 keeps what it had, and is not raised to the least there is
+  const emptied = useRef(false)
+  const inUnit = (v: number) => Math.round(energyIn(v, eu))
+  const [lo, hi] = [inUnit(min), inUnit(max)]
+  return (
+    <div
+      style={{ display: 'contents' }}
+      onFocus={e => e.target instanceof HTMLInputElement && setTyped(inUnit(kcal))}
+      onBlurCapture={() => {
+        emptied.current = typed === 0 && min > 0
+      }}
+      onBlur={() => {
+        emptied.current = false
+        setTyped(null)
+      }}
+    >
+      <Stepper
+        value={typed ?? inUnit(kcal)}
+        step={energyStep(eu)}
+        min={lo}
+        max={hi}
+        decimal={false}
+        unit={energyUnitLabel()}
+        ariaLabel={ariaLabel}
+        onChange={v => {
+          if (emptied.current) return
+          if (typed !== null) setTyped(v)
+          // whole kcal within nutrition's limits, which the rounding to kJ and back can miss by one
+          if (v >= lo && v <= hi) onChange(Math.min(max, Math.max(min, kcalFrom(v, eu))))
+        }}
+      />
+    </div>
+  )
+}
+
 /** Training days get more (mostly carbs), rest days a little less; the week stays the same. */
 function DayTargetsSection({ base }: { base: DayTargets | null }) {
   const user = useFoodUser()
-  const eu = useFoodPrefs().energyUnit
   const S = useStore(s => s.S)
-  const c: DayTargetsConf = { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
+  // What was changed and is still on its way: the next change goes on from there, not from the last
+  // answer, which does not have it yet. They are sent one at a time, so the newest is saved last,
+  // and one that a newer change took over meanwhile is not sent: the newer has it too.
+  const [sending, setSending] = useState<DayTargetsConf | null>(null)
+  const last = useRef<{ conf: DayTargetsConf | null; done: Promise<void> }>({ conf: null, done: Promise.resolve() })
+  const c: DayTargetsConf = sending ?? { ...DEFAULT_DAY_TARGETS, ...user?.settings.dayTargets }
   // the link between the two apps is gone: its days now come from the gym's own records
   const source = c.source === 'opengym' ? 'gym' : c.source
-  const set = async (next: Partial<DayTargetsConf>) => {
-    try {
-      await patchSettings({ dayTargets: { ...c, source, ...next } })
-    } catch (e) {
-      toast((e as Error).message)
+  const set = (next: Partial<DayTargetsConf>) => {
+    const conf = { ...c, source, ...next }
+    setSending(conf)
+    const send = async () => {
+      if (last.current.conf !== conf) return
+      try {
+        await patchSettings({ dayTargets: conf })
+      } catch (e) {
+        toast((e as Error).message)
+      }
+      if (last.current.conf === conf) setSending(null)
     }
+    last.current = { conf, done: last.current.done.then(send) }
   }
   const custom = source === 'custom'
   const perDay = Array.from({ length: 7 }, (_, i) => c.perDay?.[i] ?? 0)
   const off = weekBalance(perDay)
   const footer = dayTargetsFooter(base, c, source, off, perWeekOf(S, c, source, user))
-  // the steppers count in kcal or kJ; what is saved is whole kcal within nutrition's limits
-  const inUnit = (kcal: number) => Math.round(energyIn(kcal, eu))
-  const toKcal = (v: number | null, lo: number, hi: number) => Math.min(hi, Math.max(lo, kcalFrom(v ?? 0, eu)))
   return (
     <Section title={t('Training days')} footer={footer}>
       <Row
@@ -442,14 +502,14 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
         title={t('More on training days')}
         subtitle={t('Mostly carbs, and a little less on rest days.')}
       >
-        <Switch checked={c.enabled} onChange={v => void set({ enabled: v })} disabled={!base?.energy} />
+        <Switch checked={c.enabled} onChange={v => set({ enabled: v })} disabled={!base?.energy} />
       </Row>
       {c.enabled && (
         <>
           <div className="lrow food-seg">
             <Segmented
               value={source}
-              onChange={v => void set({ source: v })}
+              onChange={v => set({ source: v })}
               options={
                 [
                   { value: 'gym' as const, label: t('Your workouts') },
@@ -475,7 +535,7 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
                     aria-pressed={c.weekdays.includes(d)}
                     aria-label={t(DAYN[d] ?? '')}
                     onClick={() =>
-                      void set({
+                      set({
                         weekdays: c.weekdays.includes(d) ? c.weekdays.filter(x => x !== d) : [...c.weekdays, d]
                       })
                     }
@@ -488,36 +548,30 @@ function DayTargetsSection({ base }: { base: DayTargets | null }) {
           )}
           {!custom && (
             <Row title={t('Extra on a training day')}>
-              <Stepper
-                value={inUnit(c.extraKcal)}
-                step={energyStep(eu)}
-                min={inUnit(50)}
-                max={inUnit(1000)}
-                decimal={false}
-                unit={energyUnitLabel()}
+              <EnergyStepper
+                kcal={c.extraKcal}
+                min={50}
+                max={1000}
                 ariaLabel={t('Extra on a training day')}
-                onChange={v => v && void set({ extraKcal: toKcal(v, 50, 1000) })}
+                onChange={v => set({ extraKcal: v })}
               />
             </Row>
           )}
           {custom &&
             WEEK.map(d => (
               <Row key={d} title={t(DAYN[d] ?? '')} subtitle={energyText((base?.energy ?? 0) + perDay[d]!)}>
-                <Stepper
-                  value={inUnit(perDay[d]!)}
-                  step={energyStep(eu)}
-                  min={inUnit(-1500)}
-                  max={inUnit(1500)}
-                  decimal={false}
-                  unit={energyUnitLabel()}
+                <EnergyStepper
+                  kcal={perDay[d]!}
+                  min={-1500}
+                  max={1500}
                   ariaLabel={t(DAYN[d] ?? '')}
-                  onChange={v => void set({ perDay: perDay.map((x, i) => (i === d ? toKcal(v, -1500, 1500) : x)) })}
+                  onChange={v => set({ perDay: perDay.map((x, i) => (i === d ? v : x)) })}
                 />
               </Row>
             ))}
           {custom && off !== 0 && (
             <div className="lrow">
-              <Button size="sm" onClick={() => void set({ perDay: balanceWeek(perDay) })}>
+              <Button size="sm" onClick={() => set({ perDay: balanceWeek(perDay) })}>
                 {t('Even out the other days')}
               </Button>
             </div>
