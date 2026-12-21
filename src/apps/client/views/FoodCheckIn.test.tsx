@@ -19,6 +19,8 @@ let current: Macros
 let answered: CheckInState['last']
 /** Set to take the next answer and lose the word of it on the way back. */
 let lost: boolean
+/** Set to answer on another device just before the next answer from here arrives. */
+let crossing: (() => void) | null
 /** Set to hold back the answers to changed settings, as a slow connection does. */
 let slow: Promise<void> | null
 
@@ -64,9 +66,10 @@ const serve = () =>
       return { target: { effectiveFrom: todayISO(), targets } }
     },
     'food.checkIn.decide': ({ action, targets }: { action: string; targets?: Macros }) => {
-      // as the server: targets are taken once a day
-      if (action !== 'skip' && answered?.date === todayISO() && answered.status !== 'skipped')
-        throw new Refuse(409, 'already_checked_in')
+      crossing?.()
+      crossing = null
+      // as the server: an answer with targets is the day's last
+      if (answered?.date === todayISO() && answered.status !== 'skipped') throw new Refuse(409, 'already_checked_in')
       const checkIn = decide(action, targets)
       if (lost) throw new Refuse(502)
       return { checkIn }
@@ -95,6 +98,7 @@ beforeEach(() => {
   current = { energy: 2200, protein: 150, carbohydrate: 230, fat: 65 }
   answered = null
   lost = false
+  crossing = null
   slow = null
   s = serve()
   useStore.setState(st => ({ S: { ...st.S, unit: 'kg' } }))
@@ -226,6 +230,19 @@ it('a skip does not undo an answer given on another device', async () => {
   await screen.until(() => expect(screen.said()).toBe('You already checked in today.'))
   await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
   expect(answered?.status).toBe('accepted')
+  expect(ANSWERS.filter(screen.has)).toEqual([])
+})
+
+it('a skip that crosses an answer on another device leaves it, and says so', async () => {
+  await open()
+  await offered()
+  // both looked before either answered: only the server can tell
+  crossing = () => decide('accept')
+  await screen.tap('Skip this week')
+  await screen.until(() => expect(screen.said()).toBe('You already checked in today.'))
+  await screen.until(() => expect(screen.page()).toContain("Today's check-in: Accepted."))
+  expect(answered?.status).toBe('accepted')
+  expect(current.energy).toBe(2310)
   expect(ANSWERS.filter(screen.has)).toEqual([])
 })
 

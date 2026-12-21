@@ -132,7 +132,7 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/components/FoodSupplements.tsx": {
-   "typescript(no-misused-promises)": 4
+   "typescript(no-misused-promises)": 3
   },
   "src/apps/client/components/FoodTraining.tsx": {
    "jsx-a11y(prefer-tag-over-role)": 3
@@ -1718,8 +1718,8 @@
    "react(exhaustive-effect-dependencies)": 1,
    "react-hooks(exhaustive-deps)": 2,
    "typescript(consistent-return)": 1,
-   "typescript(no-floating-promises)": 2,
-   "typescript(no-misused-promises)": 3,
+   "typescript(no-floating-promises)": 1,
+   "typescript(no-misused-promises)": 2,
    "typescript(no-non-null-assertion)": 2
   },
   "src/apps/client/views/Tools.tsx": {

@@ -127,7 +127,7 @@ function numbersOf(user: ReturnType<typeof useFoodUser>, S: State, ci: CheckIn, 
   const pace = ci?.pace
   const measured = ci?.ready ? ci.estimate : null
   const targets = tg?.base ?? tg?.current ?? null
-  const proteinPerKg = perKg?.protein ?? (p ? PROTEIN_PER_KG[p.goal] : null)
+  const proteinPerKg = perKg ? (perKg.protein ?? null) : p ? PROTEIN_PER_KG[p.goal] : null
   return { p, kg, perKg, bmr, factor, term, pace, measured, targets, proteinPerKg }
 }
 type Numbers = ReturnType<typeof numbersOf>
@@ -275,7 +275,7 @@ function MacroSection({
   proteinPerKg,
   targets
 }: {
-  perKg: boolean
+  perKg: Numbers['perKg']
   kg: Numbers['kg']
   proteinPerKg: number | null
   targets: Numbers['targets']
@@ -288,9 +288,14 @@ function MacroSection({
       <Block
         formula={
           perKg
-            ? t(
-                'You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.'
-              )
+            ? perKg.protein && perKg.fat
+              ? t(
+                  'You set protein and fat per kg yourself. At each check-in the grams are worked out again from your trend weight, and carbs take what is left.'
+                )
+              : t(
+                  'You set {0} per kg yourself. At each check-in its grams are worked out again from your trend weight, and carbs take what is left.',
+                  perKg.protein ? t('protein') : t('fat')
+                )
             : t(
                 'Protein per kg of body weight: 2.0 g when losing or doing both, 1.8 g when building, 1.6 g when keeping. Fat is a quarter of your energy and at least 0.6 g per kg. Carbs take what is left.'
               )
@@ -392,7 +397,7 @@ export default function FoodHow() {
 
       <GoalSection pace={pace} />
 
-      <MacroSection perKg={!!perKg} kg={kg} proteinPerKg={proteinPerKg} targets={targets} />
+      <MacroSection perKg={perKg} kg={kg} proteinPerKg={proteinPerKg} targets={targets} />
 
       <Section title={t('Training')}>
         <Block
