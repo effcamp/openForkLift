@@ -14,6 +14,7 @@ things live* in the root [CLAUDE.md](../CLAUDE.md) for where a change goes.
 | [API_TOKENS.md](API_TOKENS.md) | A program should see or change only some of your data |
 | [FOOD_DATA.md](FOOD_DATA.md) | You want to import foods, or know where the food data comes from |
 | [PROBLEM_REPORTS.md](PROBLEM_REPORTS.md) | You report a problem from the app, have reports filed on GitHub, or work on one |
+| [HEALTH_DATA.md](HEALTH_DATA.md) | You send Health Connect to your server, or want to read or delete what is there |
 | [USAGE_STATS.md](USAGE_STATS.md) | You want to know which parts of the app are used, or decide what to improve or cut |
 
 Every setting of a deployment is explained in [`deploy/.env.example`](../deploy/.env.example).

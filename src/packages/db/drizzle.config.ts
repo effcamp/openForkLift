@@ -6,7 +6,7 @@ export default defineConfig({
   dialect: 'postgresql',
   schema: './schema.ts',
   out: './migrations',
-  schemaFilter: ['core', 'gym'],
+  schemaFilter: ['core', 'gym', 'health'],
   // Beside nutrition's own drizzle.__drizzle_migrations, in the same database.
   migrations: { table: 'forklift_migrations', schema: 'drizzle' }
 })

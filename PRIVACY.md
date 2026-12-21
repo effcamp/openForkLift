@@ -10,8 +10,12 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
 - **Your server, your data.** Your workouts, routines, food diary, body data and settings are stored
   on the server you run and pair the app with. Whoever runs that server looks after them.
 - **Health Connect** (Android). Only after you switch it on, the app reads the body, sleep, heart
-  and activity data you allow and writes your finished workouts. What it reads is stored only in
-  your profile on your own server. It is never sent anywhere else.
+  and activity data you allow and writes your finished workouts. Sleep, resting heart rate and steps
+  read this way stay on the phone; weigh-ins, activities and a workout's heart rate become part of your
+  profile on your own server.
+- **All Health Connect data, only if you turn that on.** A switch of its own sends a copy of everything you
+  allow, with its history, to your own server and nowhere else. It stays there when you turn the switch
+  off, until you delete it ([docs/HEALTH_DATA.md](docs/HEALTH_DATA.md)).
 - **What leaves your server or phone, and only when you use it:** an online food lookup (the
   barcode or search words go to Open Food Facts) and a backup to a WebDAV server you set up.
 - **App updates** (the APK from GitHub). The app asks your server which version it runs and downloads
@@ -21,4 +25,5 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
   out, the last screens and taps, errors, versions and your phone's model go to your own server.
   They stay there unless whoever runs it set up GitHub for reports: then each one becomes an issue there,
   public if the repository is. The app says which before you send.
-- **Leave any time.** Export everything from Settings and delete it from your server.
+- **Leave any time.** Export everything from Settings and delete it from your server; for the health data,
+  [docs/HEALTH_DATA.md](docs/HEALTH_DATA.md) says how.

@@ -61,6 +61,8 @@ vi.mock('../lib/health-sync.ts', () => ({
   enableRead: (...a) => mocks.enableRead(...a),
   disableRead: (...a) => mocks.disableRead(...a),
 }))
+// Its own file, components/HealthUpload.test.tsx.
+vi.mock('../components/HealthUpload.tsx', () => ({ HealthUpload: () => null }))
 vi.mock('./MobileOnboarding.tsx', () => ({ ConnectSheet: () => null }))
 vi.mock('../sheets.tsx', () => ({
   confirmSheet: vi.fn(),

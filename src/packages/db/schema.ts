@@ -1,14 +1,17 @@
-/* The one Postgres (docs/ARCHITECTURE.md). Two schemas live here:
+/* The one Postgres (docs/ARCHITECTURE.md). Three schemas live here:
 
      core  what belongs to no one domain: the owner and the sessions (the one login), the rest of
            the server's own state, the day note, and the change sequence every synced record
            takes its `seq` from.
      gym   the training profile, one table per kind of record (src/records.ts).
+     health  what the phone read from Health Connect, as it came (docs/HEALTH_DATA.md). Not part of
+           the profile: it is not synced back to a device, and its tables have none of the
+           bookkeeping below.
 
    Nutrition keeps its own tables and migrations for now (src/packages/food/migrations) and moves into
    a `nutrition` schema of the same database later in Wave 3.
 
-   One owner per server, so no table has a user column. Every synced table has the same
+   One owner per server, so no table of core or gym's records has a user column. Every synced table has the same
    bookkeeping columns: `version` counts the record's own writes (a device sends the version it
    last saw), `seq` is where the write sits in the one change sequence (a device asks for every
    record past the `seq` it has), and `deleted_at` marks a tombstone, which stays so the deletion
@@ -32,6 +35,7 @@ import type { AnyPgColumn } from 'drizzle-orm/pg-core'
 
 export const core = pgSchema('core')
 export const gym = pgSchema('gym')
+export const health = pgSchema('health')
 
 /** The change sequence: every write to a synced record takes the next value as its `seq`. */
 export const changeSeq = core.sequence('change_seq')
@@ -456,3 +460,48 @@ export const mapEntries = gym.table(
 
 /** Every other top-level setting of the profile, one row per key: `id` is the key. */
 export const settings = gym.table('settings', synced(), bySeq('settings_seq'))
+
+/* -------------------------------------------------------------- health ---- */
+
+/** One Health Connect record as the phone read it, or one day's step total (`StepsDaily`), which
+    Health Connect works out without counting two apps' steps twice. `data` holds what the type
+    has, the samples of a heart rate record included; nothing in it is corrected or merged, so what
+    counts is decided when it is read. A record deleted on the phone keeps its row, with
+    `deleted_at`. `source` is the installation of the app that sent it last. */
+export const healthRecords = health.table(
+  'records',
+  {
+    userId: text('user_id').notNull(),
+    /** Health Connect's own id of the record. */
+    hcId: text('hc_id').notNull(),
+    type: text('type').notNull(),
+    /** The package that wrote it to Health Connect. */
+    origin: text('origin').notNull(),
+    startAt: timestamp('start_at', { withTimezone: true }).notNull(),
+    /** Null for a record of one moment. */
+    endAt: timestamp('end_at', { withTimezone: true }),
+    /** Seconds east of UTC where it was recorded; null when the app that wrote it did not say. */
+    zoneOffset: integer('zone_offset'),
+    data: jsonb('data').notNull(),
+    /** When it last changed in Health Connect. */
+    modifiedAt: timestamp('modified_at', { withTimezone: true }).notNull(),
+    deletedAt: timestamp('deleted_at', { withTimezone: true }),
+    source: text('source').notNull(),
+    receivedAt: timestamp('received_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  t => [primaryKey({ columns: [t.userId, t.hcId] }), index('records_type_start').on(t.userId, t.type, t.startAt)]
+)
+
+/** How far an installation of the app has got with each stream (a record type): the phone's own
+    note, written together with the records it is about, so the two can't disagree. */
+export const healthCursors = health.table(
+  'cursors',
+  {
+    userId: text('user_id').notNull(),
+    source: text('source').notNull(),
+    stream: text('stream').notNull(),
+    cursor: text('cursor').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true }).notNull().defaultNow()
+  },
+  t => [primaryKey({ columns: [t.userId, t.source, t.stream] })]
+)

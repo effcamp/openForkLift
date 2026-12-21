@@ -134,7 +134,8 @@ tar czf forklift-data-$(date +%F).tar.gz data/
 
 - **Postgres** holds the records: training, food, body weight, sign-ins. The general food data
   (`food_catalogue`) is in it too, because products saved from a barcode scan are nowhere else. With a
-  whole country's products loaded the file is about 30 MB.
+  whole country's products loaded the file is about 30 MB. If you send Health Connect to the server
+  ([HEALTH_DATA.md](HEALTH_DATA.md)), all of that is in it as well, and it grows with every month.
 - **`data/`** holds your photos and videos (`uploads/`), the keys of notifications and sessions, and the
   activity log.
 
@@ -148,7 +149,8 @@ docker compose exec -T db pg_restore -U forklift -d forklift < forklift-2026-12-
 docker compose start api
 ```
 
-Settings → Data & backup in the app exports your own data too, with or without photos and videos.
+Settings → Data & backup in the app exports your own data too, with or without photos and videos, but not the
+health data.
 
 ## Updating
 
