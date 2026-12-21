@@ -180,6 +180,26 @@ export function joinProfile(records: Iterable<ProfileRecord>): Doc {
   return S
 }
 
+// The two answers of a check-in that were kept the wrong way round before #487 (5 was bad), and what each is now.
+const TURNED = { sore: 'fresh', stress: 'calm' } as const
+
+/** A check-in's day (day_form) with high = good for every answer: `sore` and `stress` from an app or a copy from before
+    #487 become `fresh` and `calm`. The very same object when it has neither. Migration 0009 does the same to the
+    rows that were there, and nothing else knows the old names: a value under one always reads the old way, so none is
+    turned round twice. What is no answer from 1 to 5 was never read, and goes. */
+export function newDayForm(data: unknown): unknown {
+  if (!isMap(data) || !Object.keys(TURNED).some(old => Object.hasOwn(data, old))) return data
+  const { sore: _, stress: __, ...rest } = data
+  const turned: Doc = {}
+  for (const [old, now] of Object.entries(TURNED)) {
+    const v = data[old]
+    if (Number.isInteger(v) && (v as number) >= 1 && (v as number) <= 5) turned[now] = 6 - (v as number)
+  }
+  return { ...turned, ...rest }
+}
+/** A record's data as this version keeps it, whichever version of the app wrote it. */
+export const inNewForm = (kind: string, data: unknown): unknown => (kind === 'day_form' ? newDayForm(data) : data)
+
 const ISO = /^\d{4}-\d{2}-\d{2}$/
 const day = (v: unknown) => (typeof v === 'string' && ISO.test(v) ? v : null)
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : null)
