@@ -35,14 +35,27 @@ export function mergeReasons(prs, head) {
   return [other.state === 'MERGED' ? `PR #${other.number} was merged into ${other.baseRefName}, not ${BASE}` : `PR #${other.number} was closed without merging`]
 }
 
-export function unmergedReasons(wt, root) {
-  if (!wt.branch) return ['it has no branch checked out (a detached HEAD, or a rebase under way), so its pull request is unknown']
+/** `merged` is the commit that is safe in main, if it is: nothing newer may be deleted. */
+export function mergeCheck(wt, root) {
+  if (!wt.branch) return { reasons: ['it has no branch checked out (a detached HEAD, or a rebase under way), so its pull request is unknown'] }
   try {
     const prs = pullRequests(wt.branch, root)
-    // Read after the slow request, so that a commit made meanwhile counts.
-    return mergeReasons(prs, git(wt.path, 'rev-parse', 'HEAD').trim())
+    const head = git(wt.path, 'rev-parse', 'HEAD').trim()
+    const reasons = mergeReasons(prs, head)
+    return { reasons, merged: reasons.length ? undefined : head }
   } catch (e) {
-    return [e.message]
+    return { reasons: [e.message] }
+  }
+}
+
+/** Commits only this worktree's own log still knows: made on a detached HEAD, or on a branch deleted since. */
+export function strayCommits(wt) {
+  try {
+    const onBranch = new Set(wt.branch ? git(wt.path, 'log', '-g', '--format=%H', `refs/heads/${wt.branch}`).split('\n') : [])
+    const made = git(wt.path, 'log', '-g', '--format=%H%x09%gs', 'HEAD').split('\n').map((l) => l.split('\t')).filter(([id, how]) => how?.startsWith('commit') && !onBranch.has(id)).map(([id]) => id)
+    return made.length ? git(wt.path, 'log', '--no-walk', '--format=%h %s', ...new Set(made), '--not', '--all').split('\n').filter(Boolean) : []
+  } catch {
+    return [] // only a note, and a log may be missing
   }
 }
 
@@ -65,7 +78,10 @@ export const isRemade = (path) => REMADE.some((re) => re.test(path))
 /** `ownEnv(text)`: what .env.local holds besides the block worktree.mjs writes. */
 export function fileReasons(dir, ownEnv) {
   try {
-    const records = git(dir, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=normal', '--ignored=traditional', '--ignore-submodules=none').split('\0').filter(Boolean)
+    const status = spawnSync('git', ['--no-optional-locks', '-C', dir, 'status', '--porcelain', '-z', '--no-renames', '--untracked-files=normal', '--ignored=traditional', '--ignore-submodules=none'], { encoding: 'utf8', maxBuffer: 1 << 28 })
+    // A folder it may not read is only a warning to git, and missing from the list.
+    if (status.status !== 0 || status.stderr) throw new Error((status.stderr || status.error?.message || 'git status failed').trim())
+    const records = status.stdout.split('\0').filter(Boolean)
     const paths = (test) => records.filter((r) => test(r.slice(0, 2))).map((r) => r.slice(3))
     const reasons = []
     const changed = paths((code) => code !== '!!')
@@ -112,7 +128,7 @@ export function processReasons(dir) {
     return list(`${at}/fd`).some((fd) => within(link(`${at}/fd/${fd}`), real))
   })
   if (!users.length) return []
-  return [`processes are using it: ${some(users.map((pid) => `${pid} (${read(`/proc/${pid}/comm`).trim() || 'ended'})`))}`]
+  return [`processes are using it: ${some(users.map((pid) => `${pid} (${read(`/proc/${pid}/comm`).trim() || 'ended'})`))}; stop them first (an Android session: \`pnpm phone stop\` in its e2e/)`]
 }
 
 /** Running containers of its compose projects, or with one of its folders mounted. */

@@ -36,7 +36,8 @@ another tool made outside `.claude/worktrees/`. Before it removes anything, volu
   servers and stack first;
 - it isn't locked (`git worktree lock`).
 
-If one of these fails, or can't be checked, it removes nothing, says why and exits with 1. `--dry-run` only
+If one of these fails, or can't be checked, it removes nothing, says why and exits with 1. Commits made
+here that are on no branch don't stop it, but it names them. `--dry-run` only
 checks. `--force` skips every check but the lock, and keeps the branch unless its PR is merged. The
 script can't see agent threads or queued tasks: check those yourself. Who may remove which worktree is
 in CLAUDE.md.

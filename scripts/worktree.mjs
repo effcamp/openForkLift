@@ -18,7 +18,7 @@ import { execFileSync, spawnSync } from 'node:child_process'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync, renameSync } from 'node:fs'
 import { basename, join, resolve } from 'node:path'
 import { closeSessionOf } from './phone-lock.mjs'
-import { containerReasons, fileReasons, processReasons, unmergedReasons } from './worktree-checks.mjs'
+import { containerReasons, fileReasons, mergeCheck, processReasons, strayCommits } from './worktree-checks.mjs'
 
 // ---- port layout --------------------------------------------------------------------------------
 // Slot 0 is the main checkout and keeps every app's own defaults. Worktree slot n (1..99) owns
@@ -156,7 +156,8 @@ function composeObjects(kind, base) {
   const list = { container: ['ps', '-a'], volume: ['volume', 'ls'], network: ['network', 'ls'] }[kind]
   const fmt = kind === 'container' ? '{{.ID}}\t{{.Label "com.docker.compose.project"}}\t{{.Names}}\t{{.Status}}' : '{{.Name}}\t{{.Label "com.docker.compose.project"}}'
   const r = spawnSync('docker', [...list, '--filter', 'label=com.docker.compose.project', '--format', fmt], { encoding: 'utf8' })
-  if (r.status !== 0) return []
+  if (r.error?.code === 'ENOENT') return []
+  if (r.status !== 0) throw new Error(`docker could not list the ${kind}s: ${(r.stderr || r.error?.message || '').trim()}`)
   return r.stdout.trim().split('\n').filter(Boolean).map((l) => l.split('\t')).filter(([, p]) => ownsProject(base, p))
 }
 
@@ -268,7 +269,12 @@ function cmdList() {
     const slot = name ? slots[name] : 0
     const ports = slot === undefined ? 'no slot (run `worktree.mjs env` inside it)' : slot === 0 ? 'default ports' : `ports ${PORT_BASE + slot * SLOT_SIZE}+`
     console.log(`${name ?? '(main)'}\t${wt.branch ?? '(detached)'}\t${ports}`)
-    if (name) for (const [, , n, st] of composeObjects('container', `forklift-${name}`)) console.log(`    ${n}\t${st}`)
+    if (!name) continue
+    try {
+      for (const [, , n, st] of composeObjects('container', `forklift-${name}`)) console.log(`    ${n}\t${st}`)
+    } catch (e) {
+      console.log(`    ${e.message}`)
+    }
   }
 }
 
@@ -289,17 +295,17 @@ function findWorktree(name, root) {
 
 const bullets = (reasons) => reasons.map((r) => `  - ${r}`).join('\n')
 
-/** Lets git remove the folder, then deletes the branch if it is merged. Answers whether files were left behind. */
-function removeFolder(wt, root, { unmerged, force }) {
-  const head = git(['-C', wt.path, 'rev-parse', 'HEAD'])
+/** Lets git remove the folder, then deletes the branch if it still ends at the commit that was merged. */
+function removeFolder(wt, root, { merged, force }) {
+  const tip = () => git(['-C', root, 'rev-parse', `refs/heads/${wt.branch}`])
+  if (!force && (git(['-C', wt.path, 'rev-parse', 'HEAD']) !== merged || tip() !== merged)) throw new Error(`kept ${wt.path}: it got a new commit during the checks. Nothing was removed.`)
   const r = spawnSync('git', ['-C', root, 'worktree', 'remove', ...(force ? ['--force'] : []), wt.path], { stdio: 'inherit' })
   if (r.status !== 0 && worktrees().some((w) => w.path === wt.path)) throw new Error(`git would not remove ${wt.path} (see above). Its branch, volumes and ports are still there.`)
-  const left = existsSync(wt.path)
-  if (!left) console.log(`removed ${wt.path}`)
-  if (!wt.branch) return left
-  if (!unmerged.length && git(['-C', root, 'rev-parse', `refs/heads/${wt.branch}`]) === head) run('git', ['-C', root, 'branch', '-D', wt.branch])
-  else console.log(`kept branch ${wt.branch}: ${unmerged[0] ?? 'it has moved on since the check'}`)
-  return left
+  if (existsSync(wt.path)) throw new Error(`git let go of ${wt.path}, but could not delete all of its files (see above). Look at what is left and delete it by hand, then run this again for its containers, volumes and ports, which are still there, as is ${wt.branch ? `its branch ${wt.branch}` : 'every branch'}.`)
+  console.log(`removed ${wt.path}`)
+  if (!wt.branch) return
+  if (merged && tip() === merged) run('git', ['-C', root, 'branch', '-D', wt.branch])
+  else console.log(`kept branch ${wt.branch}: ${merged ? 'it has a newer commit' : 'its work is not known to be merged'}`)
 }
 
 /** Containers, volumes and networks are found by compose project label, so changed compose files don't matter. */
@@ -312,38 +318,43 @@ function removeObjects(project, kinds) {
   }
 }
 
+/** Without a worktree of that name, `rm` clears what one left behind; a mistyped name must not pass for that. */
+function checkLeftovers(name, project) {
+  if (validName(name) && (readRegistry()[name] || ['container', 'volume', 'network'].some((kind) => composeObjects(kind, project).length))) return
+  throw new Error(`nothing is called ${name}; \`worktree.mjs list\` shows the worktrees`)
+}
+
 async function cmdRm(args) {
   const { _: [name, ...more], force, 'dry-run': dryRun, ...unknown } = args
-  if (!validName(name) || more.length || Object.keys(unknown).length) throw new Error('usage: worktree.mjs rm <name> [--dry-run] [--force]')
+  if (!name || more.length || Object.keys(unknown).length) throw new Error('usage: worktree.mjs rm <name> [--dry-run] [--force]')
   const root = mainRoot()
   const project = `forklift-${name}`
+  // Other tools name folders in ways this script would not; git knowing the worktree is enough.
   const wt = findWorktree(name, root)
-  if (!wt && !readRegistry()[name] && !['container', 'volume', 'network'].some((kind) => composeObjects(kind, project).length)) {
-    throw new Error(`nothing is called ${name}; \`worktree.mjs list\` shows the worktrees`)
-  }
+  if (!wt) checkLeftovers(name, project)
 
   // Every check comes before the first removal: volumes and ignored files can't be brought back.
-  const unmerged = wt ? unmergedReasons(wt, root) : []
+  const { reasons: unmerged, merged } = wt ? mergeCheck(wt, root) : { reasons: [] }
   const reasons = [...unmerged, ...containerReasons(wt?.path, (p) => ownsProject(project, p))]
   if (wt) reasons.push(...processReasons(wt.path), ...fileReasons(wt.path, ownEnvLines))
   const what = wt ? wt.path : `what is left of ${name}, which has no folder`
   if (reasons.length && !force) throw new Error(`kept ${what}:\n${bullets(reasons)}\nNothing was removed: not the folder, its branch, containers, volumes or ports.`)
+  const stray = wt ? strayCommits(wt) : []
+  if (stray.length) console.log(`note: these commits were made here and are on no branch; \`git branch <name> <commit>\` keeps one:\n${bullets(stray)}`)
   if (dryRun) return console.log(`would remove ${what}${reasons.length ? `, although:\n${bullets(reasons)}` : ''}`)
 
-  let left = false
   if (wt) {
     await closeSessionOf(wt.path)
     // Only with --force can a container still run, and write into the folder while it goes.
     if (force) removeObjects(project, ['container'])
     // The folder goes before the volumes, because git looks at it once more and may still refuse.
-    left = removeFolder(wt, root, { unmerged, force })
+    removeFolder(wt, root, { merged, force })
   } else {
     console.log(`no worktree is called ${name}, so there is no folder to remove; clearing what one left`)
   }
   removeObjects(project, ['container', 'volume', 'network'])
   withRegistry((slots) => { delete slots[name] })
   console.log(`freed the port slot of ${name}`)
-  if (left) throw new Error(`git let go of ${wt.path}, but could not delete all of its files (see above). What is left of the folder has to be deleted by hand.`)
 }
 
 function parseArgs(argv) {

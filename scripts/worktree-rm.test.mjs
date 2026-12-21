@@ -3,7 +3,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { execFileSync, spawn, spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
+import { appendFileSync, chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { mergeReasons, isRemade } from './worktree-checks.mjs'
@@ -19,6 +19,7 @@ cat "$FAKE/prs.json"
 `
 const DOCKER = `#!/bin/sh
 echo "$*" >> "$FAKE/docker.log"
+[ -f "$FAKE/on-docker" ] && . "$FAKE/on-docker"
 case "$*" in
   "ps --no-trunc"*) cat "$FAKE/running" ;;
   "ps -a"*) cat "$FAKE/containers" ;;
@@ -154,6 +155,51 @@ test('keeps a worktree that is in use or locked', { skip }, async (t) => {
   w.git(w.root, 'worktree', 'lock', w.dir)
   w.kept(w.rm('demo'), /locked/)
   w.kept(w.rm('demo', '--force'), /locked/)
+})
+
+test('a commit made while it checks is not deleted', { skip }, (t) => {
+  const w = setup(t)
+  w.set('on-docker', `rm "$FAKE/on-docker"; git -C '${w.dir}' -c user.name=t -c user.email=t@example.com commit -q --allow-empty -m late\n`)
+  w.kept(w.rm('demo'), /new commit during the checks/)
+})
+
+test('an unreadable folder counts as unknown, not as clean', { skip: skip || (process.getuid?.() === 0 && 'root reads everything') }, (t) => {
+  const w = setup(t)
+  const shut = join(w.dir, 'shut')
+  mkdirSync(shut)
+  writeFileSync(join(shut, 'x'), '')
+  chmodSync(shut, 0)
+  w.kept(w.rm('demo'), /could not be checked/)
+  const r = w.rm('demo', '--force')
+  chmodSync(shut, 0o700) // or the test could not clean up either
+  assert.equal(r.status, 1)
+  assert.match(r.out, /could not delete all of its files/)
+  assert.equal(w.slots().demo, 4)
+  assert.ok(w.branches().includes('feat/demo'))
+  assert.ok(!w.removals().some((l) => l.startsWith('volume')))
+})
+
+test('docker failing halfway is an error, and keeps the slot that points at the volumes', { skip }, (t) => {
+  const w = setup(t)
+  w.set('on-docker', 'case "$*" in "volume ls"*) exit 1 ;; esac\n')
+  const r = w.rm('demo')
+  assert.equal(r.status, 1)
+  assert.match(r.out, /docker could not list the volumes/)
+  assert.equal(w.slots().demo, 4)
+})
+
+test('names the commits that are on no branch', { skip }, (t) => {
+  const w = setup(t)
+  w.git(w.dir, 'checkout', '-q', '--detach')
+  w.git(w.dir, 'commit', '-q', '--allow-empty', '-m', 'on the side')
+  w.git(w.dir, 'checkout', '-q', 'feat/demo')
+  assert.match(w.rm('demo').out, /on no branch[^]*[0-9a-f]{7} on the side/)
+})
+
+test('removes a folder whose name another tool chose', { skip }, (t) => {
+  const w = setup(t, { at: 't3/tool-cse_01Ab' })
+  assert.equal(w.rm('tool-cse_01Ab').status, 0)
+  assert.ok(!existsSync(w.dir))
 })
 
 test('--dry-run and mistyped arguments remove nothing', { skip }, (t) => {
