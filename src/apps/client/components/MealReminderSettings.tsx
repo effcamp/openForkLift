@@ -10,8 +10,8 @@ import { setFoodReminders, useFoodReminders } from '../lib/food-reminder-setting
 import { PermissionRows, askOnce, useNotifyPermission } from './NotifyPermission.tsx'
 import { Row, Section, Switch } from './ui.tsx'
 
-/** `slots`: the diary's meals, as saved. */
-export default function MealReminderSettings({ slots }: { slots: MealSlot[] }) {
+/** `slots`: the diary's meals, as saved; without them (no connection) each meal by its usual name. */
+export default function MealReminderSettings({ slots }: { slots?: MealSlot[] }) {
   const s = useFoodReminders()
   const permission = useNotifyPermission()
   const meals = reminderMeals(slots)

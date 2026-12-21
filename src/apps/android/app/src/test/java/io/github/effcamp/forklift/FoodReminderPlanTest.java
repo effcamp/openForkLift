@@ -294,6 +294,29 @@ public class FoodReminderPlanTest {
     }
 
     @Test
+    public void aHandoverKeepsOneWhoseAlarmIsLate() throws Exception {
+        long now = at("2026-12-18", "13:03", HALIFAX);
+        JSONObject dinner = reminder("meal:dinner:2026-12-18", "2026-12-18", "19:30");
+        JSONArray last = list(lunch("13:00", false), dinner);
+        JSONArray scheduled = new JSONArray().put("meal:lunch").put("meal:dinner");
+        JSONObject handover = new JSONObject().put("reminders", list(dinner)).put("settled", new JSONArray()).put("scheduled", scheduled);
+        JSONArray all = FoodReminderPlan.withOverdue(handover, last, new JSONObject(), now, HALIFAX);
+        assertEquals(2, all.length());
+        assertEquals("meal:lunch:2026-12-18", FoodReminderPlan.due(all, new JSONObject(), now, HALIFAX).get(0).optString("key"));
+        // rung already, logged, switched off, or moved to later
+        JSONObject fired = new JSONObject().put(FoodReminderPlan.firedKey(lunch("13:00", false)), now);
+        assertEquals(1, FoodReminderPlan.withOverdue(handover, last, fired, now, HALIFAX).length());
+        handover.put("settled", new JSONArray().put("meal:lunch:2026-12-18"));
+        assertEquals(1, FoodReminderPlan.withOverdue(handover, last, new JSONObject(), now, HALIFAX).length());
+        handover.put("settled", new JSONArray()).put("scheduled", new JSONArray().put("meal:dinner"));
+        assertEquals(1, FoodReminderPlan.withOverdue(handover, last, new JSONObject(), now, HALIFAX).length());
+        handover.put("reminders", list(lunch("14:00", false), dinner)).put("scheduled", scheduled);
+        all = FoodReminderPlan.withOverdue(handover, last, new JSONObject(), now, HALIFAX);
+        assertEquals(2, all.length());
+        assertEquals("14:00", all.getJSONObject(0).optString("time"));
+    }
+
+    @Test
     public void theWayToTheReminderTimeShowsWhereAButtonIsFree() throws Exception {
         assertFalse(FoodReminderPlan.hasSettings(lunch("13:00", false), false));
         assertTrue(FoodReminderPlan.hasSettings(lunch("13:00", false), true));

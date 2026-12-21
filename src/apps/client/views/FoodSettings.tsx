@@ -218,14 +218,18 @@ export default function FoodSettings() {
 
   if (!user)
     return error ? (
-      <Section>
-        <Row icon="info" iconTint="var(--grey)" title={error.message} />
-        <div className="lrow">
-          <Button size="sm" icon="reset" onClick={() => void refetch()}>
-            {t('Try again')}
-          </Button>
-        </div>
-      </Section>
+      <>
+        <Section>
+          <Row icon="info" iconTint="var(--grey)" title={error.message} />
+          <div className="lrow">
+            <Button size="sm" icon="reset" onClick={() => void refetch()}>
+              {t('Try again')}
+            </Button>
+          </div>
+        </Section>
+        {/* these are in the profile, which is on the phone */}
+        {MOBILE && <MealReminderSettings />}
+      </>
     ) : (
       <div className="muted food-loading">{t('Loading…')}</div>
     )

@@ -88,6 +88,27 @@ final class FoodReminderPlan {
         return out;
     }
 
+    /**
+     * The reminders of a new handover, with those of the last one whose time has come and whose alarm
+     * has not: an alarm that may not be exact comes late, and the app hands over nothing whose time
+     * has gone. Not one done or no longer scheduled, nor one the handover has at another time.
+     */
+    static JSONArray withOverdue(JSONObject handover, JSONArray last, JSONObject fired, long now, ZoneId zone) {
+        JSONArray reminders = handover.optJSONArray("reminders");
+        JSONArray out = new JSONArray();
+        List<String> keys = new ArrayList<>();
+        for (JSONObject r : list(reminders)) {
+            out.put(r);
+            keys.add(r.optString("key"));
+        }
+        for (JSONObject r : due(last, fired, now, zone)) {
+            String key = r.optString("key");
+            if (keys.contains(key) || has(handover.optJSONArray("settled"), key)) continue;
+            if (scheduled(r, handover.optJSONArray("scheduled"))) out.put(r);
+        }
+        return out;
+    }
+
     /** Gone by too long ago to show: marked as gone out without showing them. */
     static List<String> stale(JSONArray reminders, JSONObject fired, long now, ZoneId zone) {
         List<String> out = new ArrayList<>();

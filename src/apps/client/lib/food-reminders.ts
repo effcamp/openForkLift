@@ -34,7 +34,6 @@ import {
   type ReminderMeal
 } from '@forklift/core/food-reminders'
 import type { DiaryDay, MealPlanItem, StackItem } from '@forklift/contract/food/types'
-import type { OutboxItem } from './food-outbox.ts'
 import { MOBILE } from './mobile.ts'
 import { remoteAuth } from './api.ts'
 import { plannedOn } from './food-plan.ts'
@@ -169,7 +168,7 @@ function mealReminder(d: DueMeal, mealName: string, saved: Map<string, string>):
       label: t('Log it'),
       calls: planned.map(id => ({
         proc: 'food.savedMeals.log',
-        input: { id, date: d.date, mealSlot: d.slot, key: `reminder:${id}:${d.date}:${d.slot}` }
+        input: { id, date: d.date, mealSlot: d.slot, key: `reminder:${id}:${d.date}:${d.slot}:${d.time}` }
       }))
     }
   }
@@ -188,8 +187,8 @@ export interface ReminderInputs {
   savedMeals: { id: string; name: string }[]
   /** today's diary, with what waits to be sent (null while meal reminders are off) */
   day: DiaryDay | null
-  /** what waits on this phone to be sent: a meal of an earlier day in it is done too */
-  outbox?: OutboxItem[]
+  /** yesterday's, the same way: a dinner snoozed past midnight may be logged by now */
+  yesterday?: DiaryDay | null
   now?: number
   tz?: string
 }
@@ -225,9 +224,11 @@ function doseReminders(i: ReminderInputs, stack: StackItem[]): Part {
   return out
 }
 
+const loggedIn = (day: DiaryDay): string[] => day.meals.filter(m => m.entries.length > 0).map(m => m.id)
+
 function mealReminders(i: ReminderInputs, day: DiaryDay): Part {
   const out: Part = { due: [], settled: [], scheduled: [] }
-  const logged = day.meals.filter(m => m.entries.length > 0).map(m => m.id)
+  const logged = loggedIn(day)
   const saved = new Map(i.savedMeals.map(m => [m.id, m.name]))
   const due = dueMeals(i.settings, {
     ...windowOf(i),
@@ -244,10 +245,8 @@ function mealReminders(i: ReminderInputs, day: DiaryDay): Part {
   }
   for (const { id } of reminderMeals(i.meals)) if (i.settings.meals[id].on) out.scheduled.push(mealRef(id))
   for (const id of logged) if (isReminderMeal(id)) out.settled.push(mealKey(id, i.today))
-  // Yesterday's dinner, snoozed past midnight and logged since without a connection: the server can't say so.
-  for (const x of i.outbox ?? [])
-    if (x.op === 'add' && x.body.date < i.today && isReminderMeal(x.body.mealSlot))
-      out.settled.push(mealKey(x.body.mealSlot, x.body.date))
+  if (i.yesterday)
+    for (const id of loggedIn(i.yesterday)) if (isReminderMeal(id)) out.settled.push(mealKey(id, i.yesterday.date))
   return out
 }
 

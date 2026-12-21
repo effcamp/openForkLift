@@ -106,9 +106,17 @@ final class FoodReminders {
 
     /** The app's reminders, in place of the last ones. False when they could not be kept. */
     static boolean set(Context ctx, JSONObject config) {
-        String[] sealed = NudgeCheck.seal(config.toString());
-        if (sealed == null) return false;
         synchronized (LOCK) {
+            JSONObject last = config(ctx);
+            if (last != null) {
+                JSONArray all = FoodReminderPlan.withOverdue(config, last.optJSONArray("reminders"), json(prefs(ctx), "fired"),
+                        System.currentTimeMillis(), ZoneId.systemDefault());
+                try {
+                    config.put("reminders", all);
+                } catch (JSONException ignored) { /* the new ones alone */ }
+            }
+            String[] sealed = NudgeCheck.seal(config.toString());
+            if (sealed == null) return false;
             prefs(ctx).edit().putString("iv", sealed[0]).putString("config", sealed[1]).apply();
             settle(ctx, config.optJSONArray("settled"), config.optJSONArray("scheduled"));
         }
@@ -197,6 +205,8 @@ final class FoodReminders {
             SharedPreferences.Editor e = p.edit().putString("fired", fired.toString());
             if (config != null) {
                 JSONObject snoozed = json(p, "snoozed");
+                // Moved to a later time after its snooze: it rings now, once.
+                for (JSONObject r : due) snoozed.remove(r.optString("key"));
                 due.addAll(FoodReminderPlan.dueSnoozed(snoozed, now));
                 e.putString("snoozed", FoodReminderPlan.stillSnoozed(snoozed, now).toString());
             }

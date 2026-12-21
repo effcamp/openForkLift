@@ -3,7 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { instantAt } from '@forklift/core/time'
 import { DEFAULT_FOOD_REMINDERS, type FoodReminderSettings } from '@forklift/core/food-reminders'
 import type { DiaryDay, StackItem } from '@forklift/contract/food/types'
-import type { OutboxItem } from './food-outbox.ts'
 import { doseAmount, foodReminders, reminderMeals, type ReminderInputs } from './food-reminders.ts'
 
 const TZ = 'America/Halifax'
@@ -156,7 +155,12 @@ describe('meal reminders', () => {
         calls: [
           {
             proc: 'food.savedMeals.log',
-            input: { id: 'm-oats', date: '2026-12-18', mealSlot: 'lunch', key: 'reminder:m-oats:2026-12-18:lunch' }
+            input: {
+              id: 'm-oats',
+              date: '2026-12-18',
+              mealSlot: 'lunch',
+              key: 'reminder:m-oats:2026-12-18:lunch:13:00'
+            }
           }
         ]
       }
@@ -185,12 +189,10 @@ describe('meal reminders', () => {
     expect(r).toMatchObject({ title: 'Log your Big BBQ', body: 'Nothing is logged for Big BBQ yet.' })
     expect(reminderMeals(meals).map(m => m.name)).toEqual(['Breakfast', 'Big BBQ', 'Dinner'])
   })
-  it("yesterday's meal logged after midnight without a connection ends its snooze", () => {
-    const add = (date: string, mealSlot: string) =>
-      ({ op: 'add', key: 'k', name: 'Oats', at: NOW, body: { date, mealSlot } }) as unknown as OutboxItem
-    const outbox = [add('2026-12-17', 'lunch'), add('2026-12-17', 'snacks'), add('2026-12-18', 'dinner')]
-    expect(foodReminders(inputs({ settings: lunchOn, day: emptyDay(), outbox })).settled).toEqual([
-      'meal:lunch:2026-12-17'
+  it("yesterday's meal logged after midnight ends its snooze", () => {
+    const yesterday = { ...emptyDay({ dinner: [{ id: 'e1' }], snacks: [{ id: 'e2' }] }), date: '2026-12-17' }
+    expect(foodReminders(inputs({ settings: lunchOn, day: emptyDay(), yesterday })).settled).toEqual([
+      'meal:dinner:2026-12-17'
     ])
   })
 })

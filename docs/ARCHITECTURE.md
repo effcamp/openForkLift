@@ -125,7 +125,7 @@ keeps the two in step.
   Android allows (notifications, ringing on the minute) is each phone's own. Which doses and meals are
   due is decided in `src/packages/core/food-reminders.ts`. The app hands the next two weeks of reminders to the Android
   shell (`FoodReminders.java`), which rings them one alarm at a time: on the minute if Android lets the app
-  set exact alarms, else within ten minutes, or up to an hour late while the phone sleeps. Before it rings, it asks the
+  set exact alarms, else about ten minutes late at most, or up to an hour while the phone sleeps. Before it rings, it asks the
   server whether the dose was taken or the meal logged. A *Take* or *Log it* tap calls the same
   procedure the app would, with a retry key; a tap made offline is queued until the phone is online.
 - A supplement's reminder can be snoozed for the lengths that supplement offers (15, 30 and 60 minutes
