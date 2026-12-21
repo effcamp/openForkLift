@@ -150,6 +150,12 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
   return { ...day, meals }
 }
 
+/** Signed out, or stopped by Cloudflare Access: about this device, not the food, which can go once it is let in. */
+const notLetIn = (e: unknown): boolean => {
+  const err = (e ?? {}) as { status?: number; code?: string }
+  return err.status === 401 || err.code === 'cf-access'
+}
+
 export interface FlushResult {
   left: OutboxItem[]
   sent: OutboxItem[]
@@ -157,9 +163,9 @@ export interface FlushResult {
 }
 
 /**
- * Sends what waits, oldest first. It stops at the first item the server cannot be reached for, or
- * is too old to take (the rest waits with it, in order); an item the server refuses is dropped and reported, since
- * sending it again would be refused again.
+ * Sends what waits, oldest first. It stops at the first item the server cannot be reached for, is
+ * too old to take or does not let this device send (the rest waits with it, in order); an item the server
+ * refuses is dropped and reported, since sending it again would be refused again.
  */
 export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise<void>): Promise<FlushResult> {
   const sent: OutboxItem[] = []
@@ -171,7 +177,7 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
       await send(x)
       sent.push(x)
     } catch (e) {
-      if (isOffline(e) || notServed(e as { status?: number; code?: string })) break
+      if (isOffline(e) || notServed(e as { status?: number; code?: string }) || notLetIn(e)) break
       // a change or delete of an entry the server no longer has is already as good as done
       if ((e as { status?: number }).status === 404 && x.op !== 'add') {
         sent.push(x)

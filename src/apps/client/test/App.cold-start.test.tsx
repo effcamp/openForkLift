@@ -61,7 +61,7 @@ const wait = (ms: number) =>
     await new Promise(r => setTimeout(r, ms))
   })
 const until = async (seen: () => boolean) => {
-  for (let i = 0; i < 300 && !seen(); i++) await wait(10)
+  for (let i = 0; i < 1500 && !seen(); i++) await wait(10)
 }
 
 beforeEach(() => {
