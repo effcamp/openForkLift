@@ -289,7 +289,7 @@ function pulledUnit(got: SyncedRecord[]) {
 const UNIT = keyOf('setting', 'unit')
 const UNIT_SET = keyOf('setting', 'unitSet')
 const UNIT_SETTINGS = new Set([UNIT, UNIT_SET])
-const otherUnit = (unit: 'kg' | 'lb') => (unit === 'kg' ? 'lb' : 'kg')
+export const otherUnit = (unit: 'kg' | 'lb') => (unit === 'kg' ? 'lb' : 'kg')
 
 /** Whether this copy's unit was chosen here and the server is still to hear of it. */
 export function unitPending(r: Recs, S: State): boolean {

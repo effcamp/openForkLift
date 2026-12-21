@@ -714,3 +714,133 @@ it('a later edit that reached only the phone\'s file still counts as made after 
   clock.mockRestore()
   expect([useStore.getState().S.restSec, srv.doc().restSec]).toEqual([75, 75])
 })
+
+// #452: what is broken in the file says nothing of the record on the server. A good copy here stands in for it.
+describe('a file newer than storage with a broken record in it', { timeout: 30000 }, () => {
+  const w = (id, d, more = {}) => ({ ...workout(id, d), entries: [{ id: 'bench', sets: [{ w: 60, r: 8, done: true }] }], ...more })
+  const THREE = { ...SERVER_STATE, compoundRestSec: 200, workouts: [w('w1', '2026-09-10'), w('w2', '2026-09-11'), w('w3', '2026-09-12')], bodyweight: [{ d: '2026-09-10', w: 80 }] }
+  /** The phone in step with THREE but for what `here` changed (`edits`: when), and its file as `change` leaves it, saved
+   later. `elsewhere`: what another device wrote meanwhile. */
+  async function startWith(change, { here = () => {}, edits = () => ({}), elsewhere = () => {}, storage = true } = {}) {
+    const srv = serverWith(THREE)
+    const S = { ...serverDoc(THREE), _ts: 1000 }
+    delete S._rev
+    const file = clone(S)
+    change(file)
+    file._ts = Date.now() - 60_000
+    pairedPhone({ mirror: file, localStorage: storage })
+    if (storage) {
+      here(S)
+      localStorage.setItem('gym_state_v1', JSON.stringify(S))
+      recordServer(vi.fn(), serverDoc(THREE)).markInStep(USER.id, BASE)
+      localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), edits: edits(S) }))
+    }
+    elsewhere(srv)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pushState()
+    await useStore.getState().pullState()
+    expect(useStore.getState().unsyncedChanges()).toEqual({ owed: false, count: 0 })
+    expect(useStore.getState().S.workouts).toEqual(srv.doc().workouts)
+    return { srv, S: useStore.getState().S, aside: useStore.getState().setAsideList().pieces.map(p => p.from + ' ' + p.key) }
+  }
+  const deletions = srv => srv.sent().filter(c => c.deleted).map(c => c.kind + ':' + c.id)
+
+  it('is not deleted on the server, and its original is kept', async () => {
+    const { srv, S, aside } = await startWith(f => { f.workouts[1] = { id: 'w2', entries: 'x' }; f.compoundRestSec = {}; f.restSec = 45 })
+    expect(srv.sent().map(c => c.kind + ':' + c.id)).toEqual(['setting:restSec'])
+    expect(S.workouts).toEqual(THREE.workouts)
+    expect([S.restSec, S.compoundRestSec]).toEqual([45, 200])
+    expect(aside).toHaveLength(2)
+    expect(aside).toEqual(expect.arrayContaining(['file setting:compoundRestSec', 'file workout:w2']))
+  })
+
+  it('comes back from the server when storage has no copy of it', async () => {
+    const { srv, S } = await startWith(f => { f.workouts[1] = { id: 'w2' } }, { here: s => { s.workouts.splice(1, 1) } })
+    expect(srv.sent()).toEqual([])
+    expect(S.workouts).toEqual(THREE.workouts)
+  })
+
+  it('comes back from the server when storage was evicted', async () => {
+    const { srv, S } = await startWith(f => { f.workouts[1] = { id: 'w2' } }, { storage: false })
+    expect(deletions(srv)).toEqual([])
+    expect(S.workouts).toEqual(THREE.workouts)
+  })
+
+  it('that lost a set does not write what is left over the good one', async () => {
+    const { srv, S } = await startWith(f => { f.workouts[1].entries[0].sets = [null] })
+    expect(srv.sent()).toEqual([])
+    expect(S.workouts).toEqual(THREE.workouts)
+  })
+
+  it('keeps the edit of it that storage holds unsent, and a workout never sent', async () => {
+    const { srv } = await startWith(
+      f => { f.workouts[1] = { id: 'w2' }; f.workouts.push({ id: 'w4' }) },
+      { here: s => { s.workouts[1].note = 'mine'; s.workouts.push(w('w4', '2026-09-13')) } }
+    )
+    expect(srv.doc().workouts.map(x => [x.id, x.note])).toEqual([['w1', undefined], ['w2', 'mine'], ['w3', undefined], ['w4', undefined]])
+  })
+
+  it('still sends an edit of a record that was only mended, and a deletion made in it', async () => {
+    const { srv } = await startWith(f => { f.workouts[1] = { ...f.workouts[1], name: 'Heavy', bw: '80' }; f.workouts.pop(); f.bodyweight[0].w = '80' })
+    expect(srv.sent().map(c => [c.id, !!c.deleted])).toEqual([['w2', false], ['w3', true]])
+    expect(srv.doc().workouts[1]).toMatchObject({ name: 'Heavy', bw: 80 })
+  })
+
+  it('a row with no name left, or a whole list, deletes nothing either', async () => {
+    for (const change of [f => { f.workouts[1] = null }, f => { f.workouts = 'x' }]) {
+      const { srv, S } = await startWith(change)
+      expect(srv.sent()).toEqual([])
+      expect(S.workouts).toEqual(THREE.workouts)
+    }
+  })
+
+  it('that nothing here knows of yet goes up as what is left of it, but never over the good one', async () => {
+    const w4 = w('w4', '2026-09-13')
+    const change = f => { f.workouts.push({ ...w4, entries: [{ id: 'bench', sets: [null, w4.entries[0].sets[0]] }] }) }
+    expect((await startWith(change)).srv.doc().workouts[3]).toEqual(w4)
+    const whole = { ...w4, entries: [{ id: 'bench', sets: [w4.entries[0].sets[0], w4.entries[0].sets[0]] }] }
+    const { S } = await startWith(change, { elsewhere: srv => srv.write({ ...srv.doc(), workouts: [...THREE.workouts, whole] }, Date.now() - 120_000) })
+    expect(S.workouts[3]).toEqual(whole)
+  })
+
+  it('that was only mended keeps the time of the edit that waits', async () => {
+    const { hashOf } = await import('../lib/record-sync.ts')
+    const at = Date.now() - 600_000
+    const { S } = await startWith(f => { Object.assign(f.workouts[1], { note: 'mine', bw: '80' }) }, {
+      here: s => { Object.assign(s.workouts[1], { note: 'mine', bw: 80 }) },
+      edits: s => ({ 'workout:w2': { at, h: hashOf(s.workouts[1]) } }),
+      elsewhere: srv => { const doc = srv.doc(); doc.workouts[1].note = 'later'; srv.write(doc, at + 60_000) },
+    })
+    expect(S.workouts[1].note).toBe('later')
+  })
+
+  it('a whole list keeps an order that was not sent yet', async () => {
+    const { S } = await startWith(f => { f.workouts = 'x' }, { here: s => { s.workouts.unshift(s.workouts.pop()) } })
+    expect(ids(S.workouts)).toEqual(['w3', 'w1', 'w2'])
+  })
+
+  it('takes no unsent weigh-in of the same day along', async () => {
+    const day = (...ws) => ws.map(x => ({ d: '2026-09-20', w: x }))
+    const { srv } = await startWith(f => { f.bodyweight = [{ d: '2026-09-20', w: 'x' }, ...day(83)] }, { here: s => { s.bodyweight = day(82, 83) } })
+    expect(srv.doc().bodyweight).toEqual(day(82, 83))
+  })
+
+  it('the unit itself, after a switch only the file has: no number changes its meaning', async () => {
+    const { convertStateUnit } = await import('@forklift/core/units')
+    const { srv } = await startWith(f => { Object.assign(f, convertStateUnit(f, 'lb'), { unitSet: { at: 2000, convert: true }, unit: 'x' }) })
+    expect(srv.doc().unit).toBe('lb')
+    expect(srv.doc().bodyweight[0].w).toBeGreaterThan(170)
+  })
+
+  it('comes in the unit the file was switched to', async () => {
+    const { convertStateUnit } = await import('@forklift/core/units')
+    const { srv, S } = await startWith(f => {
+      Object.assign(f, convertStateUnit(f, 'lb'), { unitSet: { at: 2000, convert: true } })
+      f.workouts[1] = { id: 'w2' }
+    })
+    expect(deletions(srv)).toEqual([])
+    expect(S.unit).toBe('lb')
+    expect(S.workouts[1]).toEqual({ ...S.workouts[0], id: 'w2', d: '2026-09-11' })
+  })
+})

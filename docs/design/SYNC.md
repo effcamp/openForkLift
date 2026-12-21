@@ -148,6 +148,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     edited: it goes out with time 0, so it loses any conflict.
   - A copy from a version that kept no times gets them once, from when the copy last changed. What differs from
     the batch on its way counts as edited since. The same goes for the phone's file when it is newer than localStorage.
+  - A record that cannot be read in that file (#452) is no edit and no deletion. It stays as localStorage has it, with
+    the edit of it that waits there; one that is not there either comes back from the server (`mendFile`, `phone-file.ts`).
   - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
     It also chooses the unit then, as a switch does, whichever switch the backup remembers.
   - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
