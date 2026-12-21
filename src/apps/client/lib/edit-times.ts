@@ -272,7 +272,8 @@ export function editsAfterMending(S: Doc, known: Known, edits: Edits, broken: Br
       const l = local.get(key)
       const e = out[key]
       if (!e) continue
-      if (l && !b.whole && !b.lost && !b.gone && e.h === hashOf(b.data)) out[key] = { ...e, h: l.h }
+      // Noted of it as it was, or as it is mended (by an earlier start, or in a copy the edit was noted beside).
+      if (l && !b.whole && !b.lost && !b.gone && (e.h === hashOf(b.data) || e.h === l.h)) out[key] = { ...e, h: l.h }
       else drop(out, key)
     }
   return out

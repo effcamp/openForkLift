@@ -2,7 +2,7 @@ import { readHealth, syncHealth } from '../../lib/health-sync.ts'
 import { MOBILE, nativeLoad, nativeSave, readJsonFile, syncReminder, writeJsonFile } from '../../lib/mobile.ts'
 import { type Pairing } from '../../lib/remote.ts'
 import { patchProfile, type Kind } from '../../lib/profile-records.ts'
-import { isDefault, keyOf, localRecords, type Known } from '../../lib/record-sync.ts'
+import { DEFAULT_AT, isDefault, keyOf, localRecords, type Known } from '../../lib/record-sync.ts'
 import { type Broken } from '../../lib/saved-data.ts'
 import { setAsideText } from '../../lib/set-aside.ts'
 import { type Ctx } from './context.ts'
@@ -10,7 +10,7 @@ import { DEF, asState, clone } from './defaults.ts'
 import { recsAfterMending } from './loading.ts'
 import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
-import { changedAt, loadRecs, neverSynced, noteChange, putRecs, saveRecs } from './records.ts'
+import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveEdits, saveRecs } from './records.ts'
 import { live, persist, stopTimer } from './saving.ts'
 import { checked, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner } from './storage.ts'
@@ -106,23 +106,24 @@ export function takeMirror(ctx: Ctx, saved: Partial<State>) {
   const prev = ctx.get().S
   const { state, broken } = checked(ctx, saved, 'file')
   const file = asState(sanitizeAccent(Object.assign(clone(DEF), state)))
-  persist(ctx, broken.length ? mendFile(ctx, prev, file, { saved, broken }) : file, false, false)
+  const { S, rest } = broken.length ? mendFile(ctx, prev, file, { saved, broken }) : { S: file, rest: [] }
+  persist(ctx, S, false, false)
   noteChange(ctx, prev, ctx.get().S, { at: changedAt(ctx) })
+  if (rest.length) noteLeftOvers(ctx, rest)
 }
 
 // The file's copy where some of it could not be read (#452). That is no edit, and no deletion: each record that lost
-// something stays as the copy here (`prev`) has it, with what the sync knows and noted of it. One that is not here
-// either is treated as one broken in localStorage is (mendRecords), and comes back from the server. What the
-// sync knows goes first: stopped before the copy is saved, the next start takes the same file again.
-function mendFile(ctx: Ctx, prev: State, file: State, was: { saved: Partial<State>; broken: Broken[] }): State {
+// something stays as the copy here (`prev`) has it, with what the sync knows and noted of it. The others (`rest`)
+// are treated as one broken in localStorage is (mendRecords), and come back from the server. What the sync
+// knows goes first: stopped before the copy is saved, the next start takes the same file again.
+function mendFile(ctx: Ctx, prev: State, file: State, was: { saved: Partial<State>; broken: Broken[] }) {
   const { saved, broken } = was
   const r = ctx.get().user ? loadRecs(ctx, true) : null
   const known = r?.known ?? {}
-  // Its numbers are most likely in the unit this copy is in, not in the default one.
-  if (broken.some(b => b.key === 'setting:unit')) file.unit = prev.unit
+  if (broken.some(b => b.key === 'setting:unit')) file.unit = unitOfFile(prev, file)
   // In a list, each goes where the broken one stood.
   const places = localRecords(saved, known)
-  const placeOf = (kind: Kind, id: string) => places.get(keyOf(kind, id))?.ord ?? known[keyOf(kind, id)]?.o
+  const placeOf = (kind: Kind, id: string) => places.get(keyOf(kind, id))?.ord
   const here = stillHere(inUnitWith(prev, file), file, broken, known)
   const S = asState(
     patchProfile(
@@ -133,25 +134,47 @@ function mendFile(ctx: Ctx, prev: State, file: State, was: { saved: Partial<Stat
   )
   const taken = new Set(here.map(l => keyOf(l.kind, l.id)))
   const rest = broken.filter(b => !b.whole && !taken.has(b.key))
-  if (!r || neverSynced(r) || !rest.length) return S
+  if (!r || neverSynced(r) || !rest.length) return { S, rest }
   const mended = recsAfterMending(S, r, rest)
   putRecs(r, mended.recs)
   saveRecs(ctx)
-  return mended.S
+  return { S: mended.S, rest }
+}
+
+// The unit the file's numbers are in when it does not say: the one here, or the other after a switch since.
+function unitOfFile(prev: State, file: State) {
+  const unit = prev.unit || 'kg'
+  return (Number(file.unitSet?.at) || 0) > (prev.unitSet?.at || 0) ? otherUnit(unit) : unit
 }
 
 /** The records of `prev` that stand in for those of the file that lost something. Of a whole list that is gone, or
     one with a row that lost its name too ('#3', its place), that is every record the file does not hold. */
 function stillHere(prev: State, file: State, broken: Broken[], known: Known) {
+  const mine = localRecords(prev, known)
   const there = localRecords(file, known)
-  // Two rows of one name, told apart by their order: which is which is not certain any more.
+  // Rows of one name are told apart by their order, so with one gone the others have another name: all of them are
+  // taken from here, or none.
   const renamed = new Set(broken.filter(b => !b.whole && b.gone && !b.lost).map(b => b.key))
-  const named = new Set(broken.filter(b => b.lost && !renamed.has(b.key)).map(b => b.key))
+  const all = [...renamed].every(key => mine.has(key))
+  // One that was only mended is taken from the file: it is the later one.
+  const named = new Set(broken.filter(b => (renamed.has(b.key) ? all : b.lost)).map(b => b.key))
   const lists = broken.filter(b => b.whole || /^\w+:#\d+$/.test(b.key)).map(b => b.key.replace(/#\d+$/, ''))
-  return [...localRecords(prev, known)]
+  return [...mine]
     .filter(([key]) => named.has(key) || (!there.has(key) && lists.some(of => key.startsWith(of))))
     .filter(([key, l]) => !isDefault(l, known[key], DEF)) // never chosen here: what is left in the file says more
     .map(([, l]) => l)
+}
+
+// What is left of a record that nothing here knew of. The server may have all of it, so it goes there as no edit: it
+// is written where there is none, and loses to any other.
+function noteLeftOvers(ctx: Ctx, rest: Broken[]) {
+  if (!ctx.get().user) return
+  const r = loadRecs(ctx, true)
+  for (const { key, lost, gone } of rest) {
+    const e = r.edits?.[key]
+    if (lost && !gone && e && !e.again) r.edits = { ...r.edits, [key]: { at: DEFAULT_AT, h: e.h } }
+  }
+  saveEdits(ctx)
 }
 
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
