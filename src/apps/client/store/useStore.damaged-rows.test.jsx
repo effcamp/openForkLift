@@ -60,12 +60,13 @@ const settle = async () => {
 const deletions = () => server.sent().filter(c => c.deleted).map(c => c.id)
 const ALL = [['w1', 'one'], ['w2', 'two'], ['w3', 'three']]
 
+const ways = {
+  'is null': S => { S.workouts[1] = null },
+  'has nothing to tell it by': S => { S.workouts[1] = { note: 'two' } },
+  'of every list': S => { S.workouts[1] = null; S.routines[0] = {}; S.bodyweight[0] = { w: 80 } },
+}
+
 describe('a row that lost its id', () => {
-  const ways = {
-    'is null': S => { S.workouts[1] = null },
-    'has nothing to tell it by': S => { S.workouts[1] = { note: 'two' } },
-    'of every list': S => { S.workouts[1] = null; S.routines[0] = {}; S.bodyweight[0] = { w: 80 } },
-  }
   for (const [way, mut] of Object.entries(ways)) it(way + ': nothing is sent, and the record comes back', async () => {
     const was = server.doc()
     await damage(mut)
@@ -129,6 +130,36 @@ describe('a row that lost its id', () => {
     expect(shown(server.doc())).toEqual([['w1', 'one'], ['w2', 'two'], ['w3', 'mine']])
   })
 
+  // With what the sync knows older than the copy, and from before the edits had times.
+  for (const [when, before] of [['older', x => x], ['untimed', x => JSON.stringify({ ...JSON.parse(x), edits: undefined })]])
+    for (const [how, mut] of [
+      ['no id', S => { delete S.workouts[1].id }],
+      ['no id and no entries', S => { delete S.workouts[1].id; delete S.workouts[1].entries }],
+      ['a garbled id and nothing else', S => { S.workouts[1] = { id: 'w2x' } }],
+    ]) it(`has ${String(how)}, what the sync knows is ${String(when)}`, async () => {
+      await offline(async () => {
+        const older = before(await a.on(() => localStorage.getItem('gym_records')))
+        await edit(a, note('w3', 'mine'))
+        await damage(mut, { older })
+      })
+      await settle()
+      expect(deletions()).toEqual([])
+      expect(shown(server.doc())).toEqual(expect.arrayContaining([['w1', 'one'], ['w2', 'two'], ['w3', 'mine']]))
+    })
+
+  it('was the first of two of one day: the other does not take its place', async () => {
+    const bodyweight = [{ d: '2026-12-02', w: 80 }, { d: '2026-12-02', w: 82 }]
+    await edit(b, S => { S.bodyweight = bodyweight })
+    await b.push()
+    await settle()
+    server.posts.length = 0
+    await damage(S => { S.bodyweight[0] = null })
+    await settle()
+    expect(server.sent()).toEqual([])
+    expect(server.doc().bodyweight).toEqual(bodyweight)
+    expect(a.S.bodyweight).toEqual(bodyweight)
+  })
+
   it('in a profile from before the edits had times', async () => {
     await offline(async () => {
       await edit(a, note('w3', 'mine'))
@@ -177,6 +208,16 @@ describe('part of a record the sync does not know yet', () => {
     await both({ older: true })
     expect(last(server.doc())).toMatchObject({ w: 81 })
   })
+  it('nor when it goes by another name since', async () => {
+    a.link = 'down'
+    await edit(b, day(85))
+    await b.push()
+    await edit(a, day(70, { t: 9 }))
+    await damage(S => { S.bodyweight.at(-1).t = 'x' })
+    a.link = 'up'
+    await settle()
+    expect(server.doc().bodyweight.map(x => x.w)).toEqual([80, 85])
+  })
   it('goes up when the server has none', async () => {
     await offline(async () => {
       await edit(a, day(70, { ins: [{ id: 'i2', w: 70 }] }))
@@ -184,5 +225,57 @@ describe('part of a record the sync does not know yet', () => {
     })
     await settle()
     expect(last(server.doc())).toMatchObject({ d: '2026-12-05', w: 70 })
+  })
+})
+
+describe('what is not damage', () => {
+  it('a weigh-in given another time, the app closed before its save was numbered', async () => {
+    await offline(async () => {
+      await a.on(async () => {})
+      refuse = k => k === 'gym_state_wids'
+      await edit(a, S => { S.bodyweight = [{ ...S.bodyweight[0], t: 8 }] })
+      refuse = () => false
+      await a.restart()
+    })
+    await settle()
+    expect(server.doc().bodyweight).toEqual([{ d: '2026-12-01', w: 80, t: expect.any(Number) }])
+    expect(server.doc().bodyweight[0].t).not.toBe(7)
+  })
+
+  it('routines in another order keep the time of that, in a profile from before the edits had times', async () => {
+    await edit(b, S => { S.routines = [...S.routines, { id: 'r2', name: 'Pull', ex: [] }] })
+    await b.push()
+    await settle()
+    server.posts.length = 0
+    await offline(async () => {
+      await edit(a, S => { S.routines = [...S.routines].reverse() })
+      const older = await a.on(() => JSON.stringify({ ...stored('gym_records'), edits: undefined }))
+      await damage(ways['is null'], { older })
+    })
+    await settle()
+    expect(server.sent().map(c => c.kind)).toEqual(['routine'])
+    expect(server.sent()[0].at).toBeGreaterThan(0)
+  })
+
+  it('a workout logged while storage is full, after a start that had something to mend', async () => {
+    await a.on(async () => {})
+    const size = () => Object.entries(localStorage).reduce((n, [k, v]) => n + k.length + v.length, 0)
+    await offline(async () => {
+      await a.on(async () => {
+        const S = stored('gym_state_v1')
+        S.workouts[1] = null
+        localStorage.setItem('gym_state_v1', JSON.stringify(S))
+      })
+      const max = size() // full to the last byte
+      refuse = (k, v) => size() - (localStorage.getItem(k)?.length ?? -k.length) + v.length > max
+      await a.restart()
+      await edit(a, S => { S.workouts.push(workout('w4', 'new', 4)) })
+      await a.restart()
+      expect(shown(a.S)).toContainEqual(['w4', 'new'])
+      refuse = () => false
+    })
+    await settle()
+    expect(deletions()).toEqual([])
+    expect(shown(server.doc()).sort()).toEqual([...ALL, ['w4', 'new']])
   })
 })

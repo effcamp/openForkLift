@@ -534,39 +534,47 @@ type Noted = { known: Known; edits?: Edits; inflight?: Change[] | null }
 const sentKeys = (inflight: Change[] | null | undefined) =>
   (inflight ?? []).filter(c => !c.deleted).map(c => keyOf(c.kind, c.id))
 
-/** The list rows of a copy (`S`, as mended) that the sync knows nothing of, though every edit of that copy was noted:
-    each lost its name, or part of it. */
-export function strays(S: Doc, { known, edits = {}, inflight }: Noted, broken: Broken[]): string[] {
-  const heard = new Set([...Object.keys(known), ...Object.keys(edits), ...sentKeys(inflight)])
-  const names = Object.entries(LIST_KINDS).flatMap(([kind, field]) => {
-    const list = S[field]
-    return Array.isArray(list) ? listIds(list).map(id => keyOf(kind, id)) : []
-  })
-  const gone = broken.filter(b => b.gone && b.lost && !b.whole && isListKey(b.key)).map(b => b.key)
-  return [...new Set([...names, ...gone])].filter(key => !heard.has(key))
-}
 const isListKey = (key: string) => listKinds.has(splitKey(key).kind)
+const unheard = ({ known, edits = {}, inflight }: Noted) => {
+  const heard = new Set([...Object.keys(known), ...Object.keys(edits), ...sentKeys(inflight)])
+  return (key: string) => !heard.has(key)
+}
+
+/** The rows of a copy (`S`, as mended) that may have lost their name though they still have one: the sync knows nothing
+    of it, and the row is broken, or a workout that goes by its day, as only the oldest do: a new one gets an id. */
+export function strays(S: Doc, noted: Noted, broken: Broken[]): string[] {
+  const workouts = Array.isArray(S.workouts) ? (S.workouts as Doc[]) : []
+  const byDay = listIds(workouts).filter((_, i) => !workouts[i]?.id)
+  const lost = broken.filter(b => b.lost && !b.whole && isListKey(b.key)).map(b => b.key)
+  return [...new Set([...byDay.map(id => keyOf('workout', id)), ...lost])].filter(unheard(noted))
+}
 
 /** `broken`, with what it leaves unsaid when a list has a row that lost its name: a row known by nothing but its place
     ('#3'), or one of `stray`. Which record that was cannot be told, so it may be any that the copy (`S`) has no more:
     all of those are lost, but the ones noted as deleted here. */
-export function withNameless(
-  S: Doc,
-  { known, edits = {}, inflight }: Noted,
-  broken: Broken[],
-  stray: string[] = []
-): Broken[] {
+export function withNameless(S: Doc, noted: Noted, broken: Broken[], stray: string[] = []): Broken[] {
+  const { known, edits = {}, inflight } = noted
   const nameless = broken.filter(b => b.lost && !b.whole && isListKey(b.key) && /:#\d+$/.test(b.key)).map(b => b.key)
   const kinds = new Set([...nameless, ...stray].map(key => splitKey(key).kind))
   if (!kinds.size) return broken
-  const lost = (key: string, gone: boolean): Broken => ({ key, data: null, why: 'no name', lost: true, gone })
-  const told = new Set(broken.map(b => b.key))
   const local = localRecords(S, known)
   const missing = [...new Set([...Object.keys(known), ...sentKeys(inflight)])].filter(
-    key => kinds.has(splitKey(key).kind) && !local.has(key) && !told.has(key) && edits[key]?.h !== ''
+    key => kinds.has(splitKey(key).kind) && !local.has(key) && edits[key]?.h !== ''
   )
-  const left = stray.filter(key => local.has(key) && !told.has(key))
-  return [...broken, ...missing.map(key => lost(key, true)), ...left.map(key => lost(key, false))]
+  // Rows of one name are told apart by their order: with one gone, another may go by its name.
+  const shared = new Set(missing.filter(key => /[^:]#\d+$/.test(key)).map(key => key.replace(/#\d+$/, '')))
+  const moved = [...local].filter(
+    ([key, l]) => known[key] && shared.has(key.replace(/([^:])#\d+$/, '$1')) && !editOf(edits, key, l)
+  )
+  // What is left of a row, by the name it has now.
+  const renamed = broken.filter(b => b.gone && !b.lost).map(b => b.key)
+  const left = [...stray, ...renamed.filter(unheard(noted))].filter(key => local.has(key))
+  const lost = (key: string, gone: boolean): Broken => ({ key, data: null, why: 'no name', lost: true, gone })
+  return [
+    ...broken,
+    ...missing.map(key => lost(key, true)),
+    ...[...moved.map(([key]) => key), ...left].map(key => lost(key, false))
+  ]
 }
 
 /** What a batch on its way to the server (`inflight`) still holds of the records that mending lost

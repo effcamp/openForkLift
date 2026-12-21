@@ -71,7 +71,7 @@ export function forgetRecords() {
 
 /** A copy as it was mended (`mended`), with what was on its way of the records that lost something, and what the sync
     knows of it (`r`) in step with that: nothing left out is a deletion, and the next pull is of the whole profile.
-    `stray`: its rows that lost their name without looking broken (strays). */
+    `stray`: its rows that lost their name, but still go by one (strays). */
 export function recsAfterMending(mended: State, r: Recs, was: Broken[], stray?: string[]): { S: State; recs: Recs } {
   const broken = withNameless(mended, r, was, stray)
   const sent = sentBeforeMending(broken, r.inflight).filter(
@@ -110,13 +110,16 @@ export function mendRecords(mended: State, broken: Broken[]): State {
 
 // The copy with what the sync knows, where that is this account's and one of the two has something to mend.
 function mendedWith(mended: State, r: Recs, broken: Broken[]) {
-  const behind = r.wid !== readWid()
-  if (behind || !r.edits) behindAtStart = { wid: r.wid }
+  if (r.wid !== readWid()) behindAtStart = { wid: r.wid }
   if (r.owner !== ownerNow()) return null
-  // Of a copy saved later than that, a row it does not know may as well be new.
-  const stray = behind || !r.edits ? [] : strays(mended, r, broken)
+  const stray = strays(mended, r, broken)
   if (!broken.length && !stray.length && !Object.values(r.known).some(k => k.unread)) return null
-  return recsAfterMending(mended, { ...r, edits: r.edits ?? {} }, broken, stray)
+  const out = recsAfterMending(mended, { ...r, edits: r.edits ?? {} }, broken, stray)
+  if (r.edits) return out
+  // From before edits had times: the others get theirs at the first edit or sync (noteUntimed).
+  if (Object.keys(out.recs.edits ?? {}).length) behindAtStart = { wid: r.wid }
+  else delete out.recs.edits
+  return out
 }
 
 function saveMendedCopy(S: State) {
@@ -127,12 +130,17 @@ function saveMendedCopy(S: State) {
   if (!saveUnsaved() && was) localStorage.setItem(KEY, was)
 }
 
-// Refused, it is kept in memory, and the copy as it was stays beside what storage has: the next start mends it again.
+// Refused, it makes way when it holds nothing the server has not settled, as in giveRoom: the next sync is a first pull
+// then. Or it is kept in memory, and the copy as it was stays beside what storage has: the next start mends it again.
 function saveMended(recs: Recs): boolean {
   try {
     localStorage.setItem(RECORDS_KEY, JSON.stringify(recs))
     return true
   } catch {
+    if (!behindAtStart && recs.edits && !Object.keys(recs.edits).length && !recs.inflight) {
+      localStorage.removeItem(RECORDS_KEY)
+      return true
+    }
     unsavedAtStart = recs
     return false
   }
