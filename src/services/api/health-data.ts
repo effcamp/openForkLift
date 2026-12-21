@@ -14,12 +14,12 @@ import {
   SUMS,
   asked,
   buildDays,
-  endingOn,
   exerciseName,
   measured,
   offsetZone,
   preferring,
   round,
+  sleepsByDay,
   stagesOf
 } from './health-days.ts'
 import type { HealthDay } from './health-days.ts'
@@ -51,7 +51,7 @@ const checkYear = (text: string) => {
 // Health queries at a time. The pool is small, and the phone's sync and the diary need it too.
 const AT_ONCE = 2
 // And as many may wait. A client that gave up and asks again must not build a queue.
-const WAITING = 10
+const WAITING = 20
 
 export interface HealthReader {
   user: string
@@ -185,8 +185,8 @@ function typesOf(rows: Awaited<ReturnType<typeof mod.healthTypeDays>>, zone: str
   })
 }
 
-// Measured all day long: the first day of one of these began before the watch or the phone did.
-const ALL_DAY = ['HeartRate', 'StepsDaily', 'TotalCaloriesBurned', 'ActiveCaloriesBurned', 'Distance']
+// Measured all day long: the first day with one of these began before the watch or the phone did.
+const ALL_DAY = ['HeartRate', 'StepsDaily', 'TotalCaloriesBurned']
 
 /** All that buildDays needs for some days. `app` goes first where it has anything. */
 async function gather(
@@ -218,9 +218,10 @@ async function gather(
   )
   const several = [...seen].filter(([, l]) => new Set(l.map(r => r.origin)).size > 1).map(([type]) => type)
   const ranked = await mod.healthApps(sql, who, several)
+  const firstDays = await mod.healthFirstDays(sql, who, ALL_DAY)
   return {
     uploaded: last === null ? null : dayNumber(dayOf(last, who.zone)),
-    started: (await mod.healthFirstDays(sql, who, ALL_DAY)).map(r => r.day),
+    started: firstDays.length ? Math.min(...firstDays.map(r => r.day)) : null,
     steps: await mod.healthDaySteps(sql, who.user, dayFrom(span.first), dayFrom(span.last)),
     apps: new Map([...ranked].map(([type, order]) => [type, preferring(order, app)])),
     sums,
@@ -238,21 +239,33 @@ const offsetMs = (at: number, zone: string): number => {
   return (sign === '-' ? -1 : 1) * (Number(h) * 60 + Number(m)) * 60_000
 }
 
-export function createHealthData(db: Db) {
+/** Reads of the health records, AT_ONCE at a time and the rest in a queue. */
+function healthReads(db: Db) {
   let running = 0
-  const waiting: (() => void)[] = []
-  /** One read, once fewer than AT_ONCE run. A failed query's error can quote a value, so only its code goes on. */
-  async function read<T>(who: HealthReader, fn: Parameters<typeof mod.readHealth<T>>[1]): Promise<T> {
+  let waiting: { who: HealthReader; go: () => void; drop: (e: HttpError) => void }[] = []
+  const nobody = () => new HttpError(503, 'nobody is waiting for this any more', { code: 'gone' })
+  /** One read, once fewer than AT_ONCE run. `begun`: the next page of an answer under way, which waits however
+      many do. A failed query's error can quote a value, so only its code goes on. */
+  return async function read<T>(
+    who: HealthReader,
+    fn: Parameters<typeof mod.readHealth<T>>[1],
+    { begun = false }: { begun?: boolean } = {}
+  ): Promise<T> {
     if (running >= AT_ONCE) {
-      if (waiting.length >= WAITING)
+      if (waiting.length >= WAITING) {
+        const left = waiting.filter(w => w.who.gone?.())
+        waiting = waiting.filter(w => !left.includes(w))
+        for (const w of left) w.drop(nobody())
+      }
+      if (waiting.length >= WAITING && !begun)
         throw new HttpError(503, 'too many health reads at once: try again in a minute', {
           code: 'busy',
           headers: { 'Retry-After': '60' }
         })
-      await new Promise<void>(go => waiting.push(go))
+      await new Promise<void>((go, drop) => waiting.push({ who, go, drop }))
     } else running++
     try {
-      if (who.gone?.()) throw new HttpError(503, 'nobody is waiting for this any more', { code: 'gone' })
+      if (who.gone?.()) throw nobody()
       return await mod.readHealth(db, fn)
     } catch (e) {
       if (e instanceof HttpError) throw e
@@ -263,11 +276,14 @@ export function createHealthData(db: Db) {
       throw new Error(`health records: the database refused (${code})`)
     } finally {
       const next = waiting.shift()
-      if (next) next()
+      if (next) next.go()
       else running--
     }
   }
+}
 
+export function createHealthData(db: Db) {
+  const read = healthReads(db)
   return {
     /** What is there, type by type. */
     async overview(who: HealthReader) {
@@ -323,8 +339,8 @@ export function createHealthData(db: Db) {
         timeZone: who.zone,
         day: days[0] as HealthDay,
         sources,
-        /** Every sleep that ended on the day, naps too, by the app its numbers are from. */
-        sleep: endingOn(found.sleep, n, sources.sleep).map(s => ({
+        /** The parts of the night that ended on the day, and its naps, from the app its numbers are from. */
+        sleep: (sleepsByDay(found.sleep.filter(s => s.origin === sources.sleep)).get(n) ?? []).flat().map(s => ({
           start: isoAt(s.start, offsetZone(s.zone)),
           end: isoAt(s.end, offsetZone(s.endZone)),
           stages: stagesOf(s).map(x => ({
@@ -429,21 +445,26 @@ export function createHealthData(db: Db) {
 
     /** Every record of the types in the range as lines of JSON, read a page at a time as they are sent on. */
     async *exportLines(who: HealthReader, a: HealthSpan & { types: readonly string[]; app?: string | undefined }) {
+      let begun = false
       for (const type of a.types) {
         let after: { start: number; id: string } | undefined
         for (;;) {
-          const page = await read(who, sql =>
-            mod.healthPage(sql, {
-              user: who.user,
-              type,
-              from: a.from,
-              to: a.to,
-              origin: a.app,
-              after,
-              limit: 1000,
-              size: PAGE_SIZE
-            })
+          const page = await read(
+            who,
+            sql =>
+              mod.healthPage(sql, {
+                user: who.user,
+                type,
+                from: a.from,
+                to: a.to,
+                origin: a.app,
+                after,
+                limit: 1000,
+                size: PAGE_SIZE
+              }),
+            { begun }
           )
+          begun = true
           if (page.rows.length) yield page.rows.map(r => JSON.stringify(recordOut(r, who.zone)) + '\n').join('')
           after = page.rows.at(-1)
           if (!page.more || !after) break

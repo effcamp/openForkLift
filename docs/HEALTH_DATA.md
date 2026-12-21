@@ -76,7 +76,8 @@ estimates: good for trends, not as exact amounts.
   which app each number is from, `apps` in a row where that day differs. With `app` you choose the one that goes first.
 - **Steps** are Health Connect's own total of the day (`StepsDaily`), which knows which apps overlap.
 - **Sleep** belongs to the day you woke up, in the time zone it was slept in. Parts at most three hours apart are
-  joined first: waking at 05:00 and sleeping again from 07:00 is one broken night. Then what ends after 15:00 or lasts
+  joined first: waking at 05:00 and sleeping again from 07:00 is one broken night (but a nap that ends after 15:00 is
+  never part of the night before it). Then what ends after 15:00 or lasts
   under three hours is a nap (`napMinutes`), and the rest is the night. An app that knows no stages gives only the
   time asleep.
 - **Energy, distance and the like** are added up; a record over midnight is split between the two days. Where
@@ -179,7 +180,7 @@ at most 5 MB, unpacked. Only the owner, signed in, can call it; a scoped token c
 `src/packages/db/health.ts`.
 
 Reading: 400 days, 5000 buckets or readings, or 500 records in one call, with where to go on in `next`. Two reads
-run at a time, so that syncing never waits long for a database connection, ten more wait, and past that the answer is 503
+run at a time, so that syncing never waits long for a database connection, twenty more wait, and past that the answer is 503
 (`busy`). One that takes over 90 seconds is stopped (503, `too-long`). The queries are in `src/packages/db/health-read.ts`, the rules of a day in
 `src/services/api/health-days.ts`, the types and which of them are cycle tracking in
 `src/packages/db/health-types.ts`. A new type in `HealthExport.java` needs a line there before it can be read.

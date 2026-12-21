@@ -6,7 +6,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { HEALTH_TYPES } from '@forklift/db';
-import { apart, buildDays, measured, offsetZone, preferring, sleepByDay } from '../health-days.ts';
+import { apart, buildDays, measured, offsetZone, preferring, sleepByDay, sleepsByDay } from '../health-days.ts';
 import { createHealthData, spanOf, typesFor } from '../health-data.ts';
 
 const HOUR = 3600000;
@@ -15,7 +15,7 @@ const n = d => Date.UTC(2026, 5, d) / (24 * HOUR);
 let id = 0;
 const session = (start, end, over = {}) => ({ id: `s${++id}`, origin: 'watch', start, end, zone: 0, endZone: 0, data: {}, ...over });
 const stage = (start, end, stage) => ({ start, end, stage });
-const found = over => ({ first: n(3), last: n(5), uploaded: null, started: [], steps: [], sums: [], readings: [], heart: [], nights: [], skin: [], sleep: [], workouts: [], apps: new Map(), ...over });
+const found = over => ({ first: n(3), last: n(5), uploaded: null, started: null, steps: [], sums: [], readings: [], heart: [], nights: [], skin: [], sleep: [], workouts: [], apps: new Map(), ...over });
 
 test('a night is of the day you wake up, in the zone you wake up in', () => {
   // 23:30 to 07:00 in Halifax (-3), after a flight an hour east.
@@ -111,8 +111,37 @@ test('workouts: one for the same hour in two apps, the first choice’s', () => 
   assert.deepEqual(days[0].workouts.map(w => [w.kind, w.title, w.app]), [['exercise type 999', 'Walk', 'io.github.effcamp.forklift'], ['strength training', undefined, 'watch']]);
 });
 
+test('an export under way waits its turn also when everybody else is refused', async () => {
+  const open = [];
+  let pages = 0;
+  const row = i => ({ id: `r${i}`, type: 'Weight', origin: 'scale', start: at(3, 1), end: null, zone: 0, modified: at(3, 1), data: {} });
+  const db = /** @type {any} */ ({ $client: { begin: () => new Promise(done => open.push(() => done({ rows: [row(++pages)], more: pages < 2 }))) } });
+  const data = createHealthData(db);
+  const who = { user: 'u1', zone: 'UTC', scopes: { health: 'view' } };
+  const lines = data.exportLines(who, { types: ['Weight'], from: 0, to: at(5, 0) });
+  const first = lines.next();
+  open.shift()();
+  assert.match((await first).value, /"r1"/);
+  const ask = () => data.records(who, { type: 'Weight', from: '2026-06-01', limit: 1 });
+  const others = Array.from({ length: 22 }, ask);
+  await assert.rejects(ask(), { code: 'busy' });
+  const second = lines.next();
+  for (let i = 0; i < 40; i++) { open.splice(0).forEach(done => done()); await new Promise(r => setImmediate(r)); }
+  assert.match((await second).value, /"id"/);
+  await Promise.all(others);
+});
+
+test('the parts of a night are listed with the day it ends on, a nap after lunch is apart', () => {
+  const parts = [session(at(3, 22), at(3, 23, 30)), session(at(4, 0, 30), at(4, 7))];
+  const days = sleepsByDay(parts);
+  assert.deepEqual([...days.keys()], [n(4)]);
+  assert.deepEqual(days.get(n(4)).flat().map(s => s.start), parts.map(s => s.start));
+  const late = sleepByDay([session(at(4, 4), at(4, 12)), session(at(4, 14, 30), at(4, 15, 30))]).get(n(4));
+  assert.deepEqual([late.asleepMinutes, late.napMinutes], [480, 60]);
+});
+
 test('the first and the current day are marked as not whole', () => {
-  const { days } = buildDays(found({ started: [n(3), n(1)], uploaded: n(5) }));
+  const { days } = buildDays(found({ started: n(3), uploaded: n(5) }));
   assert.deepEqual(days.map(d => d.partial), [true, undefined, true]);
 });
 
@@ -163,18 +192,20 @@ test('every type the phone sends has an entry, and cycle tracking is never part 
   assert.deepEqual(typesFor({ workouts: 'apply', bodyweight: 'apply' }), []);
 });
 
-test('two reads at once, a few wait, more are refused, and one nobody waits for is not made', async () => {
+test('two reads at once, some wait, more are refused, and one nobody waits for is not made', async () => {
   let made = 0;
   const open = [];
   const db = /** @type {any} */ ({ $client: { begin: () => { made++; return new Promise(done => open.push(() => done({ rows: [], more: false }))); } } });
   const data = createHealthData(db);
   const ask = (over = {}) => data.records({ user: 'u1', zone: 'UTC', scopes: { health: 'view' }, ...over }, { type: 'Weight', from: '2026-06-01', limit: 1 });
-  const reads = [ask(), ask(), ask({ gone: () => true }), ...Array.from({ length: 9 }, () => ask())];
-  await assert.rejects(ask(), { status: 503, code: 'busy' });
+  const reads = [ask(), ask(), ask({ gone: () => true }), ...Array.from({ length: 19 }, () => ask())];
+  // The one that left makes room for one more, and then it is full.
   const left = assert.rejects(reads[2], { code: 'gone' });
+  reads.push(ask());
+  await left;
+  await assert.rejects(ask(), { status: 503, code: 'busy' });
   assert.equal(made, 2);
   for (let i = 0; i < 20; i++) { open.splice(0).forEach(done => done()); await new Promise(r => setImmediate(r)); }
-  await left;
-  assert.equal((await Promise.all(reads.filter((_, i) => i !== 2))).length, 11);
-  assert.equal(made, 11);
+  assert.equal((await Promise.all(reads.filter((_, i) => i !== 2))).length, 22);
+  assert.equal(made, 22);
 });

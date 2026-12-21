@@ -37,7 +37,7 @@ Other assistants take the same `command`, `args` and `env`. Restart it, and the 
 
 ## Tools
 
-Twenty-one read-only tools, and eight that write:
+Twenty-eight read-only tools, and eight that write:
 
 | Tool | What it answers |
 |---|---|

@@ -157,6 +157,9 @@ const spanText = (o: Record<string, unknown>, tz: string): unknown => {
 }
 // The bookkeeping of Health Connect: of no use to a model, and repeated in every record.
 const SKIP = new Set(['recordingMethod', 'clientRecordId', 'clientRecordVersion', 'device', 'endZoneOffset'])
+// Clock times inside a record go by its start. When the clocks changed on the way, that has to be said.
+const stageClock = (start: string, end: string) =>
+  start.slice(-6) === end.slice(-6) ? {} : { clock_times_inside_are: `UTC${start.slice(-6)}` }
 export function readableRecord(r: HealthRecord) {
   const tz = r.start.slice(-6)
   const data = Object.entries(r.data).flatMap(([k, v]): [string, unknown][] => {
@@ -169,7 +172,7 @@ export function readableRecord(r: HealthRecord) {
   })
   return {
     start: r.start,
-    ...(r.end ? { end: r.end } : {}),
+    ...(r.end ? { end: r.end, ...stageClock(r.start, r.end) } : {}),
     app: r.app,
     ...(short(Object.fromEntries(data)) as object)
   }
@@ -240,7 +243,8 @@ export const HEALTH_TOOLS = [
         sleep: a.sleep.map(s => ({
           start: s.start,
           end: s.end,
-          stages: fitting(s.stages.map(x => `${clock(x.start)}-${clock(x.end)} ${x.name}`))
+          ...stageClock(s.start, s.end),
+          stages: short(s.stages.map(x => `${clock(x.start)}-${clock(x.end)} ${x.name}`))
         })),
         heart_rate_columns: 'hour,average,min,max,readings',
         heart_rate: a.heartRateByHour.map(h => [h.hour, h.average, h.min, h.max, h.count].join(','))

@@ -150,6 +150,7 @@ const SAME_NIGHT = 3 * 60 * MINUTE
 // Once its parts are joined, a sleep is a nap when it ends in the afternoon or is this short.
 const NIGHT_ENDS_BEFORE = 15
 const NIGHT_LASTS = 3 * 60 * MINUTE
+const endsLate = (s: HealthSession) => localHour(s.end, s.endZone) >= NIGHT_ENDS_BEFORE
 
 /** The stages of a session, the ones that make no sense left out. */
 export function stagesOf(s: HealthSession): { start: number; end: number; name: string }[] {
@@ -162,14 +163,6 @@ export function stagesOf(s: HealthSession): { start: number; end: number; name: 
     return [{ start, end, name: SLEEP_STAGES[stage] ?? 'unknown' }]
   })
 }
-/** The sessions of `origin` that end on a day, one that is there twice only once. */
-export const endingOn = (sessions: readonly HealthSession[], day: number, origin: string | undefined) =>
-  apart(
-    sessions
-      .filter(s => s.origin === origin && localDay(s.end, s.endZone) === day)
-      .sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start)
-  ).sort((a, b) => a.start - b.start)
-
 /** Minutes by stage; without any stage (an app that only knows from when to when) all of it is sleep. */
 function minutesOf(s: HealthSession) {
   const by = { awake: 0, light: 0, deep: 0, rem: 0, asleep: 0 }
@@ -183,15 +176,17 @@ function minutesOf(s: HealthSession) {
   return { ...by, staged }
 }
 
-/** One app's sleep by the day it ends on: the night, and what was slept beside it. */
-export function sleepByDay(sessions: readonly HealthSession[]): Map<number, Sleep> {
+/** One app's sleeps by the day they end on, each in the parts it was slept in. */
+export function sleepsByDay(sessions: readonly HealthSession[]): Map<number, HealthSession[][]> {
   const longestFirst = [...sessions].sort((a, b) => b.end - b.start - (a.end - a.start) || a.start - b.start)
   const inOrder = apart(longestFirst).sort((a, b) => a.start - b.start)
   const sleeps: HealthSession[][] = []
   for (const s of inOrder) {
     const last = sleeps.at(-1)
     const before = last?.at(-1)
-    if (last && before && s.start - before.end <= SAME_NIGHT) last.push(s)
+    // A nap after lunch does not make an afternoon of the night before it.
+    const isLater = before && !endsLate(before) && endsLate(s)
+    if (last && before && s.start - before.end <= SAME_NIGHT && !isLater) last.push(s)
     else sleeps.push([s])
   }
   const days = new Map<number, HealthSession[][]>()
@@ -200,15 +195,15 @@ export function sleepByDay(sessions: readonly HealthSession[]): Map<number, Slee
     const day = localDay(end.end, end.endZone)
     days.set(day, [...(days.get(day) ?? []), parts])
   }
-  return new Map([...days].map(([day, list]) => [day, sleepOf(list)]))
+  return days
 }
+/** One app's sleep by the day it ends on: the night, and what was slept beside it. */
+export const sleepByDay = (sessions: readonly HealthSession[]): Map<number, Sleep> =>
+  new Map([...sleepsByDay(sessions)].map(([day, list]) => [day, sleepOf(list)]))
 
 function sleepOf(sleeps: HealthSession[][]): Sleep {
   const length = (parts: HealthSession[]) => parts.reduce((n, s) => n + s.end - s.start, 0)
-  const isNight = (parts: HealthSession[]) => {
-    const last = parts.at(-1) as HealthSession
-    return localHour(last.end, last.endZone) < NIGHT_ENDS_BEFORE && length(parts) >= NIGHT_LASTS
-  }
+  const isNight = (parts: HealthSession[]) => !endsLate(parts.at(-1) as HealthSession) && length(parts) >= NIGHT_LASTS
   const night = sleeps.filter(isNight).flat()
   const asleepIn = (parts: HealthSession[]) =>
     parts.map(minutesOf).reduce((n, m) => n + m.asleep + m.light + m.deep + m.rem, 0)
@@ -243,8 +238,8 @@ export interface HealthFound {
   last: number
   /** The day the phone last sent something, or null when it never did. */
   uploaded: number | null
-  /** The first days there are records of, which began before the watch or the phone did. */
-  started: readonly number[]
+  /** The first day of what is measured all day long: it began before the watch or the phone did. */
+  started: number | null
   steps: readonly { day: string; steps: number }[]
   sums: readonly (HealthDayValue & { minutes: number })[]
   readings: readonly (HealthDayValue & { first: number })[]
@@ -295,7 +290,7 @@ export function buildDays(f: HealthFound): HealthDaysAnswer {
   for (let n = f.first; n <= f.last; n++)
     days.set(n, {
       day: dayFrom(n),
-      ...((f.uploaded !== null && n >= f.uploaded) || f.started.includes(n) ? { partial: true as const } : {})
+      ...((f.uploaded !== null && n >= f.uploaded) || n === f.started ? { partial: true as const } : {})
     })
   const from = new Map<string, Map<number, string>>()
   const note = (name: string, day: number, app: string) => {
