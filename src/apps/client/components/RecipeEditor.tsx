@@ -8,7 +8,7 @@
 // A new recipe can also start from a meal of the diary, or be offered its foods, and take their place
 // (RecipeFromMeal.tsx).
 import { useEffect, useRef, useState, type ChangeEvent, type Dispatch, type SetStateAction } from 'react'
-import { useLocation, useNavigate } from 'react-router-dom'
+import { NavigationType, useLocation, useNavigate, useNavigationType } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { uid } from '@forklift/core/format'
@@ -269,19 +269,20 @@ function SaveButtons({
 
 /**
  * The form's address, and what it held when it left for a barcode's or a label's screen: back with
- * ?draft=1, it starts from that (the found food added) instead of `start`.
+ * ?draft=1, it starts from that (the found food added) instead of `start`. So it does when Android's
+ * back left that screen, which comes to the address as it was.
  */
 function useDraft(): { path: string; draft: RecipeDraft | null } {
   const here = useLocation()
   const nav = useNavigate()
   const path = editorPath(here.pathname, here.search)
   const back = new URLSearchParams(here.search).has('draft')
-  const [draft] = useState(() => (back ? draftFor(path) : null))
+  const popped = useNavigationType() === NavigationType.Pop
+  const [draft] = useState(() => (back || popped ? draftFor(path) : null))
   useEffect(() => {
-    if (!back) return
-    forgetDraft()
-    void nav(path, { replace: true })
-  }, [back, nav, path])
+    if (draft) forgetDraft()
+    if (back) void nav(path, { replace: true })
+  }, [back, draft, nav, path])
   return { path, draft }
 }
 
@@ -312,22 +313,11 @@ function waysOf(
   }
 }
 
-/** The portions a new recipe starts with. */
-const PORTIONS = 2
-
-/** What the meal's foods bring to a form with no ingredients: a name and portions given before stay. */
-const withMeal = (name: string, servings: number | null, d: RecipeDraft) => ({
-  name: name.trim() ? name : d.name,
-  // the meal is one portion
-  servings: servings === PORTIONS ? d.servings : servings,
-  ings: d.ings
-})
-
 /** What the form starts with: the draft it left, or else `start` or the meal's, or else nothing. */
 function firstOf(draft: RecipeDraft | null, start: RecipeStart | null, meal?: FromMeal): RecipeDraft {
   if (draft) return draft
   if (meal && !meal.offered) return meal.draft
-  if (!start) return { name: '', servings: PORTIONS, cooked: null, from: null, ings: [], unplaced: [] }
+  if (!start) return { name: '', servings: 2, cooked: null, from: null, ings: [], unplaced: [] }
   return {
     name: start.name,
     servings: start.servings,
@@ -370,6 +360,12 @@ export default function RecipeEditor({
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
+  // portions typed or read from a page stay when the meal's foods come in
+  const portionsGiven = useRef(false)
+  const givePortions = (v: number | null) => {
+    portionsGiven.current = true
+    setServings(v)
+  }
   const made = madeFrom(meal, ings)
   const swap = made && replace ? replacedEntries(ings, made.entries) : null
 
@@ -386,10 +382,10 @@ export default function RecipeEditor({
     toast(t('Added {0}', foodsCount(more.length)))
   }
   const takeMeal = (d: RecipeDraft) => {
-    const f = withMeal(name, servings, d)
-    setName(f.name)
-    setServings(f.servings)
-    setIngs(f.ings)
+    setIngs(d.ings)
+    setName(n => (n.trim() ? n : d.name))
+    // the meal is one portion
+    if (!portionsGiven.current) setServings(d.servings)
   }
   const ways = waysOf(
     path,
@@ -406,7 +402,7 @@ export default function RecipeEditor({
         const { placed, unplaced: left } = placeDraft(d, uid)
         // a name given before, or typed while the page was read, stays
         setName(n => (n.trim() ? n : d.name || n))
-        if (d.servings) setServings(d.servings)
+        if (d.servings) givePortions(d.servings)
         if (d.url) setFrom(d.url)
         setIngs(s => [...s, ...placed])
         setUnplaced(left)
@@ -427,8 +423,10 @@ export default function RecipeEditor({
   const ready = recipeReady(name, servings, ings, calc)
   const saving = useSave(
     {
-      mutationFn: (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) =>
-        save(i.body, i.recipe, i.replace),
+      mutationFn: async (i: { body: RecipeBody; recipe: boolean; replace?: DiaryEntry[] }) => {
+        await save(i.body, i.recipe, i.replace)
+        forgetDraft() // one a cancelled scan left: it is saved now
+      },
       onError: e => toast(e.message)
     },
     running
@@ -447,7 +445,7 @@ export default function RecipeEditor({
       name={name}
       setName={setName}
       servings={servings}
-      setServings={setServings}
+      setServings={givePortions}
       cooked={cooked}
       setCooked={setCooked}
     />

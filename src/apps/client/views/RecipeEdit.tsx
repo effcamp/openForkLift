@@ -24,6 +24,21 @@ import './food.css'
 const toast = (msg: string) => useUI.getState().toast(msg)
 
 /**
+ * The meal a new recipe is made from, or is only offered: `meal` when any of its foods can go into
+ * one, `read` once the day has come. What the recipe starts from is the meal as first read, as the
+ * meal changes once the recipe replaces it; one only offered is the meal as it is now, until `hold`.
+ */
+function useMealFoods(mealId: string, date: string, offered: boolean) {
+  const day = useDiaryDay(date)
+  const m = day?.meals.find(x => x.id === mealId)
+  const [first, setFirst] = useState<(MealRecipe & { label: string }) | null>(null)
+  const from = first ?? (m ? { ...recipeOfMeal(m.entries), label: mealLabel(m) } : null)
+  if (from && !first && !offered) setFirst(from)
+  const meal = from?.draft.ings.length ? { ...from, entries: m?.entries ?? [], offered } : undefined
+  return { meal, read: !!(from ?? day), hold: () => setFirst(from) }
+}
+
+/**
  * A new recipe that knows a meal of the diary: made from it, it goes back to that day; written while
  * adding to it, it goes back to `list`, where + logs it into that meal.
  */
@@ -32,24 +47,21 @@ function MealRecipeEdit({ mealId, date, list }: { mealId: string; date: string; 
   const today = todayISO()
   const dayPath = date === today ? '/food' : `/food?date=${date}`
   const back = list ?? dayPath
-  const day = useDiaryDay(date)
-  const m = day?.meals.find(x => x.id === mealId)
-  // what the recipe starts from is the meal as first read; once replaced, the meal changes under it
-  const [first, setFirst] = useState<(MealRecipe & { label: string }) | null>(null)
-  if (m && !first) setFirst({ ...recipeOfMeal(m.entries), label: mealLabel(m) })
-  const meal = first?.draft.ings.length ? { ...first, entries: m?.entries ?? [], offered: !!list } : undefined
-  const empty = !meal && !!(first ?? day)
+  const { meal, read, hold } = useMealFoods(mealId, date, !!list)
   return (
     <div className="narrow food">
       <PageHeader back={back} from={list ? t('Recipes') : t('Food')} title={t('New recipe')} />
-      {!list && !first && !day && <div className="muted food-loading">{t('Loading…')}</div>}
-      {!list && empty && <div className="card food-error">{t('Nothing in that meal can go into a recipe.')}</div>}
+      {!list && !read && <div className="muted food-loading">{t('Loading…')}</div>}
+      {!list && read && !meal && (
+        <div className="card food-error">{t('Nothing in that meal can go into a recipe.')}</div>
+      )}
       {(list || meal) && (
         <RecipeEditor
           start={null}
           meal={meal}
           save={async (body, _recipe, replace) => {
             if (replace) {
+              hold()
               await createRecipeInMeal(body, { date, mealSlot: mealId, entryIds: replace.map(e => e.id) })
               toast(t('Recipe saved. It is in {0} now.', meal?.label ?? ''))
             } else {

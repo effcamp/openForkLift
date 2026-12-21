@@ -6,6 +6,7 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { shortNames } from '../lib/food-copy.ts'
 import { foodsCount } from '../lib/food-labels.ts'
+import { isPending } from '../lib/food-outbox.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import type { Ingredient } from '../lib/recipe.ts'
 import type { RecipeDraft } from '../lib/recipe-draft.ts'
@@ -38,7 +39,7 @@ export function madeFrom(meal: FromMeal | undefined, ings: Ingredient[]): FromMe
   return ings.some(i => meal.draft.ings.some(x => x.key === i.key)) ? meal : undefined
 }
 
-/** Offers the meal's foods to a recipe with nothing in it yet. */
+/** Offers the meal's foods to a recipe with nothing in it yet, once the server has them all. */
 export function MealOffer({
   meal,
   ings,
@@ -48,7 +49,7 @@ export function MealOffer({
   ings: Ingredient[]
   onUse: (d: RecipeDraft) => void
 }) {
-  if (!meal?.offered || ings.length) return null
+  if (!meal?.offered || ings.length || meal.entries.some(e => isPending(e.id))) return null
   return (
     <button type="button" className="lrow tap food-entry food-add-ing" onClick={() => onUse(meal.draft)}>
       <span className="lrow-i">

@@ -7,10 +7,11 @@
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
-import { MemoryRouter, Route, Routes, useLocation } from 'react-router-dom'
+import { MemoryRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from '../test/utils/food-server.ts'
 import { _forgetDays } from '../lib/food-days.ts'
+import { diaryChanged } from '../lib/food-queries.ts'
 import { leaveRecipe } from '../lib/recipe-draft.ts'
 import { queryClient } from '../lib/query.ts'
 import { useUI } from '../store/useUI.ts'
@@ -58,6 +59,7 @@ const entry = (id: string, name: string, more: object) => ({
   ...more
 })
 let recipes: object[] = []
+let lunch: object[] = []
 const serve = () =>
   fakeServer({
     'food.diary.day': ({ date }: { date: string }) => ({
@@ -72,7 +74,7 @@ const serve = () =>
             entry('e2', 'Chicken noodles', { recipeId: 'r9', unit: 'serving:portion' })
           ]
         },
-        { id: 'lunch', name: 'Lunch', subtotal: { totals: {} }, entries: [] }
+        { id: 'lunch', name: 'Lunch', subtotal: { totals: {} }, entries: lunch }
       ],
       drinks: { entries: [], ml: 0 },
       totals: {}
@@ -109,7 +111,15 @@ let host: HTMLElement
 let root: Root
 const Where = () => {
   const l = useLocation()
-  return <output>{l.pathname + l.search}</output>
+  const nav = useNavigate()
+  return (
+    <>
+      <output>{l.pathname + l.search}</output>
+      <button type="button" onClick={() => void nav(-1)}>
+        Android back
+      </button>
+    </>
+  )
 }
 const at = () => host.querySelector('output')?.textContent
 
@@ -161,6 +171,7 @@ beforeEach(() => {
   localStorage.clear()
   _forgetDays()
   recipes = []
+  lunch = []
   s = serve()
   host = document.body.appendChild(document.createElement('div'))
   root = createRoot(host)
@@ -327,6 +338,36 @@ it('keeps the day and the meal while a barcode is found', async () => {
   await until(() => expect(at()).toBe(NEW_IN('lunch')))
   expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Noodle bowl')
   expect(amountOf('Rice noodles')).toBeTruthy()
+})
+
+it('comes back from the barcode’s screen with Android’s back as it was left', async () => {
+  await newWhileAdding('lunch')
+  await until(() => expect(document.querySelector('#rc-name')).toBeTruthy())
+  await type(document.querySelector('#rc-name'), 'Noodle bowl')
+  await tap('Add an ingredient')
+  await tap('Scan a barcode')
+  await until(() => expect(at()).toContain('/food/barcode'))
+  await tap('Android back')
+  await until(() => expect(at()).toBe(NEW_IN('lunch')))
+  expect(document.querySelector<HTMLInputElement>('#rc-name')?.value).toBe('Noodle bowl')
+  expect(localStorage.getItem('forklift.food.recipeDraft')).toBeNull()
+})
+
+it('offers the meal’s foods as they are now, and keeps the portions that were set', async () => {
+  await newWhileAdding('lunch')
+  await until(() => expect(document.querySelector('#rc-name')).toBeTruthy())
+  expect(document.body.textContent).not.toContain('Use the foods in')
+  await type(document.querySelector('#rc-serv'), '3')
+  await type(document.querySelector('#rc-serv'), '2')
+  // logged from elsewhere while the form is open
+  lunch = [entry('e5', 'Lentils', { foodId: OATS, mealSlot: 'lunch', amount: 80, unit: 'g' })]
+  await act(async () => diaryChanged('2026-12-18'))
+  await until(() => expect(document.body.textContent).toContain('Use the foods in Lunch'))
+  await act(async () =>
+    [...document.querySelectorAll<HTMLElement>('.food-add-ing')].find(b => b.textContent?.includes('Lunch'))?.click()
+  )
+  expect(amountOf('Lentils')?.value).toBe('80')
+  expect(document.querySelector<HTMLInputElement>('#rc-serv')?.value).toBe('2')
 })
 
 it('starts empty while adding to a meal with foods, and offers to use them', async () => {
