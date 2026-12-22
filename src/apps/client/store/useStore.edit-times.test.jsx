@@ -368,21 +368,19 @@ it('unchanged records stay the same objects, and nothing is noted for a tick in 
   await settle()
 })
 
-it('an edit of another tab counts as one made since, with the push of this tab on its way', async () => {
+it('an edit after a restart counts as one made since, with the push from before it never answered', async () => {
   link = 'down'
   store().update(note('3'))
   there(note('4'))
   link = 'slow'
-  const push = store().pushState()
+  void store().pushState()
   await flush()
-  const first = useStore
-  await start() // a second tab, over the same storage
+  useStore.setState({ user: null, ready: false })
+  await start()
   link = 'down'
   store().update(note('12'))
   link = 'up'
   waiting.shift()()
-  await push
-  first.setState({ user: null, ready: false })
   await settle()
   expect(w1()).toBe('12')
 })

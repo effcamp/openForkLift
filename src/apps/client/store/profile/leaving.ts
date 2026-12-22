@@ -13,7 +13,6 @@ import { saveNow } from './phone-file.ts'
 import { persist } from './saving.ts'
 import { setPairedBase } from './session.ts'
 import { DIRTY_KEY, KEY, RECORDS_KEY, SYNCED_AT_KEY, OLD_SYNC_KEY, logoutOwed } from './storage.ts'
-import { syncFromSaved } from './tabs.ts'
 import { keptHashes } from '@forklift/core/media-refs'
 
 // In a request of its own: what else is being asked must not share a sign-out's fate.
@@ -28,7 +27,6 @@ export function askLogout() {
 // still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
 // like a change is. False when the server could not say whether it still has what it once confirmed.
 export async function settle(ctx: Ctx): Promise<boolean> {
-  syncFromSaved(ctx) // what another tab of this browser saved and has not sent counts too
   if (ctx.pulling) await ctx.pulling
   await ctx.get().pushState() // never throws — an owed copy stays owed when it does not land
   while (ctx.pushing) await ctx.pushing
@@ -67,9 +65,7 @@ export function forgetSync(ctx: Ctx) {
   ctx.recsUnsaved = false
 }
 
-// Everything a sign-out leaves behind on this device, whichever way it was triggered. The owner
-// goes before the wiped copy is written: another tab must learn that the copy is nobody's before
-// it sees the new copy, or it joins its own copy of the account into it (QA 2026-10-06).
+// Everything a sign-out leaves behind on this device, whichever way it was triggered.
 export function clearLocalSession(ctx: Ctx) {
   const hadMedia = keptHashes(ctx.get().S).size > 0
   ctx.get().setUser(null)
@@ -79,8 +75,6 @@ export function clearLocalSession(ctx: Ctx) {
   localStorage.removeItem(KEY)
   localStorage.removeItem('gym_owner_name')
   localStorage.removeItem('gym_owner')
-  ctx.seenOwner = null // a guest's tab now: it joins what other signed-out tabs save (as setUser)
-  ctx.handedOver = false
   // Signed out, this device is nobody's.
   persist(ctx, freshState(), false)
   setSync(ctx, { offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })

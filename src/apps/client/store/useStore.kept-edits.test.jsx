@@ -13,7 +13,6 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { convertWeight } from '@forklift/core/units'
-import { hashOf } from '../lib/record-sync.ts'
 import { twoDevices } from './two-devices.test-helper.js'
 
 const ME = { id: 'me', name: 'Olga' }
@@ -292,31 +291,6 @@ it('the same without a sign-out in between: nothing is taken for deleted', async
   await a.on(s => { s.setUser(null) })
   await signIn()
   expect((await settled()).workouts.map(w => w.id)).toEqual(['w1', 'w2', 'w3', 'g1'])
-})
-
-it('a record another tab pulled while this one signs out everywhere is not taken for deleted', async () => {
-  a.link = 'down'
-  await a.update(note('w1', 'mine'))
-  await b.update(S => { S.workouts.push(workout('w4', 70, 'new', '2026-12-04')) })
-  await b.push()
-  const { answer } = a
-  a.answer = async (path, opts) => {
-    if (!path.includes('logout')) return answer(path, opts)
-    // The other tab's pull, whose storage event has not come yet.
-    const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-    const recs = JSON.parse(localStorage.getItem('gym_records'))
-    const w4 = [...server.recs.values()].find(r => r.id === 'w4')
-    S.workouts.push(w4.data)
-    recs.known['workout:w4'] = { v: w4.version, h: hashOf(w4.data), o: w4.ord }
-    const line = localStorage.getItem('gym_state_wids') + ' tab2'
-    for (const [k, v] of [['gym_state_v1', JSON.stringify(S)], ['gym_state_wids', line], ['gym_state_wid', 'tab2'], ['gym_records', JSON.stringify({ ...recs, wid: 'tab2' })]]) localStorage.setItem(k, v)
-    return { ok: true }
-  }
-  await a.on(s => s.signOutAll({ force: true }))
-  a.answer = answer
-  await signIn()
-  const doc = await settled()
-  expect(doc.workouts.map(w => [w.id, w.note])).toEqual([['w1', 'mine'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
 })
 
 it('too little room for the kept copy and where it stood: the copy is kept', async () => {

@@ -213,7 +213,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
     the version it was made on, so the server weighs the two edits by their times. That holds for an edit
     that puts back what was there before, too. Put back before anything was sent, it is no edit.
   - What changes the copy without being an edit leaves the times alone: a pull, a unit switch made here or on
-    another device, mending a broken record, another tab's copy. What only a switch converted goes out with
+    another device, mending a broken record. What only a switch converted goes out with
     time 0, so it loses to any edit it meets, and the server keeps the time of the record's last edit. Of a switch
     made here only the setting is an edit (`noteSwitch`): stamped anew, every record looked edited at the switch,
     and won over a later edit another device had not sent yet, or over one this device had not got yet (#442). When the hash no longer matches, the time is not used, and the
@@ -225,7 +225,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
     had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
     wins over an edit made here between the two.
   - Check-ins in the old form (#487) are turned round once, when a copy is taken: at the start, from the phone's file,
-    another tab, a kept copy or a backup (`store/profile/day-forms.ts`, `lib/new-days.ts`). The hashes in `gym_records` are
+    a kept copy or a backup (`store/profile/day-forms.ts`, `lib/new-days.ts`). The hashes in `gym_records` are
     turned with them, so a day the server had is not sent, and one it had not goes out with the time it was given.
   - An item that is only placed anew, because another device gave one of its own the same place, is not
     edited: it goes out with time 0, so it loses any conflict.
@@ -245,15 +245,21 @@ batch sent without an answer yet, which goes again as it is so the server answer
     in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
     leaves a time that could be right and is later than the edit before it, is not noticed.
-- **Two tabs** of one browser share the saved copy and `gym_records`. Whatever a tab has is saved as soon as it
-  is there, so the copy saved last is the later one: a tab takes it when it hears of it, when it asks the server
-  and before each push. Merged with its own older copy, a record the other tab had just pulled was put back, and
-  pushed as if it had been edited here.
-  Each save says which ones it was made on top of (`gym_state_wids`). When a tab has something the other copy was
-  not made on (both saved in the same moment, or storage had no room for this tab's copy), it takes that copy and
-  puts its own unsettled edits onto it, with their times and the versions they were made on (`takeWithOwnEdits`);
-  a record the other tab edited later stays as that one left it. `gym_records` says which save it belongs to
-  (`wid`): beside another copy it says nothing of what that copy lacks, and the two are merged instead.
+- **One tab of a browser** (#502, `lib/one-tab.ts`). All tabs share the saved copy and `gym_records`, so only one runs the
+  app: the one that holds the browser's lock `forklift-tab` (Web Locks), which goes by itself when that tab is closed or
+  crashes. `main.ts` asks for it before it loads anything of the app; the sync knows nothing of tabs. An installed web
+  app counts as a tab, and the Android app does not ask.
+  - Another tab says that ForkLift is open in another one, with *Use it here*. That takes the lock over. The tab that had it
+    stops there and then: from that moment nothing it does reaches the storage or the server, also when an answer
+    comes in late, and it starts over, which ends its timers. What it had not sent is saved, and goes out from the
+    new tab, a batch without an answer as it was.
+  - A tab the browser had put to sleep hears that it lost the lock before anything that waited in it runs (measured in
+    Chromium, and in `e2e/tests/one-tab.spec.ts`). One that comes back from the cache of pages left behind has no
+    lock any more, and starts over.
+  - What was only in memory for want of room (below) is lost with the tab, as at a restart.
+  - Plain http has no such lock (localhost has). The app then opens in every tab, and nothing keeps two of them apart:
+    the last one to save wins. Only `gym_records` is never saved beside a copy from another tab (`otherCopy`): what that
+    copy lacks would go out as deleted.
 - **No room for the copy** (#453): `gym_records` is never saved ahead of the copy, or a restart would count what the
   older copy lacks as deleted. While the copy's save is refused, both stay as they were saved last and the rest waits in
   memory (`saveRecs`), so a restart goes on from there, with the edits that were not sent by then. The same while what
@@ -293,7 +299,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
   stood with the server beside it (`sync`: the cursor, `known`, `edits` and the batch without an answer). The next
   sign-in puts both back and pulls, as if the device had only been offline (`goOn`): only what was not sent goes
   out, each change with its own time and on its own version. What the copy in its place holds unsent goes along
-  (`withOwnEdits`, as between two tabs). A kept copy without `sync` (from an older version of the app, or a guest's
+  (`withOwnEdits`). A kept copy without `sync` (from an older version of the app, or a guest's
   under an open sign-in question), or one without `heard` whose server was made anew or put back from a backup (`sameServer`:
   a record known then is there no more, nor as deleted), cannot say what was not sent: it is merged in whole, and what then differs goes out as edited at the sign-in.
 - **A server put back to an earlier backup** (#502, `lib/put-back.ts`; `sendBack` in `records.ts`). `gym_records` keeps what was
@@ -335,7 +341,6 @@ remembers between calls, such as the timers and the request in flight).
 | What is kept in localStorage, under which key | `storage.ts` |
 | Reading the copy at the start, and data that cannot be read | `loading.ts`, `set-aside.ts` |
 | The phone's file, the copy that survives a cleared WebView | `phone-file.ts` |
-| Several tabs of one browser | `tabs.ts` |
 | Sending and fetching records | `push-pull.ts`, `records.ts` |
 | When to ask the server again | `checks.ts` |
 | What this device still owes the server | `owed.ts` |

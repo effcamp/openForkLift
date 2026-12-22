@@ -11,7 +11,7 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 import { DEF, useStore } from './useStore.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -19,7 +19,7 @@ const { showWater: _new, ...before } = clone(DEF)
 const signedIn = S => useStore.setState({ S, user: { id: 'user-1' }, ready: true, config: { records: true } })
 
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   api.mockReset()
 })
 afterEach(() => {
