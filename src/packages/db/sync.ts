@@ -52,7 +52,7 @@ export const TABLE_NAMES: Record<Kind, string> = {
   setting: 'gym.settings'
 }
 export const KINDS = Object.keys(TABLE_NAMES) as Kind[]
-const isKind = (k: unknown): k is Kind => typeof k === 'string' && k in TABLE_NAMES
+const isKind = (k: unknown): k is Kind => typeof k === 'string' && Object.hasOwn(TABLE_NAMES, k)
 
 // Lifted column names, as SQL columns.
 const COLUMN: Record<string, string> = {
@@ -131,6 +131,7 @@ function invalidRecord(r: Partial<RecordEdit> | null | undefined): string | null
   if (!r || typeof r !== 'object') return 'not a record'
   if (!isKind(r.kind)) return 'unknown kind'
   if (typeof r.id !== 'string' || !r.id || r.id.length > 300) return 'id required'
+  if (r.id.includes('\u0000')) return 'an id cannot hold a NUL'
   if (r.kind === 'map_entry' && !r.id.includes(':')) return 'a map entry id is <map>:<key>'
   if (!r.deleted && !('data' in r)) return 'data or deleted required'
   return null
@@ -218,9 +219,12 @@ async function weigh(sql: AnySql, c: Weighed, cur: Row | null): Promise<{ row: R
   const lost = !!cur && !agrees(cur, c, { edited, moved })
   if (cur && !edited && !moved) return { row: cur, written: false, lost }
   if (cur?.deleted_at && c.deleted && !moved) {
-    // Deleted already: only when that was last done changes. An edit made before it does not bring it back.
-    await sql`update ${sql(TABLE_NAMES[c.kind])} set edited_at = ${c.at} where id = ${c.id}`
-    return { row: { ...cur, edited_at: c.at }, written: true, lost }
+    // Deleted already: only when that was last done changes. An edit made before it does not bring it back. The devices
+    // hear of the time, or an edit of one with a slow clock could be earlier than what it was made on.
+    const [row] = await sql<[Row]>`
+      update ${sql(TABLE_NAMES[c.kind])} set edited_at = ${c.at}, seq = nextval('core.change_seq') where id = ${c.id}
+      returning ${sql(COLUMNS)}`
+    return { row, written: true, lost }
   }
   const is = edited || !cur ? c : { data: cur.data, deleted: !!cur.deleted_at, unit: cur.unit }
   const row = await write(
@@ -500,6 +504,7 @@ export function invalidEdit(e: Partial<RecordEdit> | null | undefined): string |
   const error = invalidRecord(e)
   if (error || !e) return error
   if (!isTime(e.at)) return 'at required'
+  if (e.deleted != null && typeof e.deleted !== 'boolean') return 'deleted must be true or false'
   if (e.ord != null && !Number.isFinite(e.ord)) return 'ord must be a number'
   if (e.movedAt != null && !isTime(e.movedAt)) return 'movedAt must be a time'
   if (e.kind === 'setting' && (e.id === 'unit' || e.id === 'unitSet')) return 'the unit is switched with switchUnit'
@@ -526,10 +531,11 @@ export async function exchange(db: Db, asked: Exchange): Promise<Exchanged> {
     /** The records written here, and whether each is something else now than what was sent. */
     const sent = new Map<string, { row: Row & { kind: Kind }; lost: boolean }>()
     let written = 0
-    if (edits.length) await sayUnit(sql, asked.unit)
-    if (asUnit(await profileUnit(sql)) === asked.unit)
+    // A profile that says no unit: one with records is in kg, and a new one in that of the device that fills it.
+    const said = await profileUnit(sql)
+    if (asUnit(said ?? ((await hasRecords(sql)) ? 'kg' : asked.unit)) === asked.unit)
       for (const e of edits) {
-        const done = await takeEdit(sql, e, asked.unit)
+        const done = await takeEdit(sql, e, asked.unit, said !== null)
         if (typeof done === 'string') {
           refused.push({ ...nameOf(e), error: done })
           continue
@@ -565,23 +571,27 @@ export async function exchange(db: Db, asked: Exchange): Promise<Exchanged> {
 }
 
 /** Weighs one edit and writes what counts of it, or says why it cannot be. */
-async function takeEdit(sql: TransactionSql, e: Partial<RecordEdit>, unit: Unit) {
+async function takeEdit(sql: TransactionSql, e: Partial<RecordEdit>, unit: Unit, said: boolean) {
   const error = invalidEdit(e)
   if (error) return error
   const { kind, id, at, deleted, ord, movedAt } = e as RecordEdit
-  const cur = await readRow(sql, kind, id)
-  const was = timesOf(cur)
-  // A clock running ahead is told so, and nothing is made of its time here: the edit has to keep the one it is known by.
-  // On a record that is itself ahead (the server's clock was put right) an edit has to be later than that.
-  if (Math.max(at, movedAt ?? 0) > Math.max(Date.now(), was.at ?? 0, was.movedAt ?? 0) + AHEAD_MS) return AHEAD
-  const data = deleted ? undefined : inNewForm(kind, e.data)
-  const c = { kind, id, at, data, deleted: !!deleted, unit, ord: ord ?? undefined, movedAt: movedAt ?? null }
   try {
-    const { row, ...how } = await sql.savepoint(s => weigh(s, c, cur))
-    return { ...how, row: { ...row, kind } }
+    return await sql.savepoint(async s => {
+      const cur = await readRow(s, kind, id)
+      const was = timesOf(cur)
+      // A clock running ahead is told so, and nothing is made of its time here: the edit has to keep the one it is known
+      // by. On a record that is itself ahead (the server's clock was put right) an edit has to be later than that.
+      if (Math.max(at, movedAt ?? 0) > Math.max(Date.now(), was.at ?? 0, was.movedAt ?? 0) + AHEAD_MS) return AHEAD
+      if (!said) await sayUnit(s, unit)
+      const data = deleted ? undefined : inNewForm(kind, e.data)
+      const c = { kind, id, at, data, deleted: !!deleted, unit, ord: ord ?? undefined, movedAt: movedAt ?? null }
+      const { row, ...how } = await weigh(s, c, cur)
+      return { ...how, row: { ...row, kind } }
+    })
   } catch (err) {
-    // Data Postgres cannot hold (a NUL in a text, a day that does not exist): only this record is the worse for it.
-    if (String((err as { code?: unknown })?.code).startsWith('22')) return 'data that cannot be kept'
+    // Data Postgres cannot hold (a NUL in a text, a day that does not exist, 54: too much of it): only this record is the
+    // worse for it.
+    if (/^(22|54)/.test(String((err as { code?: unknown })?.code))) return 'data that cannot be kept'
     throw err
   }
 }
@@ -591,10 +601,11 @@ const hasRecords = async (sql: TransactionSql) => (await pageSince(sql, 0, 1)).r
     says none is in kg. */
 async function sayUnit(sql: TransactionSql, own: Unit): Promise<void> {
   if ((await profileUnit(sql)) !== null) return
-  const unit = (await hasRecords(sql)) ? 'kg' : own
   const cur = await readRow(sql, 'setting', 'unit')
   const was = timesOf(cur)
-  await write(sql, { kind: 'setting', id: 'unit', data: unit, unit }, cur, { ...was, at: onTop(Date.now(), was.at) })
+  // Nobody chose the kg of a profile that said none: at no time, so that a switch a device remembers is later.
+  const at = (await hasRecords(sql)) ? 0 : Date.now()
+  await write(sql, { kind: 'setting', id: 'unit', data: own, unit: own }, cur, { ...was, at: onTop(at, was.at) })
 }
 
 /** The records as they are told, all in `unit`: one an older app left in the other is converted for it. */
@@ -758,13 +769,13 @@ function notMoved(ids: string[], was: string[]): (id: string) => boolean {
 }
 
 /** Writes one record of the new document unless it is what the writer saw (`prev`) and keeps its
-    place, or what the table already holds. What the writer only moved was not edited, and what only makes
-    room was not moved either: each keeps its time. Returns whether it wrote. */
+    place, or what the table already holds. What only got another place was not edited, and keeps the time of its
+    last edit. Returns whether it wrote. */
 async function writeChanged(
   sql: TransactionSql,
   r: ProfileRecord,
   prev: ProfileRecord | undefined,
-  { ord: place, moved }: { ord: number | undefined; moved: boolean },
+  place: number | undefined,
   { at, unit }: { at: number; unit: string | null }
 ): Promise<boolean> {
   const left = !!prev && same(prev.data, r.data)
@@ -778,7 +789,7 @@ async function writeChanged(
   const is = left && live ? { data: live.data, unit: live.unit } : { data: r.data, unit }
   const edited = !live || !holds(live, is)
   if (!edited && (live.ord ?? null) === ord) return false
-  const times = timesOnTop(timesOf(cur), at, { edited, moved: place !== undefined && moved })
+  const times = timesOnTop(timesOf(cur), at, { edited, moved: place !== undefined && place !== live?.ord })
   await write(sql, { kind: r.kind, id: r.id, ord, ...is }, cur, times)
   return true
 }
@@ -804,7 +815,6 @@ export async function writeDiff(
     if (baseRev !== undefined && (await readCursor(sql)) !== baseRev) throw new RevisionMoved()
     // The places the records have for every list, so a moved or new item lands between its neighbours.
     const places = new Map<string, Map<string, number>>()
-    const moved = new Map<string, (id: string) => boolean>()
     for (const [kind, field] of Object.entries(LIST_KINDS) as [Kind, string][]) {
       const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
       if (!list.length) continue
@@ -819,13 +829,12 @@ export async function writeDiff(
         kind,
         placeList(ids, id => (stay(id) ? have.get(id) : undefined))
       )
-      moved.set(kind, id => !stay(id))
     }
     let n = 0
     const unit = unitOf(after)
     for (const r of now) {
       const prev = old.get(r.kind + '\u0000' + r.id)
-      const place = { ord: places.get(r.kind)?.get(r.id), moved: !!moved.get(r.kind)?.(r.id) }
+      const place = places.get(r.kind)?.get(r.id)
       if (await writeChanged(sql, r, prev, place, { at, unit })) n++
     }
     for (const [key, r] of old) {

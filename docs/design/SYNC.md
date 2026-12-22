@@ -48,9 +48,9 @@ place, ms; empty for a record not moved since that is kept). The lifted columns 
 **Who wins is one rule, in one function (`weigh`): the later edit.** What is in a record and its place are weighed apart, by
 `edited_at` and `moved_at`: a list put in another order never wins over an edit of what is in it, or the other way
 round. The same time is the same edit, sent twice. An edit made on the version that is there gets a time later
-than that one's (`onTop`). A conversion between kg and lb is no edit, and neither is a new place that only makes room: both times stay. Every
+than that one's (`onTop`). A conversion between kg and lb is no edit: both times stay. Every
 way in goes by it: the one call, the changes below, and an assistant's write (`writeDiff`), which gives a new place, and its time,
-only to what the assistant moved.
+only to what the assistant moved and to what has to make room for that.
 
 A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted?, unit? }`, each made
 on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
@@ -92,8 +92,8 @@ transaction:
   (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
   fills the record in when there is none and loses to whatever another device chose; a pulled value is
   taken over it. Before this, updating a phone switched back on what had been switched off elsewhere.
-- **A deletion** leaves a tombstone. Deleting what is already deleted, or was never there, is a
-  no-op.
+- **A deletion** leaves a tombstone, also of a record that was never there. Deleting what is already deleted only makes the time of the
+  deletion later, with a new `seq`, so that every device knows the time to be later than.
 - **A retry** (the same `opId`, kept in `core.sync_ops`) gets its first answer and writes nothing,
   so a device that lost the response can send its outbox again. Sent twice at once, the second
   waits for the first and gets its answer (#192).
@@ -197,32 +197,42 @@ The **answer**:
   now, as the old push does: the device would know the edit by another time than the server. A record that is itself ahead, from
   before the server's clock was put right, can still be edited.
 - **The other unit.** While the profile is not in the `unit` the device says, nothing is written and nothing is refused. The records are answered all the same.
-  `unit` and `unitSet` are no edits and are refused: the unit is switched with `switchUnit`. The first records of an empty
-  server put it in the unit of the device they come from.
+  `unit` and `unitSet` are no edits and are refused: the unit is switched with `switchUnit`. The first record written to an empty
+  server puts it in the unit of the device it comes from.
 - **A server put back.** Edits are written also then: the times alone decide, so there are no versions to be wrong.
 - **An app that is too old** gets what every call gives it (docs/API_CONTRACT.md).
 
 #### What the app has to do (step 6b)
 
-1. **Keep for each record** `at`, `movedAt` and `ord`, also of a deleted one, and which records are not confirmed. A copy from before has no
-   times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has (`edits`).
-2. **Stamp an edit** with `max(now, at + 1)`, where `now` is on the server's clock and `at` the time it knows of the record. So an edit made on a
-   version is always later than that version, also with a slow clock. The same with `movedAt` for a new place. **Another order changes only `ord` and `movedAt`, never `at`**,
-   and an item that only makes room keeps its `movedAt`.
-3. **Send the whole record** with both times, at most 500 in a call, one call at a time. No answer: send it again, as it is by then.
-4. **Confirm**, when the answer's `unit` is the one that was sent: what was in the call, was not refused, and was not edited since.
-5. **Then take each answered record**, unless what waits here is later. Contents by `at`, place by `movedAt`, each by itself.
-6. **Take `cursor`, `start` and `read`** from every answer, and save them with the records, never before them.
-7. **`AHEAD`**: the device's clock was wrong. Give the edit the answer's `now`, or one more than the time the record had before it, and send it again.
-   Any other refusal would come again: keep the record aside and say so.
-8. **The unit is another than that of the copy**: convert the copy by `unit.convert`, with every time as it was, and send what waits after that. Go by the answer's `unit`: the
-   records `unit` and `unitSet` can be pages away. Remember the last switch (`unit`, `convert`, `at`).
-9. **`putBackTo`**: everything the device has waits again, deletions too, each with the times it has, but not `unit` and `unitSet`. The server takes what it
-   lost, and `written` says how many that were.
-10. **`unit.at` is earlier than the last switch heard of**: that switch was lost with the backup. Before anything else, call `switchUnit` with
-    its `unit`, `convert` and `at`, and the `start` of this answer with `read: 0`, and go on from `since: 0`. When it answers with an earlier `at`, remember that one.
-    Also when the profile is in that unit already: another device may still know the switch before it.
-11. **An edit that lost** is in the answer as what won. Keep the loser under Settings, Data & backup, before it is written over.
+**Before a call:**
+
+- **Keep for each record** `at`, `movedAt` and `ord`, also of a deleted one, and which records wait (are not confirmed). A copy from before has no
+  times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has (`edits`).
+- **Stamp an edit** with `max(now, at + 1)`, where `now` is on the server's clock and `at` the time the device has for the record. So an edit made on a
+  version is always later than that version, also with a slow clock. A deletion is stamped the same way.
+- **Another order changes only `ord` and `movedAt`, never `at`.** Every item whose `ord` changes gets a new `movedAt`, `max(now, movedAt + 1)`, also one that
+  only made room for another: with its old time the server keeps the old place.
+- **Send the whole record** with both times, at most 500 in a call, one call at a time. A body over 5 MB is refused (413): send fewer. No
+  answer: send it again, as it is by then.
+
+**With an answer, in this order.** Another order loses data: after a restore the backup's old records would go over the only copy of what was lost, and
+numbers already in the new unit would be converted once more. Save all of it together at the end.
+
+1. **Confirm**, only when the answer's `unit` is the one that was sent: what was in the call, was not refused, and was not edited since.
+2. **`putBackTo` is not null**: everything the device has waits again, before any record of the answer is taken. Deletions too, each with the times it
+   has, but not `unit` and `unitSet`. The server takes what it lost, and `written` in the next answers says how many those were.
+3. **`unit.at` is earlier than the last switch the device heard of**: that switch was lost with the backup. Take nothing of this answer. Call `switchUnit` with
+   the `unit`, `convert` and `at` of that switch, with the answer's `start` and `read: 0`, and go on from `since: 0`. When it answers with an earlier `at`,
+   remember that one. Also when the profile is in that unit already: another device may still know the switch before it.
+4. **The unit is another than that of the copy**: convert the copy as it is now, by `unit.convert`, every time staying as it was. Not the records of the
+   answer: they are in the new unit already. Go by the answer's `unit`, since the records `unit` and `unitSet` can be pages away. Remember it as the
+   last switch (`unit`, `convert`, `at`).
+5. **Take each answered record**, unless what waits here is later: what is in it by `at`, its place by `movedAt`, each by itself. It waits no longer when neither
+   was later. What was edited here and lost goes under Settings, Data & backup before it is written over.
+6. **Refused edits.** `AHEAD`: the device's clock was wrong. Give the edit the answer's `now`, or one more than the time the record had before it, whichever is
+   later. Any other refusal would come again: keep the record aside and say so.
+7. **Take `cursor`, `start` and `read`**, and save them with the records, never before them.
+8. **Call again** when `more` is true, or something waits that was not in the call or could not be written for the unit.
 
 #### What it cannot do
 

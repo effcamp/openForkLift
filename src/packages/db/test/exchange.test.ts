@@ -217,6 +217,48 @@ test('beside an app that sends versions: both ways give the same end', async () 
   assert.deepEqual([now.at, now.movedAt, nameIn([now], 'r2')], [seen?.at, seen?.movedAt, 'converted'])
 })
 
+test('a new record made on several devices at the same moment is that of the latest edit', async () => {
+  // No row to lock yet, so only the profile's lock keeps them apart.
+  for (let i = 0; i < 20; i++) {
+    const answers = await Promise.all([3, 2, 1].map(n => say([routine(`new${i}`, `by ${n}`, T + n)])))
+    assert.equal(nameIn((await say([])).records, `new${i}`), 'by 3')
+    // An earlier one that came later hears of it.
+    for (const [n, a] of answers.entries())
+      if (!a.written) assert.ok((find(a.records, `new${i}`)?.at ?? 0) > T + 3 - n)
+  }
+})
+
+test('a record deleted on two devices: the later time reaches the others, and an edit made on it is later', async () => {
+  const note = (at: number, data?: string): RecordEdit => ({
+    kind: 'map_entry',
+    id: 'exNotes:squat',
+    at,
+    data,
+    deleted: data === undefined
+  })
+  await say([note(T, 'one')])
+  const heard = await say([note(T + 5)])
+  await say([note(T + 9)])
+  const told = find((await say([], { since: heard.cursor })).records, 'exNotes:squat')
+  assert.deepEqual([told?.at, told?.deleted], [T + 9, true])
+  assert.equal((await say([note((told?.at ?? 0) + 1, 'again')])).written, 1)
+})
+
+test('an assistant that moves several at once: whatever has another place by then was given it at that time', async () => {
+  const ids = ['a', 'b', 'c', 'd', 'e', 'f']
+  await say(ids.map((id, i) => routine(id, id, T, i)))
+  const S = await loadProfile(db)
+  const was = S.routines as Named[]
+  const order = ['d', 'e', 'a', 'b', 'c', 'f']
+  await writeDiff(db, S, { ...S, routines: order.map(id => was.find(r => r.id === id)) }, T + 100)
+  assert.equal(await names(), 'd e a b c f')
+  const now = (await say([])).records.filter(r => r.kind === 'routine')
+  for (const r of now) assert.deepEqual([r.at, r.movedAt], [T, r.ord === ids.indexOf(r.id) ? T : T + 100], r.id)
+  // An older move of a phone that was offline changes nothing of it.
+  await say([routine('b', 'b', T, -5, T + 50)])
+  assert.equal(await names(), 'd e a b c f')
+})
+
 test('two devices at the same moment take turns, and the later edit stays', async () => {
   for (let i = 0; i < 20; i++) {
     const at = T + i * 10
@@ -274,6 +316,10 @@ test('what is no record, or cannot be kept, is refused by itself', async () => {
     null,
     { ...routine('x', 'x', T), kind: 'nonsense' },
     { ...routine('', 'x', T) },
+    { ...routine('nul\u0000', 'x', T) },
+    { ...routine('x', 'x', T), kind: 'toString' },
+    { ...routine('x', 'x', T), kind: 'constructor' },
+    { ...routine('x', 'x', T), deleted: 'false' },
     { ...routine('x', 'x', 1.5) },
     { ...routine('x', 'x', T), movedAt: -1 },
     { kind: 'routine', id: 'x', at: T },
@@ -332,13 +378,20 @@ test('while the profile is in the other unit nothing is written, and the device 
 
 test('the unit of a new profile is the first device’s, also when its records come in several calls', async () => {
   assert.equal((await say([], { unit: 'lb' })).unit, null)
+  // Nothing of it was taken: it is still nobody's.
+  const none = await say([routine('r1', 'ahead', Date.now() + 3_600_000)], { unit: 'lb' })
+  assert.deepEqual([none.refused.length, none.unit], [1, null])
   const one = await say([routine('r1', 'one', T)], { unit: 'lb' })
   assert.equal(one.unit?.unit, 'lb')
   assert.equal((await say([routine('r2', 'two', T, 1)], { unit: 'lb' })).written, 1)
   // One that has records and never said a unit is in kg.
   await db.$client`delete from gym.settings`
   const kg = await say([routine('r3', 'three', T, 2)], { unit: 'lb' })
-  assert.deepEqual([kg.written, kg.unit?.unit], [0, 'kg'])
+  assert.deepEqual([kg.written, kg.unit?.unit, kg.unit?.at], [0, 'kg', 0])
+  // Also once a device in kg wrote to it: a switch another one remembers is later, and can be made again.
+  const own = await say([routine('r3', 'three', T, 2)])
+  assert.deepEqual([own.written, own.unit?.unit], [1, 'kg'])
+  assert.equal((await switchUnit(db, 'lb', true, T)).unit, 'lb')
 })
 
 test('a server put back: the device sends all it has with the times it knows, and only what was lost goes in', async () => {

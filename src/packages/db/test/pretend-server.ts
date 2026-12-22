@@ -142,6 +142,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     if (cur && !edited && !moved) return { rec: cur, written: false, lost }
     if (cur?.deleted && c.deleted && !moved) {
       cur.at = c.at
+      cur.seq = ++seq
       return { rec: cur, written: true, lost }
     }
     const { data, deleted, unit } = edited || !cur ? c : cur
@@ -204,15 +205,10 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
   function exchange({ unit, since, limit = 1000, edits, heard }: Exchange): Exchanged {
     const { start, putBackTo } = serverStart(heard)
     const putBack = putBackTo !== null
-    if (edits.length && profileUnit() === null) {
-      const own = recs.size ? 'kg' : unit
-      const cur = recs.get('setting:unit') ?? null
-      put({ kind: 'setting', id: 'unit', data: own, unit: own }, cur, onTop(now(), cur?.at), cur?.movedAt ?? null)
-    }
     const refused: Exchanged['refused'] = []
     const sent = new Map<string, { rec: Stored; lost: boolean }>()
     let written = 0
-    for (const e of asUnit(profileUnit()) === unit ? edits : []) {
+    for (const e of asUnit(profileUnit() ?? (recs.size ? 'kg' : unit)) === unit ? edits : []) {
       const done = take(e, unit)
       if (typeof done === 'string') refused.push({ ...nameOf(e), error: done })
       else {
@@ -248,6 +244,11 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     const { kind, id, at, deleted, ord, movedAt } = e as RecordEdit
     const cur = recs.get(keyOf(kind, id)) ?? null
     if (Math.max(at, movedAt ?? 0) > Math.max(now(), cur?.at ?? 0, cur?.movedAt ?? 0) + 10_000) return AHEAD
+    if (profileUnit() === null) {
+      const last = recs.get('setting:unit') ?? null
+      const when = onTop(recs.size ? 0 : now(), last?.at)
+      put({ kind: 'setting', id: 'unit', data: unit, unit }, last, when, last?.movedAt ?? null)
+    }
     const data = deleted ? undefined : inNewForm(kind, e.data)
     return weigh({ kind, id, at, data, deleted, unit, ord: ord ?? undefined, movedAt: movedAt ?? null }, cur)
   }
@@ -372,7 +373,6 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       const next = recordsOf(after)
       const keys = new Set(next.map(r => keyOf(r.kind, r.id)))
       const places = new Map<string, Map<string, number>>()
-      const movedBy = new Map<string, (id: string) => boolean>()
       for (const [kind, field] of Object.entries(LIST_KINDS)) {
         const list = Array.isArray(after[field]) ? (after[field] as unknown[]) : []
         if (!list.length) continue
@@ -386,7 +386,6 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
           kind,
           placeList(ids, id => (stay(id) ? placeOf(id) : undefined))
         )
-        movedBy.set(kind, id => !stay(id))
       }
       const unit = unitOf(after)
       let n = 0
@@ -411,7 +410,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
         const c = { kind: r.kind, id: r.id, ord, ...is }
         const edited = !live || !holds(live, c)
         if (!edited && live.ord === ord) return false
-        const moved = place !== undefined && !!movedBy.get(r.kind)?.(r.id)
+        const moved = place !== undefined && place !== live?.ord
         const last = cur?.movedAt ?? null
         put(c, cur, edited ? onTop(at, cur?.at) : (cur?.at ?? null), moved ? onTop(at, last) : last)
         return true
