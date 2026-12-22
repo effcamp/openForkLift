@@ -16,7 +16,6 @@ import { persist } from './saving.ts'
 import { currentSession, isCurrent, serverBase } from './session.ts'
 import { checked, tellSetAside } from './set-aside.ts'
 import { KEY, RECORDS_KEY, STASH_KEY, ownerNow, readAdopt, recsShape, stashShape } from './storage.ts'
-import { syncFromSaved } from './tabs.ts'
 import { type LeaveResult, type Recs, type Session, type Stash, type Stashes, type Unsynced } from './types.ts'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAccent } from '@forklift/core/accent'
@@ -112,7 +111,6 @@ function storeStashes(all: Stashes) {
 //
 // `own`: isOwnCopy, as it was before this sign-in.
 export function keepForPrevious(ctx: Ctx, uid: string, { wasHeld, own }: { wasHeld: boolean; own: boolean }) {
-  syncFromSaved(ctx)
   const S = ctx.get().S
   // Still signed in: an account switch on a live session.
   const live = ctx.get().user?.id === uid
@@ -273,8 +271,6 @@ export async function stashOwed(ctx: Ctx) {
   const user = ctx.get().user
   if (!user) return true
   const all = await readStashes(ctx)
-  // What the sync knows is read from storage: the copy has to be the one saved with it, also by another tab.
-  syncFromSaved(ctx)
   const server = serverBase(ctx)
   const key = stashKey(server, user.id)
   const before = all[key]
@@ -351,7 +347,6 @@ async function goOn(ctx: Ctx, tok: Session, state: State, sync: Recs): Promise<b
   // One on its way would land in another copy than it was asked for, and move the cursor past what this one lacks.
   while (ctx.pulling || ctx.pushing) await (ctx.pulling ?? ctx.pushing)
   if (!isCurrent(ctx, tok) || ctx.sandbox) return false
-  syncFromSaved(ctx)
   const here = ctx.get().S
   const own = loadRecs(ctx)
   const { S, known, edits } = withOwnEdits(here, { ...own, edits: timedEdits(ctx, own, here) }, state, sync)
@@ -389,11 +384,11 @@ async function mergeWhole(ctx: Ctx, kept: (Copy & { adopt?: boolean })[]) {
 // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
 // device. It is kept aside like a kept change (its own key, never added back on its own) and can
 // be saved as a backup file from Settings, in case the answer was the wrong one.
-export async function keepAside(ctx: Ctx, S: State, name: string, keepUid?: string) {
+export async function keepAside(ctx: Ctx, S: State, name: string) {
   if (!hasData(S)) return
   const state = clone(S)
   const all = await readStashes(ctx)
-  const uid = keepUid || 'device-' + Date.now().toString(36)
+  const uid = 'device-' + Date.now().toString(36)
   all[stashKey(serverBase(ctx), uid)] = stashEntry(serverBase(ctx), uid, name, { state, sync: null })
   await writeStashes(ctx, all)
   ctx.set({ keptRev: ctx.get().keptRev + 1 })

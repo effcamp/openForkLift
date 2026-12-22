@@ -26,8 +26,7 @@ export function openSession(ctx: Ctx) {
 }
 
 // The session of the account and server this device syncs with now. Every way to another
-// account starts one on its own (newSession: setUser, the owner changing in another tab, a new
-// pairing); one that changed the account some other way is caught here, the first time anyone
+// account starts one on its own (newSession: setUser, a new pairing); one that changed the account some other way is caught here, the first time anyone
 // asks. Only what was in flight is let go then: what was armed since is the new account's.
 export function currentSession(ctx: Ctx) {
   if (ctx.syncSession.uid !== (ctx.get()?.user?.id ?? null) || ctx.syncSession.server !== serverBase(ctx))

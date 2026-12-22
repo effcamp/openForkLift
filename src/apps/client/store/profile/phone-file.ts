@@ -131,7 +131,6 @@ export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undef
   } catch {
     /* setUser writes it again */
   }
-  ctx.seenOwner = readOwner()
   takeMirror(ctx, saved, copy.sync)
   markOwed(ctx, true)
 }

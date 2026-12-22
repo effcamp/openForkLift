@@ -27,6 +27,9 @@ export const KEY = 'gym_state_v1'
 // replaced it). Nothing reads it; it is only removed, so a device that still has one sheds it.
 export const OLD_SYNC_KEY = 'gym_sync'
 
+// The same: left from when several tabs shared the copy (lib/one-tab.ts).
+export const OLD_TAB_KEYS = ['gym_state_wids', 'gym_state_owner']
+
 export const RECORDS_KEY = 'gym_records' // per-record sync: { owner, server, cursor, known, inflight, edits } (lib/record-sync.ts)
 
 // The server's clock minus this device's, as the last sync measured it (lib/record-sync.ts clockOffset).
@@ -35,16 +38,11 @@ export const CLOCK_KEY = 'gym_clock_offset'
 // The server's clock in its last answer: an edit made after it is not from before it (lib/edit-times.ts).
 export const HEARD_KEY = 'gym_clock_heard'
 
-// Which write of the saved copy this is: a tab finds another tab's write by it (persist, joinSaved).
+// Which save of the copy this is. What the sync knows names the one it goes with (Recs.wid): the app may have been
+// stopped between the two (noteUntimed).
 export const WID_KEY = 'gym_state_wid'
 
-// The last writes that one was made on top of, itself at the end: two tabs that save in the same moment do not
-// see each other's, and the later copy then lacks what the other one saved (syncFromSaved).
-export const WID_LINE_KEY = 'gym_state_wids'
-
-// Whose copy that write was: the owner (gym_owner) the writing tab held, '' for a guest's. A tab
-// joins only a copy written under the owner it holds itself (joinSaved, syncFromSaved).
-export const WID_OWNER_KEY = 'gym_state_owner'
+export const newWid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 
 export const DIRTY_KEY = 'gym_dirty' // the saved copy owes the server a change
 
@@ -121,28 +119,9 @@ export function readWid() {
   }
 }
 
-/** The writes the saved copy holds, as far back as they are kept; none when it does not say. */
-export function readWidLine(): string[] {
-  try {
-    const line = (localStorage.getItem(WID_LINE_KEY) ?? '').split(' ')
-    return line.at(-1) === readWid() ? line : []
-  } catch {
-    return []
-  }
-}
-
 export function readOwner() {
   try {
     return localStorage.getItem('gym_owner')
-  } catch {
-    return null
-  }
-}
-
-// The owner the saved copy was written under; null for a copy saved before this was recorded.
-export function readWidOwner() {
-  try {
-    return localStorage.getItem(WID_OWNER_KEY)
   } catch {
     return null
   }

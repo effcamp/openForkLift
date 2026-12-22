@@ -5,9 +5,13 @@
 // index.html (vite.config.js, appPreload), so this costs no extra round trip.
 import { hideBoot } from './lib/boot.ts'
 import { startWithStoredCatalogue } from './lib/catalogue-store.ts'
+import { onlyTab } from './lib/one-tab.ts'
 
 // A script that dies before the app draws would otherwise leave the boot logo lifting forever.
 window.addEventListener('error', hideBoot, { once: true })
+
+// In a browser, one tab at a time: another one that is open is asked about first.
+if (import.meta.env.VITE_MOBILE !== '1') await onlyTab()
 
 // The exercise catalogue a sync downloaded, when it is newer than the built-in one
 // (lib/catalogue-store.ts): chosen before any module reads the catalogue.
