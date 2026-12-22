@@ -133,7 +133,7 @@ it('search shows what is at home first, and once', async () => {
 it('an unknown barcode is filled in from the pantry, and is that food from then on', async () => {
   start(NOBODY, oats)
   await open()
-  await screen.tap(`Not known yet${NOBODY} · Tap to fill it in`)
+  await screen.tap(`Not known yet ${NOBODY} · Tap to fill it in`)
   await screen.until(() => expect(screen.at()).toBe(`/food/barcode/${NOBODY}?to=pantry&tab=foods`))
   await screen.tap('Add this product')
   await screen.type('Name', 'Ginger biscuits')
