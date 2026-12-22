@@ -80,6 +80,21 @@ export const KNOWN = [
     ]),
   },
   {
+    cause: 'the assistant put a list in another order while the answer to a push of this device was still on its way: the device takes the places it knows for later ones, and the list ends in an order nobody made',
+    issue: '#502',
+    often: 1,
+    beside: 1,
+    kinds: ['order'],
+    needs: [
+      run => change(run, s => (s.do === 'link' && s.to === 'slow' ? { ...s, to: 'up' } : s)),
+      run => change(run, s => !(s.what === 'move routine' && s.by === 'assistant') && s),
+    ],
+    run: runOf([
+      { ...link('other', 'slow'), wait: 2000 }, edit('other', 'add routine', 45, { y: 40, kg: 160 }), edit('other', 'write note', 19, { y: 13, kg: 130, wait: 5000 }),
+      { by: 'other', do: 'carry', x: 29, lost: false, wait: 60_000 }, edit('assistant', 'move routine', 86, { y: 53, kg: 55 }), edit('other', 'add workout', 70, { y: 61, kg: 62.5 }),
+    ], { page: 5 }),
+  },
+  {
     cause: 'an edit got through and its answer was lost: it is sent again as if made on what came later, and wins over it',
     issue: '#502',
     often: 2,
