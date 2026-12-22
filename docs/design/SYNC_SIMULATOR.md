@@ -1,0 +1,86 @@
+# The sync simulator
+
+A net under the sync ([SYNC.md](SYNC.md), #502). It plays random orders of what people and phones do, and looks at how
+it ends. It says nothing about how the sync works inside, so it stays valid when that is replaced.
+
+Two devices and an assistant add, edit, delete, reorder, weigh in, run a workout and switch the unit, both ways.
+Meanwhile connections drop, answers come late or never, apps are stopped at any write, storage is full, clocks are
+wrong, devices sign out and in, and the server is put back to an older backup. Then everything gets a connection,
+room and time, and three things must hold, also after both apps are started once more:
+
+1. the two devices and the server have the same;
+2. every record is as its last edit left it;
+3. nothing is gone that nobody deleted.
+
+"Last edit" comes from what the simulator itself did, by its own clock, never from the app's bookkeeping. What a
+button should do is worked out on a copy beside the app, and has to be what its screen shows right after.
+
+## Running it
+
+From `src/apps/client`:
+
+| Command | Does |
+|---|---|
+| `pnpm exec vitest run store/sync-simulator.test.jsx` | The quick size, part of `pnpm test`: 40 runs, the faults and the known failures |
+| `pnpm sim:sync` | The runs 1 to 3000, in a few minutes |
+| `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
+| `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
+| `pnpm sim:sync --run '{…}'` | One run again, with every push and pull |
+
+**Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
+long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
+how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
+the order of a list was sure (48%). A change that makes the first grow or the second shrink has put holes in the net.
+
+A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
+those again:
+
+```
+Run 303: rest time is "1005", and should be "1018" (last edit: phone)
+The shortest way there (4 of 41 steps; the other device is a browser, 1000 records a page, clocks off by 0 and 0 h):
+  1. after 1 s, phone: has a slow connection
+ 18. after 20 s, phone: set rest time: rest time "1018"
+ 40. after 1 s, server: is put back to how it was at first
+Then: rest time is "90", and should be "1018" (last edit: phone)
+```
+
+## Known failures
+
+`known-failures.js` lists what the simulator finds in the sync as it is: the cause, its issue, a short run that shows
+it, and how often it came up in the runs 1 to 3000.
+
+- **The listed run ends well after your change.** The test fails and says so. `pnpm sim:sync --known` tells whether
+  the cause is gone or only looks different now. Gone: take the entry out, so that it counts as new from then on.
+  Still there: put the run it printed in the entry.
+- **A new failure.** Find the cause. Put it right, or list it with an issue.
+- **The quick size** takes a known failure only in the runs its entry names (`quick`). One that comes up in another
+  run fails the test: look whether it is the same cause before adding the run.
+- **A failed run is recognised** by playing it without each thing the cause needs (without full storage, say) and
+  seeing that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there
+  to show that. A record that is gone though nobody deleted it is excused by one entry only, the one that says so.
+
+## The parts
+
+In `src/apps/client/store/`, with `sync-simulator.test.jsx`:
+
+| File | Holds |
+|---|---|
+| `simulator/app.js` | All it knows of the app: how it is started and used, and what its screens show. A step that gives a button another way in changes it here |
+| `simulator/world.js` | What an app runs in: storage, files, clock, timers and connection, one set for each device |
+| `simulator/play.js` | A run: written out from a seed, played, judged and shortened |
+| `simulator/history.js` | What every record has to be at the end |
+| `simulator/faults.js` | Faults put in on purpose. Each has to be found, or the simulator proves nothing |
+
+**The pretend server** is `src/packages/db/test/pretend-server.ts`, which the app's other sync tests use as well
+(`record-server.test-helper.js`). `pretend-server.test.ts` beside it gives it and the real `sync.ts`, on Postgres, the
+same random changes, and every answer has to be the same. `SIM_RUNS=600 SIM_FROM=1 node --test
+test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that changes in `sync.ts` changes in both.
+
+## What it does not see
+
+- Two tabs of one browser, an import of a backup, food, and photos.
+- An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
+  of its own.
+- A browser that loses writes it had confirmed, or clears its storage.
+- What nobody could decide, it accepts either way: an edit the app was stopped in, one made within 10 seconds of
+  another device's, one made while the clock was being changed, and both weigh-ins when two devices log one day.

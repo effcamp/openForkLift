@@ -11,6 +11,8 @@ and keeps only the diary writes that wait for a connection (`src/apps/client/lib
 write leaves that list only when the server took it or refused it for good (400, 404, 422). A change that
 waited is sent with its age (`agoMs`), and the server keeps the entry's last change made, by its own clock.
 
+Random orders of edits check all of this from the outside: [SYNC_SIMULATOR.md](SYNC_SIMULATOR.md).
+
 ## The records
 
 What the document becomes (`src/packages/db/records.ts`, without dependencies, so the app uses the
