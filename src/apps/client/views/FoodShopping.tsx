@@ -1,6 +1,7 @@
 // The shopping list (nutrition's shopping page): every food of
-// the days planned ahead, added up by weight or volume, for the next 3 or 7 days. Tick things off
-// in the shop, or copy the list into a note. The sums are nutrition's (/diary/shopping).
+// the days planned ahead, logged there or put there by the meal plan, added up by weight or volume,
+// for the next 3 or 7 days. Tick things off in the shop, or copy the list into a note. The sums are
+// nutrition's (/diary/shopping); the ticks stay on this phone (lib/shopping-ticks.ts).
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from 'react-router-dom'
@@ -10,6 +11,7 @@ import { fmtNum, todayISO } from '@forklift/core/format'
 import { copyText } from '../lib/clipboard.ts'
 import { shoppingAmount, shoppingKey, shoppingRange, shoppingText } from '../lib/food-plan.ts'
 import { trpc } from '../lib/query.ts'
+import { readTicks, tick } from '../lib/shopping-ticks.ts'
 import EmptyState from '../components/EmptyState.tsx'
 import Icon from '../components/Icon.tsx'
 import { Button, Segmented } from '../components/ui.tsx'
@@ -26,19 +28,13 @@ export default function FoodShopping() {
   const today = todayISO()
   const system = useFoodPrefs().unitSystem
   const [range, setRange] = useState<3 | 7>(7)
+  const days = shoppingRange(today, range)
   const {
     data: items,
     error,
     refetch
-  } = useQuery(trpc.food.diary.shopping.queryOptions(shoppingRange(today, range), { select: r => r.items }))
-  const [done, setDone] = useState<Set<string>>(new Set())
-  const toggle = (k: string) =>
-    setDone(s => {
-      const n = new Set(s)
-      if (n.has(k)) n.delete(k)
-      else n.add(k)
-      return n
-    })
+  } = useQuery(trpc.food.diary.shopping.queryOptions(days, { select: r => r.items }))
+  const [done, setDone] = useState(() => readTicks(today))
   const copy = async () => {
     const text = shoppingText(items ?? [], fmtNum, system)
     toast((await copyText(text)) ? t('List copied') : t('Could not copy the list.'))
@@ -70,7 +66,9 @@ export default function FoodShopping() {
         <EmptyState
           icon="calendar"
           title={t('Nothing planned yet')}
-          text={t('Go to tomorrow on the Food tab and add what you will eat. It shows up here, added up.')}
+          text={t(
+            'Plan meals for the week, or go to tomorrow on the Food tab and add what you will eat. It shows up here, added up.'
+          )}
         >
           <Button variant="tinted" icon="chevronRight" onClick={() => nav(`/food?date=${addDays(today, 1)}`)}>
             {t('Plan tomorrow')}
@@ -81,14 +79,14 @@ export default function FoodShopping() {
         <div className="sect-b fnum-shop">
           {items.map(i => {
             const k = shoppingKey(i)
-            const on = done.has(k)
+            const on = k in done
             return (
               <button
                 key={k}
                 type="button"
                 className={'lrow tap fnum-row' + (on ? ' fnum-done' : '')}
                 aria-pressed={on}
-                onClick={() => toggle(k)}
+                onClick={() => setDone(tick(done, k, days.to))}
               >
                 <span className={'fnum-box' + (on ? ' on' : '')} aria-hidden="true">
                   {on && <Icon name="check" />}
@@ -103,7 +101,9 @@ export default function FoodShopping() {
         </div>
       )}
       <p className="muted small fnum-intro fnum-after">
-        {t('Planned meals count when their day comes. Raw weights as logged; check the fridge before the shop.')}
+        {t(
+          'From tomorrow on: what you logged ahead and your meal plan. Weights as logged; check the fridge before the shop.'
+        )}
       </p>
     </div>
   )

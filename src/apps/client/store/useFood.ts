@@ -18,6 +18,7 @@ import {
   dayQuery,
   daysChanged,
   diaryChanged,
+  shoppingChanged,
   targetsChanged,
   targetsQuery,
   userQuery
@@ -141,6 +142,7 @@ export async function patchMe(body: AppRouterInputs['food']['me']['update']): Pr
   if (body.settings) {
     // the meals change what a day reads like
     if (body.settings.mealSlots) void daysChanged()
+    if (body.settings.mealSlots || body.settings.mealPlan) shoppingChanged()
     // training days, the body, the pace: what the targets and the check-in are worked out from
     await targetsChanged()
   }
@@ -431,6 +433,7 @@ export const diary = {
     items: AppRouterInputs['food']['savedMeals']['update']['items']
   ): Promise<void> {
     await trpcClient.food.savedMeals.update.mutate({ id, name, items })
+    shoppingChanged()
     await queryClient.invalidateQueries(trpc.food.savedMeals.pathFilter())
   },
   /** The same foods again, as a meal of its own to change. */
@@ -442,6 +445,7 @@ export const diary = {
   /** Deletes a saved meal; it leaves the meal plan with it. */
   async removeMeal(id: string): Promise<void> {
     await trpcClient.food.savedMeals.remove.mutate({ id })
+    shoppingChanged()
     queryClient.setQueryData(
       trpc.food.savedMeals.list.queryKey(),
       r => r && { items: r.items.filter(m => m.id !== id) }

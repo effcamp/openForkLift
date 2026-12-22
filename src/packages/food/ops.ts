@@ -97,7 +97,7 @@ export const ops = {
     await answerGap(db, user.id, input)
     return { ok: true }
   },
-  'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user.id, from, to) }),
+  'diary.shopping': async ({ db, user }: OpCtx, { from, to }: In<'diary.shopping'>) => ({ from, to, items: await shoppingList(db, user, from, to) }),
   'diary.add': async ({ db, user }: OpCtx, input: In<'diary.add'>) => ({ entry: entryDto(await addEntry(db, user, input)) }),
   'diary.update': async ({ db, user }: OpCtx, { id, agoMs, ...patch }: In<'diary.update'>) => ({ entry: entryDto(await updateEntry(db, user, id, patch, agoMs)) }),
   'diary.logMeal': async ({ db, user }: OpCtx, input: In<'diary.logMeal'>) => {
