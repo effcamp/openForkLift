@@ -14,6 +14,8 @@ export function createHistory(first) {
   const records = new Map()
   /** How much was looked at, and in how much of it more than one end was right. */
   const judged = { records: 0, open: 0 }
+  /** The readings of a day that had been deleted when the server was put back. */
+  const deletedBefore = new Set()
   for (const [key, was] of first) records.set(key, [{ i: 0, at: -Infinity, by: 'start', ...was, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
 
   const of = key => {
@@ -56,10 +58,13 @@ export function createHistory(first) {
     },
     /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
         show. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
-        before that either: that one was lost already, or is kept somewhere to come back. */
-    notePutBack(was, is, devices) {
+        before that either: that one was lost already, or is kept somewhere to come back.
+        `byTime`: among them is one that knows when each reading was deleted. What the older copy brought back is then
+        deleted again, also when an edit since was made on it. */
+    notePutBack(was, is, devices, { byTime = false } = {}) {
       const kept = [is, ...devices]
       for (const [key, edits] of records) {
+        if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
         const may = mayStand(key, edits)
         if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
         const there = kept.map(shows => shownFrom(key, shows.get(key)))
@@ -104,7 +109,7 @@ export function createHistory(first) {
   function stands(key, e, got) {
     if (!key.startsWith('weigh-in')) return e.t === got?.t
     const [there, left, seen] = [times(got?.t), times(e.t), readingsBefore(key, e)]
-    return left.every(t => there.includes(t)) && there.every(t => left.includes(t) || !seen.has(t))
+    return left.every(t => there.includes(t) || deletedBefore.has(`${key} ${t}`)) && there.every(t => left.includes(t) || !seen.has(t))
   }
   // The readings an edit was made on, those that they had taken the place of, and so on.
   function readingsBefore(key, e) {

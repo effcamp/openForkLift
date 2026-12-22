@@ -50,6 +50,9 @@ const synced = () => ({
   // When the device made the edit (ms), which decides a conflict: the later edit wins. Null for
   // a record that came in through the one-time import.
   editedAt: bigint('edited_at', { mode: 'number' }),
+  // The same for its place in the list (`ord`), which is moved and weighed apart from what is in it (sync.ts).
+  // Null: never moved since this was kept.
+  movedAt: bigint('moved_at', { mode: 'number' }),
   deletedAt: timestamp('deleted_at', { withTimezone: true }),
   // The unit the weights in `data` are in, kg or lb: after a switch, a record may still be in the one before it.
   unit: text('unit'),

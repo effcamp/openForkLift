@@ -11,6 +11,7 @@ import { startPostgres } from '@forklift/test-postgres'
 import {
   applyChanges,
   changesSince,
+  currentCursor,
   importProfile,
   loadProfile,
   migrate,
@@ -81,7 +82,7 @@ test('old days are turned round once, in a way that every device pulls them', as
   await db.$client`insert into gym.workouts (id, version, data) values ('w1', 1, '{"id":"w1","sore":3}')`
 
   const was = await rows()
-  const { cursor } = await changesSince(db, 0)
+  const cursor = await currentCursor(db)
   await migrate(db)
   const now = await rows()
 

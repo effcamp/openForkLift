@@ -314,15 +314,18 @@ void test('a record says which unit it was written in, and a change in the unit 
   await applyChanges(db, [change('unit-6', 'workout', 'u2', await versionOf('workout', 'u2'), { deleted: true })])
   assert.equal(await unitOf('u2'), 'kg')
 
-  // Only the label is switched: every number is in that unit as it stands, and nothing is written anew for it.
-  const seq = (await find('workout', 'u1'))?.seq
+  // Only the label is switched: every number is in that unit as it stands, and no record is another version for it. A
+  // device that was told it converted (`exchange`) hears of it again.
+  const { seq = 0, version } = (await find('workout', 'u1')) ?? {}
   await applyChanges(db, [
     change('unit-7', 'setting', 'unit', await versionOf('setting', 'unit'), { data: 'kg' }),
     change('unit-8', 'setting', 'unitSet', await versionOf('setting', 'unitSet'), { data: { at, convert: false } })
   ])
   const all = (await changesSince(db, from, 5000)).records
   assert.deepEqual([...new Set(all.map(r => r.unit))], ['kg'])
-  assert.equal(all.find(r => r.id === 'u1')?.seq, seq)
+  const u1 = all.find(r => r.id === 'u1')
+  assert.equal(u1?.version, version)
+  assert.ok((u1?.seq ?? 0) > seq)
   assert.equal((await applyChanges(db, [late]))[0]?.status, 'ok')
 })
 
