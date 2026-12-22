@@ -14,7 +14,7 @@ const deferred = () => { let resolve; const p = new Promise(r => { resolve = r }
 const tick = () => new Promise(r => setTimeout(r, 0))
 
 function appStore(init) {
-  let st = { ready: true, user: { id: 'A' }, config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } }, sync: { lastSynced: 0 }, S: { customEx: [] }, stashedMediaHashes: async () => new Set(), ...init }
+  let st = { ready: true, user: { id: 'A' }, config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } }, sync: { lastSynced: 0 }, S: { customEx: [] }, savedMediaHashes: async () => new Set(), ...init }
   return { getState: () => st, setState: patch => { st = { ...st, ...patch } }, subscribe: () => () => {} }
 }
 
@@ -124,7 +124,7 @@ describe('signing out', () => {
     await media.put(hex('c'), new Blob([new Uint8Array(10)]), { mime: 'image/webp', pending: false })
     const store = appStore({ S: { customEx: [] } })
     const stash = deferred()
-    store.setState({ stashedMediaHashes: () => stash.p })
+    store.setState({ savedMediaHashes: () => stash.p })
     const sync = make(store, { now: () => Date.now() + 365 * 86400e3 })
     const gc = sync.localMediaGc()
     await tick()

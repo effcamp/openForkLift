@@ -321,9 +321,12 @@ export function keptState(ctx: Ctx, server: string | null | undefined, uid: stri
 // with the next clean-up (savedMediaHashes no longer lists them). False if it is still there.
 export async function dropKept(ctx: Ctx, server: string | null | undefined, uid: string) {
   const key = stashKey(server, uid)
-  if (!ctx.device.stashes[key]) return false
+  const kept = ctx.device.stashes[key]
+  if (!kept) return false
   dropStashes(ctx, [key])
-  return saveNow(ctx)
+  if (await saveNow(ctx)) return true
+  ctx.device = { ...ctx.device, stashes: { [key]: kept, ...ctx.device.stashes } }
+  return false
 }
 
 const mediaOf = (S: unknown, stashes: Stashes) =>

@@ -11,7 +11,7 @@ const hex = c => c.repeat(64)
 const refOf = (hash, poster, over = {}) => ({ kind: 'image', hash, mime: 'image/webp', size: 1000, width: 800, height: 600, ...(poster ? { poster: { hash: poster, mime: 'image/webp', size: 100, width: 480, height: 360 } } : {}), at: 1, ...over })
 
 function appStore(init) {
-  let st = { ready: true, user: { id: 'u1' }, config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } }, sync: { lastSynced: 0 }, S: { customEx: [] }, stashedMediaHashes: async () => new Set(), ...init }
+  let st = { ready: true, user: { id: 'u1' }, config: { media: { imageMB: 2, gifMB: 8, videoMB: 40, videoSec: 60, quotaMB: 200 } }, sync: { lastSynced: 0 }, S: { customEx: [] }, savedMediaHashes: async () => new Set(), ...init }
   const subs = new Set()
   return {
     getState: () => st,
@@ -283,8 +283,7 @@ describe('localMediaGc', () => {
     clock += 2 * 3600000
     await put(hex('9'))                                              // picked a moment ago
     const S = { customEx: [{ id: 'x', media: refOf(hex('a'), hex('b')) }] }
-    storage.setItem('gym_state_v1', JSON.stringify({ customEx: [{ id: 'y', media: refOf(hex('c')) }] }))   // another tab's copy
-    const store = appStore({ S, user: null, stashedMediaHashes: async () => new Set([hex('d')]) })
+    const store = appStore({ S, user: null, savedMediaHashes: async () => new Set([hex('c'), hex('d')]) })
     await make(store).localMediaGc()
     expect((await media.list()).map(r => r.hash).sort()).toEqual([hex('a'), hex('b'), hex('c'), hex('d'), hex('9')].sort())
   })
@@ -307,10 +306,10 @@ describe('localMediaGc', () => {
     expect(await media.has(hex('a'))).toBe(false)
   })
 
-  it('deletes nothing when the stash cannot be read', async () => {
+  it('deletes nothing when what is saved cannot be read', async () => {
     await put(hex('a'))
     clock += 2 * 3600000
-    await make(appStore({ S: { customEx: [] }, stashedMediaHashes: async () => { throw new Error('io') } })).localMediaGc()
+    await make(appStore({ S: { customEx: [] }, savedMediaHashes: async () => { throw new Error('io') } })).localMediaGc()
     expect(await media.has(hex('a'))).toBe(true)
   })
 
@@ -367,18 +366,6 @@ describe('localMediaGc', () => {
       globalThis.requestIdleCallback = idle
       vi.useRealTimers()
     }
-  })
-
-  it('on a phone, keeps what the state file refers to, and deletes nothing when it cannot be read', async () => {
-    await put(hex('a')); await put(hex('b'))
-    clock += 2 * 3600000
-    const store = appStore({ S: { customEx: [] }, user: null })
-    await make(store, { nativeLoad: async () => ({ customEx: [{ id: 'x', media: refOf(hex('a')) }] }) }).localMediaGc()
-    expect(await media.has(hex('a'))).toBe(true)
-    expect(await media.has(hex('b'))).toBe(false)
-    await put(hex('c')); clock += 2 * 3600000
-    await make(store, { nativeLoad: async () => { throw new Error('io') } }).localMediaGc()
-    expect(await media.has(hex('c'))).toBe(true)
   })
 
   it('a guest never loses a referenced file to the cap', async () => {

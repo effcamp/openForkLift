@@ -34,7 +34,7 @@ const mocks = vi.hoisted(() => {
     update: vi.fn(), replaceState: state.replaceState, setUser: vi.fn(), pullState: vi.fn(), pushState: state.pushState,
     signOut: vi.fn(), signOutAll: vi.fn(), resetDemo: vi.fn(), disconnectServer: vi.fn(),
     syncNow: vi.fn(), unsyncedChanges: () => ({ owed: false, count: 0 }), keptChanges: state.keptChanges,
-    stashedMediaHashes: async () => state.stashed,
+    savedMediaHashes: async () => state.stashed,
     importConflict: async () => state.conflict, importBackup: state.importBackup, resetEverything: state.resetEverything
   })
   return state

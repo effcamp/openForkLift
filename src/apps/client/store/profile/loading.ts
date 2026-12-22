@@ -3,7 +3,7 @@
 import { editsAfterMending } from '../../lib/edit-times.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
-import { knownAfterMending, patchRecords, sentBeforeMending, strays, withNameless } from '../../lib/record-sync.ts'
+import { DEFAULT_AT, knownAfterMending, patchRecords, sentBeforeMending, strays, withNameless } from '../../lib/record-sync.ts'
 import { checkProfile, checkRecords, type Broken } from '../../lib/saved-data.ts'
 import { SAVE_KEY, readSaveFile } from '../../lib/save-file.ts'
 import { setAside, setAsideText } from '../../lib/set-aside.ts'
@@ -104,15 +104,20 @@ function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; asi
   const sync = recs?.owner === owner ? recs : null
   if (!raw.S || typeof raw.S !== 'object' || Array.isArray(raw.S))
     return { S: freshState(), sync: null, aside: keepSent(sync, owner) }
-  const { state, broken } = checkProfile(raw.S as Record<string, unknown>)
-  const aside = broken.length ? setAside(broken, 'device', owner) : 0
+  const { state, broken: found } = checkProfile(raw.S as Record<string, unknown>)
+  const aside = found.length ? setAside(found, 'device', owner) : 0
+  const broken = [...found, ...(raw.left ?? [])]
   const read = mended(asState(sanitizeAccent(Object.assign(clone(DEF), state))), sync, broken)
   const S = inNewDays(read.S)
   const r = read.sync && recsInNewDays(read.S, read.sync)
   if (r && raw.untimed && !neverSynced(r)) {
     // From before edits had times (mending made an empty list of none).
     if (!recs?.edits && !Object.keys(r.edits ?? {}).length) delete r.edits
+    const noted = r.edits
     r.edits = timedEdits({ clockSkew: Number(raw.skew) || 0 }, r, S)
+    // What is left of a record that nothing here knew of is written where the server has none, and never over it.
+    for (const { key, lost, gone } of broken)
+      if (lost && !gone && r.edits[key] && !noted?.[key]) r.edits[key] = { ...r.edits[key], at: DEFAULT_AT }
   }
   return { S, sync: r, aside }
 }

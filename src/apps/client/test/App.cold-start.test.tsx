@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 // The closed phone app opened by a reminder: the link takes it straight to a food screen while it is
-// still reading, from the phone's own storage, which server it is paired with. What the screen asks
+// still reading, from the phone's own storage, the token for the server it is paired with. What the screen asks
 // in that moment waits for the answer. It used to be refused at once, and since nothing asks again
 // after such a refusal, a paired phone went on saying it was not connected to a server (#422).
 import { act } from 'react'
@@ -8,26 +8,25 @@ import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { fakeServer } from './utils/food-server.ts'
-import { putSave } from './utils/saved.ts'
+import { putSaveIn } from './utils/saved.ts'
 
 const phone = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1') // lib/mobile.ts MOBILE
   return { link: '', files: new Map<string, string>(), read: Promise.resolve() }
 })
 
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path }: { path: string }) => {
-      await phone.read
-      const data = phone.files.get(path)
-      if (data == null) throw new Error('File does not exist')
-      return { data }
-    },
-    writeFile: async () => ({ uri: '' })
+vi.mock('@capacitor/core', async importOriginal => {
+  const { saveFilePlugin } = await import('./utils/phone-files.ts')
+  const plugin = saveFilePlugin({
+    files: phone.files,
+    at: (step, name) => (step === 'read' && name === 'forklift-token.json' ? phone.read : undefined)
+  })
+  const core = await importOriginal<typeof import('@capacitor/core')>()
+  return {
+    ...core,
+    registerPlugin: (name: string, ...more: []) => (name === 'SaveFile' ? plugin : core.registerPlugin(name, ...more))
   }
-}))
+})
 vi.mock('@capacitor/app', () => ({
   App: {
     addListener: async () => ({ remove: async () => {} }),
@@ -44,11 +43,12 @@ vi.mock('@capacitor/local-notifications', () => ({
 }))
 
 const USER = { id: 'u1', name: 'Tester' }
-const PAIRED = { mode: 'remote', base: 'https://gym.example.com', token: 'TOKEN', user: USER }
 const NOT_CONNECTED = 'This phone is not connected to a server.'
-// Signed in the last time the app ran: this is what lets a screen show before the start is done.
-putSave({ user: USER })
-putSave({ owner: USER.id })
+/** Signed in the last time the app ran: this is what lets a screen show before the start is done. */
+function paired(base: string | null = 'https://gym.example.com') {
+  putSaveIn(phone.files, { user: USER, owner: USER.id, pairing: base ? { base } : null })
+  phone.files.set('DATA/forklift-token.json', JSON.stringify({ token: 'TOKEN' }))
+}
 
 let root: Root
 let host: HTMLElement
@@ -95,6 +95,7 @@ afterEach(async () => {
 
 async function tapReminder(link: string) {
   phone.link = link
+  await (await import('../store/profile/loading.ts')).loadSave() // as main.ts does first
   const { default: App } = await import('../App.tsx')
   const { queryClient } = await import('../lib/query.ts')
   root = createRoot(host)
@@ -111,7 +112,7 @@ async function tapReminder(link: string) {
 vi.setConfig({ testTimeout: 30_000 })
 
 it('opens Supplements loading, and shows them once the phone knows its server', async () => {
-  phone.files.set('opengym-remote.json', JSON.stringify(PAIRED))
+  paired()
   await tapReminder('forklift://food?open=supplements')
   await until(() => text().includes('Supplements'))
   await wait(100) // what it asks leaves a tick later (lib/trpc.ts batches)
@@ -126,7 +127,7 @@ it('opens Supplements loading, and shows them once the phone knows its server', 
 })
 
 it('opens Add food for a meal the same way', async () => {
-  phone.files.set('opengym-remote.json', JSON.stringify(PAIRED))
+  paired()
   await tapReminder('forklift://food?open=add&meal=lunch')
   await until(() => location.hash.startsWith('#/food/add') && text() !== '')
   await wait(100)
@@ -141,6 +142,7 @@ it('opens Add food for a meal the same way', async () => {
 })
 
 it('still says so on a phone that has lost its server', async () => {
+  paired(null)
   await tapReminder('forklift://food?open=supplements')
   storageAnswers()
   await until(() => text().includes(NOT_CONNECTED))
@@ -149,7 +151,7 @@ it('still says so on a phone that has lost its server', async () => {
 })
 
 it('says the server cannot be reached when the phone is offline', async () => {
-  phone.files.set('opengym-remote.json', JSON.stringify(PAIRED))
+  paired()
   server.online = false
   await tapReminder('forklift://food?open=supplements')
   storageAnswers()

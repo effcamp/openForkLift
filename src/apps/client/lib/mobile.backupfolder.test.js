@@ -5,7 +5,10 @@
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { todayISO } from '@forklift/core/format'
 
-const h = vi.hoisted(() => ({ files: new Map(), plugin: null, calls: [], picked: null, held: true, refuse: false }))
+const h = vi.hoisted(() => {
+  vi.stubEnv('VITE_MOBILE', '1')
+  return { files: new Map(), plugin: null, calls: [], picked: null, held: true, refuse: false }
+})
 
 vi.mock('@capacitor/filesystem', () => ({
   Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
@@ -17,13 +20,13 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!h.files.has(k)) throw new Error('File does not exist')
       return { data: h.files.get(k) }
     },
-    rename: async ({ from, to, directory }) => { h.files.set(directory + '/' + to, h.files.get(directory + '/' + from)); h.files.delete(directory + '/' + from) },
     readdir: async () => ({ files: [] }),
     deleteFile: async () => {},
   },
 }))
-vi.mock('@capacitor/core', () => ({
+vi.mock('@capacitor/core', async () => { const { saveFilePlugin } = await import('../test/utils/phone-files.ts'); return {
   registerPlugin: name => {
+    if (name === 'SaveFile') return saveFilePlugin(h)
     expect(name).toBe('BackupFolder')
     const call = (method, fn) => async arg => { h.calls.push([method, arg]); return fn(arg) }
     return {
@@ -34,7 +37,7 @@ vi.mock('@capacitor/core', () => ({
       release: call('release', () => undefined),
     }
   },
-}))
+} })
 
 const mobile = await import('./mobile.ts')
 const { writeAutoBackup, chooseBackupFolder, resetBackupFolder, backupFolder, onBackupFolderChange, BACKUP_FOLDER_FILE, AUTO_BACKUP_KEEP, _resetBackupFolder } = mobile

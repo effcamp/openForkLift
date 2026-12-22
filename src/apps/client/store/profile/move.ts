@@ -5,10 +5,12 @@
 // from it. It goes with step 9 of #502, once no phone can still have one.
 import { readFile, dropFile } from '../../lib/save-file.ts'
 import { keepToken } from '../../lib/remote.ts'
-import { setAsideText } from '../../lib/set-aside.ts'
+import { type Broken } from '../../lib/saved-data.ts'
+import { setAside, setAsideText } from '../../lib/set-aside.ts'
 import { parseAs } from '../../lib/stored.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
+import { mendFile } from './move-mend.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { save, saveNow } from './save.ts'
 import { adoptShape, recsShape, userShape } from './shapes.ts'
@@ -21,6 +23,8 @@ export type Raw = { [K in keyof Save]?: K extends 'S' | 'sync' ? unknown : Save[
   untimed?: boolean
   /** How much of it could not be read, and was set aside. */
   aside?: number
+  /** What of it was left out already. */
+  left?: Broken[]
 }
 
 const COPY = 'gym_state_v1'
@@ -125,7 +129,7 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
   if (!who) {
     if (hasData(here) && (!hasData(saved) || (!newer && saved._ts !== here._ts))) return
     if (raw.owner) return // of an account that is not signed in: its own copy is the one in the storage
-    raw.S = file
+    raw.S = mendedFrom(raw, file)?.S ?? file
     raw.sync = null
     return
   }
@@ -135,9 +139,10 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
   const named = ownerOf(of, saved)
   if ((raw.owner && raw.owner !== who) || named?.owner !== who) return
   raw.owner = who
+  const mended = mendedFrom(raw, file)
   const base = raw.pairing?.base
-  const known = parseAs(recsShape, JSON.stringify(named.sync ?? null)) as Recs | null
-  if (known?.owner === who && (!base || known.server === base)) {
+  const known = recsIn(named.sync)
+  if (!mended && known?.owner === who && (!base || known.server === base)) {
     // What the sync knew of it, when the storage had no room for that.
     raw.sync = known
     raw.untimed = !known.edits
@@ -146,7 +151,17 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
     if (!raw.S) raw.sync = null
     raw.untimed = true
   }
-  raw.S = file
+  raw.left = mended?.left
+  raw.S = mended?.S ?? file
+}
+const recsIn = (v: unknown) => parseAs(recsShape, JSON.stringify(v ?? null)) as Recs | null
+
+/** The file with what cannot be read in it taken from the storage; null where there is nothing to mend, or nothing to
+    mend it with (loading.ts does what it can then). */
+function mendedFrom(raw: Raw, file: Doc) {
+  const mended = raw.S ? mendFile(file, raw.S as Doc, recsIn(raw.sync)?.known ?? {}) : null
+  if (mended) raw.aside = (raw.aside ?? 0) + setAside(mended.broken, 'file', raw.user?.id ?? '')
+  return mended
 }
 
 interface Named {

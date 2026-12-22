@@ -5,7 +5,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
-import { putSave } from './utils/saved.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(),
   setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(),
@@ -19,7 +18,7 @@ let host, root, original
 
 beforeEach(() => {
   original = useStore.getState()
-  putSave({ guest: true })
+  useStore.getState().setGuest(true)
   window.location.hash = '#/workout'
   window.scrollTo = vi.fn()
   const S = structuredClone(DEF)
