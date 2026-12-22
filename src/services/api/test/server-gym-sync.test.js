@@ -41,7 +41,7 @@ async function startServer(t, { env = {}, state = DOC } = {}) {
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
-  const api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
+  const api = h.api = `http://127.0.0.1:${await boundPort(child, () => h.log)}`;
   h.req = async (method, p, { body, cookie } = {}) => {
     const r = await fetch(api + p, {
       method,
@@ -202,4 +202,51 @@ test('a device hears that the server was put back to an earlier backup, and its 
   const again = await push(h, { start: all.start, read: all.cursor, changes: [change('w2', { opId: 'pb-again' })] });
   assert.deepEqual([again.results[0].status, again.putBackTo], ['ok', null]);
   assert.equal((await push(h, { changes: [change('w4')] })).results[0].status, 'ok');
+});
+
+test('the server switches kg and lb: once, for every device, and an assistant writes on it again in the new unit', async t => {
+  const h = await startServer(t, { env: { DATABASE_URL: await freshDb() }, state: { ...DOC, exWeights: { squat: { w: 100 } } } });
+  const first = (await h.ready()).body;
+  const flip = (input, who = { cookie: h.cookie }) => h.req('POST', '/api/trpc/sync.switchUnit', { ...who, body: input });
+  assert.equal((await flip({ unit: 'lb', convert: true }, {})).status, 401);
+  for (const bad of [{}, { unit: 'stone', convert: true }, { unit: 'lb' }]) assert.equal((await flip(bad)).status, 400, JSON.stringify(bad));
+
+  // An assistant has read the profile in kg.
+  const made = await h.req('POST', '/api/trpc/tokens.create', { cookie: h.cookie, body: { name: 'AI', scopes: { workouts: 'apply' } } });
+  assert.equal(made.status, 200, JSON.stringify(made.body));
+  const token = (m, op, body) => fetch(h.api + '/api/trpc/tokenData.' + op, {
+    method: m, headers: { Authorization: 'Bearer ' + made.body.token, 'Content-Type': 'application/json' }, body: body && JSON.stringify(body)
+  }).then(async r => ({ status: r.status, body: flat(await r.json()) }));
+  const read = (await token('GET', 'get')).body;
+  assert.equal(read.state.unit, 'kg');
+
+  const heard = { start: first.start, read: first.cursor };
+  const one = await flip({ unit: 'lb', convert: true, ...heard });
+  assert.equal(one.status, 200, JSON.stringify(one.body));
+  const { now, ...answer } = one.body;
+  assert.equal(typeof now, 'number');
+  assert.ok(answer.seq > first.cursor);
+  assert.deepEqual(answer, { unit: 'lb', convert: true, seq: answer.seq, start: first.start, putBackTo: null });
+  // The answer was lost and it asks again, or another device asks for the same with the other choice.
+  for (const convert of [true, false]) assert.deepEqual({ ...(await flip({ unit: 'lb', convert, ...heard })).body, now }, one.body);
+
+  const pulled = (await h.req('GET', queryPath('sync.pull', { since: first.cursor, ...heard }), { cookie: h.cookie })).body;
+  assert.deepEqual(pulled.records.map(r => r.id), ['unit', 'unitSet', ...pulled.records.slice(2).map(r => r.id)]);
+  assert.equal(pulled.records[0].seq, answer.seq);
+  assert.equal(pulled.records.find(r => r.kind === 'workout').data.entries[0].sets[0].w, 220.5);
+
+  // Its write over what it read is refused, with the profile as it is now.
+  const add = S => ({ ...S, workouts: [...S.workouts, { id: 'ai', d: '2026-12-02', entries: [{ id: 'squat', sets: [{ w: 100, r: 5 }] }] }] });
+  const stale = await token('POST', 'put', { state: add(read.state), baseRev: read.rev });
+  assert.equal(stale.status, 409);
+  assert.equal(stale.body.state.unit, 'lb');
+  assert.deepEqual(stale.body.state.workouts.map(w => [w.id, w.entries[0].sets[0].w]), [['w1', 220.5]]);
+  assert.equal((await token('POST', 'put', { state: add(stale.body.state), baseRev: stale.body.rev })).status, 200);
+
+  // A device that heard of more than this server has (it was put back to a backup) changes nothing before it has read it.
+  const lost = await flip({ unit: 'kg', convert: true, start: 'another', read: 999999 });
+  assert.equal(lost.status, 200);
+  assert.notEqual(lost.body.putBackTo, null);
+  assert.equal(lost.body.unit, 'lb');
+  assert.equal((await token('GET', 'get')).body.state.unit, 'lb');
 });

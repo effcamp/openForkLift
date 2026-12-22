@@ -63,7 +63,8 @@ const REST: Record<string, { path: string; method?: string }> = {
   'push.subscribe': post('/api/push/subscribe'),
   'push.unsubscribe': post('/api/push/unsubscribe'),
   'sync.pull': { path: '/api/gym/sync' },
-  'sync.push': post('/api/gym/sync')
+  'sync.push': post('/api/gym/sync'),
+  'sync.switchUnit': post('/api/gym/unit')
 }
 const asQuery = (path: string, input: unknown) =>
   path + (input ? '?' + new URLSearchParams(input as Record<string, string>).toString() : '')

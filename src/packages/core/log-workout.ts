@@ -469,16 +469,16 @@ function logHead(
   S: Profile,
   input: LogInput | null | undefined,
   now: number,
-  fallbackUnit: string | null | undefined,
+  fallback: { unit?: string | null; speedUnit?: string | null },
   problems: LogProblem[]
 ): LogHead {
   const today = dayOf(now)
   const { date, dur } = whenProblems(input, today, problems)
   const profileUnit = S.unit === 'lb' ? 'lb' : 'kg'
-  const unit = input?.unit ?? (fallbackUnit === 'lb' || fallbackUnit === 'kg' ? fallbackUnit : profileUnit)
+  const unit = input?.unit ?? (fallback.unit === 'lb' || fallback.unit === 'kg' ? fallback.unit : profileUnit)
   if (unit !== 'kg' && unit !== 'lb') problems.push({ field: 'unit', problem: "must be 'kg' or 'lb'" })
   // Cardio speeds and distances: in the unit given, else the profile's speed unit; stored in km/h and km.
-  const speedUnit = input?.speedUnit ?? speedUnitOf(S)
+  const speedUnit = input?.speedUnit ?? fallback.speedUnit ?? speedUnitOf(S)
   if (speedUnit !== 'kmh' && speedUnit !== 'mph')
     problems.push({ field: 'speedUnit', problem: "must be 'kmh' or 'mph'" })
   return { date, today, dur: dur ?? undefined, unit, profileUnit, speedUnit }
@@ -608,7 +608,7 @@ function requestId(input: LogInput, exercises: LogExercise[], dur: number | unde
  * Returns { workout, past, customEx, resolved } or { problems }: every problem in the whole
  * description at once, so one round trip to the user settles them all.
  *
- * `unit` is what a description without its own unit is read in, and `meanings` what each
+ * `unit` and `speedUnit` are what a description without its own is read in, and `meanings` what each
  * dumbbell weight means (exercise id → 'as' | 'each' | 'total'). The caller fixes both once per
  * request, from the profile as it first read it: another device switching kg ↔ lb, or a
  * dumbbell default from each to total, between two attempts must not change what the same 20 is.
@@ -618,12 +618,17 @@ export function buildLoggedWorkout(
   input: LogInput | null | undefined,
   {
     now = Date.now(),
-    unit: fallbackUnit,
-    meanings
-  }: { now?: number; unit?: string | null; meanings?: Record<string, string> | null } = {}
+    meanings,
+    ...fallback
+  }: {
+    now?: number
+    unit?: string | null
+    speedUnit?: string | null
+    meanings?: Record<string, string> | null
+  } = {}
 ): LoggedWorkout | { problems: LogProblem[] } {
   const problems: LogProblem[] = []
-  const h = logHead(S, input, now, fallbackUnit, problems)
+  const h = logHead(S, input, now, fallback, problems)
   const { unit, profileUnit } = h
   const toProfile: ToProfile = {
     toKg: w => (unit === 'lb' ? w * LB_TO_KG : w),

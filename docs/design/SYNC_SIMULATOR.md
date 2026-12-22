@@ -25,12 +25,19 @@ From `src/apps/client`:
 | `pnpm sim:sync` | The runs 1 to 3000, in a few minutes |
 | `pnpm sim:sync --runs 500 --from 3001` | Others: a number of runs and the first seed. `--jobs 2` on a busy machine |
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
+| `pnpm sim:sync --beside` | The same runs beside a newer app that has the server switch the unit (`sync.switchUnit`), one to three times in each |
 | `pnpm sim:sync --run '{…}'` | One run again, with every push and pull |
 
 **Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
 long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
 how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
 the order of a list was sure (48%). A change that makes the first grow or the second shrink has put holes in the net.
+
+The two devices do not call `sync.switchUnit` yet, so `--beside` has a third do it. Its runs are apart from the others,
+which stay the same, and so do the counts of the known failures. It has no counts of its own: a failure it does not know is what matters.
+It may end with "more often than before": a deletion comes back about twice as often after the server was put back, since a
+switch right after that writes every record anew before the device that knew of the deletion is there again.
+The quick size plays 15 of them. Once the app makes the call, its own switch is this step.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
 those again:

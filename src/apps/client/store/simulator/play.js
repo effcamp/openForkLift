@@ -58,6 +58,17 @@ export function writeRun(seed) {
   }
 }
 
+/** The run of a seed, with a newer app beside it that has the server switch the unit (sync.switchUnit), one to three
+    times. A run of its own: those of `writeRun` stay what they were. */
+export function writeRunBeside(seed) {
+  const run = writeRun(seed)
+  const random = randomFrom(seed + 1_000_000)
+  const rnd = n => Math.floor(random() * n)
+  const steps = [...run.steps]
+  for (let i = rnd(3); i >= 0; i--) steps.splice(rnd(steps.length + 1), 0, { wait: [200, 2000, 20_000][rnd(3)], by: 'server', do: 'switch unit', convert: rnd(3) > 0 })
+  return { ...run, steps: steps.map((s, i) => ({ ...s, n: i + 1 })) }
+}
+
 // ---------------------------------------------------------------- playing it
 
 /** Plays a run, and answers { problems, log, judged }: what is wrong at the end, what happened, and how much could
@@ -274,6 +285,19 @@ const SERVER = {
   'server restart'({ w }, _s, say) {
     say('is started again')
     w.server.noteStart()
+  },
+  // Asked for by a newer app than the two devices have.
+  'switch unit'(game, { convert }, say) {
+    const { server, clock } = game.w
+    const was = server.profile()
+    const to = was.unit === 'lb' ? 'kg' : 'lb'
+    server.switchUnit(to, convert)
+    const is = shown(server.profile())
+    const should = new Map([...shown(was)].map(([key, r]) => [key, r.n !== undefined && convert ? { ...r, n: converted(r.n, was.unit, to) } : r]))
+    should.set('unit', { ...is.get('unit'), t: to })
+    compare(game, { n: 0 }, should, is)
+    game.history.note(shown(was), should, { at: clock, by: 'server', timed: true, convert })
+    say(`switches to ${to} for a newer app, ${convert ? 'converting the numbers' : 'keeping the numbers'}`)
   },
   'back up'(game, _s, say) {
     say('is backed up')

@@ -20,6 +20,7 @@
     "db:generate": "drizzle-kit generate"
   },
   "dependencies": {
+    "@forklift/core": "workspace:*",
     "drizzle-orm": "catalog:",
     "postgres": "catalog:"
   },
