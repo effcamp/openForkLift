@@ -31,7 +31,7 @@ test('an exercise is skipped, and the sets there was no time for are no miss', a
   await routine.click()
   await expect(page.getByRole('checkbox', { name: 'Set 1 done' }).first()).toBeVisible()
   await page.context().setOffline(true)
-  const weight = await weightOf(page, name)
+  const { weight, unit } = await weightOf(page, name)
 
   // Skip: one tap, the next exercise opens, and Undo takes it back.
   const units = page.locator('.wl-unit')
@@ -55,7 +55,7 @@ test('an exercise is skipped, and the sets there was no time for are no miss', a
   // Out of time: what is left is cut, and the workout is saved with what was done.
   await page.getByRole('button', { name: /Finish workout early/ }).click()
   await page.getByRole('dialog').getByText('Ran out of time').click()
-  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} × 8 · same again`)
+  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} ${unit} × 8 · same again`)
   await page.getByRole('button', { name: 'Nice!' }).click()
 
   // The history says how much was cut.

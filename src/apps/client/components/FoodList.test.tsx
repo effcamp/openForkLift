@@ -56,6 +56,7 @@ const serve = (more: Parameters<typeof fakeServer>[0] = {}) =>
       hasMore: false
     }),
     'food.foods.sources': () => ({ sources: [] }),
+    'food.pantry.list': () => ({ items: [] }),
     'food.favourites.list': () => ({ items: [food('f4', 'Yogurt')] }),
     'food.servings.list': () => ({ items: [] }),
     'food.recipes.list': () => ({ items: [recipe] }),

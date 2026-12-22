@@ -3,6 +3,7 @@
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { barcodePath, canScan, scanFoodBarcode } from '../lib/food-scan.ts'
+import { putAway } from '../lib/put-away.ts'
 import { askPhoto, keepPhoto } from '../lib/label-scan.ts'
 import { menuPopover } from '../sheets.tsx'
 
@@ -23,6 +24,22 @@ export async function startBarcode(
     if (s) nav(barcodePath(s.code, { ...ctx, format: s.format }))
   } catch (e) {
     // a scanner that will not start still leaves typing the code
+    toast((e as Error).message)
+    nav(barcodePath(null, ctx))
+  }
+}
+
+/** Putting shopping away: one barcode after the other into the pantry, without leaving the camera. A
+ *  browser has no scanner that stays open: there a code is typed, one at a time. */
+export async function startPutAway(
+  nav: Nav,
+  ctx: { date: string | null; meal: string | null; to: string; tab: string | null }
+): Promise<void> {
+  if (!canScan()) return nav(barcodePath(null, ctx))
+  try {
+    const { fill } = await putAway()
+    if (fill) nav(barcodePath(fill, ctx))
+  } catch (e) {
     toast((e as Error).message)
     nav(barcodePath(null, ctx))
   }

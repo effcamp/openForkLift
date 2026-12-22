@@ -21,7 +21,7 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
   const routine = page.getByText(name).first()
   await openAppWithHistory(page, '/#/workout', routine)
   await page.context().setOffline(true)
-  const weight = await weightOf(page, name)
+  const { weight, unit } = await weightOf(page, name)
 
   // The start sheet has the switch; any workout picked then opens its quick version.
   await page.goto('/#/home')
@@ -51,7 +51,7 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
     await expect(page.locator('.whdr')).toContainText(`${done}/4`)
   }
   await page.getByRole('dialog').getByRole('button', { name: 'Finish workout' }).click()
-  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} × 8`)
+  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} ${unit} × 8`)
   await page.getByRole('button', { name: 'Nice!' }).click()
 
   await page.goto('/#/history')

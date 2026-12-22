@@ -92,6 +92,8 @@ void test('each food procedure answers, and what it wrote can go again', async t
   assert.equal(data(await h.mutate('diary.copy', { fromDate: DAY, toDate: '2026-12-15' })).entries.length, 3);
   const recipe = data(await h.mutate('recipes.create', { name: 'Bowl', servings: 2, cookedWeightG: null, ingredients: [{ foodId: food.id, amount: 300, unit: 'g' }] })).recipe;
   assert.deepEqual(data(await h.mutate('favourites.set', { foodId: food.id, on: true })), { favourite: true });
+  assert.equal(data(await h.mutate('pantry.put', { barcode: '4006381333931' })).food.id, food.id);
+  assert.equal(data(await h.mutate('pantry.put', { foodId: food.id })).was, 'home');
   data(await h.mutate('servings.add', { foodId: food.id, label: 'my bowl', quantity: 250, unit: 'g' }));
   data(await h.mutate('targets.set', { effectiveFrom: '2026-12-01', targets: { energy: 2200, protein: 160, carbohydrate: 220, fat: 70 } }));
   assert.equal(data(await h.mutate('me.update', { energyUnit: 'kj', settings: { macroPerKg: { protein: 2 } } })).user.energyUnit, 'kj');
@@ -123,6 +125,7 @@ void test('each food procedure answers, and what it wrote can go again', async t
     ['foods.barcode', { code: '4006381333931' }],
     ['foods.sources'],
     ['favourites.list'],
+    ['pantry.list'],
     ['servings.list'],
     ['recipes.list'],
     ['recipes.get', { id: recipe.id }],
@@ -142,6 +145,7 @@ void test('each food procedure answers, and what it wrote can go again', async t
   assert.equal(data(await h.query('diary.day', { date: DAY })).totals.food.totals.energy, 63 + 126 + 63);
 
   // And all of it goes again. A diary entry answers what it was.
+  assert.deepEqual(data(await h.mutate('pantry.take', { foodId: food.id, forget: true })), { ok: true });
   const gone = data(await h.mutate('diary.remove', { id: entry.id }));
   assert.deepEqual([gone.ok, gone.entry.id, gone.entry.name], [true, entry.id, 'Test skyr']);
   const stackId = data(await h.query('stack.list', { date: DAY })).items[0].id;

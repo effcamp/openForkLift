@@ -119,12 +119,12 @@ export const onDevice = async (page: Page, name: string): Promise<number[]> =>
     }, name)
   )
 
-/** The weight this device has for the first lift with one in the routine of this name, as the app writes it: "60 kg". The
- *  account's unit is another spec's to switch, so a test that reads a weight off the screen asks here. */
-export const weightOf = (page: Page, name: string): Promise<string> =>
+/** The weight this device has for the first lift with one in the routine of this name, and its unit. The account's unit
+ *  is another spec's to switch, so a test that reads a weight off the screen asks here. */
+export const weightOf = (page: Page, name: string): Promise<{ weight?: number; unit: string }> =>
   page.evaluate(n => {
     type Copy = { unit?: string; routines?: { name: string; ex: { weight?: number }[] }[] }
     const S = (JSON.parse(localStorage.getItem('forklift.save') ?? '{}') as { S?: Copy }).S ?? {}
     const weight = S.routines?.find(r => r.name === n)?.ex.find(e => e.weight)?.weight
-    return `${weight} ${S.unit ?? 'kg'}`
+    return { weight, unit: S.unit ?? 'kg' }
   }, name)

@@ -27,6 +27,7 @@ import type {
   NutrientMap,
   NutrientReport,
   NutrientSources,
+  PantryItem,
   RecentRecipe,
   Recipe,
   RecipeDraft,
@@ -112,6 +113,17 @@ export interface FoodOps {
 
   'favourites.list': Op<undefined, { items: Food[] }>
   'favourites.set': Op<Parsed<'setFavouriteInput'>, { favourite: boolean }>
+  /** What the person has at home, newest first, then what is used up. */
+  'pantry.list': Op<undefined, { items: PantryItem[] }>
+  /**
+   * `was`: how the pantry had it before. At home, it stays there once; used up, it is back. No food: a
+   * barcode nobody knows yet, kept as it is.
+   */
+  'pantry.put': Op<
+    Parsed<'putPantryInput'>,
+    { was: 'new' | 'home' | 'usedUp'; barcode: string | null; food: Food | null }
+  >
+  'pantry.take': Op<Parsed<'takePantryInput'>, Ok>
   'servings.list': Op<undefined, { items: MyServing[] }>
   'servings.add': Op<Parsed<'userServingSchema'>, { serving: MyServing }>
   'servings.remove': Op<Parsed<'servingIdInput'>, Ok>

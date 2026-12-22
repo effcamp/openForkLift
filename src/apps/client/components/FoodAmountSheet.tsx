@@ -15,6 +15,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 import { MoreButton, type ItemActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
+import { PantryButton } from './PantryActions.tsx'
 import QuickMark from './QuickMark.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
 
@@ -199,6 +200,7 @@ function AmountSheet({
   onIngredients,
   onDelete,
   onDuplicate,
+  onForget,
   foodId,
   favourite,
   close
@@ -245,7 +247,14 @@ function AmountSheet({
           {brand && <div className="muted small">{brand}</div>}
         </div>
         {favourite && <Star food={favourite} />}
-        <MoreButton name={name} close={close} onEdit={onEdit} onDuplicate={onDuplicate} onDelete={onDelete} />
+        <MoreButton
+          name={name}
+          close={close}
+          onEdit={onEdit}
+          onDuplicate={onDuplicate}
+          onForget={onForget}
+          onDelete={onDelete}
+        />
       </div>
       <div className="food-amount-row">
         <NumberField
@@ -285,6 +294,7 @@ function AmountSheet({
           onForgot={() => pickUnit(unitOptions(b0)[0]?.value ?? 'g')}
         />
       )}
+      {favourite && <PantryButton food={favourite} />}
       {onIngredients && (
         <Button size="sm" variant="tinted" icon="list" className="food-portion-btn" onClick={then(onIngredients)}>
           {t('Change ingredients')}

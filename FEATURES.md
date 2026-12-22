@@ -192,6 +192,7 @@ Health Connect (openScale) and manual entry. Reading the scale itself over Bluet
 | Feature | What it does | Where | Call | Why |
 |---|---|---|---|---|
 | Barcode scanner | Camera scan → local catalogue → Open Food Facts | `nut/mobile/android/…/OnScanPlugin.java`, `ScanActivity.java`, `/api/v1/barcode/[code]`; gym has ML Kit scanning too (`gym/lib/scan.ts`) | rewrite | One ML Kit scanner in the merged app; server lookup chain kept |
+| Pantry | What is at home: put away by scanning one product after the other, logged from, or picked for a recipe; used up things stay findable | ours, `docs/design/PANTRY.md` | keep | Asked for by the maintainer (2026-12-22): scan while putting groceries away, log later |
 | Nutri-Score, NOVA | From Open Food Facts | barcode route | keep | Free with OFF data |
 | Allergens | 14 label allergens; warns on products you avoid | `nut/src/lib/allergens.ts` | cut | Decided 2026-12-13: cut. Removed in Wave 1 |
 | Add a missing product | Contribute a product from its label | `nut/src/app/(app)/contribute`, `/api/v1/admin/contributions` | rewrite | Keep "add product"; drop the admin moderation queue (single user). The admin queue went in #110; adding a product stays |

@@ -325,6 +325,23 @@ export const setFavouriteInput = z.object({
   on: z.boolean().describe('True to make it a favourite, false to stop.')
 })
 
+/** A food by its id, or whatever has this barcode: one of the two. */
+const pantryWhat = z.object({
+  foodId: z.uuid().optional().describe('The food. Give this or barcode.'),
+  barcode: z.string().min(1).max(64).optional().describe('The digits of a barcode, scanned or typed.'),
+  format: barcodeInput.shape.format
+})
+const ONE_OF = 'Give a foodId or a barcode'
+export const putPantryInput = pantryWhat.refine(p => !p.foodId !== !p.barcode, ONE_OF)
+export const takePantryInput = pantryWhat
+  .extend({
+    forget: z
+      .boolean()
+      .optional()
+      .describe('True to take it off the list for good. When left out it is kept as used up.')
+  })
+  .refine(p => !p.foodId !== !p.barcode, ONE_OF)
+
 export const userServingSchema = z.object({
   foodId: z.uuid().describe('The food the portion is of.'),
   label: z
