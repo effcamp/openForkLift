@@ -7,8 +7,13 @@ openForkLift combines modified copies of:
 - **openGym**, Copyright (C) 2026 Duarte Santos, licensed under the GNU AGPL v3.0.
   See [licenses/openGym.md](licenses/openGym.md).
 
+It also contains code from:
+
+- **openScale**, Copyright (C) 2025 olie.xdev and (C) 2026 openScale contributors, licensed under the GNU
+  GPL v3.0 or later: reading a body scale over Bluetooth. See [licenses/openScale.md](licenses/openScale.md).
+
 The combined work is distributed under the GNU AGPL v3.0 (see [LICENSE](LICENSE)). Third-party
-code and data keep their own licences, as listed in those two files.
+code and data keep their own licences, as listed in those files.
 
 ## App store exception
 
