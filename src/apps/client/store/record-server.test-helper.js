@@ -41,7 +41,7 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
         if (cur && !cur.deleted && same(cur.data, r.data) && cur.ord === r.ord) continue
         rules.write({ ...r, at, unit: S.unit }, cur ?? null)
       }
-      for (const [k, cur] of [...recs]) if (!cur.deleted && !seen.has(k)) rules.write({ kind: cur.kind, id: cur.id, deleted: true, at }, cur)
+      for (const [k, cur] of Array.from(recs)) if (!cur.deleted && !seen.has(k)) rules.write({ kind: cur.kind, id: cur.id, deleted: true, at }, cur)
       if (S.unitSet?.convert === false) rules.relabel(S.unit)
     },
     cursor: rules.cursor,
@@ -57,11 +57,11 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor, known, inflight: null, edits: {}, heard }))
     },
     /** The server starts again, with all it has. */
-    restart: rules.noteStart,
+    restart: () => rules.noteStart(),
     /** All it holds now, for putBack. */
     backup: rules.snapshot,
     /** The server put back to a backup and started. `starts: []` in it: one from before the server noted its starts. */
-    putBack: rules.putBack,
+    putBack: b => rules.putBack(b),
     /** Makes the next requests fail: (err) => throw err, or null to stop. */
     failing: null,
     /** How many records one page of a pull holds. */

@@ -4,6 +4,7 @@
      pnpm sim:sync                          the runs 1 to 3000
      pnpm sim:sync --runs 500 --from 3001   others
      pnpm sim:sync --jobs 2                 on a busy machine
+     pnpm sim:sync --known                  tells of the known failures as well, the shortest of each
      pnpm sim:sync --run '{"seed":…}'       one run again, with all that was sent and answered
 
    It ends with an error when there is a failure that store/simulator/known-failures.js does not have, or many more
@@ -20,6 +21,7 @@ const { values } = parseArgs({
     runs: { type: 'string', default: String(OFTEN_OF) },
     from: { type: 'string', default: '1' },
     jobs: { type: 'string', default: String(Math.max(1, Math.min(6, availableParallelism() >> 2))) },
+    known: { type: 'boolean', default: false },
     run: { type: 'string' },
   },
 })
@@ -53,21 +55,21 @@ async function playMany() {
   let broken = 0
   const worker = async () => {
     for (let part = parts.shift(); part; part = parts.shift()) {
-      const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs })
+      const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs, ...(values.known && { VITE_SIM_KNOWN: 1 }) })
       const got = text.split('\n').filter(Boolean).map(line => JSON.parse(line))
       results.push(...got)
       if (code || got.length !== part.runs) {
         broken++
         console.log(`The runs from ${part.from} did not get to their end:\n${said}`)
       }
-      for (const r of got) if (r.text) console.log(r.text + '\n')
+      for (const r of got) if (r.text && r.cause === null) console.log(r.text + '\n')
       if (process.stdout.isTTY) console.log(`${results.length} of ${runs} runs`)
     }
   }
   await Promise.all(Array.from({ length: jobs }, worker))
 
-  const fresh = results.filter(r => r.text).length
-  console.log(`${results.length} runs from ${from}: ${results.filter(r => !r.text && r.cause === null).length} well, ${fresh} with a new failure.`)
+  const fresh = results.filter(r => r.text && r.cause === null).length
+  console.log(`${results.length} runs from ${from}: ${results.filter(r => r.well).length} well, ${fresh} with a new failure.`)
   let more = 0
   KNOWN.forEach((known, i) => {
     const n = results.filter(r => r.cause === i).length
@@ -75,6 +77,8 @@ async function playMany() {
     const tooMany = n > 2 * before + 5
     if (tooMany) more++
     console.log(`${String(n).padStart(5)}  ${known.cause} (${known.issue}; before: ${Math.round(before)})${tooMany ? '  MORE OFTEN THAN BEFORE' : ''}`)
+    const [shortest] = results.filter(r => r.text && r.cause === i).sort((a, b) => a.text.length - b.text.length)
+    if (shortest) console.log(shortest.text + '\n')
   })
   return fresh || more || broken ? 1 : 0
 }

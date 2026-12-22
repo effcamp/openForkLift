@@ -41,9 +41,9 @@ export const FAULTS = {
     kind: 'never in step',
     pull: (_server, _d, got) => ({ ...got, records: got.records.map(r => ({ ...r, ord: null })) }),
   },
-  'the browser says it saved, and did not': {
+  'without a connection, a save says it is done and is not': {
     kind: 'edit lost',
-    save: () => true,
+    save: d => d.link === 'down',
     // It takes a stop before the edit is sent to see this one.
     run: {
       seed: 0, other: 'browser', page: 1000, skew: [0, 0],

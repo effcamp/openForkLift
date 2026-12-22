@@ -7,13 +7,14 @@
    Nothing in here knows what the app keeps where. That is what lets the same runs go on when it keeps it in
    another way. */
 import { AsyncLocalStorage } from 'node:async_hooks'
+import { instantAt } from '@forklift/core/time'
 import { pretendServer } from '@forklift/db/pretend-server'
 import { phoneFiles } from '../../test/utils/phone-files.ts'
 
 const running = new AsyncLocalStorage()
 const real = { setTimeout, clearTimeout, setImmediate, Date, random: Math.random, localStorage: globalThis.localStorage }
 
-export const START = Date.UTC(2026, 11, 1, 12)
+export const START = instantAt('2026-12-01', '12:00', 'UTC')
 export const USER = { id: 'me', name: 'Me' }
 export const BASE = 'https://gym.example.com'
 
@@ -65,7 +66,7 @@ export function createWorld({ page = 1000 } = {}) {
         wire: [],
         /** How much more fits, in characters; null: enough. `disk`: what all the phone's files
             may come to. */
-        room: null, disk: null,
+        room: null, disk: Infinity,
         /** Writes that were refused for want of room, so far. */
         refused: { storage: 0, files: 0 },
         /** Whether the app has heard the server's time, and soon enough, since this device's clock was last changed. */
@@ -92,7 +93,7 @@ export function createWorld({ page = 1000 } = {}) {
     async tell(d, type) {
       const p = d.process
       if (!p || p.dead) return
-      for (const l of [...p.listeners]) if (l.type === type && !p.dead) w.inside(p, () => l.fn({ type, persisted: true }))
+      for (const l of p.listeners.slice()) if (l.type === type && !p.dead) w.inside(p, () => l.fn({ type, persisted: true }))
       await w.idle()
     },
 
@@ -136,32 +137,42 @@ export function createWorld({ page = 1000 } = {}) {
 const secondsOf = at => (at > START - 1e9 ? `at ${(at - START) / 1000} s` : 'at no known time')
 const recordText = r => `${r.kind} ${r.id}${r.version ? ' version ' + r.version : ''} ${r.deleted ? 'deleted' : JSON.stringify(r.data).slice(0, 160)}${r.ord == null ? '' : ' place ' + r.ord}${r.unit ? ' ' + r.unit : ''}`
 
-function answer(d, path, opts) {
+// What the device last heard of the server, in its question: services/api/server.ts heardIn.
+const heardIn = o => (o.start != null && o.read != null ? { start: o.start, read: Number(o.read) } : undefined)
+
+function pushed(d, { changes: all, ...asked }) {
   const { server, clock } = world
-  const url = new URL(path, 'http://x')
-  // What the device last heard of the server, in its question; what the answer says of it: sync.ts serverStart.
-  const heardIn = o => (o?.start != null && o.read != null ? { start: o.start, read: Number(o.read) } : undefined)
-  if (url.pathname.startsWith('/api/login/')) d.session = true
-  if (url.pathname === '/api/config') return { signed_in: d.session }
-  if (url.pathname === '/api/login/device') return { token: 'token', user: USER }
-  if (url.pathname === '/api/logout') return { ok: !(d.session = false) }
+  const { putBackTo } = server.serverStart(heardIn(asked))
+  const changes = putBackTo === null ? all : [] // as services/api: such a push writes nothing
+  const push = world.fault.push ?? ((s, _d, c) => s.applyChanges(c))
+  const results = push(server, d, changes)
+  world.trace?.(putBackTo !== null ? `${d.name} sends, and is told the server was put back`
+    : `${d.name} sends ${changes.map((c, i) => `${recordText(c)}, made on ${c.baseVersion}, ${secondsOf(c.at)}: ${results[i].status}`).join('; ')}`)
+  return { results, cursor: server.cursor(), ...server.serverStart(), putBackTo, now: clock }
+}
+function pulled(d, asked) {
+  const { server, clock } = world
+  const got = server.changesSince(Number(asked.since) || 0, world.page)
+  if (got.records.length) world.trace?.(`${d.name} gets ${got.records.map(recordText).join('; ')}`)
+  return { ...(world.fault.pull?.(server, d, got) ?? got), ...server.serverStart(heardIn(asked)), now: clock }
+}
+
+const ROUTES = {
+  '/api/config': d => ({ signed_in: d.session }),
+  '/api/login/device': d => { d.session = true; return { token: 'token', user: USER } },
+  '/api/login/password': d => { d.session = true; return { user: USER } },
+  '/api/logout': d => { d.session = false; return { ok: true } },
+}
+const SIGNED_IN = {
+  '/api/me': () => ({ user: USER }),
+  '/api/gym/sync': (d, asked, body) => (body ? pushed(d, body) : pulled(d, asked)),
+}
+function answer(d, path, opts) {
+  const { pathname, searchParams } = new URL(path, 'http://x')
+  if (ROUTES[pathname]) return ROUTES[pathname](d)
   if (!d.session) throw Object.assign(new Error('not signed in'), { status: 401 })
-  if (url.pathname === '/api/gym/sync' && opts?.method === 'POST') {
-    const { changes: all, ...asked } = JSON.parse(opts.body)
-    const { putBackTo } = server.serverStart(heardIn(asked))
-    const changes = putBackTo === null ? all : [] // as services/api: such a push writes nothing
-    const push = world.fault.push ?? ((s, _d, c) => s.applyChanges(c))
-    const results = push(server, d, changes)
-    world.trace?.(putBackTo !== null ? `${d.name} sends, and is told the server was put back` : `${d.name} sends ${changes.map((c, i) => `${recordText(c)}, made on ${c.baseVersion}, ${secondsOf(c.at)}: ${results[i].status}`).join('; ')}`)
-    return { results, cursor: server.cursor(), ...server.serverStart(), putBackTo, now: clock }
-  }
-  if (url.pathname === '/api/gym/sync') {
-    const got = server.changesSince(Number(url.searchParams.get('since')) || 0, world.page)
-    if (got.records.length) world.trace?.(`${d.name} gets ${got.records.map(recordText).join('; ')}`)
-    return { ...(world.fault.pull?.(server, d, got) ?? got), ...server.serverStart(heardIn(Object.fromEntries(url.searchParams))), now: clock }
-  }
-  if (url.pathname === '/api/me' || url.pathname === '/api/login/password') return { user: USER }
-  throw Object.assign(new Error('not found'), { status: 404 })
+  if (!SIGNED_IN[pathname]) throw Object.assign(new Error('not found'), { status: 404 })
+  return SIGNED_IN[pathname](d, Object.fromEntries(searchParams), opts?.method === 'POST' ? JSON.parse(opts.body) : null)
 }
 
 /** A request of the app: lib/api.ts, as the test puts it in place. */
@@ -182,14 +193,16 @@ export async function request(path, opts) {
     const lose = () => { if (!p.dead) reject(offline()) }
     const arrive = () => {
       // It gets there also when the app that sent it is gone by now.
-      let a, refused
-      try { a = JSON.parse(JSON.stringify(answer(d, path, opts))) } catch (e) { refused = e }
+      let tell
+      try {
+        const a = JSON.parse(JSON.stringify(answer(d, path, opts)))
+        tell = () => resolve(a)
+      } catch (e) { tell = () => reject(e instanceof Error ? e : new Error(String(e))) }
       if (p.dead) return
       d.wire.push({ what: 'the answer', p, lose, arrive() {
         if (p.dead) return
         heard()
-        if (refused) reject(refused)
-        else resolve(a)
+        tell()
       } })
     }
     d.wire.push({ what: 'the request', p, lose, arrive })
@@ -242,9 +255,9 @@ const storage = {
 // the one the app is stopped at, and a write that does not fit is refused halfway.
 const filesOf = d => phoneFiles({
   files: d.files,
-  at(step, path) {
-    if (!writes()) return new Promise(() => {})
-    if (step !== 'written' || d.disk === null || size(d.files) + (d.files.get('DATA/' + path)?.length ?? 0) <= d.disk) return
+  async at(step, path) {
+    if (!writes()) await new Promise(() => {})
+    if (step !== 'written' || size(d.files) + (d.files.get('DATA/' + path)?.length ?? 0) <= d.disk) return
     d.refused.files++
     throw new Error('No space left on device')
   },
@@ -259,9 +272,9 @@ export const SecureStorage = {
 
 /** Fills a device up, but for `room` characters; null: room enough again. On a phone the disk may be full as well,
     but for `disk` characters. */
-export function fill(d, room, disk = null) {
+export function fill(d, room, disk = Infinity) {
   d.room = room
-  d.disk = disk === null ? null : size(d.files) + disk
+  d.disk = size(d.files) + disk
 }
 export const used = d => size(d.storage)
 
@@ -280,7 +293,7 @@ function worldTimeout(fn, ms = 0, ...args) {
   const p = here()
   if (!p) return real.setTimeout(fn, ms, ...args)
   const id = ++timerId
-  if (!p.dead) p.timers.set(id, { at: world.clock + Math.max(0, Number(ms) || 0), run: () => fn(...args) })
+  if (!p.dead) p.timers.set(id, { at: world.clock + Math.max(0, ms || 0), run: () => fn(...args) })
   return id
 }
 function worldClear(id) {
@@ -292,7 +305,7 @@ function worldClear(id) {
 /** Puts the world in place of what the app would find; the answer puts all back. */
 export function installWorld() {
   const targets = [window, document]
-  const own = targets.map(t => t.addEventListener)
+  const own = targets.map(t => Reflect.get(t, 'addEventListener'))
   targets.forEach((t, i) => {
     t.addEventListener = function (type, fn, ...rest) {
       const p = here()

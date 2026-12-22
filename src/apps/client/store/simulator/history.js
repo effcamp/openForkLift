@@ -18,9 +18,9 @@ export function createHistory(first) {
     if (!records.has(key)) records.set(key, [{ i: 0, at: -Infinity, by: 'start', t: undefined, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
     return records.get(key)
   }
-  // The last edit that left what is shown.
+  // The last edit that left what is shown. A record that was only moved in its list shows what the edit before left.
   const shownFrom = (key, was) => {
-    const same = key === 'unit' ? e => e.mark === was?.mark : e => e.t === was?.t
+    const same = key === 'unit' ? e => e.mark === was?.mark : e => e.t === was?.t && !e.moved
     return of(key).findLast(same)?.i ?? -1
   }
   /** Whether `f` is surely the later edit of the two: made on what `e` left, on the same device, or by the clock. */
@@ -55,7 +55,7 @@ export function createHistory(first) {
     /** A list put in another order writes the whole record of what was moved: what it showed then may stand. */
     noteMoved(before, how) {
       for (const [key, was] of before)
-        if (key.startsWith('routine ')) of(key).push({ ...how, i: of(key).length, t: was.t, n: was.n, before: was.t, saw: shownFrom(key, was), firm: false, unit: before.get('unit').t, knows: switchesIn(before.get('unit')) })
+        if (key.startsWith('routine ')) of(key).push({ ...how, i: of(key).length, t: was.t, n: was.n, before: was.t, saw: shownFrom(key, was), firm: false, moved: true, unit: before.get('unit').t, knows: switchesIn(before.get('unit')) })
     },
 
     /** The server is put back to an older copy, which shows `kept[0]`; the others are what the signed-in devices show.

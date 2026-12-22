@@ -30,18 +30,21 @@ export function mustSignIn(p) {
 export const edit = (p, change) => p.app.state().update(change)
 export const switchUnit = (p, to, convert) => { void Promise.resolve(p.app.state().setUnit(to, { convert })).catch(() => {}) }
 
+// Until it is done, also when it fails, its screens are not to be used.
+async function back(p, doing) {
+  try { await doing } catch { /* it says so, and stays where it was */ } finally { p.app.away = false }
+}
+
 /** Settings, Disconnect or Sign out, "anyway" where it says that something was not sent. */
 export function leave(p) {
   const s = p.app.state()
   p.app.away = true
-  const done = () => { p.app.away = false }
-  void (p.device.phone ? s.disconnectServer({ force: true }) : s.signOut({ force: true })).then(done, done)
+  void back(p, p.device.phone ? s.disconnectServer({ force: true }) : s.signOut({ force: true }))
 }
 export function signIn(p) {
   const s = p.app.state()
   p.app.away = true
-  const done = () => { p.app.away = false }
-  void (p.device.phone ? s.connectToServer(BASE, 'password', addThem) : inBrowser(s)).then(done, done)
+  void back(p, p.device.phone ? s.connectToServer(BASE, 'password', addThem) : inBrowser(s))
 }
 // As components/PasswordAuth.tsx does.
 async function inBrowser(s) {
@@ -64,18 +67,21 @@ export const converted = (n, from, to) => (from === to ? n : to === 'lb' ? n * L
     a weight in it. A key nothing is shown for is a record that is not there. */
 export function shown(S, who) {
   const out = new Map()
-  for (const w of S.workouts ?? []) out.set('workout ' + w.id, { t: w.note, n: w.entries?.[0]?.sets?.[0]?.w })
+  for (const w of S.workouts ?? []) out.set('workout ' + w.id, noteAndWeight(w))
   for (const r of S.routines ?? []) out.set('routine ' + r.id, { t: r.name, n: r.ex?.[0]?.weight })
-  for (const b of S.bodyweight ?? []) {
-    const day = out.get('weigh-in ' + b.d)
-    const times = readingsOf(b).map(r => r.at).join('+')
-    out.set('weigh-in ' + b.d, { t: day ? day.t + '+' + times : times, n: day ? undefined : b.w })
-  }
+  for (const b of S.bodyweight ?? []) addDay(out, b)
   for (const [id, text] of Object.entries(S.exNotes ?? {})) out.set('note ' + id, { t: text })
   out.set('rest time', { t: String(S.restSec) })
   out.set('unit', { t: S.unit ?? 'kg', mark: S.unitSet?.at ?? 0 })
-  if (who && S.active) out.set('running workout of the ' + who, { t: S.active.note, n: S.active.entries?.[0]?.sets?.[0]?.w })
+  if (who && S.active) out.set('running workout of the ' + who, noteAndWeight(S.active))
   return out
+}
+const noteAndWeight = w => ({ t: w.note, n: w.entries?.[0]?.sets?.[0]?.w })
+// Two devices that weighed in on one day may each have left one for it.
+function addDay(out, b) {
+  const day = out.get('weigh-in ' + b.d)
+  const times = readingsOf(b).map(r => r.at).join('+')
+  out.set('weigh-in ' + b.d, day ? { t: day.t + '+' + times } : { t: times, n: b.w })
 }
 export const routineOrder = S => (S.routines ?? []).map(r => r.id)
 
@@ -94,11 +100,13 @@ export const EDITS = {
     if (!w) return false
     w.note = name
     w.entries[0].sets[0].w = typed(S, kg)
+    return true
   },
   'delete workout'(S, { x }) {
     const w = lately(S.workouts, x)
     if (!w) return false
     S.workouts = S.workouts.filter(o => o !== w)
+    return true
   },
   'add routine': (S, { name, kg }) => { S.routines.push({ id: 'r-' + name, name, ex: [{ id: 'bench', sets: 3, reps: 5, weight: typed(S, kg) }] }) },
   'edit routine'(S, { name, kg, x }) {
@@ -106,11 +114,13 @@ export const EDITS = {
     if (!r) return false
     r.name = name
     r.ex[0].weight = typed(S, kg)
+    return true
   },
   'delete routine'(S, { x }) {
     const r = lately(S.routines, x)
     if (!r) return false
     S.routines = S.routines.filter(o => o !== r)
+    return true
   },
   'move routine'(S, { x, y }) {
     const n = S.routines.length
@@ -118,6 +128,7 @@ export const EDITS = {
     const from = x % n
     const [r] = S.routines.splice(from, 1)
     S.routines.splice((from + 1 + (y % (n - 1))) % n, 0, r)
+    return true
   },
   'weigh in'(S, { n, kg, x, now }) {
     const d = '2026-12-0' + (1 + (x % 4))
@@ -129,29 +140,34 @@ export const EDITS = {
     const day = at(S.bodyweight, x)
     if (!day) return false
     removeWeighIn(S, day.d, readingsOf(day)[0].id, now)
+    return true
   },
   'write note': (S, { name, x }) => { S.exNotes[['bench', 'squat'][x % 2]] = name },
   'delete note'(S, { x }) {
     const id = at(Object.keys(S.exNotes), x)
     if (!id) return false
-    delete S.exNotes[id]
+    S.exNotes = Object.fromEntries(Object.entries(S.exNotes).filter(([k]) => k !== id))
+    return true
   },
   'set rest time': (S, { n }) => { S.restSec = 1000 + n },
   // The workout that runs is on this device alone until it is finished.
   'start workout'(S, { name, kg }) {
     if (S.active) return false
     S.active = session('s-' + name, name, typed(S, kg))
+    return true
   },
   'log a set'(S, { name, kg }) {
     if (!S.active) return false
     S.active.note = name
     S.active.entries[0].sets[0].w = typed(S, kg)
     S.active.entries[0].sets.push({ w: typed(S, kg), r: 5, done: true })
+    return true
   },
   'finish workout'(S) {
     if (!S.active) return false
     S.workouts.push({ ...S.active, end: 2 })
     S.active = null
+    return true
   },
 }
 const bodyWeight = (S, kg) => (S.unit === 'lb' ? Math.round(kg * LB * 10) / 10 : kg)

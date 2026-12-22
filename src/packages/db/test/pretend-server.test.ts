@@ -61,7 +61,7 @@ function randomness(seed: number) {
     x = (Math.imul(x, 1103515245) + 12345) >>> 0
     return (x >>> 8) % n
   }
-  return { rnd, pick: <T>(list: readonly T[]): T => list[rnd(list.length)]! }
+  return { rnd, pick: <T>(list: readonly T[]): T => list[rnd(list.length)] as T }
 }
 type Random = ReturnType<typeof randomness>
 
@@ -92,9 +92,9 @@ function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, numbe
   if (rnd(3)) change.unit = pick(['kg', 'lb'])
   if (!rnd(5)) change.deleted = true
   else change.data = kind === 'workout' || kind === 'routine' ? { id, ...data } : data
-  if (!rnd(40)) delete change[pick(['opId', 'at', 'data', 'baseVersion'])]
-  if (typeof change.opId === 'string') sent.push(change.opId)
-  return change as Partial<Change>
+  const without = rnd(40) ? null : pick(['opId', 'at', 'data', 'baseVersion'])
+  if (without !== 'opId') sent.push(String(change.opId))
+  return Object.fromEntries(Object.entries(change).filter(([key]) => key !== without)) as Partial<Change>
 }
 
 // What an assistant does to the profile it read.
@@ -147,7 +147,11 @@ async function play(seed: number) {
   const heard: [Heard, Heard][] = []
   let backup: Backup | null = null
   const agree = (real: unknown, mine: unknown) =>
-    assert.deepEqual(mine, real, `seed ${seed}: the pretend server (actual) and the real one (expected) differ after\n${did.join('\n')}`)
+    assert.deepEqual(
+      mine,
+      real,
+      `seed ${seed}: the pretend server (actual) and the real one (expected) differ after\n${did.join('\n')}`
+    )
 
   for (let n = 1; n <= 30; n++) {
     clock += 1000 * rnd(20) + 1 // each start has a time of its own
@@ -182,11 +186,17 @@ async function play(seed: number) {
       did.push(`pull, ${limit} at a time`)
       const [real, mine] = [await changesSince(db, since[0], limit), pretend.changesSince(since[1], limit)]
       since = [real.cursor, mine.cursor]
-      agree(real.records.map(r => ranked(r, rankOf(real.records))), mine.records.map(r => ranked(r, rankOf(mine.records))))
+      agree(
+        real.records.map(r => ranked(r, rankOf(real.records))),
+        mine.records.map(r => ranked(r, rankOf(mine.records)))
+      )
       agree(real.more, mine.more)
     }
     const [all, mine] = [(await changesSince(db, 0)).records, pretend.changesSince(0).records]
-    agree(all.map(r => ranked(r, rankOf(all))), mine.map(r => ranked(r, rankOf(mine))))
+    agree(
+      all.map(r => ranked(r, rankOf(all))),
+      mine.map(r => ranked(r, rankOf(mine)))
+    )
     if (heard.length) {
       const [a, b] = pick(heard)
       const [is, says] = [await serverStart(db, a), pretend.serverStart(b)]
@@ -197,7 +207,11 @@ async function play(seed: number) {
     }
     const last = (records: SyncedRecord[]) => records.at(-1)?.seq ?? 0
     const [start, own] = [(await serverStart(db)).start, pretend.serverStart().start]
-    if (start && own) heard.push([{ start, read: last(all) }, { start: own, read: last(mine) }])
+    if (start && own)
+      heard.push([
+        { start, read: last(all) },
+        { start: own, read: last(mine) }
+      ])
   }
   agree(await loadProfile(db), pretend.profile())
 }

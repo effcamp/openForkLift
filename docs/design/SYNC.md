@@ -9,6 +9,8 @@ belongs to no single domain (the day note, the owner, the sessions, the sequence
 its place from). Food has its own schema, `nutrition`, and is not synced this way: the app asks for it
 and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`).
 
+Random orders of edits check all of this from the outside: [SYNC_SIMULATOR.md](SYNC_SIMULATOR.md).
+
 ## The records
 
 What the document becomes (`src/packages/db/records.ts`, without dependencies, so the app uses the

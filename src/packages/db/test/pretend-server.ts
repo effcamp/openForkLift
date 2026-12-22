@@ -52,13 +52,14 @@ const toRecord = (r: Stored): SyncedRecord => ({
 function notMoved(ids: string[], was: string[]): (id: string) => boolean {
   const before = new Map(was.map((id, i) => [id, i]))
   const now = new Map(ids.map((id, i) => [id, i]))
+  // The item before it is the one that was before it, or it is still the first; and the same for the one after it.
+  const beside = (i: number, j: number, step: 1 | -1) => {
+    const next = ids[i + step]
+    return next === undefined ? was[j + step] === undefined : before.get(next) === j + step
+  }
   return id => {
-    const i = now.get(id)!
-    const j = before.get(id)
-    if (j === undefined) return false
-    const pred = i === 0 ? j === 0 : before.get(ids[i - 1]!) === j - 1
-    const succ = i === ids.length - 1 ? j === was.length - 1 : before.get(ids[i + 1]!) === j + 1
-    return pred || succ
+    const [i, j] = [now.get(id), before.get(id)]
+    return i !== undefined && j !== undefined && (beside(i, j, -1) || beside(i, j, 1))
   }
 }
 
@@ -79,7 +80,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
 
   const profileUnit = (): string | null => {
     const r = recs.get('setting:unit')
-    return r && !r.deleted && r.data != null ? String(r.data as string) : null
+    return r && !r.deleted ? ((r.data as string | null) ?? null) : null
   }
   const relabel = (unit: string | null) => {
     for (const r of recs.values()) r.unit = unit
@@ -106,7 +107,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
 
   function applyOne(raw: Partial<Change>): ChangeResult {
     const error = invalidChange(raw)
-    if (error) return { opId: String(raw?.opId ?? ''), status: 'invalid', error }
+    if (error) return { opId: typeof raw?.opId === 'string' ? raw.opId : '', status: 'invalid', error }
     const c = { ...(raw as Change), at: Math.min((raw as Change).at, now()) }
     if (!c.deleted) c.data = inNewForm(c.kind, c.data)
     const first = answers.get(c.opId)
@@ -172,7 +173,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       const want = new Map(recordsOf(S).map(r => [keyOf(r.kind, r.id), r]))
       let n = 0
       for (const kind of KINDS) {
-        for (const [key, cur] of [...recs]) {
+        for (const [key, cur] of Array.from(recs)) {
           if (cur.kind !== kind || cur.deleted || want.has(key)) continue
           write({ kind, id: cur.id, at, deleted: true }, cur)
           n++
@@ -223,7 +224,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
       function writeChanged(r: ProfileRecord, prev: ProfileRecord | undefined, place: number | undefined): boolean {
         if (prev && place === undefined && same(prev.data, r.data)) return false
         const cur = recs.get(keyOf(r.kind, r.id)) ?? null
-        const ord = place !== undefined ? place : r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null
+        const ord = place ?? (r.kind in LIST_KINDS ? (cur?.ord ?? r.ord) : null)
         if (cur && !cur.deleted && same(cur.data, r.data) && cur.ord === ord) return false
         write({ kind: r.kind, id: r.id, at, ord, data: r.data, unit }, cur)
         return true
@@ -233,7 +234,8 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     /** `currentCursor`. */
     cursor: () => seq,
     /** `loadProfile`: the document as the records make it now. */
-    profile: (): Doc => joinProfile([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
+    profile: (): Doc =>
+      joinProfile([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
 
     noteStart,
     /** `serverStart`: its last start, and whether it was put back since what a device heard. */

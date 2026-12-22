@@ -31,7 +31,7 @@ export function writeRun(seed) {
     has.offline && [8, () => ({ do: 'link', to: pick(['down', 'down', 'deaf', 'up', 'up']) })],
     has.slow && [5, () => ({ do: 'link', to: pick(['slow', 'slow', 'up']) })],
     has.slow && [20, () => ({ do: 'carry', x: rnd(100), lost: !rnd(6) })],
-    has.stops && [6, () => ({ do: 'stop', at: rnd(16) })],
+    has.stops && [6, () => ({ do: 'stop', at: rnd(40) })],
     has.full && [5, () => ({ do: 'full', room: pick([0, 40, 300, 2000]), disk: pick([null, null, 0, 500, 3000]) })],
     has.full && [4, () => ({ do: 'room' })],
     has.clock && [3, () => ({ do: 'clock', skew: pick([0, HOUR, -HOUR, 24 * HOUR, -24 * HOUR, 90_000]) })],
@@ -161,12 +161,12 @@ const args = (s, now) => ({ name: s.by + ' ' + s.n, n: s.n, kg: s.kg, x: s.x, y:
 const STEPS = {
   edit(game, d, s, say) {
     const p = d.process
-    if (!usable(p)) return
+    if (!usable(p)) return false
     const was = copyOf(p)
     let done = true
     const filesRefused = d.refused.files
     game.w.inside(p, () => edit(p, S => { done = EDITS[s.what](S, args(s, Date.now())) !== false }))
-    if (!done) return
+    if (!done) return false
     const is = copyOf(p)
     const made = noteEdit(game, d.name, [was, is], { timed: d.clockKnown })
     for (const e of made) e.filesRefused = filesRefused
@@ -177,12 +177,12 @@ const STEPS = {
   },
   unit(game, d, s, say) {
     const p = d.process
-    if (!usable(p)) return
+    if (!usable(p)) return false
     const was = copyOf(p)
     const to = was.unit === 'lb' ? 'kg' : 'lb'
     game.w.inside(p, () => switchUnit(p, to, s.convert))
     const is = copyOf(p)
-    if (is.unit !== to) return
+    if (is.unit !== to) return false
     const made = game.history.note(shown(was, d.name), shown(is, d.name), { at: game.w.clock, by: d.name, timed: d.clockKnown, convert: s.convert })
     for (const e of made) e.filesRefused = d.refused.files
     d.unsaved.push(...made)
@@ -218,11 +218,11 @@ const STEPS = {
     w.stopIn(d, s.at)
   },
   full(_game, d, s, say) {
-    fill(d, s.room, d.phone ? s.disk : null)
+    fill(d, s.room, d.phone && s.disk !== null ? s.disk : Infinity)
     say(`has room for ${s.room} characters more${d.phone && s.disk !== null ? `, and ${s.disk} in files` : ''} (${used(d)} used)`)
   },
   room(_game, d, _s, say) {
-    if (d.room === null && d.disk === null) return
+    if (d.room === null && d.disk === Infinity) return
     fill(d, null)
     say('has room again')
   },
@@ -300,18 +300,25 @@ async function calm(game) {
 
 // Room, a connection and time for everything, until nothing moves any more. Then what is wrong.
 async function settle(game) {
-  const { w, devices, history, order, problems } = game
+  const { w, devices, problems } = game
   for (const d of devices) {
     fill(d, null)
     d.link = 'up'
     d.process.stopIn = null
   }
   for (const d of devices) while (d.wire.length) await w.carry(d, 0, false)
-  if (!(await calm(game))) {
-    problems.push({ kind: 'stuck', text: `the devices do not get in step until they are started again: ${devices.map(d => `${d.name} ${d.process.app.state().sync.status}`).join(', ')}` })
-    for (const d of devices) w.kill(d)
-    if (!(await calm(game))) problems.push({ kind: 'never in step', text: 'the devices do not get in step, also when they are started again' })
-  }
+  const first = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step' }]
+  if (!first.length) return
+  // What another start of the apps puts right is late, and not lost.
+  for (const d of devices) w.kill(d)
+  const second = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step, also when they are started again' }]
+  if (second.length) problems.push(...second)
+  else problems.push({ kind: 'late', text: 'until the apps are started again: ' + first.map(p => p.text).join('; ') })
+}
+
+// What is wrong now: the three things that have to hold.
+function judge({ w, devices, history, order }) {
+  const problems = []
   const doc = w.server.profile()
   const [a, b] = devices.map(d => copyOf(d.process))
   const { DEF } = devices[0].process.app
@@ -325,24 +332,28 @@ async function settle(game) {
     .filter(p => !problems.some(q => q.text === p.text)))
   if (order.sure && !problems.length && String(routineOrder(doc)) !== String(order.ids))
     problems.push({ kind: 'order', text: `the routines are in the order ${routineOrder(doc).join(' ')}, and should be ${order.ids.join(' ')}` })
+  return problems
 }
 
 // ---------------------------------------------------------------- a run that fails
 
-/** The kinds of problem, the worst first. `gone`: a record that nobody deleted, a workout for one. */
-export const KINDS = ['start', 'crash', 'gone', 'came back', 'edit lost', 'unit', 'weight', 'never in step', 'not the same', 'order', 'stuck']
+/** The kinds of problem, the worst first. `gone`: a record that nobody deleted, a workout for one; `late`: all is well
+    after another start of the apps, and not before. */
+export const KINDS = ['start', 'crash', 'gone', 'came back', 'edit lost', 'unit', 'weight', 'never in step', 'not the same', 'order', 'late']
 export const worst = problems => problems.toSorted((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))[0]
 
 /** The fewest steps of a run that still end in its worst kind of problem, tried for at most `tries` runs. */
 async function shorten(run, problems, again, tries = 250) {
   const { kind } = worst(problems)
-  let steps = run.steps
-  let left = tries
-  const fails = async some => left-- > 0 && (await again({ ...run, steps: some })).problems.some(p => p.kind === kind)
-  for (let size = Math.ceil(steps.length / 2); size >= 1 && left > 0; size = size > 1 ? Math.ceil(size / 2) : 0) {
-    for (let from = steps.length - size; from > -size && left > 0; from -= size) {
+  let { steps } = run
+  let tried = 0
+  const fails = async some => (await again({ ...run, steps: some })).problems.some(p => p.kind === kind)
+  // Ever smaller pieces of the list are left out, from its end; the smallest are single steps.
+  for (let size = Math.ceil(steps.length / 2); size >= 1; size = size > 1 ? Math.ceil(size / 2) : 0) {
+    for (let from = steps.length - size; from > -size; from -= size) {
       const some = steps.filter((_, i) => i < from || i >= from + size)
-      if (some.length < steps.length && (await fails(some))) steps = some
+      if (some.length === steps.length || ++tried > tries) continue
+      if (await fails(some)) steps = some
     }
   }
   return { ...run, steps }

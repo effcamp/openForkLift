@@ -52,52 +52,56 @@ afterAll(() => world.restore())
 // Every run starts from the same chance ids, so that it is the same each time.
 const play = (run, how) => { world.fresh(); return game.play(run, how) }
 
-const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT } = import.meta.env
+const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN } = import.meta.env
 const QUICK = 40
 
-if (VITE_SIM_RUN) {
-  it('plays one run again', async () => {
+const from = Number(VITE_SIM_FROM)
+const count = Number(VITE_SIM_RUNS) || QUICK
+// For the long run (scripts/sim-sync.mjs), which gathers these from several processes.
+const tell = text => { if (VITE_SIM_OUT) appendFileSync(VITE_SIM_OUT, text + '\n') }
+
+describe.runIf(VITE_SIM_RUN)('one run again', () => {
+  it('is played to its end', async () => {
     const run = JSON.parse(VITE_SIM_RUN)
     const { problems, log } = await play(run, { trace: true })
     const cause = problems.length && (await causeOf(run, problems, play))
-    appendFileSync(VITE_SIM_OUT, [...log, 'Then: ' + (problems.map(p => p.text).join('; ') || 'all is well'), cause ? 'Known: ' + cause.cause : ''].join('\n'))
+    tell([...log, 'Then: ' + (problems.map(p => p.text).join('; ') || 'all is well'), cause ? 'Known: ' + cause.cause : ''].join('\n'))
+    expect(log.length).toBeGreaterThan(0)
   })
-} else {
-  const from = Number(VITE_SIM_FROM)
-  const count = Number(VITE_SIM_RUNS) || QUICK
-  describe('two devices and an assistant', () => {
-    it(`end up the same, with the last edit of everything, in ${count} random orders`, { timeout: 60_000 + count * 2000 }, async () => {
-      const failed = []
-      for (let seed = from; seed < from + count; seed++) {
-        const run = game.writeRun(seed)
-        const first = await play(run)
-        const known = first.problems.length ? await causeOf(run, first.problems, play) : null
-        const text = first.problems.length && !known ? await game.report(run, first, play) : null
-        if (text) failed.push(text)
-        // For the long run, which gathers it from several of these.
-        if (VITE_SIM_OUT) appendFileSync(VITE_SIM_OUT, JSON.stringify({ seed, cause: known && KNOWN.indexOf(known), text }) + '\n')
-      }
-      if (!VITE_SIM_OUT) expect(failed.join('\n\n')).toBe('')
-    })
+})
+
+describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
+  it(`end up the same, with the last edit of everything, in ${count} random orders`, { timeout: 60_000 + count * 2000 }, async () => {
+    const failed = []
+    for (let seed = from; seed < from + count; seed++) {
+      const run = game.writeRun(seed)
+      const first = await play(run)
+      const known = first.problems.length ? await causeOf(run, first.problems, play) : null
+      const text = first.problems.length && (!known || VITE_SIM_KNOWN) ? await game.report(run, first, play) : null
+      if (text && !known) failed.push(text)
+      tell(JSON.stringify({ seed, well: !first.problems.length, cause: known && KNOWN.indexOf(known), text }))
+    }
+    // The long run tells of them itself.
+    expect(VITE_SIM_OUT ? '' : failed.join('\n\n')).toBe('')
+  })
+})
+
+describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
+  it('plays a run the same way each time', async () => {
+    const [a, b] = [await play(game.writeRun(4)), await play(game.writeRun(4))]
+    expect(a.log.length).toBeGreaterThan(5)
+    expect(b).toEqual(a)
   })
 
-  describe.skipIf(!!VITE_SIM_OUT)('the simulator itself', () => {
-    it('plays a run the same way each time', async () => {
-      const [a, b] = [await play(game.writeRun(4)), await play(game.writeRun(4))]
-      expect(a.log.length).toBeGreaterThan(5)
-      expect(b).toEqual(a)
-    })
-
-    it.each(Object.entries(FAULTS))('finds it when %s', { timeout: 60_000 }, async (_name, fault) => {
-      let found = null
-      for (let seed = 1; seed <= 20 && !found; seed++) found = (await play(fault.run ?? game.writeRun(seed), { fault })).problems.find(p => p.kind === fault.kind)
-      expect(found?.kind).toBe(fault.kind)
-    })
-
-    it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', { timeout: 60_000 }, async (_cause, known) => {
-      const got = await playKnown(known, play)
-      if (!got) throw new Error('This run ends well now. If your change put that right, take the entry out of store/simulator/known-failures.js, so that it counts as a new failure from here on.')
-      expect((await causeOf(got.run, got.problems, play))?.cause).toBe(known.cause)
-    })
+  it.each(Object.entries(FAULTS))('finds it when %s', { timeout: 60_000 }, async (_name, fault) => {
+    let found = null
+    for (let seed = 1; seed <= 20 && !found; seed++) found = (await play(fault.run ?? game.writeRun(seed), { fault })).problems.find(p => p.kind === fault.kind)
+    expect(found?.kind).toBe(fault.kind)
   })
-}
+
+  it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', { timeout: 60_000 }, async (_cause, known) => {
+    const got = await playKnown(known, play)
+    expect(got, 'This run ends well now. If your change put that right, take the entry out of store/simulator/known-failures.js, so that it counts as a new failure from here on (docs/design/SYNC_SIMULATOR.md).').not.toBeNull()
+    expect((await causeOf(got.run, got.problems, play))?.cause).toBe(known.cause)
+  })
+})
