@@ -489,7 +489,7 @@ const ownerSet = (o: HoldOwner | null | undefined): SetRow | null => {
 // A restored hold that ends before the workout screen is back to bind its handler: the time still
 // goes to its set, and a hold that ran out (or got its Done) ticks the set off. No rest follows:
 // that is the workout screen's to start, and the hold mostly ended while the app was away.
-const ownerDone = (wk: WorkTimer | null | undefined): WorkDone | null => {
+const ownerDone = (wk: WorkTimer | null | undefined, at?: number): WorkDone | null => {
   const owner = wk?.owner
   if (!wk || !owner) return null
   return (elapsed, { abandoned = false } = {}) => {
@@ -507,7 +507,7 @@ const ownerDone = (wk: WorkTimer | null | undefined): WorkDone | null => {
       delete st.planSec
       if (st.sides) return // a per-side row is ticked side by side, on the workout screen
       st.done = true
-      st.at = Date.now()
+      st.at = at ?? Date.now()
     }, true)
   }
 }
@@ -1420,7 +1420,7 @@ export function restoreWork(now: number = Date.now()): boolean {
   // the target is what was planned), with no chime for an end nobody was there for.
   if (left <= 0 && !(wk.overtime && left > -MAX_WORK_OVERTIME_SEC)) {
     drop()
-    ownerDone(wk)?.(total)
+    ownerDone(wk, wk.endsAt)?.(total) // when it ended: a forgotten workout goes by it
     return true
   }
   pageHiddenAt = typeof document !== 'undefined' && document.hidden ? now : null

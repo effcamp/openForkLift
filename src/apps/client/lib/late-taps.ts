@@ -2,7 +2,6 @@
 // have in common once the app hears of them: when they have to wait, which set one is about, and what becomes of one whose
 // workout has ended meanwhile. That one goes into the saved workout when it is clear which set it ticked, through the
 // editor's own save (lib/session-edit.ts). Otherwise the store keeps it aside and says so (asideTap).
-import { readReopen, saveReopen } from './forgotten-workout.ts'
 import { editCompletedSession, saveWorkoutEdit } from './session-edit.ts'
 import { withNumbers } from './live-adjust.ts'
 import { bestWeightForEntry } from '@forklift/core/history'
@@ -59,11 +58,13 @@ export function withSetTicked(A: Workout, idx: number, tap: SetTap): Workout {
 }
 
 // Where in a saved workout the tapped set is. A finish leaves out the exercises without a logged set and the sets that were
-// cut, so only an exercise that is there once, with all its sets, is where it was.
+// cut, so the exercise has to be there once, with all its sets, where it was: one that is somewhere else may be another of
+// the same, of which none was logged.
 function placeIn(w: Workout, tap: SetTap): { idx: number; row: SetRow } | null {
   const [entry, again] = w.entries.filter(e => e.id === tap.exId)
   const row = entry?.sets[tap.setIdx ?? -1]
-  return entry && row && !again && !(Number(entry.cut) > 0) ? { idx: w.entries.indexOf(entry), row } : null
+  const idx = tap.entryIdx ?? -1
+  return row && !again && w.entries[idx] === entry && !(Number(entry?.cut) > 0) ? { idx, row } : null
 }
 
 /**
@@ -88,21 +89,7 @@ export function lateTap(
     s.active = withSetTicked(s.active ?? editing, place.idx, tap)
     const saved = saveWorkoutEdit(s)
     s.active = running
-    if (!saved) return
-    saved.end = Math.max(saved.end ?? 0, num(tap.at) ?? 0)
-    intoReopen(saved, place.idx, tap)
+    if (saved) saved.end = Math.max(saved.end ?? 0, num(tap.at) ?? 0)
   })
   return true
-}
-
-// Reopen brings back the workout as it was when it ended by itself: the set goes in there too.
-function intoReopen(saved: Workout, idx: number, tap: SetTap): void {
-  const rec = readReopen()
-  const i = tap.setIdx ?? -1
-  const row = saved.entries[idx]?.sets[i]
-  if (!rec || rec.wid !== saved.id || !row) return
-  const sets = rec.active.entries[entryIndexOf(rec.active, tap)]?.sets
-  if (!sets?.[i]) return
-  sets[i] = { ...sets[i], ...row }
-  saveReopen(rec)
 }

@@ -301,7 +301,10 @@ export function drainWidgetEvents(): Promise<string[]> {
       }
       const { events = [] } = (await p.WidgetBridge.drain()) || {}
       const done = applyWidgetEvents(events, getStateRef)
-      allIn = events.length === done.length
+      // One of another workout may stay a while (asideTap), which is no reason to keep this one from ending.
+      const A = getStateRef()?.S?.active
+      const left = (events as (WidgetEvent | null)[]).filter(ev => ev && !done.includes(ev.id))
+      allIn = !left.some(ev => !ev?.wid || ev.wid === String(A?.id))
       // Not saved: they stay queued, and are acked once a later drain finds them saved.
       if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.WidgetBridge.ack({ ids: done })

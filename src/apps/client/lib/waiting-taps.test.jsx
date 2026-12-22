@@ -274,6 +274,7 @@ describe('a tap for a workout that has ended', { timeout: 30000 }, () => {
   it.each([
     ['the workout is not there', () => []],
     ['the exercise is not in it', () => [ended({ entries: [running().entries[1]] })]],
+    ['the exercise is somewhere else in it, so it may be another of the same', () => [ended({ entries: [running().entries[1], running().entries[0]] })]],
     ['the exercise is in it twice', () => [ended({ entries: [running().entries[0], running().entries[0]] })]],
     ['some of its sets were cut', () => [ended({ entries: [{ ...running().entries[0], cut: 1 }] })]],
   ])('is kept aside, and said, when %s', async (_, workouts) => {
@@ -287,6 +288,29 @@ describe('a tap for a workout that has ended', { timeout: 30000 }, () => {
     expect(pieces).toHaveLength(2)
     expect(pieces.find(p => p.data.setIdx === 1).data.changed).toEqual([{ field: 'w', value: 65 }])
     expect(app.useUI.getState().toastMsg ?? JSON.stringify(app.useUI.getState().toasts ?? '')).toMatch(/kept in Settings/)
+    // The phone lets go of them once what is kept is on disk for sure.
+    expect([h.card.length, h.widget.length]).toEqual([1, 1])
+    vi.setSystemTime(T0 + 17 * MIN)
+    await app.L.drainLiveEvents()
+    await app.W.drainWidgetEvents()
     expect([h.card, h.widget]).toEqual([[], []])
+    expect(app.useStore.getState().setAsideList().pieces).toHaveLength(2)
+  })
+
+  it('is kept aside again when the app was killed before the storage was on disk', async () => {
+    h.card = [tap(10, 1)]
+    await open(15, await startWith({ active: null, workouts: [] }))
+    kill()
+    localStorage.removeItem('gym_set_aside')
+    await open(16)
+    expect(app.useStore.getState().setAsideList().pieces).toHaveLength(1)
+    expect(h.card).toHaveLength(1)
+  })
+
+  it('does not keep the next workout from ending by itself', async () => {
+    h.widget = [tap(-200, 1, { wid: 'w0' })]
+    askedWhileClosed(45)
+    await open(60, await startWith())
+    expect(app.S().active).toBeNull()
   })
 })
