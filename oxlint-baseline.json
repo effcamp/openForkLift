@@ -675,9 +675,6 @@
    "typescript(prefer-optional-chain)": 1,
    "unicorn(no-useless-spread)": 1
   },
-  "src/apps/client/lib/mobile-state-file.test.js": {
-   "typescript(unbound-method)": 1
-  },
   "src/apps/client/lib/mobile.autobackup.test.js": {
    "typescript(require-array-sort-compare)": 1
   },
@@ -1246,7 +1243,6 @@
    "unicorn(no-useless-fallback-in-spread)": 1
   },
   "src/apps/client/store/profile/phone-file.ts": {
-   "promise(always-return)": 1,
    "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/store/profile/push-pull.ts": {

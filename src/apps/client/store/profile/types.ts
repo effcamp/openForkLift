@@ -99,12 +99,14 @@ export interface StoreState {
   tourSandbox: boolean
   keptRev: number
   asideRev: number
+  /** The newest changes could not be saved on this device and are only in memory. */
+  unsaved: boolean
   setAsideList: () => ReturnType<typeof listSetAside>
   dropAside: () => void
   finishPermSteps: () => void
   enterTourSandbox: (mut?: (S: State) => void) => void
   leaveTourSandbox: () => void
-  saveNow: () => Promise<void>
+  saveNow: () => Promise<boolean>
   update: (mut: (S: State) => void, push?: boolean) => void
   saveHistoryEdit: () => Workout | undefined | null
   discardHistoryEdit: () => void

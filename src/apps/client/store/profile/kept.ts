@@ -1,5 +1,5 @@
 import { pendingRefCount } from '../../lib/media-owed.ts'
-import { MOBILE, readJsonFile, writeJsonFile } from '../../lib/mobile.ts'
+import { MOBILE, dropJsonFile, readJsonFile, saveJsonFile } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
 import { strays } from '../../lib/record-sync.ts'
 import { listSetAside, setAside, setAsideText } from '../../lib/set-aside.ts'
@@ -62,7 +62,9 @@ export async function readStashes(ctx: Ctx): Promise<Stashes> {
   let all = storedStashes(ctx)
   if (MOBILE) {
     const f = await readJsonFile(STASH_FILE)
-    if (f && typeof f === 'object') all = { ...all, ...wholeStashes(ctx, f as Stashes) }
+    // The later of the two, where only one of the last writes had room.
+    const inFile = f ? Object.entries(wholeStashes(ctx, f as Stashes)) : []
+    all = { ...all, ...Object.fromEntries(inFile.filter(([key, e]) => !(Number(all[key]?.at) > Number(e?.at)))) }
   }
   return all
 }
@@ -79,9 +81,8 @@ export async function writeStashes(ctx: Ctx, all: Stashes) {
     /* full */
   }
   if (MOBILE) {
-    await writeJsonFile(STASH_FILE, all)
-    const back = await readJsonFile(STASH_FILE)
-    ok = ok || (!!back && Object.keys(back).length === Object.keys(all).length)
+    if (empty) await dropJsonFile(STASH_FILE)
+    else ok = (await saveJsonFile(STASH_FILE, all)) || ok
   }
   ctx.set({ keptRev: ctx.get().keptRev + 1 })
   return ok || empty
@@ -335,7 +336,7 @@ export async function applyStash(ctx: Ctx) {
   // Another account since: the stash stays as it is (that switch kept this copy aside again).
   // Read once more, so a stash written meanwhile is not written over with the older read.
   if (!isCurrent(ctx, tok)) return
-  if (ctx.storeLag && localChanged(ctx)) return // not saved here for want of room: the stash is the only one that is
+  if ((ctx.storeLag || ctx.get().unsaved) && localChanged(ctx)) return // not saved here for want of room: the stash is the only one that is
   const left = await readStashes(ctx)
   if (!isCurrent(ctx, tok)) return
   for (const k of keys) delete left[k]
@@ -417,13 +418,14 @@ export async function keptState(ctx: Ctx, server: string | null | undefined, uid
 
 // The copy kept for one account thrown away, from Settings (#1269): for a server that is not
 // coming back, where "added back when it connects" never happens. Its photos and videos go
-// with the next clean-up (stashedMediaHashes no longer lists them). False if nothing went.
+// with the next clean-up (stashedMediaHashes no longer lists them). False if it is still there.
 export async function dropKept(ctx: Ctx, server: string | null | undefined, uid: string) {
   const all = await readStashes(ctx)
   const key = stashKey(server, uid)
   if (!all[key]) return false
   delete all[key]
-  return writeStashes(ctx, all)
+  await writeStashes(ctx, all)
+  return !(await readStashes(ctx))[key] // the file still has it when it could not be written
 }
 
 // Every photo and video file the stashes refer to: they are kept on this device for as long
