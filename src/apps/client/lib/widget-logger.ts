@@ -200,12 +200,15 @@ export function buildLogger(S: State | null | undefined): Logger | null {
 /* ---------- applying the widget's taps ---------- */
 
 let handlers: WidgetHandlers | null = null // the workout screen's, while it is open: setDone (its own tick)
-const readApplied = (): string[] => readStored(strings, APPLIED_KEY) ?? []
+// What storage would not take, for as long as the app is open.
+let appliedHere: string[] = []
+const readApplied = (): string[] => [...(readStored(strings, APPLIED_KEY) ?? []), ...appliedHere]
 const writeApplied = (ids: string[]) => {
   try {
     localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))
+    appliedHere = []
   } catch {
-    /* the queue's ack is what counts */
+    appliedHere = [...new Set(ids)]
   }
 }
 
@@ -326,7 +329,8 @@ export function drainWidgetEvents(): Promise<string[]> {
       if (!p || !getStateRef || !storeReady()) return []
       const { events = [] } = (await p.WidgetBridge.drain()) || {}
       const done = applyWidgetEvents(events, getStateRef)
-      if (done.length) await getStateRef()?.saveNow?.()
+      // Not saved: they stay queued, and are acked once a later drain finds them saved.
+      if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.WidgetBridge.ack({ ids: done })
       return done
     } catch {

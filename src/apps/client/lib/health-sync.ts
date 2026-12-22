@@ -18,7 +18,7 @@
 import { mergeHeartRate, mergeWeighIns, lacksHeartRate, addBodyComp, bodyCompRecords } from './health-read.ts'
 import { mergeVitals } from './vitals.ts'
 import { mergeHealthActivities } from './activities.ts'
-import { MOBILE, isAndroid, readJsonFile, writeJsonFile } from './mobile.ts'
+import { MOBILE, isAndroid, readJsonFile, saveJsonFile } from './mobile.ts'
 import { healthRecords, planSync, writtenIds, goneIds } from './health-connect.ts'
 import { isOn } from '@forklift/core/modules'
 import { exerciseNameFor } from '@forklift/core/i18n'
@@ -191,7 +191,7 @@ export async function loadHealth(): Promise<HealthFile> {
 }
 const saveHealth = (h: HealthFile) => {
   cached = h
-  return writeJsonFile(HEALTH_FILE, h)
+  return saveJsonFile(HEALTH_FILE, h)
 }
 
 /** What the hub says about itself. */

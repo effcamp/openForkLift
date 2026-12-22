@@ -18,7 +18,7 @@ import * as z from 'zod/mini'
 import { isOn } from '@forklift/core/modules'
 import type { State } from '@forklift/core/model'
 import { DAY_MS } from '@forklift/core/time'
-import { isAndroid, MOBILE, readJsonFile, writeJsonFile } from './mobile.ts'
+import { isAndroid, MOBILE, readJsonFile, saveJsonFile } from './mobile.ts'
 import { plugin } from './health-sync.ts'
 import type { ExportedRecord, HealthPlugin } from './health-sync.ts'
 import { parseAs } from './stored.ts'
@@ -114,7 +114,7 @@ async function change(patch: Partial<UploadFile>, keep = true): Promise<UploadSt
   cached = { ...(cached ?? OFF), ...patch }
   const s = { ...cached, sending }
   for (const cb of listeners) cb(s)
-  if (keep) await writeJsonFile(UPLOAD_FILE, cached)
+  if (keep) await saveJsonFile(UPLOAD_FILE, cached)
   return s
 }
 
