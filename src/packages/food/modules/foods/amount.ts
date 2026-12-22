@@ -11,6 +11,8 @@ export interface Placed {
 
 // Portions that say what is usual, not how big one is.
 const NOT_ONE = /reference serving|guideline amount/i
+// A part of one: "1 onion" is not a slice of it. It counts when the line says so ("3 onion rings").
+const PART = /\b(slice|ring|piece|drop|leaf|wedge|strip|cube|sprig|stick|segment|chunk|dash|pinch|handful)s?\b/i
 
 const fits = (food: NutritionBasis, { amount, unit }: Placed): boolean => {
   try {
@@ -48,22 +50,30 @@ function byVolume(food: NutritionBasis, { amount, unit, line }: { amount: number
 }
 
 // "3 eggs", "2 slices of bread", "1 can of cola": a count is in the food's own pieces, or in the portion it names.
-function byCount(food: NutritionBasis, amount: number, portion: string | null): Placed | null {
+function byCount(food: NutritionBasis, { portion, line }: ParsedLine, amount: number): Placed | null {
   const list = (food.servings ?? []).filter((s) => !NOT_ONE.test(s.label)).map(named)
   const pieces = list.filter((p) => !p.unit)
   if (portion && portion !== 'piece') {
-    const word = new RegExp(`\\b${portion}`, 'i')
+    const word = new RegExp(`\\b${portion}(?:e?s)?\\b`, 'i')
     const one = pieces.find((p) => word.test(p.s.label))
     if (one) return ofPortion(amount, one)
     return /^(?:can|tin|jar|pack|packet|package|bottle|carton|box|bag|pouch|tub)$/.test(portion) && food.packageQuantity ? { amount, unit: 'package' } : null
   }
-  const piece = pieces.find((p) => p.count === 1) ?? pieces[0] ?? (food.basisUnit === 'serving' ? list[0] : undefined)
+  const says = (word: string) => new RegExp(`\\b${word}(?:e?s)?\\b`, 'i').test(line)
+  const whole = pieces.filter((p) => {
+    const part = PART.exec(p.s.label)
+    return !part || says(part[1])
+  })
+  // the one the line names ("1 large egg"), else a whole or a medium one, else the first
+  const rank = (p: (typeof whole)[number]) =>
+    ((p.s.label.match(/\p{L}{3,}/gu) ?? []).some(says) ? 4 : 0) + (p.count === 1 ? 2 : 0) + (/\b(?:whole|medium)\b/i.test(p.s.label) ? 1 : 0)
+  const piece = whole.sort((a, b) => rank(b) - rank(a))[0] ?? (food.basisUnit === 'serving' ? list[0] : undefined)
   return piece ? ofPortion(amount, piece) : null
 }
 
 export function placeAmount(food: NutritionBasis, p: ParsedLine): Placed | null {
   if (!p.amount) return null
   const { amount, unit } = p
-  const placed = !unit ? byCount(food, amount, p.portion) : fits(food, { amount, unit }) ? { amount, unit } : byVolume(food, { amount, unit, line: p.line })
+  const placed = !unit ? byCount(food, p, amount) : fits(food, { amount, unit }) ? { amount, unit } : byVolume(food, { amount, unit, line: p.line })
   return placed && fits(food, placed) ? placed : null
 }

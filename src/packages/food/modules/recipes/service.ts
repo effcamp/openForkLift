@@ -157,13 +157,15 @@ export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
   return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }
 
+const INGREDIENTS = /^ingredients\s*[：:]?$/i
 const HEADING = /[：:]\s*$|^ingredients$/i
-const YIELD = /^(?:serves|servings|makes|yields?|portions)\b\D{0,12}?(\d+)|^(\d+)\s+(?:servings|portions)$/i
-const BULLET = /^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/
+const YIELD = /^(?:serves|servings|makes|yields?|portions)\b\D{0,12}?(\d+)(?!\d|\s*-?\s*(?:inch|in\b|cm|mm|"|″|g\b|kg|ml|oz|lb))|^(\d+)\s+(?:servings|portions)$/i
+const BULLET = /^\s*(?:[-–•*·▢□☐]|\d+(?:[)、．）]|\.(?!\d)))\s*/ // "1. oats", not "1.5 cups oats"
 
 /**
  * What a pasted recipe says besides its ingredients: for how many it is, and its name. The name is a first line
- * set apart from the list, by an empty line, a heading or the portions below it; `text` is the rest.
+ * set apart from the list, by "Ingredients" or the portions below it, or by an empty line where the list itself
+ * has none between its lines; `text` is the rest.
  */
 export function pastedHead(text: string): { name: string; servings: number | null; text: string } {
   const lines = text.split(/\r?\n/).map((l) => l.trim())
@@ -178,7 +180,8 @@ export function pastedHead(text: string): { name: string; servings: number | nul
   const first = lines.findIndex(Boolean)
   const title = lines[first] ?? ''
   const next = lines[first + 1]
-  const apart = next !== undefined && (!next || HEADING.test(next) || YIELD.test(next))
+  const list = lines.slice(first + 2)
+  const apart = next !== undefined && (INGREDIENTS.test(next) || YIELD.test(next) || (!next && list.some((l, i) => l && list[i + 1])))
   const named = apart && rest.includes(title) && !BULLET.test(title) && !HEADING.test(title) && title.length <= 120 && parseIngredientLine(title).amount === null
   return { name: named ? title : '', servings, text: (named ? rest.slice(rest.indexOf(title) + 1) : rest).join('\n') }
 }

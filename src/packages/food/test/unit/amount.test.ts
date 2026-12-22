@@ -28,6 +28,14 @@ describe('placeAmount', () => {
     expect(at('2 cans cola', food([], { basisUnit: 'ml', packageQuantity: { quantity: 330, unit: 'ml' } }))).toEqual({ amount: 2, unit: 'package' })
     expect(at('1 burger', food([], { basisUnit: 'serving', servings: [{ id: 's', label: '1 serving', quantity: 1, unit: 'serving' }] }))).toEqual({ amount: 1, unit: 'serving:s' })
   })
+  it('takes a part of a food for a whole one only when the line says so', () => {
+    const AVOCADO = food([['a', '1 slice', 15], ['b', '1 small', 120], ['c', '1 medium', 150]])
+    expect(at('1 avocado', AVOCADO)).toEqual({ amount: 1, unit: 'serving:c' })
+    expect(at('1 small avocado', AVOCADO)).toEqual({ amount: 1, unit: 'serving:b' })
+    expect(at('2 slices avocado', AVOCADO)).toEqual({ amount: 2, unit: 'serving:a' })
+    expect(at('1 onion, sliced', food([['a', '1 slice', 15]]))).toBeNull()
+    expect(at('1 tin shrimp', food([['a', '1 tiny shrimp', 5]]))).toBeNull()
+  })
   it('gives no amount where it would have to guess', () => {
     expect(at('2 cups flour', FLOUR)).toBeNull()
     expect(at('a handful of almonds', FLOUR)).toBeNull()

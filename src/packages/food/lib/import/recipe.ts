@@ -79,8 +79,8 @@ const UNITS: [RegExp, string, number][] = [
 const CONTAINER = 'can|tin|jar|pack|packet|package|bottle|carton|box|bag|pouch|tub|block'
 const PORTION = new RegExp(`^(?:(?:large|small|medium|big|heaped)\\s+)*(${CONTAINER}|handful|pinch|dash|slice|clove|scoop|piece|bunch|stick|glass|bowl)(?:e?s)?\\s+(?=\\S)`, 'i')
 const IS_CONTAINER = new RegExp(`^(?:${CONTAINER})$`)
-// A weight or a volume further on in the line: "can 400 g kidney beans"
-const INNER = /(?:^|[\s/])(\d+(?:[.,]\d+)?)\s*(kg|g|grams?|ml|cl|dl|l|oz|ounces?|floz|lbs?|pounds?)\.?(?:\s+(each))?(?=[\s/]|$)/gi
+// A weight or a volume further on in the line: "can 400 g kidney beans", "pack 6 x 25 g biscuits", "can 14-16 oz beans"
+const INNER = /(?:^|[\s/])(?:(\d+)\s*[x×]\s*)?(\d+(?:[.,]\d+)?)(?:\s*[-–]\s*\d+(?:[.,]\d+)?)?\s*(kg|g|grams?|ml|cl|dl|l|oz|ounces?|floz|lbs?|pounds?)\.?(?:\s+(each))?(?=[\s/]|$)/gi
 const MASS = ['g', 'oz', 'lb']
 // Vietnamese: units are often two words ("thìa canh") and a count takes a classifier ("2 quả trứng",
 // "1 tô phở"). The classifier is not part of the food's name, so it is dropped and the count stays a count.
@@ -148,12 +148,18 @@ interface Parsing {
   unit: string | null
 }
 
+// "1/2", "1 1/2", "1-1/2" and "1 and 1/2" as decimals, before a bracket's number can join the one in front of
+// it. Not "80/20 beef": nothing is measured in twentieths.
+function plainFractions(s: string): string {
+  for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
+  return s.replace(/(?<![\d./,])(?:(\d{1,3})(?: ?- ?| and | & | ))?(\d{1,2})\/(\d{1,2})(?![\d/])/g, (m, whole: string | undefined, n: string, d: string) =>
+    Number(n) > 0 && Number(n) < Number(d) && Number(d) <= 16 ? String(Number(whole ?? 0) + Number(n) / Number(d)) : m)
+}
+
 // The line with spacing, brackets, fractions and number words made plain, and notes dropped.
 function plainLine(line: string): string {
   // whitespace folded first: a long run of it cannot make the patterns below backtrack for long
-  let s = line
-    .replace(/\s+/g, ' ')
-    .replace(/⁄/g, '/')
+  let s = plainFractions(line.replace(/\s+/g, ' ').replace(/⁄/g, '/'))
     .replace(/\b(?:fl\.? ?oz\b|fluid ounces?\b)/gi, 'floz')
     .replace(/（/g, '(')
     .replace(/）/g, ')')
@@ -161,7 +167,6 @@ function plainLine(line: string): string {
     .replace(/,(\s.*)?$/, '') // "0,5 kg" keeps its decimal comma
     .trim()
     .replace(/^(?:约|約|大约|大約)\s*/, '')
-  for (const [k, v] of Object.entries(FRACTIONS)) s = s.replace(new RegExp(`(\\d)\\s*${k}`), (_m, d) => String(Number(d) + v)).replace(k, String(v))
   // "两个鸡蛋", "半杯牛奶": the count is a character, with no space after it
   if (!ZH_DISH.test(s)) s = s.replace(ZH_COUNT, (c) => `${zhCount(c)} `)
   // "a banana", "two eggs", "zwei Eier": number words count too
@@ -173,16 +178,12 @@ function plainLine(line: string): string {
   return s
 }
 
-// The amount at the start of the line: "200", "1-2", "1 1/2" or "3/4".
+// The amount at the start of the line: "200", "1-2" or "3/4".
 function leadingAmount(p: Parsing) {
-  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?(?:\s+(\d+)\/(\d+))?|^(\d+)\/(\d+)/.exec(p.s)
+  const m = /^(\d+(?:[.,]\d+)?)(?!\/)(?:\s*(?:-|–|to|bis)\s*\d+(?:[.,]\d+)?)?|^(\d+)\/(\d+)/.exec(p.s)
   if (!m) return
-  if (m[4]) p.amount = Number(m[4]) / Number(m[5])
-  else {
-    p.amount = Number(m[1].replace(',', '.'))
-    if (m[2]) p.amount += Number(m[2]) / Number(m[3])
-  }
-  p.s = p.s.slice(m[0].length).trim()
+  p.amount = m[2] ? Number(m[2]) / Number(m[3]) : Number(m[1].replace(',', '.'))
+  p.s = p.s.slice(m[0].length).trim().replace(/^(?:of )?(?:an?|the) (?=\S)/i, '') // "half a can", "1/2 of the onion"
 }
 
 // "鸡胸肉 200克", "鸡蛋 2个": the amount can follow the food too. True when it did.
@@ -231,7 +232,7 @@ function zhUnit(p: Parsing & { amount: number }, tailUnit: boolean) {
 
 // A unit glued to the number or the food ("200g", "2tbsp"), when none was found yet.
 function gluedUnit(p: Parsing) {
-  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=\s|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(p.s)
+  const glued = /^(\d+)?([a-zA-ZäöüÄÖÜ]+)\.?(?=[\s/]|[㐀-鿿豈-﫿]|$)\s*(.*)$/.exec(p.s)
   const word = glued ? glued[2] : ''
   const hit = p.unit ? undefined : UNITS.find(([re]) => re.test(word))
   if (hit && p.amount !== null && glued![3].trim()) {
@@ -242,11 +243,13 @@ function gluedUnit(p: Parsing) {
 }
 
 // "can 400 g kidney beans", "x 150 g salmon", "chicken breasts 300 g": the word the count is in, and a weight
-// the line gives besides the count. Of a can, or after an x, it is what each weighs; else what all of it does.
+// the line gives besides the count. Of a can, after an x or right after the count ("2 (6 oz) fillets") it is what
+// each weighs; else what all of it does.
 function portionAndWeight(p: Parsing & { amount: number }): string | null {
   const times = /^[x×*]\s*(?=\d)|^[x×]\s+/i
   let each = times.test(p.s)
   p.s = p.s.replace(times, '')
+  if (/^\d/.test(p.s)) each = true
   let portion: string | null = null
   const word = () => {
     const m = p.unit ? null : PORTION.exec(p.s)
@@ -256,10 +259,10 @@ function portionAndWeight(p: Parsing & { amount: number }): string | null {
   }
   word()
   let weight: { amount: number; unit: string } | null = null
-  p.s = p.s.replace(INNER, (_m, n: string, u: string, says?: string) => {
+  p.s = p.s.replace(INNER, (_m, times: string | undefined, n: string, u: string, says?: string) => {
     const info = unitInfo(u)
     if (says) each = true
-    if (info) weight ??= { amount: Number(n.replace(',', '.')) * info.factor, unit: info.unit }
+    if (info) weight ??= { amount: Number(times ?? 1) * Number(n.replace(',', '.')) * info.factor, unit: info.unit }
     return ' '
   }).trim()
   word() // "2 400 g cans"

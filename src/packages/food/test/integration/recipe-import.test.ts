@@ -76,6 +76,10 @@ describe('recipe import from a link', () => {
     expect(plain).toMatchObject({ name: '', servings: null })
     expect(plain.ingredients.map((i) => i.amount)).toEqual([null, 160, 2])
     expect((await read('2 eggs\n\n160 g rolled oats')).ingredients).toHaveLength(2)
+    // a decimal is no numbering, and a list with empty lines between its lines has no name above it
+    expect((await read('1. 1.5 kg rolled oats\n0.5 kg rolled oats')).ingredients.map((i) => i.amount)).toEqual([1500, 500])
+    expect((await read('Milk\n\n2 eggs\n\n160 g rolled oats')).ingredients).toHaveLength(3)
+    expect((await read('Milk\nFor the base:\n2 eggs\nMakes one 9-inch cake'))).toMatchObject({ name: '', servings: null })
     expect((await read('- milk\n\n- 160 g rolled oats')).ingredients).toHaveLength(2)
   })
   it('never fetches into private networks', async () => {
