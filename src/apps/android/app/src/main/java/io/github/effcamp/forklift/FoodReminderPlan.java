@@ -6,8 +6,10 @@ import java.time.LocalTime;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 import org.json.JSONArray;
 import org.json.JSONException;
 import org.json.JSONObject;
@@ -116,16 +118,6 @@ final class FoodReminderPlan {
             String key = r.optString("key");
             if (keys.contains(key) || has(handover.optJSONArray("settled"), key)) continue;
             if (scheduled(r, handover.optJSONArray("scheduled"))) out.put(r);
-        }
-        return out;
-    }
-
-    /** Gone by too long ago to show: marked as gone out without showing them. */
-    static List<String> stale(JSONArray reminders, JSONObject fired, long now, ZoneId zone) {
-        List<String> out = new ArrayList<>();
-        for (JSONObject r : list(reminders)) {
-            long at = instantOf(r, zone);
-            if (at >= 0 && at <= now - LATE_MS && !gone(fired, r)) out.add(firedKey(r));
         }
         return out;
     }
@@ -258,14 +250,22 @@ final class FoodReminderPlan {
                 && snoozeButtons(r, true).size() + (r.optJSONObject("action") == null ? 0 : 1) < 3;
     }
 
-    /** The keys that went out, without those older than REMEMBER_MS. */
-    static JSONObject pruned(JSONObject fired, long now) {
+    /**
+     * The keys that went out, without those older than REMEMBER_MS. Of a reminder still kept it stays
+     * however old: a clock that ran days ahead and was set back would ring it again.
+     */
+    static JSONObject pruned(JSONObject fired, JSONArray reminders, long now) {
         JSONObject out = new JSONObject();
+        Set<String> kept = new HashSet<>();
+        for (JSONObject r : list(reminders)) {
+            kept.add(firedKey(r));
+            kept.add(r.optString("key"));
+        }
         for (Iterator<String> it = fired.keys(); it.hasNext(); ) {
             String k = it.next();
             long at = fired.optLong(k, 0);
             try {
-                if (at > now - REMEMBER_MS) out.put(k, at);
+                if (at > now - REMEMBER_MS || kept.contains(k)) out.put(k, at);
             } catch (Exception ignored) { /* a key org.json refuses: dropped */ }
         }
         return out;
