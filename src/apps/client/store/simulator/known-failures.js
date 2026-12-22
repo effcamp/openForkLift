@@ -99,7 +99,7 @@ export const KNOWN = [
     issue: '#470',
     often: 3,
     kinds: ['weight', 'unit'],
-    needs: [run => change(run, s => (s.do === 'unit' ? { ...s, convert: true } : s))],
+    needs: [run => change(run, s => (s.do === 'unit' || s.do === 'switch unit' ? { ...s, convert: true } : s))],
     run: runOf([link('other', 'down'), edit('phone', 'add workout', 0, { wait: 2000 }), unit('phone', true, { wait: 1000 }), unit('other', true, { wait: 5000 }), unit('phone', false)]),
   },
   {

@@ -142,8 +142,10 @@ export const togglePick = <T>(picks: readonly T[] | null | undefined, x: T): T[]
 // Custom (user-created) exercises live in synced state S.customEx (issue #11) and are
 // merged into the id index here so every EXIDX[id] lookup keeps working unchanged.
 let customIds = new Set<string>()
+let customs: unknown = []
 const BUILTIN = new Set<unknown>(CATALOGUE)
 export function registerCustom(list: unknown): void {
+  customs = list
   customIds.forEach(id => {
     delete EXIDX[id]
     const builtIn = CATALOGUE.find(ex => ex.id === id)
@@ -157,6 +159,17 @@ export function registerCustom(list: unknown): void {
   xs.forEach(e => {
     EXIDX[e.id] = e
   })
+}
+
+/** What `run` gives with `list` registered instead, for one profile out of several: what was there is put back after. */
+export function withCustom<T>(list: unknown, run: () => T): T {
+  const was = customs
+  registerCustom(list)
+  try {
+    return run()
+  } finally {
+    registerCustom(was)
+  }
 }
 
 // A built-in catalogue entry itself (never a copy, a snapshot or a custom one). Those objects never

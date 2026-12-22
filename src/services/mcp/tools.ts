@@ -22,7 +22,7 @@ import {
   workoutAt
 } from '@forklift/core/history'
 import { queueView, queueNext, pinState } from '@forklift/core/queue'
-import { exOr, registerCustom, allExercises, searchScore, CATEGORIES } from '@forklift/core/exercises'
+import { exOr, withCustom, allExercises, searchScore, CATEGORIES } from '@forklift/core/exercises'
 import { hiddenIds } from '@forklift/core/exercise-hiding'
 import { isWarmupRow, isFailureSet } from '@forklift/core/workout-model'
 import { bestSetOf, best1RM, e1rmSeries, DEFAULT_FORMULA, REP_CAP } from '@forklift/core/onerm'
@@ -120,12 +120,7 @@ const exerciseOf = (id: string, S: ProfileState): Ex => customOf(id, S) ?? exOr(
 // of one synchronous build and takes them back out in the same call: nothing else, and no other
 // profile's read, can run in between.
 export function withCustomsIndexed<T>(S: Pick<ProfileState, 'customEx'>, build: () => T): T {
-  registerCustom(Array.isArray(S.customEx) ? S.customEx : [])
-  try {
-    return build()
-  } finally {
-    registerCustom([])
-  }
+  return withCustom(S.customEx, build)
 }
 
 export function entryView(

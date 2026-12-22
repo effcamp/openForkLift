@@ -122,6 +122,10 @@ between two entries: "ez barbell spider curl" is two in the library, and a name 
 matches nothing, comes back as a question with candidates. It only creates one of your own
 exercises when you confirm the library has none.
 
+Weights go in the unit the LLM names (`unit`), converted when your profile is in the other. Once you have switched the
+app between kg and lb, or restored a backup, a weight without one is refused, here and in the routine tools: the LLM may have read your
+numbers before the switch. The LLM can name the unit and call again without asking you.
+
 It saves at most 20 workouts an hour (a forgotten week is fine, a client stuck in a loop is
 not), and each save leaves one line on the MCP server's stderr with the workout's id, day and
 the server revision it landed at. Workouts it logged have ids starting with `mw`.

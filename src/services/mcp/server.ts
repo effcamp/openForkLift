@@ -114,7 +114,7 @@ export const INSTRUCTIONS = [
   'For cardio routine targets, put `minutes`, `speed`, and optional `incline` on the exercise object; use `speed_unit` for kmh or mph. A note does not set a numeric duration. Do not apply these fields to slots already in distance mode; change the mode in the app first.',
   'To log a session the user describes, use log_workout (dry_run first if you had to guess anything).',
   'For what the phone or a watch measured, get_health_overview says what there is, get_health_days gives one line per day (start with it), get_health_day everything about one date, get_health_samples the heart rate of a night or a workout, and get_health_records single records. They are measurements and estimates of a consumer device: no diagnosis. A missing value is unknown, not zero.',
-  "Weights are in the profile's unit (kg or lb) unless you say otherwise. Deleting needs the user's explicit yes.",
+  "Weights you read are in the profile's unit (kg or lb), which the user can switch: name the unit with every weight you write. Deleting needs the user's explicit yes.",
   'A tool that is missing was not granted: the user picks what you may see and change when they connect ForkLift.'
 ].join(' ')
 

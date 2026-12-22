@@ -1,6 +1,6 @@
 /* A fake ForkLift server for the store's tests: it keeps the owner's records by the rules of src/packages/db
    (its pretend-server.ts, which is compared with the real one there) and answers sync.pull and sync.push, which
-   test-utils/trpc.ts hands it as GET and POST /api/gym/sync. Another device's write is `server.write(S)`: the
+   test-utils/trpc.ts hands it as GET and POST /api/gym/sync, and sync.switchUnit (POST /api/gym/unit). Another device's write is `server.write(S)`: the
    profile as that device has it, written as the records that differ. `server.doc()` is the profile as the
    records make it now. `server.restart()` starts it anew, and `server.putBack(server.backup())` puts it back to an
    earlier backup, which is a start as well. Routes the store does not sync through can be added with `server.route`,
@@ -54,6 +54,8 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       if (S.unitSet?.convert === false) rules.relabel(S.unit)
     },
     cursor: rules.cursor,
+    /** Another device has the server switch the unit (sync.switchUnit). */
+    switchUnit: rules.switchUnit,
     /** The changes devices sent, flattened. */
     sent: () => posts.flat(),
     route(match, answer) { routes.push({ match, answer }) },
@@ -104,6 +106,12 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
   server.seen = () => [...recs.values()].map(r => clone(r))
   if (initial) server.write(initial, 0)
 
+  /** sync.switchUnit. */
+  const switchUnit = ({ unit, convert, ...asked }) => {
+    const was = rules.serverStart(heardIn(asked))
+    return { ...(was.putBackTo !== null ? rules.unitSwitch() : rules.switchUnit(unit, convert)), ...was }
+  }
+
   api.mockImplementation(async (path, opts) => {
     if (server.failing) throw server.failing
     for (const r of routes) if (typeof r.match === 'string' ? path === r.match : r.match(path, opts)) return r.answer(path, opts)
@@ -121,6 +129,7 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       posts.push(changes)
       return { results: apply(changes), cursor: rules.cursor(), ...was }
     }
+    if (path === '/api/gym/unit') return switchUnit(JSON.parse(opts.body))
     if (fallback) return fallback(path, opts)
     throw new Error('unexpected ' + (opts?.method || 'GET') + ' ' + path)
   })

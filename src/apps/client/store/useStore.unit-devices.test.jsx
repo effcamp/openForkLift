@@ -440,7 +440,8 @@ it('a sign-in meets a record still in the old unit: converted, and an edit of it
   // The switch lands, and what follows it does not.
   a.answer = (path, opts) => { if (server.doc().unit === 'lb') throw new Error('offline'); return answer(path, opts) }
   await a.setUnit('lb')
-  expect([server.doc().unit, weightOf(server.doc(), 'w3')]).toEqual(['lb', 100])
+  const there = server.recs.get('workout:w3')
+  expect([server.doc().unit, there.unit, there.data.entries[0].sets[0].w]).toEqual(['lb', 'kg', 100])
   await b.on(async () => { localStorage.removeItem('gym_records'); localStorage.removeItem('gym_state_v1') })
   await b.restart()
   await b.on(s => s.adoptProfile())
