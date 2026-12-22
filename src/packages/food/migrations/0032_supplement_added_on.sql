@@ -1,0 +1,1 @@
+ALTER TABLE "nutrition"."user_supplements" ADD COLUMN "added_on" date;

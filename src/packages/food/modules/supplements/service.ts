@@ -12,9 +12,10 @@ import type { User } from '@/server/user'
 import { searchKey } from '../foods/text'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
+import { dayOf } from '@forklift/core/time'
+import { addedOn, dosesOn, timesTakenAway } from './due'
 import { normalizeIngredient, supplementContribution } from './normalize'
 import type { intakeSchema, searchSupplementsInput, stackSchema, stackUpdateSchema, userSupplementSchema } from '@forklift/contract/food/schemas'
-import { weekdayOf } from '@forklift/core/time'
 
 export type Supplement = typeof supplements.$inferSelect
 export type SupplementIngredient = typeof supplementIngredients.$inferSelect
@@ -188,11 +189,15 @@ export async function addToStack(db: Db, user: User, input: z.infer<typeof stack
   }
   const [row] = await db
     .insert(userSupplements)
-    .values(values)
+    // on the first add only: added again while it is there, it has been due since the first day
+    .values({ ...values, addedOn: input.addedOn ?? null })
     .onConflictDoUpdate({ target: [userSupplements.userId, userSupplements.supplementId], set: values })
     .returning()
-  return row
+  return stackRow(row)
 }
+
+/** A row as it is answered: the day it was added is always known (due.ts). */
+const stackRow = (row: typeof userSupplements.$inferSelect) => ({ ...row, addedOn: addedOn(row) })
 
 async function ownStackItem(db: Db, userId: string, id: string) {
   if (!uuidOk(id)) throw notFound('stack item')
@@ -203,6 +208,13 @@ async function ownStackItem(db: Db, userId: string, id: string) {
 
 export async function updateStack(db: Db, user: User, id: string, input: z.infer<typeof stackUpdateSchema>) {
   const cur = await ownStackItem(db, user.id, id)
+  const gone = timesTakenAway(cur.schedule?.times ?? [], input.schedule?.times ?? cur.schedule?.times ?? [])
+  // a dose taken at a time that is gone was that dose, not the next one of its day (due.ts takenAt)
+  if (gone.length)
+    await db
+      .update(supplementIntakes)
+      .set({ scheduledTime: null })
+      .where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.supplementId, cur.supplementId), inArray(supplementIntakes.scheduledTime, gone), gte(supplementIntakes.date, dayOf(Date.now(), 'Etc/GMT+12'))))
   const [row] = await db
     .update(userSupplements)
     .set({
@@ -215,7 +227,7 @@ export async function updateStack(db: Db, user: User, id: string, input: z.infer
     })
     .where(eq(userSupplements.id, id))
     .returning()
-  return row
+  return stackRow(row)
 }
 
 export async function removeFromStack(db: Db, user: User, id: string) {
@@ -234,18 +246,12 @@ export async function listStack(db: Db, user: User, date: string) {
   const ids = rows.map((r) => r.supplement.id)
   const ings = ids.length ? await db.select().from(supplementIngredients).where(inArray(supplementIngredients.supplementId, ids)) : []
   const intakes = await db.select().from(supplementIntakes).where(and(eq(supplementIntakes.userId, user.id), eq(supplementIntakes.date, date)))
-  const weekday = weekdayOf(date)
   return rows.map(({ item, supplement }) => {
     const mine = intakes.filter((i) => i.supplementId === supplement.id)
-    const sched = item.schedule
-    const dueToday = !!sched && item.active && (sched.days.length === 0 || sched.days.includes(weekday))
-    const doses = dueToday
-      ? sched!.times.map((t) => ({ time: t, servings: sched!.servings, taken: mine.some((i) => i.scheduledTime === t) }))
-      : []
     return {
-      ...item,
+      ...stackRow(item),
       supplement: supplementDto(supplement, ings.filter((i) => i.supplementId === supplement.id).sort((a, b) => a.position - b.position)),
-      today: { doses, intakeCount: mine.length },
+      today: { doses: dosesOn(item, date, mine), intakeCount: mine.length },
     }
   })
 }

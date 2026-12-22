@@ -7,6 +7,7 @@ import { queryClient, trpc } from './query.ts'
 import { trpcClient, type AppRouterInputs } from './trpc.ts'
 import { AT_A_TAP, daysChanged, diaryChanged } from './food-queries.ts'
 import { doseSettled } from './food-reminders.ts'
+import { todayISO } from '@forklift/core/format'
 import type { Intake, StackItem, Supplement, SupplementBody } from '@forklift/contract/food/types'
 
 const newKey = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
@@ -51,8 +52,9 @@ export async function deleteSupplement(id: string): Promise<void> {
   await stackChanged()
 }
 
+/** Due from today on, unless the item says since when (put back after it was removed). */
 export async function addToStack(item: AppRouterInputs['food']['stack']['add']): Promise<void> {
-  await trpcClient.food.stack.add.mutate(item)
+  await trpcClient.food.stack.add.mutate({ addedOn: todayISO(), ...item })
   await stackChanged()
 }
 export async function updateInStack(item: AppRouterInputs['food']['stack']['update']): Promise<void> {

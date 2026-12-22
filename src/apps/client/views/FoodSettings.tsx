@@ -5,11 +5,13 @@
 import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { patchMe, useFoodPrefs } from '../store/useFood.ts'
-import { userQuery } from '../lib/food-queries.ts'
+import { foodUser, userQuery } from '../lib/food-queries.ts'
+import { movePlan, type MealPlanItem, type PlanMoves } from '../lib/food-plan.ts'
+import { menuSheet } from '../sheets.tsx'
 import { useUI } from '../store/useUI.ts'
 import { useStore } from '../store/useStore.ts'
 import type { State } from '@forklift/core/model'
-import { t } from '@forklift/core/i18n'
+import { t, tn } from '@forklift/core/i18n'
 import { apiBlob } from '../lib/api.ts'
 import { MOBILE, shareExport } from '../lib/mobile.ts'
 import { exportPath } from '../lib/backup-food.ts'
@@ -34,8 +36,10 @@ import './food.css'
 const toast = (msg: string) => useUI.getState().toast(msg)
 const errText = (e: unknown) => (e as Error).message
 
-function Meals({ saved }: { saved: MealSlot[] }) {
+function Meals({ saved, plan }: { saved: MealSlot[]; plan: MealPlanItem[] }) {
   const [slots, setSlots] = useState<MealSlot[]>(() => saved.map(s => ({ ...s, name: mealLabel(s) })))
+  // Where what is planned in a meal taken out goes, saved with the meals
+  const [moves, setMoves] = useState<PlanMoves>({})
   const [busy, setBusy] = useState(false)
   const next = mealsToSave(slots, saved, mealLabel)
   const changed = mealsChanged(slots, saved, mealLabel)
@@ -47,11 +51,42 @@ function Meals({ saved }: { saved: MealSlot[] }) {
       out.splice(i + by, 0, s!)
       return out
     })
+  const takeOut = (s: MealSlot) => setSlots(x => x.filter(y => y.id !== s.id))
+  const remove = (s: MealSlot) => {
+    const planned = movePlan(plan, moves).filter(p => p.slot === s.id).length
+    if (!planned) {
+      takeOut(s)
+      return
+    }
+    const go = (to: string | null) => () => {
+      setMoves(m => ({ ...m, [s.id]: to }))
+      takeOut(s)
+    }
+    menuSheet({
+      title: t('Something is planned in {0}', s.name),
+      subtitle: tn(
+        'Your meal plan puts {0} saved meal in it. Where should it go? This happens when you save the meals.',
+        'Your meal plan puts {0} saved meals in it. Where should they go? This happens when you save the meals.',
+        planned
+      ),
+      items: [
+        ...slots
+          .filter(o => o.id !== s.id && o.name.trim())
+          .map(o => ({ icon: 'calendar', label: t('Move to {0}', o.name.trim()), onClick: go(o.id) })),
+        { icon: 'trash', label: t('Take out of the meal plan'), danger: true, onClick: go(null) },
+        { icon: 'xmark', label: t('Cancel') }
+      ]
+    })
+  }
   const save = async () => {
     if (!next) return
     setBusy(true)
     try {
-      const user = await patchMe({ settings: { mealSlots: next } })
+      const mealPlan = Object.keys(moves).length
+        ? movePlan((await foodUser()).settings.mealPlan ?? [], moves)
+        : undefined
+      const user = await patchMe({ settings: { mealSlots: next, ...(mealPlan ? { mealPlan } : {}) } })
+      setMoves({})
       setSlots((user.settings.mealSlots ?? next).map(s => ({ ...s, name: mealLabel(s) })))
       toast(t('Saved'))
     } catch (e) {
@@ -99,7 +134,7 @@ function Meals({ saved }: { saved: MealSlot[] }) {
             className="iconbtn food-danger"
             disabled={slots.length <= 1}
             aria-label={t('Remove {0}', s.name)}
-            onClick={() => setSlots(x => x.filter((_, j) => j !== i))}
+            onClick={() => remove(s)}
           >
             <Icon name="trash" />
           </button>
@@ -122,7 +157,10 @@ function Meals({ saved }: { saved: MealSlot[] }) {
             size="sm"
             variant="plain"
             disabled={busy}
-            onClick={() => setSlots(saved.map(s => ({ ...s, name: mealLabel(s) })))}
+            onClick={() => {
+              setSlots(saved.map(s => ({ ...s, name: mealLabel(s) })))
+              setMoves({})
+            }}
           >
             {t('Cancel')}
           </Button>
@@ -238,7 +276,7 @@ export default function FoodSettings() {
   return (
     <>
       {/* the key leaves the protein choice out, so switching one keeps names being edited */}
-      <Meals key={JSON.stringify(slots.map(s => [s.id, s.name]))} saved={slots} />
+      <Meals key={JSON.stringify(slots.map(s => [s.id, s.name]))} saved={slots} plan={user.settings.mealPlan ?? []} />
       {MOBILE && <MealReminderSettings slots={slots} />}
       <ProteinMealChoices saved={slots} />
 

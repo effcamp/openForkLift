@@ -66,6 +66,7 @@ interface Kept {
   snooze: number[] | null
   favourite: boolean
   countsTowardTotals: boolean
+  addedOn?: string
 }
 let products: Supplement[]
 let stack: Kept[]
@@ -427,7 +428,8 @@ describe('a product', () => {
         supplementId: ZINC.id,
         schedule: { times: ['07:30'], days: [1, 4], servings: 1 },
         countsTowardTotals: true,
-        favourite: false
+        favourite: false,
+        addedOn: todayISO()
       }
     ])
     await screen.get(/^Zinc.*7:30\sAM/)
@@ -460,6 +462,8 @@ describe('a product', () => {
   })
 
   it('removed comes back with Undo as it was', async () => {
+    // since when it is due comes back too: added again today, its earlier days would lose their doses
+    stack = stack.map(k => ({ ...k, addedOn: '2026-10-01' }))
     const was = stack.map(k => ({ ...k, id: '' }))
     await open()
     await screen.tap(/^Magnesium/)

@@ -225,6 +225,13 @@
       "when": 1797856810295,
       "tag": "0031_ingredient_added",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797940683992,
+      "tag": "0032_supplement_added_on",
+      "breakpoints": true
     }
   ]
 }

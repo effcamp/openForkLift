@@ -46,8 +46,10 @@ import org.json.JSONObject;
  *   wall-clock times on a day, worked out in the phone's zone at that moment.
  * - Before it rings, a reminder asks the server whether it is done already (a dose taken or a meal
  *   logged on another device). No answer: it rings.
- * - A reminder goes out once, ever: what went out is remembered for two days, whatever the app
- *   hands over again in that time (a meal moved to later that day is a new one). One that comes out
+ * - A reminder goes out once, ever: what went out is remembered for two days, and for as long as it is
+ *   among those kept, whatever the app hands over again in that time (a meal moved to later that day is
+ *   a new one). One whose time went by unseen is not remembered: a clock that ran ahead and was set
+ *   back brings it again. One that comes out
  *   settled in the app (the dose taken there, the meal logged) is taken off the shade.
  * - One can be snoozed: a dose for the lengths its supplement offers, a meal for 15, 30 or 60
  *   minutes. The phone keeps the reminder with the moment it rings again, beside what went out; the
@@ -168,8 +170,7 @@ final class FoodReminders {
             long now = System.currentTimeMillis();
             ZoneId zone = ZoneId.systemDefault();
             SharedPreferences p = prefs(ctx);
-            JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), now);
-            for (String key : FoodReminderPlan.stale(reminders, fired, now, zone)) put(fired, key, now);
+            JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), reminders, now);
             p.edit().putString("fired", fired.toString()).apply();
             long at = FoodReminderPlan.next(reminders, fired, now, zone);
             // Without the server's address nothing rings, a snoozed one either.
@@ -198,7 +199,7 @@ final class FoodReminders {
             JSONArray reminders = config == null ? null : config.optJSONArray("reminders");
             long now = System.currentTimeMillis();
             SharedPreferences p = prefs(ctx);
-            JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), now);
+            JSONObject fired = FoodReminderPlan.pruned(json(p, "fired"), reminders, now);
             due = FoodReminderPlan.due(reminders, fired, now, ZoneId.systemDefault());
             // Marked before it is shown: an alarm that comes again meanwhile finds it gone out.
             for (JSONObject r : due) put(fired, FoodReminderPlan.firedKey(r), now);

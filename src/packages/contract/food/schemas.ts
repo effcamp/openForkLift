@@ -598,7 +598,8 @@ export const stackSchema = z.object({
   ),
   favourite: z.boolean().default(false).describe('Listed first.'),
   countsTowardTotals: z.boolean().default(true).describe('Whether its nutrients count in the day’s totals.'),
-  notes: z.string().max(500).nullish().describe('A note on it.')
+  notes: z.string().max(500).nullish().describe('A note on it.'),
+  addedOn: day.optional().describe('The day it is added, on the device: its doses are due from then on.')
 })
 // Spelled out rather than stackSchema.partial(): a .default() survives .partial(), and would put
 // `favourite` back to false on a change that says nothing about it.

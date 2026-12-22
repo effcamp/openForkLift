@@ -9,9 +9,19 @@ import { useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
 import { saveTargets, useFoodPrefs } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
-import { todayISO } from '@forklift/core/format'
+import { fmtNum, todayISO } from '@forklift/core/format'
 import { logWeighIn } from '@forklift/core/bodyweight'
-import { kgToUnit, latestWeightKg, perWeekText, unitToKg, weightUnitOf } from '../lib/food-body.ts'
+import {
+  checkInFor,
+  goalFits,
+  inUnit,
+  kgToUnit,
+  latestWeightKg,
+  perWeekText,
+  unitToKg,
+  weightUnitOf,
+  type WeightUnit
+} from '../lib/food-body.ts'
 import { PACE_KG_PER_WEEK, suggestTargets } from '@forklift/contract/food/targets'
 import { bodyOk, trainingDaysFromLog } from '../lib/food-targets.ts'
 import { targetsChanged, useFoodUser } from '../lib/food-queries.ts'
@@ -79,16 +89,22 @@ type Answers = {
   trainingDays: number
   resting: number | null
 }
+/**
+ * A weight field: `start` until something is typed, and what was typed in the unit it was typed in. The
+ * unit can change under an open form (switched on another device), and the number changes with it.
+ */
+function useWeightField(start: number | null, unit: WeightUnit): [number | null, Setter<number | null>] {
+  const [typed, setTyped] = useState<{ v: number | null; unit: WeightUnit } | null>(null)
+  const shown = typed ? (typed.v === null ? null : inUnit(typed.v, typed.unit, unit)) : start
+  return [shown, v => setTyped({ v, unit })]
+}
 type Edits = Partial<Record<keyof DayTargets, number | null>>
 
 // What the answers start at: the ones given before, else what the gym knows.
-const startAnswers = (
-  S: State,
-  p: FoodProfile | undefined,
-  latestKg: number | null,
-  unit: 'kg' | 'lb',
-  fromLog: number | null
-) => ({ ...profileAnswers(p, fromLog), ...bodyAnswers(S, p, latestKg, unit) })
+const startAnswers = (S: State, p: FoodProfile | undefined, fromLog: number | null) => ({
+  ...profileAnswers(p, fromLog),
+  ...bodyAnswers(S, p)
+})
 const profileAnswers = (p: FoodProfile | undefined, fromLog: number | null) =>
   ({
     goal: p?.goal ?? null,
@@ -98,13 +114,12 @@ const profileAnswers = (p: FoodProfile | undefined, fromLog: number | null) =>
     everyday: p?.everyday ?? null,
     trainingDays: p?.trainingDays ?? fromLog ?? 3
   }) as const
-function bodyAnswers(S: State, p: FoodProfile | undefined, latestKg: number | null, unit: 'kg' | 'lb') {
+function bodyAnswers(S: State, p: FoodProfile | undefined) {
   const gymSex = S.sex === 'male' || S.sex === 'female' ? S.sex : null
   return {
     sex: gymSex ?? p?.sex ?? null,
     birthYear: num(S.birthYear) ?? p?.birthYear ?? null,
-    heightCm: num(S.heightCm) ?? p?.heightCm ?? null,
-    weight: latestKg ? kgToUnit(latestKg, unit) : null
+    heightCm: num(S.heightCm) ?? p?.heightCm ?? null
   }
 }
 function suggestionOf(a: Answers, ok: boolean, year: number) {
@@ -172,6 +187,61 @@ function PaceSection({
       <div className="lrow">
         <span className="lrow-s">{t('About {0} a week', perWeekText(PACE_KG_PER_WEEK[goal][pace], unit))}</span>
       </div>
+    </Section>
+  )
+}
+
+/**
+ * The goal weight, asked for when the one there is lies the other way from the goal: the check-in stops
+ * at it (packages/food checkin/service.ts wantedPace), and would hold the weight from the first week.
+ */
+function useGoalWeight(old: number | null, goal: Goal | null, weight: number | null, unit: WeightUnit) {
+  const [value, setValue] = useWeightField(old, unit)
+  const fits = (target: number | null) => target === null || weight === null || goalFits(goal, weight, target)
+  const asks = !fits(old)
+  return { old, value, setValue, asks, ok: !asks || fits(value) }
+}
+
+/** The goal weight of before does not go with this goal: a new one, or none. */
+function GoalWeightSection({
+  goal,
+  goalWeight: { old, value, setValue },
+  unit
+}: {
+  goal: Goal | null
+  goalWeight: ReturnType<typeof useGoalWeight>
+  unit: WeightUnit
+}) {
+  const was = `${fmtNum(old)} ${unit}`
+  return (
+    <Section
+      title={t('Your goal weight')}
+      footer={
+        goal === 'gain'
+          ? t(
+              'Your goal weight is {0}, which is not above your weight now. The check-in would aim to hold your weight. Enter a higher one, or leave it empty for none.',
+              was
+            )
+          : t(
+              'Your goal weight is {0}, which is not below your weight now. The check-in would aim to hold your weight. Enter a lower one, or leave it empty for none.',
+              was
+            )
+      }
+    >
+      <label className="lrow food-t-row">
+        <span className="lrow-m">
+          <span className="lrow-t">{t('Goal weight')}</span>
+        </span>
+        <NumberField
+          className="food-t-in"
+          value={value}
+          nullable
+          onChange={setValue}
+          placeholder="–"
+          aria-label={`${t('Goal weight')} (${unit})`}
+        />
+        <span className="food-t-u">{unit}</span>
+      </label>
     </Section>
   )
 }
@@ -408,21 +478,22 @@ export default function FoodSetup() {
   const today = todayISO()
   const year = new Date().getFullYear()
   const unit = weightUnitOf(S)
-  const p = useFoodUser()?.settings.profile
+  const settings = useFoodUser()?.settings
+  const p = settings?.profile
   const latestKg = latestWeightKg(S)
 
   const fromLog = trainingDaysFromLog(
     (S.workouts ?? []).map(w => (typeof w?.d === 'string' ? w.d : '')),
     today
   )
-  const init = startAnswers(S, p, latestKg, unit, fromLog)
+  const init = startAnswers(S, p, fromLog)
   const [goal, setGoal] = useState<Goal | null>(init.goal)
   const [pace, setPace] = useState<Pace>(init.pace)
   const [sex, setSex] = useState<Sex | null>(init.sex)
   const [calcAs, setCalcAs] = useState<'avg' | 'male' | 'female'>(init.calcAs)
   const [birthYear, setBirthYear] = useState<number | null>(init.birthYear)
   const [heightCm, setHeight] = useState<number | null>(init.heightCm)
-  const [weight, setWeight] = useState<number | null>(init.weight)
+  const [weight, setWeight] = useWeightField(latestKg === null ? null : kgToUnit(latestKg, unit), unit)
   const [resting, setResting] = useState<number | null>(init.resting)
   const [everyday, setEveryday] = useState<Everyday | null>(init.everyday)
   const [trainingDays, setTrainingDays] = useState<number>(init.trainingDays)
@@ -438,6 +509,7 @@ export default function FoodSetup() {
   )
   const final = finalOf(suggestion, edits)
   const missing = missingOf(goal, sex, ok, everyday)
+  const goalWeight = useGoalWeight(num(S.targetW), goal, weight, unit)
 
   async function save() {
     if (!final || !goal || !sex || !everyday || !birthYear || !heightCm) return
@@ -459,15 +531,23 @@ export default function FoodSetup() {
         trainingDays,
         ...(resting ? { restingKcal: Math.round(resting) } : {})
       }
-      await saveTargets(today, targets, { profile })
+      await saveTargets(today, targets, { profile, ...checkInFor(goal, settings?.checkIn) })
       // the body answers are the gym's: one sex, birth year and height, and a new weight is a weigh-in
       const typedNew = weight !== null && (latestKg === null || Math.abs(kgToUnit(latestKg, unit) - weight) >= 0.1)
       useStore.getState().update((s: Record<string, unknown>) => {
         if (sex !== 'other') s.sex = sex
         s.birthYear = birthYear
         s.heightCm = Math.round(heightCm * 10) / 10
-        if (typedNew) logWeighIn(s, weight)
+        const now = weightUnitOf(s)
+        if (typedNew) logWeighIn(s, inUnit(weight, unit, now))
+        if (goalWeight.asks) s.targetW = goalWeight.value === null ? null : inUnit(goalWeight.value, unit, now)
       })
+      // the server reads the goal weight from the profile: it goes first
+      if (goalWeight.asks)
+        await useStore
+          .getState()
+          .syncNow()
+          .catch(() => {})
       await targetsChanged()
       useUI.getState().toast(t('Saved'))
       nav('/food/targets', { replace: true })
@@ -520,6 +600,9 @@ export default function FoodSetup() {
         year={year}
       />
 
+      {/* below the weight it is about: it comes and goes while that is typed */}
+      {goalWeight.asks && <GoalWeightSection goal={goal} goalWeight={goalWeight} unit={unit} />}
+
       <Section title={t('Your day')}>
         {EVERYDAY.map(e => (
           <Row
@@ -550,7 +633,15 @@ export default function FoodSetup() {
         <p className="muted small food-note">{missing}</p>
       )}
 
-      <Button variant="primary" className="food-save" disabled={busy || !final || !final.energy} onClick={save}>
+      {!goalWeight.ok && (
+        <p className="muted small food-note">{t('Change your goal weight first, or leave it empty.')}</p>
+      )}
+      <Button
+        variant="primary"
+        className="food-save"
+        disabled={busy || !final || !final.energy || !goalWeight.ok}
+        onClick={save}
+      >
         {t('Save these targets')}
       </Button>
     </div>
