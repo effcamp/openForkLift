@@ -16,6 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 import { convertStateUnit, convertWeight } from '@forklift/core/units'
 import { hashOf } from '../lib/record-sync.ts'
 import { twoDevices } from './two-devices.test-helper.js'
+import { putSave, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
@@ -308,13 +309,13 @@ describe('a unit chosen by a device itself', () => {
     a.link = 'down'
     await a.update(S => { S.active = workout('run', 70) })
     await a.on(() => {
-      const S = JSON.parse(localStorage.getItem('gym_state_v1'))
+      const S = savedCopy()
       const next = { ...(convert ? convertStateUnit(S, 'lb') : { ...S, unit: 'lb' }), unitSet: { at: clock, convert }, _ts: clock }
-      const recs = JSON.parse(localStorage.getItem('gym_records'))
+      const recs = savedRecs()
       recs.edits = { 'setting:unit': { at: clock, h: hashOf('lb') }, 'setting:unitSet': { at: clock, h: hashOf(next.unitSet) } }
       if (convert) for (const w of next.workouts) recs.edits['workout:' + w.id] = { at: 0, h: hashOf(w) }
-      localStorage.setItem('gym_state_v1', JSON.stringify(next))
-      localStorage.setItem('gym_records', JSON.stringify(recs))
+      putSave({ S: next })
+      putSave({ sync: recs })
     })
     await a.restart()
     later()

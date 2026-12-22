@@ -8,6 +8,7 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('../lib/api.ts', () => ({ api: vi.fn() }))
 
 import { draftOf, useStore } from './useStore.ts'
+import { savedCopy } from '../test/utils/saved.ts'
 
 const base = () => ({ unit: 'kg', n: 3, gone: undefined, bad: NaN, workouts: [{ id: 'w1', sets: [1, 2] }], active: { cur: 0, entries: [{ id: 'a', sets: [] }] }, week: { 1: 'r1' } })
 
@@ -52,7 +53,7 @@ describe('draftOf', () => {
     expect(Object.keys(S)).toEqual(['unit', 'n', 'bad', 'active', 'week', 'added'])
   })
 
-  it('keeps the history of a ticked set the same object through update()', () => {
+  it('keeps the history of a ticked set the same object through update()', async () => {
     useStore.getState().update(s => { s.workouts = [{ id: 'w1', d: '2026-10-01', exercises: [] }]; s.active = { cur: 0, entries: [] } }, false)
     const before = useStore.getState().S
     useStore.getState().update(s => { s.active.cur = 1 }, false)
@@ -61,6 +62,7 @@ describe('draftOf', () => {
     expect(after.workouts).toBe(before.workouts)
     expect(after.active.cur).toBe(1)
     expect(before.active.cur).toBe(0)
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).active.cur).toBe(1)
+    await Promise.resolve() // saved once what runs is through
+    expect(savedCopy().active.cur).toBe(1)
   })
 })

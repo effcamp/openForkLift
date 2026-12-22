@@ -91,7 +91,7 @@ export const onServer = async (page: Page, name: string): Promise<number[]> =>
 export const onDevice = async (page: Page, name: string): Promise<number[]> =>
   firstReps(
     await page.evaluate(n => {
-      const S = JSON.parse(localStorage.getItem('gym_state_v1') ?? '{}') as { workouts?: Data[] }
+      const S = (JSON.parse(localStorage.getItem('forklift.save') ?? '{}') as { S?: { workouts?: Data[] } }).S ?? {}
       return (S.workouts ?? []).filter(w => w.name === n)
     }, name)
   )

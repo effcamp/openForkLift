@@ -15,6 +15,7 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { saved } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
@@ -40,7 +41,7 @@ describe('signing out while a sign-in is held', () => {
     expect(ids(useStore.getState().S.workouts)).toEqual(['g1', 'g2', 'h1'])   // nothing wiped yet
     const forced = await useStore.getState().signOut({ force: true })
     expect(forced.stashed).toBe(true)
-    const stash = Object.values(JSON.parse(localStorage.getItem('gym_stash')))[0]
+    const stash = Object.values(saved().stashes)[0]
     expect(ids(stash.state.workouts)).toEqual(['g1', 'g2', 'h1'])
 
     // back as the same account: the server's profile, with the kept workouts added to it

@@ -1,0 +1,306 @@
+// @vitest-environment happy-dom
+/* What earlier versions of the app left on a phone, opened by this one (store/profile/move.ts). The saves are in
+   old-saves/, exactly as v0.61.1 and v0.65.0 wrote them (old-saves/make.jsx): changes waiting to be sent, a batch
+   that never got its answer, a workout running with two sets ticked, a sign-out that kept unsent changes, and a phone
+   that was stopped while the file was written and while it was moved.
+   They are opened in the simulator's world, which can stop the app at any write. */
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+const sim = vi.hoisted(() => ({}))
+vi.mock('../lib/api.ts', async original => {
+  const { request } = sim
+  const { trpcOverRest } = await import('../test/utils/trpc.ts')
+  const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) })
+  return { ...(await original()), api: request, trpcFetch: trpcOverRest(request), setRemoteAuth: (_base, token) => { sim.token = token }, deviceSignIn: () => post('/api/login/device', {}), passwordLogin: async () => (await post('/api/login/password', {})).user }
+})
+vi.mock('@capacitor/filesystem', () => ({ Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' }, Encoding: { UTF8: 'utf8' }, Filesystem: sim.Filesystem }))
+vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage: sim.SecureStorage }))
+vi.mock('@capacitor/local-notifications', () => ({ LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'denied' }), schedule: async () => {} } }))
+vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: name => (name === 'SaveFile' ? sim.SaveFile : {}) }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
+vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= await original().then(m => {
+  const all = m.builtInCatalogue()
+  return { ...m, builtInCatalogue: () => all, activeCatalogue: () => all }
+})))
+
+import { copyOf, edit, inStep, mustSignIn, openApp, signIn } from './simulator/app.js'
+import { Filesystem, SaveFile, SecureStorage, createWorld, fill, installWorld, request } from './simulator/world.js'
+import { saveFilePlugin } from '../test/utils/phone-files.ts'
+import v61 from './old-saves/v0.61.1.json'
+import v65 from './old-saves/v0.65.0.json'
+
+Object.assign(sim, { request, Filesystem, SaveFile, SecureStorage })
+vi.setConfig({ testTimeout: 60_000 })
+
+let world
+beforeAll(() => { world = installWorld() })
+afterAll(() => world.restore())
+
+const SAVES = { 'v0.61.1': v61, 'v0.65.0': v65 }
+const RELEASES = Object.keys(SAVES)
+const OLD = /^(gym_|DATA\/opengym-)/
+const oldOf = d => Object.fromEntries([...d.storage, ...d.files].filter(([key]) => OLD.test(key)))
+const inFile = d => JSON.parse(d.files.get('DATA/forklift-save.json') ?? 'null')
+
+/** A phone as a release left it, with the server it was last in touch with. `got`: whether the batch without an
+    answer had reached that. `evicted`: Android threw the WebView's storage away, and left the files. */
+function phone(release, state, { got = true, evicted = false } = {}) {
+  world.fresh()
+  const { server, before, phones } = SAVES[release]
+  const { clock, storage, files, secrets } = phones[state]
+  const w = createWorld()
+  w.clock = clock + 60_000
+  w.server.restore(got ? server : before)
+  const d = w.device('phone', { phone: true })
+  for (const [name, all] of Object.entries({ storage: evicted ? {} : storage, files, secrets })) for (const [k, v] of Object.entries(all)) d[name].set(k, v)
+  d.session = state !== 'signedOut'
+  d.link = 'down'
+  return { w, d }
+}
+/** Starts the app on it, stopped at that write if any. The error it did not get past, if any. */
+async function start(w, d, stopAt = null) {
+  const p = w.boot(d)
+  let error
+  const at = { open: false }
+  if (stopAt !== null) w.stopIn(d, stopAt)
+  void w.inside(p, () => openApp(p)).catch(e => { error = e }).finally(() => { at.open = true })
+  do await w.idle()
+  while (!at.open && !p.dead)
+  await w.pass(3000)
+  return error
+}
+async function online(w, d) {
+  d.link = 'up'
+  await w.tell(d, 'online')
+  for (let i = 0; i < 4; i++) { await w.pass(5000); await w.tell(d, 'visibilitychange') }
+}
+const says = d => d.process.app.state()
+const notes = S => Object.fromEntries(S.workouts.map(x => [x.id, x.note]))
+const ticks = S => S.active?.entries[0].sets.map(s => s.done)
+
+const NOTES = { w1: 'corrected twice', w3: 'made w3', sent: 'made sent', waiting: 'made waiting' }
+/** Everything that was on the phone is on the server, and nothing is gone that nobody deleted. `sets`: of the running workout. */
+function expectAll(w, d, sets) {
+  const S = w.server.profile()
+  expect(notes(S)).toEqual(NOTES)
+  expect(S).toMatchObject({ restSec: 75, exNotes: { bench: 'elbows in', row: 'slowly' }, customEx: [{ id: 'cx1', name: 'Sled push' }] })
+  expect(S.routines.map(r => r.name)).toEqual(['Push', 'Pull B'])
+  expect(S.bodyweight.map(b => b.w)).toEqual([80, 79.5])
+  expect([...w.server.recs.values()].filter(r => r.deleted).map(r => r.id)).toEqual(['w2'])
+  const here = copyOf(d.process)
+  expect(notes(here)).toEqual(NOTES)
+  expect(here.routines).toEqual(S.routines)
+  expect(ticks(here)).toEqual(sets)
+  expect(w.inside(d.process, () => inStep(d.process))).toBe(true)
+}
+
+describe.each(RELEASES)('a phone with %s, updated to this version', release => {
+  const { phones } = SAVES[release]
+  const stateIn = name => JSON.parse(phones[name].storage.gym_state_v1)
+
+  it('without a connection: all is there, what waits still waits, and the old save stays as it was', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const old = oldOf(d)
+    await start(w, d)
+    expect(copyOf(d.process)).toMatchObject(stateIn('waiting'))
+    expect(says(d)).toMatchObject({ user: { id: 'me' }, ready: true, unsaved: false })
+    expect(w.inside(d.process, () => says(d).unsyncedChanges())).toEqual({ owed: true, count: 7 })
+    expect(inFile(d)).toMatchObject({ owner: 'me', user: { id: 'me' }, pairing: { base: 'https://gym.example.com' }, old: true })
+    expect(inFile(d).sync.inflight.map(c => c.opId)).toEqual(JSON.parse(phones.waiting.storage.gym_records).inflight.map(c => c.opId))
+    expect(oldOf(d)).toEqual(old)
+
+    // From here on the new one counts, and the old one waits for the first sync.
+    w.inside(d.process, () => edit(d.process, S => { S.active.entries[0].sets[2].done = true }))
+    await w.idle()
+    w.kill(d)
+    await start(w, d)
+    expect(ticks(copyOf(d.process))).toEqual([true, true, true])
+    expect(oldOf(d)).toEqual(old)
+    await online(w, d)
+    expectAll(w, d, [true, true, true])
+    expect(oldOf(d)).toEqual({})
+    expect(inFile(d).old).toBe(false)
+    expect(d.secrets.get('forklift.deviceToken')).toBe('token')
+    expect(sim.token).toBe('token')
+  })
+
+  it.each([['waiting', 2], ['stoppedWriting', 3], ['stoppedMoving', 3]])('%s: all of it gets to the server, whether or not the batch had', async (state, done) => {
+    for (const got of [true, false]) {
+      const { w, d } = phone(release, state, { got })
+      await start(w, d)
+      expect(copyOf(d.process)).toMatchObject(stateIn(state))
+      await online(w, d)
+      expectAll(w, d, [0, 1, 2].map(i => i < done))
+      expect(oldOf(d)).toEqual({})
+    }
+  })
+
+  // What the sync knew went with the storage, so of a record that the server has too, the server's counts, as it did in
+  // the version that wrote this.
+  it.each(['waiting', 'stoppedWriting'])('%s, and the storage was thrown away: what only the file has gets there', async state => {
+    const { w, d } = phone(release, state, { evicted: true })
+    await start(w, d)
+    expect(copyOf(d.process)).toMatchObject(JSON.parse(phones[state].files['DATA/opengym-state.json']))
+    expect(says(d).user).toMatchObject({ id: 'me' })
+    await online(w, d)
+    const S = w.server.profile()
+    expect(notes(S)).toEqual({ ...NOTES, w1: 'corrected' })
+    expect([S.exNotes, S.bodyweight.map(b => b.w), S.routines.map(r => r.id)]).toEqual([{ bench: 'elbows in', row: 'slowly' }, [80, 79.5], ['r1', 'r2']])
+    expect([...w.server.recs.values()].filter(r => r.deleted).map(r => r.id)).toEqual(['w2'])
+    expect(notes(copyOf(d.process))).toEqual(notes(S))
+    expect(ticks(copyOf(d.process))).toEqual([true, true, false])
+    expect(oldOf(d)).toEqual({})
+  })
+
+  it('and the storage had no room for what the sync knew: what only the file has of it counts, and all of it gets there', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const of = JSON.parse(d.files.get('DATA/opengym-state-owner.json'))
+    d.files.set('DATA/opengym-state-owner.json', JSON.stringify({ owner: of.owner, ts: of.ts, sync: JSON.parse(d.storage.get('gym_records')) }))
+    d.storage.delete('gym_records')
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual({})
+  })
+
+  it('stopped before the file said whose it is: it is set aside, not taken and not thrown away', async () => {
+    const { w, d } = phone(release, 'waiting')
+    const file = JSON.parse(d.files.get('DATA/opengym-state.json'))
+    file._ts += 5000
+    file.active.entries[0].sets[2].done = true
+    d.files.set('DATA/opengym-state.json', JSON.stringify(file))
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(Object.entries(oldOf(d))).toEqual([[expect.stringMatching(/^gym_unread_copy:\d+:me$/), JSON.stringify(file)]])
+  })
+
+  it('stopped at any write of the start and the first sync, and started again: the same', async () => {
+    for (const state of ['waiting', 'stoppedMoving']) {
+      let at = 0
+      for (; ; at++) {
+        const { w, d } = phone(release, state)
+        d.link = 'up'
+        await start(w, d, at)
+        await online(w, d)
+        if (!d.process.dead) break
+        await start(w, d)
+        await online(w, d)
+        expectAll(w, d, [true, true, state !== 'waiting'])
+        expect(oldOf(d)).toEqual({})
+      }
+      expect(at).toBeGreaterThan(20)
+    }
+  })
+
+  it('the copy kept at a sign-out is given back when the same account signs in, also stopped at any write until then', async () => {
+    let at = -1
+    for (; ; at++) {
+      const { w, d } = phone(release, 'signedOut')
+      d.link = 'up'
+      await start(w, d, at < 0 ? null : at)
+      if (d.process.dead) await start(w, d)
+      else if (at >= 0) break
+      expect(says(d).user).toBeNull()
+      expect(copyOf(d.process).workouts).toEqual([])
+      expect(await w.inside(d.process, () => says(d).keptChanges())).toMatchObject([{ uid: 'me', server: 'https://gym.example.com' }])
+      w.inside(d.process, () => signIn(d.process))
+      await online(w, d)
+      expectAll(w, d, [true, true, false])
+      expect(inFile(d).stashes).toEqual({})
+      expect(oldOf(d)).toEqual({})
+    }
+    expect(at).toBeGreaterThan(2)
+  })
+
+  it('a file that cannot be read: the app does not start, keeps everything as it is, and can try again', async () => {
+    for (const name of ['opengym-state.json', 'opengym-state-owner.json', 'opengym-remote.json', 'forklift-save.json']) {
+      const { w, d } = phone(release, 'waiting')
+      d.link = 'up'
+      const all = [new Map(d.storage), new Map(d.files)]
+      const files = saveFilePlugin(d)
+      d.saveFile = { ...files, read: async o => { if (o.name === name) throw new Error('EIO'); return files.read(o) } }
+      expect((await start(w, d))?.message).toBe('EIO')
+      expect([d.storage, d.files]).toEqual(all)
+      expect(d.answers).toBe(0)
+      d.saveFile = files
+      await start(w, d)
+      await online(w, d)
+      expectAll(w, d, [true, true, false])
+    }
+  })
+
+  it('no room for the new save: the app goes on and says so, all is sent, and the old one stays until there is room', async () => {
+    const { w, d } = phone(release, 'waiting')
+    fill(d, null, 0)
+    const old = oldOf(d)
+    await start(w, d)
+    expect(says(d).unsaved).toBe(true)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual(old)
+    w.kill(d)
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    fill(d, null)
+    w.kill(d)
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual({})
+    expect(says(d).unsaved).toBe(false)
+  })
+})
+
+describe('a browser with the save of v0.65.0', () => {
+  function browser() {
+    const { w, d } = phone('v0.65.0', 'waiting')
+    d.phone = false
+    d.files.clear()
+    for (const [k, v] of d.storage) d.storage.set(k, v.replaceAll('https://gym.example.com', location.origin))
+    d.link = 'up'
+    return { w, d }
+  }
+
+  it('stopped at any write: all of it gets to the server, and the old one goes', async () => {
+    let at = 0
+    for (; ; at++) {
+      const { w, d } = browser()
+      await start(w, d, at)
+      await online(w, d)
+      if (!d.process.dead) break
+      await start(w, d)
+      await online(w, d)
+      expectAll(w, d, [true, true, false])
+      expect(oldOf(d)).toEqual({})
+    }
+    expect(at).toBeGreaterThan(10)
+  })
+
+  it('with no room for the two of them: once all is sent, the new one takes the place of the old', async () => {
+    const { w, d } = browser()
+    fill(d, 100)
+    await start(w, d)
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(oldOf(d)).toEqual({})
+    expect(says(d).unsaved).toBe(false)
+    expect(JSON.parse(d.storage.get('forklift.save')).S.workouts).toHaveLength(4)
+  })
+
+  it('the same with a sign-in that is over: signing in again is possible, and makes the room', async () => {
+    const { w, d } = browser()
+    fill(d, 100)
+    d.session = false
+    await start(w, d)
+    await online(w, d)
+    expect(mustSignIn(d.process)).toBe(true)
+    w.inside(d.process, () => signIn(d.process))
+    await online(w, d)
+    expectAll(w, d, [true, true, false])
+    expect(says(d).unsaved).toBe(false)
+  })
+})

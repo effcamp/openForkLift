@@ -4,6 +4,7 @@
 import { vi } from 'vitest'
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { SAVE, savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 export const flush = async () => { for (let i = 0; i < 60; i++) await Promise.resolve() }
@@ -36,7 +37,7 @@ export async function twoDevices(wire, clock, profile) {
   }
   const device = name => {
     const d = {
-      name, saved: [['gym_owner', 'me']], link: 'up', useStore: null,
+      name, saved: [[SAVE, JSON.stringify({ owner: 'me' })]], link: 'up', useStore: null,
       // 'down': nothing arrives; 'deaf': it arrives, and the answer is lost.
       answer: async (path, opts) => {
         if (d.link === 'down') throw new Error('offline')
@@ -47,7 +48,7 @@ export async function twoDevices(wire, clock, profile) {
       /** Runs `run` with this device's storage in place. */
       on: async run => { swap(d); const out = await run(d.useStore.getState()); await flush(); return out },
       get S() { return d.useStore.getState().S },
-      recs: () => { swap(d); return JSON.parse(localStorage.getItem('gym_records')) },
+      recs: () => { swap(d); return savedRecs() },
       update: mut => d.on(s => { s.update(mut) }),
       /** Settings, unit, "Convert the numbers"; sent at once, as far as the connection goes. */
       setUnit: (to, how) => d.on(s => s.setUnit(to, how)),

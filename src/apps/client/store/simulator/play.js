@@ -4,7 +4,7 @@
 
    A run is a list of steps written out before it starts, so that a seed gives the same run every time, and a list
    that fails can be cut down to the few steps that matter. */
-import { EDITS, PROFILE, converted, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
+import { EDITS, PROFILE, converted, copyOf, edit, inStep, leave, openApp, routineOrder, saysUnsaved, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
 import { createHistory, near } from './history.js'
 import { newerDevice } from './newer.js'
 import { START, createWorld, fill, randomFrom, used } from './world.js'
@@ -32,7 +32,7 @@ export function writeRun(seed) {
     has.offline && [8, () => ({ do: 'link', to: pick(['down', 'down', 'deaf', 'up', 'up']) })],
     has.slow && [5, () => ({ do: 'link', to: pick(['slow', 'slow', 'up']) })],
     has.slow && [20, () => ({ do: 'carry', x: rnd(100), lost: !rnd(6) })],
-    has.stops && [6, () => ({ do: 'stop', at: rnd(40) })],
+    has.stops && [6, () => ({ do: 'stop', at: rnd(10) })], // a save is three writes: about three in five stop the app
     has.full && [5, () => ({ do: 'full', room: pick([0, 40, 300, 2000]), disk: pick([null, null, 0, 500, 3000]) })],
     has.full && [4, () => ({ do: 'room' })],
     has.clock && [3, () => ({ do: 'clock', skew: pick([0, HOUR, -HOUR, 24 * HOUR, -24 * HOUR, 90_000]) })],
@@ -127,40 +127,43 @@ async function take(game, s) {
     await w.tell(d, 'online')
   }
   const d = w.devices[s.by]
-  const refused = d && { ...d.refused }
   const say = text => game.log.push(`${String(s.n).padStart(3)}. after ${said(s.wait)}, ${s.by}: ${text}`)
-  const edited = await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
+  await (d ? STEPS[s.do](game, d, s, say) : (s.by === 'newer' ? newer : (SERVER[s.do] ?? assistant))(game, s, say))
   await w.idle()
   game.newer?.sync()
   if (!d) return
-  // The whole copy is saved with each edit: one that was not refused has all that came before it as well.
-  if (edited && !d.process.dead && d.refused.storage === refused.storage) d.unsaved = []
+  saved(d)
   await reopen(game, d, 'is stopped in the middle of that, and opened again')
 }
 
 async function start({ w, problems }, d) {
   const p = w.boot(d)
-  await w.inside(p, () => openApp(p))
-  await w.idle()
+  const at = { open: false }
+  void w.inside(p, () => openApp(p)).catch(e => { p.app = { noStart: e.message } }).finally(() => { at.open = true })
+  do await w.idle()
+  while (!at.open && !p.dead)
   if (p.app.noStart) problems.push({ kind: 'crash', text: `the app does not start: ${p.app.noStart}` })
 }
 async function reopen(game, d, text) {
-  settleFile(game, d)
+  saved(d)
   if (!d.process.dead) return
-  lose(d)
+  lose(game, d)
   game.log.push(`     ${d.name}: ${text}`)
   await start(game, d)
 }
 // What was not saved when the app went may be there the next time or not.
-function lose(d) {
+function lose(game, d) {
   for (const e of d.unsaved) e.firm = false
+  if (d.unsaved.some(e => e.order)) game.order.sure = false
   d.unsaved = []
 }
-// On a phone without room in the browser's storage, the file has it all a moment later, if that has room.
-const FILE_WAIT = 1500
-function settleFile({ w }, d) {
-  if (d.phone && !d.process.dead) d.unsaved = d.unsaved.filter(e => w.clock - e.at < FILE_WAIT || d.refused.files !== e.filesRefused)
+// An edit is saved unless the app says it is not, and it may say so only when a write was refused.
+function saved(d) {
+  if (d.process.dead || (saysUnsaved(d.process) && refusals(d) !== d.savedAt)) return
+  d.unsaved = []
+  d.savedAt = refusals(d)
 }
+const refusals = d => d.refused.storage + d.refused.files
 
 const describe = (is, was) => {
   const out = []
@@ -215,10 +218,9 @@ function judgeSwitch(game, d, s, { was, to, link, ready, there }) {
 const STEPS = {
   edit(game, d, s, say) {
     const p = d.process
-    if (!usable(p)) return false
+    if (!usable(p)) return
     const was = copyOf(p)
     const should = clone(was)
-    const filesRefused = d.refused.files
     const done = game.w.inside(p, () => {
       const does = EDITS[s.what](should, args(s, Date.now())) !== false
       edit(p, S => {
@@ -232,13 +234,10 @@ const STEPS = {
       compare(game, s, shown(should, d.name), shown(is, d.name))
       if (String(routineOrder(should)) !== String(routineOrder(is))) game.problems.push({ kind: 'order', text: `step ${s.n} (${s.what}) left the routines in the order ${routineOrder(is).join(' ')}, and should leave ${routineOrder(should).join(' ')}` })
     }
-    if (!done) return false
+    if (!done) return
     const made = noteEdit(game, d.name, [was, should], { timed: d.clockKnown })
-    for (const e of made) e.filesRefused = filesRefused
-    d.unsaved.push(...made)
-    if (p.dead) game.order.sure = false
+    d.unsaved.push(...made, { order: String(routineOrder(was)) !== String(routineOrder(should)) })
     say(`${s.what}: ${describe(shown(should, d.name), shown(was, d.name)) || routineOrder(should).join(' ')}`)
-    return true
   },
   // The server switches, and this device follows. Without a connection nothing happens.
   async unit(game, d, s, say) {
@@ -338,7 +337,12 @@ const SERVER = {
     const { server } = game.w
     const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
-    game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : []), { byTime: !!game.newer })
+    const there = game.devices.filter(d => signedIn(d.process))
+    const copies = list => list.map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : [])
+    // What a device could not save is gone if the app stops before it has sent it back. One that is signing out was told
+    // that the server has it all, and lets go of its copy.
+    const sure = there.filter(d => !saysUnsaved(d.process) && !d.process.app.leaving)
+    game.history.notePutBack(was, shown(server.profile()), copies(there), { saved: copies(sure), byTime: !!game.newer })
     game.order.sure = false
   },
 }

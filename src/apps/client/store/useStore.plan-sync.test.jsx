@@ -18,12 +18,13 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
+import { DEF } from './profile/defaults.ts'
 import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { convertWeight } from '@forklift/core/units'
 import { isWarmupRow } from '@forklift/core/workout-model'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, saved, useStore } from '../test/utils/saved.ts'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step
 const PLAN_CHANGED = 'Plan changed, so starting from your new target.'
@@ -37,7 +38,7 @@ const USER = { id: 'user-1', name: 'One' }
 const fresh = { offline: false, pending: false, auth: false, lastError: null, lastSynced: 0, server: null }
 const signedIn = S => useStore.setState({ S, user: USER, ready: true, sync: { ...fresh } })
 // The server holds `S` and this device agrees with it.
-const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.markInStep(USER.id); return srv }
+const inStep = async S => { const srv = recordServer(api, S); srv.markInStep(USER.id); await reopen(); signedIn(clone(S)); return srv }
 
 // One routine, "Push": bench 3 × 5 at 100 kg, edited last at `_ts` 100.
 const withPlan = (over = {}) => ({
@@ -57,9 +58,9 @@ function train(st, typed = {}) {
   return st.workouts.at(-1)
 }
 
-beforeEach(() => {
-  emptied(useStore)
-  localStorage.setItem('gym_owner', USER.id)
+beforeEach(async () => {
+  localStorage.clear()
+  await reopen({ owner: USER.id })
   api.mockReset(); toast.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
 })
@@ -95,7 +96,7 @@ describe('a conflict between the plan edit and a session logged at the old plan'
     const base = shared()
     const here = { ...clone(base), _ts: 300 }            // the newer copy overall …
     const logged = train(here)                            // … because a session was logged at 3 × 5
-    const srv = inStep(base)
+    const srv = await inStep(base)
     const there = clone(base)
     Object.assign(benchOf(there), { sets: 2, reps: 10 })
     there.routines[0]._ts = 250                           // … while the plan was edited over there
@@ -120,7 +121,7 @@ describe('a conflict between the plan edit and a session logged at the old plan'
 
   it('edit here, session on the other device: the same, from the other side', async () => {
     const base = shared()
-    const srv = inStep(base)
+    const srv = await inStep(base)
     useStore.getState().update(s => { const c = benchOf(s); c.sets = 2; c.reps = 10 })
     const editedAt = useStore.getState().S.routines[0]._ts
     const there = { ...clone(base) }
@@ -167,7 +168,7 @@ describe('converting the numbers to lb', () => {
 
 describe('changes kept aside by a forced sign-out', () => {
   it('carry the planned-sessions setting and the edited routine, and bring both back on the next sign-in', async () => {
-    inStep(withPlan({ workouts: [] }))
+    await inStep(withPlan({ workouts: [] }))
 
     useStore.getState().update(s => { s.startFrom = 'last'; benchOf(s).reps = 8 })
     const edited = clone(useStore.getState().S.routines[0])
@@ -178,7 +179,7 @@ describe('changes kept aside by a forced sign-out', () => {
     api.mockRejectedValue(netError())
     expect(await useStore.getState().signOut({ force: true })).toEqual({ owed: true, count: 2, stashed: true })
     expect(useStore.getState().S.startFrom).toBe('plan')   // the copy is gone …
-    const [kept] = Object.values(JSON.parse(localStorage.getItem('gym_stash')))
+    const [kept] = Object.values(saved().stashes)
     expect(kept.state.startFrom).toBe('last')              // … and kept here
     expect(kept.state.routines).toEqual([edited])
 
@@ -197,6 +198,6 @@ describe('changes kept aside by a forced sign-out', () => {
       expect(S.routines.map(r => r.id).sort()).toEqual(['A', 'B'])
       expect(S.routines.find(r => r.id === 'A')).toEqual(edited)
     }
-    expect(localStorage.getItem('gym_stash')).toBeNull()
+    expect(saved().stashes).toEqual({})
   })
 })

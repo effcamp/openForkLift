@@ -13,8 +13,9 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
@@ -22,7 +23,7 @@ const fresh = { offline: false, pending: false, auth: false, lastError: null, la
 const wait = (ms = 20) => new Promise(r => setTimeout(r, ms))
 let TZ, srv
 
-const serving = S => {
+const serving = async S => {
   api.mockReset()
   srv = recordServer(api, S, {
     fallback: async path => {
@@ -32,13 +33,14 @@ const serving = S => {
     },
   })
   srv.markInStep(USER.id)
+  await reopen()
   return srv
 }
 
-beforeEach(() => {
+beforeEach(async () => {
   TZ = process.env.TZ
-  emptied(useStore)
-  localStorage.setItem('gym_owner', USER.id)
+  localStorage.clear()
+  await reopen({ owner: USER.id })
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })
 })
 afterEach(() => {
@@ -51,7 +53,7 @@ afterEach(() => {
 describe('the phone\'s timezone on the profile', () => {
   it('is stamped on load, reminder on or off', async () => {
     process.env.TZ = 'America/Halifax'
-    serving({ ...clone(DEF) })
+    await serving({ ...clone(DEF) })
     useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: USER, ready: false })
     await useStore.getState().boot()
     expect(useStore.getState().S.tz).toBe('America/Halifax')
@@ -60,7 +62,7 @@ describe('the phone\'s timezone on the profile', () => {
 
   it('follows the phone when the app comes back in another zone, with the reminders that are on', async () => {
     const S = { ...clone(DEF), tz: 'America/Halifax', reminder: { ...DEF.reminder, on: true, tz: 'America/Halifax' } }
-    serving(S)
+    await serving(S)
     useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: USER, ready: true, sync: { ...fresh } })
     process.env.TZ = 'Europe/Lisbon'
     window.dispatchEvent(new Event('online'))   // one of the ways back in (checkRev)
@@ -72,7 +74,7 @@ describe('the phone\'s timezone on the profile', () => {
   it('changes nothing while the zone stays the same', async () => {
     process.env.TZ = 'America/Halifax'
     const S = { ...clone(DEF), tz: 'America/Halifax' }
-    serving(S)
+    await serving(S)
     useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: USER, ready: true, sync: { ...fresh } })
     const before = useStore.getState().S
     window.dispatchEvent(new Event('online'))

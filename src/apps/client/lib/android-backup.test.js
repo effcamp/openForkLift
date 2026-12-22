@@ -1,9 +1,9 @@
 // Android's cloud backup (Auto Backup) skips an app's whole backup once it passes 25 MB. The
 // local copies of the photos and videos of custom exercises (lib/media-store-fs.ts, the files
-// directory's opengym-media/) would take the state mirror down with them, so both rule files
+// directory's opengym-media/) would take the app's save down with them, so both rule files
 // leave that folder out of the cloud backup — and the manifest has to point at them, or neither
-// applies. A device-to-device transfer keeps it. The pairing (opengym-remote.json, the session
-// token for the server) stays out of both: a backup is no place for a credential.
+// applies. A device-to-device transfer keeps it. The session token for the
+// server (forklift-token.json, and opengym-remote.json up to v0.65) stays out of both: a backup is no place for a credential.
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 
@@ -12,7 +12,6 @@ const manifest = read('AndroidManifest.xml')
 const legacy = read('res/xml/backup_rules.xml')
 const modern = read('res/xml/data_extraction_rules.xml')
 const EXCLUDE = /<exclude\s+domain="file"\s+path="opengym-media\/"\s*\/>/
-const TOKEN = /<exclude\s+domain="file"\s+path="opengym-remote\.json"\s*\/>/
 
 describe('Android backup rules', () => {
   it('the manifest names both rule files', () => {
@@ -29,11 +28,11 @@ describe('Android backup rules', () => {
     // An <include> would turn either list into an allowlist and drop everything else.
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
-    // Device transfer takes everything but the pairing, the gym reminder's places and the two
+    // Device transfer takes everything but the token, the gym reminder's places and the two
     // health files.
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(6)
+    expect(transfer.match(/<exclude/g)).toHaveLength(9)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -43,10 +42,13 @@ describe('Android backup rules', () => {
     expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(GYMS)
   })
 
-  it('the pairing token is left out of every backup and transfer', () => {
-    expect(legacy).toMatch(TOKEN)
-    expect(modern.match(/<cloud-backup>([\s\S]*?)<\/cloud-backup>/)?.[1]).toMatch(TOKEN)
-    expect(modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1]).toMatch(TOKEN)
+  it('the token is left out of every backup and transfer', () => {
+    for (const name of ['forklift-token', 'opengym-remote']) for (const ext of ['', '.next']) {
+      const token = new RegExp(`<exclude domain="file" path="${name}${ext.replace('.', '\\.')}\\.json" />`, 'g')
+      expect(legacy.match(token)).toHaveLength(1)
+      expect(modern.match(token)).toHaveLength(2)
+    }
+    expect(readFileSync(new URL('./remote.ts', import.meta.url), 'utf8')).toMatch(/TOKEN_FILE = 'forklift-token\.json'/)
   })
 
   it('what was read from Health Connect stays on this phone: out of every backup and transfer', () => {

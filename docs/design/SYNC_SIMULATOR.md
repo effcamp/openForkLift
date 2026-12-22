@@ -4,7 +4,8 @@ A net under the sync ([SYNC.md](SYNC.md), #502). It plays random orders of what 
 it ends. It says nothing about how the sync works inside, so it stays valid when that is replaced.
 
 Two devices and an assistant add, edit, delete, reorder, weigh in, run a workout and switch the unit, both ways.
-Meanwhile connections drop, answers come late or never, apps are stopped at any write, storage is full, clocks are
+Meanwhile connections drop, answers come late or never, apps are stopped at any write (on the phone each of a save's
+three steps counts as one: write, `fsync`, rename), storage is full, clocks are
 wrong, devices sign out and in, and the server is put back to an older backup. Then everything gets a connection,
 room and time, and three things must hold, also after both apps are started once more:
 
@@ -14,6 +15,9 @@ room and time, and three things must hold, also after both apps are started once
 
 "Last edit" comes from what the simulator itself did, by its own clock, never from the app's bookkeeping. What a
 button should do is worked out on a copy beside the app, and has to be what its screen shows right after.
+
+An app that says it cannot save is taken at its word: what is edited on it then may be lost when it is stopped, and
+nothing else. In a browser nobody edits then, since the app has stopped there.
 
 ## Running it
 
@@ -101,6 +105,7 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 - What is logged while signed out. The question at a sign-in is always answered with "Add them".
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.
+- The save of an earlier version: `store/old-saves.test.jsx` opens those that two releases wrote.
 - A browser that loses writes it had confirmed, or clears its storage.
 - What nobody could decide, it accepts either way: an edit the app was stopped in, one made within 10 seconds of
   another device's, one made while the clock was being changed, and both weigh-ins when two devices log one day.

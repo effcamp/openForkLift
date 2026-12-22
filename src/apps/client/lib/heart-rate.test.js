@@ -8,6 +8,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { sanitizeHr, hrLabel } from './heart-rate.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { mergeStates } from '@forklift/core/sync-merge'
+import { putSave, savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id, sets, extra = {}) => ({ id, d: '2026-10-10', name: 'Push', start: 1000, end: 4000, entries: [{ id: '0025', target: { sets: sets.length, reps: 8 }, sets }], ...extra })
 const plainSets = () => [{ w: 60, r: 8, done: true, at: 2000 }, { w: 60, r: 7, done: true, at: 3000 }]
@@ -69,18 +70,18 @@ describe('the store: load, save, backup', () => {
   const fixture = sets => ({ unit: 'kg', restSec: 90, routines: [], workouts: [workout('w1', sets)], bodyweight: [] })
 
   it('a profile without the fields loads and saves byte for byte', async () => {
-    localStorage.setItem('gym_state_v1', JSON.stringify(fixture(plainSets())))
+    putSave({ S: fixture(plainSets()) })
     const { useStore } = await import('../store/useStore.ts')
     useStore.getState().update(() => {})
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    const saved = savedCopy()
     expect(JSON.stringify(saved.workouts)).toBe(JSON.stringify(fixture(plainSets()).workouts))
   })
 
   it('a profile with them loads, saves, exports and imports with them', async () => {
-    localStorage.setItem('gym_state_v1', JSON.stringify(fixture(hrSets())))
+    putSave({ S: fixture(hrSets()) })
     const { useStore } = await import('../store/useStore.ts')
     useStore.getState().update(() => {})
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).workouts[0].entries[0].sets).toEqual(hrSets())
+    expect(savedCopy().workouts[0].entries[0].sets).toEqual(hrSets())
     // Settings → Export is JSON.stringify(S); Import is importBackup of it
     const backup = JSON.parse(JSON.stringify(useStore.getState().S, null, 2))
     useStore.getState().update(s => { s.workouts = [] })

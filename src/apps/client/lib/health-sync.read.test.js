@@ -5,25 +5,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 // object and an `apply` that runs the change on it (as useStore's update does).
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')
-  return { files: new Map(), calls: [], platform: 'android', granted: { heartRate: true, weight: true }, hr: [], weights: [], fail: null }
+  const h = { files: new Map(), saves: 0, calls: [], platform: 'android', granted: { heartRate: true, weight: true }, hr: [], weights: [], fail: null, at: step => { if (step === 'move') h.saves++ } }
+  return h
 })
 
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path }) => {
-      if (!h.files.has(path)) throw new Error('File does not exist')
-      return { data: h.files.get(path) }
-    },
-    writeFile: async ({ path, data }) => { h.files.set(path, data); h.saves++ },
-    rename: async ({ from, to }) => { h.files.set(to, h.files.get(from)); h.files.delete(from) },
-  },
-}))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({
+vi.mock('@capacitor/core', async () => { const { saveFilePlugin } = await import('../test/utils/phone-files.ts'); return {
   Capacitor: { getPlatform: () => h.platform },
-  registerPlugin: () => ({
+  registerPlugin: name => name === 'SaveFile' ? saveFilePlugin(h) : ({
     status: async () => ({ status: 'available', granted: false, read: { ...h.granted } }),
     requestPermissions: async arg => {
       h.calls.push(['request', arg])
@@ -54,7 +43,7 @@ vi.mock('@capacitor/core', () => ({
     openSettings: async () => {},
     setEnabled: async () => {},
   }),
-}))
+} })
 
 // 20:00 on the 15th on the machine's clock: a weigh-in's day is the local one, so the fixture
 // days hold in any time zone (the audit runs this in UTC+14 and Los Angeles too).
@@ -63,7 +52,7 @@ const s = sec => NOW - 3600e3 + sec * 1000
 const dense = (from, to, bpm) => { const out = []; for (let x = from; x <= to; x++) out.push([s(x), bpm]); return out }
 const workout = (id, endSec = 600, extra = {}) => ({ id, d: '2026-10-15', name: 'Push', start: s(0), end: s(endSec), entries: [{ id: '0025', target: { mode: 'reps' }, sets: [{ w: 60, r: 8, done: true, at: s(100) }] }], ...extra })
 const reads = kind => h.calls.filter(c => c[0] === kind)
-const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
+const file = () => JSON.parse(h.files.get('DATA/opengym-health.json') || 'null')
 
 let hs, S, applied
 const getState = () => S
@@ -213,8 +202,9 @@ describe('weigh-ins with the history permission', () => {
     h.platform = platform
     h.granted = { heartRate: true, weight: true, history: granted }
     const core = await import('@capacitor/core')
-    const hc = core.registerPlugin()
-    vi.spyOn(core, 'registerPlugin').mockReturnValue({ ...hc, status: async () => ({ status: 'available', granted: false, read: { ...h.granted }, history: true }) })
+    const { registerPlugin } = core
+    const hc = { ...registerPlugin('HealthConnect'), status: async () => ({ status: 'available', granted: false, read: { ...h.granted }, history: true }) }
+    vi.spyOn(core, 'registerPlugin').mockImplementation(name => (name === 'SaveFile' ? registerPlugin(name) : hc))
     hs = await import('./health-sync.ts')
   }
 
@@ -242,7 +232,7 @@ describe('weigh-ins with the history permission', () => {
     await hs.enableRead('weight', getState, { apply })
     h.calls = []
     const core = await import('@capacitor/core')
-    const plugin = core.registerPlugin()
+    const plugin = core.registerPlugin('HealthConnect')
     let first = true
     const readWeights = plugin.readWeights
     plugin.readWeights = async arg => {
@@ -284,7 +274,7 @@ describe('body composition (v1.4.5)', () => {
   })
   it('moves what an older version kept in the phone file into the profile, once', async () => {
     h.granted = { heartRate: false, weight: false, body: true }
-    h.files.set('opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
+    h.files.set('DATA/opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
       body: { fat: [{ t: NOW - 3600e3, v: 18.2, id: 'a' }], lean: [], bone: [], water: [], bmr: [] } }))
     h.body = [{ kind: 'fat', t: NOW - 3600e3, v: 18.2, id: 'a' }]
     await hs.loadHealth()
@@ -295,7 +285,7 @@ describe('body composition (v1.4.5)', () => {
   })
   it('keeps the phone file\'s copy while the profile could not take it', async () => {
     h.granted = { heartRate: false, weight: false, body: true }
-    h.files.set('opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
+    h.files.set('DATA/opengym-health.json', JSON.stringify({ on: false, readBody: true, bCursor: NOW - 3600e3,
       body: { fat: [{ t: NOW - 3600e3, v: 18.2, id: 'a' }], lean: [], bone: [], water: [], bmr: [] } }))
     await hs.loadHealth()
     await hs.readHealth(getState, { force: true, now: NOW, apply: () => {} })

@@ -8,6 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import RoutineEdit from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { registerCustom } from '@forklift/core/exercises'
+import { savedCopy } from '../test/utils/saved.ts'
 
 const cssSource = readFileSync(resolve(process.cwd(), 'index.css'), 'utf8')
 
@@ -89,7 +90,7 @@ afterEach(() => {
 
 describe('routine move controls', () => {
   // #377: the arrows on a superset row move that one exercise, not the whole superset.
-  it('moves a superset member inside its superset and persists complete occurrences', () => {
+  it('moves a superset member inside its superset and persists complete occurrences', async () => {
     setRoutine([
       entry('c1', 10, 'g'),
       entry('c2', 20, 'g'),
@@ -107,7 +108,8 @@ describe('routine move controls', () => {
       entry('c3', 30, 'g'),
       entry('c4', 40)
     ])
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex).toEqual(moved)
+    await Promise.resolve() // saved once what runs is through
+    expect(savedCopy().routines[0].ex).toEqual(moved)
   })
 
   it('takes the last member out of its superset, where it stands, and the next press moves it on', () => {
@@ -208,7 +210,7 @@ describe('routine move controls', () => {
     ])
   })
 
-  it('disables unit-boundary directions without cleaning or persisting state', () => {
+  it('disables unit-boundary directions without cleaning or persisting state', async () => {
     setRoutine([
       entry('c1', 10, 'orphan'),
       entry('c2', 20)
@@ -222,10 +224,11 @@ describe('routine move controls', () => {
 
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
-    expect(localStorage.getItem('gym_state_v1')).toBeNull()
+    await Promise.resolve()
+    expect(savedCopy()).toBeNull()
   })
 
-  it('keeps pointer activation in both disabled boundary areas isolated from the routine row', () => {
+  it('keeps pointer activation in both disabled boundary areas isolated from the routine row', async () => {
     setRoutine([
       entry('c1', 10, 'orphan'),
       entry('c2', 20)
@@ -243,7 +246,8 @@ describe('routine move controls', () => {
     expect(mocks.exConfigSheet).not.toHaveBeenCalled()
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
-    expect(localStorage.getItem('gym_state_v1')).toBeNull()
+    await Promise.resolve()
+    expect(savedCopy()).toBeNull()
   })
 
   it('uses accessible names and titles, retains button focus, and does not open config', () => {

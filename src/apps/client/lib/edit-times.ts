@@ -1,6 +1,6 @@
 /* When each record was last edited here (#440, #443). A conflict goes to the later edit, so a change has
    to go out with the time of its own edit: with the time of the last edit of anything, an old change won
-   over a newer one from another device. The times are kept beside `known` (gym_records) until the server
+   over a newer one from another device. The times are kept beside `known` in the save until the server
    has settled the record.
 
    - noteEdits: a change to the copy, from what it was to what it is.

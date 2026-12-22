@@ -2,18 +2,22 @@
 <!-- Android Auto Backup up to Android 11 (API 30): what the cloud backup takes of the app.
      Everything, as before, except the local copies of the photos and videos of custom exercises
      (src/apps/client/lib/media-store-fs.ts, Directory.Library, which is the files directory). Auto Backup
-     skips an app's WHOLE backup once it passes 25 MB, and a few videos would take the state
-     mirror (opengym-state.json) down with them. A paired phone gets the files back from its
-     server; a phone in local mode keeps them in the zip export.
-     The pairing (opengym-remote.json) stays out as well: it holds the session token for the
-     server, and a backup is no place for a credential. A restored phone pairs again.
+     skips an app's WHOLE backup once it passes 25 MB, and a few videos would take the app's save
+     (forklift-save.json, lib/save-file.ts) down with them. A paired phone gets the files back from its
+     server; a phone without one keeps them in the zip export.
+     The session token for the server stays out as well: a backup is no place for a credential. It is in the
+     Keystore, or in forklift-token.json where that will not hold it, and up to v0.65 it could be in
+     opengym-remote.json. A restored phone signs in again.
      The gym reminder's places (opengym_gym_reminder.xml, #614) never leave the phone.
      Nor does what was read from Health Connect (opengym-health.json, lib/health-sync.ts), nor whether it is sent to
      the server (forklift-health-upload.json, lib/health-upload.ts): a new phone asks again.
-     Each of the two is saved through a second file, .next.json (lib/mobile.ts). -->
+     Each is saved through a second file, .next.json (SaveFile.java). -->
 <full-backup-content>
     <exclude domain="file" path="opengym-media/" />
     <exclude domain="file" path="opengym-remote.json" />
+    <exclude domain="file" path="opengym-remote.next.json" />
+    <exclude domain="file" path="forklift-token.json" />
+    <exclude domain="file" path="forklift-token.next.json" />
     <exclude domain="file" path="opengym-health.json" />
     <exclude domain="file" path="opengym-health.next.json" />
     <exclude domain="file" path="forklift-health-upload.json" />

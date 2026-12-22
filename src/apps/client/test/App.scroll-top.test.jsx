@@ -8,6 +8,7 @@ import { cancelGlideCheck } from '../lib/scroll-top.ts'
 import App from '../App.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
+import { putSave } from './utils/saved.ts'
 
 vi.mock('../lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('../lib/api.ts', async importOriginal => {
@@ -57,7 +58,7 @@ afterEach(() => {
   useUI.getState().stopRest?.()
   useStore.setState({ S: originalS })
   useStore.setState({ user: null })
-  localStorage.removeItem('gym_user')
+  putSave({ user: null })
 })
 
 describe('on a long page', () => {

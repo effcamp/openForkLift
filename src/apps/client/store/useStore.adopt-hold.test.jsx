@@ -18,29 +18,22 @@ const h = vi.hoisted(() => {
   return { files: new Map(), server: null, calls: [], ask: null }
 })
 
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path, directory }) => {
-      const k = directory + '/' + path
-      if (!h.files.has(k)) throw new Error('File does not exist')
-      return { data: h.files.get(k) }
-    },
-    writeFile: async ({ path, directory, data }) => { h.files.set(directory + '/' + path, data); return { uri: 'file://' + path } },
-  },
-}))
+vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', async () => {
+  const plugins = (await import('../test/utils/phone-files.ts')).pluginsWith(h)
+  return { Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: plugins }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 // The question a resumed adoption asks (useStore resumeAdoption): the sign-in's own sheet.
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: extras => h.ask(extras) }))
 
 import { recordServer } from './record-server.test-helper.js'
 import { trpcHttpOverRest } from '../test/utils/trpc.ts'
+import { openPhone, putSaveIn, savedIn } from '../test/utils/saved.ts'
 
 const BASE = 'https://gym.example.com'
 const USER = { id: 'u1', name: 'andi' }
@@ -53,7 +46,7 @@ const res = (status, body) => ({
   text: async () => body,
 })
 const json = (status, body) => res(status, JSON.stringify(body))
-// The store's timers (the 800 ms file mirror, the 1.5 s push debounce) run on a fake clock, so
+// The store's timers (the 1.5 s push debounce) run on a fake clock, so
 // "wait for the debounce" is a clock moved past it rather than seconds of real sleep, and
 // a busy machine cannot make it late. Promises still settle for real between the steps.
 const sleep = ms => vi.advanceTimersByTimeAsync(ms)
@@ -99,16 +92,12 @@ function localPhone() {
   h.files.clear()
   localStorage.clear()
   const S = { ...clone(DEF), _ts: 5000, workouts: [workout('phone-1', '2026-09-20')] }
-  h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'local' }))
-  h.files.set('DATA/opengym-state.json', JSON.stringify(S))
-  localStorage.setItem('gym_state_v1', JSON.stringify(S))
-  localStorage.setItem('gym_guest', '1')
+  putSaveIn(h.files, { S, guest: true })
 }
 
 let stores = []
 async function freshStore() {
-  vi.resetModules()
-  const { useStore } = await import('./useStore.ts')
+  const useStore = await openPhone()
   stores.push(useStore)
   return useStore
 }
@@ -153,7 +142,7 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     expect(srv.posts).toHaveLength(0)
     expect(ids(srv.doc().workouts)).toHaveLength(12)
     expect(ids(useStore.getState().S.workouts)).toEqual(ids(TWELVE))
-    expect(localStorage.getItem('gym_adopt')).toBeNull()
+    expect(savedIn(h.files).adopt).toBeNull()
     // and sync is back: the next change goes to the server as usual
     useStore.getState().update(s => { s.workouts.push(workout('after', '2026-09-25')) })
     await useStore.getState().pushState()
@@ -203,7 +192,6 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     const first = vi.fn(() => new Promise(() => {}))   // never answered: the app is killed
     useStore.getState().connectToServer('gym.example.com', 'ABCD2345', first)
     while (!first.mock.calls.length) await sleep(5)
-    await sleep(900)   // the file mirror's debounce, as on a phone that stayed open a moment
     for (const s of stores) s.setState({ user: null, ready: false })
 
     const answer = deferred()
@@ -216,7 +204,7 @@ describe('pairing a phone: nothing syncs while the question is open', () => {
     expect(srv.posts).toHaveLength(0)
 
     answer.resolve(false)
-    while (localStorage.getItem('gym_adopt')) await sleep(5)
+    while (savedIn(h.files).adopt) await sleep(5)
     await sleep(20)
     expect(srv.posts).toHaveLength(0)
     expect(ids(srv.doc().workouts)).toHaveLength(12)

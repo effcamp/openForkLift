@@ -14,6 +14,7 @@ vi.mock('../components/BodyMap.tsx', () => ({ default: () => null }))
 
 import RoutineEdit, { ROUTINE_DRAG_SLOP, ROUTINE_LONG_PRESS_MS, reorderRoutineUnit } from './RoutineEdit.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
+import { SAVE, savedCopy } from '../test/utils/saved.ts'
 
 globalThis.IS_REACT_ACT_ENVIRONMENT = true
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -143,9 +144,9 @@ describe('routine long-press reorder', () => {
     expect(exercises().map(e => e.id)).toEqual(['1001', '1002', '1003'])
   })
 
-  it('moves across measured slots and persists one complete changed order', () => {
+  it('moves across measured slots and persists one complete changed order', async () => {
     const layout = mount([configured('a'), configured('b'), configured('c'), configured('d')])
-    const before = localStorage.getItem('gym_state_v1')
+    const before = JSON.stringify(savedCopy())
     // On the instance: happy-dom binds Storage methods on first use, so a prototype spy misses once any test wrote first
     const writes = vi.spyOn(localStorage, 'setItem')
     const row = rows()[0], item = row.querySelector('.item')
@@ -153,10 +154,10 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
     expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
-    expect(localStorage.getItem('gym_state_v1')).not.toBe(before)
-    // one save of the copy (beside it which save it is, store/profile/saving.ts)
-    expect(writes.mock.calls.filter(([k]) => k === 'gym_state_v1')).toHaveLength(1)
+    await Promise.resolve() // saved once what runs is through
+    expect(savedCopy().routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
+    expect(JSON.stringify(savedCopy())).not.toBe(before)
+    expect(writes.mock.calls.filter(([k]) => k === SAVE)).toHaveLength(1)
   })
 
   it('suppresses the compatibility click after a successful changed drop', () => {
@@ -274,13 +275,13 @@ describe('routine long-press reorder', () => {
     expect(exercises()).toEqual([second, first, configured('middle'), configured('tail')])
   })
 
-  it('cancels without persistence on outside release, lost capture, Escape, blur, hidden document, or second pointer', () => {
+  it('cancels without persistence on outside release, lost capture, Escape, blur, hidden document, or second pointer', async () => {
     const cancelCases = ['outside', 'lost', 'escape', 'blur', 'hidden', 'second']
     for (const cancel of cancelCases) {
       if (root) { act(() => root.unmount()); host.remove(); root = null; host = null }
       const layout = mount([configured('a'), configured('b'), configured('c')])
       const row = rows()[0], item = row.querySelector('.item')
-      const before = localStorage.getItem('gym_state_v1')
+      const before = JSON.stringify(savedCopy())
       lift(row, layout.centers[0])
       pointer(item, 'pointermove', { y: layout.centers[2] })
       if (cancel === 'outside') pointer(item, 'pointerup', { x: layout.listRect.right + 20, y: layout.centers[2] })
@@ -294,7 +295,8 @@ describe('routine long-press reorder', () => {
       }
       if (cancel === 'second') pointer(rows()[1].querySelector('.item'), 'pointerdown', { id: 8, y: layout.centers[1] })
       expect(exercises().map(e => e.id), cancel).toEqual(['a', 'b', 'c'])
-      expect(localStorage.getItem('gym_state_v1'), cancel).toBe(before)
+      await Promise.resolve()
+      expect(JSON.stringify(savedCopy()), cancel).toBe(before)
       expect(host.querySelector('.is-dragging'), cancel).toBeNull()
     }
   })
@@ -332,27 +334,29 @@ describe('routine long-press reorder', () => {
     expect(host.scrollTop).toBe(stopped)
   })
 
-  it('fails closed when row geometry disappears during an active drag', () => {
+  it('fails closed when row geometry disappears during an active drag', async () => {
     const layout = mount([configured('a'), configured('b'), configured('c')])
     const row = rows()[0], item = row.querySelector('.item')
-    const before = localStorage.getItem('gym_state_v1')
+    const before = JSON.stringify(savedCopy())
     lift(row, layout.centers[0])
     rows()[1].getBoundingClientRect.mockReturnValue(undefined)
     pointer(item, 'pointermove', { y: layout.centers[2] })
     pointer(item, 'pointerup', { y: layout.centers[2] })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    expect(localStorage.getItem('gym_state_v1')).toBe(before)
+    await Promise.resolve()
+    expect(JSON.stringify(savedCopy())).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
 
-  it('cleans pending and active gestures on unmount without late writes', () => {
+  it('cleans pending and active gestures on unmount without late writes', async () => {
     const layout = mount([configured('a'), configured('b')])
     const item = rows()[0].querySelector('.item')
-    const before = localStorage.getItem('gym_state_v1')
+    const before = JSON.stringify(savedCopy())
     pointer(item, 'pointerdown', { y: layout.centers[0] })
     act(() => root.unmount()); root = null
     act(() => vi.advanceTimersByTime(1000))
-    expect(localStorage.getItem('gym_state_v1')).toBe(before)
+    await Promise.resolve()
+    expect(JSON.stringify(savedCopy())).toBe(before)
 
     const activeLayout = mount([configured('a'), configured('b')])
     const activeItem = rows()[0].querySelector('.item')
@@ -362,10 +366,11 @@ describe('routine long-press reorder', () => {
     act(() => root.unmount()); root = null
     act(() => vi.advanceTimersByTime(1000))
     expect(release).toHaveBeenCalledWith(7)
-    expect(localStorage.getItem('gym_state_v1')).toBe(before)
+    await Promise.resolve()
+    expect(JSON.stringify(savedCopy())).toBe(before)
   })
 
-  it('covers reverse measured slots and an unchanged original slot', () => {
+  it('covers reverse measured slots and an unchanged original slot', async () => {
     let layout = mount([configured('a'), configured('b'), configured('c'), configured('d')])
     let item = rows()[3].querySelector('.item')
     lift(rows()[3], layout.centers[3])
@@ -375,38 +380,42 @@ describe('routine long-press reorder', () => {
 
     act(() => root.unmount()); host.remove(); root = null; host = null
     layout = mount([configured('a'), configured('b'), configured('c')])
-    const before = localStorage.getItem('gym_state_v1')
+    await Promise.resolve() // saved once what runs is through
+    const before = JSON.stringify(savedCopy())
     item = rows()[1].querySelector('.item')
     lift(rows()[1], layout.centers[1])
     pointer(item, 'pointermove', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
     pointer(item, 'pointerup', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    expect(localStorage.getItem('gym_state_v1')).toBe(before)
+    await Promise.resolve()
+    expect(JSON.stringify(savedCopy())).toBe(before)
   })
 
-  it('reads the persisted changed order back after a fresh remount', () => {
+  it('reads the persisted changed order back after a fresh remount', async () => {
     const layout = mount([configured('a'), configured('b'), configured('c')])
     const item = rows()[0].querySelector('.item')
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await Promise.resolve() // saved once what runs is through
+    const saved = savedCopy()
     act(() => root.unmount()); host.remove(); root = null; host = null
     useStore.setState({ S: saved, user: null })
     remountCurrentState()
     expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a'])
   })
 
-  it('cancels active ownership for a second pointer outside the list and pending lost capture', () => {
+  it('cancels active ownership for a second pointer outside the list and pending lost capture', async () => {
     let layout = mount([configured('a'), configured('b'), configured('c')])
     let item = rows()[0].querySelector('.item')
-    const before = localStorage.getItem('gym_state_v1')
+    const before = JSON.stringify(savedCopy())
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] })
     pointer(document.body, 'pointerdown', { id: 8, y: 20 })
     pointer(item, 'pointerup', { y: layout.centers[2] })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    expect(localStorage.getItem('gym_state_v1')).toBe(before)
+    await Promise.resolve()
+    expect(JSON.stringify(savedCopy())).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
 
     act(() => root.unmount()); host.remove(); root = null; host = null

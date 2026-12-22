@@ -82,6 +82,10 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`services/api/records.ts` `cachedProfile`); the API tokens and the MCP
   server read and write records too.
+- **One save** (docs/design/SYNC.md, "One save"). All that has to survive a restart, and that the sync
+  goes by, is in one save, written whole on every change: a file on the phone, one localStorage key in a browser. A new part
+  goes in `Save` (`store/profile/types.ts`) and `shapes.ts`, never in a key or a file of its own. A test puts one there and
+  reads it with `test/utils/saved.ts`.
 - **Gym records in screens.** Workouts, routines, weigh-ins and measurements are read with the hooks
   of `store/gym-records.ts` (`useWorkouts()`, ...) and edited with its
   `editGymRecords()`. They are TanStack Query queries over the store, which stays the truth, offline
@@ -89,7 +93,7 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
   helper that takes the whole profile still gets `S`, and so does the workout being logged
   (`S.active`).
 - **Data from outside the running app is checked** (`lib/saved-data.ts`, Zod Mini): the
-  saved copy, the phone's file, a kept copy, a backup and the records a pull brings. What fits passes
+  save, a kept copy, a backup and the records a pull brings. What fits passes
   as the same object; a broken record is mended or left out, its original kept for Settings, Data &
   backup (`lib/set-aside.ts`), and never sent as a deletion (`unread` in `lib/record-sync.ts`). A new
   list or map of the profile gets its shape there; a small JSON key of its own in localStorage is read

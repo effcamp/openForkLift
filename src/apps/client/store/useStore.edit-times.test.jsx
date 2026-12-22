@@ -14,12 +14,13 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: lift(100), note })
 const flush = async () => { for (let i = 0; i < 40; i++) await Promise.resolve() }
-const recs = () => JSON.parse(localStorage.getItem('gym_records'))
+const recs = () => savedRecs()
 
 let useStore, server, clock, skew
 let link = 'up' // 'down': nothing arrives; 'deaf': it arrives, and the answer is lost; 'slow': the answer waits
@@ -47,7 +48,7 @@ beforeEach(async () => {
   waiting = []
   vi.spyOn(Date, 'now').mockImplementation(() => clock + skew) // this device's; `clock` is the server's and the other's
   localStorage.clear()
-  localStorage.setItem('gym_owner', 'me')
+  putSave({ owner: 'me' })
   let whole
   server = recordServer({ mockImplementation: f => { whole = f } },
     { ...clone(DEF), unit: 'kg', workouts: [workout('w1', 'first'), workout('w2', 'other', '2026-12-02')] }, { now: () => clock })
@@ -326,13 +327,13 @@ it('an item only placed anew does not win over an edit of it', async () => {
 
 it('adding, removing and moving: only what the user moved is edited', async () => {
   link = 'down'
-  const noted = () => Object.keys(recs().edits).sort()
+  const noted = async () => { await Promise.resolve(); return Object.keys(recs().edits).sort() }
   quietly(S => { S.workouts.unshift(workout('w0', 'new')) })
-  expect(noted()).toEqual(['workout:w0'])
+  expect(await noted()).toEqual(['workout:w0'])
   quietly(S => { S.workouts.shift() })
-  expect(noted()).toEqual([])
+  expect(await noted()).toEqual([])
   quietly(S => { S.workouts.reverse() })
-  expect(noted()).toEqual(['workout:w1'])
+  expect(await noted()).toEqual(['workout:w1'])
   await settle()
   expect(store().S.workouts.map(w => w.id)).toEqual(['w2', 'w1'])
 })
@@ -351,9 +352,10 @@ it('a record only mended on load is not an edit', async () => {
   await here(note('3'))
   there(note('4'))
   quietly(note('12'))
-  const S = JSON.parse(localStorage.getItem('gym_state_v1'))
+  await Promise.resolve()
+  const S = savedCopy()
   S.workouts[0].entries = 'broken'
-  localStorage.setItem('gym_state_v1', JSON.stringify(S))
+  putSave({ S })
   await restart()
   await settle()
   expect(w1()).toBe('4')
@@ -362,11 +364,13 @@ it('a record only mended on load is not an edit', async () => {
 it('unchanged records stay the same objects, and nothing is noted for a tick in the running workout', async () => {
   const S = store().S
   quietly(rest(45))
+  await Promise.resolve()
   expect(Object.keys(recs().edits)).toEqual(['setting:restSec'])
   for (const f of ['workouts', 'routines', 'exWeights']) expect(store().S[f]).toBe(S[f])
-  const saved = localStorage.getItem('gym_records')
+  const saved = JSON.stringify(savedRecs())
   store().update(s => { s.active = { id: 'a', d: '2026-12-01', start: 1, entries: lift(50) } })
-  expect(localStorage.getItem('gym_records')).toBe(saved)
+  await Promise.resolve()
+  expect(JSON.stringify(savedRecs())).toBe(saved)
   await store().pushState()
   for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'baseVersion', 'data', 'id', 'kind', 'opId', 'ord', 'unit'])
   await settle()
@@ -604,14 +608,16 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(store().S.workouts.map(w => w.note)).toEqual(['two', 'mine'])
   })
 
-  it('an edit made after it stays, also when there was no room for its time', async () => {
+  it('an edit made after it stays, also when there was no room to save it for a while', async () => {
     link = 'down'
     switchedThere('lb')
     const set = localStorage.setItem.bind(localStorage)
-    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === 'gym_records') throw new Error('full'); set(k, v) })
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === SAVE) throw new Error('full'); set(k, v) })
     quietly(note('corrected'))
-    expect(full.mock.calls.some(([k]) => k === 'gym_records')).toBe(true)
+    await Promise.resolve()
+    expect(full.mock.calls.some(([k]) => k === SAVE)).toBe(true)
     full.mockRestore()
+    expect(await store().saveNow()).toBe(true)
     expect(await ends()).toEqual(['lb', 'w1 corrected 221', 'w2 other 221'])
   })
 
@@ -659,11 +665,11 @@ it('a time there was no room for is saved once there is', async () => {
 it('nothing done in the tour touches the times of the real edits', async () => {
   link = 'down'
   await here(rest(45))
-  const saved = localStorage.getItem('gym_records')
+  const saved = JSON.stringify(savedRecs())
   await store().enterTourSandbox()
   store().setUnit('lb')
   store().update(rest(75))
-  expect(localStorage.getItem('gym_records')).toBe(saved)
+  expect(JSON.stringify(savedRecs())).toBe(saved)
   store().leaveTourSandbox()
   await settle()
   expect(store().S.restSec).toBe(45)
@@ -672,8 +678,9 @@ it('nothing done in the tour touches the times of the real edits', async () => {
 // What the version before kept says nothing of when a record was edited.
 describe('a phone that updates with changes not sent', () => {
   async function update() {
+    await Promise.resolve()
     const { edits: _, ...old } = recs()
-    localStorage.setItem('gym_records', JSON.stringify(old))
+    putOldSave({ ...saved(), sync: old })
     await restart()
   }
 
@@ -740,9 +747,10 @@ describe('any order', () => {
     const all = new Map()
     const shown = S => new Map([...S.workouts.map(w => [w.id, w.note]), ['rest', S.restSec]])
     let made = 2
-    const edited = (mut, S, who) => {
+    const edited = async (mut, S, who) => {
       const was = shown(S())
       mut()
+      await Promise.resolve() // saved
       const is = shown(S())
       for (const id of new Set([...was.keys(), ...is.keys()])) {
         if (was.get(id) === is.get(id)) continue
@@ -764,7 +772,7 @@ describe('any order', () => {
     for (let i = 0; i < 60; i++) {
       clock += 20_000 // an answer is so late that it says nothing of the clock (clockOffset)
       const act = rnd(restarts ? 13 : 12)
-      if (act < 3) edited(() => store().update(S => change(S, 'here', i)), () => store().S, 'here')
+      if (act < 3) await edited(() => store().update(S => change(S, 'here', i)), () => store().S, 'here')
       else if (act === 3) void store().pushState()
       else if (act === 4) void store().pullState()
       else if (act < 10 && onWay.length) {
@@ -772,7 +780,7 @@ describe('any order', () => {
         if (rnd(6)) await m.go()
         else m.lose()
       } else if (act === 10 || act === 11) {
-        edited(() => { const S = server.doc(); change(S, 'there', i); server.sendFrom(server.seen(), S, clock) }, () => server.doc(), 'there')
+        await edited(() => { const S = server.doc(); change(S, 'there', i); server.sendFrom(server.seen(), S, clock) }, () => server.doc(), 'there')
       } else if (act === 12 && rnd(2)) {
         onWay.length = 0
         await restart()

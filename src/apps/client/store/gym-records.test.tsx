@@ -7,6 +7,7 @@ import { DEF, useStore } from './useStore.ts'
 import { editGymRecords, gymKeys, useMeasurements, useWorkouts } from './gym-records.ts'
 import { queryClient } from '../lib/query.ts'
 import type { State, Workout } from '@forklift/core/model'
+import { savedCopy } from '../test/utils/saved.ts'
 
 const workout = (id: string) => ({ id, d: '2026-12-01', start: 1, entries: [] }) as unknown as Workout
 const withWorkouts = (...ids: string[]) => ({ ...structuredClone(DEF), workouts: ids.map(workout) }) as unknown as State
@@ -75,11 +76,12 @@ describe('gym records through Query', () => {
     expect(host.textContent).toBe('1:0')
   })
 
-  it('an edit is saved on the device when it returns, with or without a connection', () => {
+  it('an edit is saved on the device, with or without a connection', async () => {
     onlineManager.setOnline(false)
     editGymRecords(s => void s.workouts.push(workout('b')))
     expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['a', 'b'])
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1') ?? '{}') as State
+    await Promise.resolve() // saved once what runs is through
+    const saved = savedCopy() as State
     expect(saved.workouts).toHaveLength(2)
     expect(queryClient.getQueryData<Workout[]>(gymKeys.list('workouts'))).toHaveLength(2)
   })

@@ -30,7 +30,7 @@ const pluginProxy = () => new Proxy({}, {
 
 vi.mock('@capacitor/core', () => ({
   Capacitor: { getPlatform: () => h.platform },
-  registerPlugin: (...args) => h.registerPlugin(...args),
+  registerPlugin: (...args) => (args[0] === 'SaveFile' ? {} : h.registerPlugin(...args)),
 }))
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: {

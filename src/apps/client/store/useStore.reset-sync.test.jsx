@@ -14,8 +14,9 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id)
@@ -23,7 +24,7 @@ const workout = (id, end) => ({ id, d: '2026-09-20', start: end - 1000, end, ent
 let uid = 'u0'
 const signedIn = S => useStore.setState({ S, user: { id: uid }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
 // The server holds `S` and this device agrees with it.
-const inStep = S => { signedIn(clone(S)); const srv = recordServer(api, S); srv.markInStep(uid); return srv }
+const inStep = async S => { const srv = recordServer(api, S); srv.markInStep(uid); await reopen(); signedIn(clone(S)); return srv }
 const PROFILE = { ...clone(DEF), workouts: [workout('w1', 50), workout('w2', 60)], routines: [{ id: 'r1', name: 'A', ex: [], _ts: 10 }], bodyweight: [{ d: '2026-09-01', w: 80, t: 10 }] }
 const empty = S => {
   expect(S.workouts).toEqual([])
@@ -31,12 +32,12 @@ const empty = S => {
   expect(S.bodyweight).toEqual([])
 }
 
-beforeEach(() => { uid = 'u-' + Math.random().toString(36).slice(2); emptied(useStore); api.mockReset() })
+beforeEach(async () => { uid = 'u-' + Math.random().toString(36).slice(2); localStorage.clear(); await reopen(); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
 describe('Reset everything', () => {
   it('empties the server, what this copy held and what it never pulled', async () => {
-    const srv = inStep(PROFILE)
+    const srv = await inStep(PROFILE)
     srv.write({ ...srv.doc(), workouts: [...PROFILE.workouts, workout('w-elsewhere', 70)] })   // another device's
     await useStore.getState().resetEverything()
     await useStore.getState().pushState()
@@ -45,7 +46,7 @@ describe('Reset everything', () => {
   })
 
   it('a device that has not seen it and pushes a change from before keeps the reset, not the old profile', async () => {
-    const srv = inStep(PROFILE)
+    const srv = await inStep(PROFILE)
     useStore.getState().update(s => { s.workouts[0].note = 'from before'; s.restSec = 45 })   // unsent
     srv.write({ ...clone(DEF) }, Date.now() + 1000)   // the reset, on another device
     await useStore.getState().pushState()
@@ -55,7 +56,7 @@ describe('Reset everything', () => {
   })
 
   it('what that device logged after the reset is kept, whatever its clock says', async () => {
-    const srv = inStep(PROFILE)
+    const srv = await inStep(PROFILE)
     srv.write({ ...clone(DEF) }, Date.now() + 3600e3)   // this device's clock is an hour behind the resetting one
     useStore.getState().update(s => { s.workouts.push(workout('after', Date.now())) })
     await useStore.getState().pushState()
@@ -67,7 +68,7 @@ describe('Reset everything', () => {
 
 describe('a backup restored after a reset', () => {
   it('writes its records again', async () => {
-    const srv = inStep(PROFILE)
+    const srv = await inStep(PROFILE)
     srv.write({ ...clone(DEF) }, Date.now() - 1000)   // the reset
     await useStore.getState().pullState()
     useStore.getState().importBackup({ ...clone(PROFILE), _ts: 50 })   // an old backup
@@ -77,7 +78,7 @@ describe('a backup restored after a reset', () => {
   })
 
   it('a device that saw the reset keeps the restored backup when its own change goes up', async () => {
-    const srv = inStep(PROFILE)
+    const srv = await inStep(PROFILE)
     srv.write({ ...clone(DEF) }, Date.now() - 2000)   // the reset
     await useStore.getState().pullState()
     useStore.getState().update(s => { s.workouts.push(workout('gym-today', Date.now())) })

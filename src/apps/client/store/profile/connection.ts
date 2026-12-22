@@ -1,6 +1,7 @@
 import { type ApiError } from '../../lib/api.ts'
 import { type Ctx } from './context.ts'
-import { SYNCED_AT_KEY } from './storage.ts'
+import { letGoOfOld } from './move.ts'
+import { saveLater } from './save.ts'
 import { type Sync, type SyncError, type SyncStatus, type User } from './types.ts'
 
 /* The connection as the screens show it (components/SyncBanner.tsx, Settings). The flags are set
@@ -80,11 +81,7 @@ export function failed(ctx: Ctx, e0: unknown, extra: Partial<Sync> = {}) {
 // This device and the server hold the same copy: a push landed, a pull adopted, or a check found
 // that nothing moved on either side.
 export function confirmed(ctx: Ctx) {
-  const at = Date.now()
-  try {
-    localStorage.setItem(SYNCED_AT_KEY, String(at))
-  } catch {
-    /* storage refused: only the time is lost */
-  }
-  reached(ctx, { pending: false, lastSynced: at })
+  reached(ctx, { pending: false, lastSynced: Date.now() })
+  saveLater(ctx)
+  void letGoOfOld(ctx)
 }
