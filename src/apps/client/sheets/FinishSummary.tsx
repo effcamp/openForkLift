@@ -326,7 +326,7 @@ export function FinishSummary({
         </div>
       )}
       <CircuitResults w={w} />
-      {/* Done is one tap away right under the numbers: the body map, what's next and the photo
+      {/* Done is one tap away right under the numbers: what's next, the body map and the photo
         corner sit below it for whoever wants them, nobody has to scroll to leave (Discord). */}
       <div className="fin-actions">
         <Button variant="primary" onClick={() => closeThenNav(close, '/home')}>
@@ -334,12 +334,12 @@ export function FinishSummary({
         </Button>
       </div>
       <div style={{ height: 14 }} />
+      <LastAndNext st={st} w={w} />
       <h4 className="sec" style={{ textAlign: 'start' }}>
         {t('What you just trained')}
       </h4>
       <BodyMap load={trained} body={st.body} hits={rankOf(trained).worked} />
       <div style={{ height: 14 }} />
-      <LastAndNext st={st} w={w} />
       <CardioDone st={st} w={w} />
       <KeepInRoutine additions={additions} />
       {/* The moment for a progress photo or the clip of a set: the workout is already saved, so

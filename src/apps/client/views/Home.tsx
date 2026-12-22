@@ -240,6 +240,18 @@ function doneRowsOf(S: State, splitDay: boolean, doneToday: Workout | null, logg
   return [...loggedToday].sort((a, b) => (a.start || 0) - (b.start || 0))
 }
 
+// On a rest day, and once today is done, saying when you train next beats leaving the row as a full stop. A
+// planner-written queue (no rotationId) still names its weekday when it hasn't started yet — that copy predates
+// rotation and stays as it is. Our own rotation has no weekday of its own (core/rotation.ts):
+// naming one here — including on the pass's own one-day empty gap (THE ONE-DAY BOUNDARY,
+// rotation.ts) or before a first routine is even added — would be the fixed-week model leaking
+// into a schedule that was never weekday-based.
+function nextOnHome(S: State, rotating: boolean): NextDay {
+  const plannerQueue = !!queueView(S, todayISO()) && !queueOf(S)?.rotationId
+  if (S.active || (rotating && !plannerQueue)) return null
+  return nextTrainingDay(S, todayISO())
+}
+
 // The week and today's session, with the welcome card under it while there is no routine yet.
 // First on the page until the person moves it (Customize).
 function TodayCard({
@@ -292,6 +304,8 @@ function TodayCard({
   // Two or more sessions done today (#1538): each gets its row, in the order you did them, and
   // opens its own workout. The row used to name only the last one, so the first looked lost.
   const doneRows = doneRowsOf(S, splitDay, doneToday, loggedToday)
+  const nothingLeft = splitDay ? apartSessions.every(x => x.done) : !!doneToday || !todayRoutines.length
+  const next = nothingLeft ? nextOnHome(S, rotating) : null
 
   return (
     <>
@@ -337,11 +351,25 @@ function TodayCard({
           row opens that workout, with Start another session there for a second one. */}
         {splitDay ? (
           apartSessions.map((x, i) => (
-            <SplitRow key={x.ids.join('+')} x={x} i={i} of={apartSessions.length} body={S.body} />
+            <SplitRow
+              key={x.ids.join('+')}
+              x={x}
+              i={i}
+              of={apartSessions.length}
+              body={S.body}
+              next={i === apartSessions.length - 1 ? next : null}
+            />
           ))
         ) : doneRows ? (
           doneRows.map((w, i) => (
-            <DoneRow key={w.id} w={w} i={i} of={doneRows.length} open={() => workoutDetailSheet(w, againOpts())} />
+            <DoneRow
+              key={w.id}
+              w={w}
+              i={i}
+              of={doneRows.length}
+              open={() => workoutDetailSheet(w, againOpts())}
+              next={i === doneRows.length - 1 ? next : null}
+            />
           ))
         ) : (
           <TodayRow
@@ -349,8 +377,7 @@ function TodayCard({
             todayRoutines={todayRoutines}
             todayName={todayName}
             doneToday={doneToday}
-            rotating={rotating}
-            plannerQueue={!!queue && !liveQ?.rotationId}
+            next={next}
             againOpts={againOpts}
           />
         )}
@@ -403,9 +430,29 @@ function TodayActions({ S, rotating, todayName }: { S: State; rotating: boolean;
   )
 }
 
+type NextDay = ReturnType<typeof nextTrainingDay>
+
+/** The next training day, under a today with nothing left to do. */
+function NextLine({ next }: { next: NextDay }) {
+  if (!next) return null
+  return <div className="ss">{t('Next: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>
+}
+
 type ApartSession = ReturnType<typeof daySessionsStatus>[number]
 
-function SplitRow({ x, i, of, body }: { x: ApartSession; i: number; of: number; body: State['body'] }) {
+function SplitRow({
+  x,
+  i,
+  of,
+  body,
+  next
+}: {
+  x: ApartSession
+  i: number
+  of: number
+  body: State['body']
+  next: NextDay
+}) {
   const name = deriveSessionName(x.routines.map(r => r.name))
   return (
     <div
@@ -425,6 +472,7 @@ function SplitRow({ x, i, of, body }: { x: ApartSession; i: number; of: number; 
             {t('Today')} · {t('{0} of {1}', String(i + 1), String(of))}
           </div>
           <div className="ttl">{x.done ? t('{0} (done)', name) : name}</div>
+          <NextLine next={next} />
         </div>
       </div>
       {x.done ? (
@@ -441,7 +489,7 @@ function SplitRow({ x, i, of, body }: { x: ApartSession; i: number; of: number; 
   )
 }
 
-function DoneRow({ w, i, of, open }: { w: Workout; i: number; of: number; open: () => void }) {
+function DoneRow({ w, i, of, open, next }: { w: Workout; i: number; of: number; open: () => void; next: NextDay }) {
   return (
     <div className="today-row today-split" data-tour={i ? undefined : 'today'} {...tappable(open)}>
       <div className="row" style={{ gap: 9, minWidth: 0 }}>
@@ -453,6 +501,7 @@ function DoneRow({ w, i, of, open }: { w: Workout; i: number; of: number; open: 
             {t('Today')} · {t('{0} of {1}', String(i + 1), String(of))}
           </div>
           <div className="ttl">{w.name ? t('{0} (done)', w.name) : t('Workout done')}</div>
+          <NextLine next={next} />
         </div>
       </div>
       <span className="tag" style={DONE_TAG}>
@@ -488,16 +537,14 @@ function TodayRow({
   todayRoutines,
   todayName,
   doneToday,
-  rotating,
-  plannerQueue,
+  next,
   againOpts
 }: {
   S: State
   todayRoutines: Routine[]
   todayName: string
   doneToday: Workout | null
-  rotating: boolean
-  plannerQueue: boolean
+  next: NextDay
   againOpts: () => object
 }) {
   const nav = useNavigate()
@@ -509,14 +556,6 @@ function TodayRow({
   // An open editor on a saved workout (lib/session-edit.ts) holds S.active too, but it is not a
   // session in progress: the row takes you back to it as an edit, the way the tab bar does.
   const editingSaved = !!S.active?.editingWorkoutId
-  // On a rest day, saying when you train next beats leaving the row as a full stop. A planner-written
-  // queue (no rotationId) still names its weekday when it hasn't started yet — that copy predates
-  // rotation and stays as it is. Our own rotation has no weekday of its own (core/rotation.ts):
-  // naming one here — including on the pass's own one-day empty gap (THE ONE-DAY BOUNDARY,
-  // rotation.ts) or before a first routine is even added — would be the fixed-week model leaking
-  // into a schedule that was never weekday-based.
-  const next =
-    !S.active && !todayRoutines.length && !(rotating && !plannerQueue) ? nextTrainingDay(S, todayISO()) : null
   const onToday = () => {
     if (S.active) nav('/workout')
     else if (doneToday) workoutDetailSheet(doneToday, againOpts())
@@ -545,9 +584,7 @@ function TodayRow({
             {todayTitle(S, st, editingSaved, doneToday, todayName)}
             {todayOvr && routine && !doneToday ? ' · ' + t('rescheduled') : ''}
           </div>
-          {next && !doneToday && (
-            <div className="ss">{t('Next session: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>
-          )}
+          <NextLine next={next} />
         </div>
       </div>
       <TodayTag st={st} editingSaved={editingSaved} todayRoutines={todayRoutines} body={S.body} />
