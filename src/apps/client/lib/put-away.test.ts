@@ -64,7 +64,7 @@ it('Undo takes the last one out', async () => {
   scan(OATS)
   await says('Rolled oats', 'Mill & Co · In your pantry')
   session.pressed('undo')
-  expect(last()).toMatchObject({ text: 'Taken out again', tally: '0 put away' })
+  expect(last()).toMatchObject({ text: 'Taken out again', tally: '' })
   await vi.waitFor(() => expect(p.has()).toEqual([]))
 })
 

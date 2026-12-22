@@ -47,7 +47,7 @@ export function LogRow({
     <div className="food-row-quick">
       <button type="button" className="lrow tap food-entry" onClick={onOpen}>
         <span className="lrow-m">
-          <span className={'lrow-t' + (fold ? ' food-fold' : '')}>{name}</span>
+          <span className={'lrow-t' + (fold ? ' food-name' : '')}>{name}</span>
           <span className="lrow-s">{sub}</span>
         </span>
         <span className="lrow-v">{typeof kcal === 'number' ? (atLeast ? '≥ ' : '') + energyNum(kcal) : '–'}</span>

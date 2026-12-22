@@ -25,6 +25,7 @@ export function putAwaySession(say: (c: ScanCard) => void, close: () => void) {
   const tally = () => {
     // a product scanned again counts once
     const kept = [...new Map(seen.filter(s => s.was && !s.undone).map(s => [s.code, s])).values()]
+    if (!kept.length) return ''
     const unknown = kept.filter(s => s.unknown).length
     const all = t('{0} put away', kept.length)
     return unknown ? `${all} · ${t('{0} not known yet', unknown)}` : all

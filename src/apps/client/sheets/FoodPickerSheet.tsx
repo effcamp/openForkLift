@@ -59,7 +59,7 @@ function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
         return (
           <button key={f.id} type="button" className="lrow tap food-entry" onClick={() => pick(f)}>
             <span className="lrow-m">
-              <span className={'lrow-t' + (names[i]?.fold ? ' food-fold' : '')}>{names[i]?.text ?? f.name}</span>
+              <span className={'lrow-t' + (names[i]?.fold ? ' food-name' : '')}>{names[i]?.text ?? f.name}</span>
               <span className="lrow-s">
                 {[f.brand, amountLabel(b, s.amount, s.unit, fmtNum)].filter(Boolean).join(' · ')}
               </span>
