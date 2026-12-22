@@ -248,3 +248,68 @@ describe('saved the way log_workout saves', () => {
     expect(S.workouts).toHaveLength(1)
   })
 })
+
+// Bug bash 2026-12-22: the words were dropped and 10 reps in total saved, half of what was done.
+describe('each side', () => {
+  const S = profile()
+  const saved = (line, P = S) => {
+    const q = typedWorkoutInput(P, readTypedWorkout(line))
+    expect(q.rows[0].problem).toBe(null)
+    const built = buildLoggedWorkout(P, { ...q.input, date: '2026-12-01', start: '18:00', durationMin: 60 }, { now: Date.parse('2026-12-10T12:00:00Z') })
+    expect(built.problems).toBeUndefined()
+    return built.workout
+  }
+
+  it.each([
+    'Bulgarian split squat 3x10 20kg each side',
+    'Bulgarian split squat 3x10 each side 20kg',
+    'Bulgarian split squat 3x10 @ 20 per leg',
+    'Bulgarian split squat 3x10/side 20kg',
+    'Bulgarian split squat 20kg: 10, 10, 10 a side',
+    'Bulgarian split squat each leg: 3x10 20kg',
+    'Bulgarian split squat (per side) 3x10 20kg',
+    'Bulgarian split squat 3x10 20kg on both sides',
+  ])('%s: ten left and ten right', line => {
+    const w = saved(line)
+    const [e] = w.entries
+    expect(e.id).toBe('2290')
+    expect(e.note).toBeUndefined()
+    expect(e.target.side).toBe(true)
+    expect(e.sets).toHaveLength(3)
+    for (const s of e.sets) expect(s).toMatchObject({ w: 20, r: 20, done: true, sides: { L: { w: 20, r: 10, done: true }, R: { w: 20, r: 10, done: true } } })
+    expect(w.vol).toBe(3 * 20 * 20)
+  })
+
+  it('keeps the effort on both sides, and other weights and reps apart', () => {
+    const [e] = saved('Bulgarian split squat 20x10, 22.5x8 rir 2 each side').entries
+    expect(e.sets.map(s => [s.w, s.r, s.rir])).toEqual([[20, 20, undefined], [22.5, 16, 2]])
+    expect(e.sets[1].sides.R).toMatchObject({ w: 22.5, r: 8, rir: 2 })
+  })
+
+  it('a hold is held once on each side', () => {
+    const w = saved('Side plank 2x30s each side')
+    expect(w.entries[0].id).toBe('0715')
+    expect(w.entries[0].sets.map(s => [s.side, s.sec])).toEqual([['L', 30], ['R', 30], ['L', 30], ['R', 30]])
+    expect(w.entries[0].target).toMatchObject({ mode: 'time', side: true })
+  })
+
+  it('says so where left and right are not logged, instead of saving half', () => {
+    for (const line of ['Bench press 3x10 20kg each side', 'Leg press 3x10 50kg per side', 'Treadmill 20 min each side'])
+      expect(one(S, line).problem).toBe('side')
+    // the leg named is the leg that did the reps
+    expect(one(S, 'Leg press 3x10 50kg each leg').problem).toBe(null)
+    // and one you already log per side is one you do per side
+    const row = { w: 20, r: 20, done: true, sides: { L: { w: 20, r: 10, done: true }, R: { w: 20, r: 10, done: true } } }
+    expect(one(profile({ workouts: [{ id: 'w', d: '2026-11-01', entries: [{ id: '0025', sets: [row] }] }] }), 'Bench press 3x10 20kg each side').problem).toBe(null)
+  })
+
+  it('a name with a side in it is only a name, and a weight each stays a weight', () => {
+    expect(readTypedLine('Side plank 3x30s')).toEqual({ line: 'Side plank 3x30s', name: 'Side plank', sets: rep(3, { sec: 30 }), words: [], unread: [] })
+    expect(readTypedLine('a side plank 3x30s').name).toBe('a side plank')
+    expect(readTypedLine('Dumbbell bench press 3x10 20kg each').perSide).toBeUndefined()
+  })
+
+  it('both sides together stay within a set’s limit', () => {
+    expect(one(S, 'Split squat 1x600 each side').problem).toBe('limit')
+  })
+})

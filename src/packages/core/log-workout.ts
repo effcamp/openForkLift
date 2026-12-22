@@ -16,7 +16,7 @@ import { exerciseCandidates, importId, bpFromName } from './exercise-match.ts'
 import { bestWeightFor, bestWeightForEntry, workoutVolume, EFFORT } from './history.ts'
 import { buildCompletedWorkout } from './finish-workout.ts'
 import { withMeaning, entryDbLoad } from './dumbbells.ts'
-import { isWarmupRow } from './workout-model.ts'
+import { isWarmupRow, syncSideAggregate } from './workout-model.ts'
 import { insertChronological, backfillStart } from './backfill.ts'
 import { rebuildPrHistory } from './workout-date.ts'
 import { stampWorkout } from './sync-merge.ts'
@@ -42,6 +42,8 @@ export interface LogSet {
   speed?: number | null
   distance?: number | null
   incline?: number | null
+  /** The reps or seconds are one side's: a left and a right are logged. */
+  perSide?: boolean
 }
 /** One described exercise: a name or id, and its sets. */
 export interface LogExercise {
@@ -388,10 +390,27 @@ function liftRow(s: LogSet, where: string, mode: 'time' | 'reps', toProfile: ToP
   return { row: mode === 'time' ? { ...row!, sec: Math.round(v!) } : row! }
 }
 
+// A set done on each side: a left and a right in one row for reps, a row a side for a hold, as the app
+// lays them out (history.ts buildSets).
+function bySide(row: SetRow, mode: 'time' | 'reps'): SetRow[] {
+  if (mode === 'time')
+    return [
+      { ...row, side: 'L' },
+      { ...row, side: 'R' }
+    ]
+  const { w, r, rir, rpe } = row
+  const side: SetRow = { w, r, done: true, ...(rir != null ? { rir } : {}), ...(rpe != null ? { rpe } : {}) }
+  return [syncSideAggregate({ ...row, sides: { L: side, R: { ...side } } })]
+}
+
 // The meaning of a dumbbell weight is stamped the way a freestyle entry gets it
 // (sheets/SwapExercise.tsx): the exercise's own default, so "20 each" stays 20 each.
-function liftTarget(c: LogCtx, id: string, mode: 'time' | 'reps') {
-  const cfg: { id: string; mode?: string; dbLoad?: DbLoad } = mode === 'time' ? { id, mode: 'time' } : { id }
+function liftTarget(c: LogCtx, id: string, mode: 'time' | 'reps', side: boolean) {
+  const cfg: { id: string; mode?: string; side?: boolean; dbLoad?: DbLoad } = {
+    id,
+    ...(mode === 'time' ? { mode: 'time' } : {}),
+    ...(side ? { side: true } : {})
+  }
   const fixed = c.meanings && Object.hasOwn(c.meanings, id) ? c.meanings[id] : null
   if (fixed === 'each' || fixed === 'total') return { ...cfg, dbLoad: fixed as DbLoad }
   return fixed === 'as' ? cfg : withMeaning(c.S, cfg, id)
@@ -421,13 +440,18 @@ function logLift(c: LogCtx, ex: LogExercise, found: Extract<Resolved, { name: st
   const sets = ex.sets as LogSet[]
   const mode = liftMode(sets, at, c.problems)
   if (!mode) return
+  const side = sets.some(s => s?.perSide === true)
+  if (side && !sets.every(s => s?.perSide === true)) {
+    c.problems.push({ field: at + '.sets', problem: 'every set is per side or none is' })
+    return
+  }
   const rows: SetRow[] = []
   sets.forEach((s, j) => {
     const { row, problem } = liftRow(s, `${at}.sets[${j}]`, mode, c.toProfile)
     if (problem) c.problems.push(problem)
-    else rows.push(row)
+    else rows.push(...(side ? bySide(row, mode) : [row]))
   })
-  const target = liftTarget(c, found.id, mode)
+  const target = liftTarget(c, found.id, mode, side)
   const note = noteOf(ex)
   c.entries.push({ id: found.id, sets: rows, target, ...(note ? { note } : {}) })
   c.resolved.push({
@@ -579,7 +603,7 @@ function requestId(input: LogInput, exercises: LogExercise[], dur: number | unde
         ex.createCustom === true,
         ex.note ?? null,
         ex.sets!.map(s => {
-          const row = [
+          const row: unknown[] = [
             s.reps ?? null,
             s.seconds ?? null,
             s.weight ?? null,
@@ -588,6 +612,7 @@ function requestId(input: LogInput, exercises: LogExercise[], dur: number | unde
             s.rir ?? null,
             s.rpe ?? null
           ]
+          if (s.perSide === true) row.push('perSide')
           // Cardio's fields join only when there are any: every lifting description keeps the id it
           // always had, so a retry across versions still finds its workout.
           const cardio = [s.minutes, s.speed, s.distance, s.incline]
