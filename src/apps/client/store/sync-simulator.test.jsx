@@ -96,8 +96,9 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
   })
 })
 
-// sync.switchUnit, which these two devices do not call yet: it must bring them no failure they do not have already.
-describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices beside a newer app that has the server switch the unit', () => {
+// sync.exchange and sync.switchUnit, which these two devices do not call yet: a device that does must bring them no failure
+// they do not have already.
+describe.skipIf(VITE_SIM_OUT || VITE_SIM_RUN)('two devices beside one of the next version, which syncs with the one call and has the server switch the unit', () => {
   it('end up the same as beside each other', { timeout: 120_000 }, async () => {
     for (let seed = 1; seed <= 15; seed++) {
       const run = game.writeRunBeside(seed)

@@ -44,7 +44,7 @@ import { nudgeWindowOpen, toneOf } from '@forklift/core/nudge'
 import { createShareLog } from './share-log.ts'
 import { createReports, type ReportInput } from './reports.ts'
 import { HEALTH_TYPES } from '@forklift/db'
-import type { Heard, HealthBatch, UsageCount } from '@forklift/db'
+import type { Exchange, Heard, HealthBatch, UsageCount } from '@forklift/db'
 import { checkType, createHealthData, spanOf, typesFor, type HealthData } from './health-data.ts'
 import { cleaner, createFiling } from './report-filing.ts'
 import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_DAYS } from './tokens.ts'
@@ -2733,13 +2733,23 @@ const ops = {
     const { start } = await r.mod.serverStart(r.db)
     return { results, cursor: await r.mod.currentCursor(r.db), start, putBackTo: was.putBackTo, now: Date.now() }
   },
+  // Both in one call, by the time of each edit and without versions (src/packages/db sync.ts exchange).
+  async syncExchange(user: User, input: Omit<Exchange, 'heard' | 'edits'> & { edits: unknown[] } & Partial<Heard>) {
+    const r = syncGate(user)
+    const { unit, since, limit } = input
+    // Each edit is checked on its own there (invalidEdit).
+    const edits = input.edits as Exchange['edits']
+    const done = await r.mod.exchange(r.db, { unit, since, limit, edits, heard: heardIn(input) })
+    if (done.written) await refreshProfile()
+    return { ...done, now: Date.now() }
+  },
   // kg or lb for the whole profile, converted here in one go. What changed comes with the device's next pull. A server
   // that was put back changes nothing, as with a push: the device reads it first, and asks again.
-  async switchUnit(user: User, input: { unit: 'kg' | 'lb'; convert: boolean } & Partial<Heard>) {
+  async switchUnit(user: User, input: { unit: 'kg' | 'lb'; convert: boolean; at?: number } & Partial<Heard>) {
     const r = syncGate(user)
     const { start, putBackTo } = await r.mod.serverStart(r.db, heardIn(input))
     if (putBackTo !== null) return { ...(await r.mod.unitSwitch(r.db)), start, putBackTo, now: Date.now() }
-    const is = await r.mod.switchUnit(r.db, input.unit, input.convert)
+    const is = await r.mod.switchUnit(r.db, input.unit, input.convert, input.at)
     await refreshProfile()
     return { ...is, start, putBackTo, now: Date.now() }
   },
