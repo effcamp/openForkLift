@@ -38,15 +38,12 @@ import { stopTimer } from './saving.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
-import { syncFromSaved } from './tabs.ts'
 import type { Recs, Session } from './types.ts'
 import { t, tn } from '@forklift/core/i18n'
 import { type State } from '@forklift/core/model'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
-  // A record another tab has just pulled, and this copy does not have yet, would go out as deleted.
-  syncFromSaved(ctx)
   const r = loadRecs(ctx)
   noteUntimed(ctx, r)
   const force = ctx.forceNext,
@@ -133,9 +130,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   if (typeof res.putBackTo === 'number') return pullRecords(ctx, tok)
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
-  // As storage has it by now: another tab may have edited something, or heard this answer first.
-  syncFromSaved(ctx)
-  loadRecs(ctx)
+  // A pull that found the server put back meanwhile has seen to this batch (sendBack).
   const settled = () => r.inflight?.[0]?.opId !== batch[0]?.opId
   if (settled()) return true
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
@@ -144,7 +139,7 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   // for what the server did not write because of such a switch.
   const refused = kept.some(inOldUnit)
   if ((refused || kept.some(x => x.status === 'kept')) && !(await pullRecords(ctx, tok))) return false
-  if (settled()) return true // by another tab, while this one pulled
+  if (settled()) return true
   // With what a pull took of these records while they waited (applyPulled).
   const noted = new Map(r.inflight?.map(c => [c.opId, c]))
   const sent = batch.map(c => noted.get(c.opId) ?? c)

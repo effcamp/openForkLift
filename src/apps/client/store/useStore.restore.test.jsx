@@ -15,7 +15,7 @@ import { api } from '../lib/api.ts'
 import { DEF, hasData, useStore } from './useStore.ts'
 import { exerciseNameFor, t } from '@forklift/core/i18n'
 import { checkProfile } from '../lib/saved-data.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const routine = id => ({ id, name: id, ex: [] })
@@ -26,7 +26,7 @@ const rids = S => S.routines.map(r => r.id)
 const noneOf = (srv, prefix) => srv.sent().filter(c => String(c.id).startsWith(prefix))
 
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   api.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false })
 })
@@ -164,101 +164,6 @@ describe('signing in as a different profile', () => {
 
     expect(rids(srv.doc()).sort()).toEqual(['A-routine', 'remote'])
     expect(useStore.getState().S.active).toEqual(active)
-  })
-
-  // The check above runs in the tab that signs in. A second tab of the same browser still holding
-  // A learns about B through the storage event the sign-in fires.
-  it('a tab still holding the previous profile drops it when another profile signs in elsewhere', async () => {
-    vi.useFakeTimers()
-    try {
-      useStore.getState().setUser({ id: 'A', name: 'A' })
-      useStore.getState().replaceState({ ...clone(DEF), _ts: 20, routines: [routine('A-routine')], active }, true)   // arms a push
-      api.mockResolvedValue({})
-
-      // B's setUser in the other tab: it wiped the copy, recorded the owner, then wrote defaults
-      // under B. B's own data only lands there after its pull.
-      localStorage.removeItem('gym_state_v1')
-      localStorage.setItem('gym_owner', 'B')
-      localStorage.setItem('gym_state_v1', JSON.stringify({ ...clone(DEF), _ts: 30 }))
-      localStorage.setItem('gym_state_owner', 'B')
-      window.dispatchEvent(new StorageEvent('storage', { key: 'gym_owner', oldValue: 'A', newValue: 'B' }))
-
-      expect(useStore.getState().user).toBeNull()
-      expect(hasData(useStore.getState().S)).toBe(false)
-      expect(useStore.getState().S.active).toBeNull()
-
-      vi.advanceTimersByTime(3000)   // the push armed under A must not fire under B's cookie
-      useStore.getState().update(s => { s.routines.push(routine('typed-after')) })
-      vi.advanceTimersByTime(3000)
-      await useStore.getState().pushState()
-
-      expect(api).not.toHaveBeenCalled()
-      expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines.map(r => r.id)).toEqual(['typed-after'])
-    } finally { vi.useRealTimers() }
-  })
-
-  // A sign-out elsewhere removes the owner. Storage events arrive per key, so this tab may see
-  // the owner go while gym_state_v1 still holds A's copy — it must not keep that copy either way.
-  it('a tab still holding the previous profile drops its data when that profile signs out elsewhere', async () => {
-    useStore.getState().setUser({ id: 'A', name: 'A' })
-    useStore.getState().replaceState({ ...clone(DEF), _ts: 20, routines: [routine('A-routine')], bodyweight: [{ d: '2026-09-01', kg: 80 }], active })
-    const srv = recordServer(api)
-
-    localStorage.removeItem('gym_owner')   // gym_state_v1 still holds A's copy at this instant
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_owner', oldValue: 'A', newValue: null }))
-
-    expect(useStore.getState().user).toBeNull()
-    expect(hasData(useStore.getState().S)).toBe(false)
-    expect(useStore.getState().S.active).toBeNull()
-
-    useStore.getState().setUser({ id: 'C', name: 'C' })
-    await useStore.getState().pullState()
-
-    expect(noneOf(srv, 'A')).toEqual([])   // nothing of A's was pushed under C
-    expect(srv.doc().routines).toEqual([])
-    expect(hasData(useStore.getState().S)).toBe(false)
-  })
-
-  // The previous copy leaves storage first, then the owner, and only then is the wiped copy
-  // written: a tab that sees the wiped copy already knows it is nobody's, and does not join the
-  // account's copy it holds into it (QA 2026-10-06; the old order, owner last, leaked it).
-  it('signing out removes the old copy, then the owner, then writes the wiped copy', async () => {
-    recordServer(api, { ...clone(DEF), routines: [routine('A-routine')] }, { fallback: async () => ({}) })
-    useStore.getState().setUser({ id: 'A', name: 'A' })
-    await useStore.getState().pullState()
-
-    const desc = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
-    const real = globalThis.localStorage
-    const writes = []
-    const recording = new Proxy(real, {
-      get(target, prop) {
-        const v = Reflect.get(target, prop)
-        if (prop === 'setItem' || prop === 'removeItem') return (...args) => { writes.push(prop + ' ' + args[0]); return v.apply(target, args) }
-        return typeof v === 'function' ? v.bind(target) : v
-      },
-    })
-    Object.defineProperty(globalThis, 'localStorage', { value: recording, configurable: true })
-    try { await useStore.getState().signOut() }
-    finally { Object.defineProperty(globalThis, 'localStorage', desc) }
-
-    expect(globalThis.localStorage).toBe(real)
-    expect(writes).toContain('removeItem gym_owner')
-    expect(writes.lastIndexOf('removeItem gym_owner')).toBeLessThan(writes.lastIndexOf('setItem gym_state_v1'))
-    expect(writes.lastIndexOf('removeItem gym_owner')).toBeGreaterThan(writes.lastIndexOf('removeItem gym_state_v1'))
-    expect(localStorage.getItem('gym_owner')).toBeNull()
-    expect(localStorage.getItem('gym_state_owner')).toBe('')
-    expect(JSON.parse(localStorage.getItem('gym_state_v1')).routines).toEqual([])
-  })
-
-  it('a storage event for another key or the same profile changes nothing', () => {
-    useStore.getState().setUser({ id: 'A', name: 'A' })
-    useStore.getState().replaceState({ ...clone(DEF), _ts: 20, routines: [routine('A-routine')] })
-
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_state_v1', newValue: '{}' }))
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_owner', oldValue: 'A', newValue: 'A' }))
-
-    expect(useStore.getState().user).toEqual({ id: 'A', name: 'A' })
-    expect(useStore.getState().S.routines.map(r => r.id)).toEqual(['A-routine'])
   })
 
   it('guest data built after a sign-out still moves into a newly created profile', async () => {

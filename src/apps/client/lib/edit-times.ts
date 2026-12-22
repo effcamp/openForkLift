@@ -10,7 +10,7 @@
    - correctTimes: this device's clock turned out to be wrong.
 
    An entry holds the hash of what its edit left, so one the copy moved on from in another way (an
-   older copy put back, another tab's merged in) is not read as the time of what is there now. */
+   older copy put back, a kept one merged in) is not read as the time of what is there now. */
 import { isRecordField, LIST_KINDS, listIds, placeList, splitProfile } from './profile-records.ts'
 import type { Kind, ProfileRecord, RecordPatch } from './profile-records.ts'
 import {

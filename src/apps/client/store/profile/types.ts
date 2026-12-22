@@ -201,7 +201,7 @@ export type Timer = ReturnType<typeof setTimeout>
 
 /* GHSA-656w-p99j-x8hf. A request to the server belongs to the account and the server it was
    made for. One started for account A and answered after this device moved on (another
-   account signed in, the session ended, another tab signed out, the phone paired elsewhere)
+   account signed in, the session ended, the phone paired elsewhere)
    used to land in whatever the store held by then: A's revision written as B's, A's server
    copy merged into B's and pushed again under B's session. So every sync request takes the
    session it starts in (`syncSession`) and every step after an await checks it is still the

@@ -1,5 +1,5 @@
-// What a copy holds edited and not settled by the server, put onto another copy of the same account: another tab's
-// (tabs.ts), or one kept at a sign-out (kept.ts).
+// What a copy holds edited and not settled by the server, put onto another copy of the same account: one kept at a
+// sign-out (kept.ts).
 import { convertEdits, unsettled } from '../../lib/edit-times.ts'
 import { patchProfile } from '../../lib/profile-records.ts'
 import { drop, editOf, keyOf, localRecords, type Edits, type Known } from '../../lib/record-sync.ts'

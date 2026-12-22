@@ -19,7 +19,7 @@ import { api } from '../lib/api.ts'
 import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
 import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
@@ -32,7 +32,7 @@ const tick = () => new Promise(r => setTimeout(r, 0))
 
 let media
 beforeEach(async () => {
-  localStorage.clear()
+  emptied(useStore)
   localStorage.setItem('gym_owner', USER.id)
   api.mockReset(); toast.mockReset()
   _resetMediaOwed()

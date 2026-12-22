@@ -97,6 +97,8 @@ database before the first of them starts.
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.
 - `tests/two-devices.spec.ts`: two browsers that logged while one had no connection end up with both workouts, and
   a sign-out keeps a workout that was not sent yet for the next sign-in.
+- `tests/one-tab.spec.ts`: a second tab of one browser takes over with *Use it here*; the first saves and sends nothing more, also when
+  an answer reaches it late or it was asleep, and what it had not sent goes out from the new one.
 - `tests/edit-workout.spec.ts`: a past workout's sets are corrected where it is, and the same workout corrected on two
   devices, one of them without a connection, ends as the last edit on both.
 - `tests/unit-switch.spec.ts`: kg and lb switched on one device while the other has no connection: every weight is

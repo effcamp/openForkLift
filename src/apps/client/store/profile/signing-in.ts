@@ -12,7 +12,6 @@ import { nativePersist } from './phone-file.ts'
 import { persist, stopTimer } from './saving.ts'
 import { newSession, setPairedBase } from './session.ts'
 import { KEY, logoutOwed, readAdopt, writeAdopt } from './storage.ts'
-import { syncFromSaved } from './tabs.ts'
 import { type Config, type User } from './types.ts'
 
 // Who is signed in. Typed loosely: whatever answers instead of the server must not sign anyone in.
@@ -89,10 +88,6 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
   const wasHeld = ctx.adoptHold // the hold of the account signed in so far, before this one's goes on
   const own = other && isOwnCopy(ctx, owner)
   holdFor(ctx, u, adopt) // before anything else can run: a poll, a resume, a debounced push
-  // What another tab of this browser saved under the copy's owner so far is this copy's
-  // too: the question below is about it, and from here on this tab joins only the
-  // account's saves (seenOwner).
-  syncFromSaved(ctx)
   if (other) handOver(ctx, owner, u, { wasHeld, own })
   // The mark, with the names of what this copy holds now (`pre`) — what the question is
   // about; whatever is logged later belongs to the account (runAdopt).
@@ -103,15 +98,10 @@ function takeAccount(ctx: Ctx, u: User, adopt: Adopt | undefined) {
       alwaysAsk: typeof adopt === 'object' && !!adopt.alwaysAsk,
       pre: preOf(ctx.get().S)
     })
-  ownCopy(ctx, u)
-  ctx.handedOver = false
+  ownCopy(u)
   localStorage.setItem('gym_user', JSON.stringify(u))
   localStorage.removeItem('gym_guest')
   logoutOwed(false) // this sign-in's cookie replaced the one a failed sign-out left behind
-  // A profile created here (no question: this copy becomes it) is saved once under its owner
-  // now. Another tab of this browser takes only a copy saved under the new owner, and went
-  // blank until this one happened to save something (takeSaved).
-  if (!adopt && !other && owner !== u.id) persist(ctx, ctx.get().S, false, false)
   // The file follows at once, as the new account's: until then it holds the previous one's.
   if (other && MOBILE) void nativePersist(ctx, true)
   // The server adds its session-only keys (API tokens, MCP, integrations…) to system.config
@@ -144,20 +134,15 @@ function handOver(ctx: Ctx, owner: string, u: User, was: { wasHeld: boolean; own
   keepForPrevious(ctx, owner, was)
   forgetSync(ctx)
   localStorage.removeItem(KEY)
-  // The new owner before the new copy, as on a sign-out: another tab still holding the
-  // previous account's copy must not join it into this one (QA 2026-10-06).
-  ownCopy(ctx, u)
+  ownCopy(u)
   persist(ctx, freshState(), false, true, false)
   setSync(ctx, { pending: false, lastSynced: 0, lastError: null })
 }
 
-// The saved copy is this account's, and this tab joins the account's saves like any tab opened on
-// it: one opened after the sign-in saves under the new owner, and a tab still comparing against the
-// old one took no part until it had saved itself, then wrote its copy over theirs (joinSaved).
-function ownCopy(ctx: Ctx, u: User) {
+// The saved copy is this account's.
+function ownCopy(u: User) {
   localStorage.setItem('gym_owner_name', u.name || '')
   localStorage.setItem('gym_owner', u.id)
-  ctx.seenOwner = u.id
 }
 
 // Signs the phone in with the owner's password (or creates the server's profile, with
