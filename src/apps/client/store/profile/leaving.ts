@@ -23,14 +23,18 @@ export function askLogout() {
   return trpcClient.auth.logout.mutate(undefined, ALONE)
 }
 
-// Before a sign-out decides anything: the pull on its way has landed, and every push asked
-// for — including one queued behind the push in flight — has run. Then the photos and videos
+// Before a sign-out decides anything: the pull on its way has landed, every push asked
+// for — including one queued behind the push in flight — has run, and with nothing left to send the server was asked once more. Then the photos and videos
 // still waiting get one more try (lib/media-owed.ts, at most a minute): they are owed exactly
 // like a change is.
 export async function settle(ctx: Ctx) {
   syncFromSaved(ctx) // what another tab of this browser saved and has not sent counts too
   if (ctx.pulling) await ctx.pulling
   await ctx.get().pushState() // never throws — an owed copy stays owed when it does not land
+  while (ctx.pushing) await ctx.pushing
+  // With nothing owed the copy goes, and a server put back to an earlier backup may have lost what it once
+  // confirmed: only asking it tells (#502). What is owed keeps the copy anyway.
+  if (!ctx.get().unsyncedChanges().owed) await ctx.get().pullState()
   while (ctx.pushing) await ctx.pushing
   await settleMedia(ctx.get().S)
 }

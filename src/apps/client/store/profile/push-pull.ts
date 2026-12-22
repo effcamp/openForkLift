@@ -2,15 +2,17 @@ import { type ApiError } from '../../lib/api.ts'
 import { reloadCfAccess } from '../../lib/cf-access.ts'
 import { isEarly, noteSent } from '../../lib/edit-times.ts'
 import { MOBILE } from '../../lib/mobile.ts'
+import { heardOf, stillBack } from '../../lib/put-back.ts'
 import {
   type Change,
   applyResults,
   countPending,
   inOldUnit,
+  keyOf,
   knownForReplace,
   pendingChanges
 } from '../../lib/record-sync.ts'
-import { pushBatch } from '../../lib/sync-transport.ts'
+import { pushBatch, type PushAnswer } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF } from './defaults.ts'
@@ -27,6 +29,7 @@ import {
   saveRecs,
   saveTaken,
   serverDoc,
+  serverNow,
   takeRecords,
   timed,
   unitPending
@@ -37,7 +40,7 @@ import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
 import { syncFromSaved } from './tabs.ts'
 import type { Recs, Session } from './types.ts'
-import { t } from '@forklift/core/i18n'
+import { t, tn } from '@forklift/core/i18n'
 import { type State } from '@forklift/core/model'
 
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
@@ -118,8 +121,16 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
 async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Promise<boolean | 'old unit'> {
   r.inflight = batch
   saveRecs(ctx)
-  const res = await timed(ctx, () => pushBatch(batch.map(({ seen: _, early: _early, ...c }) => c)))
+  const asked = r.heard
+  const res = await timed(ctx, () =>
+    pushBatch(
+      batch.map(({ seen: _, early: _early, ...c }) => c),
+      asked
+    )
+  )
   if (!isCurrent(ctx, tok)) return false
+  // Nothing was written: the server was put back to an earlier backup. The pull sees to that, and to this batch.
+  if (typeof res.putBackTo === 'number') return pullRecords(ctx, tok)
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
   // As storage has it by now: another tab may have edited something, or heard this answer first.
@@ -146,11 +157,55 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null
+  if (r.heard && r.heard.start === asked?.start) noteHeard(ctx, r, batch, res)
+  if (r.back)
+    r.back = stillBack(
+      r.back,
+      batch.filter((_, i) => !inOldUnit(kept[i]!)),
+      kept.filter(x => !inOldUnit(x))
+    )
   saveRecs(ctx)
   return refused ? 'old unit' : true
 }
 
+// What the answer to a batch says of the server, and of how far this device has seen it.
+function noteHeard(ctx: Ctx, r: Recs, batch: Change[], { start, now, results = [] }: PushAnswer) {
+  if (!start || !r.heard) return
+  const answered = batch.flatMap((c, i) => {
+    const x = results[i]
+    if (!x || x.status === 'invalid') return []
+    return [{ key: keyOf(c.kind, c.id), seq: x.status === 'ok' ? x.seq : x.record.seq }]
+  })
+  r.heard = heardOf(r.heard, start, answered, typeof now === 'number' ? now : serverNow(ctx))
+}
+
+// Everything the server lost is there again: said once, also when the app was closed in between.
+function tellPutBack(ctx: Ctx) {
+  const r = loadRecs(ctx)
+  if (!r.back) return
+  const n = r.back.length
+  delete r.back
+  saveRecs(ctx)
+  const told = MOBILE
+    ? n
+      ? tn(
+          'Your server was put back to an earlier copy. This phone sent back {0} change.',
+          'Your server was put back to an earlier copy. This phone sent back {0} changes.',
+          n
+        )
+      : t('Your server was put back to an earlier copy. This phone had nothing to send back.')
+    : n
+      ? tn(
+          'Your server was put back to an earlier copy. This browser sent back {0} change.',
+          'Your server was put back to an earlier copy. This browser sent back {0} changes.',
+          n
+        )
+      : t('Your server was put back to an earlier copy. This browser had nothing to send back.')
+  say(told, { ms: 8000 })
+}
+
 function pushLanded(ctx: Ctx) {
+  tellPutBack(ctx)
   markOwed(ctx, false)
   ctx.toldTooLarge = false
   confirmed(ctx)
@@ -174,6 +229,7 @@ export async function recordPull(ctx: Ctx, tok: Session) {
   // A batch without an answer goes again even when what it sent was taken back since.
   if (r.inflight || countPending(ctx.get().S, r.known, r.edits)) await ctx.get().pushState()
   else {
+    tellPutBack(ctx)
     markOwed(ctx, false)
     confirmed(ctx)
   }

@@ -15,6 +15,7 @@
      unit it was written in, so a device that switches knows what was written before the switch (#442).
    - `changesSince` returns every record written after a cursor (its `seq`), tombstones included,
      oldest first, and the cursor to ask from next time.
+   - `noteStart` and `serverStart` tell a device that the database was put back to an earlier backup (#502).
    - `writeDiff` writes what changed between two copies of the profile document: how the gym API
      keeps the records in step with a save of the document (an app that still syncs the document,
      an API token's write).
@@ -24,6 +25,7 @@
    change at a time, so two pushes take turns change by change. Records are then committed in the
    order of their `seq`, which is what lets a pull go on from the last one it saw without taking the
    lock. Whatever writes a record takes that lock first. */
+import { randomBytes } from 'node:crypto'
 import type { TransactionSql } from 'postgres'
 import type { Db } from './index.ts'
 import { LIST_KINDS, OTHER_UNIT, inNewForm, liftColumns, listIds, placeList, splitProfile } from './records.ts'
@@ -276,6 +278,44 @@ export async function settledCursor(db: Db): Promise<number> {
     await lockProfile(sql)
     return readCursor(sql)
   })
+}
+
+/** Notes that the server starts, and how far its records go. Once the database is up to date and before this process
+    writes any: with the profile's lock held, so that no other process writes one between the look and the note.
+    What the records themselves say, and not the sequence: a dump can hold a later place of that than of them. */
+export async function noteStart(db: Db): Promise<void> {
+  const id = `${Date.now()}-${randomBytes(6).toString('hex')}`
+  await db.$client.begin(async sql => {
+    await lockProfile(sql)
+    const last = KINDS.map(k => sql`select max(seq) as seq from ${sql(TABLE_NAMES[k])}`).reduce(
+      (a, b) => sql`${a} union all ${b}`
+    )
+    await sql`insert into core.server_starts (id, cursor) select ${id}, coalesce(max(seq), 0) from (${last}) lasts`
+  })
+}
+
+/** What a device last heard: the server's start, and the highest `seq` it has seen of that server. */
+export interface Heard {
+  start: string
+  read: number
+}
+
+/** The server's last start, for the device to remember; and when the database was put back since what the device
+    heard, how far the records were left as the device knew them (`putBackTo`, else null). It was put back when that
+    start is missing, or when a later one began before what the device has read. Asked after the records of
+    the same answer are read or written: a start noted in between is then one the device hears of, and not one that
+    seems to have begun too early. */
+export async function serverStart(db: Db, heard?: Heard): Promise<{ start: string | null; putBackTo: number | null }> {
+  const after = heard?.start ?? ''
+  const [r] = await db.$client<{ start: string | null; there: boolean | null; began: string | null }[]>`
+    select max(id collate "C") as start, bool_or(id = ${after}) as there,
+      min(cursor) filter (where id collate "C" > ${after}) as began
+    from core.server_starts`
+  const start = r?.start ?? null
+  if (!heard) return { start, putBackTo: null }
+  const began = Number(r?.began ?? 0)
+  const lost = !r?.there || (r.began !== null && began < heard.read)
+  return { start, putBackTo: lost ? began : null }
 }
 
 /** The profile was written since the revision a writer read it at: nothing of its write was saved. */

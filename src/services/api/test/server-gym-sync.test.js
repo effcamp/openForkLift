@@ -37,7 +37,7 @@ async function startServer(t, { env = {}, state = DOC } = {}) {
     cwd: API, stdio: ['ignore', 'pipe', 'pipe'],
     env: { ...process.env, PORT: '0', DATA_DIR: dataDir, ORIGIN, TRUST_PROXY: '1', ADMIN_SOCKET_DIR: path.join(dataDir, 'sock'), ...env },
   });
-  const h = { log: '', dataDir };
+  const h = { log: '', dataDir, stop: () => new Promise(done => { child.once('exit', done); child.kill('SIGTERM'); }) };
   child.stdout.on('data', d => h.log += d);
   child.stderr.on('data', d => h.log += d);
   t.after(() => { child.kill('SIGKILL'); fs.rmSync(dataDir, { recursive: true, force: true }); });
@@ -158,4 +158,48 @@ test('the same push sent twice at once answers both with the stored result', asy
     assert.deepEqual(one.body.results, two.body.results);
     assert.deepEqual(one.body.results.map(r => [r.status, r.version]), [['ok', 1], ['ok', 1], ['ok', 1]]);
   }
+});
+
+test('a device hears that the server was put back to an earlier backup, and its push writes nothing until it has read it', async t => {
+  const url = await freshDb();
+  const name = new URL(url).pathname.slice(1);
+  const admin = async sql => {
+    const { default: postgres } = await import('postgres');
+    const c = postgres(pg.url, { max: 1 });
+    await c.unsafe(sql);
+    await c.end();
+  };
+  const run = async () => { const h = await startServer(t, { env: { DATABASE_URL: url } }); await h.ready(); return h; };
+  const pull = (h, input) => h.req('GET', queryPath('sync.pull', input), { cookie: h.cookie }).then(r => r.body);
+  const push = (h, input) => h.req('POST', '/api/trpc/sync.push', { cookie: h.cookie, body: input }).then(r => r.body);
+  const change = (id, over = {}) => ({ opId: 'pb-' + id, kind: 'workout', id, baseVersion: 0, at: Date.now(), data: { id, d: '2026-12-02', entries: [] }, ...over });
+
+  let h = await run();
+  const first = await pull(h, { since: 0 });
+  assert.ok(first.start);
+  assert.equal(first.putBackTo, null);
+  await h.stop();
+  await admin(`create database ${name}_backup template ${name}`);
+
+  h = await run(); // an ordinary restart
+  const heard = { start: first.start, read: first.cursor };
+  const sent = await push(h, { ...heard, changes: [change('w2')] });
+  assert.deepEqual([sent.results[0].status, sent.putBackTo], ['ok', null]);
+  assert.notEqual(sent.start, first.start);
+  const now = { start: sent.start, read: sent.results[0].seq };
+  assert.equal((await pull(h, { since: first.cursor, ...now })).putBackTo, null);
+  await h.stop();
+
+  await admin(`drop database ${name}`);
+  await admin(`create database ${name} template ${name}_backup`);
+  h = await run();
+  const refused = await push(h, { ...now, changes: [change('w3')] });
+  assert.deepEqual([refused.results, refused.putBackTo], [[], first.cursor]);
+  const all = await pull(h, { since: 0, ...now });
+  assert.equal(all.putBackTo, first.cursor);
+  assert.deepEqual(all.records.filter(x => x.kind === 'workout').map(x => x.id), ['w1']);
+  // Read anew, it goes on as usual; an app that says nothing of it is served as before.
+  const again = await push(h, { start: all.start, read: all.cursor, changes: [change('w2', { opId: 'pb-again' })] });
+  assert.deepEqual([again.results[0].status, again.putBackTo], ['ok', null]);
+  assert.equal((await push(h, { changes: [change('w4')] })).results[0].status, 'ok');
 });
