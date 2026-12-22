@@ -229,7 +229,7 @@ export async function switchUnit(db: Db, to: Unit, convert: boolean): Promise<Un
     await set('unitSet', { at: Math.max(now, (Number(before?.at) || 0) + 1), convert })
     // An app that switched by itself may not have converted all of it yet. With only the label to change, what is
     // still in the other unit comes over to this one first.
-    const live = rows.filter(r => !r.deleted_at)
+    const live = rows.filter(r => !r.deleted_at).toSorted((a, b) => Number(a.seq) - Number(b.seq))
     const unit = convert ? to : is
     // Converting is no edit: the record keeps the time of its last one, and an edit still on its way is weighed by that.
     await Promise.all(

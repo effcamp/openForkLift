@@ -14,6 +14,7 @@ import {
   noteStart,
   openDb,
   serverStart,
+  switchUnit,
   writeDiff,
   writeProfile
 } from '../index.ts'
@@ -52,8 +53,15 @@ const first = (): Doc => ({
   routines: ['r1', 'r2', 'r3', 'r4'].map(id => ({ id, name: id })),
   bodyweight: [{ d: '2026-12-01', w: 80, t: 1 }],
   exNotes: { bench: 'grip' },
+  customEx: [{ id: 'own', n: 'My bar', eq: 'barbell' }],
+  exWeights: { bench: { w: 80 }, pinned: { w: 20.4117 } },
+  exUnit: { pinned: { unit: 'lb', _ts: 1 } },
+  barWeights: { own: 15, '0025': 12.5 },
+  targetW: 78,
   dayForm: { '2026-12-01': { sleep: 3 } }
 })
+
+const lift = (w: number) => ({ id: 'bench', sets: [{ w, r: 5 }] })
 
 function randomness(seed: number) {
   let x = seed
@@ -69,10 +77,12 @@ type Random = ReturnType<typeof randomness>
 // right, behind or ahead, in either unit or saying none, whole, deleted or not a change at all.
 function randomChange({ rnd, pick }: Random, versions: ReadonlyMap<string, number>, sent: string[], n: number) {
   const [kind, id, data] = pick([
-    ['workout', pick(['w1', 'w2', 'w3', 'w4', 'w5']), { d: '2026-12-0' + (1 + rnd(9)), entries: [], note: 'n' + n }],
+    ['workout', pick(['w1', 'w2', 'w3', 'w4', 'w5']), { d: '2026-12-0' + (1 + rnd(9)), entries: [lift(60 + rnd(9))], note: 'n' + n }],
     ['workout', pick(['w1', 'w2', 'w3']), { note: 'same', entries: [] }],
     ['routine', pick(['r1', 'r2', 'r3', 'r4', 'r5']), { name: 'n' + n }],
     ['weigh_in', pick(['2026-12-01|1', '2026-12-02|7']), { d: '2026-12-01', w: 80 + rnd(5) }],
+    ['map_entry', 'barWeights:' + pick(['own', '0025']), pick([20, 15, 45, 0])],
+    ['map_entry', 'exWeights:pinned', { w: 10 + rnd(9) }],
     ['map_entry', pick(['exNotes:bench', 'exNotes:squat', 'nomap']), 'note ' + rnd(3)],
     ['day_form', '2026-12-0' + (1 + rnd(3)), pick([{ sleep: rnd(6) }, { sore: rnd(7), stress: 2 }])],
     ['setting', 'restSec', 60 + rnd(3)],
@@ -102,7 +112,7 @@ function randomWrite({ rnd, pick }: Random, S: Doc, n: number): string {
   const [workouts, routines, notes] = [S.workouts, S.routines, S.exNotes] as [Item[], Item[], Doc]
   const what = pick(['edit', 'edit', 'add', 'drop', 'move', 'move', 'note', 'setting', 'unit', 'nothing'])
   const list = pick([workouts, routines])
-  if (what === 'edit' && list.length) pick(list).note = 'a' + n
+  if (what === 'edit' && list.length) Object.assign(pick(list), { note: 'a' + n }, list === workouts && { entries: [lift(60 + rnd(9))] })
   else if (what === 'add') list.splice(rnd(list.length + 1), 0, { id: 'a' + rnd(12) + (list === workouts ? 'w' : 'r') })
   else if (what === 'drop') list.splice(rnd(list.length || 1), 1)
   else if (what === 'move' && list.length) list.splice(rnd(list.length), 0, ...list.splice(rnd(list.length), 1))
@@ -164,7 +174,7 @@ async function play(seed: number) {
 
   for (let n = 1; n <= 30; n++) {
     clock += 1000 * rnd(20) + 1 // each start has a time of its own
-    const act = rnd(13)
+    const act = rnd(14)
     if (act < 6) {
       const versions = new Map([...pretend.recs].map(([key, r]) => [key, r.version]))
       const batch = Array.from({ length: 1 + rnd(3) }, (_, i) => randomChange(random, versions, sent, n * 10 + i))
@@ -175,6 +185,11 @@ async function play(seed: number) {
       const next = structuredClone(S)
       did.push('assistant: ' + randomWrite(random, next, n) + ' ' + JSON.stringify(next))
       agree((await writeDiff(db, S, next, clock)).written, pretend.writeDiff(S, next, clock))
+    } else if (act === 13) {
+      const [to, convert] = [pick(['kg', 'lb'] as const), rnd(3) > 0]
+      did.push(`switched to ${to}${convert ? '' : ', the label only'}`)
+      const [real, mine] = [await switchUnit(db, to, convert), pretend.switchUnit(to, convert)]
+      agree({ ...real, seq: 0 }, { ...mine, seq: 0 })
     } else if (act === 10) {
       did.push('the server starts')
       await noteStart(db)

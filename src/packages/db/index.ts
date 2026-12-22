@@ -7,10 +7,10 @@ import type { PostgresJsDatabase } from 'drizzle-orm/postgres-js'
 import { migrate as runMigrations } from 'drizzle-orm/postgres-js/migrator'
 import postgres from 'postgres'
 import * as schema from './schema.ts'
-import { liftColumns, joinProfile } from './records.ts'
+import { liftColumns } from './records.ts'
 import { recordsOf } from './sync.ts'
 import type { Kind, ProfileRecord } from './records.ts'
-import { asUnit, dataIn } from './units.ts'
+import { profileIn } from './units.ts'
 
 export { schema }
 export * from './records.ts'
@@ -127,11 +127,4 @@ export async function loadRecords(
 export async function loadProfile(db: Db): Promise<Record<string, unknown>> {
   const records = await db.transaction(loadRecords, { isolationLevel: 'repeatable read', accessMode: 'read only' })
   return profileIn(records)
-}
-/** The document these records make, in the unit their `unit` setting says. */
-export function profileIn(records: (ProfileRecord & { unit?: string | null })[]): Record<string, unknown> {
-  const unit = asUnit(records.find(r => r.kind === 'setting' && r.id === 'unit')?.data)
-  const turned = dataIn(records, unit, unit)
-  const inUnit = records.map(r => (turned.has(r) ? { ...r, data: turned.get(r) } : r))
-  return joinProfile(inUnit.filter(r => r.data !== undefined))
 }

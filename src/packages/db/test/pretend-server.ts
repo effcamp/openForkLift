@@ -2,10 +2,12 @@
    pull and an assistant's write, without the tables. The rules are written here a second time, so
    pretend-server.test.ts gives this one and the real one the same random changes and compares every answer. A rule
    that changes in sync.ts changes here in the same pull request. */
-import { LIST_KINDS, OTHER_UNIT, inNewForm, joinProfile, listIds, placeList } from '../records.ts'
+import { LIST_KINDS, OTHER_UNIT, inNewForm, listIds, placeList } from '../records.ts'
 import type { Kind, ProfileRecord } from '../records.ts'
 import { KINDS, invalidChange, recordsOf } from '../sync.ts'
-import type { Change, ChangeResult, Heard, SyncedRecord } from '../sync.ts'
+import type { Change, ChangeResult, Heard, SyncedRecord, UnitSwitch } from '../sync.ts'
+import { asUnit, dataIn, profileIn } from '../units.ts'
+import type { Unit } from '../units.ts'
 
 type Doc = Record<string, unknown>
 
@@ -135,6 +137,31 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     return { opId, status: 'ok', ...written }
   }
 
+  /** `switchUnit`: kg or lb for all of it. What a number becomes is the one thing not written a second time. */
+  function switchUnit(to: Unit, convert: boolean): UnitSwitch {
+    const is = asUnit(profileUnit())
+    if (is !== to) {
+      const [at, unit] = [now(), convert ? to : is]
+      const live = [...recs.values()].filter(r => !r.deleted).sort((a, b) => a.seq - b.seq)
+      const set = recs.get('setting:unitSet') ?? null
+      const last = Number((set?.data as { at?: number } | null)?.at) || 0
+      write({ kind: 'setting', id: 'unit', at, data: to, unit: to }, recs.get('setting:unit') ?? null)
+      write({ kind: 'setting', id: 'unitSet', at, data: { at: Math.max(at, last + 1), convert }, unit: to }, set)
+      for (const [r, data] of dataIn(live, unit, is))
+        if (!same(r.data, data)) write({ kind: r.kind, id: r.id, at: 0, data, unit, deleted: data === undefined }, r)
+      if (!convert) relabel(to)
+    }
+    return unitSwitch()
+  }
+  function unitSwitch(): UnitSwitch {
+    const [unit, set] = ['unit', 'unitSet'].map(id => recs.get('setting:' + id)).map(r => (r?.deleted ? undefined : r))
+    return {
+      unit: asUnit(unit?.data),
+      convert: !!(set?.data as { convert?: boolean } | null | undefined)?.convert,
+      seq: unit?.seq ?? 0
+    }
+  }
+
   /** `noteStart`: the server starts, with all it has. */
   function noteStart(): void {
     starts.push({ id: String(++started).padStart(6, '0'), cursor: Math.max(0, ...[...recs.values()].map(r => r.seq)) })
@@ -160,6 +187,9 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     relabel,
     /** `applyChanges`: a device's changes, one after the other. */
     applyChanges: (changes: Partial<Change>[]): ChangeResult[] => changes.map(applyOne),
+
+    switchUnit,
+    unitSwitch,
 
     /** `changesSince`: what was written after a cursor, a page at a time. */
     changesSince(since: number, limit = 1000): { records: SyncedRecord[]; cursor: number; more: boolean } {
@@ -235,7 +265,7 @@ export function pretendServer({ now = Date.now }: { now?: () => number } = {}) {
     cursor: () => seq,
     /** `loadProfile`: the document as the records make it now. */
     profile: (): Doc =>
-      joinProfile([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
+      profileIn([...recs.values()].filter(r => !r.deleted).map(r => ({ ...r, data: clone(r.data) }))),
 
     noteStart,
     /** `serverStart`: its last start, and whether it was put back since what a device heard. */

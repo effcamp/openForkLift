@@ -4,8 +4,8 @@
 import { withCustom } from '@forklift/core/exercises'
 import type { State } from '@forklift/core/model'
 import { convertStateUnit } from '@forklift/core/units'
-import { LIST_KINDS, MAP_KINDS } from './records.ts'
-import type { Kind } from './records.ts'
+import { LIST_KINDS, MAP_KINDS, joinProfile } from './records.ts'
+import type { Kind, ProfileRecord } from './records.ts'
 
 export type Unit = 'kg' | 'lb'
 type Doc = Record<string, unknown>
@@ -55,4 +55,12 @@ export function dataIn<R extends InUnit>(records: R[], to: Unit, profile: Unit):
     }
   })
   return out
+}
+
+/** The document the records make, in the unit their `unit` setting says. */
+export function profileIn(records: (ProfileRecord & { unit?: string | null })[]): Doc {
+  const unit = asUnit(records.find(r => r.kind === 'setting' && r.id === 'unit')?.data)
+  const turned = dataIn(records, unit, unit)
+  const inUnit = records.map(r => (turned.has(r) ? { ...r, data: turned.get(r) } : r))
+  return joinProfile(inUnit.filter(r => r.data !== undefined))
 }
