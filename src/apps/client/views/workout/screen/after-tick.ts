@@ -123,6 +123,8 @@ function restAndStep({ A, idx, i, unit, unitDone, nextUnit, workoutDone, rest }:
       if (s.active) s.active.cur = next
     })
   if (step.roundDone) startRest(rest, idx, { forSet: i, rest: 'superset' })
+  // Within a round no rest follows, and the one before the round is over: it would ring in the middle of it.
+  else useUI.getState().stopRest()
 }
 
 /** After a set is done: only progress beyond this exercise's high-water mark may navigate or change rest.
