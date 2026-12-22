@@ -6,7 +6,6 @@ import { keepAside } from './kept.ts'
 import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
 import { giveRoom, noteChange } from './records.ts'
-import { say } from './say.ts'
 import { KEY, WID_KEY, WID_LINE_KEY, WID_OWNER_KEY, readOwner, readWidLine, storedOwed } from './storage.ts'
 import { joinSaved, savedIsMine, takeSaved } from './tabs.ts'
 import type { Timer } from './types.ts'
@@ -103,21 +102,24 @@ function workoutMoved(ctx: Ctx, S: State) {
 
 // The copy into localStorage, with what says where it stands. A refused write used to take the
 // change with it — Finish looked like it simply did nothing. The copy is kept in memory either way
-// and marked as owed to the server (persist), so a signed-in device still gets it there; and it is
-// said out loud once, because a change that is not on the device is the one thing the screen cannot
-// show on its own. False when it was refused.
+// and marked as owed to the server (persist), so a signed-in device still gets it there. False when
+// it was refused. In a browser that is said on the screen; a phone has its file, which says it
+// (saveMirror).
 function writeCopy(ctx: Ctx, S: State, edit: boolean): boolean {
   if (storeCopy(ctx, S) || (edit && storeInRoomOfRecords(ctx, S))) {
-    ctx.toldNoRoom = false
     ctx.storeLag = false // the saved copy is this one again
+    if (!MOBILE) tellUnsaved(ctx, false)
     return true
   }
   ctx.storeLag = true
-  if (!ctx.toldNoRoom) {
-    ctx.toldNoRoom = true
-    say(t('This device is out of storage: the change is not saved on it. Signed in, it still goes to the server.'))
-  }
+  if (!MOBILE) tellUnsaved(ctx, true)
   return false
+}
+
+/** The newest changes are only in memory, or no longer: a line on every screen until a save works again
+    (components/SyncBanner.tsx). */
+export function tellUnsaved(ctx: Ctx, unsaved: boolean) {
+  if (ctx.get().unsaved !== unsaved) ctx.set({ unsaved })
 }
 
 function storeCopy(ctx: Ctx, S: State): boolean {

@@ -17,6 +17,7 @@ vi.mock('@capacitor/filesystem', () => ({
       if (!h.files.has(k)) throw new Error('File does not exist')
       return { data: h.files.get(k) }
     },
+    rename: async ({ from, to, directory }) => { h.files.set(directory + '/' + to, h.files.get(directory + '/' + from)); h.files.delete(directory + '/' + from) },
     readdir: async () => ({ files: [] }),
     deleteFile: async () => {},
   },

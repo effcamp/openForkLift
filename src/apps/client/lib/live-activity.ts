@@ -683,12 +683,15 @@ function liveExtras(
 /* ---------- applying the activity's events ---------- */
 
 let handlers: LiveHandlers | null = null // the workout screen's: setDone, next, restSkip, timer
-const readApplied = (): string[] => readStored(strings, APPLIED_KEY) ?? []
+// What storage would not take, for as long as the app is open.
+let appliedHere: string[] = []
+const readApplied = (): string[] => [...(readStored(strings, APPLIED_KEY) ?? []), ...appliedHere]
 const writeApplied = (ids: string[]) => {
   try {
     localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))
+    appliedHere = []
   } catch {
-    /* the queue's ack is what counts */
+    appliedHere = [...new Set(ids)]
   }
 }
 
@@ -978,7 +981,8 @@ export function drainLiveEvents(): Promise<string[]> {
       const done = applyLiveEvents(events, getStateRef)
       pendingTaps = events.filter(ev => ev && typeof ev.id === 'string' && !done.includes(ev.id)).length
       direct = events.some(ev => ev && PAGE_DRAWN.includes(ev.type) && done.includes(ev.id))
-      if (done.length) await getStateRef()?.saveNow?.()
+      // Not saved: they stay queued, and are acked once a later drain finds them saved.
+      if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.LiveActivity.ack({ ids: done })
       return done
     } catch {

@@ -74,57 +74,106 @@ export async function isAndroid(): Promise<boolean> {
 
 const FILE = 'opengym-state.json'
 
-// Written whole to a second file first and then moved over the first, so a write cut short (the
-// app killed mid-write, the battery gone) never leaves a half file where the last good copy was.
-// A move that did not finish leaves the new copy under FILE_NEW: whichever of the two parses and
-// is the later one (`_ts`) is the copy.
-const FILE_NEW = 'opengym-state.next.json'
+/* The files that hold what may be nowhere else (the profile, whose copy it is, the copies kept at a
+   sign-out, what was chosen for Health Connect and the backup folder) are written whole to a second
+   file, which then takes the first one's name. So a write that fails or is cut short leaves the
+   good file as it was.
+
+   Android's move (@capacitor/filesystem 9) deletes the file it replaces first, and copies when the
+   move itself fails. Stopped in between, the second file is the only whole one: reading falls back
+   to it, and the next write first finishes that move instead of writing over it.
+
+   One read or write at a time, in the order they were asked for: the plugin runs them side by side,
+   and two writes of one file would share the second one. */
+const nextOf = (name: string) => name.replace(/\.json$/, '.next.json')
+
+let turn: Promise<unknown> = Promise.resolve()
+function inTurn<T>(run: (fs: FsModule) => Promise<T>): Promise<T> {
+  const mine = turn.then(async () => run(await import('@capacitor/filesystem')))
+  turn = mine.catch(() => {})
+  return mine
+}
+
+/** One file as it stands: the object in it, or null and what text there is. */
+async function readOne({ Filesystem, Directory, Encoding }: FsModule, path: string) {
+  let text = ''
+  try {
+    // UTF-8 reads come back as a string.
+    text = (await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data as string
+    const v: unknown = JSON.parse(text)
+    return { data: v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null, text }
+  } catch {
+    return { data: null, text }
+  }
+}
+
+// The files known to be whole under their own name; the others are looked at before they are written.
+const whole = new Set<string>()
+
+async function readWhole(fs: FsModule, name: string) {
+  const main = await readOne(fs, name)
+  if (main.data) {
+    whole.add(name)
+    return main
+  }
+  const next = await readOne(fs, nextOf(name))
+  return next.data ? next : main
+}
+
+async function writeWhole(fs: FsModule, name: string, data: string): Promise<void> {
+  const { Filesystem, Directory, Encoding } = fs
+  const next = nextOf(name)
+  const move = async () => {
+    whole.delete(name)
+    await Filesystem.rename({ from: next, to: name, directory: Directory.Data, toDirectory: Directory.Data })
+    whole.add(name)
+  }
+  if (!whole.has(name) && !(await readOne(fs, name)).data && (await readOne(fs, next)).data) await move()
+  try {
+    await Filesystem.writeFile({ path: next, directory: Directory.Data, data, encoding: Encoding.UTF8 })
+  } catch (e) {
+    // What was written of it only takes room on a full disk.
+    await Filesystem.deleteFile({ path: next, directory: Directory.Data }).catch(() => {})
+    throw e
+  }
+  await move()
+}
+
+/** Writes one of those files. False when it did not work: the last good one is then still there. */
+export function saveJsonFile(name: string, data: unknown): Promise<boolean> {
+  return saveText(name, () => JSON.stringify(data))
+}
+function saveText(name: string, text: () => string): Promise<boolean> {
+  return inTurn(fs => writeWhole(fs, name, text())).then(
+    () => true,
+    () => false
+  )
+}
+
+/** Removes one of them, which needs no room on the disk. The second file first: it would stand in for the other. */
+export function dropJsonFile(name: string): Promise<void> {
+  return inTurn(async ({ Filesystem, Directory }) => {
+    whole.delete(name)
+    for (const path of [nextOf(name), name])
+      await Filesystem.deleteFile({ path, directory: Directory.Data }).catch(() => {}) // not there
+  }).catch(() => {})
+}
 
 /** The phone's file. `unread`: called with its text when there is one and no copy in it can be read. */
 export async function nativeLoad(unread?: (text: string) => void): Promise<Record<string, unknown> | null> {
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    let broken = ''
-    const read = async (path: string): Promise<Record<string, unknown> | null> => {
-      let text = ''
-      try {
-        // UTF-8 reads come back as a string.
-        text = (await Filesystem.readFile({ path, directory: Directory.Data, encoding: Encoding.UTF8 })).data as string
-        const v: unknown = JSON.parse(text)
-        return v && typeof v === 'object' && !Array.isArray(v) ? (v as Record<string, unknown>) : null
-      } catch {
-        if (path === FILE && text) broken = text
-        return null
-      }
-    }
-    const main = await read(FILE)
-    const next = typeof Filesystem.rename === 'function' ? await read(FILE_NEW) : null
-    if (next && typeof next === 'object' && (!main || (Number(next._ts) || 0) > (Number(main._ts) || 0))) return next
-    if (!main && broken) unread?.(broken)
-    return main
+    const { data, text } = await inTurn(fs => readWhole(fs, FILE))
+    if (!data && text) unread?.(text)
+    return data
   } catch {
     return null
   } // first launch, or unreadable — localStorage copy takes over
 }
 
-export async function nativeSave(state: unknown): Promise<void> {
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const data = stateJson(state)
-    if (typeof Filesystem.rename === 'function') {
-      try {
-        await Filesystem.writeFile({ path: FILE_NEW, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-        await Filesystem.rename({ from: FILE_NEW, to: FILE, directory: Directory.Data, toDirectory: Directory.Data })
-        return
-      } catch {
-        /* the plain write below */
-      }
-    }
-    await Filesystem.writeFile({ path: FILE, directory: Directory.Data, data, encoding: Encoding.UTF8 })
-  } catch {
-    /* keep the localStorage copy */
-  }
-}
+/** Saves the profile to the phone's file. False when it did not work (saveJsonFile). */
+export const nativeSave = (state: unknown): Promise<boolean> => saveText(FILE, () => stateJson(state))
+
+export const nativeDrop = (): Promise<void> => dropJsonFile(FILE)
 
 // "Connect to my server" mode (lib/remote.ts): which of local-only / a paired remote account this
 // device chose, kept in its own file — never inside opengym-state.json, since that file's content
@@ -136,30 +185,17 @@ const REMOTE_FILE = 'opengym-remote.json'
 // in S (which syncs and exports): the pairing, and how the Coach runs on this phone.
 export async function readJsonFile(name: string): Promise<unknown> {
   try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    const r = await Filesystem.readFile({ path: name, directory: Directory.Data, encoding: Encoding.UTF8 })
-    return JSON.parse(r.data as string)
+    return (await inTurn(fs => readWhole(fs, name))).data
   } catch {
     return null
-  }
-}
-export async function writeJsonFile(name: string, data: unknown): Promise<void> {
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    await Filesystem.writeFile({
-      path: name,
-      directory: Directory.Data,
-      data: JSON.stringify(data),
-      encoding: Encoding.UTF8
-    })
-  } catch {
-    /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */
   }
 }
 
 // Where the pairing lives. The device token itself is in secure storage (lib/remote.ts), but
 // the file still holds it while that store will not, so it stays out of Android's cloud backup by
 // name (backup_rules.xml / data_extraction_rules.xml): a phone moved through one is paired again.
+// Written in place: cut short it says not paired, which is what it was before a pairing and what a
+// Disconnect wants.
 export async function loadRemoteFile(): Promise<unknown> {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -550,7 +586,7 @@ let folderState: BackupFolderState | null = null // the file's content once read
 const folderListeners = new Set<(s: BackupFolderState) => void>()
 const setFolderState = async (next: BackupFolderState): Promise<void> => {
   folderState = next
-  await writeJsonFile(BACKUP_FOLDER_FILE, next)
+  await saveJsonFile(BACKUP_FOLDER_FILE, next)
   folderListeners.forEach(fn => {
     try {
       fn(next)

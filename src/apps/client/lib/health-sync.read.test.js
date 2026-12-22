@@ -17,6 +17,7 @@ vi.mock('@capacitor/filesystem', () => ({
       return { data: h.files.get(path) }
     },
     writeFile: async ({ path, data }) => { h.files.set(path, data); h.saves++ },
+    rename: async ({ from, to }) => { h.files.set(to, h.files.get(from)); h.files.delete(from) },
   },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
