@@ -2,7 +2,8 @@
 // the api and the mcp container behind it, and checks which addresses its public server block
 // (docs/MCP_REMOTE.md) hands them, and which it answers itself. Needs Docker.
 import assert from 'node:assert/strict'
-import { execFileSync } from 'node:child_process'
+import { execFileSync, spawn } from 'node:child_process'
+import { randomUUID } from 'node:crypto'
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import http from 'node:http'
 import { tmpdir } from 'node:os'
@@ -27,18 +28,23 @@ const started = []
 const dir = mkdtempSync(join(tmpdir(), 'gateway-test-'))
 writeFileSync(join(dir, 'services.conf'), service('api', settings.PORT) + service('mcp', settings.MCP_PORT))
 after(() => {
-  for (const id of started) docker('rm', '-f', id)
+  for (const name of started) docker('rm', '-f', name)
   rmSync(dir, { recursive: true, force: true })
 })
 
 // The public port of a gateway under `base`: `ask(method, path)` answers `{ status, body }`.
 async function gateway(base) {
   const env = Object.entries({ ...settings, BASE_PATH: base }).flatMap(([k, v]) => ['-e', `${k}=${v}`])
-  const id = docker('run', '-d', '--rm', '-p', `127.0.0.1::${settings.MCP_PUBLIC_PORT}`, ...env,
+  const name = `gateway-test-${randomUUID()}`
+  // `timeout` ends the container by itself when this run is killed before it can.
+  const run = spawn('docker', ['run', '--rm', '--name', name, '-p', `127.0.0.1::${settings.MCP_PUBLIC_PORT}`, ...env,
     '-v', `${join(repoRoot, 'deploy/gateway/nginx.conf.template')}:/etc/nginx/templates/default.conf.template:ro`,
-    '-v', `${join(dir, 'services.conf')}:/etc/nginx/conf.d/services.conf:ro`, IMAGE)
-  started.push(id)
-  const port = Number(docker('port', id, `${settings.MCP_PUBLIC_PORT}/tcp`).split(':').at(-1))
+    '-v', `${join(dir, 'services.conf')}:/etc/nginx/conf.d/services.conf:ro`,
+    '--entrypoint', 'timeout', IMAGE, '300', '/docker-entrypoint.sh', 'nginx', '-g', 'daemon off;'])
+  started.push(name)
+  let log = ''
+  for (const out of [run.stdout, run.stderr]) out.setEncoding('utf8').on('data', d => { log += d })
+  let port = 0
   let caller = 0
   const ask = (method, path) => new Promise((resolve, reject) => {
     // A caller of its own for each request, so the limit per caller does not count them together.
@@ -49,16 +55,40 @@ async function gateway(base) {
     })
     req.on('error', reject).end()
   })
-  for (let i = 0; ; i++) {
+  // Up to a minute, for a first run that has to pull the image.
+  for (let i = 0; i < 600 && run.exitCode === null; i++) {
     try {
+      port ||= Number(docker('port', name, `${settings.MCP_PUBLIC_PORT}/tcp`).split(':').at(-1))
       await ask('GET', '/')
       return ask
-    } catch (e) {
-      if (i === 100) throw new Error('the gateway never answered', { cause: e })
+    } catch {
       await sleep(100)
     }
   }
+  throw new Error(`the gateway did not start:\n${log}`)
 }
+
+// A new address is a decision: it goes here, in the template's own list and in docs/MCP_REMOTE.md.
+void it('the public block has these locations and sends to these addresses, and no others', () => {
+  const template = readFileSync(join(repoRoot, 'deploy/gateway/nginx.conf.template'), 'utf8').replace(/^\s*#.*$/gm, '')
+  const servers = template.split(/^server \{$/m).slice(1)
+  assert.equal(servers.length, 2)
+  const all = pattern => [...servers[1].matchAll(pattern)].map(m => m[1])
+  assert.deepEqual(all(/\blocation\s+(.+) \{$/gm), [
+    '= ${BASE_PATH}/mcp',
+    String.raw`~ ^(\Q${'${BASE_PATH}'}\E)?/\.well-known/(?<public_document>oauth-authorization-server|oauth-protected-resource|openid-configuration)(\Q${'${BASE_PATH}'}\E)?(?<public_document_of>/mcp)?$`,
+    String.raw`~ ^\Q${'${BASE_PATH}'}\E/api/oauth/(?<public_oauth_call>token|revoke|register)$`,
+    '@public_mcp_off',
+    '@public_post_only',
+    '@public_busy',
+    '/'
+  ])
+  assert.deepEqual(all(/\bproxy_pass\s+([^;]+);/g), [
+    '$mcp_upstream/mcp',
+    '$api_upstream/.well-known/$public_document$public_document_of',
+    '$api_upstream/api/oauth/$public_oauth_call'
+  ])
+})
 
 for (const base of ['', '/gym']) {
   void describe(`the public port, BASE_PATH "${base}"`, async () => {
