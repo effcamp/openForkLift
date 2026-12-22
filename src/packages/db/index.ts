@@ -10,10 +10,12 @@ import * as schema from './schema.ts'
 import { liftColumns, joinProfile } from './records.ts'
 import { recordsOf } from './sync.ts'
 import type { Kind, ProfileRecord } from './records.ts'
+import { asUnit, dataIn } from './units.ts'
 
 export { schema }
 export * from './records.ts'
 export * from './sync.ts'
+export type { Unit } from './units.ts'
 export * from './server-store.ts'
 export * from './body.ts'
 export * from './training.ts'
@@ -107,17 +109,29 @@ export async function importProfile(db: Db, S: Record<string, unknown>): Promise
   })
 }
 
-/** Every live record of the profile. */
-export async function loadRecords(db: Db): Promise<ProfileRecord[]> {
-  const out: ProfileRecord[] = []
+/** Every live record of the profile, each with the unit it says its weights are in. */
+export async function loadRecords(
+  db: Pick<Db, 'select'>
+): Promise<(ProfileRecord & { unit: string | null })[]> {
+  const out: (ProfileRecord & { unit: string | null })[] = []
   for (const [kind, t] of Object.entries(TABLES) as [Kind, (typeof TABLES)[Kind]][]) {
-    const rows = await db.select({ id: t.id, ord: t.ord, data: t.data }).from(t).where(sql`${t.deletedAt} is null`)
-    for (const r of rows) out.push({ kind, id: r.id, ord: r.ord, data: r.data })
+    const rows = await db.select({ id: t.id, ord: t.ord, data: t.data, unit: t.unit }).from(t).where(sql`${t.deletedAt} is null`)
+    for (const r of rows) out.push({ kind, ...r })
   }
   return out
 }
 
-/** The profile document, put back together from its live records. */
+/** The profile document, put back together from its live records, as they were at one moment. All of it is in the
+    profile's unit: a record still in the one before a switch is converted, so that whoever reads the document, and
+    writes it back (an API token, writeDiff), has no kg number under an lb label. */
 export async function loadProfile(db: Db): Promise<Record<string, unknown>> {
-  return joinProfile(await loadRecords(db))
+  const records = await db.transaction(loadRecords, { isolationLevel: 'repeatable read', accessMode: 'read only' })
+  return profileIn(records)
+}
+/** The document these records make, in the unit their `unit` setting says. */
+export function profileIn(records: (ProfileRecord & { unit?: string | null })[]): Record<string, unknown> {
+  const unit = asUnit(records.find(r => r.kind === 'setting' && r.id === 'unit')?.data)
+  const turned = dataIn(records, unit, unit)
+  const inUnit = records.map(r => (turned.has(r) ? { ...r, data: turned.get(r) } : r))
+  return joinProfile(inUnit.filter(r => r.data !== undefined))
 }
