@@ -18,7 +18,8 @@
  * Changed for ForkLift on 2026-12-22: QNHandler.kt of openScale's commit 9ac4be8, rewritten in Java.
  *  - Left out: the scales that call themselves "Renpho-Scale" (their own body fat and scrambled
  *    resistance).
- *  - Added: the weight while it still moves; a second person on the same connection; the resistance
+ *  - Added: the weight while it still moves; a second person on the same connection; a stored weigh-in
+ *    does not count while somebody is on the scale; the resistance
  *    when it comes after a weight that had none; half messages are refused.
  *  - A weight of 5 kg or less is an empty scale. openScale divides it by ten.
  *  - What is sent to the scale, and the body values, are openScale's.
@@ -74,7 +75,6 @@ final class QnScale implements ScaleDriver {
     private Link link;
     private Callbacks tell;
     private Settings settings;
-    private Person person;
     private boolean connected;
     private long connectedAt;
 
@@ -91,12 +91,15 @@ final class QnScale implements ScaleDriver {
     private boolean lastHadOhm;
     /** The lowest weight seen since then. */
     private float lowestKg;
+    /** Somebody was seen on it during this connection. */
+    private boolean stoodOn;
     /** The next final weight is a new weigh-in. */
     private boolean armed = true;
 
     static boolean recognises(ScaleRadio.Found found) {
         String name = found.name.toLowerCase(Locale.ROOT);
         if (!found.services.contains(SERVICE_1) && !found.services.contains(SERVICE_2)) return false;
+        if (name.contains("renpho-scale")) return false; // left out, see above
         return name.contains("qn-scale")
                 || name.contains("seb-scale")
                 || name.equals("fit plus")
@@ -104,11 +107,10 @@ final class QnScale implements ScaleDriver {
     }
 
     @Override
-    public void connected(Link link, Callbacks tell, Settings settings, Person person) {
+    public void connected(Link link, Callbacks tell, Settings settings) {
         this.link = link;
         this.tell = tell;
         this.settings = settings;
-        this.person = person;
         connected = true;
         connectedAt = settings.clock().unixSeconds() - EPOCH;
 
@@ -237,6 +239,7 @@ final class QnScale implements ScaleDriver {
     }
 
     private void moving(float kg) {
+        if (kg > EMPTY_KG) stoodOn = true;
         if (!armed) {
             lowestKg = Math.min(lowestKg, kg);
             if (kg > EMPTY_KG && kg < lowestKg + NEXT_KG) return; // the same person, getting off
@@ -261,7 +264,8 @@ final class QnScale implements ScaleDriver {
      * clock, 10 and 11 the weight in 1/100 kg, 13 to 16 two resistances, low byte first.
      */
     private void stored(byte[] data) {
-        if (lastKg > 0) return;
+        // With somebody on it now, a finished weigh-in is the one before theirs.
+        if (lastKg > 0 || stoodOn) return;
         if (data.length < 17) {
             askAgainLater("no weigh-in in it");
             return;
@@ -279,7 +283,7 @@ final class QnScale implements ScaleDriver {
     }
 
     private void askForStored() {
-        if (!connected || lastKg > 0 || storedAsks >= MAX_STORED_ASKS) return;
+        if (!connected || lastKg > 0 || stoodOn || storedAsks >= MAX_STORED_ASKS) return;
         storedAsks++;
         send(sealed(new byte[] { 0x22, 0x06, protocol, 0x00, 0x03, 0 }));
     }
@@ -303,15 +307,16 @@ final class QnScale implements ScaleDriver {
         armed = false;
         // The 0xFF scales send tenths of an ohm.
         float ohm = universal() ? resistance / 10f : resistance;
-        tell.reading(new ScaleReading(kg, ohm, person == null ? null : ohm > 0 ? body(kg, ohm) : ScaleReading.Body.ofWeight(kg, person)));
+        Person p = settings.person();
+        tell.reading(new ScaleReading(kg, ohm, p == null ? null : ohm > 0 ? body(kg, ohm, p) : ScaleReading.Body.ofWeight(kg, p)));
     }
 
-    private ScaleReading.Body body(float kg, float ohm) {
+    private ScaleReading.Body body(float kg, float ohm, Person p) {
         // openScale's calibration, without which the values would jump against the ones it saved.
         float impedance = universal() ? ohm : ohm < 410f ? 3.0f : 0.3f * (ohm - 400f);
-        TrisaBody b = new TrisaBody(person.male, person.age, person.heightCm);
+        TrisaBody b = new TrisaBody(p.male, p.age, p.heightCm);
         return new ScaleReading.Body(kg, b.fatPercent(kg, impedance), b.waterPercent(kg, impedance),
-                b.musclePercent(kg, impedance), b.boneKg(kg, impedance), person);
+                b.musclePercent(kg, impedance), b.boneKg(kg, impedance), p);
     }
 
     /** The newer scales whose protocol byte is 0xFF. */

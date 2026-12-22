@@ -41,9 +41,11 @@ public class QnScaleTest {
     private final List<Float> counting = new ArrayList<>();
     private final List<ScaleReading> readings = new ArrayList<>();
     private boolean pounds;
+    private ScaleDriver.Person who;
     private QnScale scale;
 
     private void connect(ScaleDriver.Person person) {
+        who = person;
         scale = new QnScale();
         scale.connected(new ScaleDriver.Link() {
             @Override public boolean has(UUID service, UUID c) { return there.contains(c); }
@@ -57,7 +59,8 @@ public class QnScaleTest {
         }, new ScaleDriver.Settings() {
             @Override public boolean pounds() { return pounds; }
             @Override public ScaleClock clock() { return clock; }
-        }, person);
+            @Override public ScaleDriver.Person person() { return who; }
+        });
     }
 
     private void says(int... bytes) {
@@ -95,6 +98,7 @@ public class QnScaleTest {
         assertFalse(QnScale.recognises(device("Fit Plus", 0xAE00)));
         assertFalse(QnScale.recognises(device("QN-Scale")));
         assertFalse("a protocol of its own, not ported", QnScale.recognises(device("Renpho-Scale", 0xFFF0)));
+        assertFalse(QnScale.recognises(device("Renpho-Scale", 0xAE00, 0xFFF0)));
     }
 
     /* ---- what it is told ---- */
@@ -244,6 +248,26 @@ public class QnScaleTest {
         assertEquals(500f, readings.get(0).ohm, 0f);
         stored(70, 30);
         assertEquals(1, readings.size());
+    }
+
+    @Test
+    public void theOneBeforeDoesNotCountWhileSomebodyIsOnTheScale() {
+        connect(MAN);
+        weight(0x15, 40, false, 0);
+        stored(80, 30);
+        assertTrue(readings.isEmpty());
+        assertEquals("and it is not asked for again", 0, clock.waiting());
+        weight(0x15, 62, true, 480);
+        assertEquals(62f, readings.get(0).kg, 1e-3f);
+    }
+
+    @Test
+    public void whoItIsMayBeKnownOnlyDuringTheConnection() {
+        connect(null);
+        weight(0x07, 40, false, 0);
+        who = MAN;
+        weight(0x07, 70, true, 500);
+        assertFalse(Float.isNaN(readings.get(0).body.fatPercent));
     }
 
     @Test

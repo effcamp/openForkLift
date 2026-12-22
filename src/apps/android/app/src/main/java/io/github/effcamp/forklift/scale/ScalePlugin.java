@@ -52,10 +52,12 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
 
     /* ---- what the page calls ---- */
 
-    /** { supported, permission: granted | ask | blocked, bluetooth, where } */
+    /** { on }, whether the switch is: { supported, permission: granted | ask | blocked, bluetooth, where } */
     @PluginMethod
     public void state(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
+            if (on) watchBluetooth();
             // Back from the phone's settings, the permission may be there now.
             if (session != null) session.allowed(granted());
             call.resolve(stateNow());
@@ -128,10 +130,22 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         });
     }
 
+    /** { on }: with the switch still on, Bluetooth going on and off is still heard. */
     @PluginMethod
     public void stop(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
         main.post(() -> {
-            end();
+            if (session != null) session.stop();
+            if (!on) unwatchBluetooth();
+            call.resolve(stateNow());
+        });
+    }
+
+    /** Forgets the lines of details(). */
+    @PluginMethod
+    public void clear(PluginCall call) {
+        main.post(() -> {
+            if (session != null) session.trace.clear();
             call.resolve();
         });
     }
@@ -236,28 +250,41 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
             session.visible(visible);
         }
         session.allowed(granted());
-        if (receiver == null) {
-            receiver = new BroadcastReceiver() {
-                @Override
-                public void onReceive(Context context, Intent intent) {
-                    if (session != null) session.bluetoothChanged();
-                }
-            };
-            ContextCompat.registerReceiver(getContext(), receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
-        }
+        watchBluetooth();
         return session;
+    }
+
+    private void watchBluetooth() {
+        if (receiver != null || !radio().available()) return;
+        receiver = new BroadcastReceiver() {
+            @Override
+            public void onReceive(Context context, Intent intent) {
+                heardBluetooth();
+            }
+        };
+        ContextCompat.registerReceiver(getContext(), receiver, new IntentFilter(BluetoothAdapter.ACTION_STATE_CHANGED), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    private void unwatchBluetooth() {
+        if (receiver != null) getContext().unregisterReceiver(receiver);
+        receiver = null;
+    }
+
+    /** The page hears it also when nothing is going on: it then says so, or starts to search. */
+    private void heardBluetooth() {
+        if (session != null) session.bluetoothChanged();
+        changed();
     }
 
     /** The debug build's pretend scale has no Bluetooth of its own to switch off. */
     static void bluetoothChanged() {
         ScalePlugin plugin = live.get();
-        if (plugin != null && plugin.session != null) plugin.session.bluetoothChanged();
+        if (plugin != null) plugin.heardBluetooth();
     }
 
     private void end() {
         if (session != null) session.stop();
-        if (receiver != null) getContext().unregisterReceiver(receiver);
-        receiver = null;
+        unwatchBluetooth();
     }
 
     @Override

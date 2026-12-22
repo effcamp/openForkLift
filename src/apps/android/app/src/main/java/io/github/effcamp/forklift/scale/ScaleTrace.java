@@ -56,6 +56,14 @@ final class ScaleTrace {
         withReading = last;
     }
 
+    /** Somebody else signed in: the weights in here are not theirs. */
+    void clear() {
+        before.clear();
+        last = new ArrayList<>();
+        withReading = null;
+        left = 0;
+    }
+
     String text() {
         StringBuilder out = new StringBuilder();
         if (withReading != null && withReading != last) part(out, "The last connection with a weigh-in", withReading);

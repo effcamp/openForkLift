@@ -141,12 +141,6 @@ final class ScaleSession implements ScaleRadio.Listener {
         if (now) {
             inVain = 0;
             hardUntil = clock.now() + HARD_MS;
-        } else if (wanted == Wanted.FIND) {
-            // Not searchOver: nothing says there is no scale. The page starts again when it is back.
-            quit();
-            wanted = Wanted.NOTHING;
-            at("away");
-            return;
         }
         go();
     }
@@ -181,6 +175,9 @@ final class ScaleSession implements ScaleRadio.Listener {
                 : null;
         if (why != null) {
             quit();
+            // A search ends here, and its minute with it. Not with searchOver: nothing says there is no
+            // scale. The page starts another one when nothing is in the way.
+            if (wanted == Wanted.FIND) wanted = Wanted.NOTHING;
             at(why);
             return;
         }
@@ -288,7 +285,7 @@ final class ScaleSession implements ScaleRadio.Listener {
         trace.line("connected");
         at("connected");
         quietFrom();
-        driver.connected(link, tell, settings, person);
+        driver.connected(link, tell, settings);
     }
 
     @Override
@@ -355,6 +352,11 @@ final class ScaleSession implements ScaleRadio.Listener {
         @Override
         public ScaleClock clock() {
             return clock;
+        }
+
+        @Override
+        public ScaleDriver.Person person() {
+            return person;
         }
     };
 

@@ -4,13 +4,13 @@ import java.util.UUID;
 
 /**
  * What one kind of scale says and wants to hear, and nothing about Bluetooth itself. The cut is
- * openScale's (ScaleDeviceHandler): a driver sees the link, somebody to tell what it read, what is
- * set, and who stands on the scale. Another scale is one more class like QnScale, listed in
+ * openScale's (ScaleDeviceHandler): a driver sees the link, somebody to tell what it read, and what
+ * is set, with who stands on the scale. Another scale is one more class like QnScale, listed in
  * ScaleDrivers. One driver serves one connection; everything is called on the main thread.
  */
 interface ScaleDriver {
     /** The connection is up and the scale's services are known. */
-    void connected(Link link, Callbacks tell, Settings settings, Person person);
+    void connected(Link link, Callbacks tell, Settings settings);
 
     void received(UUID characteristic, byte[] data);
 
@@ -39,6 +39,8 @@ interface ScaleDriver {
         /** The scale's own display: pounds, or kilograms. What it sends is in kg either way. */
         boolean pounds();
         ScaleClock clock();
+        /** Who stands on the scale. Asked for when it is needed: the app may only learn it during the connection. */
+        Person person();
     }
 
     /** Who stands on the scale, for the body values. Null when the profile does not say all of it. */

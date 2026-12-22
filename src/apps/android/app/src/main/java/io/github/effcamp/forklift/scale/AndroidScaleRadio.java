@@ -26,6 +26,7 @@ import android.os.Build;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.ParcelUuid;
+import android.os.SystemClock;
 import android.util.SparseArray;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -52,6 +53,8 @@ final class AndroidScaleRadio implements ScaleRadio {
     /** What openScale asks for. A scale that cannot do it stays at 23. */
     private static final int MTU = 185;
     private static final long OPERATION_MS = 1_500;
+    /** How long one that Android refuses is tried again: it does while the answer to the one before is still out. */
+    private static final long REFUSED_MS = 5_000;
     /** A breath between two things asked of the scale: openScale found that some need it. */
     private static final long GAP_MS = 100;
 
@@ -78,7 +81,8 @@ final class AndroidScaleRadio implements ScaleRadio {
 
     @Override
     public boolean on() {
-        return adapter != null && adapter.isEnabled();
+        // Up to Android 11 even this question needs a permission the app does not have.
+        return available() && adapter.isEnabled();
     }
 
     @Override
@@ -209,7 +213,7 @@ final class AndroidScaleRadio implements ScaleRadio {
         }
 
         private void later(long ms, Runnable work) {
-            main.postAtTime(work, this, android.os.SystemClock.uptimeMillis() + ms);
+            main.postAtTime(work, this, SystemClock.uptimeMillis() + ms);
         }
 
         private void lost(int status) {
@@ -276,7 +280,7 @@ final class AndroidScaleRadio implements ScaleRadio {
             ask("listen " + shortId(characteristic), characteristic, () -> {
                 if (!gatt.setCharacteristicNotification(c, true)) return false;
                 BluetoothGattDescriptor d = c.getDescriptor(NOTIFY_SWITCH);
-                if (d == null) return false;
+                if (d == null) throw new IllegalStateException("it has no switch for that");
                 boolean notify = (c.getProperties() & BluetoothGattCharacteristic.PROPERTY_NOTIFY) != 0;
                 return write(d, notify ? BluetoothGattDescriptor.ENABLE_NOTIFICATION_VALUE : BluetoothGattDescriptor.ENABLE_INDICATION_VALUE);
             });
@@ -294,10 +298,14 @@ final class AndroidScaleRadio implements ScaleRadio {
             BluetoothGattCharacteristic c = find(service, characteristic);
             if (c == null) return;
             byte[] copy = Arrays.copyOf(data, data.length);
+            boolean can = (c.getProperties() & (BluetoothGattCharacteristic.PROPERTY_WRITE | BluetoothGattCharacteristic.PROPERTY_WRITE_NO_RESPONSE)) != 0;
             int type = (c.getProperties() & BluetoothGattCharacteristic.PROPERTY_WRITE) != 0
                     ? BluetoothGattCharacteristic.WRITE_TYPE_DEFAULT
                     : BluetoothGattCharacteristic.WRITE_TYPE_NO_RESPONSE;
-            ask("> " + shortId(characteristic) + "  " + hex(copy), characteristic, () -> write(c, copy, type));
+            ask("> " + shortId(characteristic) + "  " + hex(copy), characteristic, () -> {
+                if (!can) throw new IllegalStateException("not to be written");
+                return write(c, copy, type);
+            });
         }
 
         @SuppressWarnings("deprecation") // the only way before Android 13
@@ -325,13 +333,26 @@ final class AndroidScaleRadio implements ScaleRadio {
             now = op;
             if (op == null) return;
             listener.note(op.what);
-            boolean started = false;
+            op.until = SystemClock.uptimeMillis() + REFUSED_MS;
+            start(op);
+        }
+
+        private void start(Operation op) {
             try {
-                started = op.start.run();
+                op.started = op.start.run();
             } catch (RuntimeException e) {
-                listener.note(e.toString());
+                // It never will: the scale cannot do it, or the permission is gone.
+                listener.note("  " + e);
+                finished(op);
+                return;
             }
-            if (!started) {
+            if (!op.started) {
+                if (SystemClock.uptimeMillis() < op.until) {
+                    later(GAP_MS, () -> {
+                        if (now == op) start(op);
+                    });
+                    return;
+                }
                 listener.note("  Android refused");
                 finished(op);
                 return;
@@ -350,11 +371,14 @@ final class AndroidScaleRadio implements ScaleRadio {
             });
         }
 
-        /** An answer. One that comes after its time was up does not count for the next. */
+        /**
+         * An answer. One that comes after its time was up does not count for the next: Android starts that
+         * one only once it has given this answer.
+         */
         private void answered(UUID about, int status) {
             onMain(() -> {
                 Operation op = now;
-                if (op == null || op.over || (about == null ? op.about != null : !about.equals(op.about))) return;
+                if (op == null || !op.started || op.over || (about == null ? op.about != null : !about.equals(op.about))) return;
                 if (status != BluetoothGatt.GATT_SUCCESS) listener.note("  answered with code " + status);
                 finished(op);
             });
@@ -415,6 +439,8 @@ final class AndroidScaleRadio implements ScaleRadio {
         /** The characteristic it is about; null for the message size. */
         final UUID about;
         final Start start;
+        long until;
+        boolean started;
         boolean over;
 
         Operation(String what, UUID about, Start start) {

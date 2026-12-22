@@ -355,6 +355,20 @@ public class ScaleSessionTest {
     }
 
     @Test
+    public void aSearchCutShortByBluetoothDoesNotComeBackByItself() {
+        open();
+        session.find();
+        clock.pass(5_000);
+        radio.setOn(false);
+        session.bluetoothChanged();
+        assertEquals("bluetooth", session.where());
+        radio.setOn(true);
+        session.bluetoothChanged();
+        assertEquals("off", session.where());
+        assertQuiet();
+    }
+
+    @Test
     public void choosingTheScaleGoesFromTheSearchToListening() {
         open();
         session.find();
@@ -390,5 +404,7 @@ public class ScaleSessionTest {
         assertTrue(text.contains("more lines)"));
         assertFalse(text.contains("before 0\n"));
         assertTrue(text.contains("before 99\n"));
+        trace.clear();
+        assertEquals("", trace.text());
     }
 }
