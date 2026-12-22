@@ -6,6 +6,7 @@ import { NOTE_MAX } from '@forklift/core/history'
 import { t, exerciseNameFor, exerciseNameClass } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
 import { Button, Switch, Row } from '../components/ui.tsx'
+import { useKeepOnClose } from '../lib/use-keep-on-close.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { gymNoteText, withGymNote } from '../lib/journal.ts'
 import { ui } from './shared.ts'
@@ -40,14 +41,16 @@ function ExerciseNote({ entryIdx, close }: { entryIdx: number; close: () => void
   useEffect(() => {
     if (!entry) close()
   }, [!entry])
-  if (!entry) return null
 
-  const save = () => {
+  // The exercise the sheet was opened for: it can be gone from the workout by the time this runs.
+  const [exId] = useState(entry?.id)
+  const write = () => {
+    if (!exId) return
     const today = note.trim().slice(0, NOTE_MAX)
     const always = standing.trim().slice(0, NOTE_MAX)
     update(s => {
       const e = s.active?.entries?.[entryIdx]
-      if (e) {
+      if (e?.id === exId) {
         if (today) {
           e.note = today
           if (pin) e.notePin = true
@@ -59,12 +62,19 @@ function ExerciseNote({ entryIdx, close }: { entryIdx: number; close: () => void
       }
       if (!editing) {
         s.exNotes = s.exNotes || {}
-        if (always) s.exNotes[entry.id] = always
-        else delete s.exNotes[entry.id]
+        if (always) s.exNotes[exId] = always
+        else delete s.exNotes[exId]
       }
-      if (gym && atGym.trim() !== gymNoteText(st, gym.id, entry.id))
-        s.gymNotes = withGymNote(s.gymNotes, gym.id, entry.id, atGym)
+      if (gym && atGym.trim() !== gymNoteText(st, gym.id, exId))
+        s.gymNotes = withGymNote(s.gymNotes, gym.id, exId, atGym)
     })
+  }
+  const leave = useKeepOnClose([note, pin, standing, atGym], write)
+  if (!entry) return null
+
+  const save = () => {
+    leave()
+    write()
     close()
   }
 

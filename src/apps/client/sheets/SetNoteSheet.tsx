@@ -3,6 +3,7 @@ import { useStore } from '../store/useStore.ts'
 import { t } from '@forklift/core/i18n'
 import { Button } from '../components/ui.tsx'
 import { setNoteOf, withSetNote, SET_NOTE_MAX } from '@forklift/core/set-notes'
+import { useKeepOnClose } from '../lib/use-keep-on-close.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import { ui } from './shared.ts'
 
@@ -30,13 +31,18 @@ function SetNote({
   useEffect(() => {
     if (!row) close()
   }, [!row])
-  if (!row) return null
 
-  const save = (text: string) => {
+  const write = (text: string) =>
     update(s => {
       const rows = s.active?.entries?.[entryIdx]?.sets
       if (rows?.[setIdx]) rows[setIdx] = withSetNote(rows[setIdx], text)
     }, true)
+  const leave = useKeepOnClose(note, () => write(note))
+  if (!row) return null
+
+  const save = (text: string) => {
+    leave()
+    write(text)
     close()
   }
 

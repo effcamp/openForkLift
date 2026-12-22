@@ -24,6 +24,12 @@ export type HoldSet = {
   side?: 'L' | 'R'
   f?: true
 }
+/** One carry or sled as the summary shows it: its metres. */
+export type CarrySet = {
+  m: number
+  w: number
+  f?: true
+}
 export type Trend = -1 | 0 | 1
 /** What the next session opens at, and how that compares with today. */
 export interface NextLift {
@@ -49,6 +55,8 @@ export interface CompareRow {
   holds?: HoldSet[]
   lastHolds?: HoldSet[] | null
   nextHold?: NextHold | null
+  carries?: CarrySet[]
+  lastCarries?: CarrySet[] | null
 }
 
 const workSets = (entry: MaybeEntry): WorkSet[] =>
@@ -75,6 +83,12 @@ const holdSets = (entry: MaybeEntry): HoldSet[] =>
       ...(isFailureSet(s) ? { f: true } : {})
     }))
 
+// The carries and sleds of an entry: done, not a warm-up, a distance.
+const carrySets = (entry: MaybeEntry): CarrySet[] =>
+  (Array.isArray(entry?.sets) ? entry.sets : [])
+    .filter(s => s && s.done && !isWarmupRow(s) && Number(s.m) > 0)
+    .map(s => ({ m: Number(s.m), w: Number(s.w) || 0, ...(isFailureSet(s) ? { f: true } : {}) }))
+
 const secs = (sets: HoldSet[]) => sets.reduce((n, s) => n + s.sec, 0)
 /** -1, 0 or 1 for holds: by the heaviest added weight first, then by the time held in total. */
 export function holdTrendOf(today: HoldSet[], last: HoldSet[] | null | undefined): Trend | null {
@@ -97,12 +111,21 @@ export function trendOf(today: WorkSet[], last: WorkSet[] | null | undefined): T
   return dr ? (Math.sign(dr) as Trend) : 0
 }
 
+/** -1, 0 or 1 for carries: by the heaviest load first, then by the metres in total. */
+function carryTrendOf(today: CarrySet[], last: CarrySet[] | null): Trend | null {
+  if (!last?.length) return null
+  const metres = (sets: CarrySet[]) => sets.reduce((n, s) => n + s.m, 0)
+  const d = top(today) - top(last) || metres(today) - metres(last)
+  return Math.sign(d) as Trend
+}
+
 /**
  * Rows for the summary of `w`, read from `st` (which already holds `w`). Cardio is left out (it
  * has its own block, finishCardio).
  * A timed hold is a row like a lift: `holds` today, `lastHolds`, and `nextHold` { sec, w, kind,
  * side } where the routine's progression has one. An exercise that was done both ways in one
  * session (reps, then switched to time) carries both `today` and `holds` in its one row.
+ * A carry or a sled has `carries` and `lastCarries`, and nothing next: no rule progresses a distance.
  */
 export function finishCompare(st: State, w: Workout): CompareRow[] {
   const workouts = (st?.workouts || []).filter(x => x && x !== w && x.id !== w?.id && workoutAt(x) < workoutAt(w))
@@ -112,6 +135,14 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     if (!entry?.id || seen.has(entry.id)) continue
     // An entry from before targets were stamped carries its mode and cardio fields itself.
     const mode = modeOf(entry.target || (entry as unknown as ExCfg))
+    if (mode === 'distance') {
+      const row = carryRow(workouts, entry, isShort(w))
+      if (row) {
+        seen.add(entry.id)
+        rows.push(row)
+      }
+      continue
+    }
     if (mode !== 'reps' && mode !== 'time') continue
     const today = workSets(entry)
     const holds = holdSets(entry)
@@ -123,6 +154,22 @@ export function finishCompare(st: State, w: Workout): CompareRow[] {
     rows.push({ id: entry.id, today, last, trend, next, ...(holds.length ? { holds, lastHolds, nextHold } : {}) })
   }
   return rows
+}
+
+function carryRow(workouts: Workout[], entry: Entry, short: boolean): CompareRow | null {
+  const carries = carrySets(entry)
+  if (!carries.length) return null
+  let lastCarries: CarrySet[] | null = null
+  for (const x of [...workouts].reverse()) {
+    const prev = (x.entries || []).find(e => e?.id === entry.id)
+    const sets = prev && !saysNothing(x, prev) ? carrySets(prev) : []
+    if (!sets.length) continue
+    lastCarries = sets
+    break
+  }
+  const judged = (sets: CarrySet[]) => (short ? best(sets, s => s.m) : sets)
+  const trend = carryTrendOf(judged(carries), lastCarries && judged(lastCarries))
+  return { id: entry.id, today: [], last: null, trend, next: null, carries, lastCarries }
 }
 
 type Sides = { today: WorkSet[]; last: WorkSet[] | null; holds: HoldSet[]; lastHolds: HoldSet[] | null }

@@ -59,6 +59,8 @@ export interface SessionPlan extends Omit<Prescription, 'kind' | 'rowReps' | 'wh
   rowReps?: number[] | undefined
   why?: Why | undefined
   prog?: { deload?: boolean; week?: number; weeks?: number; pct?: number; rpe?: number }
+  /** The weight was typed for this workout (buildPlannedEntry's `weight`), so no rule explains it. */
+  typed?: true
 }
 
 /** What a planned build gives back: the entry's target, plan and rows, before it is placed. */
@@ -184,14 +186,17 @@ export function lastWarmups(st: State, cfg: Cfg, rid: string | null | undefined)
  * so an entry cannot come out differently depending on where it was made. `routine` is the one
  * the exercise is planned in: its own history comes first (#216) and its policy applies.
  * `noProg` builds the routine's own numbers with no prescription, as an excluded routine does.
+ * `weight` is one typed for this workout: it goes before what the prescription or last time says, and
+ * is taken as it is, also when the gym's own weights don't hold it.
  */
 export function buildPlannedEntry(
   stored: State,
   cfg: Cfg,
   routine: RoutineArg,
-  opts?: { noProg?: boolean }
+  opts?: { noProg?: boolean; weight?: number | undefined }
 ): PlannedEntry {
-  return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, opts))
+  const weight = opts?.weight == null ? undefined : viewTarget(stored, cfg.id, { weight: opts.weight }).weight
+  return inExUnit(stored, cfg, (st, c) => planEntry(st, c, routine, { ...opts, weight }))
 }
 
 // The work rows with the plan's shape on them: drop-sets, rest-pause or clusters on the top sets,
@@ -281,7 +286,7 @@ function plannedRows(p: EntryPlan) {
   const climbReps = p.plan.reps != null ? bandClimbReps(st, rowCfg, buildOpts) : 0
   if (climbReps) p.plan = { ...p.plan, reps: climbReps, rowReps: undefined, why: undefined }
   // On the gym's own bells or stack: history or the confirmed weight may hold a load this rack lacks.
-  const owned = reps ? ownedWeightsFor(st, cfg) : null
+  const owned = reps && !p.plan.typed ? ownedWeightsFor(st, cfg) : null
   const floor = barFloor(st, cfg.id)
   const built = rowsOnOwned(
     applyPrescription(
@@ -364,7 +369,7 @@ function planEntry(
   stored: State,
   cfg: Cfg,
   routine: RoutineArg,
-  { noProg = false }: { noProg?: boolean } = {}
+  { noProg = false, weight }: { noProg?: boolean; weight?: number | undefined } = {}
 ): PlannedEntry {
   // What a dumbbell weight means for this exercise today (dumbbells.ts): the history it
   // progresses from is read in that meaning, so a switch from "40 total" to per bell opens at
@@ -372,6 +377,10 @@ function planEntry(
   const meaning = dbLoadFor(stored, cfg)
   const st = historyAs(stored, cfg.id, meaning)
   const p = entryPlan(stored, st, cfg, routine, noProg)
+  if (weight != null) {
+    const { why: _why, ...aims } = p.plan
+    p.plan = { ...aims, kind: 'hold', weight, typed: true }
+  }
   const { rows, sets, owned, backoffStep } = plannedRows(p)
   let plan = p.plan
   const { planReps, fromLast, slot, cycle } = p

@@ -361,6 +361,8 @@ export default function Plan() {
 // An empty routine, opened in its editor. From the Routines tab's header, and from the Schedule's
 // empty state: "Build my own plan" on Home lands there, and it said "Make one" without a way to.
 function newRoutine(nav: NavigateFunction) {
+  // The second tap of a double tap: the first one's routine is already opening.
+  if (globalThis.location?.hash.startsWith('#/plan/r/')) return
   const r: Routine = { id: uid(), name: t('New routine'), emoji: DEFAULT_GLYPH, ex: [] }
   editGymRecords((s: State) => {
     s.routines.push(r)

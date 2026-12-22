@@ -150,3 +150,19 @@ describe('timed holds on the finish summary', () => {
     expect(Object.keys(row).sort()).toEqual(['id', 'last', 'next', 'today', 'trend'])
   })
 })
+
+// Bug bash 2026-12-22: three sets of farmer's carry were saved, and the summary said nothing of them.
+describe('carries and sleds', () => {
+  const carry = (id, d, sets, more = {}) => ({ id, d, start: Date.parse(d + 'T10:00:00'), end: Date.parse(d + 'T11:00:00'),
+    entries: [{ id: '2133', target: { id: '2133', mode: 'distance', sets: 3, m: 40, weight: 32 }, sets }], ...more })
+  const go = (m, w, extra = {}) => ({ m, w, done: true, ...extra })
+  const rows = (...all) => finishCompare({ unit: 'kg', routines: [], workouts: all }, all.at(-1))
+  it('are a row with today and last time', () => {
+    const first = carry('w1', '2026-10-01', [go(40, 32), go(40, 32), go(20, 32, { done: false }), go(10, 16, { phase: 'warmup' })])
+    expect(rows(first)).toEqual([{ id: '2133', today: [], last: null, trend: null, next: null, carries: [{ m: 40, w: 32 }, { m: 40, w: 32 }], lastCarries: null }])
+    const row = more => rows(first, carry('w2', '2026-10-03', more))[0]
+    expect(row([go(40, 32), go(40, 32)])).toMatchObject({ trend: 0, lastCarries: [{ m: 40, w: 32 }, { m: 40, w: 32 }] })
+    expect(row([go(40, 32)]).trend).toBe(-1)
+    expect(row([go(20, 36)]).trend).toBe(1)
+  })
+})

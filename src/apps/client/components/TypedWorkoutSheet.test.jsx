@@ -74,6 +74,16 @@ describe('typing a past workout', () => {
     expect(save(host).disabled).toBe(false)
   })
 
+  it('says “each side” back, and asks for the total where there are no sides', () => {
+    typedWorkoutSheet()
+    const host = mountTopSheet()
+    type(host, 'Bulgarian split squat 3x10 20kg each side\nBench press 3x10 20kg each side')
+    expect(rows(host)[0].textContent).toContain('3 × 10 reps each side · 20 kg')
+    expect(rows(host)[1].dataset.typedRow).toBe('side')
+    expect(rows(host)[1].textContent).toContain('This one isn’t logged by side. Type the total instead.')
+    expect(save(host).disabled).toBe(true)
+  })
+
   it('Save files the workout on the day, says so and closes', () => {
     typedWorkoutSheet({ date: '2026-11-20', time: '07:30', dur: 45 })
     const host = mountTopSheet()

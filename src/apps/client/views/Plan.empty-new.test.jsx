@@ -48,4 +48,17 @@ describe('Plan with no routines', () => {
     expect(mocks.S.routines[0].ex).toEqual([])
     expect(mocks.nav).toHaveBeenCalledWith('/plan/r/' + mocks.S.routines[0].id)
   })
+
+  // Bug bash 2026-12-22: two taps in a row made two routines.
+  it('a double tap makes one', () => {
+    mocks.nav = vi.fn(to => { location.hash = '#' + to })
+    act(() => root.render(<Plan />))
+    const add = host.querySelector('.plan-empty button')
+    act(() => { add.click(); add.click() })
+    expect(mocks.S.routines).toHaveLength(1)
+    location.hash = '#/plan'
+    act(() => add.click())
+    expect(mocks.S.routines).toHaveLength(2)
+    location.hash = ''
+  })
 })
