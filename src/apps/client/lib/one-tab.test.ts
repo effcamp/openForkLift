@@ -58,6 +58,17 @@ it('says that another tab has it, stops waiting for it, and takes it over when a
   boot()?.querySelector('button')?.click()
   expect(await may()).toBe(true)
   expect(request.mock.lastCall?.[1]).toEqual({ steal: true })
-  expect(boot()?.querySelector('svg')).not.toBeNull()
   expect(boot()?.dataset.leaving).toBeUndefined()
+})
+
+it('loaded ahead of being shown, waits for that before it asks', async () => {
+  request.mockReset().mockImplementation(async (_name, _how, hold) => hold())
+  Object.defineProperty(document, 'prerendering', { value: true, configurable: true })
+  const may = await started({ request })
+  expect(await may()).toBe(false)
+  expect(request).not.toHaveBeenCalled()
+  expect(boot()?.textContent).not.toContain('another tab')
+  document.dispatchEvent(new Event('prerenderingchange'))
+  expect(await may()).toBe(true)
+  Reflect.deleteProperty(document, 'prerendering')
 })

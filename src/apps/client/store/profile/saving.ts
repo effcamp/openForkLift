@@ -3,7 +3,7 @@ import { stateJson } from '../../lib/state-json.ts'
 import { type Ctx } from './context.ts'
 import { metaOf, saveOwed } from './owed.ts'
 import { nativePersist } from './phone-file.ts'
-import { giveRoom, noteChange } from './records.ts'
+import { giveRoom, noteChange, otherCopy, saveRecs } from './records.ts'
 import { KEY, WID_KEY, newWid } from './storage.ts'
 import type { Timer } from './types.ts'
 import { registerExerciseAliases } from '@forklift/core/exercise-aliases'
@@ -55,7 +55,9 @@ export function persist(ctx: Ctx, S: State, push = true, stamp = true, edit = st
   S.customEx = healCustomEx(S.customEx)
   registerCustom(S.customEx)
   registerExerciseAliases(S.exAliases, S.exShownName)
+  const inPlace = otherCopy(ctx)
   const saved = writeCopy(ctx, S, edit)
+  if (inPlace && saved && ctx.recs) saveRecs(ctx) // what was beside that one goes with it
   ctx.meta.set(S, { owed: owed || !saved })
   if (!saved) saveOwed(ctx, true)
   const moved = workoutMoved(ctx, S)

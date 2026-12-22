@@ -10,10 +10,13 @@ const WAIT_MS = 500
 
 /** Resolves once this tab is the one that runs the app. Until then it says that another one is, with "Use it here".
     Plain http has no locks: there every tab runs, as if it were the only one. */
-export function onlyTab(): Promise<void> {
+export async function onlyTab(): Promise<void> {
   // Not there on plain http, whatever its type says.
   const locks = navigator.locks as LockManager | undefined
-  if (!locks) return Promise.resolve()
+  if (!locks) return
+  // Loaded ahead, while the address is typed: no lock is given out before the page is shown.
+  if ((document as { prerendering?: boolean }).prerendering)
+    await new Promise(shown => document.addEventListener('prerenderingchange', shown, { once: true }))
   return new Promise(resolve => {
     let ours = false
     const waiting = new AbortController()
@@ -54,7 +57,7 @@ function stop(): void {
 }
 
 // The boot screen (index.html), with this in place of the logo. While it counts as leaving, neither its watchdog nor
-// lib/boot.ts touches it.
+// lib/boot.ts touches it. After "Use it here" it stays until the app draws; pressed again, the page starts over.
 function cover(useHere?: () => void): void {
   let boot = document.getElementById('boot')
   if (!boot) {
@@ -63,7 +66,6 @@ function cover(useHere?: () => void): void {
     document.body.append(boot)
   }
   const screen = boot
-  const logo = [...screen.childNodes]
   const box = document.createElement('div')
   const line = (text: string) => Object.assign(document.createElement('p'), { textContent: text })
   const title = line(t('ForkLift is open in another tab'))
@@ -72,9 +74,7 @@ function cover(useHere?: () => void): void {
   if (useHere) {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Use it here') })
     button.addEventListener('click', () => {
-      screen.className = ''
       delete screen.dataset.leaving
-      screen.replaceChildren(...logo)
       useHere()
     })
     box.append(button)

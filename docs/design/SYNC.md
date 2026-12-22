@@ -212,7 +212,8 @@ batch sent without an answer yet, which goes again as it is so the server answer
     lock any more, and starts over.
   - What was only in memory for want of room (below) is lost with the tab, as at a restart.
   - Plain http has no such lock (localhost has). The app then opens in every tab, and nothing keeps two of them apart:
-    the last one to save wins.
+    the last one to save wins. Only `gym_records` is never saved beside a copy from another tab (`otherCopy`): what that
+    copy lacks would go out as deleted.
 - **No room for the copy** (#453): `gym_records` is never saved ahead of the copy, or a restart would count what the
   older copy lacks as deleted. While the copy's save is refused, both stay as they were saved last and the rest waits in
   memory (`saveRecs`), so a restart goes on from there, with the edits that were not sent by then. The same while what

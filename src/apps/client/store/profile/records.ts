@@ -37,7 +37,7 @@ import { carryActive } from './merging.ts'
 import { persist } from './saving.ts'
 import { isCurrent, serverBase } from './session.ts'
 import { readableRecords } from './set-aside.ts'
-import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, parseStored, recsShape } from './storage.ts'
+import { CLOCK_KEY, HEARD_KEY, RECORDS_KEY, parseStored, readWid, recsShape } from './storage.ts'
 import { type Recs, type ServerDoc, type Session } from './types.ts'
 import { type State } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -219,9 +219,9 @@ export function putRecs(into: Recs, from: Recs) {
 // Never ahead of the saved copy: a restart would load that one as agreeing with records it never took in, and push
 // their deletion. So while the copy's last save was refused (storage full), or it does not have yet what was read off
 // the server for it (`ahead`), this waits in memory, and what is saved stays in step with the copy that is, the
-// edits not sent yet included (#453).
+// edits not sent yet included (#453). Nor beside a copy that is not from here (otherCopy).
 export function saveRecs(ctx: Ctx) {
-  if (ctx.storeLag || ctx.recs?.ahead) {
+  if (ctx.storeLag || ctx.recs?.ahead || otherCopy(ctx)) {
     ctx.recsUnsaved = true
     return
   }
@@ -232,6 +232,13 @@ export function saveRecs(ctx: Ctx) {
   } catch {
     ctx.recsUnsaved = true /* kept in memory; the next save tries again */
   }
+}
+
+/** The saved copy is from another tab, on plain http, where nothing keeps two apart (lib/one-tab.ts). What this one knows
+    says nothing of it: a record that copy lacks would go out as deleted at the next start. */
+export function otherCopy(ctx: Ctx): boolean {
+  const wid = readWid()
+  return wid !== null && wid !== ctx.wid
 }
 
 /** What the server holds (`known`, up to `cursor`), as what this device agrees with it about, before the copy made of

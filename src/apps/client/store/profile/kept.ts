@@ -385,18 +385,17 @@ async function mergeWhole(ctx: Ctx, kept: (Copy & { adopt?: boolean })[]) {
 // "Keep profile as is": what this device held before the sign-in leaves the screen, but not the
 // device. It is kept aside like a kept change (its own key, never added back on its own) and can
 // be saved as a backup file from Settings, in case the answer was the wrong one.
-export async function keepAside(ctx: Ctx, S: State, name: string) {
+export async function keepDeviceCopy(ctx: Ctx) {
+  const { S } = ctx.get()
   if (!hasData(S)) return
   const state = clone(S)
   const all = await readStashes(ctx)
+  const server = serverBase(ctx)
   const uid = 'device-' + Date.now().toString(36)
-  all[stashKey(serverBase(ctx), uid)] = stashEntry(serverBase(ctx), uid, name, { state, sync: null })
+  const name = t('This device, before signing in')
+  all[stashKey(server, uid)] = stashEntry(server, uid, name, { state, sync: null })
   await writeStashes(ctx, all)
   ctx.set({ keptRev: ctx.get().keptRev + 1 })
-}
-
-export function keepDeviceCopy(ctx: Ctx) {
-  return keepAside(ctx, ctx.get().S, t('This device, before signing in'))
 }
 
 export async function keptChanges(ctx: Ctx) {
