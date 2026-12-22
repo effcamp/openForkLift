@@ -638,6 +638,13 @@ function NextRestRow({ S, update }: { S: State; update: Update }) {
   )
 }
 
+/**
+ * Whether there may be photos or videos: the rows about them only show then. The profile does not say
+ * whether a food has a picture, so a server that keeps those counts as well.
+ */
+const holdsMedia = (S: State, config: { media?: Record<string, unknown> | null } | null): boolean =>
+  referencedFiles(S).length > 0 || !!config?.media?.food
+
 export default function Settings({ page = null }: { page?: string | null }) {
   const nav = useNavigate()
   const S = useStore(s => s.S)
@@ -668,8 +675,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
     if (MOBILE) void isAndroid().then(setAndroid)
   }, [page])
 
-  // Whether any custom exercise has a photo or video: the rows about them only show then.
-  const hasMedia = referencedFiles(S).length > 0
+  const hasMedia = holdsMedia(S, config)
   const { disconnect, signOutHere, signOutEverywhere, resetEverything } = leaveActions(S, user, nav, resetAll)
   const canVibrate = vibrateSupported()
   const ctx = {

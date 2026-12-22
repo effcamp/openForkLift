@@ -220,15 +220,59 @@ const changing = async <T>(call: Promise<T>): Promise<T> => {
   libraryChanged()
   return r
 }
+/** A food as a list on this phone has it: enough to show it without a connection. */
+function listed(id: string): Food | undefined {
+  const { recent, frequent, search } = food.foods
+  const lists = [recent, frequent, search, food.favourites.list]
+  for (const q of lists.flatMap(l => queryClient.getQueryCache().findAll(l.pathFilter()))) {
+    const d = q.state.data as Lists | undefined
+    const f = [...(d?.items ?? []), ...(d?.pages?.flatMap(p => p.items) ?? [])].find(x => x.id === id)
+    if (f) return f
+  }
+  return queryClient.getQueryData(food.pantry.list.queryKey())?.items.find(i => i.food?.id === id)?.food ?? undefined
+}
+/** A food's own page: from the list it was tapped in, and asked again. */
+export const foodQuery = (id: string) =>
+  food.foods.get.queryOptions(
+    { id },
+    {
+      initialData: () => {
+        const f = listed(id)
+        return f && { food: f }
+      },
+      initialDataUpdatedAt: 0,
+      select: r => r.food
+    }
+  )
 /** A food as it is now, to open it. */
 export const getFood = async (id: string): Promise<Food> =>
   (await queryClient.query(food.foods.get.queryOptions({ id }, AT_A_TAP))).food
-export const createFood = async (body: OwnFoodBody): Promise<Food> =>
-  (await changing(trpcClient.food.foods.create.mutate(body))).food
+/** Its page shows it as it was just saved. */
+const saved = ({ food: f }: { food: Food }): Food => {
+  queryClient.setQueryData(food.foods.get.queryKey({ id: f.id }), { food: f })
+  return f
+}
+/** A version of one's own took a catalogue food's place, or gave it back: all that is about one is now about the other. */
+const placesChanged = () =>
+  void now(
+    food.foods.details.pathFilter(),
+    food.servings.pathFilter(),
+    food.savedMeals.pathFilter(),
+    food.diary.day.pathFilter(),
+    food.recipes.get.pathFilter()
+  )
+export const createFood = async (body: OwnFoodBody): Promise<Food> => {
+  const f = saved(await changing(trpcClient.food.foods.create.mutate(body)))
+  if (body.copyOf) placesChanged()
+  return f
+}
 export const updateFood = async (id: string, body: OwnFoodBody): Promise<Food> =>
-  (await changing(trpcClient.food.foods.update.mutate({ ...body, id }))).food
+  saved(await changing(trpcClient.food.foods.update.mutate({ ...body, id })))
 /** Days it was logged on keep their own copy of its values, as with a recipe. */
-export const deleteFood = (id: string) => changing(trpcClient.food.foods.remove.mutate({ id }))
+export async function deleteFood({ id, copyOf }: Food): Promise<void> {
+  await changing(trpcClient.food.foods.remove.mutate({ id }))
+  if (copyOf) placesChanged()
+}
 /** Marks a food as a copy of another (it leaves search and lists), or clears that with null. */
 export const markDuplicate = (id: string, duplicateOf: string | null) =>
   changing(trpcClient.food.foods.markDuplicate.mutate({ id, duplicateOf }))

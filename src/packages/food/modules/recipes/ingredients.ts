@@ -53,11 +53,11 @@ export async function currentIngredients(db: Db, userId: string, list: RecipeIng
   })
 }
 
-/** A food that is about to be deleted leaves its recipes the numbers it has now. */
-export async function leaveRecipes(tx: Db, food: Food) {
+/** A food that is about to be deleted leaves its recipes the numbers it has now, and `to`, the food it stood in for. */
+export async function leaveRecipes(tx: Db, food: Food, to: string | null = null) {
   for (const i of await tx.select().from(recipeIngredients).where(eq(recipeIngredients.foodId, food.id))) {
     const { amount, unit, snapshot } = withFood(i, food)
-    await tx.update(recipeIngredients).set({ foodId: null, amount, unit, snapshot }).where(eq(recipeIngredients.id, i.id))
+    await tx.update(recipeIngredients).set({ foodId: to, amount, unit, snapshot }).where(eq(recipeIngredients.id, i.id))
   }
 }
 

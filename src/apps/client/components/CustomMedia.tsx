@@ -47,7 +47,7 @@ export function openExternal(url: unknown) {
  * a tap on a tile that failed.
  */
 export function useMediaUrl(
-  file: { hash?: unknown; mime?: unknown; size?: unknown } | null | undefined,
+  file: { hash?: unknown; mime?: unknown; size?: unknown; food?: boolean } | null | undefined,
   { auto = true } = {}
 ) {
   const hash = file && typeof file.hash === 'string' ? file.hash : null

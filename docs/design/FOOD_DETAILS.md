@@ -1,0 +1,80 @@
+# A food's own page: note, pictures, and a version of one's own
+
+What was on a package, for when the package is gone: cookies in a tin, rice in a jar. Any food has the page
+(`views/FoodDetails.tsx`), a catalogue food as well as one's own. *Details* in the sheet a food opens in leads there, from
+the pantry, a list, a barcode or a day, and it goes back to where it was opened.
+
+- **What the package said**: brand, servings, the whole package, barcode, ingredients, and the values per 100. What nobody
+  knows is said to be not known, not left out.
+- **A note** of up to 2,000 characters.
+- **Pictures**, up to eight: the front, the label, how it is kept.
+
+## "Correct it"
+
+A catalogue food is shared, and the next import would overwrite a change to it. So putting one right makes a **version of
+one's own** (`foods.copy_of`), and there is then still one food, with one set of numbers:
+
+- Search, *Recent*, *Most often*, suggestions of duplicates and a scan of its barcode find the version and leave the original out.
+- Everything that hung on the original moves to it in the same transaction (`moveFood` in
+  `packages/food/modules/foods/version.ts`): note, pictures, pantry, favourite, own portions, recipes, saved meals and which food a diary entry is
+  about. A portion that keeps its name or its size keeps its id, so what was logged with it is found again.
+- **What was logged keeps its numbers**: every entry has its own copy of them.
+- Recipes and saved meals take the version's numbers from then on.
+- What a phone still sends about the original (a favourite, an amount in the pantry, a note written without a connection) goes to the version.
+- Correcting the original a second time, from a screen that was still open, changes the version there is.
+- Deleting the version hands everything back. Recipes and saved meals keep the corrected numbers they had.
+
+What the form does not show (vitamins, further portions) stays, and so does the last digit of a number nobody touched
+(`bodyFromForm` in `lib/own-food.ts`). Its label can be photographed as for a new food.
+
+## Pictures: how big, and where
+
+A phone's photo is 12 to 50 megapixels. It is made small **on the phone, before anything is kept or sent**, and the
+original goes nowhere. That also leaves out where it was taken.
+
+Measured on a made-up label with print as small as labels have it, photographed so that it fills the picture:
+
+| Long side | WebP quality | Size | Smallest print |
+|---|---|---|---|
+| 1200 px | 0.75 | 102 KB | soft |
+| **1600 px** | **0.75** | **154 KB** | **readable** |
+| 1600 px | 0.85 | 262 KB | readable |
+| 2000 px | 0.75 | 278 KB | readable |
+| the original | 12 / 50 MP | 4.9 / 19 MB | |
+
+So 1600 px at 0.75, with a small one of 480 px (10 to 25 KB) for lists: **about 175 KB a picture**. Two hundred foods with two
+pictures each are some 70 MB on the server, out of the 200 MB `MEDIA_QUOTA_MB` starts at, which workouts' photos share.
+
+A label is read (OCR) from the photo as it was taken, and made small after.
+
+**Opening a large photo** is what could run a phone out of memory. `openSmall` (`lib/photo-decode.ts`) has the browser's
+`ImageDecoder` open it at an eighth, a quarter, ... of its size while it reads it: 76 MB for 50 megapixels instead of 270 MB, and
+quicker (302 ms instead of 439). It turns the photo itself, by its EXIF, since decoders differ in whether they do; the eight ways were
+compared with what Chromium shows. A photo of more than 52 megapixels is refused with a message, as everywhere.
+
+**On the phone** the files are in the app's media store with those of workouts, marked as a food's. The ones looked at lately are
+there without a connection. When the store is over 300 MB, those the server has and nobody looked at for longest go first,
+and are fetched again when opened. One the server does not have yet is never removed.
+
+**On the server** they are ordinary files of `/api/media`, with its limits and quota. The food tables say which are needed
+(`pictureHashes`), and the sweep that removes files nobody names removes nothing while that is not known.
+
+## Without a connection
+
+Notes and pictures wait on the phone (`lib/food-details.ts`, `store/useFoodDetails.ts`), as the pantry's writes do, the files being sent
+before the food is told of them. Saying one twice changes nothing. A later note takes the place of one that waits. A note can only be
+written once the one on the server is known, so that none is overwritten unseen. Making a version of one's own needs
+the server, as any food of one's own does.
+
+Each write stands alone: one that cannot arrive holds up none of the others. **A full server** is said once, and the picture waits on
+the phone until there is room. What the server will never take (a ninth picture, a food that is gone) is said and let go.
+
+Android may close the app behind its camera. The next start opens the food's page again with the photo and the note as it was typed
+(`lib/label-scan.ts`), and gives them to no other food.
+
+*Reset everything* leaves notes and pictures alone, like everything under Food.
+
+## Backup
+
+`foodNotes` and `foodPictures` are in the food export. The app's backup *with photos & videos* has the picture files too. Assistants
+(MCP) can't read notes or pictures.

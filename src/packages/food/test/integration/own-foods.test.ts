@@ -51,8 +51,9 @@ describe('own foods', () => {
     const mine = await run(bob, 'foods.barcode', { code })
     expect(mine.json.food.id).toBe(copy.json.food.id)
     expect(mine.json.food.nutrients.carbohydrate).toBe(82)
-    // one copy of your own per barcode: the second one is refused
+    // one copy of your own per food: a second one, from a screen still open, changes the first
     const again = await run(bob, 'foods.create', product({ name: 'Honey 2', barcode: code, copyOf: theirs.id }))
-    expect(again.status).toBe(409)
+    const { food } = mine.json as { food: { id: string } }
+    expect(again.json).toMatchObject({ food: { id: food.id, name: 'Honey 2' } })
   })
 })

@@ -18,7 +18,7 @@ const defaults = readConfig({ DATABASE_URL: 'postgres://db/x' });
 const DAY = 86400000, HOUR = 3600000;
 const quiet = { warn() {}, error() {}, log() {} };
 
-function setup(t, { limits = {}, states = {} } = {}) {
+function setup(t, { limits = {}, states = {}, kept } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'media-gc-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dir = path.join(root, 'uploads');
@@ -32,6 +32,7 @@ function setup(t, { limits = {}, states = {} } = {}) {
       if (v instanceof Error) throw v;
       return v ?? null;
     },
+    ...(kept ? { kept } : {}),
     log: { ...quiet, warn: m => warnings.push(m) }
   });
   // Puts a file in place the way an upload leaves it, before the store has looked.
@@ -282,5 +283,19 @@ test('a photo taken off a workout is marked by the next state push and swept aft
   assert.equal(h.store.sweep('u1').removed, 0, 'inside the grace another device may still show it');
   h.clock.t += 1;
   assert.deepEqual(h.store.sweep('u1'), { removed: 1, freedBytes: 2000, skipped: false });
+  assert.deepEqual(h.files('u1'), [`${a}.jpg`]);
+});
+
+test('what is kept beside the profile stays, and while that is not known nothing goes', t => {
+  let beside = null;
+  const h = setup(t, { states: { u1: ref() }, kept: () => beside });
+  const a = h.place('u1', M.jpeg()), b = h.place('u1', M.jpeg());
+  assert.equal(h.store.noteState('u1', ref()), false, 'not known: no mark');
+  assert.deepEqual(h.store.sweep('u1', { graceMs: 0 }), { removed: 0, freedBytes: 0, skipped: true });
+  assert.equal(h.files('u1').length, 2);
+  beside = new Set([a]);
+  h.store.noteState('u1', ref());
+  assert.deepEqual(Object.keys(h.marks('u1')), [b]);
+  assert.equal(h.store.sweep('u1', { graceMs: 0 }).removed, 1);
   assert.deepEqual(h.files('u1'), [`${a}.jpg`]);
 });

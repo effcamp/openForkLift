@@ -19,6 +19,8 @@ export interface MediaLimits {
   videoMB: number
   videoSec: number
   quotaMB: number
+  /** how well a photo is kept, 0 to 1; 0.85 when left out */
+  photoQuality?: number
 }
 
 export const DEFAULT_LIMITS: Readonly<MediaLimits> = Object.freeze({

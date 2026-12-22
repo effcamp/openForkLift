@@ -13,7 +13,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcQuery } from './helpers.mjs';
+import { boundPort, tokenFor, withSessions, putProfile, recordsReady, rpcMutate, rpcQuery } from './helpers.mjs';
 import * as M from './media-samples.mjs';
 
 const API = path.join(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -53,6 +53,8 @@ async function start(t, env = {}) {
   h.port = await boundPort(child, () => h.log);
   h.api = `http://127.0.0.1:${h.port}`;
   await recordsReady(h.api, cookie(U1));
+  // before the foods' pictures are read, no file is marked to go
+  h.foodReady = async () => { for (let i = 0; i < 100 && !h.log.includes('nutrition is ready'); i++) await sleep(100); };
   h.put = (bytes, { uid = U1, declare = 'image/jpeg', hash = M.sha(bytes), headers } = {}) =>
     fetch(`${h.api}/api/media/${hash}`, { method: 'PUT', headers: { ...(headers || cookie(uid)), 'Content-Type': declare }, body: bytes });
   h.get = (hash, uid = U1, headers) => fetch(`${h.api}/api/media/${hash}`, { headers: headers || cookie(uid) });
@@ -342,6 +344,7 @@ test('a state push starts the grace of a dropped file, and /sweep removes it at 
   await h.pushState(refState(M.sha(a), M.sha(b)));
   const gc = () => JSON.parse(fs.readFileSync(path.join(h.uploads, U1, '.gc.json'), 'utf8'));
   assert.deepEqual(gc(), {}, 'both referenced: no marks');
+  await h.foodReady();
   await h.pushState(refState(M.sha(a)));
   assert.deepEqual(Object.keys(gc()), [M.sha(b)]);
 
@@ -352,6 +355,27 @@ test('a state push starts the grace of a dropped file, and /sweep removes it at 
   assert.equal((await h.get(M.sha(a))).status, 200);
   const audit = fs.readFileSync(path.join(h.dataDir, 'audit.log'), 'utf8');
   assert.match(audit, /"ev":"media\.sweep"/);
+});
+
+test("a food's picture is kept although the profile does not name it, until it is taken off the food", async t => {
+  const h = await start(t);
+  const a = M.jpeg(), small = M.jpeg(1200), b = M.jpeg(2000);
+  for (const f of [a, small, b]) await h.put(f);
+  await h.pushState(refState());
+  const food = (path, input) => rpcMutate(h.api, 'food.foods.' + path, input, cookie(U1)).then(r => r.body);
+  const file = f => ({ hash: M.sha(f), mime: 'image/jpeg', size: f.length, width: 40, height: 30 });
+  let made;
+  for (let i = 0; i < 100 && !made?.food; i++) {
+    made = await food('create', { name: 'Jam', basisUnit: 'g', nutrients: { energy: 250 }, servings: [] });
+    if (!made?.food) await sleep(100);
+  }
+  const foodId = made.food.id;
+  await food('addPicture', { foodId, picture: { ...file(a), poster: file(small) } });
+  await h.post('/api/media/sweep', {});
+  assert.deepEqual(h.files(U1), [`${M.sha(a)}.jpg`, `${M.sha(small)}.jpg`].sort());
+  await food('remove', { id: foodId });
+  await h.post('/api/media/sweep', {});
+  assert.deepEqual(h.files(U1), []);
 });
 
 test('/sweep for a profile with no records removes nothing', async t => {
@@ -379,6 +403,7 @@ test('a write of records still answers 200 when the media bookkeeping fails', as
   const gcPath = path.join(h.uploads, U1, '.gc.json');
   fs.rmSync(gcPath, { force: true });
   fs.mkdirSync(gcPath);                          // a write to it now throws
+  await h.foodReady();
   await h.pushState(refState());                 // throws unless every change came back ok
   for (let i = 0; i < 100 && !/media noteState/.test(h.log); i++) await new Promise(res => setTimeout(res, 20));
   assert.match(h.log, /media noteState/);
@@ -403,7 +428,7 @@ test('folders are 0700 and files 0600', async t => {
 test('system.config carries the caps; MEDIA_UPLOADS=0 takes the block and every route away', async t => {
   const on = await start(t, { MEDIA_QUOTA_MB: '100', MEDIA_VIDEO_MAX_SEC: '30' });
   const cfg = (await rpcQuery(on.api, 'system.config')).body;
-  assert.deepEqual(cfg.media, { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 30, audioMB: 2, quotaMB: 100, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true });   // `builtin`: your own media on a built-in exercise (v1.4.5); `workouts`: a logged workout may carry them too; `days`: a photo filed under a day (#557); `sets`: a set's own form video
+  assert.deepEqual(cfg.media, { imageMB: 2, gifMB: 8, videoMB: 100, videoSec: 30, audioMB: 2, quotaMB: 100, workouts: true, days: true, sets: true, sounds: true, avatar: true, builtin: true, food: true });   // `builtin`: your own media on a built-in exercise (v1.4.5); `workouts`: a logged workout may carry them too; `days`: a photo filed under a day (#557); `sets`: a set's own form video
 
   const off = await start(t, { MEDIA_UPLOADS: '0' });
   const cfgOff = (await rpcQuery(off.api, 'system.config')).body;

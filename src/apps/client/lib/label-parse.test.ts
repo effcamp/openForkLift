@@ -2,7 +2,7 @@
 // each line of text with its four corners), and the rules a table's wording needs.
 import { describe, expect, it } from 'vitest'
 import { parseLabel } from './label-parse.ts'
-import { bodyFromForm, emptyForm, formFromLabel } from './own-food.ts'
+import { bodyFromForm, doubtsOf, emptyForm, formFromLabel } from './own-food.ts'
 import type { TextBox } from './ocr.ts'
 import saved from './label-parse.fixtures.json'
 
@@ -179,5 +179,12 @@ describe('the food form from a label', () => {
       nutrients: { energy: 300, carbohydrate: 85, sugars: 80 },
       servings: [{ label: '1 tbsp', quantity: 20, unit: 'g' }]
     })
+  })
+  it('keeps the serving known before when the label’s is not readable, to be looked at', () => {
+    const r = { values: { energy: 60 }, check: [], serving: null, columns: false }
+    const was = { ...emptyForm('Honey'), servingSize: 20, servingLabel: '1 tbsp' }
+    expect(formFromLabel(was, r)).toMatchObject({ servingSize: 20, servingLabel: '1 tbsp' })
+    expect(doubtsOf(was, r)).toEqual(['serving'])
+    expect(doubtsOf(emptyForm(), r)).toEqual([])
   })
 })

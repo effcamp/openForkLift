@@ -4,6 +4,7 @@
 import * as z from 'zod/mini'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
+import { openSmall } from './photo-decode.ts'
 import { MOBILE } from './mobile.ts'
 import { readStored } from './stored.ts'
 import type { Picture } from './ocr.ts'
@@ -52,13 +53,15 @@ const LeftSupplement = z.object({
     })
   )
 })
+/** A food's page (views/FoodDetails.tsx): the note as typed. */
+const LeftNote = z.object({ note: z.string() })
 /** What is typed in the form a photo is for. */
-export type Typed = OwnFoodForm | SupplementFormValues
+export type Typed = OwnFoodForm | SupplementFormValues | z.infer<typeof LeftNote>
 /** Where a photo was asked for: the form's address, when, and what was typed in it so far. */
 const Left = z.object({
   to: z.string().check(z.startsWith('/')),
   at: z.number(),
-  form: z.nullable(z.union([LeftForm, LeftSupplement]))
+  form: z.nullable(z.union([LeftForm, LeftSupplement, LeftNote]))
 })
 const LEFT = 'forklift_label_scan'
 
@@ -127,7 +130,7 @@ export async function resumeScan(): Promise<void> {
   dropLeft()
   if (!left) return
   if (Math.abs(Date.now() - left.at) < RESUME_MS) {
-    kept = { photo: await savedPhoto(left.at), form: left.form }
+    kept = { photo: await savedPhoto(left.at), form: left.form, to: left.to }
     history.replaceState(null, '', '#' + left.to)
   }
   await sweepCamera()
@@ -177,37 +180,52 @@ export function askPhoto(from: 'camera' | 'files', to: string, form: Typed | nul
 interface Kept {
   photo: File | null
   form: Typed | null
+  /** the address it is for alone; null for the form opened next */
+  to: string | null
 }
-const NOTHING: Kept = { photo: null, form: null }
+const NOTHING: Kept = { photo: null, form: null, to: null }
 let kept = NOTHING
 export const keepPhoto = (photo: File): void => {
-  kept = { photo, form: null }
+  kept = { photo, form: null, to: null }
 }
-export const keptScan = (): Kept => kept
-export const keptFood = (): OwnFoodForm | null => (kept.form && 'basisUnit' in kept.form ? kept.form : null)
-export const keptSupplement = (): SupplementFormValues | null =>
-  kept.form && 'ingredients' in kept.form ? kept.form : null
+/** Never another page's: the one it is for may have failed to open, and is opened again. */
+export const keptScan = (): Kept => (kept.to === null || location.hash === '#' + kept.to ? kept : NOTHING)
+export function keptFood(): OwnFoodForm | null {
+  const { form } = keptScan()
+  return form && 'basisUnit' in form ? form : null
+}
+export function keptSupplement(): SupplementFormValues | null {
+  const { form } = keptScan()
+  return form && 'ingredients' in form ? form : null
+}
+export function keptNote(): string | null {
+  const { form } = keptScan()
+  return form && 'note' in form ? form.note : null
+}
 /** Once the form has it. Apart from reading it, because a render may be started over. */
 export const forgetScan = (): void => {
-  kept = NOTHING
+  if (keptScan() === kept) kept = NOTHING
 }
 
 /** The photo's pixels, upright, no larger than they need to be. */
 async function pixels(photo: Blob): Promise<Picture> {
-  const bitmap = await createImageBitmap(photo)
+  const small = await openSmall(photo, PHOTO_MAX)
+  const bitmap = small ? null : await createImageBitmap(photo)
+  const from = small?.source ?? bitmap
+  if (!from) throw new Error('no picture')
   try {
-    const k = Math.min(1, PHOTO_MAX / Math.max(bitmap.width, bitmap.height))
+    const k = Math.min(1, PHOTO_MAX / Math.max(from.width, from.height))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * k)
-    canvas.height = Math.round(bitmap.height * k)
+    canvas.width = Math.round(from.width * k)
+    canvas.height = Math.round(from.height * k)
     const c = canvas.getContext('2d', { willReadFrequently: true })
     if (!c) throw new Error('no canvas')
     c.imageSmoothingQuality = 'high'
-    c.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    c.drawImage(from, 0, 0, canvas.width, canvas.height)
     const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height)
     return { data, width, height }
   } finally {
-    bitmap.close()
+    bitmap?.close()
   }
 }
 

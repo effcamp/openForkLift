@@ -19,6 +19,7 @@ import type {
   DsldHit,
   Food,
   FoodCategory,
+  FoodDetails,
   FoodUser,
   HistoryDay,
   Intake,
@@ -109,6 +110,10 @@ export interface FoodOps {
   'foods.external': Op<Parsed<'externalSearchInput'>, { items: Food[] }>
   'foods.describe': Op<Parsed<'describeInput'>, { items: DescribedLine[] }>
   'foods.barcode': Op<Parsed<'barcodeInput'>, BarcodeLookup>
+  'foods.details': Op<Parsed<'foodIdInput'>, FoodDetails>
+  'foods.note': Op<Parsed<'foodNoteInput'>, FoodDetails>
+  'foods.addPicture': Op<Parsed<'addPictureInput'>, FoodDetails>
+  'foods.removePicture': Op<Parsed<'removePictureInput'>, FoodDetails>
   'foods.sources': Op<undefined, { sources: { id: string; name: string; live: boolean }[] }>
 
   'favourites.list': Op<undefined, { items: Food[] }>

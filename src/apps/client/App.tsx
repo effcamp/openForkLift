@@ -124,6 +124,7 @@ const Food = lazyView(() => import('./views/Food.tsx'))
 const Foods = lazyView(() => import('./views/Foods.tsx'))
 const FoodAdd = lazyView(() => import('./views/FoodAdd.tsx'))
 const OwnFood = lazyView(() => import('./views/OwnFood.tsx'))
+const FoodDetails = lazyView(() => import('./views/FoodDetails.tsx'))
 const RecipeEdit = lazyView(() => import('./views/RecipeEdit.tsx'))
 const EntryRecipe = lazyView(() => import('./views/EntryRecipe.tsx'))
 const SavedMealEdit = lazyView(() => import('./views/SavedMealEdit.tsx'))
@@ -439,6 +440,7 @@ function Shell() {
         <Route path="/food/foods" element={<Foods />} />
         <Route path="/food/add" element={<FoodAdd />} />
         <Route path="/food/foods/:id" element={<OwnFood />} />
+        <Route path="/food/details/:id" element={<FoodDetails />} />
         <Route path="/food/recipes/:id" element={<RecipeEdit />} />
         <Route path="/food/entry/:id" element={<EntryRecipe />} />
         <Route path="/food/meals/:id" element={<SavedMealEdit />} />

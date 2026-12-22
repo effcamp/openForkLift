@@ -21,7 +21,7 @@ vi.mock('@capacitor/filesystem', () => ({
   }
 }))
 
-import { askPhoto, forgetScan, keptFood, keptScan, keptSupplement, resumeScan } from './label-scan.ts'
+import { askPhoto, forgetScan, keptFood, keptNote, keptScan, keptSupplement, resumeScan } from './label-scan.ts'
 import { emptyForm } from './own-food.ts'
 import { emptySupplementForm } from './supplements.ts'
 
@@ -59,6 +59,18 @@ describe('the app is closed while the camera is open', () => {
     expect(keptSupplement()?.name).toBe('Vitamin D')
     expect(keptSupplement()?.ingredients).toHaveLength(1)
     expect(keptFood()).toBeNull()
+  })
+  it('keeps a note being typed, for its own food only', async () => {
+    void askPhoto('camera', '/food/details/a', { note: 'In the tin' })
+    disk.files = [saved(1, 900)]
+    await resumeScan()
+    location.hash = '#/food/details/b'
+    expect(keptScan().photo).toBeNull()
+    forgetScan()
+    expect(keptNote()).toBeNull()
+    location.hash = '#/food/details/a'
+    expect(keptNote()).toBe('In the tin')
+    expect(await keptScan().photo?.text()).toBe('photo 1')
   })
   it('opens the form without a photo after backing out, which leaves an empty file', async () => {
     void askPhoto('camera', FORM)

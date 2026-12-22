@@ -9,7 +9,7 @@
 // grid, a main file only once it is opened (or made local by the sync), nothing ever loaded from
 // a server URL. They are the owner's own: no Coach payload, MCP tool, plan file or "Copy as text"
 // reads `media`; only the zip backup carries the files.
-import { useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent, type ReactNode } from 'react'
+import { useReducer, useRef, type ChangeEvent, type ReactNode } from 'react'
 import { useStore } from '../store/useStore.ts'
 import { editGymRecords, useWorkouts } from '../store/gym-records.ts'
 import { useUI } from '../store/useUI.ts'
@@ -20,7 +20,7 @@ import { sameWorkout } from '@forklift/core/workout-date'
 import { syncMedia } from '../lib/media-sync.ts'
 import { useMediaPicker } from './CustomMediaField.tsx'
 import { CustomThumb, MediaView } from './CustomMedia.tsx'
-import { Button } from './ui.tsx'
+import { MediaViewer } from './MediaViewer.tsx'
 import Icon from './Icon.tsx'
 import type { State, Workout } from '@forklift/core/model'
 
@@ -184,118 +184,28 @@ export function openWorkoutMediaViewer(w: Workout, index = 0) {
     .openSheet((close: () => void) => <WorkoutMediaViewer w={w} index={index} close={close} />, { kind: 'viewer' })
 }
 
-const FOCUSABLE =
-  'button:not([disabled]), [href], input:not([disabled]), select, textarea, video[controls], [tabindex]:not([tabindex="-1"])'
-
-// Tab and Shift+Tab go round the viewer's own controls.
-function trapTab(e: KeyboardEvent<HTMLDivElement>, box: HTMLDivElement | null): void {
-  const items = Array.from(box?.querySelectorAll<HTMLElement>(FOCUSABLE) ?? [])
-  const first = items[0],
-    last = items.at(-1)
-  if (!first || !last) return
-  const inside = !!box?.contains(document.activeElement)
-  if (e.shiftKey && (!inside || document.activeElement === first || document.activeElement === box)) {
-    e.preventDefault()
-    last.focus()
-  } else if (!e.shiftKey && (!inside || document.activeElement === last)) {
-    e.preventDefault()
-    first.focus()
-  }
-}
-
 export function WorkoutMediaViewer({ w, index = 0, close }: { w: Workout; index?: number; close: () => void }) {
   const rec = useRecord(w)
-  const list = workoutMediaOf(rec)
-  const [i, setI] = useState(index)
-  const [asking, setAsking] = useState(false)
-  const box = useRef<HTMLDivElement>(null)
-  const at = Math.min(i, list.length - 1)
-  const m = at >= 0 ? list[at] : null
-  // The last one removed here, or the workout deleted on another device: nothing left to show.
-  useEffect(() => {
-    if (!m) close()
-  }, [!m])
-  // Focus moves in on open (onto Close) and back to what opened it on the way out.
-  useEffect(() => {
-    const before = document.activeElement as HTMLElement | null
-    box.current?.querySelector('button')?.focus()
-    return () => {
-      if (before && typeof before.focus === 'function' && before.isConnected) before.focus()
-    }
-  }, [])
-  if (!m) return null
-  const go = (d: number) => {
-    setAsking(false)
-    setI((at + d + list.length) % list.length)
-  }
-  const remove = () => {
+  // what the store holds is read again at once, not when it says so a moment later
+  const [, again] = useReducer((n: number) => n + 1, 0)
+  const remove = (hash: string): boolean => {
     let removed: unknown = false
     editGymRecords((s: State) => {
-      removed = removeWorkoutMedia(s, w, m.hash)
+      removed = removeWorkoutMedia(s, w, hash)
     })
-    setAsking(false)
-    if (removed && at >= list.length - 1) setI(Math.max(0, at - 1))
-  }
-  // Tab stays inside the viewer (it covers the whole screen, and the page behind is not there to
-  // reach); left and right step through the list. A video's own controls keep the arrows while focused.
-  const onKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
-    if (e.key === 'Tab') {
-      trapTab(e, box.current)
-      return
-    }
-    if ((e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') || list.length < 2 || asking) return
-    const tag = (e.target as HTMLElement | null)?.tagName
-    if (tag === 'VIDEO' || tag === 'INPUT') return
-    e.preventDefault()
-    go(e.key === 'ArrowRight' ? 1 : -1)
+    again()
+    return !!removed
   }
   return (
-    <div
-      className="mviewer"
-      role="dialog"
-      aria-modal="true"
-      aria-label={t('Photos & videos')}
-      ref={box}
-      tabIndex={-1}
-      onKeyDown={onKeyDown}
+    <MediaViewer
+      list={workoutMediaOf(rec)}
+      index={index}
+      title={t('Photos & videos')}
+      ask={t('Remove this photo or video?')}
+      onRemove={m => remove(m.hash)}
+      close={close}
     >
-      <div className="mviewer-bar">
-        <button type="button" className="iconbtn" aria-label={t('Close')} onClick={close}>
-          <Icon name="xmark" />
-        </button>
-        <span className="mviewer-count" dir="ltr">
-          {at + 1} / {list.length}
-        </span>
-        <button type="button" className="iconbtn" aria-label={t('Remove')} onClick={() => setAsking(a => !a)}>
-          <Icon name="trash" />
-        </button>
-      </div>
-      <div className="mviewer-stage">
-        <MediaView key={m.hash} m={m} cls="exmedia viewer" name={rec?.name || ''} />
-      </div>
-      {asking && (
-        <div className="mviewer-ask">
-          <div className="mviewer-ask-t">{t('Remove this photo or video?')}</div>
-          <div className="mviewer-ask-b">
-            <Button variant="ghost" size="sm" onClick={() => setAsking(false)}>
-              {t('Cancel')}
-            </Button>
-            <Button variant="danger" size="sm" onClick={remove}>
-              {t('Remove')}
-            </Button>
-          </div>
-        </div>
-      )}
-      {list.length > 1 && !asking && (
-        <div className="mviewer-nav">
-          <button type="button" className="iconbtn" aria-label={t('Previous')} onClick={() => go(-1)}>
-            <Icon name="chevronLeft" />
-          </button>
-          <button type="button" className="iconbtn" aria-label={t('Next')} onClick={() => go(1)}>
-            <Icon name="chevronRight" />
-          </button>
-        </div>
-      )}
-    </div>
+      {m => <MediaView key={m.hash} m={m} cls="exmedia viewer" name={rec?.name || ''} />}
+    </MediaViewer>
   )
 }

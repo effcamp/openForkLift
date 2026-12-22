@@ -29,3 +29,21 @@ export function foodListPath(params: URLSearchParams, view: string): string {
   if (!p.has('view')) p.set('view', view)
   return `${tab ? FOOD_TABS.foods : '/food/add'}?${p.toString()}`
 }
+
+/** An address of the food screens given in another one: never one that leads out of the app. */
+const inside = (to: string | null): string | null => (to && /^\/food([/?]|$)/.test(to) ? to : null)
+/** Where a food's page was opened from. */
+export const cameFrom = (params: URLSearchParams): string | null => inside(params.get('from'))
+/** A food's own page (views/FoodDetails.tsx), and the way back from it. */
+export const detailsPath = (id: string, from: string): string =>
+  `/food/details/${id}?` + new URLSearchParams({ from }).toString()
+/** From there, the form that puts it right: for a food of one's own, or for a version of the catalogue's. */
+export const correctPath = (f: { id: string; source: string }, from: string): string =>
+  f.source === 'user'
+    ? `/food/foods/${f.id}?` + new URLSearchParams({ details: from }).toString()
+    : '/food/foods/new?' + new URLSearchParams({ copy: f.id, details: from }).toString()
+/** What such a form was opened with: the page it goes back to, and the catalogue food it corrects. */
+export const correcting = (params: URLSearchParams) => ({
+  details: inside(params.get('details')),
+  copy: params.get('copy')
+})

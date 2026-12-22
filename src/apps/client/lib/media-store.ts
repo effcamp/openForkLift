@@ -338,7 +338,7 @@ export function createMediaStore(
     async put(
       hash: string,
       blob: Blob,
-      { mime, pending = true }: { mime?: string; pending?: boolean } = {}
+      { mime, pending = true, food }: { mime?: string; pending?: boolean; food?: boolean } = {}
     ): Promise<void> {
       if (!mime || !MEDIA_MIMES[mime]) throw new Error('media-store: not a media type: ' + String(mime))
       await ready()
@@ -346,6 +346,7 @@ export function createMediaStore(
       const cur = index.get(hash)
       if (cur) {
         const fields: Partial<MediaMeta> = { pending: !!pending, rejected: pending ? !!cur.rejected : false, putAt: t }
+        if (food) fields.food = true
         index.set(hash, { ...cur, ...fields })
         await be.patch(hash, fields)
       } else {
@@ -356,7 +357,8 @@ export function createMediaStore(
           putAt: t,
           shownAt: 0,
           pending: !!pending,
-          rejected: false
+          rejected: false,
+          ...(food ? { food } : {})
         }
         await be.put(rec, blob)
         index.set(hash, rec)
@@ -373,6 +375,14 @@ export function createMediaStore(
       Object.assign(r, { pending: false, rejected: false })
       await be.patch(hash, { pending: false, rejected: false })
       emit()
+    },
+    /** It is no food's picture any more: the clean-up takes it, unless something else needs it. */
+    async dropFood(hash: string): Promise<void> {
+      await ready()
+      const r = index.get(hash)
+      if (!r?.food) return
+      Object.assign(r, { food: false, pending: false })
+      await be.patch(hash, { food: false, pending: false })
     },
     async markRejected(hash: string): Promise<void> {
       await ready()
@@ -391,7 +401,8 @@ export function createMediaStore(
       emit()
     },
     /** Deletes every record not in `keep`, except those put at or after `keepPutAfter` — a file
-     *  picked meanwhile in an editor that is still open, or by another tab. */
+     *  picked meanwhile in an editor that is still open, or by another tab, and a food's picture the
+     *  server does not have yet. */
     async retainOnly(
       keep: ReadonlySet<string>,
       { keepPutAfter = now() }: { keepPutAfter?: number } = {}
@@ -399,7 +410,7 @@ export function createMediaStore(
       await ready()
       let removed = 0
       for (const [hash, r] of [...index]) {
-        if (keep.has(hash) || (r.putAt || 0) >= keepPutAfter) continue
+        if (keep.has(hash) || (r.food && r.pending) || (r.putAt || 0) >= keepPutAfter) continue
         revokeNow(hash)
         index.delete(hash)
         await be.remove(hash).catch(() => {})
