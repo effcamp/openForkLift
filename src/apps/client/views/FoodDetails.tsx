@@ -15,14 +15,21 @@ import { Button, Section, TextArea } from '../components/ui.tsx'
 import { cameFrom, correctPath } from '../lib/food-tabs.ts'
 import { portionLabel } from '../lib/food-amount.ts'
 import { foodQuery } from '../lib/food-queries.ts'
+import { keptNote } from '../lib/label-scan.ts'
 import { leave, useUnsaved } from '../lib/unsaved.ts'
 import { foodDetails, useFoodDetails } from '../store/useFoodDetails.ts'
 import { useUI } from '../store/useUI.ts'
 import type { Food } from '@forklift/contract/food/types'
 import './food.css'
 
-function Note({ foodId, note }: { foodId: string; note: string | null }) {
-  const [typed, setTyped] = useState<string | null>(null)
+interface NoteProps {
+  foodId: string
+  note: string | null
+  /** as in the box, null while that is the saved one */
+  typed: string | null
+  setTyped: (text: string | null) => void
+}
+function Note({ foodId, note, typed, setTyped }: NoteProps) {
   const was = note ?? ''
   const changed = typed !== null && typed.trim() !== was
   useUnsaved(changed)
@@ -94,14 +101,16 @@ function About({ f, own }: { f: Food; own: boolean }) {
   return text && <p className="muted small food-note">{text}</p>
 }
 
-/** The pictures and the note. The note only once the server said it, so that one is not written over unseen. */
+/** The pictures and the note. The note only once the server said it, so that one is not written over unseen,
+ *  or when this phone holds one: waiting to be sent, or typed before Android closed the app behind its camera. */
 function Own({ id, name }: { id: string; name: string }) {
   const { note, pictures, known, served, error } = useFoodDetails(id)
+  const [typed, setTyped] = useState(keptNote)
   if (!served) return null
   return (
     <>
-      <FoodPictures foodId={id} name={name} pictures={pictures} />
-      {(known || note !== null) && <Note foodId={id} note={note} />}
+      <FoodPictures foodId={id} name={name} pictures={pictures} typed={typed} />
+      {(known || note !== null || typed !== null) && <Note foodId={id} note={note} typed={typed} setTyped={setTyped} />}
       {!known && error && <p className="muted small food-note">{error.message}</p>}
     </>
   )
@@ -112,29 +121,35 @@ export default function FoodDetails() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const from = cameFrom(params) ?? '/food/foods'
-  const { data: f, error, refetch } = useQuery(foodQuery(id))
+  const { data: f, error, errorUpdateCount, refetch } = useQuery(foodQuery(id))
   const own = f?.source === 'user'
+  const { served } = useFoodDetails(id)
+  // no connection, not a food that is gone: its note and pictures may still wait on this phone. Counted,
+  // as the error itself goes while it is tried again, and what is typed must not
+  const away = errorUpdateCount > 0 && (error as { status?: number } | null)?.status !== 404
   return (
     <div className="narrow food">
       <PageHeader back={from} from={t('Back')} title={f?.name ?? t('Food')} sub={f && sourceLabel(f)} />
       {!f && error && <LoadError error={error} retry={() => void refetch()} />}
       {!f && !error && <div className="muted food-loading">{t('Loading…')}</div>}
+      {(f || away) && <Own key={id} id={id} name={f?.name ?? t('Food')} />}
       {f && (
         <>
-          <Own id={id} name={f.name} />
           <Package f={f} />
           <Per100 food={f} />
           <div className="food-product-more">
             <PantryButton food={f} large />
-            <Button
-              variant="tinted"
-              icon="pencil"
-              onClick={() => leave(() => void nav(correctPath(f, from), { replace: true }))}
-            >
-              {own ? t('Edit') : t('Correct it')}
-            </Button>
+            {(own || served) && (
+              <Button
+                variant="tinted"
+                icon="pencil"
+                onClick={() => leave(() => void nav(correctPath(f, from), { replace: true }))}
+              >
+                {own ? t('Edit') : t('Correct it')}
+              </Button>
+            )}
           </div>
-          <About f={f} own={own} />
+          {(own || served) && <About f={f} own={own} />}
         </>
       )}
     </div>

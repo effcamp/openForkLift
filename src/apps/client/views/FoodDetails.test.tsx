@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Food, FoodDetails as Details, OwnFoodBody } from '@forklift/contract/food/types'
 import { OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
 import { aFood, id } from '../test/utils/food-fixtures.ts'
+import { useDetailsWaiting } from '../store/useFoodDetails.ts'
 import FoodDetails from './FoodDetails.tsx'
 import OwnFood from './OwnFood.tsx'
 
@@ -127,6 +128,18 @@ describe('the note', () => {
   })
 })
 
+it('without a connection after a restart, what waits on this phone shows, and what is typed survives the food', async () => {
+  s.online = false
+  useDetailsWaiting.setState({ waiting: [{ id: 'w', foodId: COOKIES.id, op: 'note', note: 'Top shelf' }] })
+  await open(page(COOKIES))
+  expect(await screen.value('Note')).toBe('Top shelf')
+  await screen.type('Note', 'Bottom shelf')
+  s.online = true
+  await screen.tap('Try again')
+  await screen.until(() => expect(screen.page()).toContain('Whole package300 g'))
+  expect(await screen.value('Note')).toBe('Bottom shelf')
+})
+
 it('a picture opens full screen, comes closer, and is taken off after a question', async () => {
   of(COOKIES.id).pictures = [pic('a'), pic('b')]
   await open(page(COOKIES))
@@ -140,6 +153,22 @@ it('a picture opens full screen, comes closer, and is taken off after a question
 })
 
 describe('“Correct it”', () => {
+  it('is not offered by a server that keeps no versions yet', async () => {
+    s.fail('food.foods.details', 404)
+    await open(page(COOKIES))
+    await screen.until(() => expect(screen.page()).toContain('Whole package300 g'))
+    await screen.until(() => expect(screen.has('Correct it')).toBe(false))
+  })
+  it('cannot be saved while the food did not load, which can be tried again', async () => {
+    foods.push({ ...PLAIN, id: id(9) })
+    s.online = false
+    await open('/food/foods/' + id(9))
+    await screen.get('Try again')
+    expect(screen.has('Save')).toBe(false)
+    s.online = true
+    await screen.tap('Try again')
+    await screen.until(async () => expect(await screen.value('Name')).toBe('Leftover pie'))
+  })
   it('makes one’s own version, with what the form does not show, and comes back to its page', async () => {
     of(COOKIES.id).note = 'In the tin'
     await open(page(COOKIES))

@@ -103,7 +103,18 @@ export function DetailsRow({ foodId, close }: { foodId: string; close?: () => vo
   )
 }
 
-export function FoodPictures({ foodId, name, pictures }: { foodId: string; name: string; pictures: ShownPicture[] }) {
+export function FoodPictures({
+  foodId,
+  name,
+  pictures,
+  typed
+}: {
+  foodId: string
+  name: string
+  pictures: ShownPicture[]
+  /** the note not saved yet, kept should Android close the app behind its camera */
+  typed: string | null
+}) {
   const here = useLocation()
   const offered = useKeepsPictures()
   // one taken while Android had closed the app behind its camera (lib/label-scan.ts) is waiting
@@ -126,7 +137,7 @@ export function FoodPictures({ foodId, name, pictures }: { foodId: string; name:
   // oxlint-disable-next-line react/set-state-in-effect -- only once that photo is in
   useEffect(() => pickUp(), [])
   const ask = async (from: 'camera' | 'files') => {
-    const photo = await askPhoto(from, here.pathname + here.search)
+    const photo = await askPhoto(from, here.pathname + here.search, typed === null ? null : { note: typed })
     if (!photo) return
     setBusy(true)
     await add(photo)

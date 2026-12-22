@@ -22,7 +22,7 @@ const DAY = '2026-12-01'
 let n = 0
 /** Twelve digits with their check digit. */
 const ean = (d: string) => d + ((10 - (Array.from(d).reduce((a, c, i) => a + Number(c) * (i % 2 ? 3 : 1), 0) % 10)) % 10)
-const catalogued = async (over: object = {}) => {
+const catalogued = async (over: Partial<Parameters<typeof upsertFoods>[1][number]> = {}) => {
   const code = ean(`20012345${String(1000 + n++)}`)
   const [f] = await upsertFoods(h.db, [
     {
@@ -33,7 +33,7 @@ const catalogued = async (over: object = {}) => {
       sourceUrl: null, language: 'en', qualityFlags: [], sourceUpdatedAt: null, ...over,
     },
   ])
-  return { id: f.id, code, name: (over as { name?: string }).name ?? `Crackers ${n}` }
+  return { id: f.id, code, name: over.name ?? `Crackers ${n}` }
 }
 const ok = async <K extends FoodOp>(op: K, input?: object, who = alice): Promise<FoodOps[K]['out']> => {
   const r = await run(who, op, input)
@@ -121,26 +121,65 @@ describe('one’s own version of a catalogue food', () => {
     await seen(mine.name)
     expect(await ok('foods.details', { id: mine.id })).toMatchObject({ note: 'Top shelf', pictures: [file('e')] })
     expect((await ok('servings.list')).items).toMatchObject([{ foodId: mine.id, label: 'my handful' }])
-    expect((await ok('savedMeals.list')).items[0].items[0].foodId).toBe(mine.id)
-    // a recipe goes by the food as it is now; what was logged stays
+    // a recipe and a saved meal go by the food as it is now; what was logged stays
+    const meal = async () => (await ok('savedMeals.list')).items[0].items[0]
+    expect(await meal()).toMatchObject({ foodId: mine.id, name: mine.name, amount: 1, unit: 'serving:p8', snapshot: { nutrients: { energy: 420 } } })
     expect((await ok('recipes.get', { id: recipe })).recipe.ingredients[0]).toMatchObject({ foodId: mine.id, snapshot: { nutrients: { energy: 420 } } })
     expect(await energyOf()).toBe(480)
     // it is no copy to clear up, and there is one
     expect((await ok('foods.duplicates', { id: mine.id })).candidates).toEqual([])
-    expect((await run(alice, 'foods.create', { name: 'Again', basisUnit: 'g', nutrients: { energy: 1 }, servings: [], copyOf: f.id })).status).toBe(409)
+    // the answer was lost and it is sent again: the same one
+    expect(await correct(f)).toMatchObject({ id: mine.id, copyOf: f.id })
     // for somebody else the original is still there
     expect(names(await ok('foods.search', { q: f.name, page: 1, pageSize: 20 }, bob))).toContain(f.name)
 
     // it is changed like any food of one's own, and keeps the barcode they share
     await ok('foods.update', { id: mine.id, name: mine.name, barcode: f.code, basisUnit: 'g', nutrients: { energy: 430 }, servings: [] })
+    expect(await meal()).toMatchObject({ amount: 40, unit: 'g', snapshot: { nutrients: { energy: 430 } } })
 
     await ok('foods.remove', { id: mine.id })
     await seen(f.name)
     expect(await ok('foods.details', { id: f.id })).toMatchObject({ note: 'Top shelf', pictures: [file('e')] })
     expect((await ok('servings.list')).items).toMatchObject([{ foodId: f.id }])
+    expect(await meal()).toMatchObject({ foodId: f.id, snapshot: { nutrients: { energy: 430 } } })
     // the recipe keeps the numbers it had
     expect((await ok('recipes.get', { id: recipe })).recipe.ingredients[0]).toMatchObject({ foodId: f.id, snapshot: { nutrients: { energy: 430 } } })
     expect(await energyOf()).toBe(480)
+  })
+  it('is found by every name the original has, hides its twins, and answers to its barcode', async () => {
+    const f = await catalogued({ name: 'Knusperecken', names: { en: 'Crispy corners' }, synonyms: ['knabberzeug'] })
+    const twin = await catalogued({ name: 'Knusperecken', source: 'usda', barcode: null })
+    const found = async (q: string) => (await ok('foods.search', { q, page: 1, pageSize: 20 })).items.map((x) => x.id)
+    const mine = await correct(f, { name: f.name, barcode: null })
+    for (const q of ['crispy corners', 'knabberzeug', 'knusperecken']) {
+      expect(await found(q), q).toContain(mine.id)
+      expect(await found(q), q).not.toContain(f.id)
+    }
+    expect(await found('knusperecken')).not.toContain(twin.id)
+    expect(await ok('foods.barcode', { code: f.code })).toMatchObject({ food: { id: mine.id } })
+    // the diary's English name is the original's, until it is given another
+    const log = async () => (await ok('diary.add', { date: '2026-12-02', mealSlot: 'lunch', foodId: mine.id, amount: 10, unit: 'g', sourceKind: 'search' })).entry.name
+    expect(await log()).toBe('Crispy corners')
+    await ok('foods.update', { id: mine.id, name: 'Our corners', basisUnit: 'g', nutrients: { energy: 430 }, servings: [] })
+    expect(await log()).toBe('Our corners')
+    expect(await found('crispy corners')).toContain(mine.id)
+  })
+  it('takes what a phone still says of the original', async () => {
+    const f = await catalogued()
+    const mine = await correct(f)
+    const { entry } = await ok('diary.add', { date: '2026-12-03', mealSlot: 'lunch', foodId: f.id, amount: 100, unit: 'g', sourceKind: 'search' })
+    expect(entry).toMatchObject({ foodId: mine.id, nutrients: { energy: 400 } })
+    await ok('pantry.put', { foodId: f.id })
+    await ok('favourites.set', { foodId: f.id, on: true })
+    await ok('foods.note', { foodId: f.id, note: 'Late' })
+    expect((await ok('pantry.list')).items.map((i) => i.food?.id)).toContain(mine.id)
+    expect((await ok('favourites.list')).items.map((i) => i.id)).toContain(mine.id)
+    expect((await ok('favourites.list')).items.map((i) => i.id)).not.toContain(f.id)
+    expect((await ok('foods.details', { id: mine.id })).note).toBe('Late')
+    expect((await ok('foods.get', { id: f.id })).food.id).toBe(mine.id)
+    // it is hers alone
+    expect((await ok('foods.get', { id: f.id }, bob)).food.id).toBe(f.id)
+    expect((await run(bob, 'foods.get', { id: mine.id })).status).toBe(404)
   })
   it('a food of one’s own is changed, not copied', async () => {
     const id = (await ok('foods.create', { name: 'Rusks', basisUnit: 'g', nutrients: { energy: 390 }, servings: [] })).food.id

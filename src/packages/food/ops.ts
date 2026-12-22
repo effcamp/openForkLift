@@ -26,6 +26,7 @@ import {
 } from '@/modules/foods/service'
 import { addPicture, foodDetails, pictureHashes as hashes, removePicture, setNote } from '@/modules/foods/details'
 import { listPantry, putInPantry, takeFromPantry } from '@/modules/foods/pantry'
+import { standsFor } from '@/modules/foods/version'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
 import { createRecipe, deleteRecipe, getOwnRecipe, importRecipeFromText, importRecipeFromUrl, listRecipes, recipeDto, updateRecipe } from '@/modules/recipes/service'
@@ -53,6 +54,10 @@ export interface OpCtx {
 }
 
 type In<K extends keyof FoodOps> = FoodOps[K]['in']
+
+/** What is said of a food someone has their own version of goes for that one. */
+const now = async <T extends { foodId?: string | null }>(db: OpCtx['db'], user: User, input: T): Promise<T> =>
+  input.foodId ? { ...input, foodId: await standsFor(db, user.id, input.foodId) } : input
 
 const fullRecipe = async ({ db, user }: OpCtx, id: string) => {
   const r = await getOwnRecipe(db, user.id, id)
@@ -134,7 +139,7 @@ export const ops = {
   'foods.frequent': async ({ db, user }: OpCtx, { today, meal }: In<'foods.frequent'>) => ({ items: await frequentFoods(db, user.id, { today, meal }) }),
   'foods.recentSearches': async ({ db, user }: OpCtx) => ({ items: await recentSearchList(db, user.id) }),
   'foods.categories': async ({ db, user }: OpCtx) => ({ items: await foodCategories(db, user.id) }),
-  'foods.get': async ({ db, user }: OpCtx, { id }: In<'foods.get'>) => ({ food: foodDto(await getFood(db, user.id, id)) }),
+  'foods.get': async ({ db, user }: OpCtx, { id }: In<'foods.get'>) => ({ food: foodDto(await getFood(db, user.id, await standsFor(db, user.id, id))) }),
   'foods.create': async ({ db, user }: OpCtx, input: In<'foods.create'>) => ({ food: foodDto(await contributeFood(db, user, input)) }),
   'foods.update': async ({ db, user }: OpCtx, { id, ...input }: In<'foods.update'>) => ({ food: foodDto(await updateContribution(db, user, id, input)) }),
   'foods.remove': async ({ db, user }: OpCtx, { id }: In<'foods.remove'>) => {
@@ -164,27 +169,27 @@ export const ops = {
     return { status: r.status }
   },
   'foods.details': async ({ db, user }: OpCtx, { id }: In<'foods.details'>) => foodDetails(db, user.id, id),
-  'foods.note': async ({ db, user }: OpCtx, input: In<'foods.note'>) => setNote(db, user.id, input),
-  'foods.addPicture': async ({ db, user }: OpCtx, input: In<'foods.addPicture'>) => addPicture(db, user.id, input),
-  'foods.removePicture': async ({ db, user }: OpCtx, input: In<'foods.removePicture'>) => removePicture(db, user.id, input),
+  'foods.note': async ({ db, user }: OpCtx, input: In<'foods.note'>) => setNote(db, user.id, await now(db, user, input)),
+  'foods.addPicture': async ({ db, user }: OpCtx, input: In<'foods.addPicture'>) => addPicture(db, user.id, await now(db, user, input)),
+  'foods.removePicture': async ({ db, user }: OpCtx, input: In<'foods.removePicture'>) => removePicture(db, user.id, await now(db, user, input)),
   'foods.sources': async () => dataSources(),
 
   'favourites.list': async ({ db, user }: OpCtx) => ({ items: await listFavourites(db, user.id) }),
   'favourites.set': async ({ db, user }: OpCtx, { foodId, on }: In<'favourites.set'>) => {
-    await setFavourite(db, user.id, foodId, on)
+    await setFavourite(db, user.id, await standsFor(db, user.id, foodId), on)
     return { favourite: on }
   },
   'pantry.list': async ({ db, user }: OpCtx) => ({ items: await listPantry(db, user.id) }),
   'pantry.put': async ({ db, user }: OpCtx, input: In<'pantry.put'>) => {
     if (input.barcode) limit('barcode', user.id, LIMITS.externalLookup)
-    return putInPantry(db, user.id, input)
+    return putInPantry(db, user.id, await now(db, user, input))
   },
   'pantry.take': async ({ db, user }: OpCtx, input: In<'pantry.take'>) => {
-    await takeFromPantry(db, user.id, input)
+    await takeFromPantry(db, user.id, await now(db, user, input))
     return { ok: true }
   },
   'servings.list': async ({ db, user }: OpCtx) => ({ items: await listMyServings(db, user.id) }),
-  'servings.add': async ({ db, user }: OpCtx, input: In<'servings.add'>) => ({ serving: await addMyServing(db, user.id, input) }),
+  'servings.add': async ({ db, user }: OpCtx, input: In<'servings.add'>) => ({ serving: await addMyServing(db, user.id, await now(db, user, input)) }),
   'servings.remove': async ({ db, user }: OpCtx, { id }: In<'servings.remove'>) => {
     await removeMyServing(db, user.id, id)
     return { ok: true }

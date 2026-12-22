@@ -131,4 +131,14 @@ describe('a food put right', () => {
     expect(f).toMatchObject({ per: 'serving', servingSize: null, basisUnit: 'g' })
     expect(formProblem(f)).toBe('serving')
   })
+  it('and then keeps that serving’s name and what the form does not show, per 100 g', () => {
+    const slice = food({
+      basisUnit: 'serving',
+      nutrients: { energy: 100, vitamin_c: 6 },
+      servings: [{ id: 's', label: 'slice', quantity: 1, unit: 'serving' }]
+    })
+    const b = bodyFromForm({ ...formFromFood(slice), servingSize: 50 }, 'serving', slice)
+    expect(b.nutrients).toMatchObject({ energy: 200, vitamin_c: 12 })
+    expect(b.servings).toEqual([{ label: 'slice', quantity: 50, unit: 'g' }])
+  })
 })

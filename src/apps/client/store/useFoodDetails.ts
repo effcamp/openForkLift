@@ -12,6 +12,7 @@ import { t } from '@forklift/core/i18n'
 import { api, apiUpload } from '../lib/api.ts'
 import {
   NO_DETAILS,
+  PICTURES_PER_FOOD,
   enqueue,
   loadDetailWrites,
   saveDetailWrites,
@@ -61,6 +62,8 @@ export const useKeepsPictures = (): boolean => useStore(s => !s.config || !!s.co
 
 /** What the server will not take now or later: the write goes, and the person hears why. */
 class Refused extends Error {}
+/** Not now: it stays on this phone and goes once there is room. */
+class NoRoom extends Error {}
 const NO_ROOM = new Set(['media-quota', 'storage-full'])
 const NEVER = new Set(['media-too-large', 'media-type', 'media-invalid', 'proxy-too-large', 'hash-mismatch'])
 
@@ -74,7 +77,7 @@ async function sendFiles(files: PictureFile[]): Promise<void> {
       await apiUpload('/api/media/' + hash, rec.blob, rec.mime)
     } catch (e) {
       const code = (e as Failure).code ?? ''
-      if (NO_ROOM.has(code)) throw new Refused(t('Your server has no room for more pictures.'))
+      if (NO_ROOM.has(code)) throw new NoRoom()
       if (NEVER.has(code)) throw new Refused(t('Your server did not take this picture.'))
       throw e
     }
@@ -82,6 +85,12 @@ async function sendFiles(files: PictureFile[]): Promise<void> {
   for (const f of files) await mediaStore.markSynced(f.hash)
 }
 
+const drop = (over: (w: DetailWrite) => boolean) => setWaiting(waiting().filter(w => !over(w)))
+/** No food's picture any more, unless one that waits is the same photo. */
+async function release(files: PictureFile[]): Promise<void> {
+  const needed = new Set(waiting().flatMap(w => (w.op === 'add' ? filesOf(w.picture).map(f => f.hash) : [])))
+  for (const f of files) if (!needed.has(f.hash)) await mediaStore.dropFood(f.hash)
+}
 const filesOf = ({ poster, ...main }: FoodPicture): PictureFile[] => (poster ? [main, poster] : [main])
 async function send(w: DetailWrite): Promise<FoodDetails> {
   const { foods } = trpcClient.food
@@ -102,22 +111,41 @@ function later() {
     void flushDetails()
   }, 30_000)
 }
+/** Nothing else would arrive either: no connection, signed out, too many at once, or the server is unwell. */
+const nothingArrives = (e: unknown): boolean => {
+  const { status } = e as Failure
+  return !status || status === 401 || status === 429 || status >= 500
+}
+/** Whether a write is over although it did not arrive: the server will never take it, and that is said. */
+async function refused(w: DetailWrite, e: unknown): Promise<boolean> {
+  if (!(e instanceof Refused) && !isRefused(e)) return false
+  drop(x => x.id === w.id)
+  if (w.op === 'add') await release(filesOf(w.picture))
+  const { code, message } = e as Failure
+  useUI.getState().toast(code === 'too_many' ? t('Up to {0} pictures per food.', PICTURES_PER_FOOD) : message)
+  return true
+}
+let saidFull = false
 let flushing: Promise<void> | null = null
-/** Sends what waits, oldest first, until one does not arrive. */
+/** Sends what waits, oldest first. What only this one write cannot do keeps none of the others. */
 export function flushDetails(): Promise<void> {
   flushing ??= (async () => {
-    for (let w = waiting()[0]; w; w = waiting()[0]) {
-      const { id, foodId } = w
-      const over = () => setWaiting(waiting().filter(x => x.id !== id))
+    const stuck = new Set<string>()
+    for (;;) {
+      const w = waiting().find(x => !stuck.has(x.id))
+      if (!w) return
       try {
         const now = await send(w)
-        queryClient.setQueryData(trpc.food.foods.details.queryKey({ id: foodId }), now)
-        over()
+        queryClient.setQueryData(trpc.food.foods.details.queryKey({ id: w.foodId }), now)
+        drop(x => x.id === w.id)
+        if (w.op === 'add') saidFull = false
       } catch (e) {
-        if (!(e instanceof Refused) && !isRefused(e)) return later()
-        over()
-        if (w.op === 'add') for (const f of filesOf(w.picture)) await mediaStore.dropFood(f.hash)
-        useUI.getState().toast((e as Error).message)
+        if (await refused(w, e)) continue
+        if (!(e instanceof NoRoom) && nothingArrives(e)) return later()
+        stuck.add(w.id)
+        if (!(e instanceof NoRoom) || saidFull) continue
+        saidFull = true
+        useUI.getState().toast(t('Your server has no room for more pictures. This one waits on your phone.'))
       }
     }
   })().finally(() => {
@@ -127,18 +155,29 @@ export function flushDetails(): Promise<void> {
 }
 const newId = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 async function write(foodId: string, w: Parameters<typeof add>[1]): Promise<void> {
-  add(foodId, w)
+  const id = add(foodId, w)
   // one that was running may have looked at the list before this one was on it
   await flushDetails()
-  if (waiting().length && !timer) await flushDetails()
+  if (waiting().some(x => x.id === id) && !timer) await flushDetails()
 }
 type OneOf<T> = T extends unknown ? Omit<T, 'id' | 'foodId'> : never
-const add = (foodId: string, w: OneOf<DetailWrite>) => setWaiting(enqueue(waiting(), { ...w, id: newId(), foodId }))
+function add(foodId: string, w: OneOf<DetailWrite>): string {
+  const id = newId()
+  setWaiting(enqueue(waiting(), { ...w, id, foodId }))
+  return id
+}
 
 /** What waits for one food is about another: a version of one's own took its place, or gave it back. */
 export function detailsMoved(from: string, to: string): void {
   if (waiting().some(w => w.foodId === from))
     setWaiting(waiting().map(w => (w.foodId === from ? { ...w, foodId: to } : w)))
+}
+
+/** A food was deleted: what is kept of it here goes, and what waits for it would be refused. */
+export function detailsGone(foodId: string): void {
+  const had = queryClient.getQueryData(trpc.food.foods.details.queryKey({ id: foodId }))?.pictures ?? []
+  drop(w => w.foodId === foodId)
+  void release(had.flatMap(filesOf))
 }
 
 export const foodDetails = {
@@ -161,7 +200,7 @@ export const foodDetails = {
   },
   removePicture(foodId: string, p: FoodPicture): void {
     void write(foodId, { op: 'remove', hash: p.hash })
-    for (const f of filesOf(p)) void mediaStore.dropFood(f.hash)
+    void release(filesOf(p))
   }
 }
 
@@ -171,4 +210,13 @@ if (typeof window !== 'undefined') {
     if (document.visibilityState === 'visible') void flushDetails()
   })
 }
-queueMicrotask(() => void flushDetails())
+/** The app may have ended before the store wrote down whose the files are that wait. */
+async function start(): Promise<void> {
+  for (const w of waiting())
+    for (const { hash } of w.op === 'add' ? filesOf(w.picture) : []) {
+      const f = await mediaStore.get(hash)
+      if (f?.mime) await mediaStore.put(hash, f.blob, { mime: f.mime, food: true })
+    }
+  await flushDetails()
+}
+queueMicrotask(() => void start())

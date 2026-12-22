@@ -3,11 +3,11 @@
 // files first; what the server will not take is said and dropped.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { FoodPicture } from '@forklift/contract/food/types'
-import { fakeServer } from '../test/utils/food-server.ts'
+import { Refuse, fakeServer } from '../test/utils/food-server.ts'
 import { NO_DETAILS, loadDetailWrites, withWaiting } from '../lib/food-details.ts'
 import { mediaStore } from '../lib/media-store.ts'
 import { queryClient, trpc } from '../lib/query.ts'
-import { detailsMoved, flushDetails, foodDetails, useDetailsWaiting } from './useFoodDetails.ts'
+import { detailsGone, detailsMoved, flushDetails, foodDetails, useDetailsWaiting } from './useFoodDetails.ts'
 import { useUI } from './useUI.ts'
 
 const A = 'food-a',
@@ -38,6 +38,7 @@ vi.mock('../lib/api.ts', async real => ({
 }))
 
 let has: Record<string, { note: string | null; pictures: FoodPicture[] }>
+let many = false
 let s: ReturnType<typeof fakeServer>
 const of = (id: string) => (has[id] ??= { note: null, pictures: [] })
 const photo = new Blob(['photo'])
@@ -53,6 +54,7 @@ beforeEach(() => {
   localStorage.clear()
   useDetailsWaiting.setState({ waiting: [] })
   has = {}
+  many = false
   Object.assign(upload, { files: [], fail: null, online: true })
   s = fakeServer({
     'food.foods.note': ({ foodId, note }: { foodId: string; note: string }) => {
@@ -60,6 +62,7 @@ beforeEach(() => {
       return of(foodId)
     },
     'food.foods.addPicture': ({ foodId, picture }: { foodId: string; picture: FoodPicture }) => {
+      if (many) throw new Refuse(422, 'too_many')
       if (upload.files.length < 2) throw new Error('the files go first')
       of(foodId).pictures.push(picture)
       return of(foodId)
@@ -113,14 +116,41 @@ describe('without a connection', () => {
   })
 })
 
-it('a full server is said, and the picture is not kept trying', async () => {
-  const toast = vi.spyOn(useUI.getState(), 'toast')
-  upload.fail = { status: 413, code: 'media-quota' }
-  await foodDetails.addPicture(A, photo)
-  await settled()
-  expect(toast).toHaveBeenCalledWith('Your server has no room for more pictures.')
-  expect(of(A).pictures).toEqual([])
-  expect(await here(main.hash)).toMatchObject({ food: false })
+describe('a write that cannot arrive', () => {
+  it('for want of room, a picture stays on this phone, the note after it goes, and it is said once', async () => {
+    const toast = vi.spyOn(useUI.getState(), 'toast')
+    upload.fail = { status: 413, code: 'media-quota' }
+    await foodDetails.addPicture(A, photo)
+    await foodDetails.note(B, 'Top shelf')
+    await flushDetails()
+    expect(of(B).note).toBe('Top shelf')
+    expect(loadDetailWrites().map(w => w.op)).toEqual(['add'])
+    expect(await here(main.hash)).toMatchObject({ food: true, pending: true })
+    expect(toast.mock.calls.flat()).toEqual([
+      'Your server has no room for more pictures. This one waits on your phone.'
+    ])
+    upload.fail = null
+    await flushDetails()
+    expect(of(A).pictures).toHaveLength(1)
+  })
+  it('is let go of when the server will never take it, but not the photo another food still waits with', async () => {
+    connect(false)
+    await foodDetails.addPicture(A, photo)
+    await foodDetails.addPicture(B, photo)
+    foodDetails.removePicture(A, { ...main, poster: small })
+    await vi.waitFor(() => expect(loadDetailWrites().map(w => w.foodId)).toContain(B))
+    expect(await here(main.hash)).toMatchObject({ food: true })
+    detailsGone(B)
+    await vi.waitFor(async () => expect(loadDetailWrites().filter(w => w.foodId === B)).toEqual([]))
+  })
+  it('says how many pictures a food may have', async () => {
+    const toast = vi.spyOn(useUI.getState(), 'toast')
+    many = true
+    await foodDetails.addPicture(A, photo)
+    await settled()
+    expect(toast).toHaveBeenLastCalledWith('Up to 8 pictures per food.')
+    await vi.waitFor(async () => expect(await here(main.hash)).toMatchObject({ food: false }))
+  })
 })
 
 it('one taken off is gone here and there', async () => {

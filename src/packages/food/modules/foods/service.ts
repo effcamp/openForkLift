@@ -15,7 +15,7 @@ import { ProviderError, type NormalizedFood } from '../sources/types'
 import { leaveRecipes } from '../recipes/ingredients'
 import { englishFor } from './terms'
 import { dedupeKey, sameFoodKey, searchKey } from './text'
-import { corrected, moveFood, portionsOf } from './version'
+import { corrected, foundLike, mealsWith, moveFood, portionsOf, standsFor } from './version'
 import type { contributionSchema, searchFoodsInput } from '@forklift/contract/food/schemas'
 import { addDays } from '@forklift/core/time'
 import { clientToday } from '@/server/today'
@@ -142,9 +142,9 @@ export async function upsertFoods(db: Db, list: NormalizedFood[], importRunId: n
   return out.map((r) => ({ id: r.id, sourceId: r.sourceId }))
 }
 
-/** A food the user may see: public and active, or their own contribution. */
+/** A food the user may see: public and active, or their own contribution. A version of a catalogue food is its maker's alone. */
 function visibleTo(userId: string): SQL {
-  return or(eq(foods.status, 'active'), eq(foods.createdBy, userId))!
+  return or(and(eq(foods.status, 'active'), isNull(foods.copyOf)), eq(foods.createdBy, userId))!
 }
 
 export async function getFood(db: Db, userId: string, id: string): Promise<Food> {
@@ -279,7 +279,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
       .offset((input.page - 1) * input.pageSize)
     return { items: rows.slice(0, input.pageSize), hasMore: rows.length > input.pageSize }
   }
-  // The same food from several sources ("Broccoli, raw" x3) shows once, the best-ranked copy.
+  // The same food from several sources ("Broccoli, raw" x3) shows once: a person's own version of it, else the best-ranked copy.
   // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
   // Only ids are ranked; the page's foods are read by id after, so a word thousands of foods share
   // doesn't drag their nutrients through two sorts. A final tiebreak keeps equally good results in
@@ -294,11 +294,11 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput): P
         select food_id, count(*) as n from nutrition.diary_entries
         where user_id = ${userId} and date > ${eatenSince} and food_id is not null group by food_id),
       ranked as (
-        select ${foods.id} as id, coalesce('=' || ${foods.sameAs}, ${foods.searchText}) as same,
+        select ${foods.id} as id, ${foods.copyOf} is null as given, coalesce('=' || ${foods.sameAs}, ${foods.searchText}) as same,
           row_number() over (order by ${sql.join([...by, sql`${foods.id}`], sql`, `)}) as pos
         from ${foods} left join eaten on eaten.food_id = ${foods.id}
         where ${and(...where, match)}),
-      copies as (select id, pos, row_number() over (partition by same order by pos) as copy from ranked)
+      copies as (select id, pos, row_number() over (partition by same order by given, pos) as copy from ranked)
       select id from copies where copy = 1 order by pos limit ${take} offset ${skip}`)
     return ((rows as unknown as { rows?: { id: string }[] }).rows ?? (rows as unknown as { id: string }[])).map((r) => r.id)
   }
@@ -389,7 +389,10 @@ export async function localBarcode(db: Db, userId: string, keys: string[]): Prom
     // your own product first (a copy you filled in wins over the catalogue's gaps), then originals, then the most complete
     .orderBy(sql`(case when ${foods.createdBy} = ${userId} then 0 else 1 end)`, sql`(case when ${foods.duplicateOf} is null then 0 else 1 end)`, desc(foods.completeness))
     .limit(1)
-  return rows[0]?.food ?? null
+  const food = rows[0]?.food
+  // a version whose barcode was changed or left out still stands in for the food with this one
+  if (!food || food.source === 'user') return food ?? null
+  return getFood(db, userId, await standsFor(db, userId, food.id))
 }
 
 /**
@@ -488,7 +491,11 @@ export async function markDuplicate(db: Db, id: string, duplicateOf: string | nu
 export async function contributeFood(db: Db, user: User, input: z.infer<typeof contributionSchema>): Promise<Food> {
   const original = input.copyOf ? await getFood(db, user.id, input.copyOf) : null
   if (original?.source === 'user') throw new HttpError(400, 'own_food', 'This food is your own already')
-  if (original && (await corrected(db, user.id)).includes(original.id)) throw new HttpError(409, 'copy_exists', 'You have your own version of this food already')
+  if (original) {
+    // sent again because the answer was lost, or from a page that did not know: there is one version, and this is it
+    const mine = await standsFor(db, user.id, original.id)
+    if (mine !== original.id) return updateContribution(db, user, mine, input)
+  }
   let bc = null
   if (input.barcode) {
     bc = normalizeBarcode(input.barcode)
@@ -528,11 +535,14 @@ export async function contributeFood(db: Db, user: User, input: z.infer<typeof c
         qualityFlags: quality,
         createdBy: user.id,
         copyOf: original?.id ?? null,
-        searchText: searchKey(input.name, input.brand),
+        ...(original ? foundLike(original, input) : { searchText: searchKey(input.name, input.brand) }),
       })
       .returning()
     if (bc) await tx.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: row.id, source: 'user' as const }))).onConflictDoNothing()
-    if (original) await moveFood(tx, user.id, original.id, row.id)
+    if (original) {
+      await moveFood(tx, user.id, original.id, row.id)
+      await mealsWith(tx, user.id, row)
+    }
     return row
   })
 }
@@ -556,6 +566,7 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
   const nutrients = cleanNutrients(input.nutrients)
   if (nutrients.energy === undefined) throw new HttpError(400, 'energy_required', 'Energy (kcal) is required')
   const servings = portionsOf(input.servings, before.servings)
+  const original = before.copyOf ? await getFood(db, user.id, before.copyOf) : null
   const [row] = await db
     .update(foods)
     .set({
@@ -573,11 +584,12 @@ export async function updateContribution(db: Db, user: User, id: string, input: 
       ingredientsText: input.ingredientsText ?? before.ingredientsText,
       completeness: completeness(nutrients),
       qualityFlags: energyLooksInconsistent(nutrients) ? ['energy_inconsistent'] : [],
-      searchText: searchKey(input.name, input.brand),
+      ...(original ? foundLike(original, input) : { searchText: searchKey(input.name, input.brand) }),
       updatedAt: new Date(),
     })
     .where(eq(foods.id, id))
     .returning()
+  if (row.copyOf) await mealsWith(db, user.id, row)
   await db.delete(foodBarcodes).where(eq(foodBarcodes.foodId, id))
   if (bc) await db.insert(foodBarcodes).values(allBarcodeKeys(bc).map((b) => ({ barcode: b, foodId: id, source: 'user' as const }))).onConflictDoNothing()
   return row
@@ -591,6 +603,7 @@ export async function deleteContribution(db: Db, user: User, id: string) {
     const tx = txRaw as unknown as Db
     if (food.copyOf) {
       await leaveRecipes(tx, food, food.copyOf)
+      await mealsWith(tx, user.id, food, food.copyOf)
       await moveFood(tx, user.id, id, food.copyOf, { recipes: false })
     }
     await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))

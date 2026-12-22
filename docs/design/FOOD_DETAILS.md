@@ -19,7 +19,10 @@ one's own** (`foods.copy_of`), and there is then still one food, with one set of
   `packages/food/modules/foods/version.ts`): note, pictures, pantry, favourite, own portions, recipes, saved meals and which food a diary entry is
   about. A portion that keeps its name or its size keeps its id, so what was logged with it is found again.
 - **What was logged keeps its numbers**: every entry has its own copy of them.
-- Deleting the version hands everything back. Recipes keep the corrected numbers they had.
+- Recipes and saved meals take the version's numbers from then on.
+- What a phone still sends about the original (a favourite, an amount in the pantry, a note written without a connection) goes to the version.
+- Correcting the original a second time, from a screen that was still open, changes the version there is.
+- Deleting the version hands everything back. Recipes and saved meals keep the corrected numbers they had.
 
 What the form does not show (vitamins, further portions) stays, and so does the last digit of a number nobody touched
 (`bodyFromForm` in `lib/own-food.ts`). Its label can be photographed as for a new food.
@@ -62,6 +65,14 @@ Notes and pictures wait on the phone (`lib/food-details.ts`, `store/useFoodDetai
 before the food is told of them. Saying one twice changes nothing. A later note takes the place of one that waits. A note can only be
 written once the one on the server is known, so that none is overwritten unseen. Making a version of one's own needs
 the server, as any food of one's own does.
+
+Each write stands alone: one that cannot arrive holds up none of the others. **A full server** is said once, and the picture waits on
+the phone until there is room. What the server will never take (a ninth picture, a food that is gone) is said and let go.
+
+Android may close the app behind its camera. The next start opens the food's page again with the photo and the note as it was typed
+(`lib/label-scan.ts`), and gives them to no other food.
+
+*Reset everything* leaves notes and pictures alone, like everything under Food.
 
 ## Backup
 

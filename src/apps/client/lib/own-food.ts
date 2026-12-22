@@ -64,9 +64,9 @@ export function formFromFood(f: Food): OwnFoodForm {
     const n = f.nutrients[key]
     values[key] = typeof n === 'number' ? round2(n) : null
   }
-  const s = f.servings?.find(x => x.unit !== 'serving')
   // the catalogue has some per serving only, whose size it does not know: that is asked for
   const perServing = f.basisUnit === 'serving'
+  const s = f.servings?.find(x => (x.unit === 'serving') === perServing)
   return {
     name: f.name,
     brand: f.brand ?? '',
@@ -93,9 +93,11 @@ const ON_FORM = new Set<string>(LABEL_FIELDS.map(f => f.key))
 /** What a food had that the form does not show (vitamins, its other portions), while that still fits. */
 function besides(f: OwnFoodForm, was: Food | undefined): Pick<OwnFoodBody, 'nutrients' | 'servings'> {
   const nutrients: Record<string, number> = {}
-  if (was?.basisUnit !== f.basisUnit) return { nutrients, servings: [] }
+  // known per serving, whose size was asked for
+  const k = was?.basisUnit === 'serving' ? 100 / (f.servingSize ?? 0) : 1
+  if (!was || !Number.isFinite(k) || (k === 1 && was.basisUnit !== f.basisUnit)) return { nutrients, servings: [] }
   for (const [code, n] of Object.entries(was.nutrients))
-    if (!ON_FORM.has(code) && typeof n === 'number') nutrients[code] = n
+    if (!ON_FORM.has(code) && typeof n === 'number') nutrients[code] = n * k
   const [shown, ...rest] = was.servings.filter(s => s.unit !== 'serving')
   const size = (s: { quantity: number; unit: string }) => s.quantity === f.servingSize && s.unit === f.basisUnit
   const servings = rest

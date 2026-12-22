@@ -9,10 +9,12 @@ import { foodNotes, foodPictures } from '@/db/schema'
 import { HttpError } from '@/server/http'
 import type { addPictureInput, foodNoteInput, removePictureInput } from '@forklift/contract/food/schemas'
 import { getFood } from './service'
+import { standsFor } from './version'
 
 export const PICTURES_PER_FOOD = 8
 
-export async function foodDetails(db: Db, userId: string, foodId: string) {
+export async function foodDetails(db: Db, userId: string, id: string) {
+  const foodId = await standsFor(db, userId, id)
   await getFood(db, userId, foodId) // 404 unless this person can see the food
   const [n] = await db.select({ note: foodNotes.note }).from(foodNotes).where(and(eq(foodNotes.userId, userId), eq(foodNotes.foodId, foodId)))
   const rows = await db

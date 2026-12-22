@@ -45,7 +45,7 @@ import { mealClock } from '../lib/meal-clock.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
 import { putInPantry } from '../components/PantryActions.tsx'
 import { mediaErrorText } from '../components/CustomMediaField.tsx'
-import { PageHeader } from '../components/PageHeader.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
 import { detailsMoved, foodDetails, useKeepsPictures } from '../store/useFoodDetails.ts'
@@ -472,9 +472,11 @@ export default function OwnFood() {
   const { id, params, isNew, scanned, scanCtx, toLog, date, back, details, copy } = useOwnFoodRoute()
   const words = wordsOf(isNew, copy)
   const day = useDiaryDay(date)
-  const { data: food, error } = useQuery(
-    trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !!id, select: r => r.food })
-  )
+  const {
+    data: food,
+    error,
+    refetch
+  } = useQuery(trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !!id, select: r => r.food }))
   // the food as it was opened, until something is typed
   const opened = openedForm(!id, scanned, food)
   const [edited, setEdited] = useState<OwnFoodForm | null>(keptFood)
@@ -557,7 +559,7 @@ export default function OwnFood() {
   return (
     <div className="narrow food">
       <PageHeader back={back} from={details ? t('Details') : fromOf(scanCtx)} title={words.title} />
-      {error && <div className="card food-error">{error.message}</div>}
+      {error && <LoadError error={error} retry={() => void refetch()} />}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (
         <>
@@ -585,7 +587,7 @@ export default function OwnFood() {
 
           <ProblemNote problem={problem} named={!!form.name.trim()} />
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
+          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem || (!!id && !food)}>
             {words.save}
           </Button>
           {food && !copy && (

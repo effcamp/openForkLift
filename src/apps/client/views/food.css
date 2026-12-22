@@ -263,10 +263,10 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .pantry-used{margin-top:16px}
 .pantry-used>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--label)}
 .food-row-x{flex:none;margin-inline-end:6px;color:var(--label-2)}
-.food-product-more{margin-top:8px}
+.food-product-more{margin-top:8px;display:grid;gap:8px}
 .food-product-more:empty{display:none}
 /* A food's own page (views/FoodDetails.tsx), and the way to it. */
-.fdetails{width:100%;border-radius:12px;background:var(--surface-2);margin:6px 0;text-align:start}
+.lrow.fdetails{width:100%;border-radius:12px;background:var(--surface-2);margin:6px 0;text-align:start}
 .fdetails .thumb{width:40px;height:40px;flex:none}
 .fdetails .lrow-s{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fdetails .lrow-m{min-width:0}
