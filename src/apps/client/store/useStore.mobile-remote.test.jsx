@@ -394,6 +394,33 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     expect(useStore.getState().permSteps).toBe(false)
   })
 
+  it('keeps the whole copy when the server refuses the phone, though nothing is owed: put back to before the pairing, it may have lost it', async () => {
+    pairedPhone()
+    h.server = refusing
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+
+    expect(await useStore.getState().disconnectServer()).toEqual({ owed: false })
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toEqual(['w1'])
+
+    const srv = serverWith({ ...SERVER_STATE, workouts: [] })
+    srv.putBack({ ...srv.backup(), starts: [] })
+    await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
+    expect(ids(srv.doc().workouts)).toEqual(['w1'])
+    expect(readFile('opengym-stash.json')).toEqual({})
+  })
+
+  it('keeps nothing of it when the server says it has it all', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(await useStore.getState().disconnectServer()).toEqual({ owed: false })
+    expect(readFile('opengym-stash.json') ?? {}).toEqual({})
+    expect(ids(srv.doc().workouts)).toEqual(['w1'])
+  })
+
   it('killed straight after, the next start is local and empty: the account\'s copy is in the stash, not back on the screen', async () => {
     pairedPhone()
     h.server = refusing

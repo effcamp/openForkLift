@@ -77,7 +77,8 @@ export function recordServer(api, initial = null, { fallback } = {}) {
         account (`owner`) on a server (`base`: the page's own origin, as a browser's store has it). */
     markInStep(owner, base = pageOrigin()) {
       const { known } = fromRecords([...recs.values()].map(({ at, ...r }) => r))
-      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null, edits: {} }))
+      const heard = { start: starts.at(-1).id, read: seq, pulled: seq, at: Date.now() }
+      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor: seq, known, inflight: null, edits: {}, heard }))
     },
     /** The server starts again, with all it has. */
     restart: start,

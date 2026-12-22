@@ -16,7 +16,6 @@ import {
   DEFAULT_AT,
   applyPulled,
   clockOffset,
-  drop,
   fromRecords,
   editOf,
   hashOf,
@@ -425,8 +424,11 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const adopt = neverSynced(r)
   // Unless another request, or another tab, has heard more of the server meanwhile: then that one saw to it.
   const first = r.heard?.start === asked?.start
+  // This answer is from before that, of a server that may have been put back since: it says nothing any more.
+  if (!first && pages.start !== r.heard?.start) return pullRecords(ctx, tok)
+  if (pages.anew) r.cursor = 0
   const putBack = first && !adopt && sendBack(ctx, r, pages)
-  const { got, held } = putBack ? { got: read, held: Infinity } : notHadYet(read, r, { adopt, known, settled })
+  const { got, held } = putBack ? { got: read, held: Infinity } : notHadYet(pages, r, { adopt, known, settled })
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
@@ -455,11 +457,13 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
 
 // What is left of `read` for this copy to take in.
 function notHadYet(
-  read: SyncedRecord[],
+  { read, anew }: Pages,
   r: Recs,
   { adopt, known, settled }: { adopt: boolean; known: Known; settled: ReadonlyMap<string, number> }
 ) {
-  const fresh = read.filter(x => x.seq > r.cursor && x.version >= (settled.get(keyOf(x.kind, x.id)) ?? 0))
+  // An older version than this device knows is of a server that was put back before it said so: left as it is here.
+  const least = (key: string) => Math.max(settled.get(key) ?? 0, anew ? (r.known[key]?.v ?? 0) : 0)
+  const fresh = read.filter(x => x.seq > r.cursor && x.version >= least(keyOf(x.kind, x.id)))
   return adopt ? { got: fresh, held: Infinity } : notSettledSince(fresh, known, r.known, settled)
 }
 
@@ -478,12 +482,16 @@ interface Pages {
   now: number
   /** The server was put back since what this device heard (PullAnswer): then everything was read. */
   putBackTo: number | null
+  /** Everything was read, for the first time that the server says which start of it this is. */
+  anew: boolean
 }
 // Every record written after `since`; null when the answer came for an account or a server this device has left. A
-// server that was put back meanwhile, also between two pages, is read from the start.
+// server that was put back meanwhile, also between two pages, is read from the start. So is one that says for the first
+// time which start of it this is: put back before that, it may have written records below this device's cursor.
 async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): Promise<Pages | null> {
   let read: SyncedRecord[] = []
   let putBackTo: number | null = null
+  let anew = false
   for (;;) {
     const res = await timed(ctx, () => pullPage(since, heard))
     if (!isCurrent(ctx, tok)) return null
@@ -492,12 +500,19 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
       read = []
       since = 0
       heard = undefined
+      anew = false
+      continue
+    }
+    if (!heard && res.start && since > 0) {
+      anew = true
+      since = 0
+      heard = heardAll(undefined, res.start, 0, 0)
       continue
     }
     read.push(...(res.records || []))
     since = res.cursor
     const now = typeof res.now === 'number' ? res.now : serverNow(ctx)
-    if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo }
+    if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
     if (res.start) heard = heardAll(heard, res.start, since, now)
   }
 }
@@ -512,10 +527,10 @@ function sendBack(ctx: Ctx, r: Recs, { read, putBackTo }: Pages): boolean {
   const { known, edits, back } = afterPutBack(S, r, checkRecords(read).records, {
     heard,
     putBackTo,
-    defaults: DEF
+    defaults: DEF,
+    // Switched there since, to a unit this copy goes over to (inPulledUnit): the choice made here is the older one.
+    theirs: inPulledUnit(S, read) === S ? new Set() : UNIT_SETTINGS
   })
-  // Switched there since, to a unit this copy goes over to (inPulledUnit): the choice made here is the older one.
-  if (inPulledUnit(S, read) !== S) for (const key of UNIT_SETTINGS) drop(edits, key)
   // With what an earlier restore still has to go back.
   const names = [...new Set([...(r.back ?? []), ...back])]
   Object.assign(r, { known, edits, back: names, inflight: null, cursor: 0 })

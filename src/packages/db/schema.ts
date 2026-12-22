@@ -71,7 +71,10 @@ export const syncOps = core.table('sync_ops', {
 /** Each start of the server, and how far its records went by then: the highest `seq` among them. A start a device
     has heard of and that is not here, or a later one that began before what the device has read, tells that
     the database was put back to an earlier copy (sync.ts serverStart). `id` is the time and a random part, so a
-    start after a restore never has the id of one that was lost. */
+    start after a restore never has the id of one that was lost.
+
+    A migration that writes records anew (a new `seq`) has to note a start of its own first, with the highest `seq` from
+    before it: otherwise the server's start after it seems to have all a device read of a later copy. */
 export const serverStarts = core.table('server_starts', {
   id: text('id').primaryKey(),
   startedAt: timestamp('started_at', { withTimezone: true }).notNull().defaultNow(),

@@ -36,6 +36,12 @@ const edit = async (d, ...muts) => { await d.update(S => { for (const m of muts)
 const assistant = mut => { const S = server.doc(); mut(S); server.write(S, clock); later() }
 const sync = async (...ds) => { for (const d of ds) { await d.pull(); later(1000) } }
 
+/** As an app from before the server's starts left it. */
+const forgetHeard = () => {
+  const { heard: _, ...r } = JSON.parse(localStorage.getItem('gym_records'))
+  localStorage.setItem('gym_records', JSON.stringify(r))
+}
+
 async function settled(...ds) {
   await sync(...ds, ...ds)
   const doc = server.doc()
@@ -307,6 +313,78 @@ describe('signing out', () => {
   })
 })
 
+describe('what is not this device’s to say', () => {
+  it('a record another device changed in time for the backup, though this one looked at the server later', async () => {
+    b.link = 'down'
+    await b.update(note('w2', 'made offline'))
+    later()
+    await a.pull()
+    later()
+    b.link = 'up'
+    await b.push()
+    later()
+    const backup = server.backup()
+    await a.update(note('w1', 'edited'))
+    await a.push()
+    later()
+    server.putBack(backup)
+    expect(notes(await settled(a, b))).toEqual([['w1', 'edited'], ['w2', 'made offline'], ['w3', 'third']])
+    expect(said()).toEqual([BACK(1)])
+  })
+
+  it('a record written below its cursor, on a server put back before it could say so', async () => {
+    const backup = server.backup()
+    await edit(a, note('w1', 'one'), note('w2', 'two'), add(workout('w4', 70, 'new', '2026-12-04')))
+    await a.on(forgetHeard)
+    server.putBack({ ...backup, starts: [] })
+    assistant(add(workout('w5', 40, 'assistant', '2026-12-05')))
+    await a.restart()
+    await sync(a)
+    expect(weightOf(a.S, 'w5')).toBe(40)
+    server.restart()
+    await sync(a, a)
+    expect(weightOf(server.doc(), 'w5')).toBe(40)
+    expect(said()).toEqual([])
+  })
+})
+
+it('an edit undone before the send goes back all the same', async () => {
+  const backup = server.backup()
+  await edit(a, note('w1', 'edited'), add(workout('w4', 70, 'new', '2026-12-04')))
+  server.putBack(backup)
+  const { answer } = a
+  a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
+  await a.pull()
+  await a.on(() => { // closed before the first of it was on its way
+    localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), inflight: null }))
+  })
+  await a.restart()
+  await a.update(S => { note('w1', 'changed my mind')(S); note('w4', 'changed my mind')(S) })
+  later()
+  await a.update(S => { note('w1', 'edited')(S); note('w4', 'new')(S) })
+  a.answer = answer
+  expect(notes(await settled(a))).toEqual([['w1', 'edited'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
+})
+
+it('a pull answered before the restore, that arrives after the push that heard of it, says nothing any more', async () => {
+  const backup = server.backup()
+  await edit(a, note('w1', 'edited'), add(workout('w4', 70, 'new', '2026-12-04')))
+  await b.update(note('w3', 'lost with the server'))
+  await b.push()
+  later()
+  const { answer } = a
+  let arrive
+  a.answer = async (path, opts) => { const got = await answer(path, opts); await new Promise(r => { arrive = r }); return got }
+  await a.on(s => { void s.pullState() })
+  a.answer = answer
+  server.putBack(backup)
+  await a.update(note('w2', 'edited since'))
+  await a.push()
+  later()
+  await a.on(() => { arrive() })
+  expect(notes(await settled(a))).toEqual([['w1', 'edited'], ['w2', 'edited since'], ['w3', 'third'], ['w4', 'new']])
+})
+
 describe('no false alarm', () => {
   const quiet = async (...ds) => {
     const sent = server.sent().length
@@ -354,12 +432,12 @@ describe('no false alarm', () => {
 
   it('the first pull after the update, with nothing heard so far', async () => {
     await edit(a, note('w1', 'edited'))
-    await a.on(() => {
-      const { heard: _, ...r } = JSON.parse(localStorage.getItem('gym_records'))
-      localStorage.setItem('gym_records', JSON.stringify(r))
-    })
+    await a.on(forgetHeard)
     await a.restart()
     server.restart()
+    const pulls = server.pulls.length
+    await a.pull()
+    expect(server.pulls.slice(pulls).filter(since => since === 0)).toHaveLength(1) // everything, this once
     await quiet(a)
     expect((await a.recs()).heard.start).toBeTruthy()
   })

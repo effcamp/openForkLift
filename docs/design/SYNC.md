@@ -110,6 +110,10 @@ only copy of what it has not (#502). So the server says which start of it this i
   (`serverStart`). An ordinary restart begins at `read` or after it. The answer is `putBackTo`: up to there the
   records are as the device knew them. A device that has heard nothing yet, or an older app, sends neither and
   is told of no restore.
+- **A migration that writes records anew**, with a new `seq`, has to insert a start of its own first, with the highest `seq`
+  from before it. Otherwise an older backup started under the newer version seems to have everything a device read.
+- **The first time a device hears of a start** it reads everything once: a server put back before it could say so may have
+  written records below the device's cursor. That is no restore: nothing is sent back or said for it.
 - **A push to such a server writes nothing**: the versions its changes were made on are those of what is gone, and an
   assistant's write after the restore may have the same number.
 
@@ -230,17 +234,22 @@ batch sent without an answer yet, which goes again as it is so the server answer
 - **A server put back to an earlier backup** (#502, `lib/put-back.ts`; `sendBack` in `records.ts`). `gym_records` keeps what was
   heard of the server (`heard`): its start, `read`, up to where everything was pulled (`pulled`) and when (`at`). Told
   `putBackTo`, a pull reads everything from the start, and what is known of the versions is forgotten:
-  - A record has no edit time on the device, so this copy counts as edited at `at`, a record pushed since then when
-    that was answered (`sent`), and an edit not sent yet when it was made. All that differs goes out on
+  - What the server has at the version this device knew, or a later one, from before `putBackTo` was not lost, and is as in
+    any pull.
+  - A record has no edit time on the device, so the rest of this copy counts as edited at `at`, a record pushed since then
+    when that was answered (`sent`), and an edit not sent yet when it was made. All that differs goes out on
     version 0, which no record has, so the server weighs it by its times: what it lost is written, and what an
     assistant wrote after the restore stays.
   - What the server has and this copy does not was deleted here only if its `seq` is no later than `putBackTo` and
-    `pulled`. A later one may be a workout another device logged offline before the restore, so it is taken. The price: a
-    deletion can be undone when another device had sent the record back first.
+    `pulled`. A later one may be a workout another device logged offline before the restore, so it is taken.
+  - The price of having no edit times, with two devices: a deletion is undone when the other device had sent the record
+    back first. And an edit made offline on one device before the other last pulled, and sent after the restore, loses
+    to that other one's older copy.
   - `back` names what is going back, until it is there and said: "Your server was put back to an earlier copy. This
     phone sent back 12 changes." Closed in between, the app goes on at the next start and says it then.
-  - A sign-out with nothing to send asks the server once more first. Without a connection it can't, and the copy
-    goes as before. A copy kept at a sign-out has its `heard` along and does all this at the next sign-in.
+  - A sign-out with nothing to send asks the server once more first. When it does not answer, or refuses the phone (it
+    was put back to before the phone was paired), a phone keeps the whole copy aside, as for unsent changes. A browser, which
+    may be shared, does not. A kept copy has its `heard` along and does all this at the next sign-in.
 - **The first pull** for an account on a device takes the server's records over this copy's, and
   what only this device has goes up after.
 

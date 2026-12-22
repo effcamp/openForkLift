@@ -47,42 +47,61 @@ export function heardOf(h: Heard, start: string, answered: { key: string; seq: n
 }
 
 /** What the sync is to know of this copy (`S`) before it takes in `records`, everything a server that was put back
-    holds. All of the copy is edited (`edits`), on no version the server has (0), so that every record that
-    differs is weighed by its time. `back` names what goes back, as far as it was not still to be sent anyway.
+    holds. What the server has as this device knew it, or newer, is as in any pull. All else of the copy is
+    edited (`edits`), on no version the server has (0), so that every record that differs is weighed by its time.
+    `back` names what goes back, as far as it was not still to be sent anyway.
 
     `putBackTo`: up to where the server's records are as they were. One of those that this device had pulled and is not
-    here was deleted; one written later may just as well be new, from another device that was offline or an assistant. */
+    here was deleted; one written later may just as well be new, from another device that was offline or an assistant.
+    `theirs`: what is the server's to say, whatever this copy has. */
 export function afterPutBack(
   S: Doc,
   { known, edits = {} }: { known: Known; edits?: Edits },
   records: SyncedRecord[],
-  { heard, putBackTo, defaults }: { heard: Heard; putBackTo: number; defaults: Doc }
+  {
+    heard,
+    putBackTo,
+    defaults,
+    theirs
+  }: { heard: Heard; putBackTo: number; defaults: Doc; theirs: ReadonlySet<string> }
 ): { known: Known; edits: Edits; back: string[] } {
-  const shared = Math.min(putBackTo, heard.pulled)
   const there = latestOf(records)
   const local = localRecords(S, known)
-  const next: Edits = {}
-  const back: string[] = []
+  const next: { known: Known; edits: Edits; back: string[] } = { known: {}, edits: {}, back: [] }
+  const survived = (key: string) => {
+    const [k, r] = [known[key], there.get(key)]
+    return !!k && !!r && r.seq <= putBackTo && r.version >= k.v
+  }
+  for (const [key, k] of Object.entries(known)) {
+    if (survived(key)) next.known[key] = k
+    else if (local.has(key) || there.get(key)?.deleted === false) next.known[key] = { ...k, v: 0 }
+  }
   const note = (key: string, h: string) => {
     const e = editOf(edits, key, { h })
-    if (e && e.at !== DEFAULT_AT) next[key] = notedAt(e)
-    else {
-      next[key] = { at: heard.sent?.[key] ?? heard.at, h }
-      back.push(key)
+    if (survived(key)) {
+      if (e) next.edits[key] = notedAt(e)
+      return
     }
+    if (e && e.at !== DEFAULT_AT) next.edits[key] = notedAt(e)
+    else {
+      next.edits[key] = { at: heard.sent?.[key] ?? heard.at, h }
+      next.back.push(key)
+    }
+    // To be sent, also when it is edited and put back as it was before that.
+    const k = next.known[key]
+    if (k) next.known[key] = { ...k, h: '' }
   }
   for (const [key, l] of local) {
     // Never chosen here; or not to be read there, which says nothing of which is the later one.
     if (isDefault(l, known[key], defaults) || (there.get(key)?.unread && !editOf(edits, key, l))) continue
-    note(key, l.h)
+    if (!theirs.has(key)) note(key, l.h)
   }
+  const had = (r: SyncedRecord) => r.seq <= Math.min(putBackTo, heard.pulled)
   for (const [key, r] of there) {
     if (r.deleted || local.has(key)) continue
-    const deletedHere = !!editOf(edits, key, undefined)
-    if (deletedHere || (r.seq <= shared && !r.unread && !known[key]?.unread)) note(key, '')
+    if (editOf(edits, key, undefined) || (had(r) && !r.unread && !known[key]?.unread)) note(key, '')
   }
-  const kept = Object.entries(known).filter(([key]) => local.has(key) || there.get(key)?.deleted === false)
-  return { known: Object.fromEntries(kept.map(([key, k]) => [key, { ...k, v: 0 }])), edits: next, back }
+  return next
 }
 
 const notedAt = ({ at, h, early }: Edit): Edit => (early === undefined ? { at, h } : { at, h, early })
