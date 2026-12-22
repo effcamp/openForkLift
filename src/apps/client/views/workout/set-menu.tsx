@@ -34,7 +34,7 @@ function setRestDefault({ S, entry, entryIdx }: Block, i: number): number {
   const all = S.active.entries
   const unit = supersetUnits(all).find(u => u.includes(entryIdx)) ?? [entryIdx]
   const own = { idx: entryIdx, sec: pyramidRestFor(entry.target, entry.sets, i) }
-  const work = restSecFor(all, unit, id => defaultRest(S, id), own)
+  const work = restSecFor(all, unit, (id, cfg) => defaultRest(S, id, cfg), own)
   return warmupRestSecFor(entry, i, work, S.warmupRestSec)
 }
 

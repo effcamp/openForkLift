@@ -965,7 +965,7 @@
   },
   "src/apps/client/lib/workout-keys.ts": {
    "typescript(no-unsafe-assignment)": 2,
-   "typescript(no-unsafe-member-access)": 2,
+   "typescript(no-unsafe-member-access)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "typescript(switch-exhaustiveness-check)": 1
   },

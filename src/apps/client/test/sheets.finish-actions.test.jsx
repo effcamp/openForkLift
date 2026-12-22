@@ -49,4 +49,14 @@ describe('finish summary: the way out', () => {
     expect(tiles.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     expect(host.querySelector('.bodymap, [data-keep-in-routine]')?.compareDocumentPosition(row) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy()
   })
+
+  it('is followed by last time and next time, before the body map', async () => {
+    act(() => finishWorkoutNow())
+    renderTopSheet()
+    await settle()
+    const heads = [...host.querySelectorAll('h4.sec')].map(h => h.textContent)
+    const at = heads.indexOf('Last time and next time')
+    expect(at).toBeGreaterThanOrEqual(0)
+    expect(heads.indexOf('What you just trained')).toBe(at + 1)
+  })
 })

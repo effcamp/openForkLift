@@ -10,14 +10,14 @@
 //
 // Groups that run on the clock (circuits, AMRAP, EMOM, intervals) are the app's (lib/circuit.ts), so the
 // caller hands their rule in (ClockRule).
-import { hasOpenSets } from './cut-sets.ts'
+import { isOpen } from './cut-sets.ts'
 import { distanceKmOf } from './distance.ts'
 import { BURST_MS, FORGOTTEN_GAP_MS } from './finish-workout.ts'
 import { modeOf, supersetUnits, type Unit } from './history.ts'
 import type { Entry, SetRow, State, Workout } from './model.ts'
 import { defaultRest } from './rest-defaults.ts'
-import { pickedSetRest, restInUnit, SWITCH_SIDES_SEC } from './rest-in-unit.ts'
-import { sideRestFor, transitionRestFor } from './supersetFlow.ts'
+import { pickedSetRest, restInUnit, restIntoNext, SWITCH_SIDES_SEC } from './rest-in-unit.ts'
+import { sideRestFor } from './supersetFlow.ts'
 import { clustersOf, dropsOf, hasCompletedWork, isSideSet, isWarmupRow } from './workout-model.ts'
 import { elapsedMs, isPaused, pausedBetween, pauseSpans } from './workout-pause.ts'
 
@@ -83,7 +83,8 @@ function median(list: readonly number[]): number {
 
 const modeAt = (e: Entry): string => modeOf({ ...e.target, id: e.id })
 /** Whether a set says itself how long it takes. */
-const isTimed = (e: Entry): boolean => modeAt(e) === 'time' || modeAt(e) === 'cardio'
+const isCardio = (e: Entry): boolean => modeAt(e) === 'cardio'
+const isTimed = (e: Entry): boolean => modeAt(e) === 'time' || isCardio(e)
 
 function cardioSec(row: SetRow, target: Entry['target']): number {
   const speed = num(row.speed)
@@ -235,9 +236,9 @@ interface Ctx {
 
 function restBetween({ S, A }: Ctx, unit: Unit, from: At, to: At): number {
   const rest = restInUnit(S, A.entries, unit, from.idx, from.i)
-  // No timer: meant between warm-ups and for a set that was told so, else it is only a rest nobody times.
-  if (rest > 0 || pickedSetRest(from.e, from.i) !== null || isWarmupRow(to.row)) return rest
-  return defaultRest(S, from.e.id) || REST_SEC
+  // No timer: meant between warm-ups, after cardio and for a set that was told so, else it is only a rest nobody times.
+  if (rest > 0 || pickedSetRest(from.e, from.i) !== null || isWarmupRow(to.row) || isCardio(from.e)) return rest
+  return defaultRest(S, from.e.id, from.e.target) || REST_SEC
 }
 
 /** A set after another one of its exercise or superset. `wraps`: a superset's round is over, so it rests. */
@@ -264,12 +265,12 @@ const sameSet = (from: At, to: At): boolean => otherSide(from, to) || (from.idx 
 /** The first set of an exercise: getting there, setting it up, and the set. */
 function stepInto({ S, A, pace }: Ctx, before: Unit | null, to: At): Step {
   const work = setSec(to.e, to.row)
-  const rest = before ? (transitionRestFor(A.entries, before, S.nextRestSec) ?? 0) : 0
+  const rest = before ? (restIntoNext(S, A.entries, before) ?? 0) : 0
   return { sec: (pace.setup ?? Math.max(SETUP_SEC, rest)) + work, work, timed: isTimed(to.e) }
 }
 
 const openSets = (e: Entry | undefined, idx: number): At[] =>
-  e && hasOpenSets(e) ? e.sets.flatMap((row, i) => (row.done ? [] : [{ idx, i, e, row }])) : []
+  e ? e.sets.flatMap((row, i) => (isOpen(e, i) ? [{ idx, i, e, row }] : [])) : []
 
 /** The open sets of a unit in the order they come, after `last` when the unit is the one you are in. */
 function stepsOf(ctx: Ctx, unit: Unit, last: At | null, before: Unit | null): Step[] {

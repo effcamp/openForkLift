@@ -1429,6 +1429,8 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 .setph{margin:8px 0 2px;font-size:var(--fs-caption);font-weight:500;color:var(--label-2);display:flex;align-items:center;gap:10px}
 .setph::after{content:'';flex:1;height:1px;background:var(--sep)}
 .setsep{height:1px;background:var(--sep);margin:9px 0}
+/* a warm-up passed over: the work sets began without it */
+.passed>:not(.setph){opacity:.45}
 /* the per-side wrapper carries its own .n (the set number in front of the L/R rows) */
 .setrow .n,.setrow-side>.n{
   width:24px;height:24px;border-radius:50%;background:var(--surface-2);color:var(--label-2);

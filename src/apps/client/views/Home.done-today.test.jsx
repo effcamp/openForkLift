@@ -8,7 +8,8 @@ import { createRoot } from 'react-dom/client'
 import { useStore } from '../store/useStore.ts'
 import { workoutDetailSheet } from '../sheets.tsx'
 import { startOrPreview } from '../components/StartSheets.tsx'
-import { todayISO } from '@forklift/core/format'
+import { DAYN, todayISO } from '@forklift/core/format'
+import { weekdayOf } from '@forklift/core/time'
 import Home from './Home.tsx'
 
 vi.mock('../components/FoodHome.tsx', () => ({ default: () => null, foodOnHome: () => false })) // asks the server
@@ -76,5 +77,37 @@ describe('Home: the today row once today is done', () => {
     act(() => { rows[1].dispatchEvent(new MouseEvent('click', { bubbles: true })) })
     expect(workoutDetailSheet.mock.calls[1][0].id).toBe('w2')
     expect(startOrPreview).not.toHaveBeenCalled()
+  })
+
+  describe('names the next training day', () => {
+    // Pull is planned for the day after tomorrow, Push for today only.
+    const today = weekdayOf(todayISO())
+    const plan = {
+      routines: [...routines, { id: 'r2', name: 'Pull', emoji: null, ex: [{ id: '0025' }] }],
+      week: { [today]: ['r1'], [(today + 2) % 7]: ['r2'] },
+    }
+    const done = (id, ids, start) => ({ id, name: id, d: todayISO(), start, end: start + 1000, routineIds: ids, entries: [] })
+    const lines = () => [...host.querySelectorAll('.today-row')].map(r => r.querySelector('.ss')?.textContent ?? null)
+    const NEXT = `Next: ${DAYN[(today + 2) % 7]}, Pull`
+
+    it('once today is done, not while it is open', () => {
+      setS(plan)
+      act(() => root.render(<Home />))
+      expect(lines()).not.toContain(NEXT)
+      act(() => setS({ ...plan, workouts: [done('w1', ['r1'], Date.now())] }))
+      expect(lines()).toEqual([NEXT])
+    })
+
+    it('without today’s own weekday when the plan has one day a week', () => {
+      setS({ ...plan, week: { [today]: ['r1'] }, workouts: [done('w1', ['r1'], 1000)] })
+      act(() => root.render(<Home />))
+      expect(lines()).toEqual(['Next: in a week, Push'])
+    })
+
+    it('once, under the last of two sessions', () => {
+      setS({ ...plan, workouts: [done('w1', ['r1'], 1000), done('w2', [], 5000)] })
+      act(() => root.render(<Home />))
+      expect(lines()).toEqual([null, NEXT])
+    })
   })
 })

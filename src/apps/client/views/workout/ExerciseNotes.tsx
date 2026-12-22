@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactNode } from 'react'
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { t } from '@forklift/core/i18n'
 import { exNoteFor, pinnedNoteFor } from '@forklift/core/history'
 import { fmtDate } from '@forklift/core/format'
@@ -52,7 +53,7 @@ export function ExerciseNotes({ b }: { b: Block }) {
   const gym = gymNoteFor(S, entry.id)
   // Only while there is still work left: once the exercise is finished, a note telling you what to do in it
   // is behind you, and the block is already long.
-  const pinned = entry.sets.some(s => !s.done) ? pinnedNoteFor(S, entry.id) : null
+  const pinned = hasOpenSets(entry) ? pinnedNoteFor(S, entry.id) : null
   return (
     <>
       {cfg.note && <div className="exnote">{cfg.note}</div>}
