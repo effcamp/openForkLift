@@ -300,15 +300,10 @@ function switchToFollow(S: State, got: SyncedRecord[], chosen?: number): UnitSwi
   const [unit, set] = [latest.get(UNIT), latest.get(UNIT_SET)]
   const to = unit?.data
   if (unit?.deleted || (to !== 'kg' && to !== 'lb') || to === (S.unit || 'kg')) return null
-  // A profile from before `unitSet` has none (pullRecords asked once more).
+  // A profile from before `unitSet` has none (readWhole asked once more).
   const { at = 0, convert = true } = (set?.data ?? {}) as { at?: number; convert?: boolean }
   return chosen !== undefined && at <= chosen ? null : { to, convert }
 }
-
-// Read between the two writes of a unit chosen elsewhere by a backup, or by an app from before the server switched: how it was
-// switched is not said yet.
-const switchHalfRead = (S: State, read: SyncedRecord[]) =>
-  !!switchToFollow(S, read) && !read.some(r => keyOf(r.kind, r.id) === UNIT_SET)
 
 const unitChosenAt = (r: Recs, S: State) => editOf(r.edits ?? {}, UNIT, { h: hashOf(S.unit || 'kg') })?.at
 
@@ -363,9 +358,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   let pages: Pages | null
   ctx.settled.add(settled)
   try {
-    const ask = () => readPages(ctx, tok, r.cursor, asked)
-    pages = await ask()
-    if (pages && !neverSynced(r) && switchHalfRead(ctx.get().S, pages.read)) pages = await ask()
+    pages = await readWhole(ctx, tok, r, asked)
   } finally {
     ctx.settled.delete(settled)
   }
@@ -464,6 +457,15 @@ async function readPages(ctx: Ctx, tok: Session, since: number, heard?: Heard): 
     if (!res.more) return { read, since, start: res.start ?? null, now, putBackTo, anew }
     if (res.start) heard = heardAll(heard, res.start, since, now)
   }
+}
+
+// What was written since the last pull. A unit without how it was switched was read between the two writes of one chosen by a
+// backup, or by an app from before the server switched: asked once more then.
+async function readWhole(ctx: Ctx, tok: Session, r: Recs, heard?: Heard): Promise<Pages | null> {
+  const ask = () => readPages(ctx, tok, r.cursor, heard)
+  const pages = await ask()
+  if (!pages || neverSynced(r) || !switchToFollow(ctx.get().S, pages.read)) return pages
+  return latestOf(pages.read).has(UNIT_SET) ? pages : ask()
 }
 
 // When the server was put back to an earlier backup, `read` is all it holds by now: this copy is what is to go there,
