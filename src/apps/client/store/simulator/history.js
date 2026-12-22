@@ -61,8 +61,8 @@ export function createHistory(first) {
         before that either: that one was lost already, or is kept somewhere to come back.
         `byTime`: among them is one that knows when each reading was deleted. What the older copy brought back is then
         deleted again, also when an edit since was made on it. */
-    notePutBack(was, is, devices, { byTime = false } = {}) {
-      const kept = [is, ...devices]
+    notePutBack(was, is, devices, { saved = devices, byTime = false } = {}) {
+      const kept = [is, ...saved]
       for (const [key, edits] of records) {
         if (byTime && key.startsWith('weigh-in')) for (const e of edits) for (const t of times(e.before)) if (!times(e.t).includes(t)) deletedBefore.add(`${key} ${t}`)
         const may = mayStand(key, edits)

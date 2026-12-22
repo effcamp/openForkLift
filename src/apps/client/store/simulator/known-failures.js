@@ -80,14 +80,14 @@ export const KNOWN = [
     ]),
   },
   {
-    cause: 'the assistant put a list in another order while the answer to a push of this device was still on its way: the device takes the places it knows for later ones, and the list ends in an order nobody made',
+    cause: 'a list was put in another order while the answer to a push was still on its way: the device that waits for it sends the places it knows as later ones, and the list ends in an order nobody made',
     issue: '#502',
-    often: 1,
-    beside: 1,
+    often: 0,
+    beside: 0,
     kinds: ['order'],
     needs: [
       run => change(run, s => (s.do === 'link' && s.to === 'slow' ? { ...s, to: 'up' } : s)),
-      run => change(run, s => !(s.what === 'move routine' && s.by === 'assistant') && s),
+      run => change(run, s => s.what !== 'move routine' && s),
     ],
     run: runOf([
       { ...link('other', 'slow'), wait: 2000 }, edit('other', 'add routine', 45, { y: 40, kg: 160 }), edit('other', 'write note', 19, { y: 13, kg: 130, wait: 5000 }),

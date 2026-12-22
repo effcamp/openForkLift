@@ -197,11 +197,11 @@ export async function letGoOfOld(ctx: Ctx): Promise<void> {
 // A browser may have no room for both. All is on the server by now, so the new one takes the room of the old.
 function roomOfOld(ctx: Ctx): boolean {
   if (MOBILE) return false
-  const was = localStorage.getItem(COPY)
-  localStorage.removeItem(COPY)
+  const was = ALL_KEYS.map(key => [key, localStorage.getItem(key)] as const)
+  for (const [key] of was) localStorage.removeItem(key)
   void saveNow(ctx) // at once, in a browser
   if (!ctx.get().unsaved) return true
-  if (was) localStorage.setItem(COPY, was)
+  for (const [key, text] of was) if (text !== null) localStorage.setItem(key, text)
   return false
 }
 

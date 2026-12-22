@@ -337,7 +337,10 @@ const SERVER = {
     const { server } = game.w
     const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
-    game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : []), { byTime: !!game.newer })
+    const there = game.devices.filter(d => signedIn(d.process))
+    const copies = list => list.map(d => shown(copyOf(d.process))).concat(game.newer ? [shown(game.newer.doc())] : [])
+    // What a device could not save is gone if the app stops before it has sent it back.
+    game.history.notePutBack(was, shown(server.profile()), copies(there), { saved: copies(there.filter(d => !saysUnsaved(d.process))), byTime: !!game.newer })
     game.order.sure = false
   },
 }
