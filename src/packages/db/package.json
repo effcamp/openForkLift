@@ -7,6 +7,7 @@
   "type": "module",
   "exports": {
     ".": "./index.ts",
+    "./pretend-server": "./test/pretend-server.ts",
     "./records": "./records.ts",
     "./schema": "./schema.ts"
   },
