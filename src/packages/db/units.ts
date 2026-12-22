@@ -39,14 +39,14 @@ export function dataIn<R extends InUnit>(records: R[], to: Unit, profile: Unit):
   const out = new Map<R, unknown>()
   if (!old.length) return out
   // What the conversion of one record reads of the others: exercises with a unit of their own, and the bars.
-  const pins = records.filter(r => r.kind === 'map_entry' && r.id.startsWith('exUnit:'))
-  const exUnit = Object.fromEntries(pins.map(r => [placeOf(r).key, r.data]))
+  const exUnit: Doc = {}
+  for (const r of records) if (r.kind === 'map_entry' && r.id.startsWith('exUnit:')) exUnit[r.id.slice(7)] = r.data
   const barDefaults = records.find(r => r.kind === 'setting' && r.id === 'barDefaults')?.data
   const customEx = records.filter(r => r.kind === 'exercise').map(r => r.data)
   withCustom(customEx, () => {
     for (const r of old) {
       const { field, key } = placeOf(r)
-      const own = key === null ? r.data : r.kind in LIST_KINDS ? [r.data] : { [key]: r.data }
+      const own: unknown = key === null ? r.data : r.kind in LIST_KINDS ? [r.data] : { [key]: r.data }
       const part = { barDefaults, exUnit, [field]: own, unit: from } as unknown as State
       try {
         const turned = (convertStateUnit(part, to) as unknown as Doc)[field]

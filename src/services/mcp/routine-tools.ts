@@ -13,7 +13,15 @@ import { defineTool } from './tool.ts'
 import { getRoutine, type ProfileState } from './tools.ts'
 import { localUid, invalidate, withProfile, currentProfile } from './state.ts'
 import { apiConfig, apiCall, McpError, type CallAnswer, type FetchImpl } from './api-client.ts'
-import { profileDoc, retryFrom, startWrite, unitProblem, unitsFirstRead, WRITE_LIMIT } from './write-tools.ts'
+import {
+  profileDoc,
+  retryFrom,
+  startWrite,
+  unitsOfCall,
+  WRITE_LIMIT,
+  type Units,
+  type UnitsSaid
+} from './write-tools.ts'
 import { stdioConfig, type StdioConfig } from './config.ts'
 import {
   createRoutine,
@@ -40,12 +48,11 @@ interface Done {
   dropped?: Record<string, unknown>
 }
 type Outcome = Done | { problems: unknown[] }
-type Units = ReturnType<typeof unitsFirstRead>
 interface PlanWrite {
   /** `units`: what the numbers of the call are in, also when it is tried again on a profile switched since. */
   change: (S: ProfileState, units: Units) => Outcome
   /** The units the call says, and the weights in it. */
-  said?: { unit?: 'kg' | 'lb'; speed_unit?: 'kmh' | 'mph'; weights: (number | undefined)[] }
+  said?: UnitsSaid
   exact?: number | null
   dryRun?: boolean
   env: StdioConfig
@@ -95,17 +102,18 @@ async function writePlan({
     dryRun,
     full: `already ${WRITE_LIMIT} saves in the last hour, the most this takes in one go; nothing was saved`
   })
+  const unitsIn = unitsOfCall(said)
+  const changed = (S: ProfileState) => {
+    const read = unitsIn(S)
+    return 'problem' in read ? { problems: [read.problem] } : change(S, read.units)
+  }
   let got: CallAnswer<'data'> = await apiCall(cfg, 'data', opts)
-  let units: Units | null = null
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const doc = profileDoc(got)
     const rev = got.body?.rev ?? 0
     if (exact != null && rev !== exact) return movedOn(exact, rev)
     const S = structuredClone(doc) as ProfileState
-    const unclear = units ? null : unitProblem(S, said.unit, said.weights)
-    if (unclear) return notSaved([unclear])
-    units ??= unitsFirstRead(S, said)
-    const out = change(S, units)
+    const out = changed(S)
     if (out.problems) return notSaved(out.problems)
     const shown = view(S, out)
     if (dryRun) return { saved: false, dry_run: true, would_save: shown, revision: rev }

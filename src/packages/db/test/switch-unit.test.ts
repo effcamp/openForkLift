@@ -24,7 +24,7 @@ import {
   unitSwitch,
   writeDiff
 } from '../index.ts'
-import type { Change, Db, SyncedRecord, Unit } from '../index.ts'
+import type { Change, Db, Unit } from '../index.ts'
 
 type Doc = Record<string, unknown>
 type Lift = { id: string; entries: { id: string; sets: { w: number }[] }[] }
@@ -86,6 +86,12 @@ const profile = async () => plain(await loadProfile(db))
 const key = (r: { kind: string; id: string }) => r.kind + ':' + r.id
 const weightOf = (S: Doc, id: string) => (S.workouts as Lift[]).find(w => w.id === id)?.entries[0]?.sets[0]?.w
 
+const liftIn = (S: Doc, id: string): Doc => {
+  const w = (S.workouts as Lift[]).find(x => x.id === id)
+  assert.ok(w, id)
+  return w
+}
+
 /** Every record as it is stored, all columns. */
 async function stored(): Promise<Doc[]> {
   const out: Doc[] = []
@@ -94,12 +100,17 @@ async function stored(): Promise<Doc[]> {
       out.push({ kind, ...r })
   return out
 }
+async function storedLift(id: string): Promise<Doc> {
+  const row = (await stored()).find(r => r.kind === 'workout' && r.id === id)
+  assert.ok(row, id)
+  return row
+}
 let n = 0
 /** A change as a device sends it, over the version the server has now unless it says another. */
 async function change(over: Pick<Change, 'kind' | 'id'> & Partial<Change>): Promise<Change> {
   const [row] = await db.$client<{ version: number }[]>`
     select version from ${db.$client(TABLE_NAMES[over.kind])} where id = ${over.id}`
-  return { opId: `op-${++n}`, baseVersion: row?.version ?? 0, at: Date.now(), ...over } as Change
+  return { opId: `op-${++n}`, baseVersion: row?.version ?? 0, at: Date.now(), ...over }
 }
 const push = async (...changes: (Pick<Change, 'kind' | 'id'> & Partial<Change>)[]) =>
   applyChanges(db, await Promise.all(changes.map(change)))
@@ -130,8 +141,8 @@ void test('converted: the whole profile as convertStateUnit has it, every record
   const { records, cursor } = await changesSince(db, start)
   // First that it was switched, then the records with other numbers now: each once, and no others.
   assert.deepEqual(records.slice(0, 2).map(key), ['setting:unit', 'setting:unitSet'])
-  assert.equal(records[0]!.seq, is.seq)
-  assert.equal(records[0]!.version, 2)
+  assert.equal(records[0]?.seq, is.seq)
+  assert.equal(records[0]?.version, 2)
   assert.equal(cursor, await currentCursor(db))
   assert.equal(new Set(records.map(key)).size, records.length)
   const numbers = ['weigh_in:', 'map_entry:barWeights:', 'map_entry:exWeights:', 'setting:targetW', 'setting:rateGoal']
@@ -157,13 +168,11 @@ void test('only the label: every number stays, and no record but the two setting
 
 void test('converting is no edit: each record keeps the time of its last one', async () => {
   const at = Date.UTC(2026, 11, 5)
-  await push({ kind: 'workout', id: 'w1', at, data: (DOC.workouts as Doc[])[0], unit: 'kg' })
+  await push({ kind: 'workout', id: 'w1', at, data: liftIn(DOC, 'w1'), unit: 'kg' })
   await switchUnit(db, 'lb', true)
-  const rows = await stored()
-  const editedAt = (id: string) => Number(rows.find(r => r.kind === 'workout' && r.id === id)!.edited_at)
-  assert.equal(editedAt('w1'), at)
+  assert.equal(Number((await storedLift('w1')).edited_at), at)
   // An edit made on another device after that, before it heard of the switch, still wins; one from before loses.
-  const w1 = (inUnit(DOC, 'lb').workouts as Doc[])[0]!
+  const w1 = liftIn(inUnit(DOC, 'lb'), 'w1')
   const [late] = await push({
     kind: 'workout',
     id: 'w1',
@@ -172,9 +181,9 @@ void test('converting is no edit: each record keeps the time of its last one', a
     unit: 'lb',
     data: { ...w1, note: 'x' }
   })
-  assert.equal(late!.status, 'ok')
+  assert.equal(late?.status, 'ok')
   const [old] = await push({ kind: 'workout', id: 'w1', baseVersion: 1, at: at - 1000, unit: 'lb', data: w1 })
-  assert.equal(old!.status, 'kept')
+  assert.equal(old?.status, 'kept')
 })
 
 void test('there and back, ten times: no further from the start than the first time', async () => {
@@ -188,7 +197,7 @@ void test('there and back, ten times: no further from the start than the first t
   }
   // Home again to the number, but for the exercise with a unit of its own, which the app has always kept to 0.0001.
   for (const id of ['w1', 'w3']) assert.equal(weightOf(back, id), weightOf(DOC, id))
-  assert.ok(Math.abs(weightOf(back, 'w2')! - 35) < 0.00011)
+  assert.ok(Math.abs(Number(weightOf(back, 'w2')) - 35) < 0.00011)
 })
 
 void test('asked twice, also with the other choice: the second changes nothing', async () => {
@@ -231,7 +240,7 @@ void test('a record that cannot be read stays as it is, and does not keep the re
   const broken = { id: 'w9', d: '2026-12-05', entries: 'none' }
   await db.$client`insert into gym.workouts (id, data, unit) values ('w9', ${JSON.stringify(broken)}, 'kg')`
   await switchUnit(db, 'lb', true)
-  const row = (await stored()).find(r => r.id === 'w9')!
+  const row = await storedLift('w9')
   assert.deepEqual([row.data, row.unit], [broken, 'kg'])
   assert.equal(weightOf(await loadProfile(db), 'w1'), 182)
 })
@@ -293,13 +302,13 @@ const kgAndLb = async () => new Set((await stored()).filter(r => r.kind === 'wor
 void test('an old app that stopped halfway through its switch: the document is in one unit, for a token to read and write', async () => {
   await oldSwitch('lb', true)
   const lb = inUnit(DOC, 'lb')
-  await push({ kind: 'workout', id: 'w1', at: 0, unit: 'lb', data: (lb.workouts as Doc[])[0] })
+  await push({ kind: 'workout', id: 'w1', at: 0, unit: 'lb', data: liftIn(lb, 'w1') })
   assert.deepEqual(await kgAndLb(), new Set(['kg', 'lb']))
   const S = await loadProfile(db)
   assert.deepEqual(plain(S), lb)
   // The token changes one that is still in kg: written in lb, and nothing else is touched.
   const after = structuredClone(S)
-  ;(after.workouts as Doc[]).find(w => w.id === 'w3')!.note = 'mine'
+  liftIn(after, 'w3').note = 'mine'
   await writeDiff(db, S, after, Date.now(), await settledCursor(db))
   assert.deepEqual(plain(await loadProfile(db)), plain(after))
 })
@@ -308,16 +317,16 @@ for (const convert of [true, false])
   void test(`an old app stopped halfway, then a switch back here (${convert ? 'converted' : 'only the label'}): nothing is converted twice`, async () => {
     await oldSwitch('lb', true)
     const lb = inUnit(DOC, 'lb')
-    await push({ kind: 'workout', id: 'w1', at: 0, unit: 'lb', data: (lb.workouts as Doc[])[0] })
+    await push({ kind: 'workout', id: 'w1', at: 0, unit: 'lb', data: liftIn(lb, 'w1') })
     await switchUnit(db, 'kg', convert)
     const S = await profile()
     if (convert) {
       // What it had not converted yet never left kg.
       for (const id of ['w1', 'w2', 'w3']) assert.equal(weightOf(S, id), weightOf(DOC, id))
-      assert.equal((S.routines as { ex: Doc[] }[])[0]!.ex[0]!.weight, 80)
+      assert.equal((S.routines as { ex: Doc[] }[])[0]?.ex[0]?.weight, 80)
     } else assert.deepEqual(S, { ...lb, unit: 'kg' })
     // The rest of what the old app had to send is in lb, and is refused.
-    const rest = await push({ kind: 'workout', id: 'w3', at: 0, unit: 'lb', data: (lb.workouts as Doc[])[2] })
+    const rest = await push({ kind: 'workout', id: 'w3', at: 0, unit: 'lb', data: liftIn(lb, 'w3') })
     assert.deepEqual(
       rest.map(r => [r.status, r.status === 'invalid' && r.error]),
       [['invalid', OTHER_UNIT]]
@@ -327,7 +336,7 @@ for (const convert of [true, false])
 
 void test('an old app that switched offline to the unit the server was put in meanwhile: converted once', async () => {
   const lb = inUnit(DOC, 'lb')
-  const w1 = (await stored()).find(r => r.kind === 'workout' && r.id === 'w1')!
+  const w1 = await storedLift('w1')
   await switchUnit(db, 'lb', true)
   const was = await profile()
   // Its own switch, and its own conversion over the version from before: the numbers are the same ones.
@@ -338,7 +347,7 @@ void test('an old app that switched offline to the unit the server was put in me
     at: 0,
     baseVersion: w1.version as number,
     unit: 'lb',
-    data: (lb.workouts as Doc[])[0]
+    data: liftIn(lb, 'w1')
   })
   assert.deepEqual(await profile(), was)
   assert.deepEqual(was, lb)
@@ -346,7 +355,7 @@ void test('an old app that switched offline to the unit the server was put in me
 
 void test('an old app that has not heard of the switch: its edit in the old unit is refused until it converts it', async () => {
   await switchUnit(db, 'lb', true)
-  const cur = (await stored()).find(r => r.kind === 'workout' && r.id === 'w1')!
+  const cur = await storedLift('w1')
   const kg = lift('w1', '2026-12-01', 90)
   const edit = {
     opId: 'late-1',
@@ -356,11 +365,11 @@ void test('an old app that has not heard of the switch: its edit in the old unit
     at: Date.now()
   }
   const [no] = await applyChanges(db, [{ ...edit, unit: 'kg', data: kg }])
-  assert.deepEqual([no!.status, no!.status === 'invalid' && no!.error], ['invalid', OTHER_UNIT])
+  assert.deepEqual(no, { opId: 'late-1', status: 'invalid', error: OTHER_UNIT })
   // The same change again under its own name, with its numbers brought over.
   const [ok] = await applyChanges(db, [
     { ...edit, unit: 'lb', data: { ...kg, entries: [{ id: '0025', sets: [set(198.5)] }] } }
   ])
-  assert.equal(ok!.status, 'ok')
+  assert.equal(ok?.status, 'ok')
   assert.equal(weightOf(await loadProfile(db), 'w1'), 198.5)
 })

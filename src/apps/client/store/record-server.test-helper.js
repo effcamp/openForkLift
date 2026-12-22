@@ -97,6 +97,12 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
   server.seen = () => [...recs.values()].map(r => clone(r))
   if (initial) server.write(initial, 0)
 
+  /** sync.switchUnit. */
+  const switchUnit = ({ unit, convert, ...asked }) => {
+    const was = rules.serverStart(heardIn(asked))
+    return { ...(was.putBackTo !== null ? rules.unitSwitch() : rules.switchUnit(unit, convert)), ...was }
+  }
+
   api.mockImplementation(async (path, opts) => {
     if (server.failing) throw server.failing
     for (const r of routes) if (typeof r.match === 'string' ? path === r.match : r.match(path, opts)) return r.answer(path, opts)
@@ -114,11 +120,7 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
       posts.push(changes)
       return { results: apply(changes), cursor: rules.cursor(), ...was }
     }
-    if (path === '/api/gym/unit' && opts?.method === 'POST') {
-      const { unit, convert, ...asked } = JSON.parse(opts.body)
-      const was = rules.serverStart(heardIn(asked))
-      return { ...(was.putBackTo !== null ? rules.unitSwitch() : rules.switchUnit(unit, convert)), ...was }
-    }
+    if (path === '/api/gym/unit') return switchUnit(JSON.parse(opts.body))
     if (fallback) return fallback(path, opts)
     throw new Error('unexpected ' + (opts?.method || 'GET') + ' ' + path)
   })

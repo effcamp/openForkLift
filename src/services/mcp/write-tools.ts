@@ -347,7 +347,7 @@ const profileUnit = (S: ProfileState) => (S.unit === 'lb' ? 'lb' : 'kg')
 /** What is wrong with weights that came without a unit, once the profile has been switched between kg and lb: whoever
  *  sent them may have read it before that, and 100 kg would be saved as 100 lb (#470). A profile that was never
  *  switched has only ever been in one. */
-export const unitProblem = (S: ProfileState, unit: string | undefined, weights: (number | undefined)[]) =>
+const unitProblem = (S: ProfileState, unit: string | undefined, weights: (number | undefined)[]) =>
   unit || !S.unitSet || !weights.some(w => w)
     ? null
     : {
@@ -355,12 +355,27 @@ export const unitProblem = (S: ProfileState, unit: string | undefined, weights: 
         problem: `the profile was switched between kg and lb and is in ${profileUnit(S)} now: say which of the two these weights are in`
       }
 
-/** The units of a description that names none, as the profile was when first read: a retry after another device
- *  switched kg ↔ lb reads the same numbers the same way. */
-export const unitsFirstRead = (S: ProfileState, said: { unit?: 'kg' | 'lb'; speed_unit?: 'kmh' | 'mph' }) => ({
-  unit: said.unit ?? profileUnit(S),
-  speed_unit: said.speed_unit ?? speedUnitOf(S)
-})
+/** The units a call says, and the weights it has. */
+export interface UnitsSaid {
+  unit?: 'kg' | 'lb'
+  speed_unit?: 'kmh' | 'mph'
+  weights: (number | undefined)[]
+}
+export interface Units {
+  unit: 'kg' | 'lb'
+  speed_unit: 'kmh' | 'mph'
+}
+/** What the numbers of a call are in, for each try of it: where it names no unit, that of the profile as it was when first
+ *  read, so a retry after another device switched kg ↔ lb reads the same numbers the same way. */
+export function unitsOfCall({ unit, speed_unit, weights }: UnitsSaid) {
+  let units: Units | null = null
+  return (S: ProfileState): { units: Units } | { problem: { field: string; problem: string } } => {
+    const problem = units ? null : unitProblem(S, unit, weights)
+    if (problem) return { problem }
+    units ??= { unit: unit ?? profileUnit(S), speed_unit: speed_unit ?? speedUnitOf(S) }
+    return { units }
+  }
+}
 
 const notLogged = (problems: logLib.LogProblem[]) => ({
   logged: false,
@@ -414,25 +429,23 @@ export const logWorkout = defineTool({
     // Today, and a start time the user said ("18:00"), are theirs: on the profile's clock, not on
     // this process's, which in a container is UTC (state.ts useZoneOf, #92).
     useZoneOf(got.body?.state)
-    let units: ReturnType<typeof unitsFirstRead> | null = null,
-      meanings: Meanings | null = null
+    const unitsIn = unitsOfCall({ ...params, weights: params.exercises.flatMap(ex => ex.sets.map(x => x.weight)) })
+    let meanings: Meanings | null = null
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const doc = profileDoc(got)
       // The document exactly as the server sent it, plus the workout: anything else in the PUT —
       // a default filled in here — would be stamped as an edit made now and land on every device.
       const S = structuredClone(doc) as ProfileState
-      const weights = params.exercises.flatMap(ex => ex.sets.map(x => x.weight))
-      const unclear = units ? null : unitProblem(S, params.unit, weights)
-      if (unclear) return notLogged([unclear])
-      units ??= unitsFirstRead(S, params)
-      const input = inputOf({ ...params, ...units, date: params.date || dayOf(now) })
+      const read = unitsIn(S)
+      if ('problem' in read) return notLogged([read.problem])
+      const input = inputOf({ ...params, ...read.units, date: params.date || dayOf(now) })
       // The profile's own exercises indexed for the build, as the app has them: a custom one-arm
       // dumbbell press counts one bell, a custom assisted machine folds towards less help.
       const built = withCustomsIndexed(S, () => buildLoggedWorkout(S, input, { now, meanings }))
       if (built.problems) return notLogged(built.problems)
       // What each dumbbell weight meant on the first read stays what it means on a retry.
       meanings ??= Object.fromEntries(built.workout.entries.map(e => [e.id, e.target?.dbLoad || 'as']))
-      const su = units.speed_unit
+      const su = read.units.speed_unit
       if (params.dry_run) return dryRunAnswer(S, built, { now, allowDuplicate: params.allow_duplicate === true, su })
       const added = withCustomsIndexed({ customEx: [...(S.customEx ?? []), ...built.customEx] }, () =>
         appendLoggedWorkout(S, built, { now, allowDuplicate: params.allow_duplicate === true })
