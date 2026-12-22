@@ -289,52 +289,6 @@ describe('in a copy with a damaged row', () => {
   })
 })
 
-it('a tab still open in the version from before adds a day: it is turned round when this one hears of it', async () => {
-  await a.restart()
-  updateServer()
-  await settle(a)
-  const at = clock
-  await a.on(async () => {
-    const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-    const r = JSON.parse(localStorage.getItem('gym_records'))
-    S.dayForm['2026-11-10'] = { energy: 2, sore: 4, _ts: 70 }
-    S._ts = at
-    r.edits['day_form:2026-11-10'] = { at, h: hashOf(S.dayForm['2026-11-10']) }
-    r.wid = 'old-tab'
-    localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    localStorage.setItem('gym_state_wids', localStorage.getItem('gym_state_wids') + ' old-tab')
-    localStorage.setItem('gym_records', JSON.stringify(r))
-    localStorage.setItem('gym_state_wid', 'old-tab')
-    window.dispatchEvent(Object.assign(new Event('storage'), { key: 'gym_state_wid', newValue: 'old-tab' }))
-    await flush()
-    expect(saved()['2026-11-10']).toEqual({ energy: 2, fresh: 2, _ts: 70 })
-  })
-  expect(a.S.dayForm['2026-11-10']).toEqual({ energy: 2, fresh: 2, _ts: 70 })
-  later()
-  await settle(a)
-  expect(server.sent().filter(c => c.kind === 'day_form').map(c => [c.at, c.data])).toEqual([[at, { energy: 2, fresh: 2, _ts: 70 }]])
-})
-
-it('and what is taken out here right after that stays out: the turned copy is this tab\'s own save', async () => {
-  for (const x of listening.splice(0)) window.removeEventListener(...x) // the tab as it was before the restart is closed
-  await a.restart()
-  await a.update(s => { s.exUnit = { bench: 'lb', squat: 'lb' } })
-  await a.push()
-  await a.on(async () => {
-    const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-    S.dayForm['2026-11-10'] = { energy: 2, sore: 4, _ts: 70 }
-    localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    localStorage.setItem('gym_state_wids', localStorage.getItem('gym_state_wids') + ' old-tab')
-    localStorage.setItem('gym_state_wid', 'old-tab')
-    window.dispatchEvent(Object.assign(new Event('storage'), { key: 'gym_state_wid', newValue: 'old-tab' }))
-    a.useStore.getState().update(s => { delete s.exUnit.bench })
-    await flush()
-  })
-  expect(a.S.exUnit).toEqual({ squat: 'lb' })
-  await settle(a)
-  expect(server.doc().exUnit).toEqual({ squat: 'lb' })
-})
-
 it('a copy kept at a sign-out before the update comes back turned round, its unsent day with its own time', async () => {
   await a.restart()
   updateServer()

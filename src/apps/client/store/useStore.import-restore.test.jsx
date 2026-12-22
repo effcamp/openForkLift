@@ -16,7 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id).sort()
@@ -26,7 +26,7 @@ const T = Date.now() - 86400e3
 let srv, backup, other, seenByB
 const doc = () => srv.doc()
 beforeEach(() => {
-  localStorage.clear(); api.mockReset(); toast.mockReset()
+  emptied(useStore); api.mockReset(); toast.mockReset()
   const uid = 'u-' + Math.random().toString(36).slice(2)
   // w1..w3 logged and synced; the backup holds them; w4 logged; then w2 deleted
   const synced = { ...clone(DEF), workouts: [workout('w1', T - 3e6), workout('w2', T - 2e6), workout('w3', T - 1e6)] }

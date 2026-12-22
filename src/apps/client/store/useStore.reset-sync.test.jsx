@@ -15,7 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id)
@@ -31,7 +31,7 @@ const empty = S => {
   expect(S.bodyweight).toEqual([])
 }
 
-beforeEach(() => { uid = 'u-' + Math.random().toString(36).slice(2); localStorage.clear(); api.mockReset() })
+beforeEach(() => { uid = 'u-' + Math.random().toString(36).slice(2); emptied(useStore); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
 describe('Reset everything', () => {

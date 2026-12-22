@@ -14,7 +14,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
@@ -37,7 +37,7 @@ const serving = S => {
 
 beforeEach(() => {
   TZ = process.env.TZ
-  localStorage.clear()
+  emptied(useStore)
   localStorage.setItem('gym_owner', USER.id)
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })
 })

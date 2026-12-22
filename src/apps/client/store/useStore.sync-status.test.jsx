@@ -16,7 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest, aban
 
 import { api, trpcFetch } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
@@ -38,7 +38,7 @@ const inStepWith = S => { serving(S); srv.markInStep(USER.id); signedIn({ ...clo
 // key), and setUser re-asks /api/config for such a copy (#249), which would take the next test's
 // queued answer meant for its pull.
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   localStorage.setItem('gym_owner', USER.id)
   api.mockReset(); toast.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })

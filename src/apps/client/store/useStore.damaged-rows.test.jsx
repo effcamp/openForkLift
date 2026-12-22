@@ -232,7 +232,7 @@ describe('what is not damage', () => {
   it('a weigh-in given another time, the app closed before its save was numbered', async () => {
     await offline(async () => {
       await a.on(async () => {})
-      refuse = k => k === 'gym_state_wids'
+      refuse = k => k === 'gym_state_wid'
       await edit(a, S => { S.bodyweight = [{ ...S.bodyweight[0], t: 8 }] })
       refuse = () => false
       await a.restart()

@@ -15,6 +15,15 @@ const pageOrigin = () => { try { return location.origin && location.origin !== '
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
 const unitless = ({ unit, ...r }) => r
 
+/** Storage emptied under a store that several tests share. What it knew of the server it has in memory and does not read
+    again while the account stays, so another account is looked at in between. */
+export function emptied(useStore) {
+  localStorage.clear()
+  useStore.setState({ user: { id: 'nobody' } })
+  useStore.getState().unsyncedChanges()
+  useStore.setState({ user: null })
+}
+
 /** `now`: the server's own clock, where the test gives the device another. */
 export function recordServer(api, initial = null, { fallback, now = () => Date.now() } = {}) {
   const rules = pretendServer({ now })

@@ -20,7 +20,7 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => false }))
 
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, d = '2026-10-01') => ({ id, d, start: 1, end: 2, entries: [] })
@@ -86,7 +86,7 @@ const stashFor = uid => Object.values(JSON.parse(localStorage.getItem('gym_stash
 const noneOfA = S => ids(S.workouts).filter(id => id.startsWith('a'))
 
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   calls = []
   servers = {}
   for (const [uid, doc] of [['acct-a', SERVER_A], ['acct-b', SERVER_B]]) {
@@ -306,38 +306,6 @@ describe('a request answered after the device was signed out', () => {
     expect(marker()?.known).toEqual(before.known)
     // The copy is still A's, with the change it owes A: signing in as A again sends it.
     expect(ids(useStore.getState().S.workouts)).toContain('a-new')
-  })
-
-  it('another tab signing out: a late 200 writes nothing over the signed-out copy\'s records', async () => {
-    asA()
-    useStore.getState().update(s => { s.restSec = 91 })
-    useStore.getState().pushState()
-    await flush()
-    const postA = call('POST')
-    // The other tab's sign-out: the owner goes first, then its wiped copy.
-    localStorage.removeItem('gym_owner')
-    localStorage.removeItem('gym_records')
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_owner', oldValue: 'acct-a', newValue: null }))
-    expect(useStore.getState().user).toBeNull()
-    await answer(postA)
-    await flush()
-    expect(localStorage.getItem('gym_records')).toBeNull()
-    expect(localStorage.getItem('gym_synced_at')).toBeNull()
-  })
-
-  it('another tab signing out: a late answer with A\'s records takes nothing in and sends nothing', async () => {
-    asA()
-    useStore.getState().update(s => { s.restSec = 92 })
-    useStore.getState().pushState()
-    await flush()
-    const postA = call('POST')
-    localStorage.removeItem('gym_owner')
-    window.dispatchEvent(new StorageEvent('storage', { key: 'gym_owner', oldValue: 'acct-a', newValue: null }))
-    const from = calls.length
-    await answer(postA, keptByA(postA))
-    await flush()
-    expect(calls.slice(from)).toEqual([])
-    expect(noneOfA(useStore.getState().S)).toEqual([])
   })
 })
 

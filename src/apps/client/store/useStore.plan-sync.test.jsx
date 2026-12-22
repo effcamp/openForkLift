@@ -23,7 +23,7 @@ import { buildCombinedEntries } from '../lib/session-merge.ts'
 import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { convertWeight } from '@forklift/core/units'
 import { isWarmupRow } from '@forklift/core/workout-model'
-import { recordServer } from './record-server.test-helper.js'
+import { emptied, recordServer } from './record-server.test-helper.js'
 
 const BENCH = '0025'   // barbell bench press — loaded, 2.5 kg step
 const PLAN_CHANGED = 'Plan changed, so starting from your new target.'
@@ -58,7 +58,7 @@ function train(st, typed = {}) {
 }
 
 beforeEach(() => {
-  localStorage.clear()
+  emptied(useStore)
   localStorage.setItem('gym_owner', USER.id)
   api.mockReset(); toast.mockReset()
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh } })
