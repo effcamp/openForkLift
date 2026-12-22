@@ -7,8 +7,6 @@ import { isWarmupRow } from '@forklift/core/workout-model'
 import type { StoreState } from '../store/useStore.ts'
 import { applyReopen, reopenRecord } from './forgotten-workout.ts'
 import { lateTap } from './late-taps.ts'
-import { rateSet } from './live-effort.ts'
-import { restSet } from './rest-effort.ts'
 import { editChangesNothing, editCompletedSession } from './session-edit.ts'
 import { buildCombinedEntries } from './session-merge.ts'
 
@@ -63,28 +61,5 @@ describe('after a finish with warm-ups passed over', () => {
     const s = { ...finished(session([warm, set(60, true), set(60, true), set(60, true)])), startFrom: 'last' }
     const next = buildCombinedEntries(s, ['r']).entries[0]
     expect(next?.sets.filter(isWarmupRow).map(r => r.w)).toEqual([33])
-  })
-})
-
-describe('one tap for the effort', () => {
-  it('makes the sets left lighter when the set was over its target, as the box in the row does', () => {
-    const active = session([set(100, true), set(100), set(100)])
-    const e = active.entries[0]
-    if (e) e.target = { mode: 'reps', sets: 3, reps: 5, rpeTarget: 8 }
-    const s: State = { unit: 'kg', effort: 'rpe', exWeights: {}, routines: [], workouts: [], active }
-    rateSet(s, { idx: 0, i: 0 }, 0)
-    const rows = s.active?.entries[0]?.sets ?? []
-    expect(rows[0]?.rpe).toBe(10)
-    expect(rows[1]?.w).toBeLessThan(100)
-    expect(rows[0]?.w).toBe(100)
-  })
-
-  it('knows the set of a rest that came back after a reload, and none without one', () => {
-    const active = session([set(60, true), set(61, true), set(62)])
-    expect(restSet({ active }, JSON.parse('{"forIdx":0,"forSet":1}') as { forIdx: number; forSet: number })).toEqual({
-      idx: 0,
-      i: 1
-    })
-    expect(restSet({ active }, { forIdx: 0 })).toBe(null)
   })
 })

@@ -13,9 +13,6 @@ import { REST_MAX } from '../lib/duration.ts'
 import { durationSheet } from './DurationPicker.tsx'
 import { Button } from './ui.tsx'
 import Icon from './Icon.tsx'
-import { EffortRow } from './EffortRow.tsx'
-import { effortChoices, restSet, type SetRef } from '../lib/rest-effort.ts'
-import { useStore } from '../store/useStore.ts'
 
 const clock = (sec: number) => Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0')
 
@@ -222,9 +219,8 @@ function RestBar({
   timer,
   pct,
   actsRef,
-  skipFits,
-  rate
-}: BarProps & { timer: NonNullable<UIS['timer']>; actsRef: RefObject<null>; skipFits: boolean; rate: SetRef | null }) {
+  skipFits
+}: BarProps & { timer: NonNullable<UIS['timer']>; actsRef: RefObject<null>; skipFits: boolean }) {
   const addRest = useUI(s => s.addRest)
   const pauseRest = useUI(s => s.pauseRest)
   const resumeRest = useUI(s => s.resumeRest)
@@ -243,15 +239,12 @@ function RestBar({
         (timer.paused ? ' paused' : '') +
         (timer.kind === 'switch' ? ' switch' : '') +
         (timer.ready ? ' ready' : '') +
-        (autoNext ? ' auto' : '') +
-        (rate ? ' rate' : '')
+        (autoNext ? ' auto' : '')
       }
     >
       <div className="bar" aria-hidden="true">
         <i style={{ transform: `scaleX(${pct / 100})` }} />
       </div>
-      {/* Above the clock, so the rest's own buttons stand where they always do. */}
-      {rate && <EffortRow set={rate} />}
       <button
         type="button"
         className="tclock"
@@ -312,23 +305,7 @@ function RestBar({
   )
 }
 
-function useBodyClass(name: string, on: boolean) {
-  useEffect(() => {
-    document.body.classList.toggle(name, on)
-    return () => document.body.classList.remove(name)
-  }, [name, on])
-}
-
-// The set the rest on the clock is about, when it can be rated and the workout screen is open.
-function useRatedSet(on: boolean): SetRef | null {
-  const S = useStore(s => s.S)
-  const timer = useUI(s => (s.work || s.countIn ? null : s.timer))
-  const set = on ? restSet(S, timer) : null
-  return set && effortChoices(S, set) ? set : null
-}
-
-/** `inWorkout`: on the workout screen, where the bar also asks how hard the set was. */
-export default function RestTimer({ inWorkout = false }: { inWorkout?: boolean }) {
+export default function RestTimer() {
   const timer = useUI(s => s.timer)
   const work = useUI(s => s.work)
   const countIn = useUI(s => s.countIn)
@@ -338,10 +315,10 @@ export default function RestTimer({ inWorkout = false }: { inWorkout?: boolean }
   const skipFits = useSkipFits(actsRef, [!!timer && !work, t('Skip'), t('Dismiss')])
   // The page keeps room at its bottom for the bar (index.css body.resting), so the last set and
   // the Finish button can scroll clear of it.
-  useBodyClass('resting', !!on)
-  const rate = useRatedSet(inWorkout)
-  // The bar is a row taller then, and the page and the toast keep that much more room.
-  useBodyClass('rating', !!rate)
+  useEffect(() => {
+    document.body.classList.toggle('resting', !!on)
+    return () => document.body.classList.remove('resting')
+  }, [!!on])
   // The count-in's "3", "2", "1", "Go!", read out politely. Always in the page, in the same place,
   // so it is not a new region each time the bar changes from count-in to hold (a screen reader
   // reads a region that changes, not one that arrives with its words already in it).
@@ -382,7 +359,7 @@ export default function RestTimer({ inWorkout = false }: { inWorkout?: boolean }
   return (
     <>
       {say}
-      <RestBar timer={timer} pct={pct} actsRef={actsRef} skipFits={skipFits} rate={rate} />
+      <RestBar timer={timer} pct={pct} actsRef={actsRef} skipFits={skipFits} />
     </>
   )
 }

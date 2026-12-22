@@ -1,6 +1,5 @@
 // @vitest-environment happy-dom
-// What a workout no longer asks for: warm-ups you went past, a rest after a walk, and a keyboard to say how hard a
-// set was.
+// What a workout no longer asks for: warm-ups you went past, and a rest after a walk.
 import { act, type ReactNode } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
@@ -53,7 +52,7 @@ function open(entries: Entry[], more: Partial<State> = {}) {
   screen = mount(
     <MemoryRouter>
       <Workout />
-      <RestTimer inWorkout />
+      <RestTimer />
     </MemoryRouter>
   )
 }
@@ -65,17 +64,6 @@ const sheet = (): HTMLElement => {
   const top = useUI.getState().sheets.at(-1)
   return mount(top?.render(() => useUI.getState().closeSheet(top.id)))
 }
-const effort = (scope: ParentNode = screen) => [...scope.querySelectorAll<HTMLButtonElement>('.effrow button')]
-const lit = (scope?: ParentNode) =>
-  effort(scope)
-    .filter(b => b.getAttribute('aria-pressed') === 'true')
-    .map(b => b.textContent)
-const rate = (label: string, scope?: ParentNode) =>
-  act(() =>
-    effort(scope)
-      .find(b => b.textContent === label)
-      ?.click()
-  )
 
 beforeEach(() => {
   vi.useFakeTimers({ now: Date.UTC(2026, 11, 22, 12) })
@@ -114,85 +102,6 @@ describe('warm-ups you went past', () => {
     const ask = sheet()
     expect(ask.textContent).toContain('Finish workout?')
     expect(ask.textContent).not.toMatch(/unchecked/i)
-  })
-})
-
-describe('the effort of the set just done', () => {
-  const LABELS = ['0', '1', '2', '3', '4+']
-
-  it('is one tap above the rest, can be corrected and taken back', () => {
-    open([lift(BENCH, [work, work])])
-    tick(0, 0)
-    expect(effort().map(b => b.textContent)).toEqual(LABELS)
-    expect(lit()).toEqual([])
-    expect(rows(0)[0]).not.toHaveProperty('rir')
-    rate('2')
-    expect(rows(0)[0]?.rir).toBe(2)
-    rate('4+')
-    expect(rows(0)[0]?.rir).toBe(4)
-    expect(lit()).toEqual(['4+'])
-    rate('4+')
-    expect(rows(0)[0]).not.toHaveProperty('rir')
-    expect(timer()).toMatchObject({ forIdx: 0, forSet: 0 })
-  })
-
-  it('stays on the profile’s scale', () => {
-    open([lift(BENCH, [work, work])], { effort: 'rpe' })
-    tick(0, 0)
-    expect(effort().map(b => b.textContent)).toEqual(['10', '9', '8', '7', '≤6'])
-    rate('8')
-    expect(rows(0)[0]?.rpe).toBe(8)
-  })
-
-  it('stays when the rest is over, so nothing moves', () => {
-    open([lift(BENCH, [work, work])])
-    tick(0, 0)
-    act(() => vi.advanceTimersByTime(181_000))
-    expect(timer()?.ready).toBe(true)
-    expect(effort()).toHaveLength(5)
-    expect(document.body.classList.contains('rating')).toBe(true)
-  })
-
-  it('gives a per-side set the same on both sides', () => {
-    const side = { w: 20, r: 5, done: true }
-    open([lift(BENCH, [{ ...work, done: true, at: 1, sides: { L: side, R: side } }, work])])
-    act(() => useUI.getState().startRest(90, 0, { forSet: 0 }))
-    rate('1')
-    expect([rows(0)[0]?.sides?.L.rir, rows(0)[0]?.sides?.R.rir]).toEqual([1, 1])
-  })
-
-  it('is not asked for a warm-up, cardio, or with effort off', () => {
-    open([lift(BENCH, [warm, work, work]), walk({ nextRestSec: 60 }), lift(CURL, [work])])
-    tick(0, 0)
-    expect(timer()).toBeTruthy()
-    expect(effort()).toHaveLength(0)
-    tick(0, 1)
-    expect(effort()).toHaveLength(5)
-    act(() => useStore.getState().update(s => void (s.effort = 'none')))
-    expect(effort()).toHaveLength(0)
-    act(() => useStore.getState().update(s => void (s.effort = 'rir')))
-    tick(0, 2)
-    tick(1, 0)
-    expect(timer()).toMatchObject({ forIdx: 1, forSet: 0 })
-    expect(effort()).toHaveLength(0)
-  })
-
-  it('never lands on another set when the rows moved', () => {
-    open([lift(BENCH, [work, work, work])])
-    tick(0, 0)
-    tick(0, 1)
-    act(() => useUI.setState(s => ({ timer: s.timer && { ...s.timer, forSet: 0 } })))
-    expect(effort()).toHaveLength(0)
-  })
-
-  it('of the workout’s last set is asked on the sheet that ends it', () => {
-    open([lift(BENCH, [work])])
-    tick(0, 0)
-    expect(timer()).toBe(null)
-    const end = sheet()
-    expect(effort(end).map(b => b.textContent)).toEqual(LABELS)
-    rate('1', end)
-    expect(rows(0)[0]?.rir).toBe(1)
   })
 })
 
