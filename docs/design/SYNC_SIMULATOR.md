@@ -35,6 +35,8 @@ the order of a list was sure (48%). A change that makes the first grow or the se
 
 The two devices do not call `sync.switchUnit` yet, so `--beside` has a third do it. Its runs are apart from the others,
 which stay the same, and so do the counts of the known failures. It has no counts of its own: a failure it does not know is what matters.
+It may end with "more often than before": a deletion comes back about twice as often after the server was put back, since a
+switch right after that writes every record anew before the device that knew of the deletion is there again.
 The quick size plays 15 of them. Once the app makes the call, its own switch is this step.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
