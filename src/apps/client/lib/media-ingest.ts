@@ -24,6 +24,7 @@ import { sniffKind, imageDims, inspectGif, cleanGif, inspectMp4, scrubMp4, inspe
 import { normalizeMediaRef } from '@forklift/core/media-refs'
 import { sha256Hex } from './sha256.ts'
 import { MB, IMAGE_MAX_EDGE, POSTER_EDGE, MAX_PHOTO_MP, DEFAULT_LIMITS } from './media-limits.ts'
+import { openSmall } from './photo-decode.ts'
 import { playType } from './media-store.ts'
 import type { MediaLimits } from './media-limits.ts'
 import type { Sniffed, Mp4Info, WebmInfo } from './media-sniff.ts'
@@ -68,6 +69,10 @@ export interface VideoProbe {
 interface DocOpt {
   doc?: Document | null
 }
+interface DecodeOpt extends DocOpt {
+  /** px its long side needs: a large photo is then not opened whole */
+  edge?: number
+}
 /** What a picked file became: the ref for the state, the blobs for the local store. */
 export interface Ingested {
   media: MediaRef
@@ -96,8 +101,10 @@ const round1 = (n: number): number => Math.round(n * 10) / 10
 export async function decodeImage(
   blob: Blob,
   mime: string,
-  { doc = globalThis.document }: DocOpt = {}
+  { doc = globalThis.document, edge }: DecodeOpt = {}
 ): Promise<Decoded> {
+  const small = edge && mime === 'image/jpeg' && doc ? await openSmall(blob, edge, doc) : null
+  if (small) return { ...small, close: () => void (small.source.width = small.source.height = 0) }
   if (typeof globalThis.createImageBitmap === 'function') {
     try {
       const bmp = await globalThis.createImageBitmap(blob, { imageOrientation: 'from-image' })
@@ -191,7 +198,7 @@ export async function encodeImage(
 async function encodeMain(pic: Decoded, limits: MediaLimits, deps: Deps): Promise<Encoded> {
   const cap = limits.imageMB * MB
   for (const [edge, q] of [
-    [IMAGE_MAX_EDGE, 0.85],
+    [IMAGE_MAX_EDGE, limits.photoQuality ?? 0.85],
     [IMAGE_MAX_EDGE, 0.7],
     [1200, 0.7],
     [960, 0.6]
@@ -219,7 +226,7 @@ async function photo(
       d = imageDims(new Uint8Array(await file.arrayBuffer()))
     if (d && d.width * d.height > MAX_PHOTO_MP * 1e6) throw new MediaError('photo-too-big')
   }
-  const pic = await deps.decodeImage(file, sniffed.mime, deps)
+  const pic = await deps.decodeImage(file, sniffed.mime, { ...deps, edge: IMAGE_MAX_EDGE })
   try {
     if (pic.width * pic.height > MAX_PHOTO_MP * 1e6) throw new MediaError('photo-too-big')
     const main = await encodeMain(pic, limits, deps)

@@ -19,6 +19,8 @@ export interface MediaMeta {
   shownAt?: number
   pending?: boolean
   rejected?: boolean
+  /** a food's picture (store/useFoodDetails.ts), which the profile does not name */
+  food?: boolean
   [key: string]: unknown
 }
 // As stored: the bytes as an ArrayBuffer (`data`), or a Blob from an older version (`blob`).

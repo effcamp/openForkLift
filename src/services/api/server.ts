@@ -51,7 +51,7 @@ import { scopedState, mergeScoped, readCategories, allows, ScopeError, DEFAULT_D
 import { createGrants, letClientsAsk, clientHostAllowed, ALL_SCOPES } from './grants.ts'
 import type { Grant } from './grants.ts'
 import { ACCESS_PREFIX, KEY_PREFIX } from './auth.ts'
-import { callFood, exportFood, nutritionReady, openNutrition, type ExportAsked } from './nutrition.ts'
+import { callFood, exportFood, foodPictures, nutritionReady, openNutrition, readFoodPictures, type ExportAsked } from './nutrition.ts'
 import type { BackoffSnapshot } from './rate-limit.ts'
 import { TOKEN_CATEGORIES, TOKEN_DAYS, type TokenCategory, type TokenLevel } from '@forklift/contract/tokens'
 import type { Profile } from './profile.ts'
@@ -1809,7 +1809,7 @@ async function resetPassword(
 // either way: an admin deleting a profile must still remove files uploaded while it was on.
 const MEDIA_LIMITS = mediaLimits(config)
 const MEDIA_ON = MEDIA_LIMITS.enabled
-const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState })
+const MEDIA = createMediaStore({ dir: path.join(DATA, 'uploads'), limits: MEDIA_LIMITS, readState, kept: foodPictures })
 // Starts (or stops) the grace clock of every stored file the profile stopped (or started)
 // referencing, after every read of it from the records. Bookkeeping only.
 onProfile(c => {
@@ -1867,7 +1867,8 @@ function mediaThrottle(req: ReqInfo, user: User, win: Window): void {
 // profiles in db.json are swept, and only when their state parses (see media.ts for why a
 // missing anything never means "delete"). First pass a few minutes after boot, so an instance
 // that is redeployed more often than hourly still gets one.
-function mediaSweepAll() {
+async function mediaSweepAll() {
+  await readFoodPictures()
   try {
     const r = MEDIA.sweepAll({ uids: db.users.map(u => u.id) })
     if (r.removed || r.tmp)
@@ -1879,8 +1880,8 @@ function mediaSweepAll() {
   }
 }
 if (MEDIA_ON) {
-  setInterval(mediaSweepAll, 3600000).unref()
-  setTimeout(mediaSweepAll, 5 * 60000).unref()
+  setInterval(() => void mediaSweepAll(), 3600000).unref()
+  setTimeout(() => void mediaSweepAll(), 5 * 60000).unref()
 }
 
 // A stored file, streamed. The headers are the point: the bytes were chosen by a user, so the
@@ -1988,6 +1989,7 @@ const mediaRoutes: Record<string, Route> = {
     if (!user) return json(res, 401, { error: 'not signed in' })
     await readBody(req)
     mediaThrottle(req, user, MEDIA_SWEEPS)
+    await readFoodPictures()
     const r = MEDIA.sweep(user.id, { graceMs: 0 })
     audit(req, 'media.sweep', {
       user,

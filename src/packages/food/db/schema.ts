@@ -209,6 +209,8 @@ export const foods = nutrition.table(
     reviewNote: text('review_note'),
     /** Set by duplicate detection when a reviewer confirms two records are the same product. */
     duplicateOf: uuid('duplicate_of'),
+    /** A food of one's own that corrects this one: it stands in for it wherever its maker looks (modules/foods/version.ts). */
+    copyOf: uuid('copy_of'),
     /** Lowercased, accent-free name + brand + synonyms for trigram search. */
     searchText: text('search_text').notNull(),
     /** The same for the same food from several sources ("Bananas, raw", "Banana, raw"): search shows one. */
@@ -278,6 +280,43 @@ export const pantryItems = nutrition.table(
     uniqueIndex('pantry_items_food_uq').on(t.userId, t.foodId),
     uniqueIndex('pantry_items_barcode_uq').on(t.userId, t.barcode).where(sql`${t.foodId} is null`),
   ],
+)
+
+/** What a person wrote about a food, their own or the catalogue's. */
+export const foodNotes = nutrition.table(
+  'food_notes',
+  {
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** a food's id (catalogue or own): no foreign key, see foodCatalogue */
+    foodId: uuid('food_id').notNull(),
+    note: text('note').notNull(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
+)
+
+/** One file of a picture. The bytes are with the API's other media (services/api/media.ts), named by their hash. */
+export interface PictureFile {
+  hash: string
+  mime: string
+  size: number
+  width: number
+  height: number
+}
+/** A person's own pictures of a food: its front, its label, how it is kept. */
+export const foodPictures = nutrition.table(
+  'food_pictures',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    foodId: uuid('food_id').notNull(),
+    hash: text('hash').notNull(),
+    file: jsonb('file').$type<PictureFile>().notNull(),
+    /** the small one, for rows and tiles */
+    poster: jsonb('poster').$type<PictureFile>(),
+    createdAt: createdAt(),
+  },
+  (t) => [uniqueIndex('food_pictures_uq').on(t.userId, t.foodId, t.hash)],
 )
 
 /** "My scoop is 32 g": a person's own portion of a catalogue food, never changing the shared record. */

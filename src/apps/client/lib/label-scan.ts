@@ -4,6 +4,7 @@
 import * as z from 'zod/mini'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
+import { openSmall } from './photo-decode.ts'
 import { MOBILE } from './mobile.ts'
 import { readStored } from './stored.ts'
 import type { Picture } from './ocr.ts'
@@ -194,20 +195,23 @@ export const forgetScan = (): void => {
 
 /** The photo's pixels, upright, no larger than they need to be. */
 async function pixels(photo: Blob): Promise<Picture> {
-  const bitmap = await createImageBitmap(photo)
+  const small = await openSmall(photo, PHOTO_MAX)
+  const bitmap = small ? null : await createImageBitmap(photo)
+  const from = small?.source ?? bitmap
+  if (!from) throw new Error('no picture')
   try {
-    const k = Math.min(1, PHOTO_MAX / Math.max(bitmap.width, bitmap.height))
+    const k = Math.min(1, PHOTO_MAX / Math.max(from.width, from.height))
     const canvas = document.createElement('canvas')
-    canvas.width = Math.round(bitmap.width * k)
-    canvas.height = Math.round(bitmap.height * k)
+    canvas.width = Math.round(from.width * k)
+    canvas.height = Math.round(from.height * k)
     const c = canvas.getContext('2d', { willReadFrequently: true })
     if (!c) throw new Error('no canvas')
     c.imageSmoothingQuality = 'high'
-    c.drawImage(bitmap, 0, 0, canvas.width, canvas.height)
+    c.drawImage(from, 0, 0, canvas.width, canvas.height)
     const { data, width, height } = c.getImageData(0, 0, canvas.width, canvas.height)
     return { data, width, height }
   } finally {
-    bitmap.close()
+    bitmap?.close()
   }
 }
 

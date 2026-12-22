@@ -309,7 +309,9 @@ export const contributionSchema = z.object({
   packageQuantity: z.number().positive().max(1_000_000).nullish().describe('What the whole pack holds, in g or ml.'),
   density: z.number().positive().max(5).nullish().describe('Grams per ml, when known.'),
   ingredientsText: z.string().max(4000).nullish().describe('The ingredients as the pack lists them.'),
-  copyOf: z.uuid().nullish().describe('The catalogue food this is a corrected copy of: it may then share its barcode.')
+  copyOf: z.uuid().nullish().describe(
+      'The catalogue food this is a corrected copy of. It may share its barcode, and takes its place in search, the pantry, favourites and recipes; days logged keep their numbers.'
+    )
 })
 export const updateFoodInput = contributionSchema.extend(foodIdInput.shape)
 export const markDuplicateSchema = z.object({
@@ -341,6 +343,32 @@ export const takePantryInput = pantryWhat
       .describe('True to take it off the list for good. When left out it is kept as used up.')
   })
   .refine(p => !p.foodId !== !p.barcode, ONE_OF)
+
+/** What someone wrote about a food. Empty takes the note away. */
+export const foodNoteInput = z.object({
+  foodId: z.uuid().describe('The food.'),
+  note: z.string().trim().max(2000).describe('The whole note, in plain words. Empty deletes it.')
+})
+const pictureFile = z.object({
+  hash: z
+    .string()
+    .regex(/^[0-9a-f]{64}$/)
+    .describe('The SHA-256 of the file, sent before to PUT /api/media/{hash}.'),
+  mime: z.enum(['image/webp', 'image/jpeg', 'image/png']).describe('What kind of picture it is.'),
+  size: z.number().int().positive().max(100_000_000).describe('Its size in bytes.'),
+  width: z.number().int().positive().max(20000).describe('In pixels.'),
+  height: z.number().int().positive().max(20000).describe('In pixels.')
+})
+export const addPictureInput = z.object({
+  foodId: z.uuid().describe('The food it is a picture of.'),
+  picture: pictureFile
+    .extend({ poster: pictureFile.nullish().describe('The same picture, small, for lists.') })
+    .describe('The picture as the app made it: smaller than the photo, without its place.')
+})
+export const removePictureInput = z.object({
+  foodId: z.uuid().describe('The food.'),
+  hash: pictureFile.shape.hash.describe('The picture, by its hash.')
+})
 
 export const userServingSchema = z.object({
   foodId: z.uuid().describe('The food the portion is of.'),

@@ -54,6 +54,8 @@ export interface Food {
   barcode?: string | null
   /** the food this one is a copy of: it then stays out of search and lists */
   duplicateOf?: string | null
+  /** the catalogue food this one of your own corrects, and stands in for */
+  copyOf?: string | null
   /** who added it: your own foods carry your id, the catalogue's none */
   createdBy?: string | null
   /** Open Food Facts' Nutri-Score (a to e) and NOVA group (1 to 4), when it has them */
@@ -84,6 +86,29 @@ export interface OwnFoodBody {
   nutrients: Record<string, number>
   servings: { label: string; quantity: number; unit: 'g' | 'ml' }[]
   packageQuantity: number | null
+  ingredientsText?: string | null
+  density?: number | null
+  /** the catalogue food it corrects */
+  copyOf?: string
+}
+
+/** One file of a picture, kept with the other media (GET /api/media/{hash}). */
+export interface PictureFile {
+  hash: string
+  mime: string
+  size: number
+  width: number
+  height: number
+}
+/** A person's own picture of a food. `poster`: the small one. */
+export interface FoodPicture extends PictureFile {
+  poster: PictureFile | null
+}
+/** What a person keeps about a food beside its numbers (foods.details). */
+export interface FoodDetails {
+  note: string | null
+  /** the first one taken first */
+  pictures: FoodPicture[]
 }
 
 /** A portion of a food this person named themselves ("my scoop": 32 g). Its id starts with "u-". */

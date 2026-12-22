@@ -7,6 +7,9 @@
    the person does, and never refetches them by itself. */
 import { router, sessionProcedure } from '../init.ts'
 import {
+  addPictureInput,
+  foodNoteInput,
+  removePictureInput,
   addEntryInput,
   answerGapInput,
   barcodeInput,
@@ -237,7 +240,26 @@ export const foodRouter = router({
       .query(({ ctx, input }) => ctx.food('foods.barcode', input)),
     sources: food
       .meta({ description: 'Where the food data comes from, and which sources are searched online.' })
-      .query(({ ctx }) => ctx.food('foods.sources'))
+      .query(({ ctx }) => ctx.food('foods.sources')),
+    details: food
+      .meta({ description: 'What the person keeps about a food beside its numbers: their note and their pictures.' })
+      .input(foodIdInput)
+      .query(({ ctx, input }) => ctx.food('foods.details', input)),
+    note: food
+      .meta({ description: 'Writes the note of a food, in place of the one before. An empty one deletes it.' })
+      .input(foodNoteInput)
+      .mutation(({ ctx, input }) => ctx.food('foods.note', input)),
+    addPicture: food
+      .meta({
+        description:
+          'Adds a picture to a food, once its file was sent to PUT /api/media/{hash}. Doing it twice changes nothing.'
+      })
+      .input(addPictureInput)
+      .mutation(({ ctx, input }) => ctx.food('foods.addPicture', input)),
+    removePicture: food
+      .meta({ description: 'Takes a picture off a food.' })
+      .input(removePictureInput)
+      .mutation(({ ctx, input }) => ctx.food('foods.removePicture', input))
   }),
   // The pantry: what is at home.
   pantry: router({

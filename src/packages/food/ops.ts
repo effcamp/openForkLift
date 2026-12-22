@@ -24,6 +24,7 @@ import {
   contributeFood, deleteContribution, findDuplicates, foodCategories, foodDto, getFood, lookupBarcode, markDuplicate,
   recentSearchList, rememberSearch, searchExternal, searchFoods, updateContribution,
 } from '@/modules/foods/service'
+import { addPicture, foodDetails, pictureHashes as hashes, removePicture, setNote } from '@/modules/foods/details'
 import { listPantry, putInPantry, takeFromPantry } from '@/modules/foods/pantry'
 import { addMyServing, listMyServings, removeMyServing } from '@/modules/foods/servings'
 import { recipeReplacingEntries } from '@/modules/recipes/fromMeal'
@@ -162,6 +163,10 @@ export const ops = {
     if (r.status === 'not_found') return { status: r.status, barcode: r.barcode, providerErrors: r.providerErrors }
     return { status: r.status }
   },
+  'foods.details': async ({ db, user }: OpCtx, { id }: In<'foods.details'>) => foodDetails(db, user.id, id),
+  'foods.note': async ({ db, user }: OpCtx, input: In<'foods.note'>) => setNote(db, user.id, input),
+  'foods.addPicture': async ({ db, user }: OpCtx, input: In<'foods.addPicture'>) => addPicture(db, user.id, input),
+  'foods.removePicture': async ({ db, user }: OpCtx, input: In<'foods.removePicture'>) => removePicture(db, user.id, input),
   'foods.sources': async () => dataSources(),
 
   'favourites.list': async ({ db, user }: OpCtx) => ({ items: await listFavourites(db, user.id) }),
@@ -303,3 +308,6 @@ export async function callFood(name: keyof FoodOps, input?: { id?: string; key?:
   const db = await getDb()
   return runOp({ db, user: await localUser(db) }, name, input)
 }
+
+/** The files the foods' pictures are, for the media store, which would clean up what nothing names. */
+export const pictureHashes = async (): Promise<string[]> => hashes(await getDb())

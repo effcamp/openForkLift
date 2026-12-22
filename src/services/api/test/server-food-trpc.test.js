@@ -94,6 +94,9 @@ void test('each food procedure answers, and what it wrote can go again', async t
   assert.deepEqual(data(await h.mutate('favourites.set', { foodId: food.id, on: true })), { favourite: true });
   assert.equal(data(await h.mutate('pantry.put', { barcode: '4006381333931' })).food.id, food.id);
   assert.equal(data(await h.mutate('pantry.put', { foodId: food.id })).was, 'home');
+  const picture = { hash: 'a'.repeat(64), mime: 'image/webp', size: 1000, width: 40, height: 30 };
+  assert.equal(data(await h.mutate('foods.note', { foodId: food.id, note: ' In the door ' })).note, 'In the door');
+  assert.deepEqual(data(await h.mutate('foods.addPicture', { foodId: food.id, picture })).pictures, [{ ...picture, poster: null }]);
   data(await h.mutate('servings.add', { foodId: food.id, label: 'my bowl', quantity: 250, unit: 'g' }));
   data(await h.mutate('targets.set', { effectiveFrom: '2026-12-01', targets: { energy: 2200, protein: 160, carbohydrate: 220, fat: 70 } }));
   assert.equal(data(await h.mutate('me.update', { energyUnit: 'kj', settings: { macroPerKg: { protein: 2 } } })).user.energyUnit, 'kj');
@@ -122,6 +125,7 @@ void test('each food procedure answers, and what it wrote can go again', async t
     ['foods.categories'],
     ['foods.get', { id: food.id }],
     ['foods.duplicates', { id: food.id }],
+    ['foods.details', { id: food.id }],
     ['foods.barcode', { code: '4006381333931' }],
     ['foods.sources'],
     ['favourites.list'],
@@ -146,6 +150,7 @@ void test('each food procedure answers, and what it wrote can go again', async t
 
   // And all of it goes again. A diary entry answers what it was.
   assert.deepEqual(data(await h.mutate('pantry.take', { foodId: food.id, forget: true })), { ok: true });
+  assert.deepEqual(data(await h.mutate('foods.removePicture', { foodId: food.id, hash: picture.hash })).pictures, []);
   const gone = data(await h.mutate('diary.remove', { id: entry.id }));
   assert.deepEqual([gone.ok, gone.entry.id, gone.entry.name], [true, entry.id, 'Test skyr']);
   const stackId = data(await h.query('stack.list', { date: DAY })).items[0].id;
