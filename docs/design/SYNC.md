@@ -190,6 +190,16 @@ batch sent without an answer yet, which goes again as it is so the server answer
     not take what was only pulled for an edit.
   - The other way round, a copy saved without `gym_records` (the app was closed between the two writes) has edits without
     a time: they get that of the copy, at the first edit or sync after the start (`noteUntimed`).
+- **The phone's file** (`lib/mobile.ts`): the profile, whose copy it is (`opengym-state-owner.json`) and the copies kept
+  at a sign-out are each written whole to a second file (`….next.json`), which then takes the first one's name. A save
+  that fails, on a full disk for example, leaves the last good file and its owner file as they were, in step.
+  - The Filesystem plugin's move on Android deletes the file it replaces first. Stopped in between, the second file is the
+    only whole one: reading falls back to it, and the next save finishes that move before it writes.
+  - The app goes on in memory and says so on every screen (`unsaved`, `SyncBanner.tsx`; in a browser when localStorage
+    refuses the copy). It tries again at each change, and when the app goes to the background or comes back.
+    What waits for a save to let go of its own copy (the taps of the workout card and the widget, a kept copy) keeps it.
+  - Killed after the file was replaced and before its owner file was, a paired phone does not take that file: its
+    stamp is not the one the owner file names. localStorage normally has the copy. One save for both ends that (#502).
 - **Pull**: on every check (the half-minute poll, focus, coming back online) the records written
   since the cursor. A record changed here and not yet sent stays as it is here; its change goes
   out and the server decides. The cursor then stays before that record, so the next pull brings it

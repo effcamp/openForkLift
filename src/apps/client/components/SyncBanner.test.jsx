@@ -15,13 +15,13 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true
    waiting for its push does not flash it. The store is a stand-in: its `sync` is what each test
    sets; ServerSync.tsx (the words and the actions) is the real one. */
 const mocks = vi.hoisted(() => {
-  const state = { MOBILE: false, DEMO: false, webauthn: true, user: null, guest: false, onboarding: false, sync: null, S: {}, sheets: [], navs: [] }
+  const state = { MOBILE: false, DEMO: false, webauthn: true, user: null, guest: false, onboarding: false, unsaved: false, sync: null, S: {}, sheets: [], navs: [] }
   state.toast = vi.fn()
   state.syncNow = vi.fn(async () => state.sync)
   state.passkeyLogin = vi.fn(async () => ({ id: 'u1', name: 'andi' }))
   state.update = vi.fn(mut => { state.S = { ...state.S }; mut(state.S) })
   state.snapshot = () => ({
-    S: state.S, user: state.user, sync: state.sync, needsMobileOnboarding: state.onboarding,
+    S: state.S, user: state.user, sync: state.sync, needsMobileOnboarding: state.onboarding, unsaved: state.unsaved,
     isGuest: () => state.guest, syncNow: state.syncNow, update: state.update,
     setUser: vi.fn(), adoptProfile: vi.fn(async () => ({})),
   })
@@ -58,7 +58,7 @@ const network = on => {
 let host, root
 beforeEach(() => {
   network(true)
-  Object.assign(mocks, { MOBILE: false, DEMO: false, webauthn: true, user: { id: 'u1', name: 'andi' }, guest: false, onboarding: false, sync: sync('ok'), S: {} })
+  Object.assign(mocks, { MOBILE: false, DEMO: false, webauthn: true, user: { id: 'u1', name: 'andi' }, guest: false, onboarding: false, unsaved: false, sync: sync('ok'), S: {} })
   mocks.sheets.length = 0
   mocks.navs.length = 0
   mocks.toast.mockClear(); mocks.syncNow.mockClear(); mocks.passkeyLogin.mockClear(); mocks.update.mockClear()
@@ -439,5 +439,26 @@ describe('with the connection status switched off', () => {
     both()
     expect(bar()).not.toBeNull()
     expect(trouble()).toBe(false)
+  })
+})
+
+describe('changes this device could not save', () => {
+  it('are said in place of the connection, whose line says they are saved here, and only until they are', () => {
+    Object.assign(mocks, { unsaved: true, sync: sync('offline', { offline: true, pending: true }) })
+    render()
+    expect(text()).toBe('Your newest changes are only in memory. This device may be out of storage: free up some space.')
+    expect(button()).toBeNull()
+    mocks.unsaved = false
+    render()
+    expect(text()).toMatch(/saved on this device/)
+  })
+
+  it('are said with the connection status switched off too, but not over the connect screen', () => {
+    Object.assign(mocks, { unsaved: true, S: { connStatus: false } })
+    render()
+    expect(text()).toMatch(/only in memory/)
+    mocks.onboarding = true
+    render()
+    expect(bar()).toBeNull()
   })
 })

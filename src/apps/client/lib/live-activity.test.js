@@ -170,6 +170,18 @@ describe('the Done taps', () => {
     expect(await L.drainLiveEvents()).toEqual(['e1'])
     expect(order).toEqual(['applied', 'saved', 'ack:e1'])
   })
+  it('leaves the tap queued when it could not be saved: applied once, acknowledged by a later drain', async () => {
+    const acked = []
+    let saved = false
+    L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { acked.push(...ids) } }, () => ({ S: state, ready: true, saveNow: async () => saved }))
+    bind()
+    await L.drainLiveEvents()
+    expect(acked).toEqual([])
+    saved = true
+    await L.drainLiveEvents()
+    expect(calls).toHaveLength(1)
+    expect(acked).toEqual(['e1'])
+  })
   it('drains the native queue and acknowledges what it applied', async () => {
     const acked = []
     const queue = [ev('e1')]

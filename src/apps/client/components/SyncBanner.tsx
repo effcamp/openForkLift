@@ -11,7 +11,8 @@ import {
   pairAgain,
   connectServer,
   signInAgain,
-  useOnline
+  useOnline,
+  type ConnectionView
 } from './ServerSync.tsx'
 import Icon from './Icon.tsx'
 import type { State } from '@forklift/core/model'
@@ -86,15 +87,27 @@ export function useConnectionTrouble() {
   return !on && show && !!view && (view.tone === 'off' || view.tone === 'bad' || view.tone === 'wait')
 }
 
+// Changes this device could not save come before the connection, whose line says that they are saved
+// here, and are no matter of the connection: "Show connection status" does not hide them.
+const unsavedView = (): ConnectionView => ({
+  tone: 'wait',
+  icon: 'warning',
+  line: '',
+  banner: t('Your newest changes are only in memory. This device may be out of storage: free up some space.'),
+  action: null
+})
+
 export default function SyncBanner() {
   const nav = useNavigate()
   const on = useStore(s => showsConnection(s.S))
   const local = useStore(s => showsLocalLine(s.S))
   const update = useStore(s => s.update)
   const conn = useConnection()
-  const { view, user, status } = conn
+  const unsaved = useStore(s => s.unsaved && !s.needsMobileOnboarding)
+  const { user, status } = conn
+  const view = unsaved ? unsavedView() : conn.view
   const quiet = view?.tone === 'quiet'
-  const show = conn.show && on && (!quiet || local)
+  const show = unsaved || (conn.show && on && (!quiet || local))
   const row = useRef<HTMLDivElement>(null)
 
   useLayoutEffect(() => {

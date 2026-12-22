@@ -19,25 +19,12 @@ import { trpcHttpOverRest } from '../test/utils/trpc.ts'
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')   // lib/mobile.ts: MOBILE = import.meta.env.VITE_MOBILE === '1'
   // `refuse`: file names whose writes fail, like a full disk.
-  return { files: new Map(), server: null, calls: [], refuse: new Set() }
+  const refuse = new Set()
+  const at = (step, path) => { if (step === 'written' && refuse.has(path.replace('.next.', '.'))) throw new Error('No space left on device') }
+  return { files: new Map(), server: null, calls: [], refuse, at }
 })
 
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path, directory }) => {
-      const k = directory + '/' + path
-      if (!h.files.has(k)) throw new Error('File does not exist')
-      return { data: h.files.get(k) }
-    },
-    writeFile: async ({ path, directory, data }) => {
-      if (h.refuse.has(path)) throw new Error('No space left on device')
-      h.files.set(directory + '/' + path, data)
-      return { uri: 'file://' + path }
-    },
-  },
-}))
+vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
@@ -387,7 +374,7 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
 
     expect(ids(srv.doc().workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
     expect(ids(useStore.getState().S.workouts).sort()).toEqual(['w-web', 'w1', 'w2'])
-    expect(readFile('opengym-stash.json')).toEqual({})
+    expect(readFile('opengym-stash.json')).toBeNull()
     expect(localStorage.getItem('gym_stash')).toBeNull()
     expect(localStorage.getItem('gym_dirty')).toBeNull()
     // Paired from Settings, not from the first-launch screen: no permission steps.
@@ -427,6 +414,71 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
   })
 })
 
+describe('a paired phone with no room for its files (#502)', () => {
+  let useStore
+  const offlineWith = async (...added) => {
+    pairedPhone()
+    h.server = refusing
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    for (const id of added) useStore.getState().update(s => { s.workouts.push(workout(id, '2026-09-15')) })
+    await sleep(900)
+  }
+
+  it('with storage evicted as well, the last good file still counts as this account\'s, and what it held unsent goes out', async () => {
+    await offlineWith('w2')
+    h.refuse.add('opengym-state.json')
+    useStore.getState().update(s => { s.workouts.push(workout('w3', '2026-09-16')) })
+    await sleep(900)
+    expect(useStore.getState().unsaved).toBe(true)
+
+    localStorage.clear()
+    const srv = serverWith(SERVER_STATE)
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pushState()
+    expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2'])
+  })
+
+  it('signed out, the account\'s copy is not back on the next start', async () => {
+    await offlineWith('w2')
+    h.refuse.add('opengym-state.json')
+    expect(await useStore.getState().disconnectServer({ force: true })).toMatchObject({ stashed: true })
+    expect(readFile('opengym-state.json')).toBeNull()
+
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.workouts).toEqual([])
+    expect(ids(readFile('opengym-stash.json')[BASE + '|u1'].state.workouts)).toEqual(['w1', 'w2'])
+  })
+
+  // An older copy of the same account is in the file: it is no proof that this one is.
+  const olderStash = () => {
+    const old = { [BASE + '|u1']: { server: BASE, uid: 'u1', name: 'andi', at: 1, state: { ...clone(DEF), workouts: [workout('old', '2026-09-01')] } } }
+    h.files.set('DATA/opengym-stash.json', JSON.stringify(old))
+    h.refuse.add('opengym-stash.json')
+  }
+
+  it('nothing is wiped when what is unsent can be kept nowhere', async () => {
+    await offlineWith('w2')
+    olderStash()
+    const set = localStorage.setItem.bind(localStorage)
+    const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === 'gym_stash') throw new DOMException('quota', 'QuotaExceededError'); set(k, v) })
+    const r = await useStore.getState().disconnectServer({ force: true })
+    full.mockRestore()
+    expect(r).toMatchObject({ owed: true, stashed: false })
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
+  })
+
+  // The new one took the older one's workout in when it was kept.
+  it('a kept copy only storage had room for comes before an older one in the file', async () => {
+    await offlineWith('w2')
+    olderStash()
+    expect(await useStore.getState().disconnectServer({ force: true })).toMatchObject({ stashed: true })
+    expect(ids((await useStore.getState().keptState(BASE, 'u1')).workouts)).toEqual(['old', 'w1', 'w2'])
+  })
+})
+
 describe('another account paired on a phone that still owes the first', () => {
   it('keeps the first account\'s changes aside under its own server, and gives them back when it pairs again', async () => {
     pairedPhone()
@@ -463,7 +515,7 @@ describe('another account paired on a phone that still owes the first', () => {
     await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
     expect(ids(home.doc().workouts)).toEqual(['w1', 'w2'])
-    expect(readFile('opengym-stash.json')).toEqual({})
+    expect(readFile('opengym-stash.json')).toBeNull()
   })
 })
 

@@ -42,9 +42,8 @@ export interface Ctx {
   lastCheck: number
   /** A push failed for lack of network: the next one that lands says so. */
   offlineChanges: boolean
-  /** Said once per streak: the server refused an upload as too large, and the save itself was refused. */
+  /** Said once per streak: the server refused an upload as too large. */
   toldTooLarge: boolean
-  toldNoRoom: boolean
 
   // --- the account and the server
   /** The account and server the requests in flight were made for (session.ts). */
@@ -62,7 +61,7 @@ export interface Ctx {
 
   // --- the saved copy
   /** Phone: the file mirror's writes, one after the other (saveMirror). */
-  mirrorQ: Promise<void>
+  mirrorQ: Promise<boolean>
   /** The write of the saved copy this tab last read or made, and whose copy it was (joinSaved). */
   seenWid: string | null
   seenOwner: string | null
@@ -126,14 +125,13 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   lastCheck: 0,
   offlineChanges: false,
   toldTooLarge: false,
-  toldNoRoom: false,
   syncSession: { uid: null, server: null },
   pairedBase: null,
   adoptHold: false,
   adopting: null,
   rejoined: false,
   keeping: null,
-  mirrorQ: Promise.resolve(),
+  mirrorQ: Promise.resolve(true),
   seenWid: readWid(),
   seenOwner: readOwner(),
   handedOver: false,

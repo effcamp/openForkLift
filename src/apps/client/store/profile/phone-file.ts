@@ -1,5 +1,5 @@
 import { readHealth, syncHealth } from '../../lib/health-sync.ts'
-import { MOBILE, nativeLoad, nativeSave, readJsonFile, syncReminder, writeJsonFile } from '../../lib/mobile.ts'
+import { MOBILE, nativeLoad, nativeSave, readJsonFile, saveJsonFile, syncReminder } from '../../lib/mobile.ts'
 import { inNewDays, recsInNewDays } from '../../lib/new-days.ts'
 import { type Pairing } from '../../lib/remote.ts'
 import { patchProfile, type Kind } from '../../lib/profile-records.ts'
@@ -12,7 +12,7 @@ import { recsAfterMending } from './loading.ts'
 import { inUnitWith } from './own-edits.ts'
 import { markOwed } from './owed.ts'
 import { changedAt, loadRecs, neverSynced, noteChange, otherUnit, putRecs, saveRecs } from './records.ts'
-import { live, persist, stopTimer } from './saving.ts'
+import { live, persist, stopTimer, tellUnsaved } from './saving.ts'
 import { checked, tellSetAside } from './set-aside.ts'
 import { ownerNow, readOwner, recsShape } from './storage.ts'
 import { type Recs, type User } from './types.ts'
@@ -29,16 +29,24 @@ export const MIRROR_OWNER_FILE = 'opengym-state-owner.json'
 // so a mirror write that failed, or a kill between the two writes, leaves a file that is never
 // taken. One write at a time, each of the copy in the store when its turn comes: a slow write
 // can never land after a later one.
-export function saveMirror(ctx: Ctx) {
+//
+// False when it could not be saved: the last good file and what is beside it stay as they are,
+// still in step with each other. The app goes on in memory and says so (tellUnsaved), and the next
+// change tries again.
+export function saveMirror(ctx: Ctx): Promise<boolean> {
   return (ctx.mirrorQ = ctx.mirrorQ
     .then(async () => {
       const S = live(ctx)
       const owner = readOwner() // unknown: the file is then nobody's
       const sync = recsBeside(ctx)
-      await nativeSave(S)
-      await writeJsonFile(MIRROR_OWNER_FILE, { owner, ts: S._ts || 0, ...(sync && { sync }) })
+      const beside = { owner, ts: S._ts || 0, ...(sync && { sync }) }
+      return (await nativeSave(S)) && (await saveJsonFile(MIRROR_OWNER_FILE, beside))
     })
-    .catch(() => {}))
+    .catch(() => false)
+    .then(saved => {
+      tellUnsaved(ctx, !saved)
+      return saved
+    }))
 }
 
 // What the sync knows of the copy in memory, when localStorage has no room for it (#453): beside the file, or the
@@ -202,7 +210,7 @@ function noteLeftOvers(ctx: Ctx, rest: Broken[]) {
 // The copy as it is now, on disk: the file mirror on a phone (written at once, not after the
 // usual wait), localStorage everywhere (persist writes it on every change). What hands a change
 // over from somewhere that keeps its own copy until told (the watch's and the Live Activity's
-// queues) waits for this before it lets go of it.
-export function saveNow(ctx: Ctx) {
-  return MOBILE ? (nativePersist(ctx, true) ?? Promise.resolve()) : Promise.resolve()
+// queues) waits for this before it lets go of it, and keeps it when this answers false: not saved.
+export function saveNow(ctx: Ctx): Promise<boolean> {
+  return (MOBILE && nativePersist(ctx, true)) || Promise.resolve(true)
 }

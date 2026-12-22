@@ -122,6 +122,17 @@ describe('applying the widget\'s taps', () => {
     expect(bridge.ack).toHaveBeenCalledWith({ ids: ['e1'] })
   })
 
+  it('leaves the tap queued when the change could not be saved, and acks it once it is', async () => {
+    const st = store(S(A()))
+    st.saveNow.mockResolvedValueOnce(false)
+    const bridge = { drain: vi.fn(async () => ({ events: [tap()] })), ack: vi.fn(async () => {}) }
+    W._setWidgetActionsForTest(bridge, () => st)
+    await W.drainWidgetEvents()
+    expect(bridge.ack).not.toHaveBeenCalled()
+    await W.drainWidgetEvents()
+    expect(bridge.ack).toHaveBeenCalledWith({ ids: ['e1'] })
+  })
+
   it('waits while the store has not got its copy back', async () => {
     const st = { ...store(S(A())), ready: false }
     const bridge = { drain: vi.fn(async () => ({ events: [tap()] })), ack: vi.fn() }

@@ -6,24 +6,13 @@
    the app was killed. Real modules: store/useStore.ts, lib/mobile.ts. Mocked: the Capacitor
    plugins, with an in-memory Directory.Data. */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { noRoomFor } from '../test/utils/phone-files.ts'
 
 const h = vi.hoisted(() => {
   vi.stubEnv('VITE_MOBILE', '1')
-  return { files: new Map() }
+  return { files: new Map(), at: null }
 })
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path, directory }) => {
-      const k = directory + '/' + path
-      if (!h.files.has(k)) throw new Error('File does not exist')
-      return { data: h.files.get(k) }
-    },
-    writeFile: async ({ path, directory, data }) => { h.files.set(directory + '/' + path, data); return { uri: 'file://' + path } },
-    rename: async ({ from, to, directory }) => { h.files.set(directory + '/' + to, h.files.get(directory + '/' + from)); h.files.delete(directory + '/' + from) },
-  },
-}))
+vi.mock('@capacitor/filesystem', async () => (await import('../test/utils/phone-files.ts')).phoneFiles(h))
 vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
@@ -66,7 +55,7 @@ afterEach(async () => {
 
 // Each test loads the store afresh: slow on a busy machine, so a longer limit than the default.
 describe('a phone with no server', { timeout: 30000 }, () => {
-  beforeEach(() => { h.files.clear() })
+  beforeEach(() => { h.files.clear(); h.at = null })
 
   it('a ticked set is in the file at once, not after the usual wait', async () => {
     await localPhone()
@@ -156,5 +145,90 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     document.dispatchEvent(new Event('pause'))
     await tick()
     expect(readFile('opengym-state.json').restSec).toBe(80)
+  })
+
+  describe('with no room for the file (#502)', () => {
+    const FILE = 'opengym-state.json'
+    const tick1 = s => { s.active.entries[0].sets[0].done = true }
+    const tick2 = s => { s.active.entries[0].sets[1].done = true }
+    const done = S => S.active.entries[0].sets.map(x => x.done)
+    let useStore
+    const open = async () => { useStore = await freshStore(); await useStore.getState().boot(); await useStore.getState().saveNow() }
+    beforeEach(async () => { await localPhone(); await open() })
+
+    it('logging goes on, the last good file and its owner file stay in step, and it is said until a save works', async () => {
+      const before = [readFile(FILE), readFile('opengym-state-owner.json')]
+      expect(useStore.getState().unsaved).toBe(false)
+      h.at = noRoomFor(FILE)
+      useStore.getState().update(tick1)
+      await tick()
+      expect(done(useStore.getState().S)).toEqual([true, false])
+      expect(useStore.getState().unsaved).toBe(true)
+      expect([readFile(FILE), readFile('opengym-state-owner.json')]).toEqual(before)
+      expect(await useStore.getState().saveNow()).toBe(false)
+
+      h.at = null // room again: the next change saves them both
+      useStore.getState().update(tick2)
+      await tick()
+      expect(useStore.getState().unsaved).toBe(false)
+      expect(done(readFile(FILE))).toEqual([true, true])
+      expect(readFile('opengym-state-owner.json').ts).toBe(readFile(FILE)._ts)
+    })
+
+    it('no room for the owner file is a save that failed, too', async () => {
+      h.at = noRoomFor('opengym-state-owner.json')
+      const before = readFile('opengym-state-owner.json')
+      useStore.getState().update(tick1)
+      await tick()
+      expect(useStore.getState().unsaved).toBe(true)
+      expect(readFile('opengym-state-owner.json')).toEqual(before)
+    })
+
+    it('going to the background tries once more, without a change', async () => {
+      h.at = noRoomFor(FILE)
+      useStore.getState().update(tick1)
+      await tick()
+      h.at = null
+      document.dispatchEvent(new Event('pause'))
+      await tick()
+      expect(useStore.getState().unsaved).toBe(false)
+      expect(done(readFile(FILE))).toEqual([true, false])
+    })
+
+    it('saves in quick succession, one failing in between: the last one counts', async () => {
+      let n = 0
+      h.at = (step, path) => { if (step === 'written' && path === 'opengym-state.next.json' && ++n === 2) throw new Error('No space left on device') }
+      useStore.getState().update(tick1)
+      useStore.getState().update(s => { s.active.entries[0].sets.push({ w: 60, r: 8, done: false }) })
+      useStore.getState().update(tick2)
+      await tick()
+      expect(n).toBe(3)
+      expect(useStore.getState().unsaved).toBe(false)
+      expect(done(readFile(FILE))).toEqual([true, true, false])
+    })
+
+    it('localStorage refused but the file written: nothing is only in memory', async () => {
+      const set = localStorage.setItem.bind(localStorage)
+      const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === 'gym_state_v1') throw new DOMException('quota', 'QuotaExceededError'); set(k, v) })
+      useStore.getState().update(tick1)
+      await tick()
+      full.mockRestore()
+      expect(useStore.getState().unsaved).toBe(false)
+      expect(done(readFile(FILE))).toEqual([true, false])
+    })
+
+    it('killed between the two steps of the move, with storage evicted: the new copy comes back', async () => {
+      let reached
+      const there = new Promise(r => { reached = r })
+      h.at = step => (step === 'moving' ? (reached(), new Promise(() => {})) : undefined)
+      useStore.getState().update(tick1)
+      await there
+      expect(h.files.has('DATA/' + FILE)).toBe(false)
+      h.at = null
+      localStorage.clear()
+      await open()
+      expect(done(useStore.getState().S)).toEqual([true, false])
+      expect(done(readFile(FILE))).toEqual([true, false])
+    })
   })
 })

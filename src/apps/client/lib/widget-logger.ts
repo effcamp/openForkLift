@@ -326,7 +326,8 @@ export function drainWidgetEvents(): Promise<string[]> {
       if (!p || !getStateRef || !storeReady()) return []
       const { events = [] } = (await p.WidgetBridge.drain()) || {}
       const done = applyWidgetEvents(events, getStateRef)
-      if (done.length) await getStateRef()?.saveNow?.()
+      // Not saved: they stay queued, and are acked once a later drain finds them saved.
+      if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.WidgetBridge.ack({ ids: done })
       return done
     } catch {

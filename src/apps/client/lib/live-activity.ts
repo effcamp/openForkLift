@@ -978,7 +978,8 @@ export function drainLiveEvents(): Promise<string[]> {
       const done = applyLiveEvents(events, getStateRef)
       pendingTaps = events.filter(ev => ev && typeof ev.id === 'string' && !done.includes(ev.id)).length
       direct = events.some(ev => ev && PAGE_DRAWN.includes(ev.type) && done.includes(ev.id))
-      if (done.length) await getStateRef()?.saveNow?.()
+      // Not saved: they stay queued, and are acked once a later drain finds them saved.
+      if (done.length && (await getStateRef()?.saveNow?.()) === false) return done
       if (done.length) await p.LiveActivity.ack({ ids: done })
       return done
     } catch {
