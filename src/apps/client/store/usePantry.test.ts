@@ -83,7 +83,7 @@ describe('without one', () => {
     await pantry.put({ barcode: OATS })
     s.online = true
     const gone = { ...oats, id: '00000000-0000-4000-8000-00000000dead' }
-    await expect(pantry.put({ food: gone })).rejects.toThrow()
+    await expect(pantry.put({ food: gone })).rejects.toMatchObject({ code: 'not_found' })
     expect(loadWaiting()).toEqual([])
     expect(p.has()).toEqual(['Rolled oats'])
   })

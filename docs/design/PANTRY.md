@@ -24,7 +24,7 @@ filled in from the pantry, added elsewhere, or found by a later lookup (`settle`
 
 ## The scanner that stays open
 
-`CodeScanner.scanMany` keeps `ScanActivity` open. `ScanRow` decides which reads count: a code read twice in a row,
+`CodeScanner.scanMany` keeps `ScanActivity` open. `ScanRow` decides which reads count: a code read twice within a moment,
 and not again until it was out of sight for 1.5 seconds. Each one goes to the page (`scanned`), which puts it in the pantry and
 says what it is on the card under the camera (`card`); a button on the card comes back as `pressed`. All the rules and words are
 in the page (`lib/put-away.ts`), so they are tested without a phone.
@@ -36,7 +36,8 @@ product scanned after it; what it found is in the count, and in the pantry.
 
 A write is on a waiting list on the phone (`lib/food-pantry.ts`, `store/usePantry.ts`) before it is sent, and leaves it
 with the server's answer. It says what should be true ("this is at home"), not what to add, so sending it twice is
-safe and needs no key. Only the last write about a product waits; writes about one product go in order, and two products don't
+safe and needs no key. The last write about a product takes the place of earlier ones (used up comes after a put that waits, since
+the server only keeps what it has heard of); writes about one product go in order, and two products don't
 wait for each other, except behind something that already waits.
 
 ## Where it is stored
