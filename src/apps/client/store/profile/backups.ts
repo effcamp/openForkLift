@@ -191,7 +191,7 @@ function mergeWithServer(ctx: Ctx, { cur, next, now, running }: Import, mergeWit
   merged._ts = now
   merged.active = carryActive({ unit: next.unit, active: running }, merged)
   if (mergeWith.known) takeKnown(ctx, mergeWith.known, Math.max(loadRecs(ctx).cursor, mergeWith.rev || 0))
-  switchedBy(cur, merged)
+  switchedBy(ctx, cur, merged)
   persist(ctx, merged, true)
   saveTaken(ctx)
   noteReplaced(ctx)
@@ -209,7 +209,7 @@ export function replaceState(ctx: Ctx, S: State, push = false, { known }: { know
   }
   const cur = ctx.get().S
   const next = keepReset(cur, clone(S))
-  if (push) switchedBy(cur, next)
+  if (push) switchedBy(ctx, cur, next)
   persist(ctx, next, push)
   if (push) noteReplaced(ctx)
 }

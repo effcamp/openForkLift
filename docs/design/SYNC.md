@@ -70,10 +70,9 @@ transaction:
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
   own now. A phone whose clock is wrong cannot win or lose a conflict by it, and edits made offline
   keep the order they were made in (#92).
-- **Converting is not an edit** (#322): a device that pulls a kg/lb switch converts its own copy. What
-  it had not edited, and the server has a newer version of, is taken from the server; only what the
-  server still has in the old unit goes up converted. Otherwise a correction made after the switch
-  would be undone by a device that slept through both.
+- **Converting is not an edit** (#322): the server switches kg and lb (below) and leaves every edit time as it was. A device that
+  hears of it converts only what the server does not have, with the time that edit was made. Otherwise a correction made
+  after the switch would be undone by a device that slept through both.
 - **A check-in's answers, turned round once** (#487). A day used to hold `sore` and `stress`, where 5 was bad; it
   holds `fresh` and `calm` now, where 5 is good, like `sleep` and `energy`. The names changed with the meaning, so a value
   says itself whether it was turned, and doing it again changes nothing. Migration `0009` turns the stored days: a new
@@ -83,11 +82,11 @@ transaction:
 - **Every number says its unit** (#442). A change names the unit its weights are in, and the server does not
   write it once the profile is in the other one: it answers `invalid` with `OTHER_UNIT` and remembers nothing, and
   the device pulls the switch, converts and sends it again. So a workout logged in kg never lands in a profile
-  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it: whoever switches learns so what
-  another device wrote just before, converts it, and sends it back. Until then the number is in the old
-  unit on the server, and the record says so. "Keep the numbers, change the label" (`unitSet.convert` false)
+  in lb. Each record keeps the unit it was written in (`unit`), and a pull says it. Only a backup in the other unit still
+  leaves some in the old one for a while (it sends its unit first), and an app from before #502 that switches by itself:
+  whoever pulls such a record converts it, and sends it back. "Keep the numbers, change the label" (`unitSet.convert` false)
   puts every record in the new unit as it stands. A change without `unit`, from an older app, is taken to be in
-  the profile's; an older server ignores the field and says no unit, and then all of this is as it was before.
+  the profile's.
 - **A default is not a choice**: a setting an update added starts at its default on each device
   (the store's `DEF`). Until the server has answered about it, the device sends it with `at` 0, so it
   fills the record in when there is none and loses to whatever another device chose; a pulled value is
@@ -113,14 +112,14 @@ transaction left idle for 30 seconds is ended by Postgres (`openDb`), so a froze
 
 ### Switching kg and lb
 
-`sync.switchUnit { unit, convert }` puts the whole profile in `unit` (`switchUnit`, #502). **No app calls it yet**: each
-still converts its own copy and pushes the records, which stays allowed. One transaction, under the profile's lock:
+`sync.switchUnit { unit, convert }` puts the whole profile in `unit` (`switchUnit`, #502), for a device that asks. A backup put in place, a
+reset and an app from before this choose a unit by pushing `unit` and `unitSet`, which stays allowed. One transaction, under the profile's lock:
 
 1. `unit` and then `unitSet` (`{ at, convert }`) are written. `at` is the server's clock, and always later than that of
    the switch before.
 2. With `convert`, each record whose numbers change is written with the ones core's `convertStateUnit` gives, the same
-   function the app uses, so both get the same numbers (`units.ts`). Only the records still in the other unit: what an app that stopped
-   halfway had converted already is not converted again. Without `convert`, no record is written and all get the new label.
+   function the app uses, so both get the same numbers (`units.ts`). Only the records still in the other unit: what a backup sent halfway
+   left in the new one is not converted again. Without `convert`, no record is written and all get the new label.
 3. Converting is no edit: `edited_at` stays, so an edit still waiting on a phone wins or loses as before.
 4. A record that an old app had left in the unit the profile now goes back to was told converted until then (`sync.exchange`), and is now told as it
    stands. It gets a new `seq`, not a new `version` (`tellAgain`), so that the devices hear of it. The same when an old app
@@ -146,15 +145,28 @@ numbers come with the next pull, for the device that asked as for every other.
 - Only the last switch is known. A device that slept through two of them, one with and one without `convert`, goes by the last.
 - `putBackTo` not null: nothing was switched. Read the server first, and ask again.
 
-**For the app's side of it** (the next step of #502): send what is waiting, call `switchUnit`, pull, and convert only on
-what the pull brings. An edit in the old unit that crosses the switch is refused with `OTHER_UNIT`, as ever. An answer that never came needs
-nothing of its own: the pull tells, or the call is made again. A switch without a connection is no longer possible that way, so the
-button has to say so; a device that has no server still switches by itself. Then the app has no need of its own rules for two devices that convert at once, and a time of a
-switch from a device's clock is gone too (#470, cases 4 and 7).
+**On the device** (`store/profile/unit.ts`). With an account a switch takes a connection, since only the server can do it for
+every device at once. Settings, Units:
 
-**An app from before, beside one that calls it**, sees another device's switch, made all at once: it converts its own copy,
-sends nothing back but what it had not sent, and what it sends in the old unit is refused until it has. When it switched by itself without
-a connection, to the same unit, its numbers are the server's. `store/useStore.unit-on-server.test.jsx` and `pnpm sim:sync --beside` hold this.
+1. syncs, so that what waits goes first. When that does not end in step, it says a connection is needed, and nothing changes;
+2. asks the server (`askForUnit`), once more after a pull as long as `putBackTo` is not null;
+3. syncs again, and takes the switch over from the pull like any other device. Nothing is converted before that.
+
+When no answer came, nothing is noted: if the server did switch, the next pull tells, and asked again the server changes nothing. The
+button says what is known (`UnitAnswer`). An app stopped in the middle is the same case. "Keep the numbers, change
+the label" goes the same way. A device without a server switches by itself (`switchHere`), and so does the tour.
+
+**Taking a switch over** (`followSwitch` and `switchToFollow` in `records.ts`). When the pulled `unit` is not that of this copy, the whole copy goes
+over at once, the running workout included: converted, or with the new label only, as the pulled `unitSet` says. What was not sent keeps its
+edit time and goes out in the new unit (`afterSwitch` in `lib/edit-times.ts`), and what the server confirmed counts as confirmed with its
+converted numbers, which are the server's own, so nothing goes back. A backup put in place here that is not sent yet has chosen a
+unit too: of the two, the later one counts. When this device takes its own for the later one and the server does not, the answer to the push says so,
+and the copy goes over then (`sendBatch`). A `unit` that comes without its `unitSet` was read between those two writes, so
+the server is asked once more before anything is converted.
+
+**An app from before, beside this one**, sees another device's switch, made all at once. When it switches by itself, without a connection
+also, this app sees `unit` and `unitSet` come in, and the records after them. Given up: beside a phone with v0.54.0 or
+older that switches by itself, an edit not sent yet from before that switch loses, since that version wrote every record as edited then.
 
 **An API token or assistant** reads the profile in one unit (`loadProfile`), also while an old app is halfway through its
 switch: a record still in the other one is converted as it is read. It writes over the revision it read, and a switch moves
@@ -312,18 +324,10 @@ batch sent without an answer yet, which goes again as it is so the server answer
     answer does not settle it. If the batch lost, the record stays as it is here and goes out next, still on
     the version it was made on, so the server weighs the two edits by their times. That holds for an edit
     that puts back what was there before, too. Put back before anything was sent, it is no edit.
-  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch made here or on
-    another device, mending a broken record. What only a switch converted goes out with
-    time 0, so it loses to any edit it meets, and the server keeps the time of the record's last edit. Of a switch
-    made here only the setting is an edit (`noteSwitch`): stamped anew, every record looked edited at the switch,
-    and won over a later edit another device had not sent yet, or over one this device had not got yet (#442). When the hash no longer matches, the time is not used, and the
+  - What changes the copy without being an edit leaves the times alone: a pull, a unit switch (above), mending a broken
+    record. What only this device converted goes out with time 0, so it loses to any edit it meets, and the server keeps the time of
+    the record's last edit. When the hash no longer matches, the time is not used, and the
     change goes out as made when the copy last changed (`_ts`).
-  - A device with an older version of the app that switches the unit writes every record with a weight in it anew,
-    at that time. That is no edit either: where the server's record is only the converted form of the version an edit here was made on (told by
-    hash, `turned`), the edit moves onto the version the switch made and keeps its time (`editsPastSwitch`). The
-    server then takes it, and an edit made elsewhere after the switch still wins over it. Where the other device
-    had edited the record too, the time of that edit is gone, and the record counts as edited at the switch: it
-    wins over an edit made here between the two.
   - Check-ins in the old form (#487) are turned round once, when a copy is taken: at the start, from the phone's file,
     a kept copy or a backup (`store/profile/day-forms.ts`, `lib/new-days.ts`). The hashes in `gym_records` are
     turned with them, so a day the server had is not sent, and one it had not goes out with the time it was given.
@@ -340,7 +344,7 @@ batch sent without an answer yet, which goes again as it is so the server answer
     stays, beside the record it was. What is left of a broken record the sync does not know yet goes up with time 0: written where the server has
     none, and never over another.
   - A backup put in place, or a reset, is an edit of everything the server has not settled, at that time.
-    It also chooses the unit then, as a switch does, whichever switch the backup remembers.
+    It also chooses the unit then, whichever switch the backup remembers.
   - **A clock that was changed**: a time before the server's last answer or before an edit made earlier, or one
     in the server's future, cannot be right. It is moved by as much as the clock turns out to be off, once the server has answered again; for a
     clock that was put back, a push asks for that first. A smaller change made without a connection, which
@@ -436,7 +440,8 @@ remembers between calls, such as the timers and the request in flight).
 | Job | File |
 |---|---|
 | The empty profile and its defaults | `defaults.ts` |
-| A change: an edit, the unit, an edited past workout | `edits.ts` (its draft in `draft.ts`) |
+| A change: an edit, an edited past workout | `edits.ts` (its draft in `draft.ts`) |
+| Switching kg and lb | `unit.ts` (asking), `records.ts` (taking it over) |
 | Saving this copy on the device, and when it is sent | `saving.ts` |
 | What is kept in localStorage, under which key | `storage.ts` |
 | Reading the copy at the start, and data that cannot be read | `loading.ts`, `set-aside.ts` |

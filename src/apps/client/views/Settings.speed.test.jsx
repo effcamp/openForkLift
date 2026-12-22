@@ -3,6 +3,8 @@
 // chosen, and choosing converts nothing — speeds stay stored in km/h.
 import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { queryClient } from '../lib/query.ts'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import Settings from './Settings.tsx'
 
@@ -66,7 +68,7 @@ afterEach(() => {
   host.remove()
 })
 
-const mount = () => act(() => root.render(<Settings page="units" />))
+const mount = () => act(() => root.render(<QueryClientProvider client={queryClient}><Settings page="units" /></QueryClientProvider>))
 const segButton = label => [...host.querySelectorAll('.seg button')].find(b => b.textContent === label)
 
 describe('Settings — speed unit', () => {

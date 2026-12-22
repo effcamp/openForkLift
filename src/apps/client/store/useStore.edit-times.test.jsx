@@ -14,7 +14,6 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { convertStateUnit } from '@forklift/core/units'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const lift = w => [{ id: 'bench', sets: [{ w, r: 5, done: true }] }]
@@ -84,6 +83,11 @@ function there(mut) {
   const S = server.doc()
   mut(S)
   server.write(S, clock)
+  later()
+}
+/** Another device has the server switch. */
+function switchedThere(unit) {
+  server.switchUnit(unit, true)
   later()
 }
 const note = text => S => { S.workouts.find(w => w.id === 'w1').note = text }
@@ -175,7 +179,7 @@ describe.each([['', noRestart], [', after a restart', restart]])('an edit made w
   it('is not made by a unit switch from another device', async () => {
     link = 'down'
     await here(S => { note('3')(S); S.workouts[0].entries = lift(60) })
-    there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+    switchedThere('lb')
     there(S => { note('4')(S); S.workouts[0].entries = lift(300) })
     await here(noteOther('mine'))
     await between()
@@ -187,7 +191,7 @@ describe.each([['', noRestart], [', after a restart', restart]])('an edit made w
     link = 'down'
     await here(note('3'))
     there(note('4'))
-    there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+    switchedThere('lb')
     await here(note('12'))
     await between()
     await settle()
@@ -472,7 +476,7 @@ it('a backup put in place is chosen then, also what of it was here already', asy
 })
 
 it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a record only converted to a unit another device switched to loses to one %s meanwhile', async (_, mut, ends) => {
-  there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+  switchedThere('lb')
   await here(note('mine')) // sent and answered, with nothing said of the switch
   const seen = server.seen(), at = clock
   const other = server.doc()
@@ -487,7 +491,6 @@ it.each([['deleted', drop, undefined], ['edited', note('later'), 'later']])('a r
 })
 
 describe.each([['', async () => {}], [', with a restart', restart]])('a unit switch elsewhere is no edit of what it converts%s', (_, between) => {
-  const lbThere = () => there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
   const shown = S => [S.unit, ...S.workouts.map(w => `${w.id} ${w.note} ${Math.round(w.entries[0].sets[0].w)}`)]
   /** What both sides hold in the end: the same, or both. */
   const ends = async () => {
@@ -501,21 +504,21 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     link = 'down'
     await first()
     await here(note('corrected'))
-    lbThere()
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w1 corrected 221', 'w2 other 221'])
   })
 
   it('a deletion too', async () => {
     link = 'down'
     await here(drop)
-    lbThere()
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w2 other 221'])
   })
 
   it('an edit made there after it wins over an earlier one here', async () => {
     link = 'down'
     await here(note('corrected'))
-    lbThere()
+    switchedThere('lb')
     there(note('later'))
     expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
   })
@@ -523,7 +526,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
   it('also one made after the switch was read here, and before it was taken in', async () => {
     link = 'down'
     await here(note('corrected'))
-    lbThere()
+    switchedThere('lb')
     link = 'slow'
     const pull = store().pullState()
     await flush()
@@ -538,7 +541,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
   it.each([['edit', note('later'), ['w1 later 221', 'w2 other 221']], ['deletion', drop, ['w2 other 221']]])('also a later %s sent only after the switch was taken in here', async (_, mut, left) => {
     link = 'down'
     await here(note('corrected'))
-    lbThere()
+    switchedThere('lb')
     const [seen, S, at] = [server.seen(), server.doc(), clock]
     mut(S)
     later(60_000)
@@ -548,13 +551,11 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     expect(await ends()).toEqual(['lb', ...left])
   })
 
-  it('also one made there before it, sent along with it', async () => {
+  it('also one made there before it', async () => {
     link = 'down'
     await here(note('corrected'))
-    const S = server.doc()
-    note('later')(S)
-    server.write(Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }), clock)
-    later()
+    there(note('later'))
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w1 later 221', 'w2 other 221'])
   })
 
@@ -563,7 +564,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     await here(note('one'))
     link = 'down'
     quietly(note('two'))
-    lbThere()
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w1 two 221', 'w2 other 221'])
   })
 
@@ -572,21 +573,21 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     await here(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
     link = 'down'
     quietly(S => { S.workouts = S.workouts.filter(w => w.id !== 'w3') })
-    lbThere()
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
   })
 
   it('an edit here stays through a second one, back to the unit before', async () => {
     link = 'down'
     await here(note('corrected'))
-    lbThere()
+    switchedThere('lb')
     link = 'up'
     // The switch is taken in, and the push after it does not arrive.
     const whole = wire.answer
     wire.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return whole(path, opts) }
     await store().pullState()
     wire.answer = whole
-    there(S => { Object.assign(S, convertStateUnit(S, 'kg'), { unitSet: { at: clock, convert: true } }) })
+    switchedThere('kg')
     expect(await ends()).toEqual(['kg', 'w1 corrected 100', 'w2 other 100'])
   })
 
@@ -598,14 +599,14 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     link = 'down'
     quietly(note('two'))
     quietly(noteOther('mine'))
-    lbThere()
+    switchedThere('lb')
     await ends()
     expect(store().S.workouts.map(w => w.note)).toEqual(['two', 'mine'])
   })
 
   it('an edit made after it stays, also when there was no room for its time', async () => {
     link = 'down'
-    lbThere()
+    switchedThere('lb')
     const set = localStorage.setItem.bind(localStorage)
     const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === 'gym_records') throw new Error('full'); set(k, v) })
     quietly(note('corrected'))
@@ -619,70 +620,10 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     await here(note('one'))
     link = 'down'
     quietly(note('first'))
-    lbThere()
+    switchedThere('lb')
     expect(await ends()).toEqual(['lb', 'w1 first 221', 'w2 other 221'])
   })
 
-  describe('a record sent in the old unit after it, and converted here since', () => {
-    /** It is sent, the switch is taken in, and the push after that does not get through. */
-    async function sentThenConverted(mut) {
-      server.anyUnit = true // or it would not have been written
-      lbThere()
-      link = 'slow'
-      store().update(mut)
-      const push = store().pushState()
-      await flush()
-      waiting.shift()()
-      await push
-      later()
-      const pull = store().pullState()
-      await flush()
-      link = 'down'
-      waiting.shift()()
-      await pull
-    }
-    /** The other device's change of one record, on the version there is. */
-    async function sends(key, change) {
-      const { kind, id, version, ord, data } = server.recs.get(key)
-      link = 'up'
-      await wire.answer('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [{ opId: 'theirs' + version, kind, id, baseVersion: version, at: clock, ord, data, ...change }] }) })
-      later()
-    }
-
-    it.each([['only placed anew', 0, 1, ['w1 first 221', 'w2 other 221', 'w3 new 221']], ['moved', undefined, -5, ['w3 new 221', 'w1 first 221', 'w2 other 221']]])('%s there: in that place, and converted', async (_n, at, by, list) => {
-      await sentThenConverted(S => { S.workouts.push(workout('w3', 'new', '2026-12-03')) })
-      await sends('workout:w3', { ord: server.recs.get('workout:w3').ord + by, ...(at === 0 && { at }) })
-      expect(await ends()).toEqual(['lb', ...list])
-    })
-
-    it('chosen there with the very same number: it stays that', async () => {
-      await sentThenConverted(S => { S.targetW = 80 })
-      await sends('setting:targetW', { data: 176.4 })
-      await sends('setting:targetW', { data: 80 })
-      await ends()
-      expect([store().S.targetW, server.doc().targetW]).toEqual([80, 80])
-    })
-  })
-
-  it('switched here and back meanwhile, everything is in the unit chosen last', async () => {
-    link = 'down'
-    await store().setUnit('lb')
-    later()
-    lbThere()
-    await store().setUnit('kg')
-    later()
-    expect(await ends()).toEqual(['kg', 'w1 first 100', 'w2 other 100'])
-  })
-
-  it('switched here and back with nothing switched there, an edit made there stays', async () => {
-    link = 'down'
-    await store().setUnit('lb')
-    later()
-    there(note('theirs'))
-    await store().setUnit('kg')
-    later()
-    expect(await ends()).toEqual(['kg', 'w1 theirs 100', 'w2 other 100'])
-  })
 })
 
 it('of more converted records than one push takes, each loses to an edit made elsewhere', async () => {
@@ -693,7 +634,7 @@ it('of more converted records than one push takes, each loses to an edit made el
   for (const w of other.workouts) if (w.id === 'x10' || w.id === 'x650') w.note = 'later'
   later()
   await here(rest(45))
-  there(S => { Object.assign(S, convertStateUnit(S, 'lb'), { unitSet: { at: clock, convert: true } }) })
+  switchedThere('lb')
   // The switch alone has come through: the workouts here are the ones to convert.
   for (const r of server.recs.values()) if (r.kind === 'workout') Object.assign(r, { ...seen.find(o => o.id === r.id), seq: r.seq, version: 1, at: 0 })
   await store().pullState()
@@ -701,23 +642,6 @@ it('of more converted records than one push takes, each loses to an edit made el
   server.sendFrom(seen, other, at)
   await settle()
   expect(['x10', 'x650'].map(id => store().S.workouts.find(w => w.id === id).note)).toEqual(['later', 'later'])
-})
-
-it('a unit switched and switched back before the first push was answered keeps its time', async () => {
-  link = 'slow'
-  const push = store().setUnit('lb')
-  await flush()
-  later()
-  link = 'down'
-  void store().setUnit('kg')
-  later()
-  there(note('later'))
-  quietly(rest(45))
-  link = 'up'
-  waiting.shift()()
-  await push
-  await settle()
-  expect(w1()).toBe('later')
 })
 
 it('a time there was no room for is saved once there is', async () => {

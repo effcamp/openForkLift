@@ -81,7 +81,7 @@ async function playMany() {
   // A net with holes in it finds nothing either: how much of what was looked at had one right end.
   const sum = of => results.reduce((n, r) => n + of(r.judged), 0)
   const [open, order] = [(100 * sum(j => j.open)) / sum(j => j.records), (100 * sum(j => Number(j.order))) / results.length]
-  console.log(`More than one end was right for ${open.toFixed(1)}% of the records; the order of a list was sure in ${order.toFixed(0)}% of the runs.`)
+  console.log(`More than one end was right for ${open.toFixed(1)}% of the records; the order of a list was sure in ${order.toFixed(0)}% of the runs. The unit was switched ${sum(j => j.switches)} times.`)
   let more = 0
   KNOWN.forEach((known, i) => {
     const these = results.filter(r => r.cause === i)

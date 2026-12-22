@@ -57,9 +57,6 @@ export interface Edit {
   again?: true
   /** `at` was before the server's last answer, given at this time: this device's clock was put back. */
   early?: number
-  /** What the version it was made on (`v`) is after a switch to the other unit (its hash): a device that switches
-      writes the record anew, which is no edit of it. */
-  turned?: { v: number; h: string }
 }
 export type Edits = Record<string, Edit>
 export interface SyncedRecord {
@@ -256,8 +253,8 @@ export function pendingChanges(
     const baseVersion = known[key]?.v || 0
     out.push({ opId: newId(), ...splitKey(key), baseVersion, ...(e ? timeOf(e) : { at }), deleted: true })
   }
-  // The unit first: another device that pulls between two batches of a switch then converts its own
-  // copy before it meets a record already in the new unit.
+  // The unit first (a backup put in place, or a reset, chooses one): another device that pulls between two batches
+  // then converts its own copy before it meets a record already in the new unit.
   const unit = (c: Change) => (c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet') ? 0 : 1)
   return out.sort((a, b) => unit(a) - unit(b))
 }
@@ -288,26 +285,6 @@ function noteTaken(edits: Edits, key: string, r: SyncedRecord): void {
 function answeredBefore({ seen }: Change, r: ChangeResult): boolean {
   if (seen === undefined) return false
   return r.status === 'invalid' || (r.status === 'ok' ? r.version : r.record.version) <= seen
-}
-
-// A record only converted to the unit switched to elsewhere lost to one that holds what it was converted from, and
-// has only been given another place: that place is taken, and it is still to be converted, on that version. With the
-// same place, somebody chose just that value anew.
-function convertsYet(
-  c: Change,
-  r: ChangeResult,
-  l: Local | undefined,
-  { known: next, edits: left, patches }: { known: Known; edits: Edits; patches: RecordPatch[] }
-): boolean {
-  if (!l || r.status !== 'kept' || c.at !== DEFAULT_AT || c.deleted || r.record.deleted || r.record.unread) return false
-  const key = keyOf(c.kind, c.id)
-  const k = next[key]
-  const { ord, version } = r.record
-  if (hashOf(r.record.data) !== k?.h || hashOf(c.data) === k.h || ord === k.o) return false
-  next[key] = { ...k, v: version, o: ord }
-  left[key] ??= { at: DEFAULT_AT, h: sentHash(c) }
-  patches.push({ kind: c.kind, id: c.id, ord, data: l.data })
-  return true
 }
 
 // A change lost: the server's record in its place.
@@ -350,7 +327,6 @@ export function applyResults(
   let here: Map<string, Local> | null = null
   const localOf = (key: string) => (here ??= localRecords(S, known)).get(key)
   const missing = (key: string) => !!known[key]?.unread && !localOf(key)
-  const out = { known: next, edits: left, patches }
   const editedSince = (key: string) => !!edits[key]?.again && !!editOf(edits, key, localOf(key))
   sent.forEach((c, i) => {
     const r = results[i]
@@ -359,7 +335,7 @@ export function applyResults(
     if (answeredBefore(c, r)) return
     if (inOldUnit(r)) return goesAgain(c, left)
     const again = editedSince(key)
-    if ((r.status === 'kept' && again) || convertsYet(c, r, localOf(key), out)) return
+    if (r.status === 'kept' && again) return
     // One that differs from what was sent without being a later edit (converted) is still to go.
     if (!again && (r.status === 'kept' || edits[key]?.h === sentHash(c))) drop(left, key)
     if (r.status === 'ok' || r.status === 'invalid') {
@@ -478,32 +454,6 @@ export function applyPulled(
   const out = { S, known: next, changed: false, inflight: inflight && [...sent.values()], held, edits: left }
   if (!patches.length) return out
   return { ...out, S: patchProfile(S, patches, ordOf(known)), changed: true }
-}
-
-/** `known` after this copy went from `before` to `after`, the same profile in the other unit, for a
-    switch found among `records`. Converting is not an edit: a record not edited here that the server
-    has had written since is the server's to say, in the new unit already, corrected or deleted there
-    too. Without this its converted copy would go up as the latest edit and undo that (#322). One the
-    server has nothing newer of still goes up converted: it is there in the old unit. */
-export function knownAfterConversion(
-  before: Doc,
-  after: Doc,
-  known: Known,
-  records: SyncedRecord[],
-  edits: Edits = {}
-): Known {
-  const was = localRecords(before, known)
-  const now = localRecords(after, known)
-  const next: Known = { ...known }
-  for (const r of records) {
-    const key = keyOf(r.kind, r.id)
-    const k = known[key]
-    const l = was.get(key)
-    const converted = now.get(key)
-    if (k && l && converted && r.version > k.v && !differs(l, k) && !editOf(edits, key, l))
-      next[key] = { ...k, h: converted.h }
-  }
-  return next
 }
 
 /** How many records this copy holds differently from the server. */

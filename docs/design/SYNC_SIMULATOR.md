@@ -32,10 +32,14 @@ From `src/apps/client`:
 **Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
 long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
 how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
-the order of a list was sure (48%). A change that makes the first grow or the second shrink has put holes in the net.
+the order of a list was sure (48%). It counts the unit switches too: those without a connection do not happen. A change that makes the first grow or the second shrink has put holes in the net.
 
-**The next version of the app** syncs with the one call (`sync.exchange`) and has the server switch the unit
-(`sync.switchUnit`). Until the app does that itself, `simulator/newer.js` stands for it: all that such a device has to do
+A unit switch is done by the server, so what it has to leave is worked out from the server's profile at that moment, and is an edit
+like any other in what has to hold at the end. In two of five the connection goes, or the app is stopped, right after the server
+did it and before it could say so. The step looks at the screen as well: without a connection nothing may change, with a
+good one all has to be switched, and what the app says of it has to be true.
+
+**The next version of the app** syncs with the one call (`sync.exchange`). Until the app does that itself, `simulator/newer.js` stands for it: all that such a device has to do
 ([SYNC.md](SYNC.md#the-one-call)), without storage or screens.
 
 - `--beside` has one as a third device next to the two apps as they are: it edits 6 to 17 times, and the unit is switched one to

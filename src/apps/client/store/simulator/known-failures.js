@@ -15,7 +15,6 @@ const HOUR = 3_600_000
 const runOf = (steps, more = {}) => ({ seed: 0, other: 'phone', page: 1000, skew: [0, 0], ...more, steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, ...s })) })
 const edit = (by, what, x = 0, more = {}) => ({ by, do: 'edit', what, x, y: 0, kg: 100, ...more })
 const link = (by, to) => ({ by, do: 'link', to })
-const unit = (by, convert, more = {}) => ({ by, do: 'unit', convert, ...more })
 
 /** The runs `often` is counted over: 1 to this. */
 export const OFTEN_OF = 3000
@@ -95,24 +94,6 @@ export const KNOWN = [
     run: runOf([{ by: 'phone', do: 'stop', at: 17, wait: 1000 }, { by: 'phone', do: 'leave', wait: 1000 }, edit('assistant', 'edit workout', 2)]),
   },
   {
-    cause: 'the time of a unit switch is the device\'s clock as it is: with a wrong clock the earlier switch can win',
-    issue: '#470',
-    often: 1,
-    beside: 3,
-    kinds: ['unit', 'weight'],
-    needs: [run => ({ ...drop('clock')(run), skew: [0, 0] })],
-    run: runOf([link('other', 'down'), unit('other', false), unit('other', true), unit('phone', true)], { skew: [-HOUR, HOUR] }),
-  },
-  {
-    cause: 'unit switches of two devices cross, one of them "keep the numbers": a number is converted twice, or not at all',
-    issue: '#470',
-    often: 3,
-    beside: 11,
-    kinds: ['weight', 'unit'],
-    needs: [run => change(run, s => (s.do === 'unit' || s.do === 'switch unit' ? { ...s, convert: true } : s))],
-    run: runOf([link('other', 'down'), edit('phone', 'add workout', 0, { wait: 2000 }), unit('phone', true, { wait: 1000 }), unit('other', true, { wait: 5000 }), unit('phone', false)]),
-  },
-  {
     cause: 'a list was put in another order: the device sends the moved records whole, as edited then, and what another device changed in them or deleted since it last asked is lost',
     issue: '#502',
     often: 41,
@@ -141,19 +122,16 @@ export const KNOWN = [
     beside: 1,
     kinds: ['edit lost', 'came back', 'unit', 'order', 'weight'],
     needs: [run => change(run, s => (s.do === 'link' && s.to === 'deaf' ? { ...s, to: 'down' } : s.lost ? { ...s, lost: false } : s))],
-    run: runOf([
-      { by: 'phone', do: 'link', to: 'slow', wait: 2000 }, { by: 'other', do: 'link', to: 'deaf', wait: 200 }, unit('phone', true, { wait: 1000 }), edit('other', 'move routine', 1, { y: 0, wait: 1000 }),
-      { by: 'phone', do: 'restart', wait: 5000 }, edit('assistant', 'move routine', 2, { wait: 200, y: 0 }),
-    ]),
+    run: runOf([link('phone', 'deaf'), edit('phone', 'move routine', 1), { by: 'phone', do: 'open', wait: 1000 }, edit('assistant', 'move routine', 0, { wait: 1000 })]),
   },
   {
     cause: 'the app is stopped between saving its copy and saving what of it is an edit: after the restart all of it counts as edited then, and goes over what others changed or deleted',
     issue: '#496',
     often: 3,
     beside: 2,
-    kinds: ['edit lost', 'came back', 'unit', 'weight'],
+    kinds: ['edit lost', 'came back', 'unit', 'weight', 'order'],
     needs: [drop('stop')],
-    run: runOf([link('phone', 'slow'), { by: 'phone', do: 'stop', at: 5, wait: 1000 }, edit('other', 'delete weigh-in'), unit('phone', true)]),
+    run: runOf([{ by: 'phone', do: 'stop', at: 3, wait: 1000 }, edit('other', 'delete routine', 1, { wait: 1000 }), edit('assistant', 'move routine'), edit('phone', 'write note')]),
   },
   {
     cause: 'a note was made and deleted again before it was sent: that is sent as no edit at all, and what another device wrote there stays',
