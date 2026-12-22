@@ -39,7 +39,7 @@ function Stopped() {
         <h2 id="no-room-h">{t('This browser has no room left')}</h2>
         <p>
           {t(
-            'ForkLift can save nothing more here, so it has stopped. Make some room, for example by removing what other sites have stored, then try again.'
+            'ForkLift can save nothing more here, so it has stopped. Free up some space on this device, then try again.'
           )}
         </p>
         <p>
