@@ -2,7 +2,8 @@
 // Neither is a miss. A set left unticked still is: it was asked for and not done.
 //
 // A warm-up is only asked for until the work sets begin: one still open above a work set that is started is off, as
-// if it was skipped (isOff). Nothing is written down for it, so unticking that work set brings it back.
+// if it was skipped (isOff). Nothing is written down for it, so unticking that work set brings it back. The finished
+// workout keeps the row, unticked: the next session's warm-ups are read from it, and an edit or a late tap goes by its place.
 //
 // Two fields on an entry carry it:
 //   skipped   on the running session only. Its open sets are off, but still there, so bringing the
@@ -34,9 +35,13 @@ export const isOpen = (entry: Skippable, i: number): boolean => !entry?.sets?.[i
 /** Whether an exercise of a running session still has a set to do. A skipped one has none. */
 export const hasOpenSets = (entry: Skippable): boolean => !!entry?.sets?.some((_, i) => isOpen(entry, i))
 
-/** The rows that are part of a running session: all of them, but for those that are off with nothing logged. */
+/** The rows a finished workout keeps: all of them, or what was logged once the exercise is skipped. */
+export const savedRows = (entry: Pick<Entry, 'sets' | 'skipped'> | null | undefined): SetRow[] =>
+  isSkipped(entry) ? (entry?.sets ?? []).filter(hasCompletedWork) : (entry?.sets ?? [])
+
+/** The rows a running session counts: those it saves, without the warm-ups passed over. */
 export const liveRows = (entry: Pick<Entry, 'sets' | 'skipped'> | null | undefined): SetRow[] =>
-  (entry?.sets ?? []).filter((set, i) => hasCompletedWork(set) || !isOff(entry, i))
+  isSkipped(entry) ? savedRows(entry) : (entry?.sets ?? []).filter((set, i) => set.done || !isOff(entry, i))
 
 /** The rows progression judges a session by: the warm-ups and the back-off sets after the top ones are not. */
 export const judgedRows = (rows: Rows | null | undefined): SetRow[] =>

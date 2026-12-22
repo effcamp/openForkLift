@@ -27,7 +27,9 @@ export const openExerciseRest = (idx: number) => {
   if (!entry) return
   const activeId = state.active.id
   const entryId = entry.id
-  const own = ownExerciseRest(entry.target)
+  // Cardio has no rest by default, so for it that is the same as no timer.
+  const cardio = modeOf({ ...entry.target, id: entryId }) === 'cardio'
+  const own = ownExerciseRest(entry.target) ?? (cardio ? 0 : null)
   const setRest = (sec: number | null) =>
     update((s: Live) => {
       const e = s.active?.id === activeId ? s.active.entries?.[idx] : null
@@ -38,7 +40,7 @@ export const openExerciseRest = (idx: number) => {
   menuSheet({
     title: t('Rest for this exercise'),
     items: [
-      {
+      !cardio && {
         icon: 'timer',
         label: t('Default ({0})', fmtRest(defaultRest(state, entryId, entry.target))),
         on: own == null,

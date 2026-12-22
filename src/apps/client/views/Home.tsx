@@ -435,7 +435,9 @@ type NextDay = ReturnType<typeof nextTrainingDay>
 /** The next training day, under a today with nothing left to do. */
 function NextLine({ next }: { next: NextDay }) {
   if (!next) return null
-  return <div className="ss">{t('Next: {0}, {1}', t(DAYN[next.weekday]), next.routine.name)}</div>
+  // Trained once a week: today's own weekday would read as today.
+  const day = next.weekday === weekdayOf(todayISO()) ? t('in a week') : t(DAYN[next.weekday])
+  return <div className="ss">{t('Next: {0}, {1}', day, next.routine.name)}</div>
 }
 
 type ApartSession = ReturnType<typeof daySessionsStatus>[number]

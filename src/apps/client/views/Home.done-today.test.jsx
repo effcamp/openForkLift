@@ -98,6 +98,12 @@ describe('Home: the today row once today is done', () => {
       expect(lines()).toEqual([NEXT])
     })
 
+    it('without today’s own weekday when the plan has one day a week', () => {
+      setS({ ...plan, week: { [today]: ['r1'] }, workouts: [done('w1', ['r1'], 1000)] })
+      act(() => root.render(<Home />))
+      expect(lines()).toEqual(['Next: in a week, Push'])
+    })
+
     it('once, under the last of two sessions', () => {
       setS({ ...plan, workouts: [done('w1', ['r1'], 1000), done('w2', [], 5000)] })
       act(() => root.render(<Home />))

@@ -66,14 +66,14 @@ describe('warm-ups passed over', () => {
     expect(off(entry([set(true), warm(), set()]))).toEqual([false, false, false])
   })
 
-  it('hold nothing open, are not counted and are not saved', () => {
+  it('hold nothing open and are not counted, but stay in the saved workout, in their place', () => {
     const e = entry([warm(true), warm(), set(true), set(true)])
     expect(hasOpenSets(e)).toBe(false)
     expect(setUnitsTotal([e])).toBe(3)
     expect(liveRows(e)).toHaveLength(3)
     expect(finishedCut(e)).toBe(0)
     const [saved] = finish({ entries: [e] }).entries
-    expect(saved.sets.map(s => s.done)).toEqual([true, true, true])
+    expect(saved.sets.map(s => s.done)).toEqual([true, false, true, true])
     expect(saved).not.toHaveProperty('cut')
   })
 })

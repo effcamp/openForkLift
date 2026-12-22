@@ -162,13 +162,18 @@ describe('the effort of the set just done', () => {
   })
 
   it('is not asked for a warm-up, cardio, or with effort off', () => {
-    open([lift(BENCH, [warm, work, work]), walk({ restSec: 60 }), lift(CURL, [work])])
+    open([lift(BENCH, [warm, work, work]), walk({ nextRestSec: 60 }), lift(CURL, [work])])
     tick(0, 0)
     expect(timer()).toBeTruthy()
     expect(effort()).toHaveLength(0)
     tick(0, 1)
     expect(effort()).toHaveLength(5)
     act(() => useStore.getState().update(s => void (s.effort = 'none')))
+    expect(effort()).toHaveLength(0)
+    act(() => useStore.getState().update(s => void (s.effort = 'rir')))
+    tick(0, 2)
+    tick(1, 0)
+    expect(timer()).toMatchObject({ forIdx: 1, forSet: 0 })
     expect(effort()).toHaveLength(0)
   })
 
@@ -193,12 +198,21 @@ describe('the effort of the set just done', () => {
 
 describe('a walk before the lifts', () => {
   it('starts no rest, and has no effort to aim for', () => {
-    open([walk(), lift(BENCH, [work, work])], { nextRestSec: 120 })
-    expect(screen.querySelectorAll('.wl-unit')[0]?.textContent).not.toMatch(/aim for/i)
+    const plan = { kind: 'programme', why: ['Week {0} of {1}', 3, 6], prog: { rpe: 8 } } as Entry['plan']
+    open(
+      [
+        { ...walk(), plan },
+        { ...lift(BENCH, [work, work]), plan }
+      ],
+      { nextRestSec: 120 }
+    )
+    expect(screen.querySelectorAll('.wl-unit')[0]?.textContent).toContain('Week 3 of 6')
+    expect(screen.querySelectorAll('.wl-unit')[0]?.textContent).not.toContain('aim for')
     tick(0, 0)
     expect(rows(0)[0]?.done).toBe(true)
     expect(timer()).toBe(null)
     expect(A()?.cur).toBe(1)
+    expect(screen.querySelectorAll('.wl-unit')[1]?.textContent).toContain('aim for RIR 2')
   })
 
   it('rests when that was set for it', () => {
