@@ -13,6 +13,8 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.PowerManager;
 
+import java.util.concurrent.atomic.AtomicInteger;
+
 /**
  * Foreground while a rest is running. Shows one clock and one bar, and applies the same controls
  * as the in-app timer: pause, −15s, +15s, skip. The clock is a Chronometer the system runs; the
@@ -58,6 +60,28 @@ public class RestTimerService extends Service {
 
     static boolean isRunning() {
         return alive;
+    }
+
+    // Starts that have not posted their card yet. Android crashes an app that stops a foreground
+    // service before that, which a rest that is over as soon as it starts would do: several sets logged
+    // on the workout's notification, taken in as the app opens.
+    private static final AtomicInteger owed = new AtomicInteger();
+
+    static void start(Context ctx, Intent i) {
+        owed.incrementAndGet();
+        try {
+            ctx.startForegroundService(i);
+        } catch (RuntimeException e) {
+            owed.decrementAndGet();
+            throw e;
+        }
+    }
+
+    /** Stops it; one still to post its card is told to stop once it has (a start without an end). */
+    static void stop(Context ctx) {
+        Intent i = new Intent(ctx, RestTimerService.class);
+        if (owed.get() > 0) start(ctx, i);
+        else ctx.stopService(i);
     }
 
     @Override
@@ -140,8 +164,12 @@ public class RestTimerService extends Service {
         if (nextEnd <= System.currentTimeMillis()) {
             // startForegroundService promised a foreground service: stopping without one crashes the app.
             show();
+            shown();
+            running = false;
+            handler.removeCallbacks(tick);
             stopForegroundCompat();
-            stopSelf();
+            // Only this start: a countdown asked for right behind it must still come up.
+            stopSelf(startId);
             return START_NOT_STICKY;
         }
         endsAt = nextEnd;
@@ -161,8 +189,13 @@ public class RestTimerService extends Service {
         // A foreground service must post its card now, whether or not the screen is on, and before
         // the first tick: one that finds the end already past stops without showing it.
         show();
+        shown();
         tick.run();
         return START_NOT_STICKY;
+    }
+
+    private static void shown() {
+        owed.updateAndGet(n -> Math.max(0, n - 1));
     }
 
     @Override

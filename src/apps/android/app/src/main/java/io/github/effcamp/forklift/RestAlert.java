@@ -642,8 +642,7 @@ public final class RestAlert {
         i.putExtra("accent", lastAccent);
         i.putExtra("ink", lastInk);
         try {
-            if (Build.VERSION.SDK_INT >= 26) ctx.startForegroundService(i);
-            else ctx.startService(i);
+            RestTimerService.start(ctx, i);
         } catch (Exception e) {
             Log.w("ForkLift", "rest countdown not started", e);
         }
@@ -651,7 +650,7 @@ public final class RestAlert {
 
     static void stopCountdown(Context ctx) {
         try {
-            ctx.stopService(new Intent(ctx, RestTimerService.class));
+            RestTimerService.stop(ctx);
         } catch (Exception ignored) { /* already gone */ }
     }
 
