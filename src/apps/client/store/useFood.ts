@@ -31,6 +31,7 @@ import {
   isOffline,
   isPending,
   loadOutbox,
+  PENDING,
   pendingEntry,
   REFUSED,
   saveOutbox,
@@ -224,6 +225,15 @@ function schedule() {
     void flushOutbox()
   }, 30_000)
 }
+// What the waiting foods sent since the app started became, by their key: an Undo or a sheet opened
+// before that still has the waiting one's id.
+const sentAs = new Map<string, string>()
+const asSent = (e: DiaryEntry): DiaryEntry => {
+  const id = isPending(e.id) ? sentAs.get(e.id.slice(PENDING.length)) : undefined
+  return id ? { ...e, id } : e
+}
+const changeWaits = (id: string) => useFood.getState().outbox.some(x => x.op === 'update' && x.id === id)
+
 // The key makes a write that is sent twice (its answer was lost) count once on the server. A nutrient
 // nobody knows is undefined in the app's maps and simply absent in what is sent.
 type Update = AppRouterInputs['food']['diary']['update']
@@ -266,6 +276,7 @@ export function flushOutbox(): Promise<void> {
     // off the list once the days have them, or the food would be gone from the screen in between
     if (done.length) await diaryChanged(...done.flatMap(datesOf))
     const left = settle(useFood.getState().outbox, r, made, newKey)
+    for (const [key, e] of made) sentAs.set(key, e.id)
     setOutbox(left)
     schedule()
   })().finally(() => {
@@ -317,10 +328,17 @@ export const diary = {
       if (logged.length) await diaryChanged(...logged)
     }
   },
-  async update(e: DiaryEntry, patch: EntryPatch): Promise<void> {
+  async update(shown: DiaryEntry, patch: EntryPatch): Promise<void> {
+    const e = asSent(shown)
     const at = Date.now()
     const later = () => wait(list => enqueueUpdate(list, e, patch, newKey(), at))
     if (isPending(e.id)) return later()
+    // sent past one that waits, this one would make that one too old for the server: they go together
+    if (changeWaits(e.id)) {
+      later()
+      await flushing
+      return flushOutbox()
+    }
     try {
       const { entry } = await trpcClient.food.diary.update.mutate(patchBody(patch, e.id))
       await diaryChanged(e.date, entry.date)
@@ -332,10 +350,12 @@ export const diary = {
   /** What went into a logged recipe this time. Needs a connection: the server works its numbers out. */
   async remake(e: DiaryEntry, r: Pick<RecipeBody, 'servings' | 'cookedWeightG' | 'ingredients'>): Promise<void> {
     const { servings, cookedWeightG, ingredients } = r
+    if (changeWaits(e.id)) await flushOutbox() // it was made before this one
     await trpcClient.food.diary.update.mutate({ id: e.id, recipe: { servings, cookedWeightG, ingredients } })
     await diaryChanged(e.date)
   },
-  async remove(e: DiaryEntry): Promise<void> {
+  async remove(shown: DiaryEntry): Promise<void> {
+    const e = asSent(shown)
     const later = () => wait(list => enqueueDelete(list, e, newKey()))
     if (isPending(e.id)) return later()
     try {

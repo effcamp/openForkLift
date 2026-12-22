@@ -271,6 +271,37 @@ describe('logging food', () => {
       { id: 'e0', amount: 3, agoMs: expect.any(Number) as number }
     ])
   })
+  it('a change made while an earlier one waits goes together with it', async () => {
+    const s = server()
+    s.logged.push({ id: 'e0', date: D, name: 'Rolls' })
+    await show()
+    const e = seen.day?.meals[0]?.entries[0] as DiaryEntry
+    const custom = { name: 'California rolls', nutrients: { energy: 500 } }
+    s.online = false
+    await doing(() => diary.update(e, { custom }))
+    s.online = true // and nothing has said so yet
+    s.calls.length = 0
+    await doing(() => diary.update(e, { mealSlot: 'lunch' }))
+    expect(s.calls.filter(c => c.path === 'food.diary.update').map(c => c.input)).toMatchObject([
+      { id: 'e0', custom, mealSlot: 'lunch' }
+    ])
+    expect(useFood.getState().outbox).toEqual([])
+  })
+  it('Undo still deletes a waiting food that was sent in the meantime', async () => {
+    const s = server()
+    await show()
+    s.online = false
+    let e!: DiaryEntry
+    await doing(async () => {
+      e = await diary.add(egg, 'Egg')
+    })
+    s.online = true
+    await doing(() => flushOutbox())
+    expect(s.logged).toHaveLength(1)
+    await doing(() => diary.remove(e))
+    expect(s.logged).toEqual([])
+    expect(names()).toEqual([])
+  })
   it('a waiting food taken back is off the day at once, and not on the server after', async () => {
     const s = server()
     await show()
