@@ -73,6 +73,21 @@ export const useFavourites = (enabled = true) =>
   useQuery(food.favourites.list.queryOptions(undefined, { enabled, staleTime: SETTLED, select: r => r.items }))
 
 type Search = Omit<AppRouterInputs['food']['foods']['search'], 'page'>
+/** The portion a food was just logged at, in the search results that are open: asking again would move the rows. */
+export const rememberPortion = (id: string, last: Food['last']): void => {
+  queryClient.setQueriesData<{ pages: { items: Food[] }[]; pageParams: unknown[] }>(
+    {
+      queryKey: food.foods.search.pathKey(),
+      predicate: q => (q.state.data as { pages?: unknown } | undefined)?.pages !== undefined
+    },
+    d =>
+      d && {
+        ...d,
+        pages: d.pages.map(p => ({ ...p, items: p.items.map(f => (f.id === id ? { ...f, last } : f)) }))
+      }
+  )
+}
+
 /**
  * The catalogue a page at a time. A search with `remember` files its words, so it is not asked again
  * by itself; the words before stay on screen while the next ones are looked for.

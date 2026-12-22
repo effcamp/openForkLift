@@ -1,7 +1,7 @@
 // Adding to a meal of the diary: the meal on top, then everything there is to log in one list
 // (components/FoodList.tsx). A barcode, a label, a quick entry and a described meal are behind the
-// diary's + instead (components/FoodFab.tsx). What is logged from a sheet goes back to the day; a
-// row's + stays here.
+// diary's + instead (components/FoodFab.tsx). What is logged, from a sheet or with a row's +, leaves
+// you in the list for the next food; back is the day.
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
 import { t } from '@forklift/core/i18n'
@@ -32,11 +32,6 @@ export default function FoodAdd() {
   }
 
   const dayPath = date === today ? '/food' : `/food?date=${date}`
-  // a category of the Foods tab: what is logged leaves you in it
-  const tab = params.get('tab') === 'foods'
-  const done = () => {
-    if (!tab) void nav(dayPath, { replace: true })
-  }
   // a category is one level in: back is the categories
   const category = params.get('view') === 'categories' ? params.get('category') : null
   const up = new URLSearchParams(params)
@@ -60,7 +55,7 @@ export default function FoodAdd() {
         </div>
       </div>
       <MealChips meals={meals} value={meal} onChange={pickMeal} bare />
-      <FoodList into={{ date, meal, meals, done }} />
+      <FoodList into={{ date, meal, meals }} />
     </div>
   )
 }
