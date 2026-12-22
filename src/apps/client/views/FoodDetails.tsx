@@ -103,7 +103,8 @@ function About({ f, own }: { f: Food; own: boolean }) {
 
 /** The pictures and the note. The note only once the server said it, so that one is not written over unseen,
  *  or when this phone holds one: waiting to be sent, or typed before Android closed the app behind its camera. */
-function Own({ id, name }: { id: string; name: string }) {
+function Own({ id, f }: { id: string; f: Food | undefined }) {
+  const name = f?.name ?? t('Food')
   const { note, pictures, known, served, error } = useFoodDetails(id)
   const [typed, setTyped] = useState(keptNote)
   if (!served) return null
@@ -111,7 +112,8 @@ function Own({ id, name }: { id: string; name: string }) {
     <>
       <FoodPictures foodId={id} name={name} pictures={pictures} typed={typed} />
       {(known || note !== null || typed !== null) && <Note foodId={id} note={note} typed={typed} setTyped={setTyped} />}
-      {!known && error && <p className="muted small food-note">{error.message}</p>}
+      {/* the food did not load either: that is said above */}
+      {f && !known && error && <p className="muted small food-note">{error.message}</p>}
     </>
   )
 }
@@ -150,7 +152,7 @@ export default function FoodDetails() {
       <PageHeader back={from} from={t('Back')} title={f?.name ?? t('Food')} sub={f && sourceLabel(f)} />
       {!f && error && <LoadError error={error} retry={() => void refetch()} />}
       {!f && !error && <div className="muted food-loading">{t('Loading…')}</div>}
-      {(!!f || away) && <Own key={id} id={id} name={f?.name ?? t('Food')} />}
+      {(!!f || away) && <Own key={id} id={id} f={f} />}
       {f && (
         <>
           <Package f={f} />

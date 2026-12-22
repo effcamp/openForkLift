@@ -133,6 +133,7 @@ it('without a connection after a restart, what waits on this phone shows, and wh
   useDetailsWaiting.setState({ waiting: [{ id: 'w', foodId: COOKIES.id, op: 'note', note: 'Top shelf' }] })
   await open(page(COOKIES))
   expect(await screen.value('Note')).toBe('Top shelf')
+  expect(screen.page().split('Could not reach the server')).toHaveLength(2)
   await screen.type('Note', 'Bottom shelf')
   s.online = true
   await screen.tap('Try again')
