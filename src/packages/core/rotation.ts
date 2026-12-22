@@ -168,6 +168,15 @@ export function startPass(s: RotationState, today = todayISO(), now = Date.now()
 }
 
 /**
+ * The running part of this app's own loop (`was`) had only the routine just deleted: the loop goes on with the
+ * part after it, which now stands at `at`, on the day this one was to start.
+ */
+export function passAfterRemoval(s: RotationState, was: LiveQueue, today = todayISO()): void {
+  if (queueOf(s) || !was.rotationId || was.rotationId !== s.rotation?.id) return
+  startPass(s, was.startsOn > today ? was.startsOn : today)
+}
+
+/**
  * Plan's editor save: create the rotation on the first save, adopt an externally written queue,
  * or apply an ordinary edit. An edit keeps the running pass's `since`/`startsOn`, and the done
  * rule is by routine id since `since`, so progress already logged survives a reorder — and an id

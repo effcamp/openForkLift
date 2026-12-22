@@ -10,6 +10,7 @@ import {
   restOnRecheck,
   setProgressHighWater,
   sideRestFor,
+  opensRound,
   supersetFlowStep,
   transitionRestFor
 } from '@forklift/core/supersetFlow'
@@ -123,6 +124,8 @@ function restAndStep({ A, idx, i, unit, unitDone, nextUnit, workoutDone, rest }:
       if (s.active) s.active.cur = next
     })
   if (step.roundDone) startRest(rest, idx, { forSet: i, rest: 'superset' })
+  // The rest before this round is over with its first set: it would ring in the middle of it.
+  else if (opensRound(A.entries, unit, idx, i)) useUI.getState().stopRest()
 }
 
 /** After a set is done: only progress beyond this exercise's high-water mark may navigate or change rest.

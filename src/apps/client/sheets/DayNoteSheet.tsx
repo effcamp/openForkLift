@@ -5,6 +5,7 @@ import { NOTE_MAX } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import Icon from '../components/Icon.tsx'
 import { Button } from '../components/ui.tsx'
+import { useKeepOnClose } from '../lib/use-keep-on-close.ts'
 import { useSheetKeyboard } from '../lib/use-sheet-keyboard.ts'
 import {
   type DayNote as DayNoteData,
@@ -33,19 +34,23 @@ function DayNote({ iso, close }: { iso: string; close: () => void }) {
     update(s => {
       s.dayNotes = withDayNote(s.dayNotes, iso, v)
     })
-    close()
   }
-  const save = () => {
+  const keep = () => {
     const clean = text.trim().slice(0, NOTE_MAX)
-    if (!tag && !clean && !had) {
-      close()
-      return
-    }
+    if (!tag && !clean && !had) return
     write({ tag, text: clean })
     toast(tag || clean ? t('Noted') : t('Note removed'))
   }
+  const leave = useKeepOnClose({ tag, text }, keep)
+  const save = () => {
+    leave()
+    keep()
+    close()
+  }
   const remove = () => {
+    leave()
     write(null)
+    close()
     toast(t('Note removed'))
   }
   return (

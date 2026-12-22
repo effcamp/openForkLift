@@ -3,6 +3,10 @@ import { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { swapActiveWorkoutExercise } from '../sheets.tsx'
+import { hasOpenSets } from '@forklift/core/cut-sets'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
+import { nextPrescription } from '@forklift/core/progression'
+import { buildSessionEntries } from '@forklift/core/session-start'
 import { EXDB } from '@forklift/core/exercises'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -107,6 +111,47 @@ describe('a rest running through a swap', () => {
     expect(rest).not.toBeNull()
     expect(rest.forIdx).toBe(2)
     expect(rest.forSet).toBe(0)
+  })
+})
+
+// Bug bash 2026-12-22: machine taken after the first set. The two sets left were counted as missed, and
+// after three such workouts the weight came down.
+describe('swapping after a logged set', () => {
+  const cfg = { id: ids[0], mode: 'reps', sets: 3, reps: 5, weight: 40, inc: 2.5, prog: 'linear' }
+  const routine = { id: 'push', name: 'Push', ex: [cfg] }
+  const start = () => {
+    const S = clone(DEF)
+    S.routines = [routine]
+    S.active = {
+      id: 'swap-cut', d: '2026-08-27', start: Date.now(), routineIds: ['push'], name: 'Push', bw: null, cur: 0,
+      entries: buildSessionEntries(S, routine),
+    }
+    const row = S.active.entries[0].sets.findIndex(s => !s.phase)
+    S.active.entries[0].sets[row].done = true
+    useStore.setState({ S, user: null })
+  }
+  const swapConfirmed = () => {
+    submitSwap(0, EXDB[2], { mode: 'reps', sets: 1, reps: 12, weight: 10 })
+    const confirm = useUI.getState().sheets.at(-1)
+    act(() => confirm.render(confirm.close).props.onConfirm())
+  }
+
+  it('leaves nothing of it to do, and the next workout asks for the same again', () => {
+    start()
+    swapConfirmed()
+    const { S } = useStore.getState()
+    expect(S.active.entries.map(hasOpenSets)).toEqual([false, true])
+    const saved = buildCompletedWorkout(S.active, { end: Date.now() })
+    const after = nextPrescription({ ...S, workouts: [saved] }, cfg, routine)
+    expect(after.kind).toBe('hold')
+    expect(after.weight).toBe(40)
+  })
+
+  it('ends the pause before the other side of a set that is cut', () => {
+    start()
+    useUI.getState().startRest(20, 0, { kind: 'switch', forSet: 1 })
+    swapConfirmed()
+    expect(useUI.getState().timer).toBeNull()
   })
 })
 

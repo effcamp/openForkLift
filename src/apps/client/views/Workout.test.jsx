@@ -430,6 +430,35 @@ describe('Workout set completion flow', () => {
     expect(mocks.startRest).toHaveBeenCalledWith(expect.any(Number), 1, expect.objectContaining({ forSet: 0 }))
   })
 
+  // Bug bash 2026-12-22: the rest of round 1 rang in the middle of round 2.
+  it('ends the rest before a superset round with its first set', async () => {
+    await mount([
+      exercise('superset-a', [true, false], { sg: 'group', asked: true }),
+      exercise('superset-b', [true, false], { sg: 'group', asked: true }),
+    ])
+    mocks.timer = { left: 40, total: 180, endsAt: Date.now() + 40_000, forIdx: 1, forSet: 0 }
+
+    await toggleSet(1)
+
+    expect(mocks.S.active.cur).toBe(1)
+    expect(mocks.stopRest).toHaveBeenCalled()
+    expect(mocks.timer).toBeNull()
+    expect(mocks.startRest).not.toHaveBeenCalled()
+  })
+
+  it('leaves the rest of a round running when one of its sets is ticked late', async () => {
+    await mount([
+      exercise('superset-a', [false, false], { sg: 'group', asked: true }),
+      exercise('superset-b', [true, false], { sg: 'group', asked: true }),
+    ])
+    mocks.timer = { left: 40, total: 180, endsAt: Date.now() + 40_000, forIdx: 1, forSet: 0 }
+
+    await toggleSet(0)
+
+    expect(mocks.stopRest).not.toHaveBeenCalled()
+    expect(mocks.timer).not.toBeNull()
+  })
+
   it('moves on from the completed ordinary exercise and still rests before the next exercise\'s warm-up (#853)', async () => {
     await mount([
       exercise('current-loaded', [false]),

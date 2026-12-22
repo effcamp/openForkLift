@@ -299,6 +299,16 @@ export function supersetFlowStep(
 }
 
 /**
+ * Whether set `i` of `idx`, just ticked, starts a round of its superset: it is ahead of an exercise after it
+ * that still has work. One ticked late, after the others of its round, is not, and that round's rest runs on.
+ */
+export function opensRound(entries: Entries, unit: Unit, idx: number, i: number): boolean {
+  const warm = isWarmupRow(entries[idx]?.sets?.[i])
+  const ticked = (at: number) => (entries[at]?.sets ?? []).filter(s => s?.done && (warm || !isWarmupRow(s))).length
+  return unit.slice(unit.indexOf(idx) + 1).some(at => hasWork(entries, at) && ticked(idx) > ticked(at))
+}
+
+/**
  * Where the marker goes once `idx` is skipped: it stays when it stands on another exercise with work left,
  * else on to the superset's next member, else to the next unfinished unit. With nothing left it stays.
  */

@@ -18,7 +18,7 @@ export type LiveEntry = Entry & {
   noProg?: boolean
   occurrenceId?: string
   /** What progression decided for this session (core/progression.ts), a ladder's next rung among it. */
-  plan?: (GuidedPlan & { next?: string; prog?: { deload?: unknown } | null }) | null
+  plan?: (GuidedPlan & { next?: string; typed?: boolean; prog?: { deload?: unknown } | null }) | null
   /** Rows set for this one workout by a coach or planner (core/session-targets.ts). */
   sessionTarget?: { by?: string } | null
   /** The reps came from the last session. */
