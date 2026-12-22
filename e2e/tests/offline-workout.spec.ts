@@ -1,7 +1,8 @@
 // A workout logged without a connection (issue #101): every set is saved on the phone as it is
 // ticked, the app can be closed and opened again meanwhile, and once the server answers the
 // workout is there once, with every set. Runs against the whole dev stack, like the food specs.
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Page, type Request } from '@playwright/test'
+import { sendsOf } from '../device.ts'
 import { openApp } from '../open-app.ts'
 
 const PASSWORD = 'correct horse battery staple'
@@ -86,17 +87,27 @@ test('a workout logged offline survives a restart and reaches the server once', 
   const mine = async () => (await records(page)).filter(r => r.kind === 'workout' && r.data.name === name)
   expect(await mine()).toHaveLength(0)
 
-  // Back upstairs.
+  // Back upstairs. What this page sends is watched, not the record's version: that also goes up when another
+  // device, one of another test's, moves the workout in the list.
+  const pushed: Request[] = []
+  page.on('response', r => {
+    if (r.ok() && r.url().includes('sync.push')) pushed.push(r.request())
+  })
   await page.unroute(API)
   await page.evaluate(() => window.dispatchEvent(new Event('online')))
   await expect.poll(async () => (await mine()).length).toBe(1)
-  const [w] = await mine()
-  expect(w?.data.entries?.[0]?.sets.map(s => [s.done, s.r])).toEqual([
-    [true, 9],
-    [true, 8]
-  ])
-  // Nothing is sent a second time: another sync leaves the record at the version it has.
+  const sets = async () => (await mine()).map(w => w.data.entries?.[0]?.sets.map(s => [s.done, s.r]))
+  const asLogged = [
+    [
+      [true, 9],
+      [true, 8]
+    ]
+  ]
+  expect(await sets()).toEqual(asLogged)
+  await expect.poll(() => sendsOf(pushed, name).length).toBe(1)
+  // Nothing is sent a second time, also not by another start, and the server still has it once, as it was logged.
   await openApp(page, '/#/history', page.getByText(name).first())
   await page.waitForLoadState('networkidle')
-  expect((await mine()).map(r => r.version)).toEqual([w?.version])
+  expect(sendsOf(pushed, name)).toHaveLength(1)
+  expect(await sets()).toEqual(asLogged)
 })

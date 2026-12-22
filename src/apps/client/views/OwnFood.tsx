@@ -7,6 +7,8 @@
 // A barcode nobody knew opens it as /food/foods/new?barcode=…: saved, it goes back to the
 // barcode's screen (FoodBarcode.tsx), which finds it now and logs it. Opened with ?for= (a recipe's
 // Label, lib/recipe-draft.ts), the saved food goes into that recipe instead; with ?to=pantry, there.
+// ?copy= is "Correct it" on a catalogue food's page (FoodDetails.tsx): the form starts from that food and
+// saves this person's own version of it (docs/design/FOOD_DETAILS.md). ?details= leads back to the page.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -17,6 +19,7 @@ import {
   bodyFromForm,
   emptyForm,
   formFromFood,
+  doubtsOf,
   formFromLabel,
   formProblem,
   type LabelKey,
@@ -28,13 +31,13 @@ import { energyText, energyUnitLabel, macroLabel, nutrientLabel } from '../lib/f
 import { canonicalBarcode, digitsOnly } from '../lib/food-barcode.ts'
 import { barcodePath } from '../lib/food-scan.ts'
 import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
-import { foodListPath, forPantry, pantryPath } from '../lib/food-tabs.ts'
+import { correcting, detailsPath, foodListPath, forPantry, pantryPath } from '../lib/food-tabs.ts'
 import { keptFood } from '../lib/label-scan.ts'
 import type { LabelReading } from '../lib/label-parse.ts'
 import { BarcodeField } from '../components/BarcodeField.tsx'
 import { LabelPhoto, useLabelPhoto } from '../components/LabelPhoto.tsx'
 import { askDeleteFood } from '../components/FoodLibraryMenu.tsx'
-import { Button, NumberField, Section, Segmented, TextField } from '../components/ui.tsx'
+import { Button, NumberField, Row, Section, Segmented, Switch, TextField } from '../components/ui.tsx'
 import type { Food } from '@forklift/contract/food/types'
 import { todayISO } from '@forklift/core/format'
 import { energyIn, KJ_PER_KCAL } from '@forklift/core/food-prefs'
@@ -42,9 +45,11 @@ import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { mealClock } from '../lib/meal-clock.ts'
 import { logProduct } from '../components/FoodProductCard.tsx'
 import { putInPantry } from '../components/PantryActions.tsx'
-import { PageHeader } from '../components/PageHeader.tsx'
+import { mediaErrorText } from '../components/CustomMediaField.tsx'
+import { LoadError, PageHeader } from '../components/PageHeader.tsx'
 import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useDiaryDay, useFoodPrefs } from '../store/useFood.ts'
+import { detailsMoved, foodDetails, useKeepsPictures } from '../store/useFoodDetails.ts'
 import './food.css'
 
 const toast = (msg: string, opts?: { action?: string; onAction?: () => void }) => useUI.getState().toast(msg, opts)
@@ -167,6 +172,8 @@ interface ScanCtx {
   to: string | null
   tab: string | null
 }
+/** "Correct it", or Edit from the food's own page: where that page is, and the catalogue food corrected. */
+type Correcting = ReturnType<typeof correcting>
 const backOf = (scanned: string, scanCtx: ScanCtx, toLog: boolean, dayPath: string, params: URLSearchParams) => {
   if (scanned) return barcodePath(scanned, scanCtx)
   if (scanCtx.for) return backToRecipe(scanCtx.for)
@@ -177,8 +184,19 @@ const fromOf = (scanCtx: ScanCtx) => (scanCtx.for ? t('Recipe') : scanCtx.to ? t
 /** Puts the saved food where the form was opened for, says so, and answers where to go. */
 function savedTo(
   saved: Food,
-  o: { isNew: boolean; scanned: string; scanCtx: ScanCtx; params: URLSearchParams; back: string }
+  o: {
+    isNew: boolean
+    scanned: string
+    scanCtx: ScanCtx
+    params: URLSearchParams
+    back: string
+    details: Correcting['details']
+  }
 ): string {
+  if (o.details) {
+    toast(t('Saved'))
+    return detailsPath(saved.id, o.details)
+  }
   if (o.scanCtx.to) {
     putInPantry(saved)
     return pantryPath(o.params)
@@ -188,8 +206,10 @@ function savedTo(
   toast(added ? t('Added to your foods and the recipe') : o.isNew ? t('Added to your foods') : t('Saved'))
   return found ? barcodePath(found, o.scanCtx) : o.back
 }
-const problemOf = (form: OwnFoodForm | null, badCode: boolean) =>
-  form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
+/** `there`: the food to change has loaded. What was typed before Android closed the app shows without
+ *  it, and is not saved over it unseen. */
+const problemOf = (form: OwnFoodForm | null, badCode: boolean, there: boolean) =>
+  form && there ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
 
 function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFoodForm>) => void }) {
   return (
@@ -404,33 +424,78 @@ function useOwnFoodRoute() {
   const today = todayISO()
   const date = dayFrom(params.get('date'), today)
   const dayPath = date === today ? '/food' : `/food?date=${date}`
-  const back = backOf(scanned, scanCtx, toLog, dayPath, params)
-  return { id, params, isNew, scanned, scanCtx, toLog, date, back }
+  const { details, copy } = correcting(params)
+  const of = isNew ? copy : (id ?? null)
+  const back = details && of ? detailsPath(of, details) : backOf(scanned, scanCtx, toLog, dayPath, params)
+  return { id: of, params, isNew, scanned, scanCtx, toLog, date, back, details, copy: isNew ? copy : null }
 }
-const openedForm = (isNew: boolean, scanned: string, food: Food | undefined): OwnFoodForm | null =>
-  isNew ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
+const openedForm = (blank: boolean, scanned: string, food: Food | undefined): OwnFoodForm | null =>
+  blank ? { ...emptyForm(), barcode: scanned || null } : food ? formFromFood(food) : null
+
+/** Whether the label's photo stays with the food, and keeping it once the food is saved. */
+function useKeptPhoto(photo: File | undefined) {
+  const offered = useKeepsPictures() && !!photo
+  const [on, setOn] = useState(true)
+  return {
+    row: offered && (
+      <Section>
+        <Row title={t('Keep this photo with the food')} subtitle={t('Your note and pictures are under Details.')}>
+          <Switch checked={on} onChange={setOn} />
+        </Row>
+      </Section>
+    ),
+    keep: (foodId: string) => {
+      if (offered && on) foodDetails.addPicture(foodId, photo).catch(e => toast(mediaErrorText(e as Error)))
+    }
+  }
+}
+
+/** What the page is called, what it says first, and its button. */
+const wordsOf = (isNew: boolean, copy: string | null) =>
+  copy
+    ? {
+        title: t('Correct it'),
+        hint: t('Photograph the nutrition table to fill in the numbers, or change what is wrong below.'),
+        save: t('Save as your version')
+      }
+    : isNew
+      ? {
+          title: t('New food'),
+          hint: t('Photograph the nutrition table, or type it as the label prints it.'),
+          save: t('Add to your foods')
+        }
+      : {
+          title: t('Edit food'),
+          hint: t('Photograph the nutrition table to fill in the numbers, or change them below.'),
+          save: t('Save')
+        }
 
 export default function OwnFood() {
   const nav = useNavigate()
-  const { id, params, isNew, scanned, scanCtx, toLog, date, back } = useOwnFoodRoute()
+  const { id, params, isNew, scanned, scanCtx, toLog, date, back, details, copy } = useOwnFoodRoute()
+  const words = wordsOf(isNew, copy)
   const day = useDiaryDay(date)
-  const { data: food, error } = useQuery(
-    trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !isNew, select: r => r.food })
-  )
+  const {
+    data: food,
+    error,
+    refetch
+  } = useQuery(trpc.food.foods.get.queryOptions({ id: id ?? '' }, { ...ONCE, enabled: !!id, select: r => r.food }))
   // the food as it was opened, until something is typed
-  const opened = openedForm(isNew, scanned, food)
-  const [edited, setEdited] = useState<OwnFoodForm | null>(() => (isNew ? keptFood() : null))
+  const opened = openedForm(!id, scanned, food)
+  const [edited, setEdited] = useState<OwnFoodForm | null>(keptFood)
   const form = edited ?? opened
   const [busy, setBusy] = useState(false)
   /** read off the photo, and worth a look */
   const [check, setCheck] = useState<LabelReading['check']>([])
   const label = useLabelPhoto({
     of: 'food',
-    isNew,
+    isNew: true,
+    ready: !!form,
     typed: edited,
     onRead: r => {
-      setEdited(f => formFromLabel(f ?? { ...emptyForm(), barcode: scanned || null }, r))
-      setCheck(r.check)
+      const was = form ?? emptyForm()
+      setEdited(formFromLabel(was, r))
+      setCheck(doubtsOf(was, r))
       return [
         t('Read {0} lines. Compare them with the label before you save.', Object.keys(r.values).length),
         r.columns ? t('This label has two columns: these are the numbers of the first.') : null
@@ -439,6 +504,7 @@ export default function OwnFood() {
         .join(' ')
     }
   })
+  const photo = useKeptPhoto(label.scan?.photo)
   const doubtful = (k: LabelReading['check'][number]) => check.includes(k)
   /** A line the person has typed in is no longer in doubt. */
   const settle = (k: LabelReading['check'][number]) => setCheck(c => c.filter(x => x !== k))
@@ -458,15 +524,17 @@ export default function OwnFood() {
   useUnsaved(!!edited && !sameForm(edited, opened))
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
-  const problem = problemOf(form, badCode)
+  const problem = problemOf(form, badCode, !id === !food)
 
   const save = async () => {
     if (!form || problem) return
     setBusy(true)
     try {
-      const body = { ...bodyFromForm(form, t('serving')), barcode: code || null }
-      const saved = isNew ? await createFood(body) : await updateFood(id!, body)
-      void nav(savedTo(saved, { isNew, scanned, scanCtx, params, back }), { replace: true })
+      const body = { ...bodyFromForm(form, t('serving'), food), barcode: code || null }
+      const saved = isNew ? await createFood({ ...body, ...(copy && { copyOf: copy }) }) : await updateFood(id!, body)
+      if (copy) detailsMoved(copy, saved.id)
+      photo.keep(saved.id)
+      void nav(savedTo(saved, { isNew: isNew && !copy, scanned, scanCtx, params, back, details }), { replace: true })
       if (toLog) {
         const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
         logProduct(saved, {
@@ -489,23 +557,24 @@ export default function OwnFood() {
       setBusy(false)
     }
   }
+  // the page it was opened from is gone with it: the one before, or that of the food it stood in for
+  const afterDelete = (f: Food) => (details ? (f.copyOf ? detailsPath(f.copyOf, details) : details) : back)
   const unit = form?.basisUnit ?? 'g'
   return (
     <div className="narrow food">
-      <PageHeader back={back} from={fromOf(scanCtx)} title={isNew ? t('New food') : t('Edit food')} />
-      {error && <div className="card food-error">{error.message}</div>}
+      <PageHeader back={back} from={details ? t('Details') : fromOf(scanCtx)} title={words.title} />
+      {error && <LoadError error={error} retry={() => void refetch()} />}
       {!form && !error && <div className="muted food-loading">{t('Loading…')}</div>}
       {form && (
         <>
-          {isNew && (
-            <LabelPhoto
-              label={label}
-              hint={t('Photograph the nutrition table, or type it as the label prints it.')}
-              none={t(
-                'No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.'
-              )}
-            />
-          )}
+          <LabelPhoto
+            label={label}
+            hint={words.hint}
+            none={t(
+              'No nutrition table found in this photo. Fill the picture with the table, in good light, and try again.'
+            )}
+          />
+          {photo.row}
           <DetailFields form={form} set={set} />
 
           <NutritionFields
@@ -523,15 +592,15 @@ export default function OwnFood() {
           <ProblemNote problem={problem} named={!!form.name.trim()} />
           <div style={{ height: 8 }} />
           <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
-            {isNew ? t('Add to your foods') : t('Save')}
+            {words.save}
           </Button>
-          {food && (
+          {food && !copy && (
             <>
               <div style={{ height: 10 }} />
               <Button
                 variant="ghost"
                 icon="trash"
-                onClick={() => askDeleteFood(food.id, () => void nav(back, { replace: true }))}
+                onClick={() => askDeleteFood(food, () => void nav(afterDelete(food), { replace: true }))}
                 disabled={busy}
               >
                 {t('Delete')}

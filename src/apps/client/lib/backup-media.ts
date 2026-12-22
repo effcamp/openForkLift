@@ -34,7 +34,7 @@ import { mediaStore, type MediaStore } from './media-store.ts'
 import { DEFAULT_LIMITS, MB, type MediaLimits } from './media-limits.ts'
 import { t } from '@forklift/core/i18n'
 import { sanitizeAvatar } from './avatar.ts'
-import { holdsFood, withoutFood } from './backup-food.ts'
+import { foodPictureFiles, holdsFood, withoutFood } from './backup-food.ts'
 
 // The server's default cap for a sound of one's own (src/services/api/media.ts MEDIA_AUDIO_MAX_MB).
 const AUDIO_MB = 2
@@ -50,12 +50,12 @@ const README = `ForkLift backup with photos and videos
 
 forklift-backup.json  your data - the same file "Export backup (JSON)" writes.
 media/               the photos, GIFs and videos of your own exercises and of your
-                     workouts, each named by its SHA-256, plus the small previews
-                     shown in lists.
+                     workouts, and the pictures of your foods, each named by its
+                     SHA-256, plus the small previews shown in lists.
 
 To bring it back: ForkLift -> Settings -> Data & backup -> Import backup, and pick this .zip as it is.
 Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
-Food (diary, recipes, saved meals, supplements) that the file holds is not restored by importing it yet.
+Food (diary, recipes, saved meals, supplements, notes and pictures) that the file holds is not restored by importing it yet.
 `
 
 /** The media refs and links of an imported state — each custom exercise's picture and link, each
@@ -113,11 +113,18 @@ export async function exportBackupZip(
     media = mediaStore,
     fetchOne = null,
     now
-  }: { media?: MediaStore; fetchOne?: ((hash: string, file: MediaFile) => Promise<unknown>) | null; now?: Date } = {}
+  }: {
+    media?: MediaStore
+    fetchOne?: ((hash: string, file: Pick<MediaFile, 'mime' | 'size'>) => Promise<unknown>) | null
+    now?: Date
+  } = {}
 ): Promise<{ blob: Blob; included: number; missing: number }> {
   const entries = [{ name: BACKUP_JSON, blob: new Blob([JSON.stringify(S, null, 2)], { type: 'application/json' }) }]
   let missing = 0
-  for (const f of referencedFiles(S)) {
+  const profile = referencedFiles(S)
+  const known = new Set(profile.map(f => f.hash))
+  const foods = foodPictureFiles(S).filter(f => !known.has(f.hash) && known.add(f.hash))
+  for (const f of [...profile, ...foods]) {
     let rec = await media.get(f.hash)
     if (!rec && fetchOne) {
       try {

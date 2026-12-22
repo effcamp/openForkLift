@@ -139,6 +139,9 @@ export const mediaLimits = (c: MediaConfig): MediaLimits => ({
 // older server would refuse and sweep them, so there the app keeps them on the device that has them.
 // `builtin: true`: it keeps your own photo or video on a built-in exercise too (state.exMedia,
 // v1.4.5). An older server would sweep those, so there the app does not offer it when signed in.
+// `food: true`: it keeps a food's own pictures (`food.foods.addPicture`), which the profile does not
+// name: `kept` below says which files they are. An older server would sweep them, so there the app
+// offers none.
 // `avatar: true`: it keeps the profile picture (state.avatar.m, v1.4.5). Served like every other
 // file, from the caller's own folder only, so nobody else (an admin included) can fetch it. An
 // older server would sweep it, so there the picture stays on the device that set it.
@@ -154,7 +157,8 @@ export const mediaConfig = (l: MediaLimits) => ({
   sets: true,
   sounds: true,
   avatar: true,
-  builtin: true
+  builtin: true,
+  food: true
 })
 
 /* ---------------------------------------------------------------- errors */
@@ -496,6 +500,8 @@ export function referencedHashes(input: unknown): Set<string> {
 
 /* ---------------------------------------------------------------- the store */
 
+const NONE: ReadonlySet<string> = new Set()
+
 const round1 = (n: number) => Math.round(n * 10) / 10
 /** The parts of a request an upload reads: its headers and its body as a stream. */
 export type MediaRequest = Pick<
@@ -630,6 +636,8 @@ export interface MediaStoreOptions {
   limits: MediaLimits
   now?: () => number
   readState?: (uid: string) => unknown
+  /** Files something beside the profile needs: foods' pictures. Null while that is not known. */
+  kept?: () => ReadonlySet<string> | null
   idleMs?: number
   log?: Log
 }
@@ -720,8 +728,8 @@ function writeMarks(e: UserEntry, marks: Marks): void {
 }
 // Brings the marks in line with `refs`: a referenced hash loses its mark, an unreferenced one
 // without a mark gets `t`, marks for files that are gone are dropped. Returns whether anything
-// changed.
-function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number): boolean {
+// changed. With `t` null none is marked: `refs` may not be all there is.
+function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number | null): boolean {
   let changed = false
   for (const h of e.hashes.keys()) {
     if (refs.has(h)) {
@@ -730,7 +738,7 @@ function reconcile(e: UserEntry, refs: Set<string>, marks: Marks, t: number): bo
         delete marks[h]
         changed = true
       }
-    } else if (!(h in marks)) {
+    } else if (t !== null && !(h in marks)) {
       marks[h] = t
       changed = true
     }
@@ -935,14 +943,13 @@ interface SweepResult {
   freedBytes: number
   skipped: boolean
 }
-// One profile's sweep against its state `S`: never infer anything from a missing state.
-function sweepEntry(e: UserEntry, S: Obj | null, now: () => number, graceMs: number, log: Log): SweepResult {
+// One profile's sweep against what still needs its files (`refs`): never infer anything from not knowing.
+function sweepEntry(e: UserEntry, refs: Set<string> | null, now: () => number, graceMs: number, log: Log): SweepResult {
   const res = { removed: 0, freedBytes: 0, skipped: false }
-  if (!S) {
+  if (!refs) {
     res.skipped = true
     return res
   }
-  const refs = referencedHashes(S)
   const marks = readMarks(e)
   const t = now()
   const reconciled = reconcile(e, refs, marks, t)
@@ -1041,16 +1048,25 @@ function sweepFolders(
   return out
 }
 
+/** Every file something needs: the profile, or what is kept beside it. Null unless both are known. */
+function needed(state: unknown, beside: ReadonlySet<string> | null): Set<string> | null {
+  if (!state || !beside) return null
+  const refs = referencedHashes(state)
+  for (const h of beside) refs.add(h)
+  return refs
+}
+
 /**
  * The per-instance media store. `dir` is DATA_DIR/uploads. `readState(uid)` returns the
  * profile's stored state, or null when there is none or it does not parse — the store sweeps
- * nobody it gets null for. `now` is injectable so the tests can walk the clock.
+ * nobody it gets null for, and nothing at all while `kept()` is null. `now` is injectable so the tests can walk the clock.
  */
 export function createMediaStore({
   dir,
   limits,
   now = Date.now,
   readState = () => null,
+  kept = () => NONE,
   idleMs = 60000,
   log = console
 }: MediaStoreOptions) {
@@ -1084,7 +1100,7 @@ export function createMediaStore({
   }
   const usageOf = (e: UserEntry): Usage => ({ bytes: e.bytes, count: e.count, quotaBytes })
 
-  const stateOf = (uid: string): Obj | null => stateIn(readState, uid)
+  const neededBy = (uid: string) => needed(stateIn(readState, uid), kept())
 
   function noteState(uid: string, state: unknown): boolean {
     const id = safe(uid)
@@ -1094,7 +1110,9 @@ export function createMediaStore({
     const e = entry(uid)
     if (!e.hashes.size) return false
     const marks = readMarks(e)
-    const changed = reconcile(e, referencedHashes(state), marks, now())
+    // while it is not known what else is needed, a file only ever loses its mark
+    const refs = needed(state, kept())
+    const changed = reconcile(e, refs ?? referencedHashes(state), marks, refs && now())
     if (changed) writeMarks(e, marks)
     return changed
   }
@@ -1102,7 +1120,7 @@ export function createMediaStore({
   function sweep(uid: string, { graceMs = L.gcGraceDays * DAY }: { graceMs?: number } = {}): SweepResult {
     const e = entry(uid)
     if (!e.hashes.size) return { removed: 0, freedBytes: 0, skipped: false }
-    return sweepEntry(e, stateOf(uid), now, graceMs, log)
+    return sweepEntry(e, neededBy(uid), now, graceMs, log)
   }
 
   const userDirs = () => userDirsIn(dir)
@@ -1111,8 +1129,7 @@ export function createMediaStore({
   // grace protect it until then, and what lets it go if that push never comes.
   function markNew(uid: string, e: UserEntry, hash: string): void {
     try {
-      const S = stateOf(uid)
-      if (S && referencedHashes(S).has(hash)) return
+      if (neededBy(uid)?.has(hash)) return
       const marks = readMarks(e)
       marks[hash] = now()
       writeMarks(e, marks)

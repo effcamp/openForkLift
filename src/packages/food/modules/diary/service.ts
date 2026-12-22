@@ -17,6 +17,7 @@ import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
 import { HttpError, notFound, refusal } from '@/server/http'
 import type { User } from '@/server/user'
 import { foodDto, getFood } from '../foods/service'
+import { standsFor } from '../foods/version'
 import { getOwnRecipe, snapshotFromMade, snapshotFromRecipe } from '../recipes/service'
 import { basisFromSnapshot, snapshotFromFood } from './snapshot'
 import type { addEntrySchema, copySchema, logMealInput, savedMealSchema, updateEntrySchema, updateSavedMealSchema } from '@forklift/contract/food/schemas'
@@ -149,7 +150,8 @@ export async function addEntry(db: Db, user: User, input: AddEntryInput): Promis
       date: input.date,
       mealSlot: input.mealSlot,
       position: await nextPosition(db, user.id, input.date, input.mealSlot),
-      foodId: snapshot.foodId,
+      // logged before the phone knew of a corrected version: the numbers it was logged with, for the food it is now
+      foodId: snapshot.foodId && (await standsFor(db, user.id, snapshot.foodId)),
       recipeId: snapshot.recipeId ?? null,
       sourceKind: input.sourceKind as EntrySourceKind,
       name: snapshot.name,

@@ -35,6 +35,8 @@ interface Bundle {
   refreshProducts(url: string, settings: FoodConfig, log: (line: string) => void): Promise<void>
   /** One operation, for the owner, its input already parsed (src/packages/food/ops.ts). */
   callFood(op: FoodOp, input?: unknown): Promise<unknown>
+  /** The files of the foods' pictures (src/packages/food/modules/foods/details.ts). */
+  pictureHashes(): Promise<string[]>
   /** The export, as JSON or (`format` csv) one table of it (src/packages/food/export.ts). */
   exportFood(asked: ExportAsked): Promise<FoodFile>
   /** What an error an operation threw tells the caller; null for a real fault. */
@@ -78,6 +80,7 @@ export async function openNutrition({ config, body, training, log = console }: N
   if (training) mod.useTrainingSource(training)
   api = mod
   failed = null
+  await readFoodPictures()
   log.log(`gym-api: nutrition is ready`)
   // The bundled food data (USDA, the Canadian Nutrient File, a few NIH supplement labels) is loaded in
   // the background: all of it on a new server, what a new version added on an upgrade, so food search
@@ -132,6 +135,28 @@ async function run<T>(work: (api: Bundle) => Promise<T>): Promise<T> {
 
 /* One of nutrition's operations: what the `food.*` procedures call. The types are the contract's
  * (trpc/food/ops.ts), which nutrition's own code is checked against. */
-export const callFood = ((op: FoodOp, input?: unknown) => run(api => api.callFood(op, input))) as CallFood
+export const callFood = (async (op: FoodOp, input?: unknown) => {
+  const answer = await run(api => api.callFood(op, input))
+  if (CHANGES_PICTURES.has(op)) await readFoodPictures()
+  return answer
+}) as CallFood
+
+const CHANGES_PICTURES = new Set<FoodOp>(['foods.addPicture', 'foods.removePicture', 'foods.remove'])
+let pictures: ReadonlySet<string> | null = null
+let reading: Promise<void> = Promise.resolve()
+/** The media files that foods' pictures are, small ones too. Null while that is not known: then nothing may be cleaned up. */
+export const foodPictures = (): ReadonlySet<string> | null => pictures
+/** Reads them again, one read after the other, so that the last one is the newest. */
+export function readFoodPictures(): Promise<void> {
+  const read = async () => {
+    try {
+      pictures = api && new Set(await api.pictureHashes())
+    } catch {
+      pictures = null
+    }
+  }
+  reading = reading.then(read)
+  return reading
+}
 
 export const exportFood = (asked: ExportAsked): Promise<FoodFile> => run(api => api.exportFood(asked))

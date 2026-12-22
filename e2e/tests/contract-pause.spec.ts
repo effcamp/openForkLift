@@ -18,12 +18,13 @@ test('an app of an older contract keeps its changes until it is updated', async 
     expect((await page.request.post('/api/login/password', { data: { password: PASSWORD }, headers })).ok()).toBe(true)
   const d = new Date()
   const today = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-  /** How many entries of today the server has. */
+  const name = `Paused ${Date.now()}`
+  /** How many entries of this name the server has today. */
   const logged = async () => {
     const r = await page.request.get('/api/trpc/food.diary.day', { params: { input: JSON.stringify({ date: today }) } })
     expect(r.ok()).toBe(true)
-    const day = (await r.json()) as { result: { data: { meals: { entries: unknown[] }[] } } }
-    return day.result.data.meals.flatMap(m => m.entries).length
+    const day = (await r.json()) as { result: { data: { meals: { entries: { name: string }[] }[] } } }
+    return day.result.data.meals.flatMap(m => m.entries).filter(e => e.name === name).length
   }
 
   const food = page.getByRole('heading', { name: 'Food', level: 1 })
@@ -44,10 +45,10 @@ test('an app of an older contract keeps its changes until it is updated', async 
   await expect(page.getByText('Refresh to keep syncing', { exact: false })).toBeVisible()
 
   // Reading still works, and a quick entry is taken and kept here.
-  const before = await logged()
   const sheet = page.getByRole('dialog').last()
   await page.getByRole('button', { name: 'Add to the diary', exact: true }).click()
   await page.getByRole('button', { name: 'Quick entry', exact: true }).click()
+  await sheet.getByRole('textbox', { name: 'Name' }).fill(name)
   await sheet
     .getByRole('spinbutton', { name: 'kcal' })
     .or(sheet.getByRole('textbox', { name: 'kcal' }))
@@ -55,11 +56,11 @@ test('an app of an older contract keeps its changes until it is updated', async 
     .fill('123')
   await sheet.getByRole('button', { name: 'Log', exact: true }).click()
   await expect(page.getByText('Waiting to send: 1', { exact: false })).toBeVisible()
-  expect(await logged()).toBe(before)
+  expect(await logged()).toBe(0)
 
   // Updated: the refresh the line offers.
   await page.unroute(OLD)
   await openApp(page, '/#/food', food)
   await expect(page.getByText('Refresh to keep syncing', { exact: false })).toHaveCount(0)
-  await expect.poll(logged).toBe(before + 1)
+  await expect.poll(logged).toBe(1)
 })

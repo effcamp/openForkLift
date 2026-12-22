@@ -6,6 +6,7 @@
  *    src/services/api/media.ts sniffMedia rule for rule, so a device never uploads something the server would
  *    refuse, and additionally knows HEIC/AVIF photos, which are only ever re-encoded.
  *  - imageDims: a photo's size from its header, for the pixel guard that runs before any decode.
+ *  - jpegTurn: how a photo was held, for a decoder that does not ask (lib/photo-decode.ts).
  *  - inspectGif / cleanGif: a GIF's frames and length, and a copy without the blocks that carry
  *    text and metadata (comments, XMP, ICC), keeping the loop blocks.
  *  - inspectMp4 / scrubMp4: an MP4/MOV's brand, length, size and codec, and the metadata scrub —
@@ -206,6 +207,33 @@ function jpegDims(b: Bytes): { width: number; height: number } | null {
     if (len < 2) return null
     if (isFrameHeader(m)) return i + 9 > b.length ? null : dims(u16be(b, i + 7), u16be(b, i + 5))
     i += 2 + len
+  }
+  return null
+}
+
+/** A JPEG's EXIF orientation (2 to 8), and where its two bytes are. Null when it is stored upright. */
+export function jpegTurn(bytes: BytesIn): { value: number; at: number; little: boolean } | null {
+  const b = bytesOf(bytes)
+  let i = 2
+  while (i + 4 <= b.length && byte(b, i) === 0xff) {
+    const m = byte(b, i + 1)
+    if (m === 0xda || m === 0xd9) return null
+    const len = u16be(b, i + 2)
+    if (m === 0xe1 && ascii(b, i + 4, 6) === 'Exif\0\0') return exifTurn(b, i + 10, Math.min(b.length, i + 2 + len))
+    i += 2 + len
+  }
+  return null
+}
+function exifTurn(b: Bytes, tiff: number, end: number): { value: number; at: number; little: boolean } | null {
+  const little = ascii(b, tiff, 2) === 'II'
+  const u16 = (o: number) => (little ? u16le(b, o) : u16be(b, o))
+  const u32 = (o: number) => (little ? u16le(b, o) + u16le(b, o + 2) * 65536 : u32be(b, o))
+  const dir = tiff + u32(tiff + 4)
+  const n = u16(dir)
+  for (let k = 0, e = dir + 2; k < n && e + 12 <= end; k++, e += 12) {
+    if (u16(e) !== 0x0112) continue
+    const value = u16(e + 8)
+    return value >= 2 && value <= 8 ? { value, at: e + 8, little } : null
   }
   return null
 }

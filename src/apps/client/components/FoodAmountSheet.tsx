@@ -15,6 +15,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import type { Food, NutritionBasis } from '@forklift/contract/food/types'
 import { MoreButton, type ItemActions } from './FoodLibraryMenu.tsx'
 import Icon from './Icon.tsx'
+import { DetailsRow } from './FoodPictures.tsx'
 import { PantryButton } from './PantryActions.tsx'
 import QuickMark from './QuickMark.tsx'
 import { Button, NumberField, TextField } from './ui.tsx'
@@ -48,6 +49,8 @@ interface Props extends ItemActions {
   foodId?: string | null
   /** the catalogue food, to mark as a favourite from here */
   favourite?: Food | null
+  /** the food it is, when it has a page of its own; `foodId` if not given */
+  detailsOf?: string | null | undefined
   close: () => void
 }
 
@@ -203,6 +206,7 @@ function AmountSheet({
   onForget,
   foodId,
   favourite,
+  detailsOf = foodId,
   close
 }: Props) {
   const [amount, setAmount] = useState<number | null>(a0)
@@ -295,6 +299,7 @@ function AmountSheet({
         />
       )}
       {favourite && <PantryButton food={favourite} />}
+      {detailsOf && <DetailsRow foodId={detailsOf} close={close} />}
       {onIngredients && (
         <Button size="sm" variant="tinted" icon="list" className="food-portion-btn" onClick={then(onIngredients)}>
           {t('Change ingredients')}

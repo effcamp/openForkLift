@@ -112,9 +112,10 @@ database before the first of them starts.
   Once saved, that product is in Recent, in the ingredient picker and in Add food.
 - `tests/meal-recipe.spec.ts`: a meal's ⋯ makes a recipe of its foods at the amounts eaten (a quick entry left out); saved
   with its switch on, one portion takes the foods' place in the meal, and with it off the meal stays as it was.
+- `tests/meal-plan.spec.ts`: a planned meal waits in its meal and can be skipped on one day; a meal's ⋯ copies, saves and
+  plans it; the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.
 - `tests/pantry.spec.ts`: typed barcodes go into the pantry, one nobody knows is kept and filled in from there; a snack is logged
   from it and marked as used up, an ingredient picked from it, and what was put away without a connection arrives once.
-- `tests/meal-fold.spec.ts`: the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.
 - `tests/supplements.spec.ts`: a supplement's time is kept, and one taken shows on the diary.
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.
 - `tests/two-devices.spec.ts`: two browsers that logged while one had no connection end up with both workouts, and
@@ -132,6 +133,20 @@ database before the first of them starts.
 
 A spec with more than one device gets each from `device.ts`: a signed-in browser that can lose its server, and what
 the server and that browser hold.
+
+All specs share the one account and its database, and two of them run at a time, so another spec writes to both while
+yours runs:
+
+- Train exercises no other spec trains (`grep` for the id) when you check what the app suggests next: it goes by the
+  whole history.
+- Log food on a day of your own, and look for records by a name of your own, not by how many there are.
+- Don't check a record's version on the server: another device moves workouts and routines in their list. `sendsOf`
+  (`device.ts`) says what a page itself sent of a workout.
+- Don't expect kilograms on the screen: `unit-switch.spec.ts` turns the account to pounds for a while. `weightOf`
+  (`device.ts`) says what a page has.
+- Tests that change a setting of the account and tests that go by it belong in one file, which runs in order.
+- `openAppWithHistory` before taking the connection away, when the history is opened without one: the dev server sends
+  a screen's code when it is needed or the app is idle.
 
 Open the app in a spec with `openApp(page, path, ready)` (`open-app.ts`), not a bare `page.goto`.
 Starting or stopping any container on the machine makes Chromium drop the requests in flight

@@ -1,7 +1,7 @@
 // Two tabs of one browser (#502): one runs the app, the other says so, and "Use it here" moves it over. The tab that was
 // left saves and sends nothing more, also when an answer reaches it late. Runs against the whole dev stack.
 import { expect, test, type Page, type Request, type Route } from '@playwright/test'
-import { device, makeOwner, onDevice, put, workoutsOnServer } from '../device.ts'
+import { device, makeOwner, onDevice, opIds, put, sendsOf, workoutIn, workoutsOnServer } from '../device.ts'
 import { openApp } from '../open-app.ts'
 
 const elsewhere = (page: Page) => page.getByText('ForkLift is open in another tab')
@@ -16,8 +16,6 @@ function requestsOf(page: Page): string[] {
   })
   return out
 }
-const opIds = (r: Request) =>
-  [...(r.postData() ?? '').matchAll(/"opId":"([^"]+)"/g)].map(m => m[1]).filter(id => id !== undefined)
 
 /** One browser, signed in, with a routine to train. */
 async function signedIn(
@@ -57,6 +55,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
   let land = async () => {}
   const sent = new Promise<string[]>(resolve => {
     void old.route(PUSH, async (route: Route) => {
+      if (!workoutIn(route.request(), name)) return route.continue()
       const response = await route.fetch()
       land = () => route.fulfill({ response })
       resolve(opIds(route.request()))
@@ -84,7 +83,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
     url => url.pathname === '/',
     route => route.fulfill({ status: 204 })
   )
-  const again = now.waitForRequest(PUSH)
+  const again = now.waitForRequest(r => !!workoutIn(r, name))
   await useHere(now).click()
   await expect(elsewhere(old)).toBeVisible()
   expect(opIds(await again)).toEqual(expect.arrayContaining(batch))
@@ -102,7 +101,7 @@ test('the tab that was left saves and sends nothing, and what it had no answer f
 
   // There once, and sent by the new tab only as the old one had sent it.
   expect(await workoutsOnServer(now, name)).toHaveLength(1)
-  expect(pushed.filter(r => r.postData()?.includes(`"name":"${name}"`)).map(opIds)).toEqual([batch])
+  expect(sendsOf(pushed, name).map(opIds)).toEqual([batch])
   expect(await onDevice(now, name)).toHaveLength(1)
 
   // And back again.

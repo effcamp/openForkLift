@@ -23,7 +23,7 @@ import { useConfig } from '@/server/config'
 import { loadMissing } from './jobs/import/seed-catalogue'
 export { useBodySource } from '@/modules/body/source'
 export { useTrainingSource } from '@/modules/training/source'
-export { callFood, refusal } from '@/ops'
+export { callFood, pictureHashes, refusal } from '@/ops'
 export { exportFood } from '@/export'
 
 /** Opens the shared database and brings nutrition's tables up to date. The settings: src/packages/env/food.ts. */

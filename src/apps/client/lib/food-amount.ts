@@ -109,7 +109,7 @@ export function nutrientsFor(b: NutritionBasis, amount: number, unit: string): N
 const servingName = (label: string): string => (label === 'entry' ? t('serving') : label)
 
 /** "1 cup (240 ml)": a portion with its size, said once when its own name already says it, as a label's often does. */
-function portionLabel(label: string, quantity: number, unit: string): string {
+export function portionLabel(label: string, quantity: number, unit: string): string {
   if (unit === 'serving') return servingName(label)
   const said = label.matchAll(/(\d+(?:[.,]\d+)?)\s*([a-z]+)/gi)
   for (const [, n = '', u = ''] of said)

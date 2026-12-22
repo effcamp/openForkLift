@@ -9,6 +9,7 @@ import { macroLabel, macroNum, mealLabel } from '../lib/food-labels.ts'
 import { diary } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { foodAmountSheet } from './FoodAmountSheet.tsx'
+import { DetailsRow } from './FoodPictures.tsx'
 import { PantryButton, usedUpAction } from './PantryActions.tsx'
 import { Button } from './ui.tsx'
 import type { Food, NewEntry } from '@forklift/contract/food/types'
@@ -22,9 +23,9 @@ const NOVA: Record<1 | 2 | 3 | 4, () => string> = {
 }
 
 /** Where a product's values come from, in words; null for a source with nothing to say. */
-function sourceLabel(f: Food): string | null {
+export function sourceLabel(f: Food): string | null {
   if (f.source === 'off') return t('From Open Food Facts')
-  if (f.source === 'user') return t('Added by you')
+  if (f.source === 'user') return f.copyOf ? t('Your version') : t('Added by you')
   if (f.source === 'usda') return 'USDA'
   return null
 }
@@ -45,10 +46,32 @@ export function ScoreBadges({ scores }: { scores: Food['scores'] }) {
   )
 }
 
+/** Its energy and macros per 100 g or ml, or per serving where that is all there is. */
+export function Per100({ food }: { food: Food }) {
+  const b = basisOf(food)
+  const serving = b.basisUnit === 'serving'
+  const per = nutrientsFor(b, serving ? 1 : 100, b.basisUnit)
+  if (!per) return null
+  return (
+    <>
+      <div className="muted small food-amount-h">{serving ? t('Per serving') : t('Per 100 {0}', b.basisUnit)}</div>
+      <div className="food-amount-macros">
+        {MACROS.map(code => {
+          const v = per[code]
+          return (
+            <div key={code}>
+              <b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b>
+              <span className="muted small">{macroLabel(code)}</span>
+            </div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+
 /** The product, and its button: Log, or what `action` says (adding it to a recipe or the pantry). */
 export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => void; action?: string }) {
-  const b = basisOf(food)
-  const per = b.basisUnit === 'serving' ? null : nutrientsFor(b, 100, b.basisUnit)
   const scored = !!(nutriScoreOf(food.scores) || novaOf(food.scores))
   return (
     <>
@@ -56,22 +79,7 @@ export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => 
         <h2 className="food-product-n">{food.name}</h2>
         <div className="muted small">{[food.brand, sourceLabel(food)].filter(Boolean).join(' · ')}</div>
         <ScoreBadges scores={food.scores} />
-        {per && (
-          <>
-            <div className="muted small food-amount-h">{t('Per 100 {0}', b.basisUnit)}</div>
-            <div className="food-amount-macros">
-              {MACROS.map(code => {
-                const v = per[code]
-                return (
-                  <div key={code}>
-                    <b>{typeof v === 'number' ? macroNum(code, v) : '–'}</b>
-                    <span className="muted small">{macroLabel(code)}</span>
-                  </div>
-                )
-              })}
-            </div>
-          </>
-        )}
+        <Per100 food={food} />
         <div style={{ height: 12 }} />
         <Button variant="primary" onClick={onLog}>
           {action ?? t('Log')}
@@ -79,6 +87,7 @@ export function ProductCard({ food, onLog, action }: { food: Food; onLog: () => 
         {!action && (
           <div className="food-product-more">
             <PantryButton food={food} large />
+            {food.id && <DetailsRow foodId={food.id} />}
           </div>
         )}
       </div>
@@ -109,6 +118,7 @@ export function logProduct(
     basis: b,
     amount: start.amount,
     unit: start.unit,
+    detailsOf: f.id,
     meal: ctx.meal,
     meals: ctx.meals,
     action: t('Log'),

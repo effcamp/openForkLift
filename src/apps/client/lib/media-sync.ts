@@ -46,6 +46,8 @@ export type AppStore = StoreApi<StoreState>
 interface Expect {
   mime?: unknown
   size?: unknown
+  /** a food's picture: kept although the profile does not name it */
+  food?: boolean
 }
 interface SyncOpts {
   force?: boolean
@@ -452,7 +454,13 @@ async function download(c: Ctx, tk: Ticket, hash: string, expect: Expect | null,
   }
   // Signed out or in as someone else meanwhile: the file is not kept for them.
   if (!current(c, tk)) throw gone()
-  const w = Promise.resolve(c.d.media.put(hash, new Blob([bytes], { type: mime }), { mime, pending: false }))
+  const w = Promise.resolve(
+    c.d.media.put(hash, new Blob([bytes], { type: mime }), {
+      mime,
+      pending: false,
+      ...(expect?.food ? { food: true } : {})
+    })
+  )
   c.writing.add(w)
   try {
     await w
@@ -520,10 +528,10 @@ async function gcLocked(c: Ctx, tk: Ticket) {
   const all = await c.d.media.list()
   for (const r of all) {
     if (!mine()) return
-    if (!live.has(r.hash) && !held(r) && (r.putAt || 0) < cutoff) await c.d.media.remove(r.hash)
+    if (!live.has(r.hash) && !r.food && !held(r) && (r.putAt || 0) < cutoff) await c.d.media.remove(r.hash)
   }
   if (!st.user || !mine()) return
-  await evict(c, st, r => live.has(r.hash) || held(r) || (r.putAt || 0) >= cutoff, held, cutoff, mine)
+  await evict(c, st, r => live.has(r.hash) || !!r.food || held(r) || (r.putAt || 0) >= cutoff, held, cutoff, mine)
 }
 
 /* ---------------------------------------------------------------- prefetch */
@@ -664,7 +672,7 @@ export function createMediaSync(deps: Partial<Deps> = {}) {
   /**
    * Deletes the local files nothing needs any more. Live = what the state in memory references,
    * what the saved copy references (another tab may be on an older or newer one), what any stash
-   * references, what an open editor holds as its draft (mediaStore.hold), and anything put in the
+   * references, what an open editor holds as its draft (mediaStore.hold), a food's pictures, and anything put in the
    * last hour (a draft abandoned without closing, or another tab's). Signed in, the store is then kept under LOCAL_CACHE_MAX_MB by evicting main files
    * that are safely on the server, least recently shown first; posters the state references and
    * pending files are never evicted, and a guest's or a local phone's referenced files are never
