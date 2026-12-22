@@ -1,8 +1,8 @@
 // "Short on time" (issue #476), offline: the quick version of today's routine is picked, changed and done, the
 // history says so, and the next full workout asks for what the last full one led to. Runs against the whole dev stack.
 import { expect, test } from '@playwright/test'
-import { device, makeOwner, put } from '../device.ts'
-import { openApp } from '../open-app.ts'
+import { device, makeOwner, put, weightOf } from '../device.ts'
+import { openAppWithHistory } from '../open-app.ts'
 
 test('a short workout is one hard set of each lift, and costs nothing', async ({ browser, request, baseURL }) => {
   test.setTimeout(60_000)
@@ -15,11 +15,13 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
     id: `e2e-${crypto.randomUUID()}`,
     name,
     emoji: 'barbell',
+    // Lifts no other spec trains: what they suggest next goes by the history.
     ex: [walk, { id: '0043', ...lift, warmupSets: 2 }, { id: '0198', ...lift }, { id: '0294', ...lift }, walk]
   })
   const routine = page.getByText(name).first()
-  await openApp(page, '/#/workout', routine)
+  await openAppWithHistory(page, '/#/workout', routine)
   await page.context().setOffline(true)
+  const weight = await weightOf(page, name)
 
   // The start sheet has the switch; any workout picked then opens its quick version.
   await page.goto('/#/home')
@@ -29,9 +31,9 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
   const sheet = page.locator('[data-short-workout]')
   await expect(sheet.locator('.lrow-s')).toHaveText([
     'Left out',
-    /60.*8, stop with 1 or 2 left/,
-    /60.*8, to failure/,
-    /60.*8, to failure/,
+    new RegExp(`${weight}.*8, stop with 1 or 2 left`),
+    new RegExp(`${weight}.*8, to failure`),
+    new RegExp(`${weight}.*8, to failure`),
     'Left out'
   ])
   await expect(sheet.getByRole('status')).toHaveText(/About \d+ min\./)
@@ -49,7 +51,7 @@ test('a short workout is one hard set of each lift, and costs nothing', async ({
     await expect(page.locator('.whdr')).toContainText(`${done}/4`)
   }
   await page.getByRole('dialog').getByRole('button', { name: 'Finish workout' }).click()
-  await expect(page.getByRole('dialog')).toContainText('Next time: 60 kg × 8')
+  await expect(page.getByRole('dialog')).toContainText(`Next time: ${weight} × 8`)
   await page.getByRole('button', { name: 'Nice!' }).click()
 
   await page.goto('/#/history')
