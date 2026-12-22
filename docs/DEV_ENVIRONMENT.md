@@ -134,6 +134,11 @@ everything.
 Australia/Lord_Howe, one after the other; run it on what you change around dates and times. `TZ_ZONES=Asia/Tokyo`
 picks other zones. CI runs both suites in all three: UTC is the runner's own, the other two have jobs of their own.
 
+**The sync simulator.** `store/sync-simulator.test.jsx` plays 40 random orders of edits on two devices with the other
+tests. When you change the sync, run `pnpm sim:sync` too: 3000 of them, or `--runs 500 --from 3001`. The server's side
+of it is compared with Postgres in `src/packages/db` (`SIM_RUNS=600 node --test test/pretend-server.test.ts`). How to
+read a failure: [design/SYNC_SIMULATOR.md](design/SYNC_SIMULATOR.md).
+
 **DOM only where needed.** Test files run in Node by default. A file that needs a browser DOM starts
 with `// @vitest-environment happy-dom`; leave it off for logic, API and storage tests, since setting up
 happy-dom costs time in every file that asks for it. `test/setup.js` loads happy-dom only in DOM
@@ -181,6 +186,10 @@ cd ../android && ./gradlew assembleDebug  # ~3.5 min cold
 The APK lands in `app/build/outputs/apk/debug/`. Debug
 builds are signed with the SDK's debug key and install next to a release build (`.test` suffix).
 Install on a phone over USB or wireless debugging with `adb install -r <apk>`.
+
+**Java tests** (`app/src/test`): `./gradlew :app:testDebugUnitTest`, after `pnpm install`; no web bundle is
+needed. CI runs them on a pull request that touches `src/apps/android` or the lockfile, and before every
+release.
 
 Under pnpm, `cap sync` rewrites the generated `src/apps/android/capacitor.settings.gradle` with paths into `node_modules/.pnpm/<pkg>@<version>/`. The build works with them, but they
 change with every dependency bump: don't commit it (`git checkout` it after a build).

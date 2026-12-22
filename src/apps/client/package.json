@@ -13,6 +13,7 @@
     "test:changed": "vitest run --changed",
     "test:related": "vitest related --run",
     "test:tz": "node ../../../scripts/time-zones.mjs",
+    "sim:sync": "node scripts/sim-sync.mjs",
     "typecheck": "tsc -p .",
     "bench:records": "vitest run --config vitest.bench.config.ts",
     "test:fatigue-probe": "node scripts/fatigue-monotonic-probe.mjs",

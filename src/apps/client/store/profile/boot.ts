@@ -75,14 +75,15 @@ async function bootPaired(ctx: Ctx, remote: Pairing) {
 
 async function bootUnpaired(ctx: Ctx) {
   setRemoteAuth('', null)
-  const saved = (await nativeLoad(unreadFile(ctx, ownerNow()))) as Partial<State> | null
-  const S = ctx.get().S
-  if (saved && (!hasData(S) || (saved._ts || 0) >= (S._ts || 0))) {
-    takeMirror(ctx, saved)
-  } else if (hasData(S)) {
-    void nativePersist(ctx, true) // first run after an update from a file-less version: seed the mirror
-  }
-  if (ctx.get().user) {
+  const { user } = ctx.get()
+  // With an account here, the file is only taken as a paired phone takes it: this account's own copy, and a later
+  // one. The emptied copy of the last sign-out is neither. It is still there when the disk was full at the sign-in,
+  // which then could not save the pairing either, and taken for this phone's edits it deleted everything on the
+  // server (#502).
+  const taken = user ? await restoreFromMirror(ctx, { user }) : await takeLocalMirror(ctx)
+  // First run after an update from a file-less version, or a file that is not this copy's: seed the mirror.
+  if (!taken && hasData(ctx.get().S)) void nativePersist(ctx, true)
+  if (user) {
     // A phone that lost its pairing to a refused token under an earlier version: that boot
     // dropped the pairing file — address and token with it — but not the account, and every
     // push since "landed" on the WebView's own asset server. No other path leaves an
@@ -97,6 +98,15 @@ async function bootUnpaired(ctx: Ctx) {
   // in the old local mode, or one disconnected with changes kept aside) stays, and
   // connecting asks about it (adoptProfile).
   finishBoot(ctx, { needsMobileOnboarding: !ctx.get().user })
+}
+
+// The file of a phone without an account. False when the copy here is the later one, or the only one with something in it.
+async function takeLocalMirror(ctx: Ctx): Promise<boolean> {
+  const saved = (await nativeLoad(unreadFile(ctx, ownerNow()))) as Partial<State> | null
+  const { S } = ctx.get()
+  if (!saved || (hasData(S) && (!hasData(saved) || (saved._ts || 0) < (S._ts || 0)))) return false
+  takeMirror(ctx, saved)
+  return true
 }
 
 // Demo build (GitHub Pages): no backend at all — seed once, stay in guest mode.

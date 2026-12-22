@@ -1,4 +1,4 @@
-# Checks: format, lint, types, unit tests and e2e, one job each. Called by pr.yml on every pull request
+# Checks: format, lint, types, unit tests, the Android app's Java tests and e2e, one job each. Called by pr.yml on every pull request
 # and by release.yml before anything is published, so both always run the same list.
 name: Checks
 
@@ -101,3 +101,47 @@ jobs:
           path: e2e/.artifacts/
           include-hidden-files: true # .artifacts is one, and nothing was kept without this
           retention-days: 14
+
+  # The Android app's Java tests (src/apps/android/app/src/test): on a pull request only when it changes
+  # something they run on, always before a release.
+  android:
+    runs-on: ubuntu-latest
+    name: android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2 # a pull request's merge commit and main, to compare
+      # The lockfile has the versions of the Capacitor plugins, whose Java is compiled along.
+      # When git can't tell, they run.
+      - name: Does the pull request touch them?
+        id: touched
+        run: |
+          run=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ] && git diff --quiet HEAD^1 HEAD -- \
+            src/apps/android pnpm-lock.yaml .github/workflows/checks.yml; then run=false; fi
+          echo "run=$run" | tee -a "$GITHUB_OUTPUT"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        if: steps.touched.outputs.run == 'true'
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.touched.outputs.run == 'true'
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        if: steps.touched.outputs.run == 'true'
+        with:
+          distribution: temurin
+          java-version: 21 # as in release.yml's apk job
+          cache: gradle
+          cache-read-only: true # the apk job needs more, and saves it for both
+      - name: Android SDK packages (compileSdk in src/apps/android/variables.gradle)
+        if: steps.touched.outputs.run == 'true'
+        run: |
+          sdkmanager=$(ls "$ANDROID_HOME"/cmdline-tools/*/bin/sdkmanager | sort -V | tail -1)
+          yes | "$sdkmanager" --licenses > /dev/null || true
+          "$sdkmanager" --install "platforms;android-37.0" "build-tools;36.0.0" > /dev/null
+      - if: steps.touched.outputs.run == 'true'
+        run: pnpm install --frozen-lockfile --config.minimum-release-age=0
+      - name: Java tests
+        if: steps.touched.outputs.run == 'true'
+        run: cd src/apps/android && ./gradlew --no-daemon :app:testDebugUnitTest
