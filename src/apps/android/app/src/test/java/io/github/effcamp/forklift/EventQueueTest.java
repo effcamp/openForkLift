@@ -108,9 +108,4 @@ public class EventQueueTest {
         assertEquals(0, acked.length());
         assertEquals(1, EventQueue.add(acked, ev("a"), 1).length());
     }
-
-    @Test
-    public void failsOnPurpose() {
-        org.junit.Assert.fail("on purpose, to see the pull request stop (#507)");
-    }
 }
