@@ -1,6 +1,6 @@
 import { settleMedia } from '../../lib/media-owed.ts'
 import { mediaStore, mediaStoreInUse } from '../../lib/media-store.ts'
-import { MOBILE } from '../../lib/mobile.ts'
+import { MOBILE, nativeDrop } from '../../lib/mobile.ts'
 import { disablePush, pushSupported } from '../../lib/push.ts'
 import { forgetRemote } from '../../lib/remote.ts'
 import { trpcClient } from '../../lib/trpc.ts'
@@ -9,7 +9,7 @@ import { setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { freshState } from './defaults.ts'
 import { owedResult, readStashes, stashActive, stashOwed } from './kept.ts'
-import { nativePersist } from './phone-file.ts'
+import { saveNow } from './phone-file.ts'
 import { persist } from './saving.ts'
 import { setPairedBase } from './session.ts'
 import { DIRTY_KEY, KEY, RECORDS_KEY, SYNCED_AT_KEY, OLD_SYNC_KEY, logoutOwed } from './storage.ts'
@@ -68,8 +68,8 @@ export function clearLocalSession(ctx: Ctx) {
   setSync(ctx, { offline: false, auth: false, lastError: null, pending: false, lastSynced: 0 })
   // On a phone the file is wiped with it, now rather than after the usual wait: a start in
   // between would open in local mode on the signed-out account's data, since that boot takes
-  // the file whenever storage holds nothing.
-  const wiped = MOBILE ? nativePersist(ctx, true) : null
+  // the file whenever storage holds nothing. With no room to write the empty one, the file goes.
+  const wiped = MOBILE ? saveNow(ctx).then(saved => (saved ? undefined : nativeDrop())) : null
   // The account's photos and videos go with its copy (a shared device keeps nothing of it),
   // except the ones a stash still refers to — whatever was pending is in a stash by now
   // (signOut refuses otherwise) and comes back with it. A file picked from here on is kept.

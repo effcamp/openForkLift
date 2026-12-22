@@ -81,6 +81,7 @@ export const useStore = create<StoreState>()((set, get) => {
     keptRev: 0,
     // Moves whenever something is set aside or removed (lib/set-aside.ts), for the screen listing it.
     asideRev: 0,
+    unsaved: false,
     setAsideList,
     dropAside: () => dropAside(ctx),
     keptChanges: () => keptChanges(ctx),

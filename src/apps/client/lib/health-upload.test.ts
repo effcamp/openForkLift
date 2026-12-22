@@ -72,7 +72,7 @@ vi.mock('./mobile.ts', () => ({
   MOBILE: true,
   isAndroid: async () => true,
   readJsonFile: async (n: string) => JSON.parse(h.files.get(n) ?? 'null') as unknown,
-  writeJsonFile: async (n: string, v: unknown) => void h.files.set(n, JSON.stringify(v))
+  saveJsonFile: async (n: string, v: unknown) => !!h.files.set(n, JSON.stringify(v))
 }))
 vi.mock('./health-sync.ts', () => {
   const call = (name: string, fn: (o: Ask) => unknown) => async (o: Ask) => {

@@ -63,9 +63,9 @@ export function schedulePoll(ctx: Ctx) {
 // A setting changed right before switching away/closing the tab must not get lost mid-debounce
 // (e.g. setting the reminder time then immediately backgrounding to test it). On mobile the
 // same applies to the file mirror — backgrounding is often the last thing before the OS
-// kills the app.
+// kills the app. A save that failed is tried once more there too.
 export function flush(ctx: Ctx) {
-  if (MOBILE && ctx.saveTm) void nativePersist(ctx, true)
+  if (MOBILE && (ctx.saveTm || ctx.get().unsaved)) void nativePersist(ctx, true)
   if (ctx.pushTm) {
     stopTimer(ctx.pushTm)
     ctx.pushTm = null
