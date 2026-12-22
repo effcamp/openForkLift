@@ -29,6 +29,7 @@ import {
   logSavedMealInput,
   markDuplicateInput,
   nutrientSourcesInput,
+  putPantryInput,
   rangeSchema,
   recipeIdInput,
   savedMealIdInput,
@@ -43,6 +44,7 @@ import {
   stackSchema,
   supplementIdInput,
   takeIntakeInput,
+  takePantryInput,
   targetsSchema,
   updateEntryInput,
   updateSavedMealInput,
@@ -236,6 +238,23 @@ export const foodRouter = router({
     sources: food
       .meta({ description: 'Where the food data comes from, and which sources are searched online.' })
       .query(({ ctx }) => ctx.food('foods.sources'))
+  }),
+  // The pantry: what is at home.
+  pantry: router({
+    list: food
+      .meta({ description: 'What the person has at home, newest first, then what is used up. Being in it does not count as eaten.' })
+      .query(({ ctx }) => ctx.food('pantry.list')),
+    put: food
+      .meta({
+        description:
+          'Puts a food in the pantry, or whatever has a barcode, which may be looked up online. Doing it twice changes nothing.'
+      })
+      .input(putPantryInput)
+      .mutation(({ ctx, input }) => ctx.food('pantry.put', input)),
+    take: food
+      .meta({ description: 'Marks something in the pantry as used up, or forgets it: it was put there by mistake.' })
+      .input(takePantryInput)
+      .mutation(({ ctx, input }) => ctx.food('pantry.take', input))
   }),
   // Favourites.
   favourites: router({

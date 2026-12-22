@@ -256,6 +256,30 @@ export const favouriteFoods = nutrition.table(
   (t) => [primaryKey({ columns: [t.userId, t.foodId] })],
 )
 
+/**
+ * What a person has at home. A scanned product nobody knows yet has only its barcode, until a food with
+ * that code is there. A known one keeps its barcode too: it finds the food again once the catalogue was refilled.
+ * What is used up stays, out of the way: its box is gone, and what was on it is found here.
+ */
+export const pantryItems = nutrition.table(
+  'pantry_items',
+  {
+    id: uuid('id').primaryKey().defaultRandom(),
+    userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
+    /** a food's id (catalogue or own): no foreign key, see foodCatalogue */
+    foodId: uuid('food_id'),
+    barcode: text('barcode'),
+    /** when it was put away; again when it is bought again */
+    createdAt: createdAt(),
+    /** null while it is at home */
+    usedUpAt: ts('used_up_at'),
+  },
+  (t) => [
+    uniqueIndex('pantry_items_food_uq').on(t.userId, t.foodId),
+    uniqueIndex('pantry_items_barcode_uq').on(t.userId, t.barcode).where(sql`${t.foodId} is null`),
+  ],
+)
+
 /** "My scoop is 32 g": a person's own portion of a catalogue food, never changing the shared record. */
 export const userServings = nutrition.table(
   'user_servings',

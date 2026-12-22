@@ -3,7 +3,7 @@
 import { and, desc, eq, inArray, isNull, ne, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
-import { diaryEntries, favouriteFoods, foodBarcodes, foods, recentSearches, userServings, type FoodSource } from '@/db/schema'
+import { diaryEntries, favouriteFoods, foodBarcodes, foods, pantryItems, recentSearches, userServings, type FoodSource } from '@/db/schema'
 import { allBarcodeKeys, normalizeBarcode, type BarcodeFormat } from '@forklift/contract/food/barcode'
 import { cleanNutrients, completeness } from '@/lib/nutrients/registry'
 import { energyLooksInconsistent } from '@/lib/nutrients/calc'
@@ -374,7 +374,8 @@ export function clearBarcodeCaches() {
   inflight.clear()
 }
 
-async function localBarcode(db: Db, userId: string, keys: string[]): Promise<Food | null> {
+/** The food a person has or the catalogue knows for a barcode, without going online. */
+export async function localBarcode(db: Db, userId: string, keys: string[]): Promise<Food | null> {
   const rows = await db
     .select({ food: foods })
     .from(foodBarcodes)
@@ -575,6 +576,7 @@ export async function deleteContribution(db: Db, user: User, id: string) {
     const tx = txRaw as unknown as Db
     await tx.delete(favouriteFoods).where(eq(favouriteFoods.foodId, id))
     await tx.delete(userServings).where(eq(userServings.foodId, id))
+    await tx.delete(pantryItems).where(eq(pantryItems.foodId, id))
     await tx.update(diaryEntries).set({ foodId: null }).where(eq(diaryEntries.foodId, id))
     await leaveRecipes(tx, food)
     await tx.delete(foods).where(and(eq(foods.id, id), eq(foods.source, 'user')))
