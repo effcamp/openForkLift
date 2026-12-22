@@ -11,8 +11,6 @@ import FoodList from '../components/FoodList.tsx'
 import FoodTop from '../components/FoodTop.tsx'
 import './food.css'
 
-const stay = () => {}
-
 export default function Foods() {
   const date = todayISO()
   const day = useDiaryDay(date)
@@ -25,7 +23,7 @@ export default function Foods() {
         tab="foods"
         sub={<div className="sub">{into ? t('+ adds to {0}, today', mealLabel(into)) : t('What you log again')}</div>}
       />
-      <FoodList into={{ date, meal, meals, done: stay }} tab />
+      <FoodList into={{ date, meal, meals }} tab />
     </div>
   )
 }

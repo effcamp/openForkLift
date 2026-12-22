@@ -74,21 +74,69 @@ beforeEach(() => {
 describe('adding a food', () => {
   const add = () => open(`/food/add?meal=lunch&date=${DATE}`)
 
-  it('logs the amount typed into the meal picked, and shows it on the day', async () => {
+  it('logs the amount typed into the meal picked, stays in the list, and back shows it on the day', async () => {
     await add()
     await screen.tap(/^Oats/)
     expect(await screen.value('Amount')).toBe('60') // as last time
     await screen.type('Amount', '85.5')
     await screen.tap('Dinner')
     await screen.tap('Log')
-    await screen.until(() => expect(screen.at()).toBe(`/food?date=${DATE}`))
+    await screen.until(() => expect(screen.said()).toBe('Logged Oats · Dinner'))
     expect(s.sent('food.diary.add')).toEqual([
       { date: DATE, mealSlot: 'dinner', foodId: OATS.id, amount: 85.5, unit: 'g', sourceKind: 'recent' }
     ])
-    expect(screen.said()).toBe('Added to Dinner')
-    expect(screen.sheet()).toBeNull()
+    await screen.until(() => expect(screen.sheet()).toBeNull())
+    expect(screen.at()).toContain('/food/add')
+    await screen.tap('Food')
+    expect(screen.at()).toBe(`/food?date=${DATE}`)
     await screen.tap(/^Dinner 1 food/)
     await screen.get(/^Oats85.5 g/)
+  })
+
+  it('keeps the search and offers the new amount in it, until it is undone', async () => {
+    await add()
+    await screen.type('Search foods', 'rice')
+    await screen.tap(/^Rice/)
+    await screen.type('Amount', '180')
+    await screen.tap('Log')
+    await screen.until(() => expect(entries).toMatchObject([{ amount: 180 }]))
+    await screen.get('Log Rice, 180 g')
+    expect(await screen.value('Search foods')).toBe('rice')
+    // not asked again: the rows would move
+    expect(s.calls.filter(c => c.path === 'food.foods.search')).toHaveLength(1)
+    await screen.tap('Undo')
+    await screen.until(() => expect(entries).toEqual([]))
+    await screen.get('Log Rice, 100 g')
+  })
+
+  it('Recent offers the amount just logged, until it is undone', async () => {
+    await add()
+    await screen.tap(/^Oats/)
+    await screen.type('Amount', '85')
+    await screen.tap('Log')
+    await screen.get('Log Oats, 85 g')
+    await screen.tap('Undo')
+    await screen.get('Log Oats, 60 g')
+    expect(s.calls.filter(c => c.path === 'food.foods.recent')).toHaveLength(1)
+  })
+
+  it('a row’s + logs what the search says it was logged at last', async () => {
+    const last = { amount: 180, unit: 'g', mealSlot: 'lunch' }
+    s = serve({ 'food.foods.search': () => ({ items: [{ ...RICE, last }], page: 1, hasMore: false }) })
+    await add()
+    await screen.type('Search foods', 'rice')
+    await screen.tap('Log Rice, 180 g')
+    await screen.until(() => expect(entries).toMatchObject([{ amount: 180, mealSlot: 'lunch' }]))
+    expect(s.sent('food.diary.add')).toMatchObject([{ sourceKind: 'recent' }])
+  })
+
+  it('a portion of one’s own that was forgotten is not offered', async () => {
+    const last = { amount: 1, unit: 'serving:gone' }
+    s = serve({ 'food.foods.search': () => ({ items: [{ ...RICE, last }], page: 1, hasMore: false }) })
+    await add()
+    await screen.type('Search foods', 'rice')
+    await screen.get('Log Rice, 100 g')
+    expect(screen.page()).not.toContain('1 × ')
   })
 
   it('logs into the meal picked on the page, one after the other', async () => {
@@ -125,6 +173,8 @@ describe('adding a food', () => {
     await screen.tap(/^Oats/)
     await screen.type('Amount', '75')
     await screen.tap('Log')
+    await screen.until(() => expect(screen.said()).toBe('Logged Oats · Lunch'))
+    await screen.tap('Food')
     await screen.until(() => expect(screen.page()).toContain('Waiting to send: 1.'))
     await screen.tap(/^Lunch 1 food/)
     await screen.get(/^OatsWaiting to send/)
@@ -143,6 +193,8 @@ describe('adding a food', () => {
     await screen.tap(/^Oats/)
     await screen.type('Amount', '75')
     await screen.tap('Log')
+    await screen.until(() => expect(screen.said()).toBe('Logged Oats · Lunch'))
+    await screen.tap('Food')
     await screen.until(() => expect(screen.page()).toContain('Waiting to send: 1.'))
     s.fail('food.diary.add', 404, 'not_found')
     s.online = true
