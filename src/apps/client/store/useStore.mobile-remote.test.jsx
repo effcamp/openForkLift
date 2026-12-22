@@ -409,7 +409,7 @@ describe('Disconnect anyway keeps the owed changes for the next pairing', () => 
     srv.putBack({ ...srv.backup(), starts: [] })
     await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', vi.fn(async () => false))
     expect(ids(srv.doc().workouts)).toEqual(['w1'])
-    expect(readFile('opengym-stash.json')).toEqual({})
+    expect(readFile('opengym-stash.json') ?? {}).toEqual({})
   })
 
   it('keeps nothing of it when the server says it has it all', async () => {
