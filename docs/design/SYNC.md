@@ -7,7 +7,9 @@ tRPC procedures `sync.push` and `sync.pull`. One owner per server, so no table h
 The tables are Drizzle's (`src/packages/db/schema.ts`): `gym` holds the training profile, `core` what
 belongs to no single domain (the day note, the owner, the sessions, the sequence every synced write takes
 its place from). Food has its own schema, `nutrition`, and is not synced this way: the app asks for it
-and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`).
+and keeps only the diary writes that wait for a connection (`src/apps/client/lib/food-outbox.ts`). A
+write leaves that list only when the server took it or refused it for good (400, 404, 422). A change that
+waited is sent with its age (`agoMs`), and the server keeps the entry's last change made, by its own clock.
 
 ## The records
 

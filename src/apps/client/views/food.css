@@ -8,6 +8,7 @@
 .food-note{margin:4px 2px 8px}
 .food-loading{padding:24px 2px}
 .food-error{margin-bottom:14px}
+.food-refused{margin:8px 0 0;padding-inline-start:18px}
 .food-meal{margin-top:18px}
 .food-meal-h{display:flex;align-items:center;gap:10px;min-height:44px}
 .food-meal-h .sect-t{flex:1;margin:0;padding-block:0}

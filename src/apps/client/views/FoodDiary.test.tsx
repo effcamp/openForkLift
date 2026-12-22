@@ -124,6 +124,23 @@ describe('adding a food', () => {
     await screen.until(() => expect(screen.page()).not.toContain('Waiting to send'))
     expect(s.sent('food.diary.add')).toMatchObject([{ date: DATE, mealSlot: 'lunch', foodId: OATS.id, amount: 75 }])
   })
+
+  it('one that waited and is then refused stays to be read, with its amount', async () => {
+    await add()
+    await screen.get(/^Oats/)
+    s.online = false
+    await screen.tap(/^Oats/)
+    await screen.type('Amount', '75')
+    await screen.tap('Log')
+    await screen.until(() => expect(screen.page()).toContain('Waiting to send: 1.'))
+    s.fail('food.diary.add', 404, 'not_found')
+    s.online = true
+    await screen.online()
+    await screen.until(() => expect(screen.page()).toContain('Oats: 75 g · Lunch · Tue 15 Dec'))
+    await screen.until(() => expect(screen.page()).not.toContain('Waiting to send'))
+    await screen.tap('OK')
+    await screen.until(() => expect(screen.page()).not.toContain('Oats: 75 g'))
+  })
 })
 
 describe('changing what was logged', () => {
