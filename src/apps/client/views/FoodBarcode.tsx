@@ -8,16 +8,16 @@
 // (lib/recipe-draft.ts): the product goes into the recipe, not the diary.
 import { useState, type FormEvent } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { useDiaryDay } from '../store/useFood.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { dayFrom, mealFor } from '../lib/food-day.ts'
 import { canonicalBarcode, digitsOnly, formatOf } from '../lib/food-barcode.ts'
-import { barcodePath, canScan, foodBarcodeIn, scanFoodBarcode } from '../lib/food-scan.ts'
+import { barcodePath } from '../lib/food-scan.ts'
+import { useBarcodeScan } from '../lib/use-barcode-scan.ts'
 import { ALONE, ONCE } from '../lib/food-queries.ts'
 import { mealClock } from '../lib/meal-clock.ts'
-import { askPhoto } from '../lib/label-scan.ts'
 import { addToDraft, backToRecipe, recipeFor } from '../lib/recipe-draft.ts'
 import { trpc } from '../lib/query.ts'
 import { ProductCard, logProduct } from '../components/FoodProductCard.tsx'
@@ -149,14 +149,12 @@ function pathsOf(params: URLSearchParams) {
 
 export default function FoodBarcode() {
   const nav = useNavigate()
-  const here = useLocation()
   const { code: raw } = useParams()
   const [params] = useSearchParams()
   const { date, mealParam, recipe, ctx, addPath, newPath, dayPath, back } = pathsOf(params)
   const format = formatOf(params.get('format'))
   const day = useDiaryDay(date) // the meals to log into
   const [typed, setTyped] = useState('')
-  const [scanning, setScanning] = useState(false)
   const code = raw ? canonicalBarcode(raw, format) : null
 
   const lookup = useQuery(
@@ -177,26 +175,7 @@ export default function FoodBarcode() {
       open(d)
     }
   }
-  const scan = async () => {
-    setScanning(true)
-    try {
-      const s = await scanFoodBarcode()
-      if (s) open(s.code, s.format)
-    } catch (e) {
-      useUI.getState().toast((e as Error).message)
-    } finally {
-      setScanning(false)
-    }
-  }
-  const fromPicture = async () => {
-    const picture = await askPhoto('files', here.pathname + here.search)
-    if (!picture) return
-    setScanning(true)
-    const s = await foodBarcodeIn(picture).catch(() => null)
-    setScanning(false)
-    if (s) open(s.code, s.format)
-    else useUI.getState().toast(t('No barcode found in that picture. Try one where it is sharp and upright.'))
-  }
+  const { camera, busy, read } = useBarcodeScan(open)
   const meals = (day?.meals ?? []).map(m => ({ id: m.id, name: m.name }))
   const log = () => {
     if (state.kind !== 'done' || state.r.status !== 'found') return
@@ -230,28 +209,16 @@ export default function FoodBarcode() {
       {state.kind !== 'looking' && (
         <>
           {raw && <h2 className="sect-t food-bc-next">{t('Another barcode')}</h2>}
-          {canScan() ? (
-            <Button
-              variant={raw ? 'tinted' : 'primary'}
-              icon="barcode"
-              disabled={scanning}
-              onClick={() => void scan()}
-              style={{ marginBottom: 12 }}
-            >
-              {t('Scan a barcode')}
-            </Button>
-          ) : (
-            // the app's scanner has this button itself, and reads a picture better than the browser does
-            <Button
-              variant="tinted"
-              icon="image"
-              disabled={scanning}
-              onClick={() => void fromPicture()}
-              style={{ marginBottom: 12 }}
-            >
-              {t('Choose from gallery')}
-            </Button>
-          )}
+          {/* the app's scanner reads a picture too, and better than the browser does */}
+          <Button
+            variant={camera && !raw ? 'primary' : 'tinted'}
+            icon={camera ? 'barcode' : 'image'}
+            disabled={busy}
+            onClick={read}
+            style={{ marginBottom: 12 }}
+          >
+            {camera ? t('Scan a barcode') : t('Choose from gallery')}
+          </Button>
           <form className="food-bc-form" onSubmit={submit}>
             <input
               className="input"
@@ -259,7 +226,7 @@ export default function FoodBarcode() {
               autoComplete="off"
               enterKeyHint="search"
               value={typed}
-              autoFocus={!raw && !canScan()}
+              autoFocus={!raw && !camera}
               onChange={e => setTyped(e.target.value.replace(/[^\d\s-]/g, ''))}
               placeholder={t('Type the barcode')}
               aria-label={t('Type the barcode')}
