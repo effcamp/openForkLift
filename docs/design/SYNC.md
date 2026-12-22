@@ -3,6 +3,7 @@
 The app keeps the profile as one document on the device and works without a connection. The server keeps
 the same profile as records in Postgres, and devices exchange only the records that changed, with the
 tRPC procedures `sync.push` and `sync.pull`. One owner per server, so no table has a user column.
+[One call](#the-one-call), `sync.exchange`, is there to take the place of both (#502); no app makes it yet.
 
 The tables are Drizzle's (`src/packages/db/schema.ts`): `gym` holds the training profile, `core` what
 belongs to no single domain (the day note, the owner, the sessions, the sequence every synced write takes
@@ -39,9 +40,17 @@ count, which a device sends back as the version it last saw), `seq` (from `core.
 device asks for everything past the `seq` it has), `ord` (the item's place in its list),
 `updated_at`, `deleted_at` (a tombstone, kept so the deletion reaches every device) and `data`
 (the record as the app knows it), `unit` (kg or lb: what the weights in `data` are in), and `edited_at`
-(when the device made the last edit, ms; empty for a record from the import). The lifted columns are rewritten from `data` on every write.
+(when the device made the last edit, ms; empty for a record from the import) and `moved_at` (when it was last given another
+place, ms; empty for a record not moved since that is kept). The lifted columns are rewritten from `data` on every write.
 
 ## On the server (`src/packages/db/sync.ts`)
+
+**Who wins is one rule, in one function (`weigh`): the later edit.** What is in a record and its place are weighed apart, by
+`edited_at` and `moved_at`: a list put in another order never wins over an edit of what is in it, or the other way
+round. The same time is the same edit, sent twice. An edit made on the version that is there gets a time later
+than that one's (`onTop`). A conversion between kg and lb is no edit, and neither is a new place that only makes room: both times stay. Every
+way in goes by it: the one call, the changes below, and an assistant's write (`writeDiff`), which gives a new place, and its time,
+only to what the assistant moved.
 
 A device sends **changes**: `{ opId, kind, id, baseVersion, at, ord?, data?, deleted?, unit? }`, each made
 on the version of the record it last saw (0 for a new one) at time `at`. Each change is its own
@@ -50,10 +59,12 @@ transaction:
 - **On the current version** (or a record the server does not have): written. The record takes
   the next `version` and a new `seq`.
 - **On an older version**: the later edit wins. A change made after the record's last edit
-  (`at >= edited_at`, the incoming one on a tie) is written; an older one comes back `kept` with the
-  record as the server has it, and the device takes that. A record from the import has no edit
-  time and loses to any edit. The whole record wins or loses; its fields are not merged. A change on the
-  current version never makes the record's edit time earlier than it was: it was made on top of that edit.
+  (`at > edited_at`) is written; an older one comes back `kept` with the record as the server has it, and the device
+  takes that. A record from the import has no edit time and loses to any edit. The fields of a record are not merged. A
+  change on the current version never makes the record's edit time earlier than it was: it was made on top of that edit.
+- **Only its place** (`timesIn`): these apps send the whole record also when it was only moved. When what is in it is what the
+  server has, only the place is weighed. When the server has something else by then, nothing tells a move from an edit,
+  and the whole record counts as edited. When only one of the two wins, the change comes back `kept`, with the record as it is then.
 - **Whose clock**: `at` is on the server's clock. Every sync answer carries the server's `now`; the
   device keeps the offset to its own clock (`lib/record-sync.ts` `clockOffset`, kept across restarts)
   and stamps its edits with the corrected time, and the server takes an `at` in its future as its
@@ -111,11 +122,16 @@ still converts its own copy and pushes the records, which stays allowed. One tra
    function the app uses, so both get the same numbers (`units.ts`). Only the records still in the other unit: what an app that stopped
    halfway had converted already is not converted again. Without `convert`, no record is written and all get the new label.
 3. Converting is no edit: `edited_at` stays, so an edit still waiting on a phone wins or loses as before.
+4. A record that an old app had left in the unit the profile now goes back to was told converted until then (`sync.exchange`), and is now told as it
+   stands. It gets a new `seq`, not a new `version` (`tellAgain`), so that the devices hear of it. The same when an old app
+   switches by itself.
 
 A failure leaves everything as it was. In the unit it names already, the call changes nothing and answers the switch that was, so a
 device that got no answer asks again. A record that cannot be read stays as it is, in the unit it says.
 
-**What a device is told.** The answer has `unit`, `convert` and `seq`, and `start`, `putBackTo` and `now` as a push has. The
+`at` is for a switch the server lost when it was put back to a backup ([below](#the-one-call)): made again with its own time, unless a later one is there.
+
+**What a device is told.** The answer has `unit`, `convert`, `seq` and `at` (when it was switched), and `start`, `putBackTo` and `now` as a push has. The
 numbers come with the next pull, for the device that asked as for every other.
 
 - **What to convert goes by the unit the device's own copy is in.** When that is not the profile's, it brings over what only it has (edits
@@ -146,6 +162,78 @@ that, so a write from before it gets a 409. What the revision cannot see is an a
 that may have been switched (it has a `unitSet`, which a restored backup sets too), the MCP tools that take weights refuse them without a `unit`, and convert those
 that say one. A call that is tried again after a 409 keeps the unit it was first read in.
 
+### The one call
+
+`sync.exchange { unit, since, limit, edits, start, read }` is the whole sync of a device (`exchange`, #502): its edits go in, and
+all that was written since its cursor comes back. All of it is done or nothing. **No app makes it yet.** The old calls stay next to it, and a
+phone on each can be used side by side. `src/apps/client/store/simulator/newer.js` is a whole device that does it, in
+some 120 lines.
+
+An **edit** is a record as the device has it: `{ kind, id, at, data, deleted?, ord?, movedAt? }`. `at` is when it was last edited or
+deleted, and `movedAt` when it was given its place, both on the server's clock. No versions, no ids of changes, no answers kept to be told again.
+
+| The time of an edit is | Then |
+|---|---|
+| later than the server's | it is written |
+| the same | it is the same edit, sent again. Nothing happens |
+| earlier | the server's stays, and **is always in the answer**, whatever the cursor says |
+
+The place goes by the same table with `movedAt`. When one of the two wins and the other loses, the record in the answer has the later of each.
+
+The **answer**:
+
+| Field | Says |
+|---|---|
+| `records` | What was written since `since`, oldest first, and each sent record that is something else here. Whole, with `at`, `movedAt`, `ord` and `deleted`, the weights in the profile's unit. What the device just sent is not said back |
+| `cursor`, `more` | Where to ask from next, and whether there is more |
+| `written` | How many of the edits were written |
+| `refused` | `{ kind, id, error }` for each edit that was not weighed. The others go in without it |
+| `unit` | `{ unit, convert, at, seq }`, as `switchUnit` answers it. Null while the server has no profile |
+| `start`, `read` | What to send as `start` and `read` the next time |
+| `putBackTo` | Not null: the server was put back to a backup since. `records` start from the first one then |
+| `now` | The server's clock |
+
+- **A time that is too late.** One more than 10 seconds in the server's future is refused with `AHEAD`, and nothing is made of it. It is not taken as
+  now, as the old push does: the device would know the edit by another time than the server. A record that is itself ahead, from
+  before the server's clock was put right, can still be edited.
+- **The other unit.** While the profile is not in the `unit` the device says, nothing is written and nothing is refused. The records are answered all the same.
+  `unit` and `unitSet` are no edits and are refused: the unit is switched with `switchUnit`. The first records of an empty
+  server put it in the unit of the device they come from.
+- **A server put back.** Edits are written also then: the times alone decide, so there are no versions to be wrong.
+- **An app that is too old** gets what every call gives it (docs/API_CONTRACT.md).
+
+#### What the app has to do (step 6b)
+
+1. **Keep for each record** `at`, `movedAt` and `ord`, also of a deleted one, and which records are not confirmed. A copy from before has no
+   times: it gets them by reading everything once (`since: 0`). What was not sent yet keeps the time it has (`edits`).
+2. **Stamp an edit** with `max(now, at + 1)`, where `now` is on the server's clock and `at` the time it knows of the record. So an edit made on a
+   version is always later than that version, also with a slow clock. The same with `movedAt` for a new place. **Another order changes only `ord` and `movedAt`, never `at`**,
+   and an item that only makes room keeps its `movedAt`.
+3. **Send the whole record** with both times, at most 500 in a call, one call at a time. No answer: send it again, as it is by then.
+4. **Confirm**, when the answer's `unit` is the one that was sent: what was in the call, was not refused, and was not edited since.
+5. **Then take each answered record**, unless what waits here is later. Contents by `at`, place by `movedAt`, each by itself.
+6. **Take `cursor`, `start` and `read`** from every answer, and save them with the records, never before them.
+7. **`AHEAD`**: the device's clock was wrong. Give the edit the answer's `now`, or one more than the time the record had before it, and send it again.
+   Any other refusal would come again: keep the record aside and say so.
+8. **The unit is another than that of the copy**: convert the copy by `unit.convert`, with every time as it was, and send what waits after that. Go by the answer's `unit`: the
+   records `unit` and `unitSet` can be pages away. Remember the last switch (`unit`, `convert`, `at`).
+9. **`putBackTo`**: everything the device has waits again, deletions too, each with the times it has, but not `unit` and `unitSet`. The server takes what it
+   lost, and `written` says how many that were.
+10. **`unit.at` is earlier than the last switch heard of**: that switch was lost with the backup. Before anything else, call `switchUnit` with
+    its `unit`, `convert` and `at`, and the `start` of this answer with `read: 0`, and go on from `since: 0`. When it answers with an earlier `at`, remember that one.
+    Also when the profile is in that unit already: another device may still know the switch before it.
+11. **An edit that lost** is in the answer as what won. Keep the loser under Settings, Data & backup, before it is written over.
+
+#### What it cannot do
+
+- A device that slept through two switches, one of them with only the label, goes by the last.
+- After a restore, with one of the lost switches having changed only the label, a number can be off by the factor between kg and lb: the
+  devices make the switches again in the order they come back, around records that were written meanwhile.
+- Changing a weigh-in deletes one record and writes another. A device that had only heard of the first when the server was put back
+  (they were on two pages) deletes it there again, and the other is gone with the backup.
+- An old app sends moved records whole. When it had not heard of an edit or a deletion of one of those, its older copy still
+  wins over that, also over one a newer device made. That is so until the old calls go (step 9).
+
 ### Put back to an earlier backup
 
 After a restore, a device believes the server still has all it once confirmed, and a sign-out would delete the
@@ -164,6 +252,8 @@ only copy of what it has not (#502). So the server says which start of it this i
   from before it. Otherwise an older backup started under the newer version seems to have everything a device read.
 - **The first time a device hears of a start** it reads everything once: a server put back before it could say so may have
   written records below the device's cursor. That is no restore: nothing is sent back or said for it.
+- **What a device was told counts as read**, not only the records it was given: `sync.exchange` names the last switch of the unit
+  while its record may still be pages away, so `read` is at least the `seq` of that.
 - **A push to such a server writes nothing**: the versions its changes were made on are those of what is gone, and an
   assistant's write after the restore may have the same number.
 

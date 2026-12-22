@@ -76,7 +76,8 @@ yet: there, match the surrounding code's style. Everywhere, match its naming and
 - **Sync.** The server keeps the profile as records in Postgres (docs/ARCHITECTURE.md, `packages/db`);
   a device pushes the records it changed and pulls those written since its cursor, the only sync
   there is (`/api/data` and the state files are gone). The app's two calls are in
-  `lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. A new
+  `lib/sync-transport.ts`: the `sync.push` and `sync.pull` procedures. `sync.exchange` does both in one and will
+  take their place (#502; docs/design/SYNC.md, "The one call"). A new
   top-level field of the profile is a `setting` record, a new keyed map needs its kind in
   `packages/db/records.ts`. The server's readers (reminders, the nudge check, media) read the
   profile from the records (`services/api/records.ts` `cachedProfile`); the API tokens and the MCP
