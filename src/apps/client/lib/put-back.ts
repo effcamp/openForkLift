@@ -67,15 +67,8 @@ export function afterPutBack(
 ): { known: Known; edits: Edits; back: string[] } {
   const there = latestOf(records)
   const local = localRecords(S, known)
-  const next: { known: Known; edits: Edits; back: string[] } = { known: {}, edits: {}, back: [] }
-  const survived = (key: string) => {
-    const [k, r] = [known[key], there.get(key)]
-    return !!k && !!r && r.seq <= putBackTo && r.version >= k.v
-  }
-  for (const [key, k] of Object.entries(known)) {
-    if (survived(key)) next.known[key] = k
-    else if (local.has(key) || there.get(key)?.deleted === false) next.known[key] = { ...k, v: 0 }
-  }
+  const survived = hasSurvived(known, there, putBackTo)
+  const next = { known: knownStill(known, there, { local, survived }), edits: {} as Edits, back: [] as string[] }
   const note = (key: string, h: string) => {
     const e = editOf(edits, key, { h })
     if (survived(key)) {
@@ -102,6 +95,26 @@ export function afterPutBack(
     if (editOf(edits, key, undefined) || (had(r) && !r.unread && !known[key]?.unread)) note(key, '')
   }
   return next
+}
+
+// Whether the server still has a record as this device knew it, or newer, from before it was put back.
+const hasSurvived = (known: Known, there: Map<string, SyncedRecord>, putBackTo: number) => (key: string) => {
+  const [k, r] = [known[key], there.get(key)]
+  return !!k && !!r && r.seq <= putBackTo && r.version >= k.v
+}
+
+// What is known of the others is of a version that is gone.
+function knownStill(
+  known: Known,
+  there: Map<string, SyncedRecord>,
+  { local, survived }: { local: ReadonlyMap<string, unknown>; survived: (key: string) => boolean }
+): Known {
+  const still: Known = {}
+  for (const [key, k] of Object.entries(known)) {
+    if (survived(key)) still[key] = k
+    else if (local.has(key) || there.get(key)?.deleted === false) still[key] = { ...k, v: 0 }
+  }
+  return still
 }
 
 const notedAt = ({ at, h, early }: Edit): Edit => (early === undefined ? { at, h } : { at, h, early })
