@@ -24,6 +24,37 @@ describe('recipe pages', () => {
     expect(parseIngredientLine('200 g de arroz')).toMatchObject({ amount: 200, unit: 'g', food: 'de arroz' })
     expect(parseIngredientLine('Salt and pepper to taste')).toMatchObject({ amount: null, unit: null, food: 'Salt and pepper' })
   })
+  it.each([
+    // fractions, alone, after a number and with the slash of their own
+    ['½ tsp cumin', 0.5, 'tsp', null, 'cumin'],
+    ['1½ cups rice', 1.5, 'cup', null, 'rice'],
+    ['12½ g salt', 12.5, 'g', null, 'salt'],
+    ['1⁄2 cup oats', 0.5, 'cup', null, 'oats'],
+    ['8 fl oz milk', 8, 'fl_oz', null, 'milk'],
+    // a count of something is not part of the food's name
+    ['a handful of almonds', 1, null, 'handful', 'almonds'],
+    ['2 slices of bread', 2, null, 'slice', 'bread'],
+    ['1 large can tuna', 1, null, 'can', 'tuna'],
+    ['a glass of milk', 1, null, 'glass', 'milk'],
+    ['2 x eggs', 2, null, null, 'eggs'],
+    ['3 dates', 3, null, null, 'dates'],
+    // a weight beside the count: each can's, each of so many times, or that of all
+    ['1 can (400 g) kidney beans', 400, 'g', null, 'kidney beans'],
+    ['2 cans (400 g each) beans', 800, 'g', null, 'beans'],
+    ['2 (400g) cans beans', 800, 'g', null, 'beans'],
+    ['1 x 400g tin chopped tomatoes', 400, 'g', null, 'tomatoes'],
+    ['2 x 150 g salmon', 300, 'g', null, 'salmon'],
+    ['2x150g salmon', 300, 'g', null, 'salmon'],
+    ['2 chicken breasts (300 g)', 300, 'g', null, 'chicken breasts'],
+    ['2 chicken breasts (about 300g), diced', 300, 'g', null, 'chicken breasts'],
+    ['2 eggs (100 g)', 100, 'g', null, 'eggs'],
+    // beside a measure: the weight is surer than a cup, and says the same as ounces
+    ['2 cups (250 g) flour', 250, 'g', null, 'flour'],
+    ['1 cup (240 ml/8 fl oz) milk', 1, 'cup', null, 'milk'],
+    ['8 oz (225 g) steak', 8, 'oz', null, 'steak']
+  ])('reads “%s”', (line, amount, unit, portion, food) => {
+    expect(parseIngredientLine(line)).toEqual({ line, amount, unit, portion, food })
+  })
   it('understands Vietnamese units, classifiers and number words', () => {
     // the classifier (quả, tô, ...) is not part of the food's name: the count stays a count
     expect(parseIngredientLine('2 quả trứng')).toMatchObject({ amount: 2, unit: null, food: 'trứng' })

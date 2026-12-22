@@ -7,7 +7,7 @@ import { recipeIngredients, recipes, type FoodSnapshot } from '@/db/schema'
 import { computeRecipe, nutrientsFor, type RecipeResult } from '@/lib/nutrients/calc'
 import { HttpError, notFound } from '@/server/http'
 import { fetchPublicText } from '@/server/publicFetch'
-import { recipeFromHtml } from '@/lib/import/recipe'
+import { parseIngredientLine, recipeFromHtml } from '@/lib/import/recipe'
 import { matchLine } from '../foods/match'
 import { basisFromSnapshot } from '../diary/snapshot'
 import { currentIngredients, ingredientFood, type RecipeIngredient } from './ingredients'
@@ -157,21 +157,48 @@ export async function importRecipeFromUrl(db: Db, userId: string, url: string) {
   return { name: draft.name, servings: draft.servings, url: draft.url, ingredients }
 }
 
+const HEADING = /[：:]\s*$|^ingredients$/i
+const YIELD = /^(?:serves|servings|makes|yields?|portions)\b\D{0,12}?(\d+)|^(\d+)\s+(?:servings|portions)$/i
+const BULLET = /^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/
+
+/**
+ * What a pasted recipe says besides its ingredients: for how many it is, and its name. The name is a first line
+ * set apart from the list, by an empty line, a heading or the portions below it; `text` is the rest.
+ */
+export function pastedHead(text: string): { name: string; servings: number | null; text: string } {
+  const lines = text.split(/\r?\n/).map((l) => l.trim())
+  let servings: number | null = null
+  const rest = lines.filter((l) => {
+    const m = YIELD.exec(l)
+    const n = Number(m?.[1] ?? m?.[2])
+    if (!m || !(n > 0 && n <= 100)) return true
+    servings ??= n
+    return false
+  })
+  const first = lines.findIndex(Boolean)
+  const title = lines[first] ?? ''
+  const next = lines[first + 1]
+  const apart = next !== undefined && (!next || HEADING.test(next) || YIELD.test(next))
+  const named = apart && rest.includes(title) && !BULLET.test(title) && !HEADING.test(title) && title.length <= 120 && parseIngredientLine(title).amount === null
+  return { name: named ? title : '', servings, text: (named ? rest.slice(rest.indexOf(title) + 1) : rest).join('\n') }
+}
+
 /** Lines out of a pasted list: bullets, numbering and headings like "For the sauce:" dropped. */
 export function pastedLines(text: string): string[] {
   return text
     .split(/\r?\n/)
-    .map((l) => l.replace(/^\s*(?:[-–•*·▢□☐]|\d+[.)、．）])\s*/, '').trim())
+    .map((l) => l.replace(BULLET, '').trim())
     // A single Han character is a whole ingredient (盐, 油, 糖); headings with either colon are not.
-    .filter((l) => (l.length > 1 || /^[㐀-鿿豈-﫿]$/.test(l)) && l.length <= 200 && !/[：:]$/.test(l))
+    .filter((l) => (l.length > 1 || /^[㐀-鿿豈-﫿]$/.test(l)) && l.length <= 200 && !HEADING.test(l))
     .slice(0, 60)
 }
 
-/** A pasted ingredient list in, the same draft as from a link (no name, no servings). */
+/** A pasted ingredient list in, the same draft as from a link. */
 export async function importRecipeFromText(db: Db, userId: string, text: string) {
-  const lines = pastedLines(text)
+  const head = pastedHead(text)
+  const lines = pastedLines(head.text)
   if (!lines.length) throw new HttpError(422, 'no_recipe', 'No ingredients in that text')
   const ingredients = []
   for (const line of lines) ingredients.push(await matchLine(db, userId, line))
-  return { name: '', servings: null, url: null, ingredients }
+  return { name: head.name, servings: head.servings, url: null, ingredients }
 }
