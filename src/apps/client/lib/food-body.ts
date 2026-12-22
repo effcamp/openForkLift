@@ -27,13 +27,13 @@ export const goalFits = (goal: Goal | null, weight: number, target: number): boo
   goal === 'gain' ? target > weight : goal === 'lose' ? target < weight : true
 
 /**
- * The check-in's settings for a new goal: without a pace of their own that goes the other way or holds,
- * which the check-in would follow instead of the goal.
+ * What a new goal changes in the check-in's settings: a pace of its own that goes the other way or
+ * holds is dropped, since the check-in would follow it instead of the goal.
  */
-export function checkInFor(goal: Goal | null, set: CheckInSettings | undefined): CheckInSettings | undefined {
+export function checkInFor(goal: Goal | null, set: CheckInSettings | undefined): { checkIn?: CheckInSettings } {
   const own = set?.pctPerWeek ?? set?.kgPerWeek
-  if (own === undefined || !(goal === 'gain' ? own <= 0 : goal === 'lose' && own >= 0)) return set
-  return { ...set, kgPerWeek: undefined, pctPerWeek: undefined }
+  const against = own !== undefined && (goal === 'gain' ? own <= 0 : goal === 'lose' && own >= 0)
+  return against ? { checkIn: { ...set, kgPerWeek: undefined, pctPerWeek: undefined } } : {}
 }
 
 /** The body weight now, in kg: the weigh-ins of the last 60 days (core/bodyweight.ts), else null. */

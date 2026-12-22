@@ -25,13 +25,13 @@ describe('the body numbers for the food screens', () => {
     expect(latestWeightKg(null, NOW)).toBeNull()
   })
   it('drops a pace of its own that goes against the goal, and keeps one that fits', () => {
-    const none = { kgPerWeek: undefined, pctPerWeek: undefined, taper: false }
+    const none = { checkIn: { kgPerWeek: undefined, pctPerWeek: undefined, taper: false } }
     expect(checkInFor('gain', { kgPerWeek: -0.5, taper: false })).toEqual(none)
     expect(checkInFor('lose', { pctPerWeek: 0.25, taper: false })).toEqual(none)
     expect(checkInFor('gain', { kgPerWeek: 0, taper: false })).toEqual(none)
-    expect(checkInFor('lose', { pctPerWeek: -0.7 })).toEqual({ pctPerWeek: -0.7 })
-    expect(checkInFor('maintain', { kgPerWeek: -0.5 })).toEqual({ kgPerWeek: -0.5 })
-    expect(checkInFor('gain', undefined)).toBeUndefined()
+    expect(checkInFor('lose', { pctPerWeek: -0.7 })).toEqual({})
+    expect(checkInFor('maintain', { kgPerWeek: -0.5 })).toEqual({})
+    expect(checkInFor('gain', undefined)).toEqual({})
   })
   it('converts for the screen', () => {
     expect(weightUnitOf({ unit: 'lb' })).toBe('lb')

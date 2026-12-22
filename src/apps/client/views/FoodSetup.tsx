@@ -531,8 +531,7 @@ export default function FoodSetup() {
         trainingDays,
         ...(resting ? { restingKcal: Math.round(resting) } : {})
       }
-      const checkIn = checkInFor(goal, settings?.checkIn)
-      await saveTargets(today, targets, { profile, ...(checkIn !== settings?.checkIn ? { checkIn } : {}) })
+      await saveTargets(today, targets, { profile, ...checkInFor(goal, settings?.checkIn) })
       // the body answers are the gym's: one sex, birth year and height, and a new weight is a weigh-in
       const typedNew = weight !== null && (latestKg === null || Math.abs(kgToUnit(latestKg, unit) - weight) >= 0.1)
       useStore.getState().update((s: Record<string, unknown>) => {
