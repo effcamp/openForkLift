@@ -138,7 +138,8 @@ export function bodyFromForm(f: OwnFoodForm, servingWord: string, was?: Food): O
 }
 
 /** The form with a photographed label's values in place of its own; what a label does not say
- *  (name, brand, barcode) stays. A line the label had but could not be read is left empty. */
+ *  (name, brand, barcode) stays. A line the label had but could not be read is left empty; a serving
+ *  known before stays then, and is to be looked at (`doubtsOf`). */
 export function formFromLabel(f: OwnFoodForm, r: LabelReading): OwnFoodForm {
   const values: OwnFoodForm['values'] = {}
   for (const { key } of LABEL_FIELDS) values[key] = r.values[key] ?? null
@@ -147,7 +148,10 @@ export function formFromLabel(f: OwnFoodForm, r: LabelReading): OwnFoodForm {
     per: 'serving',
     values,
     basisUnit: r.serving?.unit ?? f.basisUnit,
-    servingSize: r.serving?.size ?? null,
-    servingLabel: r.serving?.label ?? ''
+    servingSize: r.serving?.size ?? f.servingSize,
+    servingLabel: r.serving?.label ?? f.servingLabel
   }
 }
+/** What to look at once a label is read into the form. */
+export const doubtsOf = (f: OwnFoodForm, r: LabelReading): LabelReading['check'] =>
+  r.serving || !f.servingSize ? r.check : [...r.check, 'serving']

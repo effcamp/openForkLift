@@ -19,6 +19,7 @@ import {
   bodyFromForm,
   emptyForm,
   formFromFood,
+  doubtsOf,
   formFromLabel,
   formProblem,
   type LabelKey,
@@ -492,8 +493,9 @@ export default function OwnFood() {
     ready: !!form,
     typed: edited,
     onRead: r => {
-      setEdited(f => formFromLabel(f ?? opened ?? emptyForm(), r))
-      setCheck(r.check)
+      const was = form ?? emptyForm()
+      setEdited(formFromLabel(was, r))
+      setCheck(doubtsOf(was, r))
       return [
         t('Read {0} lines. Compare them with the label before you save.', Object.keys(r.values).length),
         r.columns ? t('This label has two columns: these are the numbers of the first.') : null

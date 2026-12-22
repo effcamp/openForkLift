@@ -51,6 +51,8 @@ h2.lrow-m{margin:0;font:inherit}
 .food-amount-macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 6px;text-align:center}
 .food-amount-macros b{display:block;font-variant-numeric:tabular-nums;font-size:var(--fs-body);font-weight:600}
 .food-amount-h{margin:10px 0 6px}
+/* on a food's page it heads a section, as .sect-t does */
+.food>.food-amount-h{padding-inline-start:4px}
 /* Faster logging (area 2): the add screen's shortcuts, own portions, quick entry, describe. */
 .food-actions{display:flex;gap:8px;margin:0 0 12px}
 .food-actions .btn{flex:1}
