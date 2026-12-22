@@ -41,11 +41,17 @@ export async function openPhone(files?: Map<string, string>, part?: Part) {
 
 type Store = Awaited<ReturnType<typeof openStore>>
 let open: Store | null = null
+function now(): Store {
+  if (!open) throw new Error('No store is open: reopen() first.')
+  return open
+}
 /** The store that is open now (`reopen`), for tests that open another one on the way. */
 export const useStore: Pick<Store, 'getState' | 'setState' | 'subscribe'> = {
-  getState: () => open!.getState(),
-  setState: (...a: Parameters<Store['setState']>) => open!.setState(...a),
-  subscribe: (...a: Parameters<Store['subscribe']>) => open!.subscribe(...a)
+  getState: () => now().getState(),
+  get setState() {
+    return now().setState
+  },
+  subscribe: (...a: Parameters<Store['subscribe']>) => now().subscribe(...a)
 }
 /** Closes the store and opens one that starts from what is saved. */
 export async function reopen(part?: Part) {

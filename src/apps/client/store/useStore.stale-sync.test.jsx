@@ -20,7 +20,7 @@ vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => false }))
 import { api } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { putSave, reopen, saved, savedCopy, savedRecs, useStore } from '../test/utils/saved.ts'
+import { reopen, saved, savedCopy, savedRecs, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, d = '2026-10-01') => ({ id, d, start: 1, end: 2, entries: [] })

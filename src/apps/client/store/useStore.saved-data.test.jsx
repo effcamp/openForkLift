@@ -180,7 +180,7 @@ describe('a saved copy that is not JSON', () => {
   })
   it('nor is anything when it is the whole save', async () => {
     await start({ ...PROFILE() }, { synced: PROFILE() })
-    await null
+    await Promise.resolve()
     const text = localStorage.getItem(SAVE).slice(0, -20)
     useStore.setState({ user: null, ready: false })
     localStorage.setItem(SAVE, text)

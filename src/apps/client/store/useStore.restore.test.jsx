@@ -47,7 +47,7 @@ describe('the first pull and the pulls after it', () => {
 
     expect(rids(useStore.getState().S)).toEqual(['remote'])
     expect(useStore.getState().S.active).toEqual(active)
-    await null
+    await Promise.resolve()
     expect(savedCopy().active).toEqual(active)
     expect(srv.posts).toHaveLength(0)
   })
@@ -240,17 +240,17 @@ describe('a save this device refuses', () => {
     const undo = refusingStorage()
     try {
       useStore.getState().update(s => { s.workouts.push(workout('logged-with-no-room')) }, false)
-      await null
+      await Promise.resolve()
       expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['logged-with-no-room'])
       expect(useStore.getState().unsyncedChanges().owed).toBe(true)
       expect(useStore.getState().unsaved).toBe(true)
       useStore.getState().update(s => { s.restSec = 120 }, false)
-      await null
+      await Promise.resolve()
       expect(useStore.getState().S.restSec).toBe(120)
       expect(useStore.getState().unsaved).toBe(true)
     } finally { undo() }
     useStore.getState().update(s => { s.restSec = 90 }, false)
-    await null
+    await Promise.resolve()
     expect(savedCopy().restSec).toBe(90)
     expect(useStore.getState().unsaved).toBe(false)
   })

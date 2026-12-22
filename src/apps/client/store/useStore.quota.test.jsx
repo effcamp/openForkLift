@@ -71,11 +71,11 @@ describe('a full storage never lets the marker run ahead of the saved copy', () 
     server({ ...clone(m.DEF), _ts: 100, workouts: [w('w1'), w('w2')], _rev: 1 })
     await m.useStore.getState().pullState()
     m.useStore.getState().update(s => { s.workouts[0].note = 'saved' })
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     full = true
     clock.mockReturnValue(at + 60_000)
     m.useStore.getState().update(s => { s.workouts[0].note = 'not saved'; s.workouts[1].note = 'nor this' })
-    await null
+    await Promise.resolve()
     expect(m.useStore.getState().unsaved).toBe(true)
     m = await openApp()
     full = false

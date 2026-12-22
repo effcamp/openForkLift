@@ -50,10 +50,10 @@ async function play(stopAt = null) {
   const inside = run => w.inside(p, run)
   // The clock of this world moves only when it is told to.
   async function go(run) {
-    let done = false
-    inside(run).then(() => { done = true })
-    for (let i = 0; i < 50 && !done; i++) { await w.idle(); await w.pass(100) }
-    expect(done).toBe(true)
+    const at = { done: false }
+    void inside(run).finally(() => { at.done = true })
+    for (let i = 0; i < 50 && !at.done; i++) { await w.idle(); await w.pass(100) }
+    expect(at.done).toBe(true)
   }
   vi.resetModules()
   const { useStore: store } = await inside(() => import('./useStore.ts'))

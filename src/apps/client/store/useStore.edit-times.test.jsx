@@ -327,7 +327,7 @@ it('an item only placed anew does not win over an edit of it', async () => {
 
 it('adding, removing and moving: only what the user moved is edited', async () => {
   link = 'down'
-  const noted = async () => { await null; return Object.keys(recs().edits).sort() }
+  const noted = async () => { await Promise.resolve(); return Object.keys(recs().edits).sort() }
   quietly(S => { S.workouts.unshift(workout('w0', 'new')) })
   expect(await noted()).toEqual(['workout:w0'])
   quietly(S => { S.workouts.shift() })
@@ -352,7 +352,7 @@ it('a record only mended on load is not an edit', async () => {
   await here(note('3'))
   there(note('4'))
   quietly(note('12'))
-  await null
+  await Promise.resolve()
   const S = savedCopy()
   S.workouts[0].entries = 'broken'
   putSave({ S })
@@ -364,12 +364,12 @@ it('a record only mended on load is not an edit', async () => {
 it('unchanged records stay the same objects, and nothing is noted for a tick in the running workout', async () => {
   const S = store().S
   quietly(rest(45))
-  await null
+  await Promise.resolve()
   expect(Object.keys(recs().edits)).toEqual(['setting:restSec'])
   for (const f of ['workouts', 'routines', 'exWeights']) expect(store().S[f]).toBe(S[f])
   const saved = JSON.stringify(savedRecs())
   store().update(s => { s.active = { id: 'a', d: '2026-12-01', start: 1, entries: lift(50) } })
-  await null
+  await Promise.resolve()
   expect(JSON.stringify(savedRecs())).toBe(saved)
   await store().pushState()
   for (const c of server.sent()) expect(Object.keys(c).sort()).toEqual(['at', 'baseVersion', 'data', 'id', 'kind', 'opId', 'ord', 'unit'])
@@ -614,7 +614,7 @@ describe.each([['', async () => {}], [', with a restart', restart]])('a unit swi
     const set = localStorage.setItem.bind(localStorage)
     const full = vi.spyOn(localStorage, 'setItem').mockImplementation((k, v) => { if (k === SAVE) throw new Error('full'); set(k, v) })
     quietly(note('corrected'))
-    await null
+    await Promise.resolve()
     expect(full.mock.calls.some(([k]) => k === SAVE)).toBe(true)
     full.mockRestore()
     expect(await store().saveNow()).toBe(true)
@@ -678,7 +678,7 @@ it('nothing done in the tour touches the times of the real edits', async () => {
 // What the version before kept says nothing of when a record was edited.
 describe('a phone that updates with changes not sent', () => {
   async function update() {
-    await null
+    await Promise.resolve()
     const { edits: _, ...old } = recs()
     putOldSave({ ...saved(), sync: old })
     await restart()
@@ -750,7 +750,7 @@ describe('any order', () => {
     const edited = async (mut, S, who) => {
       const was = shown(S())
       mut()
-      await null // saved
+      await Promise.resolve() // saved
       const is = shown(S())
       for (const id of new Set([...was.keys(), ...is.keys()])) {
         if (was.get(id) === is.get(id)) continue

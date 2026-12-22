@@ -146,8 +146,8 @@ export function loadRecs(ctx: Ctx): Recs {
   // What is known of the copy of an account whose session ended is kept for when it signs in again.
   if (!owner) return none
   const r = ctx.recs
-  if (!r || r.owner !== owner || !(server === null || r.server === server)) ctx.recs = none
-  return ctx.recs!
+  if (r?.owner === owner && (server === null || r.server === server)) return r
+  return (ctx.recs = none)
 }
 
 /** What the sync knows of an account whose copy this still is, signed in or not; null when it never synced. */
@@ -270,7 +270,7 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   const settled = new Map<string, number>()
   const askedAt = serverNow(ctx)
   const asked = r.heard
-  const was = r.cursor
+  const was = { cursor: r.cursor, heard: asked }
   let pages: Pages | null
   ctx.settled.add(settled)
   try {
@@ -279,8 +279,6 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
     ctx.settled.delete(settled)
   }
   if (!pages) return false
-  const { read } = pages
-  let { since } = pages
   // The first pull on this device for this account: the server's records win, and what only
   // this copy has goes up after. (With a batch sent, there was one, and the server was empty.)
   const adopt = neverSynced(r)
@@ -290,35 +288,38 @@ export async function pullRecords(ctx: Ctx, tok: Session) {
   if (!first && pages.start !== r.heard?.start) return pullRecords(ctx, tok)
   if (pages.anew) r.cursor = 0
   const putBack = first && !adopt && sendBack(ctx, r, pages)
-  const got = putBack ? read : notHadYet(pages, r, settled)
+  const got = putBack ? pages.read : notHadYet(pages, r, settled)
   for (const x of got) noteSettled(ctx, x, x.version)
   ctx.lastCheck = Date.now()
   reached(ctx)
-  if (got.length) {
-    const S = ctx.get().S
-    const { base, unit } = followSwitch(ctx, r, got, unitChosenAt(r, S))
-    const out = applyPulled(base, r.known, inOurUnit(base, readableRecords(ctx, got), unit), {
-      adopt,
-      defaults: DEF,
-      inflight: r.inflight,
-      edits: r.edits,
-      askedAt
-    })
-    r.inflight = out.inflight
-    // The server has the unit chosen here already, by an earlier switch there: one between the two must not win,
-    // so the unit goes along with when it was chosen (unitSet).
-    const chosen = r.edits?.[UNIT]
-    if (out.edits[UNIT_SET] && chosen) out.edits[UNIT] ??= chosen
-    takeRecords(ctx, base, out)
-    if (out.held !== null) since = Math.min(since, out.held - 1)
-  }
-  r.cursor = Math.max(r.cursor, since)
+  const held = got.length ? takePulled(ctx, r, got, { adopt, askedAt }) : null
+  r.cursor = Math.max(r.cursor, held === null ? pages.since : Math.min(pages.since, held - 1))
   if (first) noteAllRead(r, pages)
   // Every half minute the server has nothing new: not worth a save.
-  if (got.length || putBack || r.cursor !== was || r.heard?.start !== asked?.start || r.heard?.read !== asked?.read)
-    save(ctx)
+  if (got.length || putBack || readOn(was, r)) save(ctx)
   else saveLater(ctx)
   return true
+}
+
+const readOn = (was: Pick<Recs, 'cursor' | 'heard'>, r: Recs) =>
+  r.cursor !== was.cursor || r.heard?.start !== was.heard?.start || r.heard?.read !== was.heard?.read
+
+// Takes them into this copy. Answers where the first one is that it could not take yet, for the next pull to read again.
+function takePulled(ctx: Ctx, r: Recs, got: SyncedRecord[], how: { adopt: boolean; askedAt: number }): number | null {
+  const { base, unit } = followSwitch(ctx, r, got, unitChosenAt(r, ctx.get().S))
+  const out = applyPulled(base, r.known, inOurUnit(base, readableRecords(ctx, got), unit), {
+    ...how,
+    defaults: DEF,
+    inflight: r.inflight,
+    edits: r.edits
+  })
+  r.inflight = out.inflight
+  // The server has the unit chosen here already, by an earlier switch there: one between the two must not win,
+  // so the unit goes along with when it was chosen (unitSet).
+  const chosen = r.edits?.[UNIT]
+  if (out.edits[UNIT_SET] && chosen) out.edits[UNIT] ??= chosen
+  takeRecords(ctx, base, out)
+  return out.held
 }
 
 // What is left of `read` for this copy to take in.

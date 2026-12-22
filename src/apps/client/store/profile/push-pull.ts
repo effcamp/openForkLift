@@ -157,15 +157,15 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null
-  if (r.heard && r.heard.start === asked?.start) noteHeard(ctx, r, batch, res)
+  noteHeard(ctx, r, batch, asked, res)
   if (r.back) r.back = stillBack(r.back, batch, kept)
   save(ctx)
   return refused ? 'old unit' : true
 }
 
 // What the answer to a batch says of the server, and of how far this device has seen it.
-function noteHeard(ctx: Ctx, r: Recs, batch: Change[], { start, now, results = [] }: PushAnswer) {
-  if (!start || !r.heard) return
+function noteHeard(ctx: Ctx, r: Recs, batch: Change[], asked: Recs['heard'], { start, now, results = [] }: PushAnswer) {
+  if (!start || !r.heard || r.heard.start !== asked?.start) return
   const answered = batch.flatMap((c, i) => {
     const x = results[i]
     if (!x || x.status === 'invalid') return []

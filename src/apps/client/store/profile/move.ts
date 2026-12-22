@@ -49,6 +49,8 @@ const OWNER = 'opengym-state-owner.json'
 const STASHES = 'opengym-stash.json'
 const PAIRING = 'opengym-remote.json'
 
+const aside = (raw: Raw, n: number) => void (raw.aside = (raw.aside ?? 0) + n)
+
 type Doc = Record<string, unknown>
 const asDoc = (text: string | null): Doc | null => {
   try {
@@ -65,7 +67,7 @@ export function oldFromStorage(): Raw | null {
   if (!ALL_KEYS.some(key => get(key) !== null)) return null
   const owner = get(KEYS.owner) ?? ''
   const raw: Raw = {
-    user: parseAs(userShape, get(KEYS.user)) as User | null,
+    user: parseAs(userShape, get(KEYS.user)),
     owner,
     ownerName: get(KEYS.ownerName) ?? '',
     guest: get(KEYS.guest) === '1',
@@ -74,14 +76,13 @@ export function oldFromStorage(): Raw | null {
     lastSynced: Number(get(KEYS.lastSynced)) || 0,
     skew: Number(get(KEYS.skew)) || 0,
     heard: Number(get(KEYS.heard)) || 0,
-    old: true,
-    aside: 0
+    old: true
   }
   // One that cannot be read moves, where there is no room for two of it.
   const read = (key: string) => {
     const text = get(key)
     const doc = asDoc(text)
-    if (!doc && text && text !== 'null' && setAsideText(text, owner, key)) raw.aside!++
+    if (!doc && text && text !== 'null' && setAsideText(text, owner, key)) aside(raw, 1)
     return doc
   }
   raw.stashes = (read(KEYS.stashes) ?? {}) as Stashes
@@ -103,18 +104,20 @@ export async function oldFromPhone(): Promise<Raw | null> {
   ]
   const here = oldFromStorage()
   if (!here && ![file, of, kept, pairing].some(f => f.text)) return null
-  const raw: Raw = here ?? { old: true, aside: 0 }
-  const paired = pairing.doc?.mode === 'remote' ? (pairing.doc as { base?: string; user?: User; token?: string }) : null
-  if (paired?.base) raw.pairing = { base: paired.base }
-  if (paired?.token) await keepToken(paired.token)
-  // The account's name may have gone along with the WebView's storage.
-  raw.user ??= paired?.user ?? null
+  const raw: Raw = here ?? { old: true }
+  if (pairing.doc?.mode === 'remote') await takePairing(raw, pairing.doc)
   for (const [key, e] of Object.entries((kept.doc ?? {}) as Stashes))
     if (!(Number(raw.stashes?.[key]?.at) > Number(e?.at))) raw.stashes = { ...raw.stashes, [key]: e }
-  if (!file.doc && file.text && setAsideText(file.text, raw.user?.id || raw.owner || ''))
-    raw.aside = (raw.aside ?? 0) + 1
   if (file.doc) takeFile(raw, file.doc, of.doc)
+  else if (file.text && setAsideText(file.text, raw.user?.id || raw.owner || '')) aside(raw, 1)
   return raw
+}
+
+async function takePairing(raw: Raw, { base, user, token }: { base?: string; user?: User; token?: string }) {
+  if (base) raw.pairing = { base }
+  if (token) await keepToken(token)
+  // The account's name may have gone along with the WebView's storage.
+  raw.user ??= user ?? null
 }
 
 /** One of the old files. The app may have been stopped as it was replaced: then the one beside it is the whole one. */
@@ -131,17 +134,22 @@ function takeFile(raw: Raw, file: Doc, of: Doc | null) {
   const saved = file as Partial<State>
   const here = (raw.S ?? {}) as Partial<State>
   const newer = (Number(saved._ts) || 0) > (Number(here._ts) || 0)
-  const who = raw.user?.id
-  if (!who) {
-    if (hasData(here) && (!hasData(saved) || (!newer && saved._ts !== here._ts))) return
-    if (raw.owner) return // of an account that is not signed in: its own copy is the one in the storage
-    raw.S = mendedFrom(raw, file)?.S ?? file
-    raw.sync = null
+  if (raw.user) {
+    if (newer) takeAccounts(raw, raw.user.id, file, of)
     return
   }
+  if (hasData(here) && (!hasData(saved) || (!newer && saved._ts !== here._ts))) return
+  if (raw.owner) return // of an account that is not signed in: its own copy is the one in the storage
+  raw.S = mendedFrom(raw, file)?.S ?? file
+  raw.sync = null
+}
+
+/** The same, later than the storage's, of the account that is signed in. */
+function takeAccounts(raw: Raw, who: string, file: Doc, of: Doc | null) {
+  const saved = file as Partial<State>
   // An emptied one (a sign-out leaves it) carries the time it was emptied at, later than any copy that was only pulled
   // since. Taken, it would delete all that the server has (#502). A new account's first workout is still taken.
-  if (!newer || (!hasData(saved) && (hasData(here) || !saved.active))) return
+  if (!hasData(saved) && (hasData(raw.S ?? {}) || !saved.active)) return
   const named = ownerOf(of, saved)
   if ((raw.owner && raw.owner !== who) || named?.owner !== who) return
   raw.owner = who
@@ -166,7 +174,7 @@ const recsIn = (v: unknown) => parseAs(recsShape, JSON.stringify(v ?? null)) as 
     mend it with (loading.ts does what it can then). */
 function mendedFrom(raw: Raw, file: Doc) {
   const mended = raw.S ? mendFile(file, raw.S as Doc, recsIn(raw.sync)?.known ?? {}) : null
-  if (mended) raw.aside = (raw.aside ?? 0) + setAside(mended.broken, 'file', raw.user?.id ?? '')
+  if (mended) aside(raw, setAside(mended.broken, 'file', raw.user?.id ?? ''))
   return mended
 }
 

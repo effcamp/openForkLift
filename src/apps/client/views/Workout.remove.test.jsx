@@ -234,7 +234,7 @@ describe('remove-exercise edge cases', () => {
 
     act(() => { removeActiveExercise(1) })
 
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const persisted = savedCopy()
     expect(persisted.workouts).toEqual(workouts)
     expect(persisted.active.entries.map(e => e.id)).toEqual(['same', 'other'])

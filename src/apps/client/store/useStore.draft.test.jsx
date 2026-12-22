@@ -62,7 +62,7 @@ describe('draftOf', () => {
     expect(after.workouts).toBe(before.workouts)
     expect(after.active.cur).toBe(1)
     expect(before.active.cur).toBe(0)
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     expect(savedCopy().active.cur).toBe(1)
   })
 })

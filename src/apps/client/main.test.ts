@@ -2,7 +2,10 @@
 // The phone's save is there and cannot be read: the app does not start, and says so until it can (main.ts).
 import { afterEach, expect, it, vi } from 'vitest'
 
-const { loadSave, started } = vi.hoisted(() => ({ loadSave: vi.fn<() => Promise<void>>(), started: vi.fn() }))
+const { loadSave, started } = vi.hoisted(() => ({
+  loadSave: vi.fn<() => Promise<void>>(),
+  started: vi.fn<() => void>()
+}))
 vi.mock('./store/profile/loading.ts', () => ({ loadSave }))
 vi.mock('./start.tsx', () => {
   started()
@@ -28,7 +31,7 @@ it('starts the app only once the save is read, however often that takes', async 
     })
     expect(boot()?.textContent).toContain('ForkLift could not read your data')
     expect(started).not.toHaveBeenCalled()
-    boot()!.querySelector('button')!.click()
+    boot()?.querySelector('button')?.click()
   }
   await app
   expect(loadSave).toHaveBeenCalledTimes(3)

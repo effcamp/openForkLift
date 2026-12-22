@@ -17,7 +17,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest, aban
 import { api, trpcFetch } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { putSave, reopen, saved, savedCopy, savedRecs, useStore } from '../test/utils/saved.ts'
+import { reopen, saved, savedCopy, savedRecs, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const workout = (id, d = '2026-09-01') => ({ id, d, start: 1, entries: [] })
@@ -410,7 +410,7 @@ describe('a sign-out the server did not answer', () => {
     await useStore.getState().signOut()
     expect(saved().logoutOwed).toBe(true)
     useStore.getState().setUser(USER)   // a passkey or password sign-in
-    await null
+    await Promise.resolve()
     expect(saved().logoutOwed).toBe(false)
   })
 })

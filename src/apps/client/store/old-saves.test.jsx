@@ -62,11 +62,12 @@ function phone(release, state, { got = true, evicted = false } = {}) {
 /** Starts the app on it, stopped at that write if any. The error it did not get past, if any. */
 async function start(w, d, stopAt = null) {
   const p = w.boot(d)
-  let error, open = false
+  let error
+  const at = { open: false }
   if (stopAt !== null) w.stopIn(d, stopAt)
-  void w.inside(p, () => openApp(p)).catch(e => { error = e }).finally(() => { open = true })
+  void w.inside(p, () => openApp(p)).catch(e => { error = e }).finally(() => { at.open = true })
   do await w.idle()
-  while (!open && !p.dead)
+  while (!at.open && !p.dead)
   await w.pass(3000)
   return error
 }

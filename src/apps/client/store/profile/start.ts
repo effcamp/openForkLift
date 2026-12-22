@@ -74,7 +74,7 @@ export function firstCopy(ctx: Ctx) {
     held: ctx.adoptHold
   }
   // Once the store is there.
-  void Promise.resolve().then(() => {
+  queueMicrotask(() => {
     tellSetAside(ctx, aside)
     if (moved) save(ctx)
     // Nobody is signed in, so no sync will say that the old save can go. That this one was read does.

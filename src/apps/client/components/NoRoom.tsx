@@ -47,7 +47,7 @@ function Stopped() {
             ? t('Everything you logged is on your server.')
             : t('What you logged last is only on this page so far. Keep it open until it is saved.')}
         </p>
-        {tried && <p role="status">{t('Still no room.')}</p>}
+        <output>{tried && t('Still no room.')}</output>
         <Button
           variant="primary"
           onClick={() => {

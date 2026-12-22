@@ -216,14 +216,14 @@ async function askAndTake(a: Adoption, state: Doc): Promise<AdoptResult> {
   await reread(a)
   if (gone(a)) return STALE
   releaseAdopt(ctx)
-  return keep ? addDeviceData(a) : profileAsIs(a, pre)
+  return keep ? addDeviceData(a, a.doc?.state ?? state) : profileAsIs(a, pre)
 }
 
 // "Add them": this device's entries into the profile, the profile's settings and plan first.
-async function addDeviceData(a: Adoption): Promise<AdoptResult> {
+async function addDeviceData(a: Adoption, theirs: Doc): Promise<AdoptResult> {
   const { ctx } = a
   const S = ctx.get().S
-  const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(a.doc!.state!, S, { prefer: 'a' })))
+  const merged = asState(Object.assign(clone(DEF), mergeStates<Doc>(theirs, S, { prefer: 'a' })))
   merged.active = carryActive(S, merged)
   // The account's plan wins; a day it has nothing planned for takes the device's.
   for (const f of ['week', 'dayPlan']) {

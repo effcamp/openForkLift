@@ -224,7 +224,7 @@ describe('web sign-in: nothing syncs while the question is open', () => {
   it('no pull, push or check before the answer; Keep takes the server copy as it is then', async () => {
     signedIn(clone(guest), { user: null })
     useStore.getState().setUser({ id: 'user-1' }, { adopt: true })
-    await null
+    await Promise.resolve()
     expect(saved().adopt).toMatchObject({ uid: 'user-1', rejoined: false })
     let answer
     const ask = vi.fn(() => new Promise(r => { answer = r }))

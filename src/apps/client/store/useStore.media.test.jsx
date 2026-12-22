@@ -115,7 +115,7 @@ describe('owed photos and videos', () => {
     await openWithMedia({ ownerName: 'One' })
     useStore.setState({ S: withPhoto(), user: null, ready: true, sync: { ...fresh } })
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
-    await null
+    await Promise.resolve()
     const stash = saved().stashes
     expect(Object.values(stash).map(e => e.uid)).toEqual([USER.id])
     expect(Object.values(stash)[0].state.customEx[0].media.hash).toBe(A)

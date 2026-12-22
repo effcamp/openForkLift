@@ -81,7 +81,6 @@ function serverWith(doc) {
 }
 
 const save = () => savedIn(h.files)
-const readFile = name => { const v = h.files.get('DATA/' + name); return v == null ? null : JSON.parse(v) }
 const serverCalls = () => h.calls.filter(c => c.url.startsWith(BASE))
 const localCalls = () => h.calls.filter(c => !c.url.startsWith(BASE))
 // The store's timers (the 800 ms file mirror, the push debounce, a request's timeout) run on a

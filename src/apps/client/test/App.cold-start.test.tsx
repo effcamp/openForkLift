@@ -3,6 +3,7 @@
 // still reading, from the phone's own storage, the token for the server it is paired with. What the screen asks
 // in that moment waits for the answer. It used to be refused at once, and since nothing asks again
 // after such a refusal, a paired phone went on saying it was not connected to a server (#422).
+import type * as Capacitor from '@capacitor/core'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { QueryClientProvider } from '@tanstack/react-query'
@@ -21,7 +22,7 @@ vi.mock('@capacitor/core', async importOriginal => {
     files: phone.files,
     at: (step, name) => (step === 'read' && name === 'forklift-token.json' ? phone.read : undefined)
   })
-  const core = await importOriginal<typeof import('@capacitor/core')>()
+  const core = await importOriginal<typeof Capacitor>()
   return {
     ...core,
     registerPlugin: (name: string, ...more: []) => (name === 'SaveFile' ? plugin : core.registerPlugin(name, ...more))

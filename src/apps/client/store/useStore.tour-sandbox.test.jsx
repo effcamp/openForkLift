@@ -41,7 +41,7 @@ describe('tour sandbox', () => {
   it('shows the sample session, writes none of it, and gives the real copy back untouched', async () => {
     useStore.getState().update(s => { s.routines = [{ id: 'r1', name: 'Mine', ex: [] }] }, false)
     const real = useStore.getState().S
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = JSON.stringify(savedCopy())
     api.mockClear()
 

@@ -43,7 +43,7 @@ function textOf({ S, ...rest }: Save): string {
 export function save(ctx: Ctx): void {
   if (ctx.saveDue) return
   ctx.saveDue = true
-  void Promise.resolve().then(() => {
+  queueMicrotask(() => {
     if (ctx.saveDue) void saveNow(ctx)
   })
 }

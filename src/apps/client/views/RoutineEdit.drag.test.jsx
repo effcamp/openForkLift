@@ -154,7 +154,7 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
     expect(exercises().map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     expect(savedCopy().routines[0].ex.map(e => e.id)).toEqual(['b', 'c', 'a', 'd'])
     expect(JSON.stringify(savedCopy())).not.toBe(before)
     expect(writes.mock.calls.filter(([k]) => k === SAVE)).toHaveLength(1)
@@ -295,7 +295,7 @@ describe('routine long-press reorder', () => {
       }
       if (cancel === 'second') pointer(rows()[1].querySelector('.item'), 'pointerdown', { id: 8, y: layout.centers[1] })
       expect(exercises().map(e => e.id), cancel).toEqual(['a', 'b', 'c'])
-      await null
+      await Promise.resolve()
       expect(JSON.stringify(savedCopy()), cancel).toBe(before)
       expect(host.querySelector('.is-dragging'), cancel).toBeNull()
     }
@@ -343,7 +343,7 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointermove', { y: layout.centers[2] })
     pointer(item, 'pointerup', { y: layout.centers[2] })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    await null
+    await Promise.resolve()
     expect(JSON.stringify(savedCopy())).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
   })
@@ -355,7 +355,7 @@ describe('routine long-press reorder', () => {
     pointer(item, 'pointerdown', { y: layout.centers[0] })
     act(() => root.unmount()); root = null
     act(() => vi.advanceTimersByTime(1000))
-    await null
+    await Promise.resolve()
     expect(JSON.stringify(savedCopy())).toBe(before)
 
     const activeLayout = mount([configured('a'), configured('b')])
@@ -366,7 +366,7 @@ describe('routine long-press reorder', () => {
     act(() => root.unmount()); root = null
     act(() => vi.advanceTimersByTime(1000))
     expect(release).toHaveBeenCalledWith(7)
-    await null
+    await Promise.resolve()
     expect(JSON.stringify(savedCopy())).toBe(before)
   })
 
@@ -380,14 +380,14 @@ describe('routine long-press reorder', () => {
 
     act(() => root.unmount()); host.remove(); root = null; host = null
     layout = mount([configured('a'), configured('b'), configured('c')])
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const before = JSON.stringify(savedCopy())
     item = rows()[1].querySelector('.item')
     lift(rows()[1], layout.centers[1])
     pointer(item, 'pointermove', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
     pointer(item, 'pointerup', { y: layout.centers[1] + ROUTINE_DRAG_SLOP + 1 })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    await null
+    await Promise.resolve()
     expect(JSON.stringify(savedCopy())).toBe(before)
   })
 
@@ -397,7 +397,7 @@ describe('routine long-press reorder', () => {
     lift(rows()[0], layout.centers[0])
     pointer(item, 'pointermove', { y: layout.centers[2] + 1 })
     pointer(item, 'pointerup', { y: layout.centers[2] + 1 })
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy()
     act(() => root.unmount()); host.remove(); root = null; host = null
     useStore.setState({ S: saved, user: null })
@@ -414,7 +414,7 @@ describe('routine long-press reorder', () => {
     pointer(document.body, 'pointerdown', { id: 8, y: 20 })
     pointer(item, 'pointerup', { y: layout.centers[2] })
     expect(exercises().map(e => e.id)).toEqual(['a', 'b', 'c'])
-    await null
+    await Promise.resolve()
     expect(JSON.stringify(savedCopy())).toBe(before)
     expect(host.querySelector('.is-dragging')).toBeNull()
 

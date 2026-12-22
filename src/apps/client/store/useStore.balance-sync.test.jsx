@@ -17,7 +17,7 @@ import { api } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
 import { withOverride } from '../lib/structuralBalance.ts'
 import { recordServer } from './record-server.test-helper.js'
-import { reopen, saved, useStore } from '../test/utils/saved.ts'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const DIPS = 'poliquin:dips'
 const PULLUPS = 'atg:pullups'

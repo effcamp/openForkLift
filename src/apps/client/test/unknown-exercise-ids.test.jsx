@@ -179,7 +179,7 @@ describe('exercise ids this build does not know', () => {
   it('a save, a sync merge and an adopted server copy carry it through untouched', async () => {
     seed()
     act(() => useStore.getState().update(s => { s.restSec = 120 }))
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy()
     expectKept(saved)
     // The server's copy names the id; this device's older copy does not have it yet.

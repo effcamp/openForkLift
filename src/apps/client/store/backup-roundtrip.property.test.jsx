@@ -67,7 +67,7 @@ afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user:
 const restore = async file => {
   const { state } = await readBackupFile(file)
   useStore.getState().importBackup(state)
-  await null // saved once what runs is through
+  await Promise.resolve() // saved once what runs is through
   return useStore.getState().S
 }
 

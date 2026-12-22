@@ -12,14 +12,14 @@ vi.hoisted(() => Object.assign(globalThis, { IS_REACT_ACT_ENVIRONMENT: true }))
 let root: Root
 let page: HTMLElement
 const screen = () => page.querySelector('.no-room')
-const behind = () => page.querySelector<HTMLElement>('main')!
+const behind = () => page.querySelector<HTMLElement>('main')
 const press = async (label: string) => {
-  const button = [...page.querySelectorAll('button')].find(b => b.textContent === label)!
-  await act(async () => button.click())
+  const button = [...page.querySelectorAll('button')].find(b => b.textContent === label)
+  await act(async () => button?.click())
 }
 /** The browser has room for the save, or not. */
 const room = (yes: boolean) =>
-  vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+  vi.spyOn(localStorage, 'setItem').mockImplementation(() => {
     if (!yes) throw new DOMException('full', 'QuotaExceededError')
   })
 const change = (restSec: number) =>
@@ -57,7 +57,7 @@ it('stops the app when it cannot, and lets it go on once a save works', async ()
   await change(105)
   expect(screen()?.textContent).toContain('This browser has no room left')
   expect(screen()?.textContent).toContain('only on this page so far')
-  expect(behind().inert).toBe(true)
+  expect(behind()?.inert).toBe(true)
   expect(document.activeElement).toBe(screen())
 
   await press('Try again')
@@ -66,7 +66,7 @@ it('stops the app when it cannot, and lets it go on once a save works', async ()
   room(true)
   await press('Try again')
   expect(screen()).toBeNull()
-  expect(behind().inert).toBe(false)
+  expect(behind()?.inert).toBe(false)
   expect(useStore.getState().S.restSec).toBe(105)
 })
 
@@ -86,5 +86,6 @@ it('gives what is on the page as a backup file', async () => {
   const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
   await press('Save a backup file')
   expect(click).toHaveBeenCalledTimes(1)
-  expect(JSON.parse(await (made.mock.calls[0]![0] as Blob).text())).toMatchObject({ restSec: 115 })
+  const file = made.mock.lastCall?.[0] as Blob | undefined
+  expect(JSON.parse((await file?.text()) ?? '')).toMatchObject({ restSec: 115 })
 })

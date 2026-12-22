@@ -138,10 +138,10 @@ async function take(game, s) {
 
 async function start({ w, problems }, d) {
   const p = w.boot(d)
-  let open = false
-  void w.inside(p, () => openApp(p)).then(() => { open = true }, e => { p.app = { noStart: e.message }; open = true })
+  const at = { open: false }
+  void w.inside(p, () => openApp(p)).catch(e => { p.app = { noStart: e.message } }).finally(() => { at.open = true })
   do await w.idle()
-  while (!open && !p.dead)
+  while (!at.open && !p.dead)
   if (p.app.noStart) problems.push({ kind: 'crash', text: `the app does not start: ${p.app.noStart}` })
 }
 async function reopen(game, d, text) {

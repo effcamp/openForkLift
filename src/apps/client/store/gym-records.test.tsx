@@ -80,7 +80,7 @@ describe('gym records through Query', () => {
     onlineManager.setOnline(false)
     editGymRecords(s => void s.workouts.push(workout('b')))
     expect(useStore.getState().S.workouts.map(w => w.id)).toEqual(['a', 'b'])
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy() as State
     expect(saved.workouts).toHaveLength(2)
     expect(queryClient.getQueryData<Workout[]>(gymKeys.list('workouts'))).toHaveLength(2)

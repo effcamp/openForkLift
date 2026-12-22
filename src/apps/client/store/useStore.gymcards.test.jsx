@@ -38,7 +38,7 @@ describe('gymCards state', () => {
     expect(cards[0]).toMatchObject({ id: 'c1', label: 'FitZone', value: 'ABC123', fmt: 'qrcode' })
 
     // persist() writes the whole state under the app's storage key — the card must be in it.
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy()
     expect(saved.gymCards).toHaveLength(1)
     expect(saved.gymCards[0].value).toBe('ABC123')
@@ -81,7 +81,7 @@ describe('lastGymCardId', () => {
 
   it('persists to localStorage like any other field', async () => {
     useStore.getState().update(s => { s.lastGymCardId = 'c9' }, false)
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy()
     expect(saved.lastGymCardId).toBe('c9')
   })

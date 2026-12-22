@@ -49,7 +49,7 @@ describe('health-read through the copy-on-access update()', () => {
     expect(after.bodyweight).toBe(before.bodyweight)
     expect(after.workouts).not.toBe(before.workouts)
     // what is saved carries the reading
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     const saved = savedCopy()
     expect(saved.workouts.find(x => x.id === 'w1').hr).toMatchObject({ src: 'hc' })
   })

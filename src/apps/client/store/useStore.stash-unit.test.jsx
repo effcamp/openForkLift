@@ -15,7 +15,7 @@ import { api } from '../lib/api.ts'
 import { DEF } from './profile/defaults.ts'
 import { convertStateUnit } from '@forklift/core/units'
 import { recordServer } from './record-server.test-helper.js'
-import { putSave, reopen, saved, useStore } from '../test/utils/saved.ts'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const active = { id: 'run1', d: '2026-10-06', start: 1, name: 'Push', entries: [{ id: '0025', sets: [{ w: 100, r: 5, done: true }, { w: 100, r: 5, done: false }] }] }

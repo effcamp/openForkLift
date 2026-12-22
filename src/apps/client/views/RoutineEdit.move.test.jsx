@@ -108,7 +108,7 @@ describe('routine move controls', () => {
       entry('c3', 30, 'g'),
       entry('c4', 40)
     ])
-    await null // saved once what runs is through
+    await Promise.resolve() // saved once what runs is through
     expect(savedCopy().routines[0].ex).toEqual(moved)
   })
 
@@ -224,7 +224,7 @@ describe('routine move controls', () => {
 
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
-    await null
+    await Promise.resolve()
     expect(savedCopy()).toBeNull()
   })
 
@@ -246,7 +246,7 @@ describe('routine move controls', () => {
     expect(mocks.exConfigSheet).not.toHaveBeenCalled()
     expect(useStore.getState().S).toBe(before)
     expect(useStore.getState().S.routines[0].ex[0].sg).toBe('orphan')
-    await null
+    await Promise.resolve()
     expect(savedCopy()).toBeNull()
   })
 

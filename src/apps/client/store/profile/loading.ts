@@ -19,7 +19,7 @@ import { oldFromPhone, oldFromStorage, type Raw } from './move.ts'
 import { neverSynced, timedEdits } from './records.ts'
 import { NO_DEVICE } from './save.ts'
 import { adoptShape, recsShape, stashShape, userShape } from './shapes.ts'
-import { type AdoptMark, type Recs, type Save, type Stashes, type User } from './types.ts'
+import { type AdoptMark, type Recs, type Save, type Stashes } from './types.ts'
 import { sanitizeAccent } from '@forklift/core/accent'
 import { type State } from '@forklift/core/model'
 import * as z from 'zod/mini'
@@ -78,7 +78,8 @@ function parsed(text: string | null): { raw: Raw | null; aside: number } {
   return { raw: null, aside: setAsideText(text, owner, MOBILE ? undefined : SAVE_KEY) ? 1 : 0 }
 }
 
-const fits = <T>(shape: z.core.$ZodType, v: unknown) => (z.safeParse(shape, v).success ? (v as T) : null)
+const fits = <S extends z.core.$ZodType>(shape: S, v: unknown) =>
+  z.safeParse(shape, v).success ? (v as z.output<S>) : null
 
 /** A save as this version of the app reads it. */
 export function opened(raw: Raw): Start {
@@ -90,11 +91,11 @@ export function opened(raw: Raw): Start {
     v: 1,
     S,
     sync,
-    user: fits<User>(userShape, raw.user),
+    user: fits(userShape, raw.user),
     owner,
     ownerName: raw.ownerName || '',
     guest: !!raw.guest,
-    adopt: fits<AdoptMark>(adoptShape, raw.adopt),
+    adopt: fits(adoptShape, raw.adopt) as AdoptMark | null,
     stashes: kept.stashes,
     pairing: raw.pairing?.base ? { base: raw.pairing.base } : null,
     logoutOwed: !!raw.logoutOwed,
@@ -107,7 +108,7 @@ export function opened(raw: Raw): Start {
 }
 
 function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; aside: number } {
-  const recs = fits<Recs>(recsShape, raw.sync)
+  const recs = fits(recsShape, raw.sync) as Recs | null
   const sync = recs?.owner === owner ? recs : null
   if (!raw.S || typeof raw.S !== 'object' || Array.isArray(raw.S))
     return { S: freshState(), sync: null, aside: keepSent(sync, owner) }
@@ -117,16 +118,18 @@ function openedCopy(raw: Raw, owner: string): { S: State; sync: Recs | null; asi
   const read = mended(asState(sanitizeAccent(Object.assign(clone(DEF), state))), sync, broken)
   const S = inNewDays(read.S)
   const r = read.sync && recsInNewDays(read.S, read.sync)
-  if (r && raw.untimed && !neverSynced(r)) {
-    // From before edits had times (mending made an empty list of none).
-    if (!recs?.edits && !Object.keys(r.edits ?? {}).length) delete r.edits
-    const noted = r.edits
-    r.edits = timedEdits({ clockSkew: Number(raw.skew) || 0 }, r, S)
-    // What is left of a record that nothing here knew of is written where the server has none, and never over it.
-    for (const { key, lost, gone } of broken)
-      if (lost && !gone && r.edits[key] && !noted?.[key]) r.edits[key] = { ...r.edits[key], at: DEFAULT_AT }
-  }
+  if (r && raw.untimed && !neverSynced(r)) giveTimes(r, S, { broken, skew: Number(raw.skew) || 0, none: !recs?.edits })
   return { S, sync: r, aside }
+}
+
+/** The edits of an earlier version's save that have no time get one. `none`: it kept none yet. */
+function giveTimes(r: Recs, S: State, { broken, skew, none }: { broken: Broken[]; skew: number; none: boolean }) {
+  if (none && !Object.keys(r.edits ?? {}).length) delete r.edits // mending made an empty list of none
+  const noted = r.edits
+  r.edits = timedEdits({ clockSkew: skew }, r, S)
+  // What is left of a record that nothing here knew of is written where the server has none, and never over it.
+  for (const { key, lost, gone } of broken)
+    if (lost && !gone && r.edits[key] && !noted?.[key]) r.edits[key] = { ...r.edits[key], at: DEFAULT_AT }
 }
 
 // With no copy to go by, what the server was known to hold says nothing about this one: compared with an empty copy,

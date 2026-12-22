@@ -104,13 +104,13 @@ export async function clearLocalSession(
   setSync(ctx, { offline: false, auth: false, lastError: null, pending: false, held: false, lastSynced })
   save(ctx)
   if (device.old) {
-    await dropOld().then(
-      () => {
-        ctx.device = { ...ctx.device, old: false }
-        save(ctx)
-      },
-      () => {} // the next start tries again
-    )
+    try {
+      await dropOld()
+      ctx.device = { ...ctx.device, old: false }
+      save(ctx)
+    } catch {
+      /* the next sync tries again */
+    }
   }
   // The account's photos and videos go with its copy (a shared device keeps nothing of it),
   // except the ones a stash still refers to — whatever was pending is in a stash by now
