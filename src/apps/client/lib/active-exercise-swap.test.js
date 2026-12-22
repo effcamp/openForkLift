@@ -1,4 +1,6 @@
 import { describe, expect, it } from 'vitest'
+import { hasOpenSets } from '@forklift/core/cut-sets'
+import { buildCompletedWorkout } from '@forklift/core/finish-workout'
 import { swapActiveExercise } from './active-exercise-swap.ts'
 
 const entry = (id, { sg, done = false, target, sets } = {}) => ({
@@ -56,6 +58,23 @@ describe('safe active exercise swap', () => {
     expect(active.entries[1].id).toBe('incline')
     expect(active.entries[2]).toBe(unrelated)
     expect(active.cur).toBe(1)
+  })
+
+  it('cuts the open sets of an exercise it was swapped away from, as Skip does', () => {
+    const rows = [{ w: 40, r: 5, done: true }, { w: 40, r: 5, done: false }, { w: 40, r: 5, done: false }]
+    const active = { cur: 0, entries: [entry('bench', { target: { mode: 'reps', sets: 3, reps: 5, weight: 40 }, sets: rows })] }
+
+    swapActiveExercise(active, 0, replacement(), { loggedConfirmed: true })
+    expect(active.entries[0].sets).toEqual(rows) // still there, for whoever brings it back
+    expect(hasOpenSets(active.entries[0])).toBe(false)
+    const [saved] = buildCompletedWorkout(active).entries
+    expect(saved).toMatchObject({ id: 'bench', cut: 2, sets: [{ w: 40, r: 5, done: true }] })
+  })
+
+  it('leaves an exercise that was done in full as it is', () => {
+    const active = { cur: 0, entries: [entry('bench', { done: true })] }
+    swapActiveExercise(active, 0, replacement(), { loggedConfirmed: true })
+    expect(active.entries[0]).not.toHaveProperty('skipped')
   })
 
   it('requires an explicit grouped disposition before changing a logged group member', () => {

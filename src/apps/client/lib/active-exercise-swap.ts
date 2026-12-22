@@ -1,3 +1,4 @@
+import { hasOpenSets } from '@forklift/core/cut-sets'
 import { supersetUnits, unitOf } from '@forklift/core/history'
 import type { Entry, SetRow } from '@forklift/core/model'
 
@@ -26,7 +27,8 @@ function afterUnit(entries: Entry[], index: number): number {
  * Swap one exact active-workout occurrence.
  *
  * Unlogged occurrences are replaced in place. Logged results are never relabelled: after explicit
- * confirmation, the replacement is inserted beside the original. A logged group member also
+ * confirmation, the replacement is inserted beside the original, whose open sets are cut the way
+ * skipping it cuts them (core/cut-sets.ts): the replacement stands in for them. A logged group member also
  * requires an explicit choice to keep the replacement in the group or detach it after the group.
  */
 export function swapActiveExercise(
@@ -56,6 +58,7 @@ export function swapActiveExercise(
   }
 
   const keepGroup = current.sg && groupDisposition === 'keep'
+  if (hasOpenSets(current)) current.skipped = true
   const insertAt = keepGroup ? index + 1 : afterUnit(active.entries, index)
 
   active.entries.splice(insertAt, 0, {

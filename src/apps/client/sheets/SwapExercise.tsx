@@ -99,13 +99,17 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
     // ones after it, and a rest whose own set was just replaced in place no longer has that row.
     const rest = ui().timer
     if (swapped && rest && rest.forIdx != null) {
-      if (swapped.inserted && rest.forIdx >= swapped.index)
+      // The pause before the other side of a set that is cut now leads nowhere.
+      if (swapped.inserted && rest.kind === 'switch' && rest.forIdx === index) ui().stopRest()
+      else if (swapped.inserted && rest.forIdx >= swapped.index)
         useUI.setState({ timer: { ...rest, forIdx: rest.forIdx + 1 } })
       else if (!swapped.inserted && rest.forIdx === swapped.index && rest.forSet != null) {
         const { forSet, ...kept } = rest
         useUI.setState({ timer: kept })
       }
     }
+    // What comes after the rest is the replacement now, also in its alert.
+    ui().rebookRest()
   }
   const logged = (current.sets || []).some(set => set.done === true)
   if (!logged) {
@@ -120,7 +124,7 @@ function commitActiveSwap(index: number, ex: Exercise, cfg: ExCfg) {
 
   confirmSheet({
     title: t('Swap exercise?'),
-    message: t('Logged sets stay with the original exercise. The replacement will be inserted afterward.'),
+    message: t('Sets you did stay. The rest of this exercise is skipped, and the new one comes after it.'),
     confirmText: t('Continue'),
     onConfirm: () => apply({ loggedConfirmed: true })
   })
@@ -132,7 +136,7 @@ export function swapGroupSheet(choose: (where: 'keep' | 'detach') => void) {
     <>
       <h3>{t('Swap exercise?')}</h3>
       <div className="muted small" style={{ marginBottom: 12 }}>
-        {t('Logged sets stay with the original exercise. Choose where the replacement belongs.')}
+        {t('Sets you did stay. The rest of this exercise is skipped. Choose where the new one goes.')}
       </div>
       <Button
         variant="primary"
