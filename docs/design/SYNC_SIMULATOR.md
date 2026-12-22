@@ -78,7 +78,7 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 
 ## What it does not see
 
-- Two tabs of one browser, an import of a backup, food, and photos.
+- A second tab of one browser taking over (`e2e/tests/one-tab.spec.ts` does), an import of a backup, food, and photos.
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.
 - A browser that loses writes it had confirmed, or clears its storage.
