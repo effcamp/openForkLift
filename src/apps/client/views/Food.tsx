@@ -19,6 +19,7 @@ import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { dayFrom, kcalOf, macroLines } from '../lib/food-day.ts'
 import { amountLabel, basisOf } from '../lib/food-amount.ts'
+import { listNames, type Shown } from '../lib/food-name.ts'
 import { drinkText, energyNum, energyText, foodsCount, macroLabel, mealLabel } from '../lib/food-labels.ts'
 import { dayNoteOf } from '@forklift/core/day-notes'
 import { DayNoteRow, confirmSheet, menuPopover } from '../sheets.tsx'
@@ -120,7 +121,21 @@ function Totals({
   )
 }
 
-function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: string }[] }) {
+/** The foods of a meal, or the drinks. */
+function Entries({ list, meals }: { list: DiaryEntry[]; meals: { id: string; name: string }[] }) {
+  const names = listNames(list.map(e => ({ name: e.name, brand: e.brand, source: e.snapshot.source })))
+  return list.map((e, i) => <EntryRow key={e.id} e={e} shown={names[i]} meals={meals} />)
+}
+
+function EntryRow({
+  e,
+  shown,
+  meals
+}: {
+  e: DiaryEntry
+  shown: Shown | undefined
+  meals: { id: string; name: string }[]
+}) {
   const nav = useNavigate()
   const b = basisOf(e.snapshot)
   const kcal = kcalOf(e.nutrients)
@@ -185,8 +200,8 @@ function EntryRow({ e, meals }: { e: DiaryEntry; meals: { id: string; name: stri
   return (
     <button type="button" className="lrow tap food-entry" onClick={open}>
       <span className="lrow-m">
-        <span className="lrow-t">
-          {e.name}
+        <span className={'lrow-t' + (shown?.fold ? ' food-fold' : '')}>
+          {shown?.text ?? e.name}
           {quick && <QuickMark />}
         </span>
         <span className="lrow-s">
@@ -308,9 +323,7 @@ function Meals({
                 <span className="lrow-v muted">{wasKcal == null ? '' : energyNum(wasKcal)}</span>
               </button>
             )}
-            {m.entries.map(e => (
-              <EntryRow key={e.id} e={e} meals={meals} />
-            ))}
+            <Entries list={m.entries} meals={meals} />
           </FoodMealCard>
         )
       })}
@@ -323,9 +336,7 @@ function Meals({
           info={() => drinksInfoSheet(date)}
           {...fold('drinks:')}
         >
-          {day.drinks.entries.map(e => (
-            <EntryRow key={e.id} e={e} meals={meals} />
-          ))}
+          <Entries list={day.drinks.entries} meals={meals} />
         </FoodMealCard>
       )}
     </div>

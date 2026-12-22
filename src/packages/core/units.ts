@@ -8,7 +8,7 @@ import { EXIDX } from './exercises.ts'
 import { defaultBarWeight, barTypeWeight, type BarState } from './bar.ts'
 import type { Entry, ExCfg, SetRow, State, Workout } from './model.ts'
 
-const LB_PER_KG = 2.2046226218
+export const LB_PER_KG = 2.2046226218
 
 /** A weight converter: the value (anything stored), and the value it replaces when known. */
 export type Conv = (v: unknown, prev?: unknown) => unknown

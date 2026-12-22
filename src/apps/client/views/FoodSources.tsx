@@ -40,7 +40,7 @@ export default function FoodSources() {
       const f = await getFood(id)
       // a food you ate before opens at the portion you logged last time
       const meal = mealFor(meals, null, today, mealClock())
-      logSheet(foodToLog(f, 'search'), { date: today, meal, meals }, { done: () => {} })
+      logSheet(foodToLog(f, 'search'), { date: today, meal, meals })
     } catch (e) {
       useUI.getState().toast((e as Error).message)
     }

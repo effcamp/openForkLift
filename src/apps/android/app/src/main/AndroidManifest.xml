@@ -290,6 +290,14 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
+    <!-- Your scale (scale/ScalePlugin): looking for it and connecting to it, asked for together ("nearby
+         devices") when its switch in Settings is turned on. Never for a location, which Android 12
+         lets an app promise; older versions want the location for it, so there the feature is not
+         offered and nothing is declared for them. Phones without Bluetooth can still install the app. -->
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" android:usesPermissionFlags="neverForLocation" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+    <uses-feature android:name="android.hardware.bluetooth_le" android:required="false" />
+
     <!-- Whether the Health Connect app is there, on Android 13 and lower. -->
     <queries>
         <package android:name="com.google.android.apps.healthdata" />

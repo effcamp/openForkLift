@@ -43,7 +43,7 @@ export interface Food {
   packageUnit: 'g' | 'ml' | null
   /** recent foods: when it was last logged or put in a recipe. Not sent any more, kept for older apps */
   usedAt?: number
-  /** recent foods: the portion logged last time; none for one only ever put in a recipe */
+  /** recent and frequent foods, and those a search found: the portion logged last time; none for one only ever put in a recipe */
   last?: { amount: number; unit: string; mealSlot?: string } | null
   /** frequent foods: how often it was logged lately */
   times?: number

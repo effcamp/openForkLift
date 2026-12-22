@@ -133,3 +133,22 @@ describe('recent foods', () => {
     expect(rows.rows).toEqual([{ at: Date.parse('2026-12-01T12:00:00Z') / 1000 }])
   })
 })
+
+describe('foods a search finds', () => {
+  const found = async (q: string, who = ola) =>
+    ((await run(who, 'foods.search', { q })).json as { items: { name: string; last: { amount: number; unit: string; mealSlot: string } | null }[] }).items
+
+  it('carry the portion logged last, as Recent has it', async () => {
+    await log({ foodId: oats }, 60)
+    await log({ foodId: oats }, 85.5, 'g', 'breakfast')
+    expect((await found('oats'))[0]).toMatchObject({ name: 'Oats', last: { amount: 85.5, unit: 'g', mealSlot: 'breakfast' } })
+    expect((await recent()).items[0].last).toEqual((await found('oats'))[0].last)
+  })
+
+  it('have none when this person never logged them', async () => {
+    await cook('Veggie noodles', [veg])
+    expect((await found('veggie'))[0].last).toBeNull()
+    await log({ foodId: oats }, 60)
+    expect((await found('oats', await signUp('per')))[0].last).toBeNull()
+  })
+})

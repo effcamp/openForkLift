@@ -28,11 +28,11 @@ describe('Android backup rules', () => {
     // An <include> would turn either list into an allowlist and drop everything else.
     expect(legacy).not.toMatch(/<include/)
     expect(modern).not.toMatch(/<include/)
-    // Device transfer takes everything but the token, the gym reminder's places and the two
-    // health files.
+    // Device transfer takes everything but the token, the gym reminder's places, the two health
+    // files and the scale.
     const transfer = modern.match(/<device-transfer>([\s\S]*?)<\/device-transfer>/)?.[1] || ''
     expect(transfer).not.toMatch(EXCLUDE)
-    expect(transfer.match(/<exclude/g)).toHaveLength(9)
+    expect(transfer.match(/<exclude/g)).toHaveLength(11)
   })
 
   it('the gym reminder\'s places (#614) never leave the phone: out of every backup and transfer', () => {
@@ -69,8 +69,15 @@ describe('Android backup rules', () => {
     expect(readFileSync(new URL('./health-upload.ts', import.meta.url), 'utf8')).toMatch(/UPLOAD_FILE = 'forklift-health-upload\.json'/)
   })
 
-  it('nor does the second file each of the two is saved through', () => {
-    for (const name of ['opengym-health', 'forklift-health-upload']) {
+  it('which scale is yours stays on this phone', () => {
+    const SCALE = /<exclude domain="file" path="forklift-scale\.json" \/>/g
+    expect(legacy.match(SCALE)).toHaveLength(1)
+    expect(modern.match(SCALE)).toHaveLength(2)
+    expect(readFileSync(new URL('./scale.ts', import.meta.url), 'utf8')).toMatch(/SCALE_FILE = 'forklift-scale\.json'/)
+  })
+
+  it('nor does the second file each of them is saved through', () => {
+    for (const name of ['opengym-health', 'forklift-health-upload', 'forklift-scale']) {
       const next = new RegExp(`<exclude domain="file" path="${name}\\.next\\.json" />`, 'g')
       expect(legacy.match(next)).toHaveLength(1)
       expect(modern.match(next)).toHaveLength(2)

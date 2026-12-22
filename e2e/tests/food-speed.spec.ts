@@ -124,7 +124,12 @@ test('search and log one food: ≤ 5 taps', async () => {
   await search.fill('banana')
   await tap(page.getByRole('button', { name: /^Bananas?,/ }).first())
   await tap(sheet().getByRole('button', { name: 'Log', exact: true }))
-  await expect(page.getByRole('status').filter({ hasText: /Added/ }).first()).toBeVisible()
+  await expect(
+    page
+      .getByRole('status')
+      .filter({ hasText: /Logged/ })
+      .first()
+  ).toBeVisible()
   expect(taps).toBeLessThanOrEqual(5)
 })
 
