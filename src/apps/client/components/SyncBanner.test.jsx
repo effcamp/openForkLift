@@ -445,20 +445,20 @@ describe('with the connection status switched off', () => {
 describe('changes this device could not save', () => {
   it('are said in place of the connection, whose line says they are saved here, and only until they are', () => {
     Object.assign(mocks, { unsaved: true, sync: sync('offline', { offline: true, pending: true }) })
-    render()
+    void render()
     expect(text()).toBe('Your newest changes are only in memory. This device may be out of storage: free up some space.')
     expect(button()).toBeNull()
     mocks.unsaved = false
-    render()
+    void render()
     expect(text()).toMatch(/saved on this device/)
   })
 
   it('are said with the connection status switched off too, but not over the connect screen', () => {
     Object.assign(mocks, { unsaved: true, S: { connStatus: false } })
-    render()
+    void render()
     expect(text()).toMatch(/only in memory/)
     mocks.onboarding = true
-    render()
+    void render()
     expect(bar()).toBeNull()
   })
 })

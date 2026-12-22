@@ -13,7 +13,9 @@ interface At {
 
 export function phoneFiles(h: PhoneFiles) {
   const key = (o: At) => o.directory + '/' + o.path
-  const step = async (s: FileStep, path: string) => void (await h.at?.(s, path))
+  const step = async (s: FileStep, path: string) => {
+    await h.at?.(s, path)
+  }
   return {
     Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
     Encoding: { UTF8: 'utf8' },
