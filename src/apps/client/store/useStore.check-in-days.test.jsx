@@ -15,7 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { newDayForm, splitProfile } from '../lib/profile-records.ts'
 import { hashOf } from '../lib/record-sync.ts'
-import { flush, twoDevices } from './two-devices.test-helper.js'
+import { twoDevices } from './two-devices.test-helper.js'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const OLD = {

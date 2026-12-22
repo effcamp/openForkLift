@@ -72,12 +72,12 @@ function cover(useHere?: () => void): void {
   box.append(title, line(t('It runs in one tab at a time.')))
   if (useHere) {
     const button = Object.assign(document.createElement('button'), { type: 'button', textContent: t('Use it here') })
-    button.onclick = () => {
+    button.addEventListener('click', () => {
       screen.className = ''
       delete screen.dataset.leaving
       screen.replaceChildren(...logo)
       useHere()
-    }
+    })
     box.append(button)
   }
   screen.dataset.leaving = '1'
