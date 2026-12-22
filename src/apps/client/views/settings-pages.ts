@@ -21,6 +21,8 @@ export interface PageCtx {
   demo?: boolean
   apiTokens?: boolean
   android?: boolean
+  /** Whether this phone can read a scale over Bluetooth; undefined until the phone has said so. */
+  scale?: boolean
 }
 
 // `mod`: the module (core/modules.ts) a page belongs to; with it off the page is gone (pageVisible).
@@ -65,7 +67,9 @@ export const PAGES: Partial<Record<string, Page>> = {
     tint: 'var(--red)',
     parent: 'integrations',
     mod: 'health'
-  }
+  },
+  // The body scale over Bluetooth (views/ScaleSettings.tsx), a try-out.
+  scale: { title: 'Your scale', icon: 'scale', tint: 'var(--teal)' }
 }
 
 // The root, top to bottom, under headings (#1105): what you change week to week, what you set once,
@@ -73,12 +77,12 @@ export const PAGES: Partial<Record<string, Page>> = {
 export const ROOT_GROUPS: { title?: string; ids: string[] }[] = [
   { title: 'Training', ids: ['workout', 'alerts', 'plan', 'reminders'] },
   { title: 'Set once', ids: ['units', 'food', 'equipment', 'look'] },
-  { title: 'Connections', ids: ['integrations'] },
+  { title: 'Connections', ids: ['integrations', 'scale'] },
   { ids: ['data', 'about'] }
 ]
 
-/** Whether a page has its own row on the root. */
-export const onRoot = (page: string, ctx: PageCtx) => pageVisible(page, ctx)
+/** Whether a page has its own row on the root. The scale's comes only once the phone says it can. */
+export const onRoot = (page: string, ctx: PageCtx) => pageVisible(page, ctx) && (page !== 'scale' || ctx.scale === true)
 
 /**
  * Whether a page exists for this device and profile. Reminders need a push server (signed in) or
@@ -96,5 +100,7 @@ export function pageVisible(page: string, ctx: PageCtx): boolean {
   if (page === 'api-tokens') return !!ctx.apiTokens && !!ctx.user && !ctx.demo
   // The health store of the phone app.
   if (page === 'health-connect') return !!ctx.mobile && !!ctx.android
+  // Android 12 and later with Bluetooth. Open while it is not known: a page opened straight away waits.
+  if (page === 'scale') return !!ctx.mobile && !!ctx.android && ctx.scale !== false
   return Object.hasOwn(PAGES, page)
 }

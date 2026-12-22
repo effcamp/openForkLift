@@ -13,6 +13,7 @@ import androidx.core.view.ViewCompat;
 import androidx.core.view.WindowInsetsCompat;
 import com.getcapacitor.BridgeActivity;
 import com.getcapacitor.WebViewListener;
+import io.github.effcamp.forklift.scale.ScalePlugin;
 
 public class MainActivity extends BridgeActivity {
     // How much of the status bar (or the camera cutout) and of the navigation bar lies over the
@@ -44,6 +45,7 @@ public class MainActivity extends BridgeActivity {
         registerPlugin(ReminderSoundPlugin.class);
         registerPlugin(ReportPlugin.class);
         registerPlugin(SaveFilePlugin.class);
+        registerPlugin(ScalePlugin.class);
         ReportPlugin.restored = savedInstanceState != null;
         // Text size "Like the phone": the system font scale goes to the page, not to the WebView's zoom.
         registerPlugin(TextScalePlugin.class);

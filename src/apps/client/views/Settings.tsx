@@ -108,6 +108,8 @@ import { DefaultRuleRows, ProgressionRules } from '../components/ProgressionRule
 import { TimedModes, TimedModesRow } from '../components/TimedModes.tsx'
 import { STEPS, profileStep, stepOverrides, applyStepToAll, fmtStepLabel } from '../lib/weight-step.ts'
 import { PAGES, ROOT_GROUPS, pageVisible, onRoot } from './settings-pages.ts'
+import ScaleSettings from './ScaleSettings.tsx'
+import { refreshScale, useScale } from '../store/useScale.ts'
 import { platformNow } from '../lib/platform-now.ts'
 import { pathBefore } from '../lib/nav.ts'
 import IntegrationsPage from './Integrations.tsx'
@@ -156,12 +158,22 @@ export function SettingsRoute() {
     demo: DEMO,
     apiTokens,
     android: MOBILE, // the health page itself says when there is no Health Connect
+    scale: useScale(s => s.supported) ?? undefined,
     mod: (id: string) => isOn(null, id)
   }
   const meta = page ? PAGES[page] : undefined
   if (page && (!meta || !pageVisible(meta.parent || page, ctx) || !pageVisible(page, ctx)))
     return <Navigate to="/settings" replace />
   return <Settings key={page || 'root'} page={page || null} />
+}
+
+const scalePage = () => <ScaleSettings />
+/** Whether this phone can read a scale over Bluetooth, which the root asks it; undefined until it has answered. */
+function useScaleThere(ask: boolean): boolean | undefined {
+  useEffect(() => {
+    if (MOBILE && ask) void refreshScale()
+  }, [ask])
+  return useScale(s => s.supported) ?? undefined
 }
 
 // The Food row's value: "kcal · g", "kJ · oz".
@@ -489,6 +501,7 @@ function previewsOf(S: State, canVibrate: boolean, foodPrefs: { energyUnit?: str
     food: () => foodPreview(foodPrefs),
     data: () => '',
     integrations: () => '',
+    scale: () => (useScale.getState().on ? t('On') : t('Off')),
     about: () => 'v' + __APP_VERSION__
   }
   return preview
@@ -659,7 +672,10 @@ export default function Settings({ page = null }: { page?: string | null }) {
   const hasMedia = referencedFiles(S).length > 0
   const { disconnect, signOutHere, signOutEverywhere, resetEverything } = leaveActions(S, user, nav, resetAll)
   const canVibrate = vibrateSupported()
-  const ctx = searchCtxOf({ S, user, sync, config, android, wakeOK, hasMedia, signupOpen, canVibrate, externalQ })
+  const ctx = {
+    ...searchCtxOf({ S, user, sync, config, android, wakeOK, hasMedia, signupOpen, canVibrate, externalQ }),
+    scale: useScaleThere(!page)
+  }
   const on = (id: string) => isOn(S, id)
   const mode = scheduleModeOf(S)
   const foodPrefs = useFood(s => s.prefs)
@@ -720,6 +736,7 @@ export default function Settings({ page = null }: { page?: string | null }) {
 
     live: () => <LiveWidgetSettings />,
     food: () => <FoodSettings />,
+    scale: scalePage,
     'live-custom': () => <LiveWidgetCustomise />,
     workout: () => <WorkoutPage p={p} />,
 
@@ -2143,7 +2160,7 @@ function AboutPage({ p }: { p: PageCtx }) {
         </a>
         <br />
         {/* Upstream credit (AGPL attribution, NOTICE.md): the project names as they are. */}
-        Based on openGym and openNutrition by Duarte Santos.
+        Based on openGym and openNutrition by Duarte Santos. Reads scales with code from openScale by olie.xdev.
       </div>
     </>
   )

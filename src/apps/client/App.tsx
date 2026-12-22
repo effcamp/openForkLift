@@ -40,6 +40,7 @@ import { syncPushSubscription } from './lib/push.ts'
 import { MOBILE } from './lib/mobile.ts'
 import { useToday } from './lib/today.ts'
 import FoodReminderSync from './components/FoodReminderSync.tsx'
+import ScaleCard from './components/ScaleCard.tsx'
 import { isOn } from '@forklift/core/modules'
 import { exitWorkoutEdit, bwSheet, finishWorkoutNow } from './sheets.tsx'
 import { startFromWidget } from './components/StartSheets.tsx'
@@ -510,6 +511,8 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
+      {/* A weigh-in on the Bluetooth scale: only with its switch on (Settings → Your scale). */}
+      {MOBILE && <ScaleCard />}
       {!MOBILE && <NoRoom />}
     </>
   )

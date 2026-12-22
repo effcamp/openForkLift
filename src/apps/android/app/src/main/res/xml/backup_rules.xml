@@ -11,6 +11,7 @@
      The gym reminder's places (opengym_gym_reminder.xml, #614) never leave the phone.
      Nor does what was read from Health Connect (opengym-health.json, lib/health-sync.ts), nor whether it is sent to
      the server (forklift-health-upload.json, lib/health-upload.ts): a new phone asks again.
+     Nor does which scale is yours (forklift-scale.json, lib/scale.ts): each phone asks for its own Bluetooth.
      Each is saved through a second file, .next.json (SaveFile.java). -->
 <full-backup-content>
     <exclude domain="file" path="opengym-media/" />
@@ -22,5 +23,7 @@
     <exclude domain="file" path="opengym-health.next.json" />
     <exclude domain="file" path="forklift-health-upload.json" />
     <exclude domain="file" path="forklift-health-upload.next.json" />
+    <exclude domain="file" path="forklift-scale.json" />
+    <exclude domain="file" path="forklift-scale.next.json" />
     <exclude domain="sharedpref" path="opengym_gym_reminder.xml" />
 </full-backup-content>

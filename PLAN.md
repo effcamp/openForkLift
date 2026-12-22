@@ -189,6 +189,7 @@ Health Connect is an **on-device** store with no server API, so the app must rea
 - **Sources** write into Health Connect: Google Health/Fit and Fitbit (steps, sleep, heart rate,
   exercise), and **openScale → openScale Sync** (already on the phone) for weight and body composition.
   openScale talks Bluetooth to the scale; openScale Sync copies its measurements into Health Connect.
+  This stays the way weigh-ins come in while ForkLift's own reading of the scale is a try-out (below).
 
 ### One super fitness app? Yes, as a hub, not by absorbing everything
 
@@ -198,14 +199,23 @@ Health Connect:
 
 | Keep separate | Why |
 |---|---|
-| openScale | Bluetooth protocols for dozens of scales, maintained by others. Re-doing that is a project of its own. |
+| openScale, for any scale but the one below | Bluetooth protocols for dozens of scales, maintained by others. Re-doing that is a project of its own. |
 | Google Health / Fitbit | Owns the watch/phone sensors; Health Connect is the only way in anyway. |
 
 | Could absorb later | How |
 |---|---|
 | openScale Sync | Read openScale's data straight from its content provider (the same way openScale Sync does), and drop one app. Low priority: Health Connect already works. |
 
-Absorbing openScale itself is possible (both are open source) but not worth it until everything else works.
+**One scale of our own** (decided 2026-12-22, decision 25). ForkLift reads the QN scales (Renpho and others that
+call themselves "QN-Scale") itself, with openScale's code for just those, so that a weigh-in needs one app and no
+tap. In steps:
+
+1. A try-out, off by default (Settings, *Your scale*): it finds the scale, connects and shows the weight and
+   every value openScale gives. Nothing is saved. How it works: [docs/design/SCALE.md](docs/design/SCALE.md).
+2. Save the weigh-ins, with all their values.
+3. Retire openScale and openScale Sync as the source of weigh-ins.
+
+Until step 2 is done and has proven itself, Health Connect stays the way in.
 - **The app reads** every record type it may (issue #412, off until switched on), the history once and then
   with a **changes token** (Health Connect's incremental sync), so each run only fetches what's new.
 - **Only while the app is open.** No background-read permission: a phone opened every few days misses
@@ -318,6 +328,8 @@ Each phase ends with something working. Tick items off here as they're done.
 - [x] Read them with a token or over MCP: overview, days, samples, records, a bulk export (#412, step 5)
 - [ ] Stats from the server's copy (#412, step 5)
 - [ ] openScale Sync and Google Health writing to Health Connect, verified end to end
+- [x] The scale over Bluetooth, step 1: a try-out that shows a weigh-in and saves nothing
+- [ ] The scale over Bluetooth, step 2: save the weigh-ins; step 3: no more openScale
 
 ### Phase 7: Claude
 - [ ] MCP with lifting + nutrition + health read tools, on the LAN, used from Claude Code. Lifting is there; food reading (2026-12-15, #211): `nutrition` token category, `tokenFood.*`, seven tools to read and three to log, change and delete. Health reading (2026-12-21, #412): `health` and `cycle` categories, `tokenHealth.*`, five tools
@@ -391,7 +403,7 @@ The repo is meant to be public, and done properly:
 | 2 | App ID / name | `io.github.effcamp.forklift` / "ForkLift" |
 | 3 | Keep the AI coach? | **Decided: cut.** Removed (chore/remove-ai-coach). Coaching later through the MCP server, any provider (#20) |
 | 4 | gym data on JSON files? | No: one Postgres, schema per service |
-| 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later |
+| 5 | openScale | openScale → openScale Sync → Health Connect → our app. openForkLift is the hub; absorbing openScale Sync is optional later. Partly reopened 2026-12-22: see 25 |
 | 6 | Rewrite or adapt? | Rewrite, upstream as reference |
 | 7 | Repo visibility | Public (pending) |
 | 8 | Where agents develop | A dedicated dev machine with full Docker (see Development practices) |
@@ -411,3 +423,4 @@ The repo is meant to be public, and done properly:
 | 22 | One browser tab at a time (2026-12-21, #502) | The phone comes first, so the sync has no code for several tabs: the browser's lock lets one tab run the app, and another one offers *Use it here* (`src/apps/client/lib/one-tab.ts`, docs/design/SYNC.md). On plain http there is no lock, and every tab opens |
 | 23 | Switching kg and lb takes a connection (2026-12-21, #502) | The server converts the whole profile at once and by its own clock, and every device follows with what only it has. Two devices that each converted the same records by themselves, at times of their own, was where most of the hard cases came from (#442, #470). A phone without a server still switches by itself (docs/design/SYNC.md) |
 | 24 | One save on the device (2026-12-22, #502) | The copy, what the sync knows of it, the account and the server are one save, written whole on every change: on the phone a file forced to the disk by a small plugin of our own, in a browser one localStorage key. A dozen keys and four files that could disagree after a stop or a full disk were where most of the hard cases of a start came from. A phone without room goes on and says so; a browser stops (docs/design/SYNC.md, *One save*) |
+| 25 | Our own scale (2026-12-22) | ForkLift reads the QN scales itself over Bluetooth, with openScale's protocol and formulas ported for only those, first as a try-out that saves nothing. Another scale is one more driver behind the same seam, added when somebody has one. openScale → Health Connect stays the way weigh-ins come in until the later steps |
