@@ -27,7 +27,10 @@ vi.mock('@capacitor/local-notifications', () => ({
   LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'granted' }), requestPermissions: async () => ({ display: 'granted' }), schedule: async () => {} },
 }))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('@capacitor/core', async () => {
+  const plugins = (await import('../test/utils/phone-files.ts')).pluginsWith(h)
+  return { Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: plugins }
+})
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: () => {} }) } }))
 
 import { DEF, useStore } from './useStore.ts'

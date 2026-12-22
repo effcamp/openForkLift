@@ -12,6 +12,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import App from '../App.tsx'
 import { DEF, useStore } from '../store/useStore.ts'
 import { BACK_PREVIEW_EVENT } from '../lib/edge-swipe-back.ts'
+import { putSave } from './utils/saved.ts'
 
 vi.mock('../lib/sound.ts', async importOriginal => ({ ...(await importOriginal()), setPlayOnSilent: vi.fn(), setVibrate: vi.fn(), setAlarmBuzzer: vi.fn(), setNativeBuzzer: vi.fn() }))
 vi.mock('../lib/api.ts', async importOriginal => {
@@ -52,7 +53,7 @@ afterEach(() => {
   host.remove()
   useStore.setState({ S: originalS })
   useStore.setState({ user: null })
-  localStorage.removeItem('gym_user')
+  putSave({ user: null })
 })
 
 describe('the page underneath an edge swipe back', () => {

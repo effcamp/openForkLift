@@ -1,14 +1,14 @@
 import { appBase } from '../../lib/app-base.ts'
 import { MOBILE } from '../../lib/mobile.ts'
 import { type Ctx } from './context.ts'
-import { stopTimer } from './saving.ts'
+import { save, stopTimer } from './save.ts'
 import { type Session } from './types.ts'
 
 // The server this device syncs with: the paired address on a phone, the page's own origin and
 // subpath (#238) in a browser. null on a phone without one — local mode, or a pairing lost
 // under an earlier version, which kept no address.
 export function serverBase(ctx: Ctx) {
-  if (MOBILE) return ctx.pairedBase
+  if (MOBILE) return ctx.device.pairing?.base ?? null
   try {
     return location.origin && location.origin !== 'null' ? location.origin + appBase().replace(/\/$/, '') : null
   } catch {
@@ -52,7 +52,8 @@ export function newSession(ctx: Ctx) {
 
 // The address a phone syncs with changed: what was in flight was for the previous server.
 export function setPairedBase(ctx: Ctx, base: string | null) {
-  if (base === ctx.pairedBase) return
-  ctx.pairedBase = base
+  if (base === serverBase(ctx)) return
+  ctx.device = { ...ctx.device, pairing: base ? { base } : null }
+  save(ctx)
   newSession(ctx)
 }

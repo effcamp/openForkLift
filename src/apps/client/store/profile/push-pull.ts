@@ -16,7 +16,6 @@ import { pushBatch, type PushAnswer } from '../../lib/sync-transport.ts'
 import { confirmed, failed, isNetworkError, setSync } from './connection.ts'
 import { type Ctx } from './context.ts'
 import { DEF } from './defaults.ts'
-import { markOwed } from './owed.ts'
 import {
   UNIT,
   changedAt,
@@ -25,17 +24,14 @@ import {
   loadRecs,
   newOpId,
   noteSettled,
-  noteUntimed,
   pullRecords,
-  saveRecs,
-  saveTaken,
   serverDoc,
   serverNow,
   takeRecords,
   timed,
   unitPending
 } from './records.ts'
-import { stopTimer } from './saving.ts'
+import { save, saveNow, stopTimer } from './save.ts'
 import { currentSession, isCurrent } from './session.ts'
 import { readableRecords } from './set-aside.ts'
 import { say } from './say.ts'
@@ -46,7 +42,6 @@ import { type State } from '@forklift/core/model'
 // Sends what this copy differs by from what the server was last known to hold, a batch at a time.
 export async function recordPush(ctx: Ctx, tok: Session) {
   const r = loadRecs(ctx)
-  noteUntimed(ctx, r)
   const force = ctx.forceNext,
     asReplace = ctx.replaceRev
   ctx.forceNext = false
@@ -56,7 +51,7 @@ export async function recordPush(ctx: Ctx, tok: Session) {
       if (!(await countAgainstServer(ctx, tok, r))) return
     } else if (asReplace?.known) {
       r.known = knownForReplace(asReplace.known)
-      saveRecs(ctx)
+      save(ctx)
     }
     if (!r.cursor && !Object.keys(r.known).length && !r.inflight && !(await pullRecords(ctx, tok))) return
     // Edits made on a clock that was put back: the server's is asked first, or they would go out too old.
@@ -90,10 +85,10 @@ const unitUnheard = (r: Recs, S: State, batch: Change[]) =>
 // settled, and forgotten. `unitSaid`: each says which unit it is in, but the switch of it.
 function nextBatch(ctx: Ctx, r: Recs, unitSaid: boolean): Change[] {
   const edits = r.edits ?? {}
-  const pending = pendingChanges(ctx.get().S, r.known, changedAt(ctx), newOpId, { defaults: DEF, edits })
+  const pending = pendingChanges(ctx.get().S, r.known, changedAt(ctx, ctx.get().S), newOpId, { defaults: DEF, edits })
   const batch = pending.slice(0, 500)
   r.edits = noteSent(edits, pending, batch)
-  if (!batch.length && Object.keys(edits).length) saveRecs(ctx)
+  if (!batch.length && Object.keys(edits).length) save(ctx)
   const { unit = 'kg' } = ctx.get().S
   const says = (c: Change) =>
     unitSaid && !c.deleted && !(c.kind === 'setting' && (c.id === 'unit' || c.id === 'unitSet'))
@@ -109,7 +104,6 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
   if (!d) return false
   d.take()
   r.known = knownForReplace(r.known)
-  saveTaken(ctx)
   return true
 }
 
@@ -118,7 +112,13 @@ async function countAgainstServer(ctx: Ctx, tok: Session, r: Recs): Promise<bool
 // something is to go again because the profile is in the other unit there.
 async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Promise<boolean | 'old unit'> {
   r.inflight = batch
-  saveRecs(ctx)
+  // Before it goes: an answer that is lost with the app is asked for again by the same names. Without room it goes all
+  // the same, since the server is then the only place these edits are kept.
+  await saveNow(ctx)
+  // A pull that found the server put back meanwhile has seen to this batch (sendBack).
+  const settled = () => r.inflight?.[0]?.opId !== batch[0]?.opId
+  if (!isCurrent(ctx, tok)) return false
+  if (settled()) return true
   const asked = r.heard
   const res = await timed(ctx, () =>
     pushBatch(
@@ -131,9 +131,9 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
   if (typeof res.putBackTo === 'number') return pullRecords(ctx, tok)
   if (!Array.isArray(res?.results) || res.results.length !== batch.length)
     throw new Error('The server did not answer every change.')
-  // A pull that found the server put back meanwhile has seen to this batch (sendBack).
-  const settled = () => r.inflight?.[0]?.opId !== batch[0]?.opId
   if (settled()) return true
+  // Before the pull below: put back between the two, the server may not know this start, and only then does it say so.
+  noteHeard(ctx, r, batch, asked, res)
   const kept = res.results.map(x => (x.status === 'kept' ? { ...x, record: readableRecords(ctx, [x.record])[0]! } : x))
   // A record that won over this copy's may be in a unit another device switched to. Pulled
   // first, so this copy is converted before the record is in it and not along with it (#322). The same
@@ -159,15 +159,14 @@ async function sendBatch(ctx: Ctx, tok: Session, r: Recs, batch: Change[]): Prom
     if (x && x.status !== 'invalid') noteSettled(ctx, c, x.status === 'ok' ? x.version : x.record.version)
   })
   r.inflight = null
-  if (r.heard && r.heard.start === asked?.start) noteHeard(ctx, r, batch, res)
   if (r.back) r.back = stillBack(r.back, batch, kept)
-  saveRecs(ctx)
+  save(ctx)
   return refused ? 'old unit' : true
 }
 
 // What the answer to a batch says of the server, and of how far this device has seen it.
-function noteHeard(ctx: Ctx, r: Recs, batch: Change[], { start, now, results = [] }: PushAnswer) {
-  if (!start || !r.heard) return
+function noteHeard(ctx: Ctx, r: Recs, batch: Change[], asked: Recs['heard'], { start, now, results = [] }: PushAnswer) {
+  if (!start || !r.heard || r.heard.start !== asked?.start) return
   const answered = batch.flatMap((c, i) => {
     const x = results[i]
     if (!x || x.status === 'invalid') return []
@@ -182,7 +181,7 @@ function tellPutBack(ctx: Ctx) {
   if (!r.back) return
   const n = r.back.length
   delete r.back
-  saveRecs(ctx)
+  save(ctx)
   const told = MOBILE
     ? n
       ? tn(
@@ -203,7 +202,6 @@ function tellPutBack(ctx: Ctx) {
 
 function pushLanded(ctx: Ctx) {
   tellPutBack(ctx)
-  markOwed(ctx, false)
   ctx.toldTooLarge = false
   confirmed(ctx)
   if (!ctx.offlineChanges) return
@@ -212,7 +210,6 @@ function pushLanded(ctx: Ctx) {
 }
 
 function pushFailed(ctx: Ctx, e: unknown) {
-  markOwed(ctx, true)
   if (isNetworkError(e)) ctx.offlineChanges = true
   failed(ctx, e, { pending: true })
   if ((e as Partial<ApiError>).status !== 413 || ctx.toldTooLarge) return
@@ -227,7 +224,6 @@ export async function recordPull(ctx: Ctx, tok: Session) {
   if (r.inflight || countPending(ctx.get().S, r.known, r.edits)) await ctx.get().pushState()
   else {
     tellPutBack(ctx)
-    markOwed(ctx, false)
     confirmed(ctx)
   }
 }

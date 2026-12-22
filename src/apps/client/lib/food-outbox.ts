@@ -311,16 +311,20 @@ const item = z.discriminatedUnion('op', [
   z.looseObject({ op: z.literal('delete'), key: z.string(), id: z.string(), date: z.string() })
 ])
 
+// Whose it is, the profile's store knows, which may not be there yet.
+function keepAside(keep: (owner: string) => void): void {
+  void import('../store/useStore.ts').then(({ useStore }) => keep(useStore.getState().copyOwner())).catch(() => {})
+}
+
 export function loadOutbox(from = KEY): OutboxItem[] {
   try {
     const raw = globalThis.localStorage?.getItem(from)
-    const owner = globalThis.localStorage?.getItem('gym_owner') ?? ''
     if (!raw) return []
     let v: unknown
     try {
       v = JSON.parse(raw)
     } catch {
-      setAsideText(raw, owner, from)
+      keepAside(owner => setAsideText(raw, owner, localStorage.getItem(from) === raw ? from : undefined))
       return []
     }
     if (!Array.isArray(v)) return []
@@ -328,10 +332,12 @@ export function loadOutbox(from = KEY): OutboxItem[] {
     const fits = (x: unknown) => z.safeParse(item, x).success
     const lost = v.filter(x => !fits(x))
     if (lost.length)
-      setAside(
-        lost.map((data, i) => ({ key: 'food:' + i, data, why: 'not a food entry', lost: true, gone: true })),
-        'device',
-        owner
+      keepAside(owner =>
+        setAside(
+          lost.map((data, i) => ({ key: 'food:' + i, data, why: 'not a food entry', lost: true, gone: true })),
+          'device',
+          owner
+        )
       )
     return v.filter(fits) as OutboxItem[]
   } catch {

@@ -14,6 +14,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 
 import { convertStateUnit, convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
+import { putSave } from '../test/utils/saved.ts'
 
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
 const LB = kg => convertWeight(kg, 'kg', 'lb')
@@ -437,7 +438,7 @@ it('a sign-in meets a record still in the old unit: converted, and an edit of it
   server.write({ ...server.doc(), unit: 'lb', unitSet: { at: clock, convert: true } }, clock)
   const there = server.recs.get('workout:w3')
   expect([server.doc().unit, there.unit, there.data.entries[0].sets[0].w]).toEqual(['lb', 'kg', 100])
-  await b.on(async () => { localStorage.removeItem('gym_records'); localStorage.removeItem('gym_state_v1') })
+  await b.on(async () => { putSave({ sync: null }); putSave({ S: null }) })
   await b.restart()
   await b.on(s => s.adoptProfile())
   expect(weightOf(b.S, 'w3')).toBe(LB(100))

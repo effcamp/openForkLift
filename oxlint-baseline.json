@@ -762,7 +762,7 @@
   },
   "src/apps/client/lib/remote.ts": {
    "typescript(no-base-to-string)": 4,
-   "typescript(prefer-optional-chain)": 2
+   "typescript(prefer-optional-chain)": 1
   },
   "src/apps/client/lib/report-print.ts": {
    "typescript(prefer-nullish-coalescing)": 3
@@ -1212,7 +1212,6 @@
    "typescript(no-non-null-assertion)": 1
   },
   "src/apps/client/store/profile/adopting.ts": {
-   "typescript(no-non-null-assertion)": 1,
    "typescript(no-unnecessary-type-conversion)": 1,
    "typescript(prefer-nullish-coalescing)": 1,
    "unicorn(no-useless-fallback-in-spread)": 1
@@ -1227,23 +1226,16 @@
    "typescript(prefer-nullish-coalescing)": 5
   },
   "src/apps/client/store/profile/boot.ts": {
-   "promise(always-return)": 1,
-   "typescript(no-unnecessary-type-assertion)": 1,
-   "typescript(prefer-nullish-coalescing)": 1
+   "promise(always-return)": 1
   },
   "src/apps/client/store/profile/defaults.ts": {
    "typescript(prefer-nullish-coalescing)": 6
   },
   "src/apps/client/store/profile/kept.ts": {
-   "promise(always-return)": 1,
-   "typescript(no-dynamic-delete)": 2,
    "typescript(prefer-nullish-coalescing)": 3
   },
   "src/apps/client/store/profile/merging.ts": {
    "unicorn(no-useless-fallback-in-spread)": 1
-  },
-  "src/apps/client/store/profile/phone-file.ts": {
-   "typescript(no-unnecessary-type-assertion)": 1
   },
   "src/apps/client/store/profile/push-pull.ts": {
    "typescript(no-non-null-assertion)": 1,
@@ -1257,9 +1249,6 @@
   },
   "src/apps/client/store/profile/start.ts": {
    "typescript(no-misused-promises)": 2
-  },
-  "src/apps/client/store/profile/storage.ts": {
-   "typescript(no-unnecessary-type-parameters)": 1
   },
   "src/apps/client/store/record-server.test-helper.js": {
    "typescript(only-throw-error)": 1,

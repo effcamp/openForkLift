@@ -15,26 +15,25 @@ vi.mock('../lib/api.ts', async () => {
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopRest: vi.fn(), abandonWork: vi.fn() }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
+import { DEF } from './profile/defaults.ts'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const w = (id, d = '2026-09-01') => ({ id, d, start: 1, end: 2, entries: [] })
 const ids = xs => (xs || []).map(x => x.id).sort()
 
-beforeEach(() => { localStorage.clear(); api.mockReset() })
+beforeEach(async () => { localStorage.clear(); await reopen(); api.mockReset() })
 afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user: null, ready: false }) })
 
 // Olga's copy, in step with her server, whose session has ended (boot's 401 leaves it so)
-const olgasCopy = (extra = {}) => {
-  localStorage.setItem('gym_owner', 'olga')
-  localStorage.setItem('gym_owner_name', 'Olga')
-  localStorage.setItem('gym_sync', JSON.stringify({ rev: 9, ts: 500 }))
+const olgasCopy = async (extra = {}) => {
+  await reopen({ owner: 'olga', ownerName: 'Olga' })
   useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('o1'), w('o2', '2026-09-02')], routines: [{ id: 'r1', name: 'Push', ex: [] }], ...extra }, user: null, ready: true })
 }
 
 describe('another account on a copy whose session ended', () => {
   it('a synced copy is kept aside, not wiped, and can be read back for a backup file', async () => {
-    olgasCopy()
+    await olgasCopy()
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
     expect(useStore.getState().S.workouts).toEqual([])
     const kept = await useStore.getState().keptChanges()
@@ -46,7 +45,7 @@ describe('another account on a copy whose session ended', () => {
 
   // #1269: a copy for a server that is never coming back can be thrown away.
   it('a kept copy can be removed for good, and the others stay', async () => {
-    olgasCopy()
+    await olgasCopy()
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
     const [k] = await useStore.getState().keptChanges()
     expect(await useStore.getState().dropKept(k.server, 'nobody')).toBe(false)
@@ -56,12 +55,11 @@ describe('another account on a copy whose session ended', () => {
   })
 
   it('a running workout comes back when that account signs in here again', async () => {
-    olgasCopy({ active: { id: 'run', start: 1, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] } })
+    await olgasCopy({ active: { id: 'run', start: 1, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] } })
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
     expect(useStore.getState().S.active).toBe(null)
     // Yuri signs out; Olga signs in again
-    useStore.setState({ user: null })
-    localStorage.removeItem('gym_owner')
+    await useStore.getState().signOut({ force: true })
     const server = { ...clone(DEF), _ts: 500, workouts: [w('o1'), w('o2', '2026-09-02')], _rev: 9 }
     api.mockImplementation(async (p, o) => (o?.method === 'PUT' ? { ok: true, rev: 10 } : { state: clone(server), rev: 9 }))
     useStore.getState().setUser({ id: 'olga', name: 'Olga' }, { adopt: true })
@@ -70,7 +68,6 @@ describe('another account on a copy whose session ended', () => {
   })
 
   it('a proper sign-out still leaves nothing behind for the next account', async () => {
-    localStorage.removeItem('gym_owner')
     useStore.setState({ S: { ...clone(DEF), _ts: 500, workouts: [w('g1')] }, user: null, ready: true })
     useStore.getState().setUser({ id: 'yuri', name: 'Yuri' })
     expect(await useStore.getState().keptChanges()).toEqual([])

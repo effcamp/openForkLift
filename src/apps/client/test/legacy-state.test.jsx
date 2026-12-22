@@ -13,6 +13,7 @@ import React, { act } from 'react'
 import { createRoot } from 'react-dom/client'
 import { MemoryRouter } from 'react-router-dom'
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest'
+import { putSave, savedCopy } from './utils/saved.ts'
 
 vi.mock('../lib/sound.ts', () => ({ prepareAudio: vi.fn(), beep: vi.fn(), vibrate: vi.fn(), alertBuzz: vi.fn(), unlock: vi.fn(), restOver: vi.fn() }))
 vi.mock('../lib/api.ts', async importOriginal => ({ ...(await importOriginal()), api: vi.fn(() => Promise.reject(new Error('offline'))), beacon: vi.fn() }))
@@ -57,7 +58,7 @@ const render = el => {
 // The store reads the saved copy when it is first imported, as on an app start: once, for all.
 beforeAll(async () => {
   localStorage.clear()
-  localStorage.setItem('gym_state_v1', JSON.stringify(V1_STATE))
+  putSave({ S: V1_STATE })
   ;({ useStore, DEF } = await import('../store/useStore.ts'))
   H = await import('@forklift/core/history')
   views = {
@@ -112,7 +113,7 @@ describe('a phone that has kept its v1.0.0 data updates to this build', { shuffl
   it('keeps all of it through the next save, a sync with a server and a backup', async () => {
     const { mergeStates } = await import('@forklift/core/sync-merge')
     act(() => useStore.getState().update(s => { s.restSec = 90 }))
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    const saved = savedCopy()
     const server = { ...clone(DEF), _ts: 1, workouts: [{ id: 'new1', d: '2026-10-01', start: 1, end: 2, entries: [] }] }
     for (const S of [saved, mergeStates(saved, server), mergeStates(server, saved), JSON.parse(JSON.stringify(saved))]) {
       expect(S.workouts.map(w => w.id)).toEqual(expect.arrayContaining(['old1', 'old2']))

@@ -52,6 +52,7 @@ import ErrorBoundary from './components/ErrorBoundary.tsx'
 import Modals from './components/Modals.tsx'
 import Toast from './components/Toast.tsx'
 import SyncBanner from './components/SyncBanner.tsx'
+import NoRoom from './components/NoRoom.tsx'
 import RestTimer from './components/RestTimer.tsx'
 import TimerFlash from './components/TimerFlash.tsx'
 import Login from './views/Login.tsx'
@@ -507,6 +508,7 @@ function Shell() {
       <Modals />
       <Toast />
       <TimerFlash />
+      {!MOBILE && <NoRoom />}
     </>
   )
 }

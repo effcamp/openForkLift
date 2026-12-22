@@ -3055,7 +3055,7 @@ async function clearMediaAfterReset(signedIn: boolean) {
     if (now.sync?.status === 'ok' && now.config?.media)
       await api('/api/media/sweep', { method: 'POST', body: '{}' }).catch(() => {})
   }
-  const keep: Set<string> = typeof st.stashedMediaHashes === 'function' ? await st.stashedMediaHashes() : new Set()
+  const keep: Set<string> = typeof st.savedMediaHashes === 'function' ? await st.savedMediaHashes() : new Set()
   await mediaStore.retainOnly(keep)
 }
 

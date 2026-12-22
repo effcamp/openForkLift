@@ -8,20 +8,12 @@
 import { pretendServer } from '@forklift/db/pretend-server'
 import { splitProfile } from '../lib/profile-records.ts'
 import { fromRecords } from '../lib/record-sync.ts'
+import { putSave } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const key = (kind, id) => kind + ':' + id
 const pageOrigin = () => { try { return location.origin && location.origin !== 'null' ? location.origin : '' } catch { return '' } }
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b)
-
-/** Storage emptied under a store that several tests share. What it knew of the server it has in memory and does not read
-    again while the account stays, so another account is looked at in between. */
-export function emptied(useStore) {
-  localStorage.clear()
-  useStore.setState({ user: { id: 'nobody' } })
-  useStore.getState().unsyncedChanges()
-  useStore.setState({ user: null })
-}
 
 /** `now`: the server's own clock, where the test gives the device another. */
 export function recordServer(api, initial = null, { fallback, now = () => Date.now() } = {}) {
@@ -58,13 +50,13 @@ export function recordServer(api, initial = null, { fallback, now = () => Date.n
     /** The changes devices sent, flattened. */
     sent: () => posts.flat(),
     route(match, answer) { routes.push({ match, answer }) },
-    /** Writes what a device that last synced now would keep (the store's gym_records), for an
+    /** Saves what a device that last synced now would have, its copy and what the sync knows of it, for an
         account (`owner`) on a server (`base`: the page's own origin, as a browser's store has it). */
     markInStep(owner, base = pageOrigin()) {
       const { known } = fromRecords([...recs.values()].map(({ at, ...r }) => r))
       const cursor = rules.cursor()
       const heard = { start: rules.serverStart().start, read: cursor, pulled: cursor, at: Date.now() }
-      localStorage.setItem('gym_records', JSON.stringify({ owner, server: base, cursor, known, inflight: null, edits: {}, heard }))
+      putSave({ owner, S: rules.profile(), sync: { owner, server: base, cursor, known, inflight: null, edits: {}, heard } })
     },
     /** The server starts again, with all it has. */
     restart: () => rules.noteStart(),

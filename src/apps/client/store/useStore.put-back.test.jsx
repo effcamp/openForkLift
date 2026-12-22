@@ -15,6 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast, stopRest: vi.f
 
 import { convertWeight } from '@forklift/core/units'
 import { twoDevices } from './two-devices.test-helper.js'
+import { putSave, savedRecs } from '../test/utils/saved.ts'
 
 const ME = { id: 'me', name: 'Olga' }
 const workout = (id, w, note = '', d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [{ id: 'bench', sets: [{ w, r: 5, done: true }] }], note })
@@ -38,8 +39,8 @@ const sync = async (...ds) => { for (const d of ds) { await d.pull(); later(1000
 
 /** As an app from before the server's starts left it. */
 const forgetHeard = () => {
-  const { heard: _, ...r } = JSON.parse(localStorage.getItem('gym_records'))
-  localStorage.setItem('gym_records', JSON.stringify(r))
+  const { heard: _, ...r } = savedRecs()
+  putSave({ sync: r })
 }
 
 async function settled(...ds) {
@@ -173,6 +174,24 @@ describe('what the server lost goes back', () => {
     expect(notes(await settled(a))).toEqual([['w1', 'first'], ['w2', 'other'], ['w4', 'new']])
   })
 
+  it('put back between the answer to a push and the pull that one asks for, by a server started again before it', async () => {
+    const backup = server.backup()
+    server.restart()
+    await a.update(S => { note('w1', 'here')(S); add(workout('w4', 70, 'new', '2026-12-04'))(S) })
+    later()
+    await edit(b, note('w1', 'there')) // the later one: the push of `a` has to pull it
+    const { answer } = a
+    a.answer = async (path, opts) => {
+      const got = await answer(path, opts)
+      if (opts?.method === 'POST') { a.answer = answer; server.putBack(backup) }
+      return got
+    }
+    await a.push()
+    later()
+    const doc = await settled(a, b)
+    expect(notes(doc)).toEqual([['w1', 'there'], ['w2', 'other'], ['w3', 'third'], ['w4', 'new']])
+  })
+
   it('put back once more before everything was sent', async () => {
     const backup = server.backup()
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')))
@@ -212,11 +231,11 @@ describe('the app stopped halfway', () => {
     await edit(a, add(workout('w4', 70, 'new', '2026-12-04')), remove('w3'))
     server.putBack(backup)
     assistant(add(workout('w5', 40, 'assistant', '2026-12-05')))
-    const was = await a.on(() => localStorage.getItem('gym_records'))
+    const was = await a.on(() => JSON.stringify(savedRecs()))
     a.answer = (answer => (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) })(a.answer)
     await a.pull()
     expect(find(a.S, 'w5')).toBeTruthy()
-    await a.on(() => localStorage.setItem('gym_records', was))
+    await a.on(() => putSave({ sync: JSON.parse(was) }))
     await a.restart()
     a.answer = b.answer
     a.answer = async (path, opts) => ({ ...await devices.reach(path, opts) })
@@ -356,7 +375,7 @@ it('an edit undone before the send goes back all the same', async () => {
   a.answer = (path, opts) => { if (opts?.method === 'POST') throw new Error('offline'); return answer(path, opts) }
   await a.pull()
   await a.on(() => { // closed before the first of it was on its way
-    localStorage.setItem('gym_records', JSON.stringify({ ...JSON.parse(localStorage.getItem('gym_records')), inflight: null }))
+    putSave({ sync: { ...savedRecs(), inflight: null } })
   })
   await a.restart()
   await a.update(S => { note('w1', 'changed my mind')(S); note('w4', 'changed my mind')(S) })

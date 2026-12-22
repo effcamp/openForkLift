@@ -2,55 +2,32 @@ import { pendingRefCount } from '../../lib/media-owed.ts'
 import { countPending } from '../../lib/record-sync.ts'
 import { type Ctx } from './context.ts'
 import { hasData } from './defaults.ts'
-import { loadRecs } from './records.ts'
-import { DIRTY_KEY, storedOwed } from './storage.ts'
-import { type Meta, type Recs } from './types.ts'
-import { type State } from '@forklift/core/model'
+import { loadRecs, recsOf } from './records.ts'
+import { type Recs } from './types.ts'
 
-export function metaOf(ctx: Ctx, S: State = ctx.get().S): Meta {
-  let m = ctx.meta.get(S)
-  if (!m) {
-    m = { owed: storedOwed() }
-    ctx.meta.set(S, m)
-  }
-  return m
-}
-
-export function saveOwed(ctx: Ctx, owed: boolean) {
-  try {
-    if (owed || ctx.storeLag) localStorage.setItem(DIRTY_KEY, '1')
-    else localStorage.removeItem(DIRTY_KEY)
-  } catch {
-    /* storage refused: the copy in memory still knows */
-  }
-}
-
-export function markOwed(ctx: Ctx, owed: boolean) {
-  ctx.meta.set(ctx.get().S, { ...metaOf(ctx), owed })
-  saveOwed(ctx, owed)
-}
-
-// Whether anything here is still on its way to the server: a push that failed, one waiting in
-// the debounce or in flight, a change made while boot was pulling, or a copy changed since the
-// copy that differs from what this device last agreed with the server about.
-// A copy that never synced records here (one an older version kept) owes whatever it holds.
+// A copy that never synced records here owes whatever it holds.
 export function recsSynced(r: Recs) {
   return !!(r.cursor || Object.keys(r.known).length)
 }
 
+/** Whether this copy differs from what its account and this device last agreed on, also once the session of that
+    account has ended. */
 export function localChanged(ctx: Ctx) {
-  if (!ctx.get()?.user) return false
-  const r = loadRecs(ctx)
-  return recsSynced(r) ? countPending(ctx.get().S, r.known, r.edits) > 0 : hasData(ctx.get().S)
+  const uid = ctx.get().user?.id ?? ctx.device.owner
+  if (!uid) return false
+  const r = recsOf(ctx, uid)
+  return r && recsSynced(r) ? countPending(ctx.get().S, r.known, r.edits) > 0 : hasData(ctx.get().S)
+}
+
+// Whether anything here is still on its way to the server: a push that failed, one waiting in
+// the debounce or in flight, a change made while boot was pulling, or a copy changed since.
+export function owesOwn(ctx: Ctx) {
+  return ctx.pushPending || ctx.pushTm !== null || !!ctx.pushing || !!ctx.recs?.inflight || localChanged(ctx)
 }
 
 // A sign-in whose question is still open (adoptHold, e.g. its GET failed) holds a copy that has
 // reached no server yet: with any data in it, it is owed, so a sign-out asks and keeps it aside
 // instead of wiping the guest's history and what was logged during the hold.
-export function owesOwn(ctx: Ctx) {
-  return metaOf(ctx).owed || ctx.pushPending || ctx.pushTm !== null || !!ctx.pushing || localChanged(ctx)
-}
-
 export function owes(ctx: Ctx) {
   return owesOwn(ctx) || (ctx.adoptHold && hasData(ctx.get().S))
 }

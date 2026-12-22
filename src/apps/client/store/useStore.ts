@@ -15,21 +15,13 @@ import { boot } from './profile/boot.ts'
 import { createCtx } from './profile/context.ts'
 import { deleteHistoryEdit, discardHistoryEdit, saveHistoryEdit, update } from './profile/edits.ts'
 import { setUnit } from './profile/unit.ts'
-import { dropKept, keptChanges, keptState, stashedMediaHashes } from './profile/kept.ts'
+import { dropKept, keptChanges, keptState, savedMediaHashes } from './profile/kept.ts'
 import { disconnectServer, signOut, signOutAll } from './profile/leaving.ts'
 import { unsyncedChanges } from './profile/owed.ts'
-import { saveNow } from './profile/phone-file.ts'
+import { saveNow } from './profile/save.ts'
 import { pullState, pushState, syncNow } from './profile/push-pull.ts'
 import { dropAside, setAsideList } from './profile/set-aside.ts'
-import {
-  afterConnect,
-  connectToServer,
-  isGuest,
-  loadConfig,
-  refreshConfig,
-  setGuest,
-  setUser
-} from './profile/signing-in.ts'
+import { afterConnect, connectToServer, loadConfig, refreshConfig, setGuest, setUser } from './profile/signing-in.ts'
 import { firstCopy, listen } from './profile/start.ts'
 import { enterTourSandbox, finishPermSteps, leaveTourSandbox } from './profile/tour.ts'
 import type { StoreState } from './profile/types.ts'
@@ -65,7 +57,7 @@ export const useStore = create<StoreState>()((set, get) => {
     importBackup: (backup, opts) => importBackup(ctx, backup, opts),
     replaceState: (S, push, opts) => replaceState(ctx, S, push, opts),
     autoBackupNow: () => autoBackupNow(ctx),
-    isGuest,
+    isGuest: () => ctx.device.guest,
     setGuest: v => setGuest(ctx, v),
     // Public config from system.config (signup_open, password_login). null until the first successful
     // fetch — the login screen and boot both read it, so it is fetched once and cached here
@@ -83,12 +75,13 @@ export const useStore = create<StoreState>()((set, get) => {
     // Moves whenever something is set aside or removed (lib/set-aside.ts), for the screen listing it.
     asideRev: 0,
     unsaved: false,
-    setAsideList,
+    copyOwner: () => ctx.device.owner,
+    setAsideList: () => setAsideList(ctx),
     dropAside: () => dropAside(ctx),
-    keptChanges: () => keptChanges(ctx),
-    keptState: (server, uid) => keptState(ctx, server, uid),
+    keptChanges: async () => keptChanges(ctx),
+    keptState: async (server, uid) => keptState(ctx, server, uid),
     dropKept: (server, uid) => dropKept(ctx, server, uid),
-    stashedMediaHashes: () => stashedMediaHashes(ctx),
+    savedMediaHashes: () => savedMediaHashes(ctx),
     adoptProfile: (ask, opts) => adoptProfile(ctx, ask, opts),
     resumeAdoption: ask => resumeAdoption(ctx, ask),
     signOut: opts => signOut(ctx, opts),

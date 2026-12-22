@@ -5,26 +5,16 @@
 // Bearer from then on (src/services/api/server.ts POST /api/login/device, docs/ARCHITECTURE.md). The server
 // signs a device out after 180 days unused; Settings lists it and can sign it out.
 //
-// The token lives in the platform's secure storage (lib/secure-store.ts: the Keystore on Android),
-// not in the pairing file, which keeps only the server and the account. Only when the secure store
-// will not hold it (a plain web run, or a phone whose Keystore refuses) does the file keep it, so a
-// paired phone is never unpaired by a failed write. A pairing made before this moves on the next
-// start (loadRemote).
+// The token lives in the platform's secure storage (lib/secure-store.ts: the Keystore on Android);
+// which server it is for, and whose account, is in the app's save (store/profile/save.ts). Only when the
+// secure store will not hold it (a plain web run, or a phone whose Keystore refuses) does a file of its own
+// keep it, which stays out of Android's backups (backup_rules.xml): a backup is no place for a credential.
 import { deviceSignIn, setRemoteAuth } from './api.ts'
 import { secureRead, secureSet, secureRemove, securePersisted, AFTER_FIRST_UNLOCK } from './secure-store.ts'
-import { loadRemoteFile, saveRemoteFile } from './mobile.ts'
+import { dropFile, readFile, writeFile } from './save-file.ts'
 import { clearCfAccess } from './cf-access.ts'
 import { httpsOnlyBuild } from './build-info.ts'
 import { t } from '@forklift/core/i18n'
-
-/** The pairing file (lib/mobile.ts loadRemoteFile): the server, the account, and the token when the secure store would not hold it. */
-export interface Pairing {
-  mode?: string
-  base?: string
-  token?: string
-  user?: unknown
-  [key: string]: unknown
-}
 
 // A release APK talks to its server over https only: Android refuses cleartext for it
 // (res/xml/network_security_config.xml) and the WebView refuses mixed content (MainActivity).
@@ -54,46 +44,41 @@ export function normalizeServerUrl(raw: unknown): string | null {
 const TOKEN_KEY = 'forklift.deviceToken'
 const READ_RETRY_MS = 1000
 
-// The token goes into the secure store; the file keeps it only when that store did not take it.
-async function savePairing({ token, ...rest }: Pairing): Promise<void> {
+const TOKEN_FILE = 'forklift-token.json'
+
+/** Keeps the token for the next start: in the secure store, and only when that did not take it in the file. */
+export async function keepToken(token: string): Promise<void> {
   await secureSet(TOKEN_KEY, token, { access: AFTER_FIRST_UNLOCK })
-  const held = !!token && (await securePersisted(TOKEN_KEY))
-  await saveRemoteFile(held ? rest : { ...rest, token })
+  if (await securePersisted(TOKEN_KEY)) await dropFile(TOKEN_FILE).catch(() => {})
+  else await writeFile(TOKEN_FILE, JSON.stringify({ token })).catch(() => {}) // no room: signed in until the app closes
 }
 
-// A read that fails once is tried again after a moment. If it still fails the pairing comes back
-// without a token: the server then refuses this phone and the app says so, with the pairing and
-// everything owed kept, so signing in again picks up from there.
-async function readToken(): Promise<string> {
+// A read that fails once is tried again after a moment. If it still fails there is no token: the server then
+// refuses this phone and the app says so, with the pairing and everything owed kept, so signing in again
+// picks up from there.
+export async function readToken(): Promise<string> {
   for (let i = 0; i < 2; i++) {
     try {
-      return (await secureRead(TOKEN_KEY)) || ''
+      const token = await secureRead(TOKEN_KEY)
+      if (token) return token
+      break
     } catch {
       if (i === 0) await new Promise(r => setTimeout(r, READ_RETRY_MS))
     }
   }
-  return ''
-}
-
-export async function loadRemote(): Promise<Pairing | null | undefined> {
-  // What the app itself wrote there (savePairing), or nothing.
-  const data = (await loadRemoteFile()) as Pairing | null | undefined
-  if (!data || data.mode !== 'remote') return data
-  // Still in the file: paired before the token moved, or the secure store would not take it
-  // last time. Tried again now; the file lets go of it only once the store holds it.
-  if (data.token) {
-    await savePairing(data)
-    return data
+  try {
+    const { token } = JSON.parse((await readFile(TOKEN_FILE)) ?? '{}') as { token?: unknown }
+    return typeof token === 'string' ? token : ''
+  } catch {
+    return ''
   }
-  return { ...data, token: await readToken() }
 }
 
 // Unpairs the phone (Disconnect): the connect screen comes next. The server's Cloudflare Access
-// token goes with it (lib/cf-access.ts). A file from before the local mode was cut says
-// { mode: 'local' }; boot() treats it the same: not paired.
+// token goes with it (lib/cf-access.ts).
 export async function forgetRemote(): Promise<void> {
   await secureRemove(TOKEN_KEY)
-  await saveRemoteFile({ mode: 'unpaired' })
+  await dropFile(TOKEN_FILE).catch(() => {})
   setRemoteAuth('', null)
   await clearCfAccess()
 }
@@ -121,6 +106,6 @@ export async function connect(
     label: deviceLabel()
   })
   setRemoteAuth(base, token)
-  await savePairing({ mode: 'remote', base, token, user })
+  await keepToken(token)
   return user
 }

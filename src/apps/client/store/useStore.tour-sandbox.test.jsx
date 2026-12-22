@@ -15,6 +15,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
+import { savedCopy } from '../test/utils/saved.ts'
 
 let srv
 const clone = value => JSON.parse(JSON.stringify(value))
@@ -40,7 +41,8 @@ describe('tour sandbox', () => {
   it('shows the sample session, writes none of it, and gives the real copy back untouched', async () => {
     useStore.getState().update(s => { s.routines = [{ id: 'r1', name: 'Mine', ex: [] }] }, false)
     const real = useStore.getState().S
-    const saved = localStorage.getItem('gym_state_v1')
+    await Promise.resolve() // saved once what runs is through
+    const saved = JSON.stringify(savedCopy())
     api.mockClear()
 
     useStore.getState().enterTourSandbox(sample)
@@ -51,7 +53,7 @@ describe('tour sandbox', () => {
     await useStore.getState().pushState()
     await useStore.getState().pullState()
 
-    expect(localStorage.getItem('gym_state_v1')).toBe(saved)
+    expect(JSON.stringify(savedCopy())).toBe(saved)
     expect(api).not.toHaveBeenCalled()
 
     useStore.getState().leaveTourSandbox()

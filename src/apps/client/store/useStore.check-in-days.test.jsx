@@ -16,6 +16,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn(), stopR
 import { newDayForm, splitProfile } from '../lib/profile-records.ts'
 import { hashOf } from '../lib/record-sync.ts'
 import { twoDevices } from './two-devices.test-helper.js'
+import { SAVE, putOldSave, putSave, saved, savedCopy, savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const OLD = {
@@ -67,42 +68,47 @@ const serverRows = days => { const S = server.doc(); server.write({ ...S, dayFor
 async function makeOld(d, days = OLD) {
   if (!server.recs.has('day_form:' + DAY)) serverRows(days)
   await d.on(async () => {
-    const S = { ...JSON.parse(localStorage.getItem('gym_state_v1')), dayForm: clone(days) }
-    const r = JSON.parse(localStorage.getItem('gym_records'))
+    const S = { ...savedCopy(), dayForm: clone(days) }
+    const r = savedRecs()
     for (const x of splitProfile({ dayForm: days })) {
       const rec = server.recs.get('day_form:' + x.id)
       r.known['day_form:' + x.id] = { v: rec.version, h: hashOf(x.data), o: null }
     }
     r.cursor = Math.max(...[...server.recs.values()].map(x => x.seq))
-    localStorage.setItem('gym_state_v1', JSON.stringify(S))
-    localStorage.setItem('gym_records', JSON.stringify(r))
+    putSave({ S })
+    putSave({ sync: r })
   })
 }
 /** An answer given on a device before it was updated, and not sent. */
 const answeredBefore = (d, id, data, at) => d.on(async () => {
-  const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-  const r = JSON.parse(localStorage.getItem('gym_records'))
+  const S = savedCopy()
+  const r = savedRecs()
   S.dayForm[id] = data
   S._ts = at
   r.edits = { ...r.edits, ['day_form:' + id]: { at, h: hashOf(data) } }
-  localStorage.setItem('gym_state_v1', JSON.stringify(S))
-  localStorage.setItem('gym_records', JSON.stringify(r))
+  putSave({ S })
+  putSave({ sync: r })
 })
+/** The app updated: started on what the version before saved. */
+const update = async d => {
+  await d.on(() => { putOldSave(saved(), { together: true }) })
+  await d.restart()
+}
 /** The server's own migration (src/packages/db/migrations/0009). */
 const updateServer = () => {
   const rows = [...server.recs.values()].filter(r => r.kind === 'day_form')
   serverRows(Object.fromEntries(rows.filter(r => newDayForm(r.data) !== r.data).map(r => [r.id, newDayForm(r.data)])))
 }
-const saved = () => JSON.parse(localStorage.getItem('gym_state_v1')).dayForm
+const savedDays = () => savedCopy().dayForm
 const settle = async (...ds) => {
   for (let i = 0; i < 3; i++) for (const d of ds) { later(10_000); await d.pull() }
 }
 
 describe('the copy on the device', () => {
   it('is turned round once and saved, with nothing to send for it', async () => {
-    await a.restart()
+    await update(a)
     expect(a.S.dayForm).toEqual(NEW)
-    await a.on(async s => { expect(saved()).toEqual(NEW); expect(s.unsyncedChanges().count).toBe(0) })
+    await a.on(async s => { expect(savedDays()).toEqual(NEW); expect(s.unsyncedChanges().count).toBe(0) })
     await a.restart()
     expect(a.S.dayForm).toEqual(NEW)
     updateServer()
@@ -115,7 +121,7 @@ describe('the copy on the device', () => {
   })
 
   it('stays so beside a server that has not updated yet, before and after a pull', async () => {
-    await a.restart()
+    await update(a)
     serverRows({ [DAY]: { sleep: 1, sore: 5, _ts: 9 } })
     await settle(a)
     expect(a.S.dayForm).toEqual({ ...NEW, [DAY]: { sleep: 1, fresh: 1, _ts: 9 } })
@@ -125,28 +131,16 @@ describe('the copy on the device', () => {
     expect(server.sent()).toEqual([])
   })
 
-  it('stopped between the two writes, the next start goes on: still nothing to send', async () => {
-    await a.on(async () => { refuse = k => k === 'gym_state_v1' })
-    await a.restart()
-    refuse = () => false
-    await a.on(async () => { expect(saved()).toEqual(OLD) })
-    await a.restart()
-    expect(a.S.dayForm).toEqual(NEW)
-    updateServer()
-    await settle(a)
-    expect(server.sent()).toEqual([])
-  })
-
-  it.each(['gym_state_v1', 'gym_records'])('without room for %s it is turned in memory, sent nowhere, and saved with the next change', async key => {
-    await a.on(async () => { refuse = k => k === key })
-    await a.restart()
+  it('without room it is turned in memory, sent nowhere, and saved with the next change', async () => {
+    await a.on(async () => { refuse = k => k === SAVE })
+    await update(a)
     expect(a.S.dayForm).toEqual(NEW)
     updateServer()
     await settle(a)
     expect(server.sent()).toEqual([])
     refuse = () => false
     await a.update(s => { s.restSec = 75 })
-    await a.on(async () => { expect(saved()).toEqual(NEW) })
+    await a.on(async () => { expect(savedDays()).toEqual(NEW) })
     await a.restart()
     await settle(a)
     expect(a.S.dayForm).toEqual(NEW)
@@ -165,14 +159,14 @@ describe('a day that was not sent yet', () => {
     await answeredBefore(a, '2026-11-09', mine, at)
     later()
     if (first) updateServer()
-    await a.restart()
+    await update(a)
     await settle(a)
     if (!first) updateServer()
     await settle(a)
     const sent = server.sent().filter(c => c.kind === 'day_form')
     expect(sent.map(c => [c.id, c.at, c.data]).sort()).toEqual([[DAY, at, mineNow], ['2026-11-09', at, mineNow]])
     expect(server.doc().dayForm).toEqual({ ...NEW, [DAY]: mineNow, '2026-11-09': mineNow })
-    await b.restart()
+    await update(b)
     await settle(b, a)
     expect(b.S.dayForm).toEqual(server.doc().dayForm)
     expect(a.S.dayForm).toEqual(server.doc().dayForm)
@@ -182,13 +176,13 @@ describe('a day that was not sent yet', () => {
     await answeredBefore(a, DAY, mine, clock)
     later()
     updateServer()
-    await b.restart()
+    await update(b)
     await settle(b)
     const theirs = { sleep: 5, energy: 5, fresh: 5, calm: 5, _ts: 60 }
     await b.update(s => { s.dayForm[DAY] = theirs })
     await b.push()
     later()
-    await a.restart()
+    await update(a)
     await settle(a, b)
     expect(server.doc().dayForm[DAY]).toEqual(theirs)
     expect(a.S.dayForm[DAY]).toEqual(theirs)
@@ -197,14 +191,14 @@ describe('a day that was not sent yet', () => {
   it('sent already, its answer lost: the same batch goes again and the day stays as it was answered', async () => {
     await answeredBefore(a, DAY, mine, clock)
     await a.on(async () => {
-      const r = JSON.parse(localStorage.getItem('gym_records'))
+      const r = savedRecs()
       const c = { opId: 'lost', kind: 'day_form', id: DAY, baseVersion: r.known['day_form:' + DAY].v, at: clock, data: mine }
       await dev.reach('/api/gym/sync', { method: 'POST', body: JSON.stringify({ changes: [c] }) })
-      localStorage.setItem('gym_records', JSON.stringify({ ...r, inflight: [c] }))
+      putSave({ sync: { ...r, inflight: [c] } })
     })
     updateServer()
     later()
-    await a.restart()
+    await update(a)
     await settle(a)
     expect(server.sent().map(c => c.opId)).toEqual(['lost', 'lost'])
     expect(server.doc().dayForm[DAY]).toEqual(mineNow)
@@ -221,15 +215,15 @@ describe('in a copy with a damaged row', () => {
   const damage = async (mut, { edits = true } = {}) => {
     server.write({ ...server.doc(), workouts: WORKOUTS }, 5)
     await a.on(async () => {
-      const S = JSON.parse(localStorage.getItem('gym_state_v1'))
-      const r = JSON.parse(localStorage.getItem('gym_records'))
+      const S = savedCopy()
+      const r = savedRecs()
       S.workouts = clone(WORKOUTS)
       for (const x of splitProfile({ workouts: WORKOUTS })) r.known['workout:' + x.id] = { v: server.recs.get('workout:' + x.id).version, h: hashOf(x.data), o: x.ord ?? null }
       r.cursor = Math.max(...[...server.recs.values()].map(x => x.seq))
       if (!edits) delete r.edits
       mut(S)
-      localStorage.setItem('gym_state_v1', JSON.stringify(S))
-      localStorage.setItem('gym_records', JSON.stringify(r))
+      putSave({ S })
+      putSave({ sync: r })
     })
   }
   const lost = S => { S.workouts[1] = null }
@@ -242,15 +236,15 @@ describe('in a copy with a damaged row', () => {
     it.each([['before', true], ['after', false]])(way + ': the days are turned once, nothing is sent, the server updated %s', async (_, first) => {
       await damage(mut)
       if (first) updateServer()
-      await a.restart()
-      await a.on(async () => { for (const d of Object.values(saved())) expect(newDayForm(d)).toBe(d) })
+      await update(a)
+      await a.on(async () => { for (const d of Object.values(savedDays())) expect(newDayForm(d)).toBe(d) })
       await settle(a)
       if (!first) updateServer()
       await settle(a)
       await a.restart()
       await settle(a)
       expect(a.S.dayForm).toEqual(NEW)
-      await a.on(async () => { expect(saved()).toEqual(NEW) })
+      await a.on(async () => { expect(savedDays()).toEqual(NEW) })
       expect(a.S.workouts).toEqual(WORKOUTS)
       expect(server.doc().dayForm).toEqual(NEW)
       expect(server.sent()).toEqual([])
@@ -262,21 +256,21 @@ describe('in a copy with a damaged row', () => {
     await damage(lost, opts)
     later()
     updateServer()
-    await a.restart()
+    await update(a)
     await settle(a)
     expect(server.sent().map(c => [c.id, c.at, c.data])).toEqual([['2026-11-09', at, mineNow]])
     expect(a.S.dayForm).toEqual({ ...NEW, '2026-11-09': mineNow })
     expect(a.S.workouts).toEqual(WORKOUTS)
   })
 
-  it.each([['gym_records'], ['gym_state_v1'], ['gym_set_aside']])('without room for %s at the start: turned in memory, and saved so later', async key => {
+  it.each([[SAVE], ['gym_set_aside']])('without room for %s at the start: turned in memory, and saved so later', async key => {
     const at = clock
     await answeredBefore(a, '2026-11-09', mine, at)
     await damage(lost)
     later()
     updateServer()
     await a.on(async () => { refuse = k => k === key })
-    await a.restart()
+    await update(a)
     expect(a.S.dayForm).toEqual({ ...NEW, '2026-11-09': mineNow })
     refuse = () => false
     await a.update(s => { s.restSec = 75 })
@@ -290,7 +284,7 @@ describe('in a copy with a damaged row', () => {
 })
 
 it('a copy kept at a sign-out before the update comes back turned round, its unsent day with its own time', async () => {
-  await a.restart()
+  await update(a)
   updateServer()
   await settle(a)
   const at = clock
@@ -300,7 +294,7 @@ it('a copy kept at a sign-out before the update comes back turned round, its uns
   const was = { ...OLD, '2026-11-11': { energy: 1, stress: 4, _ts: a.S.dayForm['2026-11-11']?._ts ?? at } }
   // As the version before kept it: the days in their old form, and what the sync knew of them.
   await a.on(async () => {
-    const all = JSON.parse(localStorage.getItem('gym_stash'))
+    const all = saved().stashes
     const [kept] = Object.values(all)
     for (const [d, data] of Object.entries(was)) {
       const key = 'day_form:' + d
@@ -309,7 +303,7 @@ it('a copy kept at a sign-out before the update comes back turned round, its uns
     }
     for (const c of kept.sync.inflight ?? []) if (was[c.id]) c.data = was[c.id]
     kept.state.dayForm = clone(was)
-    localStorage.setItem('gym_stash', JSON.stringify(all))
+    putSave({ stashes: all })
   })
   later()
   a.link = 'up'

@@ -18,8 +18,9 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => false }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, saved, savedCopy, savedRecs, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, d = '2026-10-01') => ({ id, d, start: 1, end: 2, entries: [] })
@@ -57,9 +58,9 @@ async function drain() {
 }
 
 // Signed in as A on a copy in step with A's server.
-function asA() {
+async function asA() {
   serverOf('acct-a').markInStep('acct-a')
-  localStorage.setItem('gym_owner', 'acct-a')
+  await reopen()
   useStore.setState({ S: { ...clone(DEF), ...serverOf('acct-a').doc() }, user: null, ready: true })
   useStore.getState().setUser(A)
 }
@@ -80,12 +81,12 @@ async function switchToB() {
   }
   return { adoption, settle }
 }
-const marker = () => JSON.parse(localStorage.getItem('gym_records'))
-const stashFor = uid => Object.values(JSON.parse(localStorage.getItem('gym_stash') || '{}')).find(e => e.uid === uid)
+const marker = () => savedRecs()
+const stashFor = uid => Object.values(saved().stashes).find(e => e.uid === uid)
 const noneOfA = S => ids(S.workouts).filter(id => id.startsWith('a'))
 
-beforeEach(() => {
-  emptied(useStore)
+beforeEach(async () => {
+  localStorage.clear(); await reopen()
   calls = []
   servers = {}
   for (const [uid, doc] of [['acct-a', SERVER_A], ['acct-b', SERVER_B]]) {
@@ -108,7 +109,7 @@ afterEach(async () => {
 
 describe('a push answered after another account signed in', () => {
   it('a 200 for A leaves B\'s records, status and copy alone, and A\'s change stays kept for A', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
@@ -134,7 +135,7 @@ describe('a push answered after another account signed in', () => {
   })
 
   it('A\'s records in a late answer reach nothing of B\'s, and nothing of A\'s is sent under B', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
@@ -162,7 +163,7 @@ describe('a push answered after another account signed in', () => {
   })
 
   it('a failed push for A does not mark B\'s copy owed or its status failed', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.restSec = 77 })
     useStore.getState().pushState()
     await flush()
@@ -177,14 +178,14 @@ describe('a push answered after another account signed in', () => {
     const st = useStore.getState()
     expect(st.sync.status).toBe('ok')
     expect(st.sync.lastError).toBeNull()
-    expect(localStorage.getItem('gym_dirty')).toBeNull()
+    expect(useStore.getState().unsyncedChanges().owed).toBe(false)
     expect(st.unsyncedChanges().owed).toBe(false)
   })
 })
 
 describe('a pull answered after another account signed in', () => {
   it('A\'s records never reach B\'s copy, storage or pushes, and B adopts its own', async () => {
-    asA()
+    await asA()
     serverOf('acct-a').write({ ...serverOf('acct-a').doc(), workouts: [workout('a1'), workout('a-remote', '2026-10-05')] })
     useStore.getState().pullState()
     await flush()
@@ -204,12 +205,12 @@ describe('a pull answered after another account signed in', () => {
     expect(st.S.unit).toBe('lb')
     expect(marker().owner).toBe('acct-b')
     expect(Object.keys(marker().known).filter(k => k.startsWith('workout:a'))).toEqual([])
-    expect(noneOfA(JSON.parse(localStorage.getItem('gym_state_v1')))).toEqual([])
+    expect(noneOfA(savedCopy())).toEqual([])
     expect(sentSince(from).filter(c => c.id.startsWith('a'))).toEqual([])
   })
 
   it('B\'s sign-in reads its own copy at once instead of waiting for A\'s read', async () => {
-    asA()
+    await asA()
     useStore.getState().pullState()
     await flush()
     const getA = call('GET')
@@ -231,7 +232,7 @@ describe('a pull answered after another account signed in', () => {
     // real millisecond, so "confirmed" and "confirmed nothing" can be told apart.
     let now = Date.now()
     vi.spyOn(Date, 'now').mockImplementation(() => ++now)
-    asA()
+    await asA()
     window.dispatchEvent(new Event('online'))   // checkRev(true)
     await flush()
     const getA = call('GET')
@@ -272,7 +273,7 @@ describe('an adoption interrupted by another sign-in', () => {
     let st = useStore.getState()
     expect(noneOfA(st.S)).toEqual([])
     expect(st.sync.held).toBe(true)
-    expect(JSON.parse(localStorage.getItem('gym_adopt'))).toMatchObject({ uid: 'acct-b' })
+    expect(saved().adopt).toMatchObject({ uid: 'acct-b' })
     expect(marker()?.owner).not.toBe('acct-a')
     await adoptA
 
@@ -291,7 +292,7 @@ describe('an adoption interrupted by another sign-in', () => {
 
 describe('a request answered after the device was signed out', () => {
   it('the session ending (no user) drops a late answer without a retry', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     useStore.getState().pushState()
     await flush()
@@ -310,7 +311,7 @@ describe('a request answered after the device was signed out', () => {
 
 describe('one account, nothing switched: sync as before', () => {
   it('a record the server kept comes into the copy, and what still differs goes up', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.workouts.push(workout('a-new', '2026-10-02')) })
     const push = useStore.getState().pushState()
     await flush()
@@ -322,7 +323,7 @@ describe('one account, nothing switched: sync as before', () => {
   })
 
   it('a pull still takes what another device wrote', async () => {
-    asA()
+    await asA()
     serverOf('acct-a').write({ ...serverOf('acct-a').doc(), workouts: [workout('a1'), workout('a2')] })
     const pull = useStore.getState().pullState()
     await flush()
@@ -333,7 +334,7 @@ describe('one account, nothing switched: sync as before', () => {
   })
 
   it('a push asked for while one is in flight still goes after it', async () => {
-    asA()
+    await asA()
     useStore.getState().update(s => { s.restSec = 61 })
     const first = useStore.getState().pushState()
     await flush()

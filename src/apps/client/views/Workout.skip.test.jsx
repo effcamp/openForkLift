@@ -7,7 +7,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { upcomingSets } from '../lib/live-activity.ts'
 import { nextSetAfter } from '../lib/rest-next.ts'
 import { nextOpenSet } from '../lib/workout-keys.ts'
-import { workoutShape } from '../store/profile/saving.ts'
 import { useCircuit } from '../store/useCircuit.ts'
 import { DEF, useStore } from '../store/useStore.ts'
 import { useUI } from '../store/useUI.ts'
@@ -177,11 +176,6 @@ describe('what asks for the next set', () => {
     expect(nextOpenSet(entries, 0)).toMatchObject({ idx: 1, i: 0 })
     expect(nextSetAfter(active, 0)).toEqual({ idx: 1, i: 0 })
     expect(upcomingSets({ ...clone(DEF), active }).map(x => x.entryIdx)).toEqual([1])
-  })
-
-  it('has the other devices told when an exercise is skipped', () => {
-    const of = extra => workoutShape({ id: 'a', start: 1, entries: [lift('1001', [false], extra)] })
-    expect(of({ skipped: true })).not.toBe(of({}))
   })
 })
 

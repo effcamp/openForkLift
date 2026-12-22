@@ -1,6 +1,5 @@
 import { type Ctx } from './context.ts'
 import { DEF, asState, clone } from './defaults.ts'
-import { markOwed } from './owed.ts'
 import { persist } from './saving.ts'
 import { type State, type Workout } from '@forklift/core/model'
 import { refillIfComplete } from '@forklift/core/rotation'
@@ -39,5 +38,4 @@ export function carryActive(
 // Take the server's copy as this device's own, timestamp and all (see persist).
 export function adopt(ctx: Ctx, next: State) {
   persist(ctx, next, false, false)
-  markOwed(ctx, false)
 }

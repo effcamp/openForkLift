@@ -17,6 +17,7 @@ vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast: vi.fn() }) } }
 
 import { DEF, useStore } from './useStore.ts'
 import { exportBackupZip, readBackupFile } from '../lib/backup-media.ts'
+import { savedCopy } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const RUNS = { numRuns: Number(process.env.PROPERTY_RUNS) || 40 }
@@ -66,9 +67,9 @@ afterEach(() => { localStorage.clear(); useStore.setState({ S: clone(DEF), user:
 const restore = async file => {
   const { state } = await readBackupFile(file)
   useStore.getState().importBackup(state)
+  await Promise.resolve() // saved once what runs is through
   return useStore.getState().S
 }
-const saved = () => JSON.parse(localStorage.getItem('gym_state_v1'))
 
 describe('a backup brings back everything it was made from', () => {
   it('as JSON (Export backup), and still after a restart', async () => {
@@ -77,7 +78,7 @@ describe('a backup brings back everything it was made from', () => {
       const json = JSON.stringify(P, null, 2)   // Settings.jsx doExport
       const S = await restore(new File([json], 'opengym-backup.json', { type: 'application/json' }))
       expect(view(S)).toEqual(view(P))
-      expect(view(saved())).toEqual(view(P))
+      expect(view(savedCopy())).toEqual(view(P))
     }), RUNS)
   })
 

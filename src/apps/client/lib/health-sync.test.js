@@ -7,22 +7,10 @@ const h = vi.hoisted(() => {
   return { files: new Map(), calls: [], status: { status: 'available', granted: false }, grant: true, fail: null, platform: 'android', plugins: [] }
 })
 
-vi.mock('@capacitor/filesystem', () => ({
-  Directory: { Data: 'DATA' },
-  Encoding: { UTF8: 'utf8' },
-  Filesystem: {
-    readFile: async ({ path }) => {
-      if (!h.files.has(path)) throw new Error('File does not exist')
-      return { data: h.files.get(path) }
-    },
-    writeFile: async ({ path, data }) => { h.files.set(path, data) },
-    rename: async ({ from, to }) => { h.files.set(to, h.files.get(from)); h.files.delete(from) },
-  },
-}))
 vi.mock('@capacitor/app', () => ({ App: { addListener: () => ({ remove() {} }) } }))
-vi.mock('@capacitor/core', () => ({
+vi.mock('@capacitor/core', async () => { const { saveFilePlugin } = await import('../test/utils/phone-files.ts'); return {
   Capacitor: { getPlatform: () => h.platform },
-  registerPlugin: name => (h.plugins.push(name), {
+  registerPlugin: name => name === 'SaveFile' ? saveFilePlugin(h) : (h.plugins.push(name), {
     status: async () => ({ ...h.status }),
     requestPermissions: async arg => {
       h.calls.push(arg ? ['request', arg] : ['request'])
@@ -40,7 +28,7 @@ vi.mock('@capacitor/core', () => ({
     },
     openSettings: async () => {},
   }),
-}))
+} })
 
 const at = (d, hh) => new Date(2026, 8, d, hh).getTime()
 const workout = (id, d) => ({ id, d: `2026-09-${d}`, start: at(d, 18), end: at(d, 19), name: 'Push',
@@ -48,7 +36,7 @@ const workout = (id, d) => ({ id, d: `2026-09-${d}`, start: at(d, 18), end: at(d
 const state = (workouts, bodyweight = []) => ({ unit: 'kg', workouts, bodyweight })
 const writes = () => h.calls.filter(c => c[0] === 'write').map(c => c[1])
 const removes = () => h.calls.filter(c => c[0] === 'remove').map(c => c[1])
-const file = () => JSON.parse(h.files.get('opengym-health.json') || 'null')
+const file = () => JSON.parse(h.files.get('DATA/opengym-health.json') || 'null')
 
 let hs
 beforeEach(async () => {
@@ -62,7 +50,7 @@ describe('off (the default)', () => {
     await hs.loadHealth()
     await hs.syncHealth(state([workout('w1', 17)]))
     expect(h.calls).toEqual([])
-    expect(h.files.has('opengym-health.json')).toBe(false)
+    expect(h.files.has('DATA/opengym-health.json')).toBe(false)
   })
 })
 
@@ -234,7 +222,7 @@ describe('active energy', () => {
   it('asks once for calories, then writes the estimate with each session', async () => {
     h.status = { status: 'available', granted: true, calories: false }
     h.grantKcal = true
-    h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {} }))
+    h.files.set('DATA/opengym-health.json', JSON.stringify({ on: true, written: {} }))
     await hs.loadHealth()
     await hs.syncHealth(state([workout('w1', 17)]))
     expect(h.calls.filter(c => c[0] === 'request')).toEqual([['request', { read: [], write: ['calories'] }]])
@@ -244,7 +232,7 @@ describe('active energy', () => {
   it('never asks again after a no, and writes without calories', async () => {
     h.status = { status: 'available', granted: true, calories: false }
     h.grantKcal = false
-    h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {} }))
+    h.files.set('DATA/opengym-health.json', JSON.stringify({ on: true, written: {} }))
     await hs.loadHealth()
     await hs.syncHealth(state([workout('w1', 17)]))
     await hs.syncHealth(state([workout('w1', 17), workout('w2', 18)]))
@@ -256,7 +244,7 @@ describe('active energy', () => {
 // v1.4.5 (TestFlight 59): a record the store would refuse never goes, and one it refused anyway is
 // not tried again at every sync and every launch.
 describe('records the stores refuse', () => {
-  const on = () => { h.status = { status: 'available', granted: true, calories: true }; h.files.set('opengym-health.json', JSON.stringify({ on: true, written: {}, kcalAsked: true })) }
+  const on = () => { h.status = { status: 'available', granted: true, calories: true }; h.files.set('DATA/opengym-health.json', JSON.stringify({ on: true, written: {}, kcalAsked: true })) }
   it('a workout left open for more than a day goes without calories', async () => {
     on()
     await hs.loadHealth()

@@ -24,6 +24,7 @@ import History from '../views/History.tsx'
 import Stats from '../views/Stats.tsx'
 import Library from '../views/Library.tsx'
 import StructuralBalance from '../views/StructuralBalance.tsx'
+import { savedCopy } from './utils/saved.ts'
 // A profile as this app takes it from the server: through its records, laid over the defaults.
 const fromServer = S => Object.assign(JSON.parse(JSON.stringify(DEF)), joinProfile(splitProfile(JSON.parse(JSON.stringify(S)))))
 
@@ -175,10 +176,11 @@ describe('exercise ids this build does not know', () => {
     expectKept(S, { active: false })
   })
 
-  it('a save, a sync merge and an adopted server copy carry it through untouched', () => {
+  it('a save, a sync merge and an adopted server copy carry it through untouched', async () => {
     seed()
     act(() => useStore.getState().update(s => { s.restSec = 120 }))
-    const saved = JSON.parse(localStorage.getItem('gym_state_v1'))
+    await Promise.resolve() // saved once what runs is through
+    const saved = savedCopy()
     expectKept(saved)
     // The server's copy names the id; this device's older copy does not have it yet.
     const server = clone(saved); delete server.active

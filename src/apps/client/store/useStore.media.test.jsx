@@ -16,10 +16,10 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { createMediaStore, memoryBackend, _setMediaStore } from '../lib/media-store.ts'
-import { _resetMediaOwed, registerMediaRunner } from '../lib/media-owed.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { createMediaStore, memoryBackend } from '../lib/media-store.ts'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, saved, useStore } from '../test/utils/saved.ts'
 
 const clone = value => JSON.parse(JSON.stringify(value))
 const USER = { id: 'user-1', name: 'One' }
@@ -30,14 +30,20 @@ const ref = { kind: 'image', hash: A, mime: 'image/webp', size: 3, width: 8, hei
 const withPhoto = () => ({ ...clone(DEF), _ts: 100, customEx: [{ id: 'c1', n: 'sandbag carry', bp: 'back', custom: true, media: clone(ref) }] })
 const tick = () => new Promise(r => setTimeout(r, 0))
 
-let media
-beforeEach(async () => {
-  emptied(useStore)
-  localStorage.setItem('gym_owner', USER.id)
-  api.mockReset(); toast.mockReset()
+let media, _setMediaStore, _resetMediaOwed, registerMediaRunner
+// Another start of the app, with the photos and videos there are.
+async function openWithMedia(part) {
+  await reopen(part)
+  ;({ _setMediaStore } = await import('../lib/media-store.ts'))
+  ;({ _resetMediaOwed, registerMediaRunner } = await import('../lib/media-owed.ts'))
   _resetMediaOwed()
-  media = createMediaStore(memoryBackend())
   _setMediaStore(media)
+}
+beforeEach(async () => {
+  localStorage.clear()
+  api.mockReset(); toast.mockReset()
+  media = createMediaStore(memoryBackend())
+  await openWithMedia({ owner: USER.id })
   useStore.setState({ S: clone(DEF), user: null, ready: false, sync: { ...fresh }, config: null })
 })
 afterEach(() => {
@@ -48,13 +54,16 @@ afterEach(() => {
 })
 
 // The server holds `S` and this device agrees with it.
-const inStep = S => recordServer(api, S, { fallback: async () => ({ ok: true }) }).markInStep(USER.id)
+const inStep = async S => {
+  recordServer(api, S, { fallback: async () => ({ ok: true }) }).markInStep(USER.id)
+  await openWithMedia()
+  useStore.setState({ S, user: USER, ready: true, sync: { ...fresh } })
+}
 // Signed in, with a copy the server already has (the push lands, nothing else is owed).
 async function signedInWithPendingPhoto() {
   await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: true })
   await media.put(P, new Blob(['abc']), { mime: 'image/webp', pending: false })
-  useStore.setState({ S: withPhoto(), user: USER, ready: true, sync: { ...fresh } })
-  inStep(withPhoto())
+  await inStep(withPhoto())
 }
 
 describe('owed photos and videos', () => {
@@ -82,9 +91,9 @@ describe('owed photos and videos', () => {
     const r = await useStore.getState().signOut({ force: true })
     expect(r).toMatchObject({ owed: true, media: 1, stashed: true })
     expect(useStore.getState().S.customEx).toEqual([])
-    const stash = JSON.parse(localStorage.getItem('gym_stash'))
+    const stash = saved().stashes
     expect(Object.values(stash)[0].state.customEx[0].media.hash).toBe(A)
-    expect(await useStore.getState().stashedMediaHashes()).toEqual(new Set([A, P]))
+    expect(await useStore.getState().savedMediaHashes()).toEqual(new Set([A, P]))
     // The purge runs after the wiped copy is written; waited for, not slept on, so a slow CI
     // runner cannot look before it has happened.
     await vi.waitFor(async () => expect(await media.has('c'.repeat(64))).toBe(false), { timeout: 3000 })
@@ -95,8 +104,7 @@ describe('owed photos and videos', () => {
   it('a sign-out takes the account\'s files even when its copy no longer refers to any (a photo removed a moment ago)', async () => {
     await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: false })
     await new Promise(r => setTimeout(r, 5))   // put before the sign-out, not during it
-    useStore.setState({ S: { ...clone(DEF), _ts: 100 }, user: USER, ready: true, sync: { ...fresh } })
-    inStep({ ...clone(DEF), _ts: 100 })
+    await inStep({ ...clone(DEF), _ts: 100 })
     expect(await useStore.getState().signOut()).toEqual({ owed: false })
     await vi.waitFor(async () => expect(await media.has(A)).toBe(false), { timeout: 3000 })   // the purge runs after the wiped copy is written
   })
@@ -104,10 +112,11 @@ describe('owed photos and videos', () => {
   it('a different account signing in keeps the previous one\'s waiting photo aside, even with no workouts', async () => {
     await media.put(A, new Blob(['abc']), { mime: 'image/webp', pending: true })
     // The copy owes nothing else: no workouts, no routines — only the custom exercise and its photo.
+    await openWithMedia({ ownerName: 'One' })
     useStore.setState({ S: withPhoto(), user: null, ready: true, sync: { ...fresh } })
-    localStorage.setItem('gym_owner_name', 'One')
     useStore.getState().setUser({ id: 'user-2', name: 'Two' })
-    const stash = JSON.parse(localStorage.getItem('gym_stash'))
+    await Promise.resolve()
+    const stash = saved().stashes
     expect(Object.values(stash).map(e => e.uid)).toEqual([USER.id])
     expect(Object.values(stash)[0].state.customEx[0].media.hash).toBe(A)
     expect(useStore.getState().S.customEx).toEqual([])
@@ -150,8 +159,7 @@ describe('owed photos and videos of a logged workout', () => {
     await media.put(P, new Blob(['abc']), { mime: 'image/webp', pending: false })
     await media.put(V, new Blob(['abc']), { mime: 'video/mp4', pending: true })
     await media.put(VP, new Blob(['abc']), { mime: 'image/webp', pending: true })
-    useStore.setState({ S: withWorkoutMedia(), user: USER, ready: true, sync: { ...fresh } })
-    inStep(withWorkoutMedia())
+    await inStep(withWorkoutMedia())
   }
 
   it('a clip that has not reached the server is owed, counted once with its poster', async () => {
@@ -166,7 +174,7 @@ describe('owed photos and videos of a logged workout', () => {
     const r = await useStore.getState().signOut({ force: true })
     expect(r).toMatchObject({ owed: true, media: 1, stashed: true })
     expect(useStore.getState().S.workouts).toEqual([])
-    expect(await useStore.getState().stashedMediaHashes()).toEqual(new Set([A, P, V, VP]))
+    expect(await useStore.getState().savedMediaHashes()).toEqual(new Set([A, P, V, VP]))
     await new Promise(r => setTimeout(r, 20))
     for (const h of [A, P, V, VP]) expect(await media.has(h)).toBe(true)
   })

@@ -16,6 +16,7 @@ import { api } from '../lib/api.ts'
 import { DEF, useStore } from './useStore.ts'
 import { recordServer } from './record-server.test-helper.js'
 import { convertStateUnit } from '@forklift/core/units'
+import { savedRecs } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const workout = (id, note, d = '2026-12-01') => ({ id, d, start: 1, end: 2, entries: [], ...(note ? { note } : {}) })
@@ -25,7 +26,7 @@ const note = (id = 'w1') => store().S.workouts.find(w => w.id === id)?.note
 const edit = (id, text) => store().update(s => { s.workouts.find(w => w.id === id).note = text })
 const drop = id => store().update(s => { s.workouts = s.workouts.filter(w => w.id !== id) })
 const restore = () => store().update(s => { s.workouts.unshift(workout('w1', 'first')) })
-const cursor = () => JSON.parse(localStorage.getItem('gym_records')).cursor
+const cursor = () => savedRecs().cursor
 
 let server, uid, n = 0
 let held = null // the answers waiting, while they are held: { method, let: in it goes, lose: it never arrives }

@@ -5,7 +5,7 @@
  *
  * Directory.Library is the app's files directory. Android's cloud backup is told to leave the folder out
  * (res/xml/backup_rules.xml): Auto Backup skips an app's WHOLE backup once it passes 25 MB, and
- * that would take the state mirror down with the videos.
+ * that would take everything else down with the videos.
  *
  * Files are shown by their file URL through the WebView's local server — no copy into memory,
  * and a long video can seek. That server types a file by its extension and will not hand a

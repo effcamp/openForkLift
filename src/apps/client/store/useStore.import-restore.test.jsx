@@ -15,8 +15,9 @@ const { toast } = vi.hoisted(() => ({ toast: vi.fn() }))
 vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast }) } }))
 
 import { api } from '../lib/api.ts'
-import { DEF, useStore } from './useStore.ts'
-import { emptied, recordServer } from './record-server.test-helper.js'
+import { DEF } from './profile/defaults.ts'
+import { recordServer } from './record-server.test-helper.js'
+import { reopen, useStore } from '../test/utils/saved.ts'
 
 const clone = v => JSON.parse(JSON.stringify(v))
 const ids = xs => (xs || []).map(x => x.id).sort()
@@ -25,8 +26,8 @@ const T = Date.now() - 86400e3
 
 let srv, backup, other, seenByB
 const doc = () => srv.doc()
-beforeEach(() => {
-  emptied(useStore); api.mockReset(); toast.mockReset()
+beforeEach(async () => {
+  localStorage.clear(); await reopen(); api.mockReset(); toast.mockReset()
   const uid = 'u-' + Math.random().toString(36).slice(2)
   // w1..w3 logged and synced; the backup holds them; w4 logged; then w2 deleted
   const synced = { ...clone(DEF), workouts: [workout('w1', T - 3e6), workout('w2', T - 2e6), workout('w3', T - 1e6)] }
@@ -35,6 +36,7 @@ beforeEach(() => {
   srv.write({ ...srv.doc(), workouts: [...synced.workouts, workout('w4', Date.now() - 5000)] }, Date.now() - 5000)
   srv.write({ ...srv.doc(), workouts: srv.doc().workouts.filter(w => w.id !== 'w2') }, Date.now() - 4000)
   srv.markInStep(uid)
+  await reopen()
   useStore.setState({ S: { ...clone(DEF), ...srv.doc() }, user: { id: uid }, ready: true, sync: { offline: false, pending: false, lastSynced: 0 } })
   // device B, in step too, then offline with an unsent workout
   seenByB = srv.seen()
@@ -68,8 +70,10 @@ describe('a restored backup brings back what it holds, and it stays', () => {
   it('"Replace" wins over another device\'s older unsent edit of an entry it replaces, not over a later one', async () => {
     // the server's w3 was corrected after the backup was made; B, offline, changed its note too
     srv.write({ ...doc(), workouts: doc().workouts.map(w => (w.id === 'w3' ? { ...w, note: 'server' } : w)) }, Date.now() - 3000)
-    useStore.setState({ S: { ...useStore.getState().S, ...doc() } })
-    srv.markInStep(useStore.getState().user.id)
+    const { user } = useStore.getState()
+    srv.markInStep(user.id)
+    await reopen()
+    useStore.setState({ user, ready: true })
     seenByB = srv.seen()
     other = doc()
     other.workouts.find(x => x.id === 'w3').note = 'B before'

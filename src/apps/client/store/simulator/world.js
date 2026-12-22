@@ -9,7 +9,7 @@
 import { AsyncLocalStorage } from 'node:async_hooks'
 import { instantAt } from '@forklift/core/time'
 import { pretendServer } from '@forklift/db/pretend-server'
-import { phoneFiles } from '../../test/utils/phone-files.ts'
+import { phoneFiles, saveFilePlugin } from '../../test/utils/phone-files.ts'
 
 const running = new AsyncLocalStorage()
 const real = { setTimeout, clearTimeout, setImmediate, Date, random: Math.random, localStorage: globalThis.localStorage }
@@ -272,16 +272,18 @@ const storage = {
 
 // The phone's files (test/utils/phone-files.ts, which does as Android does). Each step of a write or a move may be
 // the one the app is stopped at, and a write that does not fit is refused halfway.
-const filesOf = d => phoneFiles({
+const stepsOf = d => ({
   files: d.files,
   async at(step, path) {
-    if (!writes()) await new Promise(() => {})
+    if (step === 'read' ? here().dead : !writes()) await new Promise(() => {})
     if (step !== 'written' || size(d.files) + (d.files.get('DATA/' + path)?.length ?? 0) <= d.disk) return
     d.refused.files++
     throw new Error('No space left on device')
   },
-}).Filesystem
-export const Filesystem = Object.fromEntries(['readFile', 'writeFile', 'rename', 'deleteFile'].map(name => [name, o => (here().device.fs ??= filesOf(here().device))[name](o)]))
+})
+export const Filesystem = Object.fromEntries(['readFile', 'writeFile', 'rename', 'deleteFile'].map(name => [name, o => (here().device.fs ??= phoneFiles(stepsOf(here().device)).Filesystem)[name](o)]))
+/** The app's own plugin for whole files (SaveFile.java). */
+export const SaveFile = Object.fromEntries(['read', 'write', 'drop'].map(name => [name, o => (here().device.saveFile ??= saveFilePlugin(stepsOf(here().device)))[name](o)]))
 /** The phone's secure storage, where the app keeps its token. */
 export const SecureStorage = {
   get: async k => here().device.secrets.get(k) ?? null,
