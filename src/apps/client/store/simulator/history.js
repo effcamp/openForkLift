@@ -12,15 +12,17 @@ const SLACK = 10_000
 
 export function createHistory(first) {
   const records = new Map()
+  /** How much was looked at, and in how much of it more than one end was right. */
+  const judged = { records: 0, open: 0 }
   for (const [key, was] of first) records.set(key, [{ i: 0, at: -Infinity, by: 'start', ...was, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
 
   const of = key => {
     if (!records.has(key)) records.set(key, [{ i: 0, at: -Infinity, by: 'start', t: undefined, before: null, firm: true, timed: true, unit: 'kg', knows: [] }])
     return records.get(key)
   }
-  // The last edit that left what is shown. A record that was only moved in its list shows what the edit before left.
+  // The last edit that left what is shown.
   const shownFrom = (key, was) => {
-    const same = key === 'unit' ? e => e.mark === was?.mark : e => e.t === was?.t && !e.moved
+    const same = key === 'unit' ? e => e.mark === was?.mark : e => e.t === was?.t
     return of(key).findLast(same)?.i ?? -1
   }
   /** Whether `f` is surely the later edit of the two: made on what `e` left, on the same device, or by the clock. */
@@ -37,7 +39,7 @@ export function createHistory(first) {
   }
 
   return {
-    records, shownFrom,
+    judged,
     /** What a screen showed before and after an edit by `by`; `how`: whether the time of it can be told, and more. */
     note(before, after, how) {
       const made = []
@@ -52,16 +54,14 @@ export function createHistory(first) {
       }
       return made
     },
-    /** A list put in another order writes the whole record of what was moved: what it showed then may stand. */
-    noteMoved(before, how) {
-      for (const [key, was] of before)
-        if (key.startsWith('routine ')) of(key).push({ ...how, i: of(key).length, t: was.t, n: was.n, before: was.t, saw: shownFrom(key, was), firm: false, moved: true, unit: before.get('unit').t, knows: switchesIn(before.get('unit')) })
-    },
-
-    /** The server is put back to an older copy, which shows `kept[0]`; the others are what the signed-in devices show.
-        An edit that nobody of these has, or had and changed since, may be gone for good. */
-    notePutBack(kept) {
+    /** The server showed `was`, and is put back to an older copy that shows `is`; `devices`: what the signed-in ones
+        show. An edit that nobody has now, or had and changed since, may be gone for good. Not one that nobody had
+        before that either: that one was lost already, or is kept somewhere to come back. */
+    notePutBack(was, is, devices) {
+      const kept = [is, ...devices]
       for (const [key, edits] of records) {
+        const may = mayStand(key, edits)
+        if (![was, ...devices].some(shows => may.some(e => stands(key, e, shows.get(key))))) continue
         const there = kept.map(shows => shownFrom(key, shows.get(key)))
         for (const e of edits) if (e.i > 0 && !there.some(i => i === e.i || (i > e.i && after(key, edits[i], e)))) e.firm = false
       }
@@ -73,11 +73,15 @@ export function createHistory(first) {
       for (const [key, edits] of records) {
         if (skip(key)) continue
         const got = is.get(key)
-        const may = edits.filter(e => !edits.some(f => f.firm && after(key, f, e)))
+        const may = mayStand(key, edits)
+        judged.records++
+        if (new Set(may.map(e => e.t)).size > 1) judged.open++
         const right = may.filter(e => stands(key, e, got))
         if (right.length) {
           const numbers = right.map(e => numbersOf(e, is.get('unit').t))
-          if (got?.n !== undefined && !right.some((e, i) => e.n === undefined || numbers[i].some(n => Math.abs(n - got.n) < 0.8)))
+          // Two weigh-ins of one day show no one weight.
+          const two = got?.n === undefined && !right.some(e => e.t === got?.t)
+          if (got && !two && !right.some((e, i) => e.n === undefined || numbers[i].some(n => near(n, got.n))))
             out.push({ kind: 'weight', key, text: `${key} says ${got.n} ${is.get('unit').t}, and should say ${numbers.flat().map(n => Math.round(n * 10) / 10).join(' or ')}` })
           continue
         }
@@ -90,13 +94,23 @@ export function createHistory(first) {
     },
   }
 
+  // The edits of a record that no other is surely later than.
+  function mayStand(key, edits) {
+    return edits.filter(e => !edits.some(f => f.firm && after(key, f, e)))
+  }
+
   // Whether what a copy shows is what this edit left. Two devices that each correct one day's weigh-in may leave
   // both: what the last edit left has to be there, and with it only what that device had not seen.
   function stands(key, e, got) {
     if (!key.startsWith('weigh-in')) return e.t === got?.t
-    const times = t => t?.split('+') ?? []
-    const [there, left, seen] = [times(got?.t), times(e.t), times(e.before)]
-    return left.every(t => there.includes(t)) && there.every(t => left.includes(t) || !seen.includes(t))
+    const [there, left, seen] = [times(got?.t), times(e.t), readingsBefore(key, e)]
+    return left.every(t => there.includes(t)) && there.every(t => left.includes(t) || !seen.has(t))
+  }
+  // The readings an edit was made on, those that they had taken the place of, and so on.
+  function readingsBefore(key, e) {
+    const seen = new Set(times(e.before))
+    for (const t of seen) for (const f of of(key)) if (times(f.t).includes(t) && !times(f.before).includes(t)) for (const old of times(f.before)) seen.add(old)
+    return seen
   }
 
   // The weight an edit left, in the unit of the end: the switches it did not know of are carried out on it, in the
@@ -117,4 +131,7 @@ export function createHistory(first) {
     return out.length ? out : [e.n, converted(e.n, 'kg', 'lb'), converted(e.n, 'lb', 'kg')]
   }
 }
+const times = t => t?.split('+') ?? []
+/** Whether a weight is the one it should be, but for the rounding of a unit switch. */
+export const near = (a, b) => Math.abs(a - b) < 0.8
 const said = t => (t === undefined ? 'not there' : `"${t}"`)

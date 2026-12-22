@@ -29,6 +29,10 @@ export const FAULTS = {
       return server.applyChanges(changes)
     },
   },
+  'an edit takes something else with it': {
+    kind: 'gone',
+    edit(S) { S.workouts = S.workouts.slice(1) },
+  },
   'a deletion comes back': {
     kind: 'came back',
     push: (server, _d, changes) => changes.flatMap(c => (c.deleted ? [{ opId: c.opId, status: 'ok', version: c.baseVersion, seq: server.cursor() }] : server.applyChanges([c]))),

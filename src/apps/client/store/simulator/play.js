@@ -4,8 +4,8 @@
 
    A run is a list of steps written out before it starts, so that a seed gives the same run every time, and a list
    that fails can be cut down to the few steps that matter. */
-import { EDITS, PROFILE, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
-import { createHistory } from './history.js'
+import { EDITS, PROFILE, converted, copyOf, edit, inStep, leave, openApp, routineOrder, shown, signIn, mustSignIn, signedIn, switchUnit, unlike, usable } from './app.js'
+import { createHistory, near } from './history.js'
 import { START, createWorld, fill, randomFrom, used } from './world.js'
 
 const HOUR = 3_600_000
@@ -60,7 +60,8 @@ export function writeRun(seed) {
 
 // ---------------------------------------------------------------- playing it
 
-/** Plays a run, and answers { problems, log }: what is wrong at the end, and what happened. */
+/** Plays a run, and answers { problems, log, judged }: what is wrong at the end, what happened, and how much could
+    be told: records looked at, those with more than one right end (`open`), and whether the order was sure. */
 export async function play(run, { fault = {}, trace = false } = {}) {
   const w = createWorld({ page: run.page })
   Object.assign(w.fault, fault)
@@ -84,7 +85,7 @@ export async function play(run, { fault = {}, trace = false } = {}) {
     game.problems.push({ kind: 'crash', text: 'an error: ' + e.message })
   }
   for (const d of devices) w.kill(d)
-  return { problems: game.problems, log: game.log }
+  return { problems: game.problems, log: game.log, judged: { ...game.history.judged, order: game.order.sure } }
 
   function inside(d, run) { return w.inside(d.process, () => run(d.process)) }
 }
@@ -140,15 +141,23 @@ const describe = (is, was) => {
   return out.join(', ')
 }
 
-// The edit in the history, from what the screen showed before and after.
+// What a button did in the app, against what it is for: that is worked out here, on a copy.
+function compare(game, s, should, is) {
+  for (const key of new Set([...should.keys(), ...is.keys()])) {
+    const [a, b] = [should.get(key), is.get(key)]
+    if (a?.t === b?.t && (a?.n === undefined ? b?.n === undefined : near(a.n, b.n))) continue
+    const say = r => (r ? `"${r.t}"${r.n === undefined ? '' : ` (${r.n})`}` : 'not there')
+    game.problems.push({ kind: b || !a ? 'edit lost' : 'gone', text: `step ${s.n} (${s.what ?? 'unit switch'}) left ${key} ${say(b)} on the screen, and should leave ${say(a)}` })
+  }
+}
+
+// The edit in the history, from what the screen showed before and what it should show after.
 function noteEdit(game, by, [was, is], how) {
   const [before, after] = [shown(was, by), shown(is, by)]
   const made = game.history.note(before, after, { at: game.w.clock, by, ...how })
   const [ids, next] = [routineOrder(was), routineOrder(is)]
   const { order } = game
   const upToDate = String(ids) === String(order.ids)
-  const moved = ids.length === next.length && String(ids) !== String(next)
-  if (moved) game.history.noteMoved(before, { at: game.w.clock, by, timed: how.timed ?? true })
   if (String(ids) !== String(next) || made.some(e => e.t !== undefined && next.some(id => after.get('routine ' + id) && e.t === after.get('routine ' + id).t))) {
     if (upToDate) order.ids = next
     else order.sure = false
@@ -163,16 +172,27 @@ const STEPS = {
     const p = d.process
     if (!usable(p)) return false
     const was = copyOf(p)
-    let done = true
+    const should = clone(was)
     const filesRefused = d.refused.files
-    game.w.inside(p, () => edit(p, S => { done = EDITS[s.what](S, args(s, Date.now())) !== false }))
-    if (!done) return false
+    const done = game.w.inside(p, () => {
+      const does = EDITS[s.what](should, args(s, Date.now())) !== false
+      edit(p, S => {
+        EDITS[s.what](S, args(s, Date.now()))
+        game.w.fault.edit?.(S)
+      })
+      return does
+    })
     const is = copyOf(p)
-    const made = noteEdit(game, d.name, [was, is], { timed: d.clockKnown })
+    if (!p.dead) {
+      compare(game, s, shown(should, d.name), shown(is, d.name))
+      if (String(routineOrder(should)) !== String(routineOrder(is))) game.problems.push({ kind: 'order', text: `step ${s.n} (${s.what}) left the routines in the order ${routineOrder(is).join(' ')}, and should leave ${routineOrder(should).join(' ')}` })
+    }
+    if (!done) return false
+    const made = noteEdit(game, d.name, [was, should], { timed: d.clockKnown })
     for (const e of made) e.filesRefused = filesRefused
     d.unsaved.push(...made)
     if (p.dead) game.order.sure = false
-    say(`${s.what}: ${describe(shown(is, d.name), shown(was, d.name)) || routineOrder(is).join(' ')}`)
+    say(`${s.what}: ${describe(shown(should, d.name), shown(was, d.name)) || routineOrder(should).join(' ')}`)
     return true
   },
   unit(game, d, s, say) {
@@ -181,9 +201,12 @@ const STEPS = {
     const was = copyOf(p)
     const to = was.unit === 'lb' ? 'kg' : 'lb'
     game.w.inside(p, () => switchUnit(p, to, s.convert))
-    const is = copyOf(p)
-    if (is.unit !== to) return false
-    const made = game.history.note(shown(was, d.name), shown(is, d.name), { at: game.w.clock, by: d.name, timed: d.clockKnown, convert: s.convert })
+    const is = shown(copyOf(p), d.name)
+    // When the switch was made is the app's to say; what it does to the numbers is not.
+    const should = new Map([...shown(was, d.name)].map(([key, r]) => [key, r.n !== undefined && s.convert ? { ...r, n: converted(r.n, was.unit, to) } : r]))
+    should.set('unit', { ...is.get('unit'), t: to })
+    if (!p.dead) compare(game, s, should, is)
+    const made = game.history.note(shown(was, d.name), should, { at: game.w.clock, by: d.name, timed: d.clockKnown, convert: s.convert })
     for (const e of made) e.filesRefused = d.refused.files
     d.unsaved.push(...made)
     say(`switches to ${to}, ${s.convert ? 'converting the numbers' : 'keeping the numbers'}`)
@@ -260,11 +283,15 @@ const SERVER = {
   'put back'(game, { old }, say) {
     say(`is put back to ${game.backup.at ? 'the last backup' : 'how it was at first'}${old ? ', made by an older version' : ''}`)
     const { server } = game.w
+    const was = shown(server.profile())
     server.putBack(old ? { ...game.backup, starts: [] } : game.backup)
-    game.history.notePutBack([shown(server.profile()), ...game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process)))])
+    game.history.notePutBack(was, shown(server.profile()), game.devices.filter(d => signedIn(d.process)).map(d => shown(copyOf(d.process))))
     game.order.sure = false
   },
 }
+
+// Where its code runs: with the chance ids and the clock of the run, as an app's does.
+const ASSISTANT = { device: { name: 'assistant', skew: 0 }, dead: false }
 
 // The assistant reads the profile and writes what it changed in it, as an API token's write does.
 function assistant(game, s, say) {
@@ -272,7 +299,7 @@ function assistant(game, s, say) {
   const was = server.profile()
   const is = clone(was)
   if (['start workout', 'log a set', 'finish workout'].includes(s.what)) return
-  if (EDITS[s.what](is, args(s, clock)) === false) return
+  if (game.w.inside(ASSISTANT, () => EDITS[s.what](is, args(s, clock))) === false) return
   server.writeDiff(was, is, clock)
   noteEdit(game, 'assistant', [was, is], {})
   say(`${s.what}: ${describe(shown(is), shown(was)) || routineOrder(is).join(' ')}`)
@@ -308,12 +335,11 @@ async function settle(game) {
   }
   for (const d of devices) while (d.wire.length) await w.carry(d, 0, false)
   const first = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step' }]
-  if (!first.length) return
-  // What another start of the apps puts right is late, and not lost.
+  // Once more after another start of the apps: from what they had saved. What that puts right is late, and not lost.
   for (const d of devices) w.kill(d)
   const second = (await calm(game)) ? judge(game) : [{ kind: 'never in step', text: 'the devices do not get in step, also when they are started again' }]
   if (second.length) problems.push(...second)
-  else problems.push({ kind: 'late', text: 'until the apps are started again: ' + first.map(p => p.text).join('; ') })
+  else if (first.length) problems.push({ kind: 'late', was: [...new Set(first.map(p => p.kind))], text: 'until the apps are started again: ' + first.map(p => p.text).join('; ') })
 }
 
 // What is wrong now: the three things that have to hold.
@@ -342,26 +368,33 @@ function judge({ w, devices, history, order }) {
 export const KINDS = ['start', 'crash', 'gone', 'came back', 'edit lost', 'unit', 'weight', 'never in step', 'not the same', 'order', 'late']
 export const worst = problems => problems.toSorted((a, b) => KINDS.indexOf(a.kind) - KINDS.indexOf(b.kind))[0]
 
-/** The fewest steps of a run that still end in its worst kind of problem, tried for at most `tries` runs. */
-async function shorten(run, problems, again, tries = 250) {
+/** The fewest steps of a run that still end in its worst kind of problem, and by the same cause (`causeOf`: a known
+    one or none), as far as `ms` of trying gets. */
+async function shorten(run, problems, again, causeOf, ms) {
   const { kind } = worst(problems)
+  const until = performance.now() + ms
   let { steps } = run
-  let tried = 0
-  const fails = async some => (await again({ ...run, steps: some })).problems.some(p => p.kind === kind)
+  const cause = await causeOf(run, problems)
+  async function fails(some) {
+    const shorter = { ...run, steps: some }
+    const got = (await again(shorter)).problems
+    return got.some(p => p.kind === kind) && (await causeOf(shorter, got)) === cause
+  }
   // Ever smaller pieces of the list are left out, from its end; the smallest are single steps.
   for (let size = Math.ceil(steps.length / 2); size >= 1; size = size > 1 ? Math.ceil(size / 2) : 0) {
     for (let from = steps.length - size; from > -size; from -= size) {
       const some = steps.filter((_, i) => i < from || i >= from + size)
-      if (some.length === steps.length || ++tried > tries) continue
+      if (some.length === steps.length || performance.now() > until) continue
       if (await fails(some)) steps = some
     }
   }
   return { ...run, steps }
 }
 
-/** A failed run in words, short enough to read, and as text to play it again from. `again` plays a run. */
-export async function report(run, first, again) {
-  const short = await shorten(run, first.problems, again)
+/** A failed run in words, short enough to read, and as text to play it again from. `again` plays a run,
+    `causeOf` says which known cause its problems have. */
+export async function report(run, first, { again, causeOf, ms = 60_000 }) {
+  const short = await shorten(run, first.problems, again, causeOf, ms)
   const { problems, log } = await again(short)
   return [
     `Run ${run.seed}: ${first.problems.map(p => p.text).join('; ')}`,

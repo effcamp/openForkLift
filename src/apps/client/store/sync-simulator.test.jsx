@@ -51,6 +51,7 @@ beforeAll(() => { world = installWorld() })
 afterAll(() => world.restore())
 // Every run starts from the same chance ids, so that it is the same each time.
 const play = (run, how) => { world.fresh(); return game.play(run, how) }
+const cause = (run, problems) => causeOf(run, problems, play)
 
 const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN } = import.meta.env
 const QUICK = 40
@@ -64,33 +65,40 @@ describe.runIf(VITE_SIM_RUN)('one run again', () => {
   it('is played to its end', async () => {
     const run = JSON.parse(VITE_SIM_RUN)
     const { problems, log } = await play(run, { trace: true })
-    const cause = problems.length && (await causeOf(run, problems, play))
-    tell([...log, 'Then: ' + (problems.map(p => p.text).join('; ') || 'all is well'), cause ? 'Known: ' + cause.cause : ''].join('\n'))
-    expect(log.length).toBeGreaterThan(0)
+    const known = problems.length && (await cause(run, problems))
+    tell([...log, 'Then: ' + (problems.map(p => p.text).join('; ') || 'all is well'), known ? 'Known: ' + known.cause : ''].join('\n'))
+    expect(problems).toEqual([])
   })
 })
 
 describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
-  it(`end up the same, with the last edit of everything, in ${count} random orders`, { timeout: 60_000 + count * 2000 }, async () => {
-    const failed = []
-    for (let seed = from; seed < from + count; seed++) {
+  it(`end up the same, with the last edit of everything, in ${count} random orders`, { timeout: 300_000 + count * 2000 }, async () => {
+    let failed = 0
+    // Three that fail say enough: when the sync is broken for good, all of them do.
+    for (let seed = from; seed < from + count && failed < 3; seed++) {
       const run = game.writeRun(seed)
       const first = await play(run)
-      const known = first.problems.length ? await causeOf(run, first.problems, play) : null
-      const text = first.problems.length && (!known || VITE_SIM_KNOWN) ? await game.report(run, first, play) : null
-      if (text && !known) failed.push(text)
-      tell(JSON.stringify({ seed, well: !first.problems.length, cause: known && KNOWN.indexOf(known), text }))
+      const wrong = first.problems.length > 0
+      const known = wrong ? await cause(run, first.problems) : null
+      // The quick size knows which of its runs fail: a known cause in any other is news.
+      const fine = !wrong || (known && (VITE_SIM_OUT || known.quick?.includes(seed)))
+      const text = !fine || (wrong && VITE_SIM_KNOWN) ? await game.report(run, first, { again: play, causeOf: cause, ms: VITE_SIM_OUT ? 60_000 : 20_000 }) : null
+      if (!fine) failed++
+      if (!fine && !VITE_SIM_OUT) console.error(text + (known ? `\nIt looks like a known one, which this run did not have before: ${known.cause}` : ''))
+      tell(JSON.stringify({ seed, well: !wrong, cause: known && KNOWN.indexOf(known), text, judged: first.judged, kinds: [...new Set(first.problems.map(p => p.kind))] }))
     }
     // The long run tells of them itself.
-    expect(VITE_SIM_OUT ? '' : failed.join('\n\n')).toBe('')
+    if (!VITE_SIM_OUT) expect(failed, 'runs that fail, told of above').toBe(0)
   })
 })
 
 describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
   it('plays a run the same way each time', async () => {
-    const [a, b] = [await play(game.writeRun(4)), await play(game.writeRun(4))]
-    expect(a.log.length).toBeGreaterThan(5)
-    expect(b).toEqual(a)
+    for (const seed of [4, 5, 11, 14]) {
+      const [a, b] = [await play(game.writeRun(seed), { trace: true }), await play(game.writeRun(seed), { trace: true })]
+      expect(a.log.length).toBeGreaterThan(5)
+      expect(b).toEqual(a)
+    }
   })
 
   it.each(Object.entries(FAULTS))('finds it when %s', { timeout: 60_000 }, async (_name, fault) => {

@@ -48,7 +48,11 @@ async function playAgain() {
 }
 
 async function playMany() {
-  const [runs, from, jobs] = [Number(values.runs), Number(values.from), Number(values.jobs)]
+  const [runs, from, jobs] = ['runs', 'from', 'jobs'].map(name => {
+    const n = Number(values[name])
+    if (!Number.isInteger(n) || n < 1) throw new Error(`--${name} takes a whole number from 1, not "${values[name]}"`)
+    return n
+  })
   const parts = []
   for (let at = from; at < from + runs; at += PART) parts.push({ from: at, runs: Math.min(PART, from + runs - at) })
   const results = []
@@ -58,26 +62,33 @@ async function playMany() {
       const { code, said, text } = await vitest(String(part.from), { VITE_SIM_FROM: part.from, VITE_SIM_RUNS: part.runs, ...(values.known && { VITE_SIM_KNOWN: 1 }) })
       const got = text.split('\n').filter(Boolean).map(line => JSON.parse(line))
       results.push(...got)
-      if (code || got.length !== part.runs) {
+      const news = got.filter(r => !r.well && r.cause === null)
+      if (news.length >= 3) console.log(`The runs from ${part.from} have ${news.length} new failures, and were left at ${got.at(-1).seed}.\n`)
+      else if (code || got.length !== part.runs) {
         broken++
         console.log(`The runs from ${part.from} did not get to their end:\n${said}`)
       }
-      for (const r of got) if (r.text && r.cause === null) console.log(r.text + '\n')
+      for (const r of news) console.log(r.text + '\n')
       if (process.stdout.isTTY) console.log(`${results.length} of ${runs} runs`)
     }
   }
   await Promise.all(Array.from({ length: jobs }, worker))
 
-  const fresh = results.filter(r => r.text && r.cause === null).length
+  const fresh = results.filter(r => !r.well && r.cause === null).length
   console.log(`${results.length} runs from ${from}: ${results.filter(r => r.well).length} well, ${fresh} with a new failure.`)
+  // A net with holes in it finds nothing either: how much of what was looked at had one right end.
+  const sum = of => results.reduce((n, r) => n + of(r.judged), 0)
+  const [open, order] = [(100 * sum(j => j.open)) / sum(j => j.records), (100 * sum(j => Number(j.order))) / results.length]
+  console.log(`More than one end was right for ${open.toFixed(1)}% of the records; the order of a list was sure in ${order.toFixed(0)}% of the runs.`)
   let more = 0
   KNOWN.forEach((known, i) => {
-    const n = results.filter(r => r.cause === i).length
+    const these = results.filter(r => r.cause === i)
+    const n = these.length
     const before = (known.often * runs) / OFTEN_OF
     const tooMany = n > 2 * before + 5
     if (tooMany) more++
-    console.log(`${String(n).padStart(5)}  ${known.cause} (${known.issue}; before: ${Math.round(before)})${tooMany ? '  MORE OFTEN THAN BEFORE' : ''}`)
-    const [shortest] = results.filter(r => r.text && r.cause === i).sort((a, b) => a.text.length - b.text.length)
+    console.log(`${String(n).padStart(5)}  ${known.cause} (${known.issue}; before: ${Math.round(before)}${n ? '; as: ' + [...new Set(these.flatMap(r => r.kinds))].join(', ') : ''})${tooMany ? '  MORE OFTEN THAN BEFORE' : ''}`)
+    const [shortest] = these.filter(r => r.text).sort((a, b) => a.text.length - b.text.length)
     if (shortest) console.log(shortest.text + '\n')
   })
   return fresh || more || broken ? 1 : 0

@@ -131,6 +131,15 @@ const putBack = () =>
     `truncate ${TABLES.join(', ')}; ` + TABLES.map(t => `insert into ${t} select * from ${aside(t)}`).join('; ')
   )
 
+async function editTimes() {
+  const rows = await db.$client.unsafe<{ key: string; at: string | null }[]>(
+    Object.entries(TABLE_NAMES)
+      .map(([kind, table]) => `select '${kind}:' || id as key, edited_at as at from ${table}`)
+      .join(' union all ')
+  )
+  return Object.fromEntries(rows.map(r => [r.key, r.at === null ? null : Number(r.at)]))
+}
+
 async function play(seed: number) {
   const random = randomness(seed)
   const { rnd, pick } = random
@@ -197,6 +206,8 @@ async function play(seed: number) {
       all.map(r => ranked(r, rankOf(all))),
       mine.map(r => ranked(r, rankOf(mine)))
     )
+    // The time of its last edit decides who wins, and no answer tells it.
+    agree(await editTimes(), Object.fromEntries([...pretend.recs].map(([key, r]) => [key, r.at])))
     if (heard.length) {
       const [a, b] = pick(heard)
       const [is, says] = [await serverStart(db, a), pretend.serverStart(b)]
