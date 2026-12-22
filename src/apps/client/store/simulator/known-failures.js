@@ -5,7 +5,7 @@
    Whether a failed run is one of these is found out by playing it without what the cause needs: everything in `needs`
    is left out in turn, and what was wrong has to be gone each time. `kinds` is all it may do. That is still
    coarse: a new fault that needs the same trouble hides behind it. So the long run also counts them (`often`: how
-   many of the runs 1 to 3000 it was), and the quick size takes them only in the runs that are named here (`quick`).
+   many of the runs 1 to 3000 it was, and `beside` a newer device), and the quick size takes them only in the runs that are named here (`quick`).
    A record that is gone though nobody deleted it would need an entry that says `gone`, and there is none. */
 
 const change = (run, f) => ({ ...run, steps: run.steps.map(f).filter(Boolean) })
@@ -24,7 +24,8 @@ export const KNOWN = [
   {
     cause: 'the clock of a device was set back: it does not ask the server again until the clock is where it was, or the app is started again (CHECK_MIN_MS in checks.ts)',
     issue: '#502',
-    often: 86,
+    often: 87,
+    beside: 86,
     quick: [19],
     kinds: ['late'],
     needs: [drop('clock')],
@@ -34,6 +35,7 @@ export const KNOWN = [
     cause: 'two devices weighed in on the same day: from then on each edit gives one of the two a new time, in the copy that is there',
     issue: '#502',
     often: 14,
+    beside: 44,
     kinds: ['crash'],
     needs: [run => change(run, s => s.what !== 'weigh in' && s)],
     run: runOf([link('phone', 'down'), edit('phone', 'weigh in', 1), edit('other', 'weigh in', 1), link('phone', 'up'), edit('phone', 'write note', 0, { wait: 60_000 }), edit('other', 'write note', 1, { wait: 60_000 })]),
@@ -41,7 +43,8 @@ export const KNOWN = [
   {
     cause: 'the server was put back to an older copy, with two devices: a deletion comes back when the other device was the first to send the record back',
     issue: '#502',
-    often: 16,
+    often: 17,
+    beside: 39,
     kinds: ['came back'],
     needs: [drop('put back')],
     run: runOf([link('phone', 'slow'), edit('phone', 'delete routine'), { by: 'server', do: 'put back', old: false }]),
@@ -49,7 +52,8 @@ export const KNOWN = [
   {
     cause: 'the server was put back to an older copy, with two devices: an edit not sent yet loses to the older copy the other device sends back',
     issue: '#502',
-    often: 15,
+    often: 13,
+    beside: 35,
     kinds: ['edit lost', 'came back', 'unit', 'weight'],
     needs: [drop('put back')],
     run: runOf([link('phone', 'down'), edit('phone', 'set rest time'), { by: 'server', do: 'put back', old: false }]),
@@ -58,6 +62,7 @@ export const KNOWN = [
     cause: 'signed in without room in the storage: the app does not start again until there is room',
     issue: '#496',
     often: 1,
+    beside: 0,
     kinds: ['crash', 'late'],
     needs: [drop('full'), drop('leave', 'sign in')],
     run: runOf([{ by: 'phone', do: 'leave' }, { by: 'phone', do: 'full', room: 0, disk: null }, { by: 'phone', do: 'sign in' }, { by: 'phone', do: 'restart' }]),
@@ -65,7 +70,8 @@ export const KNOWN = [
   {
     cause: 'without room in the storage, what the device knew of the server is given up for the edits: after a restart the server\'s copy goes over those not sent yet, or what others deleted comes back',
     issue: '#496',
-    often: 28,
+    often: 26,
+    beside: 22,
     kinds: ['edit lost', 'came back', 'weight', 'unit', 'order'],
     needs: [drop('full')],
     run: runOf([link('phone', 'down'), { by: 'phone', do: 'full', room: 0, disk: null }, edit('phone', 'edit routine', 2), edit('phone', 'delete routine', 1), { by: 'phone', do: 'stop', at: 13 }, edit('phone', 'move routine')]),
@@ -74,6 +80,7 @@ export const KNOWN = [
     cause: 'signed out with something not sent, and the app was stopped before that was done: what was kept aside is only looked at when the app starts with a connection, or at a sign-in',
     issue: '#502',
     often: 1,
+    beside: 1,
     kinds: ['late'],
     needs: [drop('stop'), drop('leave', 'sign in')],
     run: runOf([link('phone', 'down'), edit('phone', 'add workout'), { by: 'phone', do: 'stop', at: 24, wait: 1000 }, { by: 'phone', do: 'leave', wait: 1000 }]),
@@ -82,6 +89,7 @@ export const KNOWN = [
     cause: 'the app is stopped in the middle of a sign-out or a sign-in: what is left there, an old copy or an emptied one, goes over what was changed since, on this device or another',
     issue: '#502',
     often: 4,
+    beside: 9,
     kinds: ['edit lost', 'came back', 'weight'],
     needs: [drop('stop'), drop('leave', 'sign in')],
     run: runOf([{ by: 'phone', do: 'stop', at: 17, wait: 1000 }, { by: 'phone', do: 'leave', wait: 1000 }, edit('assistant', 'edit workout', 2)]),
@@ -90,6 +98,7 @@ export const KNOWN = [
     cause: 'the time of a unit switch is the device\'s clock as it is: with a wrong clock the earlier switch can win',
     issue: '#470',
     often: 1,
+    beside: 3,
     kinds: ['unit', 'weight'],
     needs: [run => ({ ...drop('clock')(run), skew: [0, 0] })],
     run: runOf([link('other', 'down'), unit('other', false), unit('other', true), unit('phone', true)], { skew: [-HOUR, HOUR] }),
@@ -98,6 +107,7 @@ export const KNOWN = [
     cause: 'unit switches of two devices cross, one of them "keep the numbers": a number is converted twice, or not at all',
     issue: '#470',
     often: 3,
+    beside: 11,
     kinds: ['weight', 'unit'],
     needs: [run => change(run, s => (s.do === 'unit' || s.do === 'switch unit' ? { ...s, convert: true } : s))],
     run: runOf([link('other', 'down'), edit('phone', 'add workout', 0, { wait: 2000 }), unit('phone', true, { wait: 1000 }), unit('other', true, { wait: 5000 }), unit('phone', false)]),
@@ -105,28 +115,30 @@ export const KNOWN = [
   {
     cause: 'a list was put in another order: the device sends the moved records whole, as edited then, and what another device changed in them or deleted since it last asked is lost',
     issue: '#502',
-    often: 49,
+    often: 42,
+    beside: 74,
     quick: [2],
     kinds: ['edit lost', 'came back', 'weight'],
     needs: [run => change(run, s => !(s.what === 'move routine' && s.by !== 'assistant') && s)],
     run: runOf([link('other', 'down'), edit('phone', 'edit routine', 1), edit('other', 'move routine', 2), link('other', 'up')]),
   },
   {
-    cause: 'an assistant puts a list in another order, or its write finds two records in one place: those that get another place get a new time with it, and an edit of them that was not sent yet loses (writeDiff in packages/db/sync.ts)',
+    cause: 'a weigh-in was put before others in the list: the device gives those another place and sends them whole, as edited then, and one that was deleted since it last asked comes back',
     issue: '#502',
-    often: 10,
-    quick: [20],
-    kinds: ['edit lost', 'came back'],
-    needs: [run => change(run, s => !(s.by === 'assistant' && ['add routine', 'move routine'].includes(s.what)) && s)],
+    often: 0,
+    beside: 1,
+    kinds: ['came back', 'edit lost', 'weight'],
+    needs: [run => change(run, s => !(s.what === 'weigh in' && s.by !== 'assistant') && s)],
     run: runOf([
-      link('phone', 'deaf'), edit('assistant', 'add routine'), edit('phone', 'add routine'),
-      { ...link('phone', 'down'), wait: 5000 }, edit('phone', 'edit routine', 3, { wait: 5000 }), edit('assistant', 'edit workout', 0, { wait: 5000 }),
+      link('phone', 'down'), edit('other', 'weigh in', 2), edit('phone', 'weigh in', 3), link('phone', 'up'),
+      { ...link('phone', 'down'), wait: 60_000 }, edit('assistant', 'delete weigh-in', 1), edit('phone', 'weigh in', 1), link('phone', 'up'),
     ]),
   },
   {
     cause: 'an edit got through and its answer was lost: it is sent again as if made on what came later, and wins over it',
     issue: '#502',
     often: 1,
+    beside: 1,
     kinds: ['edit lost', 'came back', 'unit', 'order', 'weight'],
     needs: [run => change(run, s => (s.do === 'link' && s.to === 'deaf' ? { ...s, to: 'down' } : s.lost ? { ...s, lost: false } : s))],
     run: runOf([
@@ -138,6 +150,7 @@ export const KNOWN = [
     cause: 'the app is stopped between saving its copy and saving what of it is an edit: after the restart all of it counts as edited then, and goes over what others changed or deleted',
     issue: '#496',
     often: 3,
+    beside: 4,
     kinds: ['edit lost', 'came back', 'unit', 'weight'],
     needs: [drop('stop')],
     run: runOf([link('phone', 'slow'), { by: 'phone', do: 'stop', at: 5, wait: 1000 }, edit('other', 'delete weigh-in'), unit('phone', true)]),
@@ -146,6 +159,7 @@ export const KNOWN = [
     cause: 'a note was made and deleted again before it was sent: that is sent as no edit at all, and what another device wrote there stays',
     issue: '#496',
     often: 1,
+    beside: 2,
     kinds: ['came back'],
     needs: [run => change(run, s => s.what !== 'delete note' && s)],
     run: runOf([edit('other', 'delete note'), { ...link('phone', 'down'), wait: 60_000 }, edit('phone', 'set rest time'), edit('other', 'write note'), edit('phone', 'write note'), edit('phone', 'delete note')]),
@@ -191,5 +205,11 @@ export async function causeOf(run, problems, play) {
   for (const known of fit)
     for (const other of fit)
       if (known !== other && covers(known, other) && (await all(known.needs.flatMap(a => other.needs.map(b => b(a(run))))))) return known
+  // Three of them only beside a newer device: those runs are longer, and switch the unit more often.
+  if (!run.newer) return null
+  for (const [i, one] of fit.entries())
+    for (const [j, two] of fit.entries())
+      for (const three of i < j ? fit.slice(j + 1) : [])
+        if (covers(one, two, three) && (await all(one.needs.flatMap(a => two.needs.flatMap(b => three.needs.map(c => c(b(a(run))))))))) return one
   return null
 }
