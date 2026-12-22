@@ -13,6 +13,7 @@
 // hold that ran out meanwhile is logged with its planned seconds, at the time it ended, and its
 // rest is as far along as it would have been.
 import { nextOpenSet } from './workout-keys.ts'
+import { isOpen } from '@forklift/core/cut-sets'
 import { isWarmupRow } from '@forklift/core/workout-model'
 import { ownSetRest, restSecFor, sideRestFor, warmupRestSecFor } from '@forklift/core/supersetFlow'
 import { defaultRest } from '@forklift/core/rest-defaults'
@@ -151,7 +152,10 @@ export function shouldWait({
 const restAfterRow = (S: Partial<State>, entries: Entry[], idx: number, i: number): number => {
   const e = entries[idx]!
   const rows = e.sets
-  const rest = restSecFor(entries, [idx], id => defaultRest(S, id), { idx, sec: pyramidRestFor(e.target, rows, i) })
+  const rest = restSecFor(entries, [idx], (id, cfg) => defaultRest(S, id, cfg), {
+    idx,
+    sec: pyramidRestFor(e.target, rows, i)
+  })
   const own = ownSetRest(rows[i])
   return own ?? warmupRestSecFor(e, i, rest, S.warmupRestSec)
 }
@@ -202,7 +206,7 @@ function holdAfter(
   switchSec: number
 ): ForecastHold | null {
   const rows = e.sets
-  const j = rows.findIndex((r, n) => n > i && r && !r.done)
+  const j = rows.findIndex((r, n) => n > i && r && isOpen(e, n))
   if (j < 0) return null
   const row = rows[i],
     next = rows[j]!

@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { finishedCut, hasOpenSets, liveRows, noteCut, withOpenSetsCut } from '../cut-sets.ts'
+import { finishedCut, hasOpenSets, isOff, isOpen, liveRows, noteCut, withOpenSetsCut } from '../cut-sets.ts'
 import { buildCompletedWorkout } from '../finish-workout.ts'
 import { setUnitsTotal } from '../history.ts'
 import { markerAfterSkip } from '../supersetFlow.ts'
@@ -41,6 +41,40 @@ describe('a skipped exercise', () => {
   it('does not count an open warm-up as a cut set', () => {
     const e = entry([set(false, { type: 'warmup' }), set(true), set(true), set()], { skipped: true })
     expect(finishedCut(e)).toBe(1)
+  })
+})
+
+// Going straight to the work sets says it: the warm-ups above are not coming any more.
+describe('warm-ups passed over', () => {
+  const warm = (done = false) => set(done, { phase: 'warmup' })
+  const off = e => e.sets.map((_, i) => isOff(e, i))
+
+  it('are off once a work set below is done, and back when it is unticked', () => {
+    const e = entry([warm(true), warm(), set(), set()])
+    expect(off(e)).toEqual([false, false, false, false])
+    e.sets[2].done = true
+    expect(off(e)).toEqual([true, true, false, false])
+    expect(e.sets.map((_, i) => isOpen(e, i))).toEqual([false, false, false, true])
+    e.sets[2].done = false
+    expect(e.sets.map((_, i) => isOpen(e, i))).toEqual([false, true, true, true])
+  })
+
+  it('go with one side of a per-side set, not with a done warm-up or a work set above them', () => {
+    const side = done => ({ w: 20, r: 8, done })
+    expect(off(entry([warm(), set(false, { sides: { L: side(true), R: side(false) } })]))).toEqual([true, false])
+    expect(off(entry([warm(), warm(true), set()]))).toEqual([false, false, false])
+    expect(off(entry([set(true), warm(), set()]))).toEqual([false, false, false])
+  })
+
+  it('hold nothing open, are not counted and are not saved', () => {
+    const e = entry([warm(true), warm(), set(true), set(true)])
+    expect(hasOpenSets(e)).toBe(false)
+    expect(setUnitsTotal([e])).toBe(3)
+    expect(liveRows(e)).toHaveLength(3)
+    expect(finishedCut(e)).toBe(0)
+    const [saved] = finish({ entries: [e] }).entries
+    expect(saved.sets.map(s => s.done)).toEqual([true, true, true])
+    expect(saved).not.toHaveProperty('cut')
   })
 })
 

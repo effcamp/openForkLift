@@ -57,14 +57,18 @@ const sameEntry = (s: Live, { A }: Session, idx: number) =>
 // exercise's ⋯ menu, there only while the routine's slot says something else than the session
 // did. Sets, reps and weight are not part of it (routineChangesFromEntry).
 type Change = NonNullable<ReturnType<typeof routineChangesFromEntry>>['changes'][number]
-function changeText(S: Live, exId: string, c: Change): string {
+function changeText(S: Live, entry: LiveEntry | undefined, c: Change): string {
   // A rest reads as the picker shows it: "3:00", and 0 (no rest of its own) as the default.
   const rest = (v: unknown) =>
-    Number(v) > 0 ? fmtRest(v) : Number(v) < 0 ? t('No timer') : t('Default ({0})', fmtRest(defaultRest(S, exId)))
+    Number(v) > 0
+      ? fmtRest(v)
+      : Number(v) < 0
+        ? t('No timer')
+        : t('Default ({0})', fmtRest(defaultRest(S, entry?.id, entry?.target)))
   if (c.key === 'note') return t('Note')
   if (c.key === 'warmupSets') return t('Warm-up sets') + ' ' + c.from + ' → ' + c.to
   if (c.key !== 'warmupRows') return t('Rest') + ' ' + rest(c.from) + ' → ' + rest(c.to)
-  const rows = c.to.map(r => (r.w === undefined ? r : { ...r, w: shownWeight(S, exId, r.w) }))
+  const rows = c.to.map(r => (r.w === undefined ? r : { ...r, w: shownWeight(S, entry?.id, r.w) }))
   return t('Warm-ups') + ' → ' + ownRowsLine(rows, t('Bar'))
 }
 
@@ -84,7 +88,7 @@ export function routineUpdateFor(w: Session, idx: number) {
     if (applied) toast(t('Routine updated'))
   }
   return {
-    sub: found.changes.map(c => changeText(S, entryId, c)).join(' · '),
+    sub: found.changes.map(c => changeText(S, A.entries[idx], c)).join(' · '),
     run: () =>
       confirmSheet({
         title: t('Update “{0}”?', routine.name),

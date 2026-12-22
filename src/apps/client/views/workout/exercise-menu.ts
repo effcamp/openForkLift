@@ -64,7 +64,7 @@ function sidesItem({ entry, perSide, joined, setApart }: Block) {
 function restText({ S, entry }: Block): string {
   const own = ownExerciseRest(entry.target)
   if (own === 0) return t('No timer')
-  return own ? fmtRest(own) : t('Default ({0})', fmtRest(defaultRest(S, entry.id)))
+  return own ? fmtRest(own) : t('Default ({0})', fmtRest(defaultRest(S, entry.id, entry.target)))
 }
 
 // Off for today (#475): its open sets are cut, which counts as neither done nor missed.

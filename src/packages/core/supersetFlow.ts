@@ -1,4 +1,4 @@
-import { hasOpenSets } from './cut-sets.ts'
+import { hasOpenSets, isOpen } from './cut-sets.ts'
 import { supersetMeta } from './superset-meta.ts'
 // Pure decisions for the active-workout superset flow. Keeping these independent of React and
 // the stores makes the uneven-round and re-check rules explicit and directly testable.
@@ -139,8 +139,8 @@ export function restOnRecheck({
  *
  * An exercise may carry its own `restSec` in its target (issue #10) — a heavy triple and a set
  * of curls do not want the same break. One that carries none inherits `defaultRestSec`: seconds
- * for all, or a function of the exercise id (main lifts and accessories rest differently,
- * rest-defaults.ts defaultRest).
+ * for all, or a function of the exercise and its settings (main lifts, accessories and cardio rest
+ * differently, rest-defaults.ts defaultRest).
  *
  * `unit` is the superset group the set belongs to, as entry indices — a plain exercise is a
  * group of one. A group rests once, after the round, so it takes the LONGEST rest any of its
@@ -154,11 +154,11 @@ export function restOnRecheck({
 export function restSecFor(
   entries: Entries | null | undefined,
   unit: Unit | null | undefined,
-  defaultRestSec: number | ((exId: string | undefined) => number),
+  defaultRestSec: number | ((exId: string | undefined, target?: FlowTarget | null) => number),
   setRest: { idx: number; sec: number } | null = null
 ): number {
-  const fallback = (id?: string) =>
-    Math.max(0, (typeof defaultRestSec === 'function' ? defaultRestSec(id) : defaultRestSec) || 0)
+  const fallback = (e?: FlowEntry | null) =>
+    Math.max(0, (typeof defaultRestSec === 'function' ? defaultRestSec(e?.id, e?.target) : defaultRestSec) || 0)
   const idxs = isList(unit) && unit.length ? unit : []
   if (!idxs.length) return fallback()
   // A superset with a rest of its own (#292) rests exactly that after each round.
@@ -170,7 +170,7 @@ export function restSecFor(
     // `setRest` is the ticked set's own rest ({ idx, sec }, a pyramid set): it stands in for
     // that member's exercise rest, and a superset still takes the longest of the group.
     const own = setRest?.idx === idx && setRest.sec > 0 ? setRest.sec : ownExerciseRest(entries?.[idx]?.target)
-    return Math.max(longest, own ?? fallback(entries?.[idx]?.id))
+    return Math.max(longest, own ?? fallback(entries?.[idx]))
   }, 0)
 }
 
@@ -232,7 +232,7 @@ export function warmupRestSecFor(
   const sets = Array.isArray(entry?.sets) ? entry.sets : []
   const set = sets[setIdx]
   if (!set || !isWarmupRow(set)) return workRestSec
-  const next = sets.slice(setIdx + 1).find(s => !s.done)
+  const next = sets.find((_, i) => i > setIdx && isOpen(entry, i))
   if (!next || !isWarmupRow(next)) return workRestSec
   // "No timer" between ramp sets: an optional `warmupRestOff` (set in the exercise's settings).
   if (entry?.target?.warmupRestOff === true) return 0

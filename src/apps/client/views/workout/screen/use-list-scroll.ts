@@ -1,6 +1,6 @@
 // Where the workout's list stands on the screen: it opens at the exercise you are on, brings the next one up
 // when the marker moves on by itself, and says which one you are looking at.
-import type { SetRow } from '@forklift/core/model'
+import { isOpen } from '@forklift/core/cut-sets'
 import { type RefObject, useEffect, useRef, useState } from 'react'
 import { afterScrollRestore } from '../../../components/Modals.tsx'
 import type { Active, LiveEntry } from '../types.ts'
@@ -124,7 +124,7 @@ function useMemberScroll({ A, cur, unit }: Session, flow: Flow, dom: Dom, refs: 
       // The list has the whole session stacked under a pinned header, so it brings the next
       // member's exercise block (its name first) up under the header, not the set field: you want
       // to see which exercise you are on, then the row. The row is the fallback.
-      const firstIncomplete = entry?.sets.findIndex((s: SetRow) => !s.done) ?? -1
+      const firstIncomplete = entry?.sets.findIndex((_, i) => isOpen(entry, i)) ?? -1
       const setIdx = firstIncomplete >= 0 ? firstIncomplete : (entry?.sets.length ?? 0) - 1
       const row = setIdx >= 0 && refs.sets.current.get(entry!)?.get(setIdx)
       const block = refs.ex.current.get(entry!)

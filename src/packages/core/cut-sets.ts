@@ -1,6 +1,9 @@
 // Sets cut for time (issue #475): an exercise skipped in a running session, and sets taken off one.
 // Neither is a miss. A set left unticked still is: it was asked for and not done.
 //
+// A warm-up is only asked for until the work sets begin: one still open above a work set that is started is off, as
+// if it was skipped (isOff). Nothing is written down for it, so unticking that work set brings it back.
+//
 // Two fields on an entry carry it:
 //   skipped   on the running session only. Its open sets are off, but still there, so bringing the
 //             exercise back brings them back as they were. Nothing that asks what is left to do
@@ -13,16 +16,27 @@ import { hasCompletedWork, isWarmupRow } from './workout-model.ts'
 import type { Entry, ExCfg, SetRow, Workout } from './model.ts'
 
 type Rows = readonly SetRow[]
-type Skippable = { skipped?: unknown; sets?: readonly { done?: boolean }[] | null } | null | undefined
+type Skippable = { skipped?: unknown; sets?: readonly (Pick<SetRow, 'done'> | null)[] | null } | null | undefined
 
 export const isSkipped = (entry: Skippable): boolean => entry?.skipped === true
 
-/** Whether an exercise of a running session still has a set to do. A skipped one has none. */
-export const hasOpenSets = (entry: Skippable): boolean => !isSkipped(entry) && !!entry?.sets?.some(set => !set?.done)
+/**
+ * Whether row `i` of a running session is no longer asked for while it is open: its exercise is skipped, or it is a
+ * warm-up with a work set below it done, one side of it included. What was logged on such a row still counts.
+ */
+export const isOff = (entry: Skippable, i: number): boolean =>
+  isSkipped(entry) ||
+  (isWarmupRow(entry?.sets?.[i]) && !!entry?.sets?.some((s, k) => k > i && !isWarmupRow(s) && hasCompletedWork(s)))
 
-/** The rows that are part of a running session: all of them, or what was logged once it is skipped. */
+/** Whether row `i` is still to do. */
+export const isOpen = (entry: Skippable, i: number): boolean => !entry?.sets?.[i]?.done && !isOff(entry, i)
+
+/** Whether an exercise of a running session still has a set to do. A skipped one has none. */
+export const hasOpenSets = (entry: Skippable): boolean => !!entry?.sets?.some((_, i) => isOpen(entry, i))
+
+/** The rows that are part of a running session: all of them, but for those that are off with nothing logged. */
 export const liveRows = (entry: Pick<Entry, 'sets' | 'skipped'> | null | undefined): SetRow[] =>
-  isSkipped(entry) ? (entry?.sets ?? []).filter(hasCompletedWork) : (entry?.sets ?? [])
+  (entry?.sets ?? []).filter((set, i) => hasCompletedWork(set) || !isOff(entry, i))
 
 /** The rows progression judges a session by: the warm-ups and the back-off sets after the top ones are not. */
 export const judgedRows = (rows: Rows | null | undefined): SetRow[] =>

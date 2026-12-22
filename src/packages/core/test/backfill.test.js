@@ -140,7 +140,7 @@ describe('markAllSetsDone', () => {
   it('ticks every row, warm-ups and both sides of a unilateral set included, and stamps the top weight', () => {
     const side = (w, r) => ({ w, r, done: false })
     const entries = [
-      { id: 'bench', target: { reps: 5 }, sets: [{ w: 40, r: 8, done: false, phase: 'warmup' }, { w: 60, r: 5, done: false }, { w: 62.5, r: 5, done: true }] },
+      { id: 'bench', target: { reps: 5 }, sets: [{ w: 40, r: 8, done: false, phase: 'warmup' }, { w: 60, r: 5, done: false }, { w: 62.5, r: 5, done: false }] },
       { id: 'curl', target: { reps: 16, side: true }, sets: [{ w: 12, r: 16, done: false, sides: { L: side(12, 8), R: side(10, 8) } }] },
       { id: 'run', target: { mode: 'cardio' }, sets: [{ min: 30, speed: 10, done: false }] },
     ]
@@ -151,6 +151,11 @@ describe('markAllSetsDone', () => {
     // new entries: the ones passed in are left as they were
     expect(entries[0].sets[1].done).toBe(false)
     expect(entries[1].sets[0].sides.L.done).toBe(false)
+  })
+
+  it('leaves a warm-up alone that was passed over', () => {
+    const entry = { id: 'bench', target: { reps: 5 }, sets: [{ w: 40, r: 8, done: false, phase: 'warmup' }, { w: 60, r: 5, done: true }, { w: 60, r: 5, done: false }] }
+    expect(markAllSetsDone([entry])[0].sets.map(s => s.done)).toEqual([false, true, true])
   })
 
   it('keeps everything else on the entry, the plan stamps included', () => {

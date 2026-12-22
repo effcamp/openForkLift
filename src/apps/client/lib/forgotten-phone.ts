@@ -35,7 +35,10 @@ export const ASK_ACTIONS = 'og-forgotten'
 const CHECK_MS = 30 * 1000
 
 /** The default rest of the exercise last logged, which the workout's end is counted from. */
-const lastRest = (S: StoreState['S']) => defaultRest(S, lastSetOf(S.active)?.entry?.id)
+const lastRest = (S: StoreState['S']) => {
+  const entry = lastSetOf(S.active)?.entry
+  return defaultRest(S, entry?.id, entry?.target)
+}
 
 /** A rest or hold on the clock (useUI's timer and work). */
 type Run = RestTimer | WorkTimer

@@ -1,7 +1,7 @@
 // One exercise or superset in the workout's list: its header line, and its sets or, folded, one line each.
 import { circuitLine } from '../../../lib/circuit-copy.ts'
 import { circuitOf } from '../../../lib/circuit.ts'
-import { isSkipped } from '@forklift/core/cut-sets'
+import { isSkipped, liveRows } from '@forklift/core/cut-sets'
 import { exOr } from '@forklift/core/exercises'
 import { exerciseNameText } from '@forklift/core/format'
 import { exerciseNameClass, exerciseNameFor, t, tn } from '@forklift/core/i18n'
@@ -140,10 +140,10 @@ function FoldedUnit({ entries, onOpen }: { entries: LiveEntry[]; onOpen: () => v
           ) : allDone(e) ? (
             <span className="tag acc nocap">
               <Icon name="check" />
-              {tn('{0} set', '{0} sets', e.sets.length)}
+              {tn('{0} set', '{0} sets', liveRows(e).length)}
             </span>
           ) : (
-            <span className="muted small wl-left">{t('{0} / {1} sets', doneSets(e), e.sets.length)}</span>
+            <span className="muted small wl-left">{t('{0} / {1} sets', doneSets(e), liveRows(e).length)}</span>
           )}
         </span>
       ))}
