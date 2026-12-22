@@ -125,7 +125,7 @@ describe.skipIf(VITE_SIM_OUT)('whatever happens', () => {
     }
   })
 
-  // The file keeps the emptied copy of the sign-out then, and the pairing is not saved: that once deleted everything.
+  // The file keeps the emptied copy of the sign-out then: taken for this account's, that once deleted everything.
   it('a phone that signs in with a full disk deletes nothing', async () => {
     for (const room of [5000, 100_000]) {
       const { problems, log } = await play(run('phone', [{ do: 'leave' }, { do: 'full', room, disk: 0 }, { do: 'sign in' }]))
@@ -133,10 +133,10 @@ describe.skipIf(VITE_SIM_OUT)('whatever happens', () => {
     }
   })
 
-  // Without a full disk as well: the emptied copy is taken for this phone's when the sign-out did not get to its end.
+  // Without a full disk as well, whichever write it is stopped at.
   it('nor one that is stopped in the middle of a sign-out, and of the sign-in after it', async () => {
-    for (let at = 24; at < 40; at++)
-      for (const next of [15, 19, 23]) {
+    for (let at = 0; at < 14; at++)
+      for (const next of [0, 2, 3, 5]) {
         const { problems, log } = await play(run('phone', [{ do: 'stop', at, wait: 2000 }, { do: 'leave', wait: 2000 }, { do: 'restart' }, { do: 'stop', at: next, wait: 200 }, { do: 'sign in', wait: 2000 }, { do: 'restart' }]))
         expect(problems, log.join('\n')).toEqual([])
       }

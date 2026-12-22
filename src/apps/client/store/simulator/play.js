@@ -32,7 +32,7 @@ export function writeRun(seed) {
     has.offline && [8, () => ({ do: 'link', to: pick(['down', 'down', 'deaf', 'up', 'up']) })],
     has.slow && [5, () => ({ do: 'link', to: pick(['slow', 'slow', 'up']) })],
     has.slow && [20, () => ({ do: 'carry', x: rnd(100), lost: !rnd(6) })],
-    has.stops && [6, () => ({ do: 'stop', at: rnd(40) })],
+    has.stops && [6, () => ({ do: 'stop', at: rnd(10) })], // a save is three writes: about three in five stop the app
     has.full && [5, () => ({ do: 'full', room: pick([0, 40, 300, 2000]), disk: pick([null, null, 0, 500, 3000]) })],
     has.full && [4, () => ({ do: 'room' })],
     has.clock && [3, () => ({ do: 'clock', skew: pick([0, HOUR, -HOUR, 24 * HOUR, -24 * HOUR, 90_000]) })],
