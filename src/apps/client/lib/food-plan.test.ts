@@ -5,6 +5,7 @@ import {
   newPlanId,
   plannedOn,
   sameDays,
+  movePlan,
   shoppingAmount,
   shoppingKey,
   shoppingRange,
@@ -88,5 +89,22 @@ describe('the meal plan', () => {
     expect(sameDays([5, 1], [1, 5])).toBe(true)
     expect(sameDays([1], [1, 5])).toBe(false)
     expect(newPlanId()).toMatch(/^[a-z0-9]{1,12}$/)
+  })
+})
+
+describe('a plan whose meals leave the diary', () => {
+  const plan = [
+    { id: 'a', mealId: 'm1', slot: 'breakfast', days: [1] },
+    { id: 'b', mealId: 'm2', slot: 'snacks', days: [2], skip: ['2026-12-15'] },
+    { id: 'c', mealId: 'm3', slot: 'dinner', days: [3] }
+  ]
+  it('moves what was in one, on from there when that one leaves too, or drops it', () => {
+    expect(movePlan(plan, {})).toEqual(plan)
+    expect(movePlan(plan, { breakfast: 'snacks', snacks: 'dinner' }).map(p => p.slot)).toEqual([
+      'dinner',
+      'dinner',
+      'dinner'
+    ])
+    expect(movePlan(plan, { snacks: null })).toEqual([plan[0], plan[2]])
   })
 })

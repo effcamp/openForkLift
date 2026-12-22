@@ -83,6 +83,25 @@ export function skipOn(
   })
 }
 
+/**
+ * Where the plan's lines go when meals leave the diary: by the meal taken out, the one its lines move
+ * to, or null for out of the plan. One that moved to a meal taken out later moves on from there.
+ */
+export type PlanMoves = Record<string, string | null>
+
+/** The meal a line planned in `slot` ends in, or null when it leaves the plan. */
+export function movedTo(moves: PlanMoves, slot: string): string | null {
+  let at: string | null = slot
+  while (at !== null && moves[at] !== undefined) at = moves[at] ?? null
+  return at
+}
+
+export const movePlan = (plan: MealPlanItem[], moves: PlanMoves): MealPlanItem[] =>
+  plan.flatMap(p => {
+    const slot = movedTo(moves, p.slot)
+    return slot === null ? [] : [{ ...p, slot }]
+  })
+
 /** Logged already: an entry from that saved meal sits in that meal on that day. */
 export const isLogged = (
   item: Pick<MealPlanItem, 'mealId' | 'slot'>,
