@@ -12,11 +12,13 @@ export function useKeepOnClose(draft: unknown, save: () => void): () => void {
   const left = useRef(false)
   // The latest draft's save, for the clean-up below to run once the sheet has gone.
   const keep = useRef(() => {})
-  keep.current = () => {
-    if (left.current || now === opened.current) return
-    left.current = true
-    save()
-  }
+  useEffect(() => {
+    keep.current = () => {
+      if (left.current || now === opened.current) return
+      left.current = true
+      save()
+    }
+  })
   useEffect(() => () => keep.current(), [keep])
   return () => {
     left.current = true

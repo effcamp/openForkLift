@@ -622,7 +622,7 @@ const ONE_SIDED = /lunge|split|step[- ]?ups?\b|pistol|alternat|\bside\b(?! pov)/
 function takesSides(S: Profile, ex: NonNullable<ReturnType<typeof exOf>>, said: 'side' | 'leg'): boolean {
   if (isCardio(ex)) return false
   if (said === 'leg' || isOneLimb(ex) || ONE_SIDED.test(ex.n || '')) return true
-  if (loadKindFor(S as State, ex.id) !== 'pairs' && !PLATED.has(ex.eq ?? '')) return true
+  if (loadKindFor(S, ex.id) !== 'pairs' && !PLATED.has(ex.eq ?? '')) return true
   return lastLoggedShape(S as State, ex.id).side
 }
 

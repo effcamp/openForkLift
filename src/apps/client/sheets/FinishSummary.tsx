@@ -144,7 +144,7 @@ function LastAndNext({ st, w }: { st: State; w: Workout }) {
               <div className="small">
                 {t('Today')}: {line(row.id, row.today, row.holds, row.carries)}
               </div>
-              {(row.last || row.lastHolds || row.lastCarries) && (
+              {(row.last ?? row.lastHolds ?? row.lastCarries) && (
                 <div className="small dim">
                   {t('Last time')}: {line(row.id, row.last, row.lastHolds, row.lastCarries)}
                 </div>

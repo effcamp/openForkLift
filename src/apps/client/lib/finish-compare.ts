@@ -160,10 +160,12 @@ function carryRow(workouts: Workout[], entry: Entry, short: boolean): CompareRow
   const carries = carrySets(entry)
   if (!carries.length) return null
   let lastCarries: CarrySet[] | null = null
-  for (let i = workouts.length - 1; i >= 0 && !lastCarries; i--) {
-    const prev = (workouts[i]!.entries || []).find(e => e?.id === entry.id)
-    const sets = prev && !saysNothing(workouts[i], prev) ? carrySets(prev) : []
-    if (sets.length) lastCarries = sets
+  for (const x of [...workouts].reverse()) {
+    const prev = (x.entries || []).find(e => e?.id === entry.id)
+    const sets = prev && !saysNothing(x, prev) ? carrySets(prev) : []
+    if (!sets.length) continue
+    lastCarries = sets
+    break
   }
   const judged = (sets: CarrySet[]) => (short ? best(sets, s => s.m) : sets)
   const trend = carryTrendOf(judged(carries), lastCarries && judged(lastCarries))

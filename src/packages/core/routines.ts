@@ -148,14 +148,19 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }
+  restoreRound(s, snap)
+  return true
+}
+
+function restoreRound(s: State, snap: RoutineSnapshot): void {
   const q = queueOfState(s)
+  if (!q) return
   const was = queueOfState({ queue: snap.queue })
   // The removal started the next round, and nothing is trained in it yet: back to the round it ended.
-  if (q && was?.rotationId && q.rotationId === was.rotationId && q.since !== was.since && !queueDone(s).length) {
+  if (was?.rotationId && q.rotationId === was.rotationId && q.since !== was.since && !queueDone(s).length) {
     s.queue = structuredClone(snap.queue)
     if (s.rotation && snap.at != null) s.rotation = { ...s.rotation, at: snap.at }
-  } else if (snap.queueAt >= 0 && q) s.queue = { ...q, ids: putBack(q.ids, snap.queueAt, id) }
-  return true
+  } else if (snap.queueAt >= 0) s.queue = { ...q, ids: putBack(q.ids, snap.queueAt, snap.routine.id) }
 }
 
 /**
