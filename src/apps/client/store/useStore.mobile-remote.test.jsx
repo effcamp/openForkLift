@@ -403,6 +403,54 @@ describe('a phone an earlier version already unpaired', () => {
     expect(ids(srv.doc().workouts)).toEqual(['w1'])
   })
 
+  // A sign-in names the account before it asks what becomes of the copy that was here.
+  it('nor the copy of a guest who chose at the sign-in to keep the account as it is', async () => {
+    pairedPhone()
+    const srv = serverWith(SERVER_STATE)
+    const before = await freshStore()
+    await before.getState().boot()
+    await before.getState().disconnectServer()
+    before.getState().update(s => { s.workouts.push(workout('g1', '2026-09-21')) })
+    const ask = vi.fn(async () => {
+      expect(await before.getState().saveNow()).toBe(true)
+      h.refuse.add('opengym-state.json')
+      return false
+    })
+    await before.getState().connectToServer('gym.example.com', 'ABCD2345', ask)
+    expect(ask).toHaveBeenCalled()
+    expect(ids(readFile('opengym-state.json').workouts)).toEqual(['g1'])
+    h.refuse.clear()
+
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().syncNow()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    expect(ids(srv.doc().workouts)).toEqual(['w1'])
+    expect(ids(srv.doc().routines)).toEqual(['push'])
+  })
+
+  it('nor the emptied copy on a phone that lost its pairing and who was signed in', async () => {
+    pairedPhone({ mirror: { ...clone(DEF), _ts: 9000 } })
+    h.files.set('DATA/opengym-remote.json', JSON.stringify({ mode: 'unpaired' }))
+    localStorage.removeItem('gym_user')
+    const srv = serverWith(SERVER_STATE)
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(ids(useStore.getState().S.workouts)).toEqual(['w1'])
+    await useStore.getState().connectToServer('gym.example.com', 'ABCD2345', async () => true)
+    await useStore.getState().syncNow()
+    expect(ids(srv.doc().workouts)).toEqual(['w1'])
+  })
+
+  it('takes back the first workout of a new account, still running, when storage was emptied', async () => {
+    const active = { id: 'run', d: '2026-09-21', start: 4000, cur: 0, entries: [{ id: 'bench', sets: [{ w: 60, r: 5, done: true }] }] }
+    pairedPhone({ localStorage: false, mirror: { ...clone(DEF), _ts: 9000, active } })
+    serverWith({ unit: 'kg' })
+    const useStore = await freshStore()
+    await useStore.getState().boot()
+    expect(useStore.getState().S.active?.entries[0].sets).toHaveLength(1)
+  })
+
   it('takes the file when that is the later copy of this account', async () => {
     zombiePhone(week())
     const later = { ...week(), _ts: 4000, workouts: [...week().workouts, workout('w-late', '2026-09-19')] }

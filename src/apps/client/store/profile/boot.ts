@@ -100,11 +100,11 @@ async function bootUnpaired(ctx: Ctx) {
   finishBoot(ctx, { needsMobileOnboarding: !ctx.get().user })
 }
 
-// The file of a phone without an account. False when the copy here is the later one.
+// The file of a phone without an account. False when the copy here is the later one, or the only one with something in it.
 async function takeLocalMirror(ctx: Ctx): Promise<boolean> {
   const saved = (await nativeLoad(unreadFile(ctx, ownerNow()))) as Partial<State> | null
   const { S } = ctx.get()
-  if (!saved || (hasData(S) && (saved._ts || 0) < (S._ts || 0))) return false
+  if (!saved || (hasData(S) && (!hasData(saved) || (saved._ts || 0) < (S._ts || 0)))) return false
   takeMirror(ctx, saved)
   return true
 }
