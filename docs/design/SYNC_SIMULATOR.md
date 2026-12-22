@@ -57,7 +57,8 @@ it, and how often it came up in the runs 1 to 3000.
   run fails the test: look whether it is the same cause before adding the run.
 - **A failed run is recognised** by playing it without each thing the cause needs (without full storage, say) and
   seeing that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there
-  to show that. A record that is gone though nobody deleted it is excused by one entry only, the one that says so.
+  to show that. A record that is gone though nobody deleted it is never taken for a known failure: no entry has `gone`
+  among its `kinds`, and none should.
 
 ## The parts
 
@@ -79,6 +80,7 @@ test/pretend-server.test.ts` in `src/packages/db` does more of it. A rule that c
 ## What it does not see
 
 - Two tabs of one browser, an import of a backup, food, and photos.
+- What is logged while signed out. The question at a sign-in is always answered with "Add them".
 - An edit put back to how it was before it was sent, which the app takes for no edit. Every edit here leaves a text
   of its own.
 - A browser that loses writes it had confirmed, or clears its storage.
