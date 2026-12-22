@@ -1,8 +1,9 @@
-// The scale over Bluetooth (ScalePlugin.java), the page's side: the native plugin, and which scale is
-// yours. The Android app only.
+// The scale over Bluetooth (ScalePlugin.java), the page's side: the native plugin, which scale is
+// yours and the unit it shows itself. The Android app only.
 //
-// Both are this phone's own and never in S, which syncs: another phone has another Bluetooth. The file
-// stays out of Android's backups too (backup_rules.xml). What the scale measured is not kept at all.
+// The scale and its settings are this phone's own and never in S, which syncs: another phone has another
+// Bluetooth. The file stays out of Android's backups too (backup_rules.xml). What the scale measured is
+// not kept at all.
 import * as z from 'zod/mini'
 import type { ScalePerson } from '@forklift/core/scale'
 import type { WeightUnit } from '@forklift/core/model'
@@ -14,12 +15,17 @@ export const SCALE_FILE = 'forklift-scale.json'
 const mineShape = z.object({ address: z.string(), name: z.string(), kind: z.string() })
 /** A scale: its address, the name it gives itself, and which driver reads it (ScaleDrivers.java). */
 export type Scale = z.infer<typeof mineShape>
-const fileShape = z.object({ on: z.boolean(), scale: z.nullable(mineShape) })
+const fileShape = z.object({
+  on: z.boolean(),
+  scale: z.nullable(mineShape),
+  /** The unit on the scale's own display, whatever the app's is. A file from before it has none: kg. */
+  display: z._default(z.enum(['kg', 'lb']), 'kg')
+})
 export type ScaleFile = z.infer<typeof fileShape>
 
 export async function readScaleFile(): Promise<ScaleFile> {
   const f = fileShape.safeParse(await readJsonFile(SCALE_FILE))
-  return f.success ? f.data : { on: false, scale: null }
+  return f.success ? f.data : { on: false, scale: null, display: 'kg' }
 }
 export const saveScaleFile = (f: ScaleFile): Promise<boolean> => saveJsonFile(SCALE_FILE, f)
 
@@ -67,7 +73,8 @@ export interface ScalePlugin {
   allow(): Promise<ScaleState>
   enableBluetooth(): Promise<ScaleState>
   find(): Promise<ScaleState>
-  listen(o: { address: string; kind: string; unit: WeightUnit; person?: ScalePerson }): Promise<ScaleState>
+  /** `display`: the unit the scale is told to show itself. */
+  listen(o: { address: string; kind: string; display: WeightUnit; person?: ScalePerson }): Promise<ScaleState>
   stop(o: { on: boolean }): Promise<ScaleState>
   /** Forgets what details() has. */
   clear(): Promise<void>

@@ -9,7 +9,7 @@ synced or sent (PLAN.md, decision 25).
 | Part | Where | Job |
 |---|---|---|
 | `ScaleCard.tsx`, `ScaleSettings.tsx` | `src/apps/client` | The card on every screen, the settings page |
-| `store/useScale.ts`, `lib/scale.ts` | | The switch, the card's life, which scale is yours (`forklift-scale.json`, on this phone only) |
+| `store/useScale.ts`, `lib/scale.ts` | | The switch, the card's life, which scale is yours and the unit on its display (`forklift-scale.json`, on this phone only) |
 | `packages/core/scale.ts` | | Whose body it is worked out for, and whether it can be you |
 | `ScalePlugin.java` | `src/apps/android`, `scale/` | The page's calls, the permission, the app coming and going |
 | `ScaleSession.java` | | When to look, connect and stop. No Android in it |
@@ -49,6 +49,14 @@ the age is one more than openScale's: about 0.1 % of body fat and 5 kcal.
 **Somebody else.** A weight more than 4 kg from the last weigh-in, plus 0.15 kg for each day since, 10 kg at most, is
 not yours. Then only the weight is shown: the rest would be worked out with the wrong height and age. Two people of about
 the same weight look the same to a scale.
+
+## The unit on the scale's own display
+
+Every connection begins with a message (0x13) that sets the unit the scale shows. openScale knows two values for it, kg
+and lb, and none that leaves the display as it is. Nor do these scales reliably say what they show: one comment in openScale calls
+a byte of the weight message the unit, but in its recording of another scale that byte is 0xFE, and the first
+layout has no such byte. So the display has its own setting on the page, kg unless changed, and
+the app's unit has no say in it. The card and the page stay in the app's unit.
 
 ## When it does not work
 

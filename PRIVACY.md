@@ -19,7 +19,7 @@ ForkLift is self-hosted. There is no ForkLift cloud, and the project never recei
 - **Your scale over Bluetooth** (Android 12 and later), only if you turn it on. The app then asks for *nearby
   devices*, never for your location, and listens for the one scale you picked while it is on the screen. This
   is a try-out: a weigh-in is shown and forgotten. It is not saved, not synced and not sent. Which scale is yours
-  stays on the phone. *Copy details* puts the last connection, with its weights, on your clipboard and nowhere else.
+  and the unit it shows stay on the phone. *Copy details* puts the last connection, with its weights, on your clipboard and nowhere else.
 - **Who can read that health data.** You, and a program or AI assistant you turn it on for: *Health data* is off
   for every API token and every connected assistant until you tick it, and *Cycle tracking* is a tick of its
   own. They can read it, not change it. What an AI assistant reads goes to the company that runs the assistant.
