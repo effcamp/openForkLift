@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { t } from '@forklift/core/i18n'
 import { FOOD_TABS, type FoodTab } from '../lib/food-tabs.ts'
+import { leave } from '../lib/unsaved.ts'
 import { Segmented } from './ui.tsx'
 
 export default function FoodTop({ tab, sub, children }: { tab: FoodTab; sub: ReactNode; children?: ReactNode }) {
@@ -20,7 +21,7 @@ export default function FoodTop({ tab, sub, children }: { tab: FoodTab; sub: Rea
         className="plan-views"
         tour="food-views"
         value={tab}
-        onChange={v => void nav(FOOD_TABS[v], { replace: true })}
+        onChange={v => leave(() => void nav(FOOD_TABS[v], { replace: true }))}
         options={[
           { value: 'diary', label: t('Diary') },
           { value: 'foods', label: t('Foods') },

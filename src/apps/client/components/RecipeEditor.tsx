@@ -28,6 +28,7 @@ import {
 } from '../lib/recipe.ts'
 import { replacedEntries } from '../lib/recipe-meal.ts'
 import { draftFor, editorPath, forgetDraft, leaveRecipe, type RecipeDraft } from '../lib/recipe-draft.ts'
+import { sameForm, useUnsaved } from '../lib/unsaved.ts'
 import { useSave } from '../lib/use-save.ts'
 import { foodPickerSheet, type PickMore } from '../sheets.tsx'
 import { startBarcode, startLabel } from './FoodScan.ts'
@@ -214,6 +215,11 @@ function PortionSummary({ n }: { n: Calc }) {
   )
 }
 
+function MissingAmounts({ ings }: { ings: Ingredient[] }) {
+  if (ings.every(i => i.amount)) return null
+  return <p className="small food-note food-miss">{t('An ingredient without an amount is not counted or saved.')}</p>
+}
+
 /** What there is to show: nothing without portions, or with an amount that has no number in its unit. */
 const numbersOf = (calc: ReturnType<typeof computeRecipe> | null): Calc | null => (calc === 'unit' ? null : calc)
 
@@ -365,6 +371,9 @@ export default function RecipeEditor({
   const [unplaced, setUnplaced] = useState<Unplaced[]>(first.unplaced)
   const [importError, setImportError] = useState<string | null>(null)
   const [replace, setReplace] = useState(false)
+  // against what is saved, or an empty form: not the draft, which is what was changed before it left
+  const [saved] = useState(() => ({ ...firstOf(null, start, meal), source: '' }))
+  useUnsaved(!sameForm({ name, servings, cooked, from, ings, unplaced, source: source.trim() }, saved))
   // portions typed or read from a page stay when the meal's foods come in
   const portionsGiven = useRef(first.servings !== 2) // 2 is where an empty form starts
   const givePortions = (v: number | null) => {
@@ -499,6 +508,7 @@ export default function RecipeEditor({
         </p>
       )}
       {n && <PortionSummary n={n} />}
+      <MissingAmounts ings={ings} />
       {!ings.length && (
         <p className="muted small food-note">{t('Add what goes in, and the numbers per portion show up here.')}</p>
       )}

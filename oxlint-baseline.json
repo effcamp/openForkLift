@@ -1459,7 +1459,7 @@
    "typescript(no-unnecessary-type-assertion)": 2
   },
   "src/apps/client/views/FoodTargets.tsx": {
-   "typescript(no-misused-promises)": 5,
+   "typescript(no-misused-promises)": 1,
    "typescript(no-non-null-assertion)": 4,
    "typescript(no-unnecessary-type-assertion)": 1
   },

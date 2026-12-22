@@ -150,7 +150,7 @@ describe('the editor', () => {
       line: '2 cups oats'
     })
   })
-  it('places matched lines at their amount, and keeps the rest to find', () => {
+  it('places matched lines at their amount, without one that does not fit, and keeps the rest to find', () => {
     const d: RecipeDraft = {
       name: 'Porridge',
       servings: 2,
@@ -165,7 +165,7 @@ describe('the editor', () => {
     const r = placeDraft(d, () => 'k' + ++n)
     expect(r.placed.map(i => [i.key, i.amount, i.unit])).toEqual([
       ['k1', 80, 'g'],
-      ['k2', 100, 'g']
+      ['k2', null, 'g']
     ])
     expect(r.unplaced).toEqual([{ line: 'a pinch of saffron', query: 'saffron' }])
   })
