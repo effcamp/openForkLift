@@ -22,13 +22,20 @@ const fits = (s: FoodSnapshot, { amount, unit }: Portion): boolean => {
   }
 }
 
+/** Whether a portion means the same in both copies of a food: a corrected size does, another portion under its id does not. */
+const samePortion = (was: FoodSnapshot, now: FoodSnapshot, unit: string): boolean => {
+  if (!unit.startsWith('serving:')) return true
+  const [a, b] = [was, now].map((s) => s.servings.find((x) => `serving:${x.id}` === unit))
+  return a?.label === b?.label || (a?.quantity === b?.quantity && a?.unit === b?.unit)
+}
+
 /**
- * The ingredient with its food as it is now. When the portion it was measured in is gone, by what that
- * weighed; when the food cannot be measured that way any more (from g to ml), as it was.
+ * The ingredient with its food as it is now. When the portion it was measured in is another one now or
+ * gone, by what it weighed; when the food cannot be measured that way any more (from g to ml), as it was.
  */
 export function withFood<T extends Portion & { snapshot: FoodSnapshot }>(i: T, food: Food): T {
   const snapshot = snapshotFromFood(food)
-  if (fits(snapshot, i)) return { ...i, snapshot }
+  if (samePortion(i.snapshot, snapshot, i.unit) && fits(snapshot, i)) return { ...i, snapshot }
   const was = equivalentAmount(basisFromSnapshot(i.snapshot), i)
   const portion = was && { amount: was.quantity, unit: was.unit }
   return portion && fits(snapshot, portion) ? { ...i, ...portion, snapshot } : i
@@ -54,37 +61,49 @@ export async function leaveRecipes(tx: Db, food: Food) {
   }
 }
 
-/** The copy this person's recipes, or a recipe they logged differently, have of a food that is gone. */
-async function keptCopy(db: Db, userId: string, foodId: string): Promise<FoodSnapshot | undefined> {
-  const [row] = await db
+/** The copies this person's recipes, and recipes they logged differently, have of a food, newest first. */
+async function keptCopies(db: Db, userId: string, foodId: string): Promise<FoodSnapshot[]> {
+  const rows = await db
     .select({ snapshot: recipeIngredients.snapshot })
     .from(recipeIngredients)
     .innerJoin(recipes, eq(recipes.id, recipeIngredients.recipeId))
     .where(and(eq(recipes.userId, userId), sql`${recipeIngredients.snapshot}->>'foodId' = ${foodId}`))
-    .limit(1)
-  if (row) return row.snapshot
+    .orderBy(desc(recipes.updatedAt))
+    .limit(20)
   const holds = JSON.stringify({ made: { ingredients: [{ snapshot: { foodId } }] } })
-  const [entry] = await db
+  const entries = await db
     .select({ snapshot: diaryEntries.snapshot })
     .from(diaryEntries)
     .where(and(eq(diaryEntries.userId, userId), sql`${diaryEntries.snapshot} @> ${holds}::jsonb`))
     .orderBy(desc(diaryEntries.createdAt))
-    .limit(1)
-  return entry?.snapshot.made?.ingredients.find((i) => i.snapshot.foodId === foodId)?.snapshot
+    .limit(20)
+  const made = entries.flatMap((e) => e.snapshot.made?.ingredients ?? []).map((i) => i.snapshot)
+  return [...rows.map((r) => r.snapshot), ...made.filter((s) => s.foodId === foodId)]
 }
 
 /**
- * The food to put in a recipe, as a copy; `foodId` is null when it was deleted since: then it is the copy
- * the recipe has of it (`held`), or another one of theirs.
+ * The food to put in a recipe, as a copy. When the food was deleted since (`foodId` is null then), or can
+ * no longer be measured in that unit, it is the copy the recipe has of it (`held`), or another of theirs.
  */
-export async function ingredientFood(db: Db, userId: string, id: string, held: readonly FoodSnapshot[]): Promise<{ foodId: string | null; snapshot: FoodSnapshot }> {
+export async function ingredientFood(
+  db: Db,
+  userId: string,
+  want: Portion & { foodId: string },
+  held: readonly FoodSnapshot[],
+): Promise<{ foodId: string | null; snapshot: FoodSnapshot }> {
+  let live: Food | null = null
+  let gone: unknown
   try {
-    const food = await getFood(db, userId, id)
-    return { foodId: food.id, snapshot: snapshotFromFood(food) }
+    live = await getFood(db, userId, want.foodId)
   } catch (e) {
     if (!(e instanceof HttpError) || e.status !== 404) throw e
-    const snapshot = held.find((s) => s.foodId === id) ?? (await keptCopy(db, userId, id))
-    if (!snapshot) throw e
-    return { foodId: null, snapshot }
+    gone = e
   }
+  const now = live && { foodId: live.id, snapshot: snapshotFromFood(live) }
+  if (now && fits(now.snapshot, want)) return now
+  const right = (s: FoodSnapshot) => s.foodId === want.foodId && fits(s, want)
+  const snapshot = held.find(right) ?? (await keptCopies(db, userId, want.foodId)).find(right)
+  if (snapshot) return { foodId: live?.id ?? null, snapshot }
+  if (now) return now // the caller says why the unit does not fit
+  throw gone
 }

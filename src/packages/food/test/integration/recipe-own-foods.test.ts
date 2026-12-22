@@ -73,7 +73,24 @@ it('goes on by weight when the portion it was in is gone, and stays as it was wh
   const drink = await created(50)
   const { id: other } = await cook([{ foodId: drink, amount: 100, unit: 'g' }])
   await correct(drink, bar(40, { basisUnit: 'ml', servings: [] }))
-  expect((await read(other)).nutrition.total.energy).toBeCloseTo(50)
+  const as = await read(other)
+  expect(as.nutrition.total.energy).toBeCloseTo(50)
+  // and it can still be saved and copied
+  expect((await save(other, 'Shake', asSent(as))).nutrition.total.energy).toBeCloseTo(50)
+  expect((await cook(asSent(as))).nutrition.total.energy).toBeCloseTo(50)
+  // an amount that never fitted is refused as before
+  expect((await run(alice, 'recipes.create', { name: 'Shake', servings: 1, ingredients: [{ foodId: drink, amount: 1, unit: 'serving:s9' }] })).status).toBe(422)
+})
+
+it('goes on by weight when the food has another portion now, not when only its name was corrected', async () => {
+  const id = await created(150)
+  const { id: recipeId } = await cook([{ foodId: id, amount: 3, unit: 'serving:s1' }])
+  await correct(id, bar(150, { servings: [{ label: 'oat bar', quantity: 40, unit: 'g' }] }))
+  expect(await read(recipeId)).toMatchObject({ ingredients: [{ amount: 3, unit: 'serving:s1' }] })
+  await correct(id, bar(150, { servings: [{ label: '2 bars', quantity: 80, unit: 'g' }] }))
+  const r = await read(recipeId)
+  expect(r).toMatchObject({ ingredients: [{ amount: 120, unit: 'g' }] })
+  expect(r.nutrition.total.energy).toBeCloseTo(180)
 })
 
 it('keeps an ingredient whose food was deleted, with the numbers it had last', async () => {

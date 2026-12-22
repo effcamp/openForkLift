@@ -5,7 +5,8 @@
 import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DiaryEntry, Food as FoodItem } from '@forklift/contract/food/types'
-import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { BROKE, OFFLINE, foodScreen, serveFood, type Procedures } from '../test/utils/food-screen.tsx'
+import { Refuse } from '../test/utils/food-server.ts'
 import { aDay, aFood, anEntry, id } from '../test/utils/food-fixtures.ts'
 import Food from './Food.tsx'
 import FoodAdd from './FoodAdd.tsx'
@@ -22,7 +23,7 @@ const find = (entry: string) => {
   if (!e) throw new Error(`no entry ${entry}`)
   return e
 }
-const serve = () =>
+const serve = (more: Procedures = {}) =>
   serveFood({
     'food.diary.day': ({ date }: { date: string }) => aDay(date, entries),
     'food.diary.add': (e: { foodId: string; amount: number; date: string; mealSlot: string }) => {
@@ -56,7 +57,8 @@ const serve = () =>
     'food.savedMeals.list': () => ({ items: [] }),
     'food.stack.list': () => ({ items: [] }),
     'food.intakes.list': () => ({ items: [] }),
-    'food.me.get': () => ({ user: { id: 'u', energyUnit, unitSystem: 'metric', settings: {} } })
+    'food.me.get': () => ({ user: { id: 'u', energyUnit, unitSystem: 'metric', settings: {} } }),
+    ...more
   })
 
 let s: ReturnType<typeof serve>
@@ -242,6 +244,74 @@ describe('changing what was logged', () => {
     await screen.tap('Undo')
     await screen.get(/^Rice150 g/)
     expect(entries).toMatchObject([{ name: 'Oats' }, { name: 'Rice', amount: 150, mealSlot: 'lunch', date: DATE }])
+  })
+
+  describe('Undo of a recipe', () => {
+    const portion = { source: 'recipe', basisUnit: 'serving' as const, nutrients: { energy: 180 } }
+    const logged = (more: Partial<DiaryEntry> = {}) =>
+      anEntry(12, RICE, 1, {
+        foodId: null,
+        recipeId: id(50),
+        name: 'Chili',
+        unit: 'serving',
+        nutrients: { energy: 180 },
+        snapshot: portion,
+        ...more
+      })
+    /** What a portion of the recipe has by now, and what remaking it gives. */
+    let now: number
+    let remade: number | null
+    beforeEach(() => {
+      now = 180
+      remade = null
+      s = serve({
+        'food.diary.add': (e: { recipeId?: string; snapshot?: { nutrients: { energy: number } } }) => {
+          const energy = e.recipeId ? now : (e.snapshot?.nutrients.energy ?? 0)
+          const entry = logged({ id: id(100 + s.calls.length), recipeId: e.recipeId ?? null, nutrients: { energy } })
+          entries = [...entries, entry]
+          return { entry }
+        },
+        'food.diary.update': ({ id: which }: { id: string }) => {
+          if (remade === null) throw new Refuse(404, 'not_found')
+          const nutrients = { energy: remade }
+          entries = entries.map(e => (e.id === which ? { ...e, nutrients } : e))
+          return { entry: find(which) }
+        }
+      })
+    })
+    const undo = async () => {
+      await open(`/food?date=${DATE}`)
+      await screen.tap(/^Lunch/)
+      await screen.tap(/^Chili/)
+      await screen.tap('More for Chili')
+      await screen.tap('Delete')
+      await screen.tap('Undo')
+      await screen.get(/^Chili/)
+      await act(async () => new Promise(r => setTimeout(r, 50)))
+    }
+    const RECIPE = id(50)
+    const made = {
+      servings: 1,
+      cookedWeightG: null,
+      ingredients: [
+        { foodId: null, amount: 80, unit: 'g', name: 'Bar', brand: null, snapshot: { ...portion, foodId: OATS.id } }
+      ]
+    }
+
+    it.each([
+      ['is logged from the recipe when that is as it was', 180, null, false, RECIPE],
+      ['keeps its numbers when the recipe changed since', 150, null, false, null],
+      ['is made again as it was that day, a deleted food too', 150, 180, true, RECIPE],
+      ['keeps its numbers when it can not be made again', 150, null, true, null]
+    ])('%s', async (_, energy, again, differently, recipeId) => {
+      now = energy
+      remade = again
+      entries = [logged(differently ? { snapshot: { ...portion, made } } : {})]
+      await undo()
+      await screen.until(() => expect(entries).toMatchObject([{ nutrients: { energy: 180 }, recipeId }]))
+      const recipe = { ingredients: [{ foodId: OATS.id, amount: 80, unit: 'g' }] }
+      expect(s.sent('food.diary.update')).toMatchObject(again ? [{ recipe }] : [])
+    })
   })
 
   it('says why a delete did not go through, and keeps the food', async () => {

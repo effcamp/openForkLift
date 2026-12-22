@@ -18,7 +18,7 @@ export type Recipe = typeof recipes.$inferSelect
 async function buildIngredients(db: Db, userId: string, recipeId: string, list: z.infer<typeof recipeSchema>['ingredients'], held: readonly FoodSnapshot[] = []) {
   const rows = []
   for (const [i, ing] of list.entries()) {
-    const { foodId, snapshot } = await ingredientFood(db, userId, ing.foodId, held)
+    const { foodId, snapshot } = await ingredientFood(db, userId, ing, held)
     // validates the unit against this food (throws ConversionError -> 422)
     nutrientsFor(basisFromSnapshot(snapshot), { amount: ing.amount, unit: ing.unit })
     rows.push({ recipeId, position: i, foodId, amount: ing.amount, unit: ing.unit, snapshot })

@@ -18,6 +18,11 @@ describe('repeat yesterday', () => {
     expect(repeatCount(today, drinking(before, 'Water', 'Coffee'))).toBe(5)
     expect(repeatCount(today, drinking(day(meal('breakfast')), 'Water'))).toBe(0)
   })
+  it('leaves out what the server would not copy: a meal no longer in the settings, food not sent yet', () => {
+    const none = day(meal('breakfast'), meal('lunch'))
+    expect(repeatCount(none, before, [{ id: 'breakfast' }])).toBe(2)
+    expect(repeatCount(none, day(meal('lunch', 'Rice', 'pending:1')), [{ id: 'lunch' }])).toBe(1)
+  })
   it('offers nothing on a day with food, or after an empty day', () => {
     expect(repeatCount(day(meal('breakfast', 'Skyr')), before)).toBe(0)
     expect(repeatCount(day(meal('breakfast')), day(meal('breakfast')))).toBe(0)
