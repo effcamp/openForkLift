@@ -91,6 +91,17 @@ export interface MyServing extends Serving {
   foodId: string
 }
 
+/** Something at home, or used up (pantry.list). Without a food it is a scanned barcode nobody knows yet. */
+export interface PantryItem {
+  id: string
+  barcode: string | null
+  /** when it was put away */
+  addedAt: string
+  /** null while it is at home */
+  usedUpAt: string | null
+  food: Food | null
+}
+
 /** A line of "describe your meal" and the food the catalogue matched it to (POST /foods/describe). */
 export interface DescribedLine {
   line: string

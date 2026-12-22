@@ -1,4 +1,4 @@
-// Everything there is to log, in one list (issue #308): search, then recents, favourites, recipes,
+// Everything there is to log, in one list (issue #308): search, then recents, the pantry, favourites, recipes,
 // saved meals, your own foods and the catalogue's categories. Every row works the same way: + logs
 // the portion it shows and stays here for the next one, a tap opens it. What is your own can be
 // changed there, behind ⋯ (components/FoodLibraryMenu.tsx). Which part is open is in the address (?view=), so a form's way back lands on it.
@@ -8,32 +8,27 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { useUI } from '../store/useUI.ts'
 import { diary } from '../store/useFood.ts'
+import { usePantry } from '../store/usePantry.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum, todayISO } from '@forklift/core/format'
 import { categoryLabel } from '../lib/food-categories.ts'
 import { shortNames } from '../lib/food-copy.ts'
-import { energyNum, foodsCount, measureText } from '../lib/food-labels.ts'
-import { givenNames, listNames, type Shown } from '../lib/food-name.ts'
-import { ALONE, useFavourites, useFoodPages, useSavedMeals, useServings } from '../lib/food-queries.ts'
-import { mostOften, namedLike, proteinPer100kcal, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
+import { foodsCount, measureText } from '../lib/food-labels.ts'
+import { inPantryLike } from '../lib/food-pantry.ts'
+import { givenNames, listNames } from '../lib/food-name.ts'
+import { ALONE, useFavourites, useFoodPages, useSavedMeals } from '../lib/food-queries.ts'
+import { mostOften, namedLike, tidySearches, usualFirst } from '../lib/food-shortcuts.ts'
 import { trpc } from '../lib/query.ts'
 import { useHeldOrder } from '../lib/use-held-order.ts'
 import { useSettled } from '../lib/use-settled.ts'
-import {
-  foodToLog,
-  logAgain,
-  logNow,
-  logSheet,
-  portionKcal,
-  portionText,
-  recipeToLog,
-  type LogInto
-} from './FoodLog.ts'
+import { logAgain, logNow, logSheet, recipeToLog, type LogInto } from './FoodLog.ts'
 import EmptyState from './EmptyState.tsx'
-import { MoreButton, mealActions, ownFoodActions, recipeActions } from './FoodLibraryMenu.tsx'
+import { MoreButton, mealActions, recipeActions } from './FoodLibraryMenu.tsx'
+import FoodPantry from './FoodPantry.tsx'
+import { FoodRow, LogRow, Rows } from './FoodRows.tsx'
 import Icon from './Icon.tsx'
 import { Button, SearchField } from './ui.tsx'
-import type { ExternalProvider, Food, NewEntry, Recipe, SavedMeal } from '@forklift/contract/food/types'
+import type { ExternalProvider, Food, Recipe, SavedMeal } from '@forklift/contract/food/types'
 
 // Typing pauses this long before the search goes out.
 const SEARCH_DELAY_MS = 250
@@ -61,10 +56,11 @@ const PROVIDER: Record<ExternalProvider, { search: () => string; name: string }>
 }
 
 /** The list's parts, in the order of their chips. */
-const VIEWS = ['recent', 'favourites', 'recipes', 'meals', 'mine', 'categories'] as const
+const VIEWS = ['recent', 'pantry', 'favourites', 'recipes', 'meals', 'mine', 'categories'] as const
 type View = (typeof VIEWS)[number]
 const VIEW_NAME: Record<View, () => string> = {
   recent: () => t('Recent'),
+  pantry: () => t('Pantry'),
   favourites: () => t('Favourites'),
   recipes: () => t('Recipes'),
   meals: () => t('Saved meals'),
@@ -72,100 +68,8 @@ const VIEW_NAME: Record<View, () => string> = {
   categories: () => t('Categories')
 }
 
-type Kind = NewEntry['sourceKind']
 /** Opens the form of one's own food, recipe or saved meal, with the way back to a part of the list. */
 type Edit = (kind: 'foods' | 'recipes' | 'meals', back: View) => (id: string) => void
-/** One thing to log. + logs `portion`, a tap on the rest opens it. */
-function LogRow({
-  name,
-  fold,
-  sub,
-  kcal,
-  atLeast,
-  portion,
-  onOpen,
-  onLog
-}: {
-  name: string
-  /** cut off at two lines: a name that was given (lib/food-name.ts) */
-  fold?: boolean
-  sub: string
-  kcal: number | null | undefined
-  atLeast?: boolean
-  portion: string
-  onOpen: () => void
-  onLog: () => Promise<void>
-}) {
-  const [busy, setBusy] = useState(false)
-  const log = async () => {
-    setBusy(true)
-    await onLog()
-    setBusy(false)
-  }
-  return (
-    <div className="food-row-quick">
-      <button type="button" className="lrow tap food-entry" onClick={onOpen}>
-        <span className="lrow-m">
-          <span className={'lrow-t' + (fold ? ' food-fold' : '')}>{name}</span>
-          <span className="lrow-s">{sub}</span>
-        </span>
-        <span className="lrow-v">{typeof kcal === 'number' ? (atLeast ? '≥ ' : '') + energyNum(kcal) : '–'}</span>
-      </button>
-      <button
-        type="button"
-        className="iconbtn food-again"
-        disabled={busy}
-        aria-label={t('Log {0}, {1}', name, portion)}
-        onClick={() => void log()}
-      >
-        <Icon name="plus" />
-      </button>
-    </div>
-  )
-}
-
-function FoodRow({
-  f,
-  shown,
-  kind,
-  into,
-  density,
-  edit
-}: {
-  f: Food
-  /** its name in this list */
-  shown: Shown | undefined
-  kind: Kind
-  into: LogInto
-  density?: boolean
-  /** opens the form of a food of one's own */
-  edit?: (id: string) => void
-}) {
-  // the portion logged last time may be one of this person's own ("1 × small banana")
-  const whole = foodToLog(f, kind, useServings().data)
-  const item = { ...whole, short: shown?.text ?? whole.short }
-  const per = density ? proteinPer100kcal(f.nutrients) : null
-  const portion = portionText(item)
-  return (
-    <LogRow
-      name={item.short}
-      fold={shown?.fold}
-      sub={[
-        f.times ? t('{0} times', fmtNum(f.times)) : null,
-        f.brand,
-        portion,
-        per != null ? t('{0} g protein per 100 kcal', fmtNum(per)) : null
-      ]
-        .filter(Boolean)
-        .join(' · ')}
-      kcal={portionKcal(item)}
-      portion={portion}
-      onOpen={() => logSheet(item, into, edit && ownFoodActions(f, edit))}
-      onLog={() => logAgain(item, into)}
-    />
-  )
-}
-
 function RecipeRow({
   r,
   fold,
@@ -282,24 +186,6 @@ function MealRow({
       onLog={() => logMeal(m, into)}
     />
   )
-}
-
-/** Rows of one part, or that it is still loading, failed, or has nothing yet. */
-function Rows<T>({
-  list,
-  error,
-  empty,
-  children
-}: {
-  list: T[] | undefined
-  error: { message: string } | null
-  empty: ReactNode
-  children: (x: T, i: number) => ReactNode
-}) {
-  if (list?.length) return <div className="sect-b">{list.map(children)}</div>
-  if (list) return <>{empty}</>
-  if (error) return <div className="muted small food-note">{error.message}</div>
-  return <div className="muted food-loading">{t('Loading…')}</div>
 }
 
 /** The catalogue, or a part of it, a page at a time. */
@@ -597,6 +483,22 @@ function OnlineSearch({ words, offer, into }: { words: string; offer: boolean; i
   )
 }
 
+/** What a search finds in the pantry: first, and not again further down. */
+function AtHome({ foods, into, density }: { foods: Food[]; into: LogInto; density: boolean }) {
+  const names = listNames(foods)
+  if (!foods.length) return null
+  return (
+    <>
+      <h2 className="sect-t">{t('In your pantry')}</h2>
+      <div className="sect-b food-own-found">
+        {foods.map((f, i) => (
+          <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} density={density} />
+        ))}
+      </div>
+    </>
+  )
+}
+
 function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
   const [byProtein, setByProtein] = useState(false)
   const words = q.trim()
@@ -609,9 +511,11 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
     { q: asked, remember: true, ...(byProtein ? { sort: 'protein' } : {}) },
     { enabled: !!asked }
   )
-  const names = listNames(items ?? [])
+  const atHome = inPantryLike(usePantry().home, words)
+  const others = items?.filter(f => !atHome.some(x => x.id === f.id))
+  const names = listNames(others ?? [])
   const busy = isFetching || asked !== words
-  const own = recipes.length + meals.length > 0
+  const own = recipes.length + meals.length + atHome.length > 0
   return (
     <>
       <div className="chips food-strip">
@@ -624,7 +528,8 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
           {t('Most protein per kcal')}
         </button>
       </div>
-      {own && (
+      <AtHome foods={atHome} into={into} density={byProtein} />
+      {recipes.length + meals.length > 0 && (
         <div className="sect-b food-own-found">
           {recipes.map((r, i) => (
             <RecipeRow key={r.id} r={r} fold={ownNames[i]?.fold} into={into} edit={edit('recipes', 'recipes')} />
@@ -641,9 +546,9 @@ function Results({ q, into, edit }: { q: string; into: LogInto; edit: Edit }) {
         </div>
       )}
       {error && <div className="muted small food-note">{error.message}</div>}
-      {items && items.length > 0 && (
+      {others && (others.length > 0 || hasNextPage) && (
         <div className="sect-b">
-          {items.map((f, i) => (
+          {others.map((f, i) => (
             <FoodRow key={f.id} f={f} shown={names[i]} kind="search" into={into} density={byProtein} />
           ))}
           {hasNextPage && (
@@ -698,6 +603,7 @@ export default function FoodList({
   const nav = useNavigate()
   const [params, setParams] = useSearchParams()
   const [q, setQ] = useState('')
+  usePantry() // logged from any part, what is at home can be marked as used up
   const view = VIEWS.find(v => v === params.get('view')) ?? 'recent'
   const category = view === 'categories' ? params.get('category') : null
   const go = (v: View, more: Record<string, string> = {}) => {
@@ -738,6 +644,7 @@ export default function FoodList({
         <>
           <ViewChips view={view} onPick={go} />
           {view === 'recent' && <Recent into={into} tab={tab} onSearch={setQ} />}
+          {view === 'pantry' && <FoodPantry into={into} tab={tab} edit={edit('foods', 'pantry')} />}
           {view === 'favourites' && <Favourites into={into} />}
           {view === 'recipes' && <Recipes into={into} edit={edit('recipes', 'recipes')} />}
           {view === 'meals' && <Meals into={into} edit={edit('meals', 'meals')} />}

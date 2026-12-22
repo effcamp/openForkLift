@@ -40,7 +40,7 @@ h2.lrow-m{margin:0;font:inherit}
 .food-mealinfo>p{margin:8px 0 0}
 .food-entry{width:100%;text-align:start}
 .food-entry .lrow-v{font-variant-numeric:tabular-nums}
-.food-fold{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.food-name{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .food-daynote{margin-top:18px}
 /* the number boxes on the food screens: without this a bare input shows, grey and bevelled (#297) */
 .food-amount-n,.food-describe-n,.food-t-in,.food-ing-amt .food-form-n{padding:8px 10px;background:var(--surface-2);border:0;border-radius:10px;color:inherit;font:inherit;outline:none}
@@ -256,3 +256,12 @@ button.food-train-chip:disabled{opacity:1;cursor:default}
 .fw-card{display:flex;flex-direction:column;gap:6px}
 .fw-card p{margin:0}
 .fw-week{display:flex;flex-direction:column;align-items:flex-end;font-variant-numeric:tabular-nums}
+/* The pantry (components/FoodPantry.tsx). */
+.pantry-ways{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.pantry-ways .btn{flex:1 1 auto;width:auto;margin:0}
+.pantry-unknown{margin-bottom:12px}
+.pantry-used{margin-top:16px}
+.pantry-used>summary{cursor:pointer;font-weight:600;padding:10px 0;color:var(--label)}
+.food-row-x{flex:none;margin-inline-end:6px;color:var(--label-2)}
+.food-product-more{margin-top:8px}
+.food-product-more:empty{display:none}

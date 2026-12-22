@@ -71,6 +71,14 @@ pnpm phone $=R --es do away                            # it is gone in the middl
 
 (`$=R` splits the words in zsh; in bash it is `$R`.)
 
+Its camera sees a drawn room, so barcodes are held up to the scanner that stays open (Food, Foods, Pantry,
+*Put away*) the same way; everything after the reading itself is the real thing:
+
+```sh
+B="adb shell am broadcast -n io.github.effcamp.forklift.test/io.github.effcamp.forklift.FakeScanReceiver"
+pnpm phone $=B --es code 4006381333931                 # --es format EAN_8, UPC_A or UPC_E for the others
+```
+
 How it works, and what it leaves alone:
 
 - **The phone** is a throwaway copy of the AVD `forklift` (made the first time; `E2E_AVD` takes another), so
@@ -104,6 +112,8 @@ database before the first of them starts.
   Once saved, that product is in Recent, in the ingredient picker and in Add food.
 - `tests/meal-recipe.spec.ts`: a meal's ⋯ makes a recipe of its foods at the amounts eaten (a quick entry left out); saved
   with its switch on, one portion takes the foods' place in the meal, and with it off the meal stays as it was.
+- `tests/pantry.spec.ts`: typed barcodes go into the pantry, one nobody knows is kept and filled in from there; a snack is logged
+  from it and marked as used up, an ingredient picked from it, and what was put away without a connection arrives once.
 - `tests/meal-fold.spec.ts`: the diary's meals start as one line (`openMeal` in `open-meal.ts` opens one), and the arrow stays put.
 - `tests/supplements.spec.ts`: a supplement's time is kept, and one taken shows on the diary.
 - `tests/account.spec.ts`: sign in, make an API token, sign out, sign in again, and revoke the token.

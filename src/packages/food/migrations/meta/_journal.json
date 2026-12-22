@@ -232,6 +232,13 @@
       "when": 1797940683992,
       "tag": "0032_supplement_added_on",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797960178550,
+      "tag": "0033_pantry",
+      "breakpoints": true
     }
   ]
 }

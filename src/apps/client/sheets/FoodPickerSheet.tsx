@@ -1,16 +1,18 @@
-// Picking a food to put into something: a recipe's ingredient, or a saved meal's food (nutrition's
-// FoodPicker). It finds one the ways the diary does: a search, what was used lately, the
+// Picking a food to put into something: a recipe's ingredient, a saved meal's food or the pantry (nutrition's
+// FoodPicker). It finds one the ways the diary does: a search, what was used lately, the pantry, the
 // favourites and, for a recipe, the foods of a day's meals (sheets/DiaryPick.tsx), a barcode or a
 // label (the editor goes to their screens and comes back, lib/recipe-draft.ts). Opened with the
 // words of a recipe line that found no food, it searches them, so a tap or two places it.
 import { useState, type ChangeEvent, type ReactNode } from 'react'
 import { useQuery } from '@tanstack/react-query'
+import { usePantry } from '../store/usePantry.ts'
 import { useUI } from '../store/useUI.ts'
 import { t } from '@forklift/core/i18n'
 import { fmtNum } from '@forklift/core/format'
 import { basisOf, defaultAmount, nutrientsFor, amountLabel } from '../lib/food-amount.ts'
 import { energyNum } from '../lib/food-labels.ts'
 import { listNames } from '../lib/food-name.ts'
+import { inPantryLike } from '../lib/food-pantry.ts'
 import { useFavourites, useFoodPages } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
 import { useSettled } from '../lib/use-settled.ts'
@@ -29,12 +31,19 @@ export interface PickMore {
   barcode?: () => void
   /** a label, photographed for a new food: the button the photo's menu hangs from, and what closes this sheet */
   label?: (button: HTMLElement, close: () => void) => void
+  /** a food that is in no list: its form */
+  create?: () => void
+  /** what the sheet is for, when it is not an ingredient */
+  title?: string
+  /** false where the pantry is what it is picked for */
+  pantry?: boolean
 }
 
-const VIEWS = ['recent', 'favourites', 'diary'] as const
+const VIEWS = ['recent', 'pantry', 'favourites', 'diary'] as const
 type View = (typeof VIEWS)[number]
 const VIEW_NAME: Record<View, () => string> = {
   recent: () => t('Recent'),
+  pantry: () => t('Pantry'),
   favourites: () => t('Favourites'),
   diary: () => t('From your diary')
 }
@@ -50,7 +59,7 @@ function FoodRows({ items, pick }: { items: Food[]; pick: (f: Food) => void }) {
         return (
           <button key={f.id} type="button" className="lrow tap food-entry" onClick={() => pick(f)}>
             <span className="lrow-m">
-              <span className={'lrow-t' + (names[i]?.fold ? ' food-fold' : '')}>{names[i]?.text ?? f.name}</span>
+              <span className={'lrow-t' + (names[i]?.fold ? ' food-name' : '')}>{names[i]?.text ?? f.name}</span>
               <span className="lrow-s">
                 {[f.brand, amountLabel(b, s.amount, s.unit, fmtNum)].filter(Boolean).join(' · ')}
               </span>
@@ -107,26 +116,58 @@ function Favourites({ pick }: { pick: (f: Food) => void }) {
   )
 }
 
-function Found({ q, pick }: { q: string; pick: (f: Food) => void }) {
+function Pantry({ pick }: { pick: (f: Food) => void }) {
+  const { home, known, error } = usePantry()
+  return (
+    <Listed
+      items={known || home.length ? home.map(r => r.food) : undefined}
+      error={error}
+      pick={pick}
+      empty={
+        <div className="muted small food-note">
+          {t('Nothing in your pantry yet. Put things there from Food, Foods, Pantry.')}
+        </div>
+      }
+    />
+  )
+}
+
+function Found({ q, pick, pantry }: { q: string; pick: (f: Food) => void; pantry: boolean }) {
   const query = useSettled(q, SEARCH_DELAY_MS)
   const enabled = query.length >= 2 && q.length >= 2
   // an ingredient is not one of the person's searches: not kept among them
   const found = useFoodPages({ q: query, pageSize: 15 }, { enabled })
+  // what is at home comes first, and once
+  const atHome = inPantryLike(usePantry(pantry).home, pantry ? q : '')
   if (!enabled) return null
+  const others = found.items?.filter(f => !atHome.some(x => x.id === f.id))
   return (
-    <Listed
-      items={found.items}
-      error={found.error}
-      pick={pick}
-      empty={<EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />}
-    />
+    <>
+      {atHome.length > 0 && (
+        <>
+          <h2 className="sect-t">{t('In your pantry')}</h2>
+          <FoodRows items={atHome} pick={pick} />
+          <div style={{ height: 12 }} />
+        </>
+      )}
+      <Listed
+        items={others}
+        error={found.error}
+        pick={pick}
+        empty={
+          atHome.length ? null : (
+            <EmptyState icon="magnifier" title={t('No foods found')} text={t('Try fewer or other words.')} />
+          )
+        }
+      />
+    </>
   )
 }
 
 /** Barcode and Label: each leaves for its screen. */
 function Ways({ more, close }: { more: PickMore; close: () => void }) {
-  const { barcode, label } = more
-  if (!barcode && !label) return null
+  const { barcode, label, create } = more
+  if (!barcode && !label && !create) return null
   return (
     <div className="food-pick-ways">
       {barcode && (
@@ -145,6 +186,19 @@ function Ways({ more, close }: { more: PickMore; close: () => void }) {
       {label && (
         <Button variant="tinted" size="sm" icon="camera" onClick={e => label(e.currentTarget, close)}>
           {t('Scan a label')}
+        </Button>
+      )}
+      {create && (
+        <Button
+          variant="tinted"
+          size="sm"
+          icon="plus"
+          onClick={() => {
+            close()
+            create()
+          }}
+        >
+          {t('New food')}
         </Button>
       )}
     </div>
@@ -170,10 +224,11 @@ function Picker({
     onPick(f)
   }
   const { entries } = more
-  const views = VIEWS.filter(v => v !== 'diary' || entries)
+  const withPantry = more.pantry !== false
+  const views = VIEWS.filter(v => (v !== 'diary' || entries) && (v !== 'pantry' || withPantry))
   return (
     <div className="food-picker">
-      <h3>{t('Add an ingredient')}</h3>
+      <h3>{more.title ?? t('Add an ingredient')}</h3>
       <Ways more={more} close={close} />
       {/* .picker-search: the field stays at the top while the sheet, the only thing that scrolls, moves under it */}
       <div className="picker-search">
@@ -190,7 +245,7 @@ function Picker({
         />
       </div>
       {words ? (
-        <Found q={words} pick={pick} />
+        <Found q={words} pick={pick} pantry={withPantry} />
       ) : (
         <>
           {/* oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- a strip of chips, as everywhere in the app */}
@@ -208,6 +263,7 @@ function Picker({
             ))}
           </div>
           {view === 'recent' && <Recent pick={pick} />}
+          {view === 'pantry' && <Pantry pick={pick} />}
           {view === 'favourites' && <Favourites pick={pick} />}
           {view === 'diary' && entries && (
             <DiaryPick

@@ -7,6 +7,19 @@ export type FoodTab = keyof typeof FOOD_TABS
 /** Whether an address is one of the three, and not a page opened from them. */
 export const isFoodTab = (pathname: string): boolean => /^\/food(\/(foods|targets))?\/?$/i.test(pathname)
 
+/** Opened from the pantry (`to=pantry` in the address): what is found or made there goes into it. */
+export const forPantry = (params: URLSearchParams): boolean => params.get('to') === 'pantry'
+/** The pantry again, on the list it was opened from. */
+export function pantryPath(params: URLSearchParams): string {
+  const p = new URLSearchParams({ view: 'pantry' })
+  // the Foods tab is for today, whatever day a page on the way there had
+  for (const k of params.get('tab') === 'foods' ? ['tab'] : ['date', 'meal']) {
+    const v = params.get(k)
+    if (v) p.set(k, v)
+  }
+  return foodListPath(p, 'pantry')
+}
+
 /** The food list a form or a category was opened from, at the part it was on: the Foods tab
  *  (`tab=foods` in the address), or the one the diary's + opens. */
 export function foodListPath(params: URLSearchParams, view: string): string {
