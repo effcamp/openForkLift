@@ -51,7 +51,7 @@ When a folder in the table moves, change it in `dependabot.yml` too.
 
 An outage of Docker Hub (2026-12-16) failed every PR and release, and it limits how much an address may
 pull without an account. So CI pulls copies: the *Mirror images* workflow (`.github/workflows/mirror-images.yml`) copies the images we use to
-`ghcr.io/effcamp/mirror-*` every day (amd64 only), the checks start Postgres from there, and the Release
+`ghcr.io/effcamp/mirror-*` every day (amd64 only), the checks start Postgres and the gateway from there, and the Release
 workflow builds on them (`build-contexts`). The Dockerfiles and the compose file keep the original names,
 so Dependabot, a server and a build on your machine work as before.
 

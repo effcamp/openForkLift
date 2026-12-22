@@ -3061,6 +3061,8 @@ async function onRequest(req: Req, res: Res): Promise<void> {
   // keys on the path could be stepped around the same way. No client sends such a path.
   const sent = (req.url ?? '').split('?')[0] ?? ''
   if (sent.startsWith('/') && sent !== url.pathname) return json(res, 400, { error: 'bad request' })
+  // None of this server's addresses has an encoded slash in its path.
+  if (/%2f/i.test(sent)) return json(res, 400, { error: 'bad request' })
   const key = routeKey(req, url.pathname)
   const handler = routes[key]
   if (!handler) return json(res, 404, { error: 'not found' })
