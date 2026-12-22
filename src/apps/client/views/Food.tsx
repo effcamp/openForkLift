@@ -37,7 +37,7 @@ import { refusedText } from '../lib/food-refused.ts'
 import { isQuickEntry } from '../lib/food-shortcuts.ts'
 import { useFoodUser, useSavedMeals } from '../lib/food-queries.ts'
 import { trpc } from '../lib/query.ts'
-import { mealBefore, repeatCount, shortNames } from '../lib/food-copy.ts'
+import { copyOnce, mealBefore, repeatCount, shortNames, type Copy } from '../lib/food-copy.ts'
 import { FoodMealGap } from '../components/FoodMealGap.tsx'
 import { WaterCard, drinkSheet } from '../components/FoodWater.tsx'
 import { SupplementsToday } from '../components/FoodSupplements.tsx'
@@ -235,9 +235,10 @@ function Waiting() {
 }
 
 /** Copies a meal or a day into `date`, says how many, and offers Undo for all of them. */
-async function copyInto(c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) {
+async function copyInto(c: Copy) {
   try {
-    const copied = await diary.copy(c)
+    const copied = await copyOnce(c, () => diary.copy(c))
+    if (!copied) return
     if (!copied.length) {
       toast(t('Nothing to copy from that day.'))
       return

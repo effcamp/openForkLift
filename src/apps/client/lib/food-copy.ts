@@ -8,12 +8,41 @@ import { addDays } from '@forklift/core/time'
 const hasFood = (d: DiaryDay) => d.meals.some(m => m.entries.length > 0)
 
 /**
- * How many entries "Repeat yesterday" would copy: those of the day before, but only while this
- * day has no food yet (a copy on top of a logged day doubles it). 0 when there is nothing to offer.
+ * How many entries "Repeat yesterday" would copy: those of the day before, its drinks too, but only while
+ * this day has no food yet (a copy on top of a logged day doubles it). 0 when there is nothing to offer.
  */
 export function repeatCount(day: DiaryDay | null, before: DiaryDay | null): number {
-  if (!day || !before || hasFood(day)) return 0
-  return before.meals.reduce((n, m) => n + m.entries.length, 0)
+  if (!day || !before || hasFood(day) || !hasFood(before)) return 0
+  return before.meals.reduce((n, m) => n + m.entries.length, before.drinks.entries.length)
+}
+
+/** A meal to copy to another day, or the whole day when no meal is given. */
+export interface Copy {
+  fromDate: string
+  toDate: string
+  fromMeal?: string
+  toMeal?: string
+}
+
+const underWay = new Set<Copy>()
+/** How long after a copy a tap still counts as one more on the same button. */
+const JUST_DONE_MS = 600
+
+/**
+ * Makes a copy, unless one into the same meal or day is under way or was just made: that is the second
+ * tap of a double one, and would put every food there twice. Null when it did nothing.
+ */
+export async function copyOnce<T>(c: Copy, make: () => Promise<T>): Promise<T | null> {
+  for (const o of underWay) if (o.toDate === c.toDate && (!o.toMeal || !c.toMeal || o.toMeal === c.toMeal)) return null
+  underWay.add(c)
+  try {
+    const made = await make()
+    setTimeout(() => underWay.delete(c), JUST_DONE_MS)
+    return made
+  } catch (e) {
+    underWay.delete(c)
+    throw e
+  }
 }
 
 /** The same meal the day before, when this one is still empty and that one is not. */
