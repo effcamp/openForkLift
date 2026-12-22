@@ -553,16 +553,20 @@ async function ownFood(db: Db, user: User, id: string) {
   return f
 }
 
+/** A barcode as it is stored, when no food has it but these. */
+async function freeBarcode(db: Db, user: User, barcode: string | null | undefined, but: (string | null)[]) {
+  if (!barcode) return null
+  const bc = normalizeBarcode(barcode)
+  if (!bc) throw new HttpError(400, 'invalid_barcode', 'That barcode is not a valid EAN/UPC code')
+  const existing = await localBarcode(db, user.id, allBarcodeKeys(bc))
+  if (existing && !but.includes(existing.id)) throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
+  return bc
+}
+
 /** Change a product you added. */
 export async function updateContribution(db: Db, user: User, id: string, input: z.infer<typeof contributionSchema>): Promise<Food> {
   const before = await ownFood(db, user, id)
-  let bc = null
-  if (input.barcode) {
-    bc = normalizeBarcode(input.barcode)
-    if (!bc) throw new HttpError(400, 'invalid_barcode', 'That barcode is not a valid EAN/UPC code')
-    const existing = await localBarcode(db, user.id, allBarcodeKeys(bc))
-    if (existing && existing.id !== id && existing.id !== before.copyOf) throw new HttpError(409, 'barcode_exists', 'A product with this barcode already exists', { foodId: existing.id })
-  }
+  const bc = await freeBarcode(db, user, input.barcode, [id, before.copyOf])
   const nutrients = cleanNutrients(input.nutrients)
   if (nutrients.energy === undefined) throw new HttpError(400, 'energy_required', 'Energy (kcal) is required')
   const servings = portionsOf(input.servings, before.servings)

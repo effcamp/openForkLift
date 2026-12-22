@@ -205,8 +205,10 @@ function savedTo(
   toast(added ? t('Added to your foods and the recipe') : o.isNew ? t('Added to your foods') : t('Saved'))
   return found ? barcodePath(found, o.scanCtx) : o.back
 }
-const problemOf = (form: OwnFoodForm | null, badCode: boolean) =>
-  form ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
+/** `there`: the food to change has loaded. What was typed before Android closed the app shows without
+ *  it, and is not saved over it unseen. */
+const problemOf = (form: OwnFoodForm | null, badCode: boolean, there: boolean) =>
+  form && there ? (formProblem(form) ?? (badCode ? 'barcode' : null)) : 'name'
 
 function DetailFields({ form, set }: { form: OwnFoodForm; set: (p: Partial<OwnFoodForm>) => void }) {
   return (
@@ -520,7 +522,7 @@ export default function OwnFood() {
   useUnsaved(!!edited && !sameForm(edited, opened))
   const code = digitsOnly(form?.barcode ?? '')
   const badCode = !!code && !canonicalBarcode(code)
-  const problem = problemOf(form, badCode)
+  const problem = problemOf(form, badCode, !id === !food)
 
   const save = async () => {
     if (!form || problem) return
@@ -587,7 +589,7 @@ export default function OwnFood() {
 
           <ProblemNote problem={problem} named={!!form.name.trim()} />
           <div style={{ height: 8 }} />
-          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem || (!!id && !food)}>
+          <Button variant="primary" onClick={save} disabled={busy || label.reading || !!problem}>
             {words.save}
           </Button>
           {food && !copy && (

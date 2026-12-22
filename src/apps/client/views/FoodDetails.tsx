@@ -116,14 +116,32 @@ function Own({ id, name }: { id: string; name: string }) {
   )
 }
 
-export default function FoodDetails() {
+/** What can be done with it. A server that keeps no details keeps no versions either. */
+function More({ f, from }: { f: Food; from: string }) {
   const nav = useNavigate()
+  const { served } = useFoodDetails(f.id)
+  const own = f.source === 'user'
+  const edit = () => leave(() => void nav(correctPath(f, from), { replace: true }))
+  return (
+    <>
+      <div className="food-product-more">
+        <PantryButton food={f} large />
+        {(own || served) && (
+          <Button variant="tinted" icon="pencil" onClick={edit}>
+            {own ? t('Edit') : t('Correct it')}
+          </Button>
+        )}
+      </div>
+      {(own || served) && <About f={f} own={own} />}
+    </>
+  )
+}
+
+export default function FoodDetails() {
   const { id = '' } = useParams()
   const [params] = useSearchParams()
   const from = cameFrom(params) ?? '/food/foods'
   const { data: f, error, errorUpdateCount, refetch } = useQuery(foodQuery(id))
-  const own = f?.source === 'user'
-  const { served } = useFoodDetails(id)
   // no connection, not a food that is gone: its note and pictures may still wait on this phone. Counted,
   // as the error itself goes while it is tried again, and what is typed must not
   const away = errorUpdateCount > 0 && (error as { status?: number } | null)?.status !== 404
@@ -132,24 +150,12 @@ export default function FoodDetails() {
       <PageHeader back={from} from={t('Back')} title={f?.name ?? t('Food')} sub={f && sourceLabel(f)} />
       {!f && error && <LoadError error={error} retry={() => void refetch()} />}
       {!f && !error && <div className="muted food-loading">{t('Loading…')}</div>}
-      {(f || away) && <Own key={id} id={id} name={f?.name ?? t('Food')} />}
+      {(!!f || away) && <Own key={id} id={id} name={f?.name ?? t('Food')} />}
       {f && (
         <>
           <Package f={f} />
           <Per100 food={f} />
-          <div className="food-product-more">
-            <PantryButton food={f} large />
-            {(own || served) && (
-              <Button
-                variant="tinted"
-                icon="pencil"
-                onClick={() => leave(() => void nav(correctPath(f, from), { replace: true }))}
-              >
-                {own ? t('Edit') : t('Correct it')}
-              </Button>
-            )}
-          </div>
-          {(own || served) && <About f={f} own={own} />}
+          <More f={f} from={from} />
         </>
       )}
     </div>
