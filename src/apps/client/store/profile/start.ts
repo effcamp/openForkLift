@@ -10,7 +10,7 @@ import { statusOf } from './connection.ts'
 import type { Ctx } from './context.ts'
 import { takeStart } from './loading.ts'
 import { letGoOfOld } from './move.ts'
-import { save, saveNow } from './save.ts'
+import { save } from './save.ts'
 import { register } from './saving.ts'
 import { serverBase } from './session.ts'
 import { tellSetAside } from './set-aside.ts'
@@ -37,7 +37,6 @@ export function listen(ctx: Ctx) {
   // Back in the app: a Cloudflare Access token the last start could not read (a locked iPhone that
   // started the app in the background, #1529) is read again before the check goes out.
   onAppActive(() => {
-    if (ctx.get().unsaved) void saveNow(ctx) // there may be room again
     void reloadCfAccess()
       .catch(() => false)
       .then(() => checkRev(ctx))

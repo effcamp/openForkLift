@@ -42,13 +42,13 @@ export function switchUnit(p, to, convert) {
 
 // Until it is done, also when it fails, its screens are not to be used.
 async function back(p, doing) {
-  try { await doing } catch { /* it says so, and stays where it was */ } finally { p.app.away = false }
+  try { await doing } catch { /* it says so, and stays where it was */ } finally { p.app.away = p.app.leaving = false }
 }
 
 /** Settings, Disconnect or Sign out, "anyway" where it says that something was not sent. */
 export function leave(p) {
   const s = p.app.state()
-  p.app.away = true
+  p.app.away = p.app.leaving = true
   void back(p, p.device.phone ? s.disconnectServer({ force: true }) : s.signOut({ force: true }))
 }
 export function signIn(p) {

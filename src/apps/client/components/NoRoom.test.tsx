@@ -70,6 +70,16 @@ it('stops the app when it cannot, and lets it go on once a save works', async ()
   expect(useStore.getState().S.restSec).toBe(105)
 })
 
+it('goes on by itself when somebody comes back to it and there is room, also signed out', async () => {
+  room(false)
+  await change(108)
+  expect(useStore.getState().user).toBeNull()
+  expect(screen()).not.toBeNull()
+  room(true)
+  await act(async () => window.dispatchEvent(new Event('focus')))
+  expect(screen()).toBeNull()
+})
+
 it('says so when the server has it all', async () => {
   room(false)
   await change(110)

@@ -31,6 +31,7 @@ export function restampTz(ctx: Ctx) {
 // server is pushed on the same occasion. A phone that sat in a pocket all afternoon and a
 // desktop tab left open all week used to show, and then push, whatever they last had.
 export async function checkRev(ctx: Ctx, force = false) {
+  if (ctx.get().unsaved) void saveNow(ctx) // there may be room again, also for one who is signed out
   if (ctx.sandbox) return
   if (!ctx.get().user || !ctx.get().ready || document.visibilityState === 'hidden') return
   // Back in the app: a trip may have moved the phone's zone. (The first stamp is the load's.)
@@ -45,7 +46,6 @@ export async function checkRev(ctx: Ctx, force = false) {
     return
   }
   if (ctx.pulling) return ctx.pulling
-  if (ctx.get().unsaved) void saveNow(ctx) // there may be room again
   await ctx.get().pullState() // records: the pull itself is the small check
   // What was kept here at a sign-out, when the start had no connection to add it back.
   if (!ctx.get().sync.lastError) await applyStash(ctx)
