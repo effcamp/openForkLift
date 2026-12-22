@@ -6,13 +6,14 @@ it ends. It says nothing about how the sync works inside, so it stays valid when
 Two devices and an assistant add, edit, delete, reorder, weigh in, run a workout and switch the unit, both ways.
 Meanwhile connections drop, answers come late or never, apps are stopped at any write, storage is full, clocks are
 wrong, devices sign out and in, and the server is put back to an older backup. Then everything gets a connection,
-room and time, and three things must hold:
+room and time, and three things must hold, also after both apps are started once more:
 
 1. the two devices and the server have the same;
 2. every record is as its last edit left it;
 3. nothing is gone that nobody deleted.
 
-"Last edit" comes from what the simulator itself did, by its own clock, never from the app's bookkeeping.
+"Last edit" comes from what the simulator itself did, by its own clock, never from the app's bookkeeping. What a
+button should do is worked out on a copy beside the app, and has to be what its screen shows right after.
 
 ## Running it
 
@@ -26,8 +27,10 @@ From `src/apps/client`:
 | `pnpm sim:sync --known` | Also tells the shortest run it met of each known failure |
 | `pnpm sim:sync --run '{…}'` | One run again, with every push and pull |
 
-Run the long one before and after a change of the sync. It ends with an error when there is a failure it does not
-know, or clearly more of a known one.
+**Run the long one before and after a change of the sync.** The quick size only catches what is plainly broken. The
+long one ends with an error when there is a failure it does not know, or clearly more of a known one. It also says
+how much could be judged at all: for how many records more than one end was right (3.7% at first), and in how many runs
+the order of a list was sure (48%). A change that makes the first grow or the second shrink has put holes in the net.
 
 A seed always gives the same run. A failure is printed as the few steps that still lead to it, and the command to play
 those again:
@@ -50,9 +53,11 @@ it, and how often it came up in the runs 1 to 3000.
   the cause is gone or only looks different now. Gone: take the entry out, so that it counts as new from then on.
   Still there: put the run it printed in the entry.
 - **A new failure.** Find the cause. Put it right, or list it with an issue.
-- **A failed run is recognised** by playing it without what the cause needs (without full storage, say) and seeing
-  that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there to
-  show that. A record that is gone for good though nobody deleted it is never taken for a known failure.
+- **The quick size** takes a known failure only in the runs its entry names (`quick`). One that comes up in another
+  run fails the test: look whether it is the same cause before adding the run.
+- **A failed run is recognised** by playing it without each thing the cause needs (without full storage, say) and
+  seeing that it ends well. So a new fault that needs the same trouble hides behind a known one; the counts are there
+  to show that. A record that is gone though nobody deleted it is excused by one entry only, the one that says so.
 
 ## The parts
 

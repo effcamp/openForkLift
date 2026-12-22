@@ -39,6 +39,7 @@ vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= awa
   return { ...m, builtInCatalogue: () => all, activeCatalogue: () => all }
 })))
 
+import { EDITS } from './simulator/app.js'
 import { FAULTS } from './simulator/faults.js'
 import { KNOWN, causeOf, playKnown } from './simulator/known-failures.js'
 import * as game from './simulator/play.js'
@@ -89,6 +90,25 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
     }
     // The long run tells of them itself.
     if (!VITE_SIM_OUT) expect(failed, 'runs that fail, told of above').toBe(0)
+  })
+})
+
+// What must never go wrong, and comes up in the random orders too seldom to count on.
+describe.skipIf(VITE_SIM_OUT)('a device without a connection', () => {
+  const run = (other, steps) => ({ seed: 0, other, page: 1000, skew: [0, 0], steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, by: 'other', x: 0, y: 0, kg: 100, ...s })) })
+  const edits = Object.keys(EDITS).map(what => ({ do: 'edit', what }))
+
+  it.each(['phone', 'browser'])('keeps every edit when the app is closed before it is sent (%s)', async other => {
+    const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, ...edits, { by: 'assistant', do: 'edit', what: 'write note', x: 1 }, { do: 'restart' }]))
+    expect(problems, log.join('\n')).toEqual([])
+    expect(log.length).toBeGreaterThan(edits.length)
+  })
+
+  it.each(['phone', 'browser'])('keeps each edit by itself as well (%s)', async other => {
+    for (const edit of edits) {
+      const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, edit, { do: 'restart' }]))
+      expect(problems, log.join('\n')).toEqual([])
+    }
   })
 })
 
