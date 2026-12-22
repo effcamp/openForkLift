@@ -30,6 +30,7 @@ export type ScaleCardState =
 export interface ScaleContext {
   /** A workout runs, or the app has not started yet: the scale is left alone. */
   paused: boolean
+  /** The unit the weigh-ins are in. */
   unit: WeightUnit
   person: ScalePerson | null
   weighIns: Weighin[] | undefined
@@ -42,6 +43,8 @@ interface ScaleStore extends Omit<ScaleState, 'supported'> {
   supported: boolean | null
   on: boolean
   scale: Scale | null
+  /** The unit on the scale's own display. The app shows its own, S.unit. */
+  display: WeightUnit
   /** What the search came across so far. */
   found: Scale[]
   /** A search ended by itself. */
@@ -57,6 +60,7 @@ export const useScale = create<ScaleStore>()(() => ({
   where: 'off',
   on: false,
   scale: null,
+  display: 'kg',
   found: [],
   searched: false,
   card: null,
@@ -151,13 +155,13 @@ export const refreshScale = (): Promise<void> => call(p => p.state({ on: get().o
 
 /** Listens, or stops: whatever the switch, the scale and the moment say. */
 function follow(): Promise<void> {
-  const { on, scale } = get()
+  const { on, scale, display } = get()
   if (on && scale && !context.paused)
     return call(p =>
       p.listen({
         address: scale.address,
         kind: scale.kind,
-        unit: context.unit,
+        display,
         ...(context.person ? { person: context.person } : {})
       })
     )
@@ -193,14 +197,13 @@ export function setScaleContext(next: ScaleContext): void {
   }
   const same =
     was.paused === next.paused &&
-    was.unit === next.unit &&
     was.person?.male === next.person?.male &&
     was.person?.age === next.person?.age &&
     was.person?.heightCm === next.person?.heightCm
   if (!same && !(was.paused && next.paused) && get().on) void follow()
 }
 
-const keep = (): Promise<boolean> => saveScaleFile({ on: get().on, scale: get().scale })
+const keep = (): Promise<boolean> => saveScaleFile({ on: get().on, scale: get().scale, display: get().display })
 
 /** The switch. On asks for "nearby devices"; the page then looks for a scale (views/ScaleSettings.tsx). */
 export async function turnScale(on: boolean): Promise<void> {
@@ -233,6 +236,12 @@ export async function endSearch(): Promise<void> {
 
 export async function chooseScale(scale: Scale): Promise<void> {
   set({ scale: { address: scale.address, name: scale.name, kind: scale.kind }, found: [], searched: false })
+  await keep()
+  await follow()
+}
+/** The unit on the scale's own display: it is told with the next connection. */
+export async function setScaleDisplay(display: WeightUnit): Promise<void> {
+  set({ display })
   await keep()
   await follow()
 }

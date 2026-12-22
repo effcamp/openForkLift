@@ -116,7 +116,7 @@ public class QnScaleTest {
     }
 
     @Test
-    public void theScaleShowsPoundsWhenTheProfileDoes() {
+    public void theScaleShowsPoundsWhenItsOwnSettingSaysSo() {
         pounds = true;
         connect(MAN);
         about(0xFF, 1);

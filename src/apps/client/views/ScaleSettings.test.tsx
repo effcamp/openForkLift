@@ -46,6 +46,7 @@ vi.mock('../store/useScale.ts', async real => ({
   turnScale: async (on: boolean) => m.asked.push('turn ' + on),
   chooseScale: async (s: { address: string }) => m.asked.push('choose ' + s.address),
   forgetScale: async () => m.asked.push('forget'),
+  setScaleDisplay: async (u: string) => m.asked.push('display ' + u),
   scaleDetails: async () => m.details
 }))
 
@@ -131,6 +132,19 @@ describe('the page', () => {
     expect(text()).toContain('Waiting for someone to step on it')
     await press('Forget')
     expect(m.asked).toEqual(['forget'])
+  })
+
+  it("has the scale's own display, apart from the app's unit", async () => {
+    m.S.unit = 'lb'
+    useScale.setState({ on: true, scale: MINE })
+    await page()
+    expect(text()).toContain('ForkLift tells the scale this each time it connects.')
+    const pressed = () => host.querySelector('.seg [aria-pressed=true]')?.textContent
+    expect(pressed()).toBe('kg')
+    await press('lb')
+    expect(m.asked).toEqual(['display lb'])
+    await act(async () => useScale.setState({ display: 'lb' }))
+    expect(pressed()).toBe('lb')
   })
 
   it('pauses during a workout', async () => {

@@ -114,7 +114,7 @@ describe('the switch off', () => {
     await s.turnScale(false)
     expect(m.asked.at(-1)).toBe('stop')
     expect(s.useScale.getState()).toMatchObject({ card: null, last: null, scale: MINE })
-    expect(m.saved.at(-1)).toEqual({ on: false, scale: MINE })
+    expect(m.saved.at(-1)).toEqual({ on: false, scale: MINE, display: 'kg' })
     m.on.reading?.({ kg: 80, ohm: 500 })
     expect(s.useScale.getState().card).toBeNull()
   })
@@ -131,8 +131,8 @@ describe('turning it on', () => {
     m.on.found?.(MINE)
     expect(s.useScale.getState().found).toEqual([MINE])
     await s.chooseScale(MINE)
-    expect(m.saved.at(-1)).toEqual({ on: true, scale: MINE })
-    expect(m.listens).toEqual([{ address: MINE.address, kind: 'qn', unit: 'kg', person: WHO }])
+    expect(m.saved.at(-1)).toEqual({ on: true, scale: MINE, display: 'kg' })
+    expect(m.listens).toEqual([{ address: MINE.address, kind: 'qn', display: 'kg', person: WHO }])
   })
 
   it('looks for nothing when the answer is no, and starts once it is allowed', async () => {
@@ -177,7 +177,7 @@ describe('turning it on', () => {
     await s.forgetScale()
     await flush()
     expect(m.asked.slice(-2)).toEqual(['stop', 'find'])
-    expect(m.saved.at(-1)).toEqual({ on: true, scale: null })
+    expect(m.saved.at(-1)).toEqual({ on: true, scale: null, display: 'kg' })
   })
 })
 
@@ -203,14 +203,14 @@ describe('the start of the app', () => {
     expect(s.useScale.getState().card).toBeNull()
   })
 
-  it('tells the plugin when the unit or the person changes, and not when nothing did', async () => {
+  it('tells the plugin when the person changes, and not when nothing did', async () => {
     await start({ on: true, scale: MINE })
     context({ person: { ...WHO }, weighIns: [] })
     await flush()
     expect(m.listens).toHaveLength(1)
-    context({ unit: 'lb', person: null })
+    context({ person: null })
     await flush()
-    expect(m.listens[1]).toEqual({ address: MINE.address, kind: 'qn', unit: 'lb' })
+    expect(m.listens[1]).toEqual({ address: MINE.address, kind: 'qn', display: 'kg' })
   })
 
   it('is not there in a browser or an older app', async () => {
@@ -224,6 +224,30 @@ describe('the start of the app', () => {
     m.plugin = false
     await s.refreshScale()
     expect(s.useScale.getState().supported).toBe(false)
+  })
+})
+
+describe("the unit on the scale's own display", () => {
+  const told = () => m.listens.map(l => (l as { display: string }).display)
+
+  it('is kg for a scale chosen before the setting, whatever the app shows', async () => {
+    await start({ on: true, scale: MINE }, { unit: 'lb' })
+    context({ unit: 'kg' })
+    context({ unit: 'lb' })
+    await flush()
+    expect(told()).toEqual(['kg'])
+  })
+
+  it('is what was chosen for it, told at once and kept', async () => {
+    await start({ on: true, scale: MINE })
+    await s.setScaleDisplay('lb')
+    expect(told()).toEqual(['kg', 'lb'])
+    expect(m.saved).toEqual([{ on: true, scale: MINE, display: 'lb' }])
+  })
+
+  it('is read back at the next start', async () => {
+    await start({ on: true, scale: MINE, display: 'lb' })
+    expect(told()).toEqual(['lb'])
   })
 })
 

@@ -110,12 +110,12 @@ public class ScalePlugin extends Plugin implements ScaleSession.Listener {
         });
     }
 
-    /** { address, kind, unit: kg | lb, person?: { male, age, heightCm } }: waits for this scale until stop(). */
+    /** { address, kind, display: kg | lb, person?: { male, age, heightCm } }: waits for this scale until stop(). */
     @PluginMethod
     public void listen(PluginCall call) {
         String address = call.getString("address", "");
         String kind = call.getString("kind", "");
-        boolean pounds = "lb".equals(call.getString("unit"));
+        boolean pounds = "lb".equals(call.getString("display"));
         JSObject p = call.getObject("person");
         ScaleDriver.Person person = p == null
                 ? null
