@@ -453,6 +453,13 @@ describe('changes this device could not save', () => {
     expect(text()).toMatch(/saved on this device/)
   })
 
+  it('leave the way to sign in again, which brings them to the server', () => {
+    Object.assign(mocks, { MOBILE: true, unsaved: true, sync: sync('auth', { auth: true, lastError: { status: 401, code: 'auth' } }) })
+    void render()
+    expect(text()).toMatch(/only in memory/)
+    expect(label()).toBe('Sign in')
+  })
+
   it('are said with the connection status switched off too, but not over the connect screen', () => {
     Object.assign(mocks, { unsaved: true, S: { connStatus: false } })
     void render()

@@ -5,6 +5,7 @@ import { CLOCK_KEY, HEARD_KEY, readOwner, readWid } from './storage.ts'
 import type { Doc } from '@forklift/core/sync-merge'
 import type { State } from '@forklift/core/model'
 import type { Known } from '../../lib/record-sync.ts'
+import type { FileCopy } from './phone-file.ts'
 import type { AdoptResult, Config, Meta, Recs, Session, StoreState, Timer } from './types.ts'
 
 export interface Ctx {
@@ -62,6 +63,8 @@ export interface Ctx {
   // --- the saved copy
   /** Phone: the file mirror's writes, one after the other (saveMirror). */
   mirrorQ: Promise<boolean>
+  /** Phone: the copy in that file; null for one nobody owns, or none; undefined until it is looked up (saveMirror). */
+  inFile: FileCopy | null | undefined
   /** The write of the saved copy this tab last read or made, and whose copy it was (joinSaved). */
   seenWid: string | null
   seenOwner: string | null
@@ -132,6 +135,7 @@ export const createCtx = (get: Ctx['get'], set: Ctx['set']): Ctx => ({
   rejoined: false,
   keeping: null,
   mirrorQ: Promise.resolve(true),
+  inFile: undefined,
   seenWid: readWid(),
   seenOwner: readOwner(),
   handedOver: false,

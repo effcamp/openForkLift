@@ -139,7 +139,8 @@ async function freshStore() {
   return useStore
 }
 
-beforeEach(() => { vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); ticking = setInterval(() => vi.advanceTimersByTime(0), 1); installFetch(); h.refuse.clear() })
+const noRoom = h.at
+beforeEach(() => { h.at = noRoom; vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] }); ticking = setInterval(() => vi.advanceTimersByTime(0), 1); installFetch(); h.refuse.clear() })
 afterEach(async () => {
   window.dispatchEvent(new Event('pagehide'))
   await sleep(20)
@@ -241,7 +242,8 @@ describe('boot when the server refuses the pairing token', () => {
 describe('no room in the WebView\'s storage any more (#453)', () => {
   /** Edits `first` with room, then without: a pull of what `there` wrote, `since`, and a restart. `later`: what is
       written elsewhere before `since`. */
-  async function restartWithoutRoom({ first, there, later, since }) {
+  let sent
+  async function restartWithoutRoom({ first, there, later, since, pullLast = false }) {
     pairedPhone()
     const srv = serverWith(SERVER_STATE)
     const write = mut => { const doc = srv.doc(); mut(doc); srv.write(doc, Date.now()) }
@@ -255,12 +257,17 @@ describe('no room in the WebView\'s storage any more (#453)', () => {
       if (k === 'gym_state_v1') throw new Error('full')
       set(k, v)
     })
+    if (pullLast) {
+      await sleep(5)
+      useStore.getState().update(since)
+      await sleep(900)
+    }
     await useStore.getState().pullState()
     h.server = refusing
     await sleep(5)
     if (later) write(later)
     await new Promise(r => { const at = Date.now() + 5; const wait = () => (Date.now() > at ? r() : setImmediate(wait)); wait() })
-    useStore.getState().update(since)
+    if (!pullLast) useStore.getState().update(since)
     await sleep(900)                                      // the file mirror's debounce
     expect(full.mock.calls.some(([k]) => k === 'gym_state_v1')).toBe(true)
     full.mockRestore()
@@ -271,6 +278,7 @@ describe('no room in the WebView\'s storage any more (#453)', () => {
     await useStore.getState().boot()
     expect(useStore.getState().S.workouts).toEqual(srv.doc().workouts)
     expect(srv.sent().filter(c => c.deleted)).toEqual([])
+    sent = srv.sent().map(c => c.id)
     return srv.doc().workouts.map(x => [x.id, x.name])
   }
   const named = (i, name) => s => { s.workouts[i].name = name }
@@ -284,6 +292,12 @@ describe('no room in the WebView\'s storage any more (#453)', () => {
   it('what was only pulled then is no edit made here: a later one from elsewhere stays', async () => {
     expect(await restartWithoutRoom({ first: s => { s.restSec = 45 }, there: named(0, 'x'), later: named(0, 'y'), since: added('since', '2026-09-12') }))
       .toEqual([['w1', 'y'], ['since', undefined]])
+  })
+
+  it('nor when the pull came last, and left the copy the stamp it had in the file already', async () => {
+    expect(await restartWithoutRoom({ first: s => { s.restSec = 45 }, there: named(0, 'x'), later: named(0, 'y'), since: added('since', '2026-09-12'), pullLast: true }))
+      .toEqual([['w1', 'y'], ['since', undefined]])
+    expect(sent).not.toContain('w1')
   })
 })
 
@@ -440,6 +454,48 @@ describe('a paired phone with no room for its files (#502)', () => {
     expect(ids(srv.doc().workouts)).toEqual(['w1', 'w2'])
   })
 
+  // Every step of a save of w3, on top of a file that holds w2 unsent: what fails there, or the app killed there.
+  const steps = ['opengym-state-owner', 'opengym-state'].flatMap(f => ['write', 'written', 'move', 'moving'].map(s => [f + '.json', s]))
+  const isAt = (file, step) => (s, path) => s === step && path.replace('.next.', '.') === file
+  const evictedThenStarted = async () => {
+    localStorage.clear()
+    const srv = serverWith(SERVER_STATE)
+    useStore = await freshStore()
+    await useStore.getState().boot()
+    await useStore.getState().pushState()
+    return ids(srv.doc().workouts)
+  }
+  // Only once the old file is gone is the new one it.
+  const left = (file, step) => (file === 'opengym-state.json' && step === 'moving' ? ['w1', 'w2', 'w3'] : ['w1', 'w2'])
+
+  it.each(steps)('%s failing at %s, then storage evicted: what was in the file unsent goes out', async (file, step) => {
+    await offlineWith('w2')
+    const at = isAt(file, step)
+    h.at = (s, path) => { if (at(s, path)) throw new Error('No space left on device') }
+    useStore.getState().update(s => { s.workouts.push(workout('w3', '2026-09-16')) })
+    await sleep(900)
+    expect(useStore.getState().unsaved).toBe(true)
+    h.at = null
+    expect(await evictedThenStarted()).toEqual(left(file, step))
+  })
+
+  it.each(steps)('killed with %s at %s, then storage evicted: the same', async (file, step) => {
+    await offlineWith('w2')
+    const at = isAt(file, step)
+    let reached = false
+    const stop = (s, path) => {
+      if (!at(s, path)) return undefined
+      reached = true
+      return new Promise(() => {})
+    }
+    Object.assign(h, { at: stop })
+    useStore.getState().update(s => { s.workouts.push(workout('w3', '2026-09-16')) })
+    await sleep(900)
+    expect(reached).toBe(true)
+    h.at = null
+    expect(await evictedThenStarted()).toEqual(left(file, step))
+  })
+
   it('signed out, the account\'s copy is not back on the next start', async () => {
     await offlineWith('w2')
     h.refuse.add('opengym-state.json')
@@ -468,6 +524,17 @@ describe('a paired phone with no room for its files (#502)', () => {
     full.mockRestore()
     expect(r).toMatchObject({ owed: true, stashed: false })
     expect(ids(useStore.getState().S.workouts)).toEqual(['w1', 'w2'])
+  })
+
+  it('a kept copy that could not be removed from the file is not said to be gone', async () => {
+    await offlineWith()
+    const kept = uid => ({ server: BASE, uid, name: uid, at: 1, state: clone(DEF) })
+    h.files.set('DATA/opengym-stash.json', JSON.stringify({ [BASE + '|a']: kept('a'), [BASE + '|b']: kept('b') }))
+    h.refuse.add('opengym-stash.json')
+    expect(await useStore.getState().dropKept(BASE, 'a')).toBe(false)
+    h.refuse.clear()
+    expect(await useStore.getState().dropKept(BASE, 'a')).toBe(true)
+    expect((await useStore.getState().keptChanges()).map(k => k.uid)).toEqual(['b'])
   })
 
   // The new one took the older one's workout in when it was kept.

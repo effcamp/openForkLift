@@ -683,12 +683,15 @@ function liveExtras(
 /* ---------- applying the activity's events ---------- */
 
 let handlers: LiveHandlers | null = null // the workout screen's: setDone, next, restSkip, timer
-const readApplied = (): string[] => readStored(strings, APPLIED_KEY) ?? []
+// What storage would not take, for as long as the app is open.
+let appliedHere: string[] = []
+const readApplied = (): string[] => [...(readStored(strings, APPLIED_KEY) ?? []), ...appliedHere]
 const writeApplied = (ids: string[]) => {
   try {
     localStorage.setItem(APPLIED_KEY, JSON.stringify(ids.slice(-APPLIED_MAX)))
+    appliedHere = []
   } catch {
-    /* the queue's ack is what counts */
+    appliedHere = [...new Set(ids)]
   }
 }
 

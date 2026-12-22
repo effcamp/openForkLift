@@ -170,13 +170,16 @@ describe('the Done taps', () => {
     expect(await L.drainLiveEvents()).toEqual(['e1'])
     expect(order).toEqual(['applied', 'saved', 'ack:e1'])
   })
-  it('leaves the tap queued when it could not be saved: applied once, acknowledged by a later drain', async () => {
+  it.each([['', false], [', and storage refuses its id', true]])('leaves the tap queued when it could not be saved%s: applied once, acknowledged by a later drain', async (_, full) => {
     const acked = []
+    const set = full && vi.spyOn(localStorage, 'setItem').mockImplementation(() => { throw new Error('quota') })
     let saved = false
     L._setLivePluginForTest({ drain: async () => ({ events: [ev('e1')] }), ack: async ({ ids }) => { acked.push(...ids) } }, () => ({ S: state, ready: true, saveNow: async () => saved }))
     bind()
     await L.drainLiveEvents()
+    await L.drainLiveEvents()
     expect(acked).toEqual([])
+    if (set) set.mockRestore()
     saved = true
     await L.drainLiveEvents()
     expect(calls).toHaveLength(1)

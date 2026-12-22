@@ -88,13 +88,14 @@ export function useConnectionTrouble() {
 }
 
 // Changes this device could not save come before the connection, whose line says that they are saved
-// here, and are no matter of the connection: "Show connection status" does not hide them.
-const unsavedView = (): ConnectionView => ({
+// here, and are no matter of the connection: "Show connection status" does not hide them. Signing in
+// again stays one tap away: it is what brings them to the server.
+const unsavedView = (conn: ConnectionView | null | false): ConnectionView => ({
   tone: 'wait',
   icon: 'warning',
   line: '',
   banner: t('Your newest changes are only in memory. This device may be out of storage: free up some space.'),
-  action: null
+  action: (conn && conn.action) || null
 })
 
 export default function SyncBanner() {
@@ -105,7 +106,7 @@ export default function SyncBanner() {
   const conn = useConnection()
   const unsaved = useStore(s => s.unsaved && !s.needsMobileOnboarding)
   const { user, status } = conn
-  const view = unsaved ? unsavedView() : conn.view
+  const view = unsaved ? unsavedView(status === 'auth' && conn.view) : conn.view
   const quiet = view?.tone === 'quiet'
   const show = unsaved || (conn.show && on && (!quiet || local))
   const row = useRef<HTMLDivElement>(null)

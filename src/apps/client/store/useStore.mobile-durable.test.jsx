@@ -73,6 +73,7 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     await localPhone()
     const useStore = await freshStore()
     await useStore.getState().boot()
+    await useStore.getState().saveNow()            // the start's own save
     const fs = (await import('@capacitor/filesystem')).Filesystem
     const writes = vi.spyOn(fs, 'writeFile')
     for (const w of [1, 10, 102, 102.5]) useStore.getState().update(s => { s.active.entries[0].sets[0].w = w })
@@ -156,15 +157,16 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     const open = async () => { useStore = await freshStore(); await useStore.getState().boot(); await useStore.getState().saveNow() }
     beforeEach(async () => { await localPhone(); await open() })
 
-    it('logging goes on, the last good file and its owner file stay in step, and it is said until a save works', async () => {
-      const before = [readFile(FILE), readFile('opengym-state-owner.json')]
+    it('logging goes on, the last good file stays and is still named by its owner file, and it is said until a save works', async () => {
+      const before = readFile(FILE)
       expect(useStore.getState().unsaved).toBe(false)
       h.at = noRoomFor(FILE)
       useStore.getState().update(tick1)
       await tick()
       expect(done(useStore.getState().S)).toEqual([true, false])
       expect(useStore.getState().unsaved).toBe(true)
-      expect([readFile(FILE), readFile('opengym-state-owner.json')]).toEqual(before)
+      expect(readFile(FILE)).toEqual(before)
+      expect(readFile('opengym-state-owner.json').before.ts).toBe(before._ts)
       expect(await useStore.getState().saveNow()).toBe(false)
 
       h.at = null // room again: the next change saves them both
@@ -175,13 +177,13 @@ describe('a phone with no server', { timeout: 30000 }, () => {
       expect(readFile('opengym-state-owner.json').ts).toBe(readFile(FILE)._ts)
     })
 
-    it('no room for the owner file is a save that failed, too', async () => {
+    it('no room for the owner file: the save failed, and neither of the two is touched', async () => {
       h.at = noRoomFor('opengym-state-owner.json')
-      const before = readFile('opengym-state-owner.json')
+      const before = [readFile(FILE), readFile('opengym-state-owner.json')]
       useStore.getState().update(tick1)
       await tick()
       expect(useStore.getState().unsaved).toBe(true)
-      expect(readFile('opengym-state-owner.json')).toEqual(before)
+      expect([readFile(FILE), readFile('opengym-state-owner.json')]).toEqual(before)
     })
 
     it('going to the background tries once more, without a change', async () => {
@@ -220,7 +222,7 @@ describe('a phone with no server', { timeout: 30000 }, () => {
     it('killed between the two steps of the move, with storage evicted: the new copy comes back', async () => {
       let reached
       const there = new Promise(r => { reached = r })
-      h.at = step => (step === 'moving' ? (reached(), new Promise(() => {})) : undefined)
+      h.at = (step, path) => (step === 'moving' && path === FILE ? (reached(), new Promise(() => {})) : undefined)
       useStore.getState().update(tick1)
       await there
       expect(h.files.has('DATA/' + FILE)).toBe(false)

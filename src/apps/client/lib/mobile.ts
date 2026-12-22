@@ -75,8 +75,9 @@ export async function isAndroid(): Promise<boolean> {
 const FILE = 'opengym-state.json'
 
 /* The files that hold what may be nowhere else (the profile, whose copy it is, the copies kept at a
-   sign-out) are written whole to a second file, which then takes the first one's name. So a write
-   that fails or is cut short leaves the good file as it was.
+   sign-out, what was chosen for Health Connect and the backup folder) are written whole to a second
+   file, which then takes the first one's name. So a write that fails or is cut short leaves the
+   good file as it was.
 
    Android's move (@capacitor/filesystem 9) deletes the file it replaces first, and copies when the
    move itself fails. Stopped in between, the second file is the only whole one: reading falls back
@@ -189,25 +190,12 @@ export async function readJsonFile(name: string): Promise<unknown> {
     return null
   }
 }
-/** For what can be asked for or worked out again: written in place, so a write cut short loses it. The rest goes
-    through saveJsonFile. */
-export async function writeJsonFile(name: string, data: unknown): Promise<void> {
-  try {
-    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
-    await Filesystem.writeFile({
-      path: name,
-      directory: Directory.Data,
-      data: JSON.stringify(data),
-      encoding: Encoding.UTF8
-    })
-  } catch {
-    /* not a Capacitor build, or the write failed — the caller's in-memory copy stands */
-  }
-}
 
 // Where the pairing lives. The device token itself is in secure storage (lib/remote.ts), but
 // the file still holds it while that store will not, so it stays out of Android's cloud backup by
 // name (backup_rules.xml / data_extraction_rules.xml): a phone moved through one is paired again.
+// Written in place: cut short it says not paired, which is what it was before a pairing and what a
+// Disconnect wants.
 export async function loadRemoteFile(): Promise<unknown> {
   try {
     const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem')
@@ -598,7 +586,7 @@ let folderState: BackupFolderState | null = null // the file's content once read
 const folderListeners = new Set<(s: BackupFolderState) => void>()
 const setFolderState = async (next: BackupFolderState): Promise<void> => {
   folderState = next
-  await writeJsonFile(BACKUP_FOLDER_FILE, next)
+  await saveJsonFile(BACKUP_FOLDER_FILE, next)
   folderListeners.forEach(fn => {
     try {
       fn(next)

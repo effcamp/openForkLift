@@ -21,32 +21,61 @@ import { type State } from '@forklift/core/model'
 import * as z from 'zod/mini'
 
 // Mobile build: whose copy the file mirror (lib/mobile.ts, opengym-state.json) holds, and which
-// one — { owner, ts }, written after it (saveMirror). A device fact, so never inside S.
+// one — { owner, ts, before }, written before it (saveMirror). A device fact, so never inside S.
 export const MIRROR_OWNER_FILE = 'opengym-state-owner.json'
 
-// Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`) —
-// restoreFromMirror takes the file back only for that account, and only while the two agree,
-// so a mirror write that failed, or a kill between the two writes, leaves a file that is never
-// taken. One write at a time, each of the copy in the store when its turn comes: a slow write
-// can never land after a later one.
+// Mobile build: the file mirror, and beside it whose copy it is and which one (its `_ts`):
+// restoreFromMirror takes the file back only for that account. The owner file goes first and names
+// the copy that is there already too (`before`), so at every moment, a failed move or a kill
+// included, it names the copy that is in the file. One write at a time, each of the copy in the
+// store when its turn comes: a slow write can never land after a later one.
 //
-// False when it could not be saved: the last good file and what is beside it stay as they are,
-// still in step with each other. The app goes on in memory and says so (tellUnsaved), and the next
-// change tries again.
+// False when it could not be saved: the last good file stays, and is still known as this account's.
+// The app goes on in memory and says so (tellUnsaved), and the next change tries again.
 export function saveMirror(ctx: Ctx): Promise<boolean> {
   return (ctx.mirrorQ = ctx.mirrorQ
     .then(async () => {
+      const before = ctx.inFile === undefined ? await copyInFile() : ctx.inFile
       const S = live(ctx)
-      const owner = readOwner() // unknown: the file is then nobody's
       const sync = recsBeside(ctx)
-      const beside = { owner, ts: S._ts || 0, ...(sync && { sync }) }
-      return (await nativeSave(S)) && (await saveJsonFile(MIRROR_OWNER_FILE, beside))
+      // Without an owner the file is nobody's.
+      const now: FileCopy = { owner: readOwner(), ts: S._ts || 0, ...(sync && { sync }) }
+      ctx.inFile = undefined // until both are written
+      let saved = (await saveJsonFile(MIRROR_OWNER_FILE, { ...now, before })) && (await nativeSave(S))
+      // A pull leaves the stamp as it is: with one stamp for both, it is said now that this is the one.
+      if (saved && before?.ts === now.ts) saved = await saveJsonFile(MIRROR_OWNER_FILE, now)
+      if (saved) ctx.inFile = now
+      return saved
     })
     .catch(() => false)
     .then(saved => {
       tellUnsaved(ctx, !saved)
       return saved
     }))
+}
+
+/** One copy of the file, as the owner file names it. */
+export interface FileCopy {
+  owner: string | null
+  ts: number
+  /** Where it stands with the server, when localStorage could not keep that (recsBeside). */
+  sync?: unknown
+}
+type OwnerFile = FileCopy & { before?: FileCopy | null }
+
+async function copyInFile(): Promise<FileCopy | null> {
+  const file = await nativeLoad()
+  return file && namedCopy((await readJsonFile(MIRROR_OWNER_FILE)) as OwnerFile | null, file)
+}
+
+/** Which of the copies the owner file names this one is; null for none, and then it is nobody's. */
+function namedCopy(of: OwnerFile | null, file: { _ts?: unknown }): FileCopy | null {
+  const [copy, other] = [of, of?.before].filter(c => c?.ts === (Number(file._ts) || 0))
+  if (!copy) return null
+  const { owner, ts, sync } = copy
+  if (!other) return { owner, ts, sync }
+  // Both have this stamp: it is not known which it is, so what the sync knew of one is not taken for the other's.
+  return other.owner === owner ? { owner, ts } : null
 }
 
 // What the sync knows of the copy in memory, when localStorage has no room for it (#453): beside the file, or the
@@ -83,9 +112,9 @@ export function unreadFile(ctx: Ctx, owner: string) {
 // The file mirror is the durable copy: WebView storage can be evicted while the files
 // directory survives. A mirror newer than what localStorage holds is a change this phone made
 // and may not have sent — it is taken, and owed. Only the paired account's own, though, and
-// only the copy the owner file says was written (saveMirror): one another account left there,
-// or one the file never finished replacing, is not this account's latest — taken, it used to
-// be pushed into whichever account was paired now. And it goes without the revision storage
+// only a copy the owner file names as this account's (saveMirror): one another account left
+// there is not — taken, it used to be pushed into whichever account was paired now. And it goes
+// without the revision storage
 // quotes, so the pull merges it with the server's copy (its first-sync path): the file can
 // still hold a copy the server has since moved past, and a merge brings back at most what was
 // deleted meanwhile, where a push with a matching baseRev dropped the other side's work.
@@ -94,29 +123,17 @@ export async function restoreFromMirror(ctx: Ctx, remote: Pairing | null | undef
   const who = (remote?.user as User | null | undefined)?.id || null
   const saved = (await nativeLoad(unreadFile(ctx, who || ownerNow()))) as Partial<State> | null
   if (!saved || (saved._ts || 0) <= (ctx.get().S._ts || 0)) return
-  const of = (await readJsonFile(MIRROR_OWNER_FILE)) as MirrorOwner | null
+  const copy = namedCopy((await readJsonFile(MIRROR_OWNER_FILE)) as OwnerFile | null, saved)
   const owner = readOwner() // null when it was evicted along with the copy
-  if (!who || (owner && owner !== who) || !isWhole(of, who, saved)) return
+  if (!who || (owner && owner !== who) || copy?.owner !== who) return
   try {
     if (!owner) localStorage.setItem('gym_owner', who)
   } catch {
     /* setUser writes it again */
   }
   ctx.seenOwner = readOwner()
-  takeMirror(ctx, saved, of?.sync)
+  takeMirror(ctx, saved, copy.sync)
   markOwed(ctx, true)
-}
-
-interface MirrorOwner {
-  owner?: string | null
-  ts?: number
-  /** Where the file's copy stands with the server, when localStorage could not keep that (recsBeside). */
-  sync?: unknown
-}
-
-/** The owner file says this copy was written, all of it, for this account. */
-function isWhole(of: MirrorOwner | null, who: string, saved: Partial<State>) {
-  return of?.owner === who && of.ts === (saved._ts || 0)
 }
 
 /** The file's copy in place of the one here, with the stamp it came with: what differs was edited here, no

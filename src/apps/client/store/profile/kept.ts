@@ -413,13 +413,14 @@ export async function keptState(ctx: Ctx, server: string | null | undefined, uid
 
 // The copy kept for one account thrown away, from Settings (#1269): for a server that is not
 // coming back, where "added back when it connects" never happens. Its photos and videos go
-// with the next clean-up (stashedMediaHashes no longer lists them). False if nothing went.
+// with the next clean-up (stashedMediaHashes no longer lists them). False if it is still there.
 export async function dropKept(ctx: Ctx, server: string | null | undefined, uid: string) {
   const all = await readStashes(ctx)
   const key = stashKey(server, uid)
   if (!all[key]) return false
   delete all[key]
-  return writeStashes(ctx, all)
+  await writeStashes(ctx, all)
+  return !(await readStashes(ctx))[key] // the file still has it when it could not be written
 }
 
 // Every photo and video file the stashes refer to: they are kept on this device for as long
