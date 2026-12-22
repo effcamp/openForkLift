@@ -55,7 +55,7 @@ media/               the photos, GIFs and videos of your own exercises and of yo
 
 To bring it back: ForkLift -> Settings -> Data & backup -> Import backup, and pick this .zip as it is.
 Do not unpack and re-zip it: the app reads zips that are stored, not compressed.
-Food (diary, recipes, saved meals, supplements) is in the file, but importing does not restore it yet.
+Food (diary, recipes, saved meals, supplements) that the file holds is not restored by importing it yet.
 `
 
 /** The media refs and links of an imported state — each custom exercise's picture and link, each

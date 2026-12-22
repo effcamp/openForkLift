@@ -32,7 +32,9 @@ describe('one backup for gym and food', () => {
 describe('whether a backup file has food in it', () => {
   it('is told by its lists: an export with nothing logged holds none', () => {
     expect(holdsFood({ workouts: [], food: { version: 1, diary: [{ id: 'e1' }], recipes: [] } })).toBe(true)
-    expect(holdsFood({ workouts: [], food: { version: 1, diary: [], recipes: [] } })).toBe(false)
+    expect(
+      holdsFood({ workouts: [], food: { version: 1, diary: [], recipes: [], recentSearches: [{ q: 'oats' }] } })
+    ).toBe(false)
     expect(holdsFood({ workouts: [] })).toBe(false)
     expect(holdsFood({ workouts: [], food: null })).toBe(false)
   })

@@ -27,10 +27,16 @@ export function withFood<S extends object>(state: S, food: unknown): S | (S & { 
   return food == null ? state : ({ ...state, [FOOD_KEY]: food } as S & { food: unknown })
 }
 
-/** Whether a backup file has food in it: an export with at least one thing in one of its lists. */
+/** What of the export someone would miss (nutrition's exportUserData): not the words searched for. */
+const LISTS = ['diary', 'recipes', 'savedMeals', 'contributedFoods', 'supplementStack', 'supplementIntakes'] as const
+
+/** Whether a backup file has food in it: something in at least one of those lists. */
 export function holdsFood(state: object): boolean {
-  const food = (state as { food?: unknown }).food
-  return !!food && typeof food === 'object' && Object.values(food).some(v => Array.isArray(v) && v.length > 0)
+  const food = (state as { food?: Partial<Record<(typeof LISTS)[number], unknown>> | null }).food
+  return LISTS.some(k => {
+    const list = food?.[k]
+    return Array.isArray(list) && list.length > 0
+  })
 }
 
 /** A backup read back: the food part is never a field of the profile. */

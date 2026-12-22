@@ -74,7 +74,7 @@ export async function confirmBackupImport(read: BackupRead, { onDone }: { onDone
                 : 'The server has {0} workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.',
               n
             )
-      } ${foodStays}`,
+      } ${t('Replacing also swaps your routines, body data and settings for those in the backup.')} ${foodStays}`,
       items: [
         { icon: 'trash', label: t('Replace anyway'), danger: true, onClick: () => apply(null) },
         { icon: 'merge', label: t('Merge them in'), onClick: () => apply(conflict) },

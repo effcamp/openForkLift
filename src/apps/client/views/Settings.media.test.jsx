@@ -168,6 +168,21 @@ describe('Settings — photos and videos', () => {
     } finally { vi.restoreAllMocks() }
   })
 
+  it('says what an export does with food, and that this one is without it when the server did not give it', async () => {
+    mocks.user = { id: 'u1', name: 'Ana' }
+    mocks.api.mockImplementation(async path => { if (path.includes('/me/export')) throw new Error('offline') })
+    vi.spyOn(URL, 'createObjectURL').mockImplementation(() => 'blob:json')
+    vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+    try {
+      await mount()
+      expect(host.textContent).toContain('importing one does not restore it yet')
+      act(() => { row('Export backup (JSON)').click() })
+      await until(() => mocks.toast.mock.calls.length > 0)
+      await settle()
+      expect(mocks.toast.mock.calls).toEqual([['Backup exported without your food. Try again online.']])
+    } finally { vi.restoreAllMocks(); mocks.api.mockReset() }
+  })
+
   it('importing a zip keeps its photo as pending, once confirmed', async () => {
     const S = stateWithPhoto()
     const zip = await zipStore([{ name: 'opengym-backup.json', blob: new Blob([JSON.stringify(S)]) }, { name: `media/${HASH}.jpg`, blob: new Blob([PHOTO]) }])
@@ -198,6 +213,7 @@ describe('Settings — photos and videos', () => {
     expect(mocks.confirmSheet).not.toHaveBeenCalled()
     const sheet = mocks.menuSheet.mock.calls[0][0]
     expect(sheet.subtitle).toContain('The server has 2 workouts that are not in this backup, logged since it was made or on another device. Replacing deletes them.')
+    expect(sheet.subtitle).toContain('Food is not restored from the file.')
     expect(sheet.items.map(i => i.label)).toEqual(['Replace anyway', 'Merge them in', 'Cancel'])
     await act(async () => { await sheet.items[1].onClick() })
     expect(mocks.importBackup).toHaveBeenCalledTimes(1)

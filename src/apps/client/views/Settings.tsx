@@ -253,23 +253,25 @@ function chooseScheduleMode(S: State, v: string, update: Update) {
 }
 
 // One file for gym and food: the profile, plus the food diary's export when the server gives it
-// (lib/backup-food.ts). Signed out or offline, the backup is the profile alone, and says so.
+// (lib/backup-food.ts). Signed out or offline, the backup is the profile alone; `done` is what to say once it is saved.
 async function backupWithFood() {
   const st = useStore.getState()
   const food = st.user ? await foodExport() : null
-  if (st.user && food == null) say(t('The food diary could not be included. Try again online.'))
-  return withFood(useStore.getState().S, food)
+  const noFood = !!st.user && food == null
+  const done = noFood ? t('Backup exported without your food. Try again online.') : t('Backup exported')
+  return { backup: withFood(useStore.getState().S, food), noFood, done }
 }
 // Reads the store at the moment of the tap: the sheet that asks before a sign-out offers it too,
 // and the copy it exports is the one that has not reached the server.
 async function doExport() {
-  const json = JSON.stringify(await backupWithFood(), null, 2)
+  const { backup, done } = await backupWithFood()
+  const json = JSON.stringify(backup, null, 2)
   const name = 'forklift-backup-' + todayISO() + '.json'
   // WKWebView can't download blob URLs — the native build hands the file to the share sheet.
   if (MOBILE) {
     try {
       await shareExport(json, name)
-      say(t('Backup exported'))
+      say(done)
     } catch {
       /* share sheet dismissed */
     }
@@ -281,7 +283,7 @@ async function doExport() {
   a.download = name
   a.click()
   URL.revokeObjectURL(a.href)
-  say(t('Backup exported'))
+  say(done)
 }
 // "Export with photos & videos": the same JSON plus every file the state refers to, in a zip
 // (lib/backup-media.ts). Signed in, a file this device never downloaded is fetched for it; one
@@ -290,19 +292,23 @@ async function doExportZip() {
   const { exportBackupZip } = await import('../lib/backup-media.ts')
   const st = useStore.getState()
   const signedIn = !!(st.user && st.config?.media)
+  const { backup, noFood, done } = await backupWithFood()
   let out
   try {
-    out = await exportBackupZip(await backupWithFood(), { fetchOne: signedIn ? fetchToStore : null })
+    out = await exportBackupZip(backup, { fetchOne: signedIn ? fetchToStore : null })
   } catch {
     say(t('Something went wrong'))
     return
   }
   const name = 'forklift-backup-' + todayISO() + '.zip'
-  if (out.missing) say(tn('{0} file could not be included', '{0} files could not be included', out.missing))
+  if (out.missing) {
+    const files = tn('{0} file could not be included', '{0} files could not be included', out.missing)
+    say(noFood ? `${files}. ${done}` : files)
+  }
   if (MOBILE) {
     try {
       await shareExportBlob(out.blob, name)
-      if (!out.missing) say(t('Backup exported'))
+      if (!out.missing) say(done)
     } catch {
       /* share sheet dismissed */
     }
@@ -313,7 +319,7 @@ async function doExportZip() {
   a.download = name
   a.click()
   setTimeout(() => URL.revokeObjectURL(a.href), 60000)
-  if (!out.missing) say(t('Backup exported'))
+  if (!out.missing) say(done)
 }
 // Import takes the JSON backup and the zip alike, told apart by their first bytes. A zip's
 // files go into the local store only once the import is confirmed, each checked against its

@@ -7,7 +7,7 @@ const seen = vi.hoisted(() => ({
   confirms: [] as ConfirmOpts[],
   menus: [] as { subtitle: string; items: { label: string; onClick: () => unknown }[] }[],
   toasts: [] as string[],
-  imported: vi.fn(),
+  imported: vi.fn<(...args: unknown[]) => void>(),
   conflict: null as ImportConflict | null
 }))
 vi.mock('../sheets.tsx', () => ({
@@ -18,7 +18,7 @@ vi.mock('../store/useUI.ts', () => ({ useUI: { getState: () => ({ toast: (m: str
 vi.mock('../store/useStore.ts', () => ({
   useStore: { getState: () => ({ importConflict: async () => seen.conflict, importBackup: seen.imported }) }
 }))
-vi.mock('../lib/media-sync.ts', () => ({ syncMedia: vi.fn() }))
+vi.mock('../lib/media-sync.ts', () => ({ syncMedia: vi.fn<() => void>() }))
 
 const { confirmBackupImport } = await import('./backup-restore.ts')
 const { readBackupFile } = await import('../lib/backup-media.ts')
@@ -36,7 +36,7 @@ beforeEach(() => {
 describe('importing a backup', () => {
   it('says first that food is not restored and stays as it is', async () => {
     await confirmBackupImport(await file(withDiary))
-    const asked = String(seen.confirms[0]?.message)
+    const asked = seen.confirms[0]?.message
     expect(asked).toContain('Food is not restored from the file.')
     expect(asked).toContain('stay as they are now')
     expect(asked).not.toContain('all current data')
@@ -46,7 +46,10 @@ describe('importing a backup', () => {
     seen.conflict = { workouts: 2, state: {}, rev: null, device: true } as unknown as ImportConflict
     await confirmBackupImport(await file(withDiary))
     expect(seen.menus[0]?.subtitle).toContain('2 workouts')
+    expect(seen.menus[0]?.subtitle).toContain('routines, body data and settings')
     expect(seen.menus[0]?.subtitle).toContain('Food is not restored from the file.')
+    await seen.menus[0]?.items.find(i => i.label === 'Merge them in')?.onClick()
+    expect(seen.confirms[0]?.message).toContain('The food in the file was not restored.')
   })
 
   it('says it again afterwards when the file holds food', async () => {
@@ -54,7 +57,7 @@ describe('importing a backup', () => {
     await seen.confirms[0]?.onConfirm?.()
     expect(seen.imported).toHaveBeenCalledOnce()
     expect(seen.confirms[1]?.title).toBe('Backup imported')
-    expect(String(seen.confirms[1]?.message)).toContain('The food in the file was not restored.')
+    expect(seen.confirms[1]?.message).toContain('The food in the file was not restored.')
     expect(seen.toasts).toEqual([])
   })
 
