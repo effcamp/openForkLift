@@ -2,9 +2,11 @@
 // Logging a food and changing what was logged, from the screens a person does it on (FoodAdd and the
 // diary, Food), against a diary that keeps what it is sent. A write that is refused leaves the sheet
 // as it was; one without a connection waits on this device and is sent once.
+import { act } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
 import type { DiaryEntry, Food as FoodItem } from '@forklift/contract/food/types'
-import { BROKE, OFFLINE, foodScreen, serveFood } from '../test/utils/food-screen.tsx'
+import { BROKE, OFFLINE, foodScreen, serveFood, type Procedures } from '../test/utils/food-screen.tsx'
+import { Refuse } from '../test/utils/food-server.ts'
 import { aDay, aFood, anEntry, id } from '../test/utils/food-fixtures.ts'
 import Food from './Food.tsx'
 import FoodAdd from './FoodAdd.tsx'
@@ -21,7 +23,7 @@ const find = (entry: string) => {
   if (!e) throw new Error(`no entry ${entry}`)
   return e
 }
-const serve = () =>
+const serve = (more: Procedures = {}) =>
   serveFood({
     'food.diary.day': ({ date }: { date: string }) => aDay(date, entries),
     'food.diary.add': (e: { foodId: string; amount: number; date: string; mealSlot: string }) => {
@@ -33,6 +35,14 @@ const serve = () =>
     'food.diary.update': ({ id: which, ...patch }: { id: string } & Partial<DiaryEntry>) => {
       entries = entries.map(e => (e.id === which ? { ...e, ...patch } : e))
       return { entry: find(which) }
+    },
+    'food.diary.copy': async (c: { fromDate: string; toDate: string; fromMeal?: string; toMeal?: string }) => {
+      await new Promise(r => setTimeout(r, 40))
+      const made = entries
+        .filter(e => e.date === c.fromDate && (!c.fromMeal || e.mealSlot === c.fromMeal))
+        .map((e, i) => ({ ...e, id: id(200 + entries.length + i), date: c.toDate }))
+      entries = [...entries, ...made]
+      return { entries: made }
     },
     'food.diary.remove': ({ id: which }: { id: string }) => {
       entries = entries.filter(e => e.id !== which)
@@ -47,7 +57,8 @@ const serve = () =>
     'food.savedMeals.list': () => ({ items: [] }),
     'food.stack.list': () => ({ items: [] }),
     'food.intakes.list': () => ({ items: [] }),
-    'food.me.get': () => ({ user: { id: 'u', energyUnit, unitSystem: 'metric', settings: {} } })
+    'food.me.get': () => ({ user: { id: 'u', energyUnit, unitSystem: 'metric', settings: {} } }),
+    ...more
   })
 
 let s: ReturnType<typeof serve>
@@ -235,6 +246,74 @@ describe('changing what was logged', () => {
     expect(entries).toMatchObject([{ name: 'Oats' }, { name: 'Rice', amount: 150, mealSlot: 'lunch', date: DATE }])
   })
 
+  describe('Undo of a recipe', () => {
+    const portion = { source: 'recipe', basisUnit: 'serving' as const, nutrients: { energy: 180 } }
+    const logged = (more: Partial<DiaryEntry> = {}) =>
+      anEntry(12, RICE, 1, {
+        foodId: null,
+        recipeId: id(50),
+        name: 'Chili',
+        unit: 'serving',
+        nutrients: { energy: 180 },
+        snapshot: portion,
+        ...more
+      })
+    /** What a portion of the recipe has by now, and what remaking it gives. */
+    let now: number
+    let remade: number | null
+    beforeEach(() => {
+      now = 180
+      remade = null
+      s = serve({
+        'food.diary.add': (e: { recipeId?: string; snapshot?: { nutrients: { energy: number } } }) => {
+          const energy = e.recipeId ? now : (e.snapshot?.nutrients.energy ?? 0)
+          const entry = logged({ id: id(100 + s.calls.length), recipeId: e.recipeId ?? null, nutrients: { energy } })
+          entries = [...entries, entry]
+          return { entry }
+        },
+        'food.diary.update': ({ id: which }: { id: string }) => {
+          if (remade === null) throw new Refuse(404, 'not_found')
+          const nutrients = { energy: remade }
+          entries = entries.map(e => (e.id === which ? { ...e, nutrients } : e))
+          return { entry: find(which) }
+        }
+      })
+    })
+    const undo = async () => {
+      await open(`/food?date=${DATE}`)
+      await screen.tap(/^Lunch/)
+      await screen.tap(/^Chili/)
+      await screen.tap('More for Chili')
+      await screen.tap('Delete')
+      await screen.tap('Undo')
+      await screen.get(/^Chili/)
+      await act(async () => new Promise(r => setTimeout(r, 50)))
+    }
+    const RECIPE = id(50)
+    const made = {
+      servings: 1,
+      cookedWeightG: null,
+      ingredients: [
+        { foodId: null, amount: 80, unit: 'g', name: 'Bar', brand: null, snapshot: { ...portion, foodId: OATS.id } }
+      ]
+    }
+
+    it.each([
+      ['is logged from the recipe when that is as it was', 180, null, false, RECIPE],
+      ['keeps its numbers when the recipe changed since', 150, null, false, null],
+      ['is made again as it was that day, a deleted food too', 150, 180, true, RECIPE],
+      ['keeps its numbers when it can not be made again', 150, null, true, null]
+    ])('%s', async (_, energy, again, differently, recipeId) => {
+      now = energy
+      remade = again
+      entries = [logged(differently ? { snapshot: { ...portion, made } } : {})]
+      await undo()
+      await screen.until(() => expect(entries).toMatchObject([{ nutrients: { energy: 180 }, recipeId }]))
+      const recipe = { ingredients: [{ foodId: OATS.id, amount: 80, unit: 'g' }] }
+      expect(s.sent('food.diary.update')).toMatchObject(again ? [{ recipe }] : [])
+    })
+  })
+
   it('says why a delete did not go through, and keeps the food', async () => {
     await day()
     s.fail('food.diary.remove', 500)
@@ -243,6 +322,46 @@ describe('changing what was logged', () => {
     await screen.tap('Delete')
     await screen.until(() => expect(screen.said()).toBe(BROKE))
     await screen.get(/^Rice150 g/)
+  })
+})
+
+describe('the day before again', () => {
+  beforeEach(async () => {
+    await new Promise(r => setTimeout(r, 700)) // the copy of the test before counts as just made until then
+    entries = [
+      anEntry(10, OATS, 60, { date: '2026-12-14' }),
+      anEntry(11, RICE, 150, { date: '2026-12-14', mealSlot: 'dinner' })
+    ]
+  })
+  const here = () => entries.filter(e => e.date === DATE)
+
+  it.each([
+    ['Repeat the day before · 2 foods', 'Copied 2 foods', 2],
+    [/^Same as the day before/, 'Copied 1 food', 1]
+  ])('“%s” tapped twice copies once', async (name, said, n) => {
+    await open(`/food?date=${DATE}`)
+    await screen.tap(/^Lunch/)
+    const el = await screen.get(name)
+    await act(async () => {
+      el.click()
+      el.click()
+    })
+    await act(async () => el.click())
+    await screen.until(() => expect(screen.said()).toBe(said))
+    await act(async () => new Promise(r => setTimeout(r, 100)))
+    expect(here()).toHaveLength(n)
+    await screen.tap('Undo')
+    await screen.until(() => expect(here()).toHaveLength(0))
+  })
+
+  it('copies again when it is asked for later, on purpose', async () => {
+    await open(`/food?date=${DATE}`)
+    await screen.tap(/^Repeat the day before/)
+    await screen.until(() => expect(screen.said()).toBe('Copied 2 foods'))
+    await act(async () => new Promise(r => setTimeout(r, 700)))
+    await screen.tap('Food options')
+    await screen.tap('Copy all of the day before')
+    await screen.until(() => expect(here()).toHaveLength(4))
   })
 })
 

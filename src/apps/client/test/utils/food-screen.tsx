@@ -32,6 +32,7 @@ const INPUT = {
   'food.diary.add': takes.addEntryInput,
   'food.diary.update': takes.updateEntryInput,
   'food.diary.remove': takes.entryIdInput,
+  'food.diary.copy': takes.copyInput,
   'food.foods.create': takes.contributionSchema,
   'food.foods.update': takes.updateFoodInput,
   'food.foods.remove': takes.foodIdInput,
