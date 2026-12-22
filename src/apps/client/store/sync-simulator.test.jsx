@@ -1,0 +1,135 @@
+// @vitest-environment happy-dom
+/* Random orders of edits on two devices and by an assistant, with everything that can go wrong on the way
+   (docs/design/SYNC_SIMULATOR.md). The quick size runs with the other tests. `pnpm sim:sync` plays thousands, and
+   one run again. */
+import { appendFileSync } from 'node:fs'
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+
+// The one world.js of this file: each start of the app loads its modules anew, a mock's imports among them.
+const sim = vi.hoisted(() => ({}))
+vi.mock('../lib/api.ts', async original => {
+  const { request } = sim
+  const { trpcOverRest } = await import('../test/utils/trpc.ts')
+  const post = (path, body) => request(path, { method: 'POST', body: JSON.stringify(body) })
+  return {
+    ...(await original()),
+    api: request,
+    trpcFetch: trpcOverRest(request),
+    setRemoteAuth: () => {},
+    deviceSignIn: () => post('/api/login/device', {}),
+    passwordLogin: async () => (await post('/api/login/password', {})).user,
+  }
+})
+vi.mock('@capacitor/filesystem', () => ({
+  Directory: { Data: 'DATA', Documents: 'DOCUMENTS', Cache: 'CACHE' },
+  Encoding: { UTF8: 'utf8' },
+  Filesystem: sim.Filesystem,
+}))
+vi.mock('@aparajita/capacitor-secure-storage', () => ({ SecureStorage: sim.SecureStorage }))
+vi.mock('@capacitor/local-notifications', () => ({
+  LocalNotifications: { cancel: async () => {}, checkPermissions: async () => ({ display: 'denied' }), schedule: async () => {} },
+}))
+vi.mock('@capacitor/app', () => ({ App: { addListener: async () => ({ remove() {} }) } }))
+vi.mock('@capacitor/core', () => ({ Capacitor: { getPlatform: () => 'android', isNativePlatform: () => true }, registerPlugin: () => ({}) }))
+vi.mock('./useUI.ts', () => ({ useUI: { getState: () => ({ toast() {}, stopRest() {}, abandonWork() {} }) } }))
+vi.mock('../sheets.tsx', () => ({ askAddDeviceData: async () => true }))
+// The built-in exercises are the same at every start, and slow to read.
+vi.mock('@forklift/exercise-catalogue', async original => (sim.catalogue ??= await original().then(m => {
+  const all = m.builtInCatalogue()
+  return { ...m, builtInCatalogue: () => all, activeCatalogue: () => all }
+})))
+
+import { EDITS } from './simulator/app.js'
+import { FAULTS } from './simulator/faults.js'
+import { KNOWN, causeOf, playKnown } from './simulator/known-failures.js'
+import * as game from './simulator/play.js'
+import { Filesystem, SecureStorage, installWorld, request } from './simulator/world.js'
+
+Object.assign(sim, { request, Filesystem, SecureStorage })
+
+let world
+beforeAll(() => { world = installWorld() })
+afterAll(() => world.restore())
+// Every run starts from the same chance ids, so that it is the same each time.
+const play = (run, how) => { world.fresh(); return game.play(run, how) }
+const cause = (run, problems) => causeOf(run, problems, play)
+
+const { VITE_SIM_RUNS, VITE_SIM_FROM = '1', VITE_SIM_RUN, VITE_SIM_OUT, VITE_SIM_KNOWN } = import.meta.env
+const QUICK = 40
+
+const from = Number(VITE_SIM_FROM)
+const count = Number(VITE_SIM_RUNS) || QUICK
+// For the long run (scripts/sim-sync.mjs), which gathers these from several processes.
+const tell = text => { if (VITE_SIM_OUT) appendFileSync(VITE_SIM_OUT, text + '\n') }
+
+describe.runIf(VITE_SIM_RUN)('one run again', () => {
+  it('is played to its end', async () => {
+    const run = JSON.parse(VITE_SIM_RUN)
+    const { problems, log } = await play(run, { trace: true })
+    const known = problems.length && (await cause(run, problems))
+    tell([...log, 'Then: ' + (problems.map(p => p.text).join('; ') || 'all is well'), known ? 'Known: ' + known.cause : ''].join('\n'))
+    expect(problems).toEqual([])
+  })
+})
+
+describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
+  it(`end up the same, with the last edit of everything, in ${count} random orders`, { timeout: 300_000 + count * 2000 }, async () => {
+    let failed = 0
+    // Three that fail say enough: when the sync is broken for good, all of them do.
+    for (let seed = from; seed < from + count && failed < 3; seed++) {
+      const run = game.writeRun(seed)
+      const first = await play(run)
+      const wrong = first.problems.length > 0
+      const known = wrong ? await cause(run, first.problems) : null
+      // The quick size knows which of its runs fail: a known cause in any other is news.
+      const fine = !wrong || (known && (VITE_SIM_OUT || known.quick?.includes(seed)))
+      const text = !fine || (wrong && VITE_SIM_KNOWN) ? await game.report(run, first, { again: play, causeOf: cause, ms: VITE_SIM_OUT ? 60_000 : 20_000 }) : null
+      if (!fine) failed++
+      if (!fine && !VITE_SIM_OUT) console.error(text + (known ? `\nIt looks like a known one, which this run did not have before: ${known.cause}` : ''))
+      tell(JSON.stringify({ seed, well: !wrong, cause: known && KNOWN.indexOf(known), text, judged: first.judged, kinds: [...new Set(first.problems.map(p => p.kind))] }))
+    }
+    // The long run tells of them itself.
+    expect(VITE_SIM_OUT ? 0 : failed, 'runs that fail, told of above').toBe(0)
+  })
+})
+
+// What must never go wrong, and comes up in the random orders too seldom to count on.
+describe.skipIf(VITE_SIM_OUT)('a device without a connection', () => {
+  const run = (other, steps) => ({ seed: 0, other, page: 1000, skew: [0, 0], steps: steps.map((s, i) => ({ n: i + 1, wait: 20_000, by: 'other', x: 0, y: 0, kg: 100, ...s })) })
+  const edits = Object.keys(EDITS).map(what => ({ do: 'edit', what }))
+
+  it.each(['phone', 'browser'])('keeps every edit when the app is closed before it is sent (%s)', async other => {
+    const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, ...edits, { by: 'assistant', do: 'edit', what: 'write note', x: 1 }, { do: 'restart' }]))
+    expect(problems, log.join('\n')).toEqual([])
+    expect(log.length).toBeGreaterThan(edits.length)
+  })
+
+  it.each(['phone', 'browser'])('keeps each edit by itself as well (%s)', async other => {
+    for (const edit of edits) {
+      const { problems, log } = await play(run(other, [{ do: 'link', to: 'down' }, edit, { do: 'restart' }]))
+      expect(problems, log.join('\n')).toEqual([])
+    }
+  })
+})
+
+describe.skipIf(VITE_SIM_OUT)('the simulator itself', () => {
+  it('plays a run the same way each time', async () => {
+    for (const seed of [4, 5, 11, 14]) {
+      const [a, b] = [await play(game.writeRun(seed), { trace: true }), await play(game.writeRun(seed), { trace: true })]
+      expect(a.log.length).toBeGreaterThan(5)
+      expect(b).toEqual(a)
+    }
+  })
+
+  it.each(Object.entries(FAULTS))('finds it when %s', { timeout: 60_000 }, async (_name, fault) => {
+    let found = null
+    for (let seed = 1; seed <= 20 && !found; seed++) found = (await play(fault.run ?? game.writeRun(seed), { fault })).problems.find(p => p.kind === fault.kind)
+    expect(found?.kind).toBe(fault.kind)
+  })
+
+  it.each(KNOWN.map(k => [k.cause, k]))('still finds the known failure: %s', { timeout: 60_000 }, async (_cause, known) => {
+    const got = await playKnown(known, play)
+    expect(got, 'This run ends well now. If your change put that right, take the entry out of store/simulator/known-failures.js, so that it counts as a new failure from here on (docs/design/SYNC_SIMULATOR.md).').not.toBeNull()
+    expect((await causeOf(got.run, got.problems, play))?.cause).toBe(known.cause)
+  })
+})

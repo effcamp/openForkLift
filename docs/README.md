@@ -57,4 +57,5 @@ Why a feature works the way it does.
 | [EXERCISE_MUSCLES](design/EXERCISE_MUSCLES.md) | How the catalogue says what an exercise trains: patterns and muscle shares |
 | [APP_UPDATES](design/APP_UPDATES.md) | How the Android app updates itself, and when |
 | [SYNC](design/SYNC.md) | How the profile is kept as records, and how devices and the server exchange them |
+| [SYNC_SIMULATOR](design/SYNC_SIMULATOR.md) | The random orders of edits that check the sync: how to run them, read a failure and list a known one |
 | [FOOD_CATALOGUE](design/FOOD_CATALOGUE.md) | The general food data apart from yours: schemas, stable ids, backups |

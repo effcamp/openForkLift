@@ -134,6 +134,11 @@ everything.
 Australia/Lord_Howe, one after the other; run it on what you change around dates and times. `TZ_ZONES=Asia/Tokyo`
 picks other zones. CI runs both suites in all three: UTC is the runner's own, the other two have jobs of their own.
 
+**The sync simulator.** `store/sync-simulator.test.jsx` plays 40 random orders of edits on two devices with the other
+tests. When you change the sync, run `pnpm sim:sync` too: 3000 of them, or `--runs 500 --from 3001`. The server's side
+of it is compared with Postgres in `src/packages/db` (`SIM_RUNS=600 node --test test/pretend-server.test.ts`). How to
+read a failure: [design/SYNC_SIMULATOR.md](design/SYNC_SIMULATOR.md).
+
 **DOM only where needed.** Test files run in Node by default. A file that needs a browser DOM starts
 with `// @vitest-environment happy-dom`; leave it off for logic, API and storage tests, since setting up
 happy-dom costs time in every file that asks for it. `test/setup.js` loads happy-dom only in DOM
