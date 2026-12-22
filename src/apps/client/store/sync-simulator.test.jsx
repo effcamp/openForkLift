@@ -89,7 +89,7 @@ describe.skipIf(VITE_SIM_RUN)('two devices and an assistant', () => {
       tell(JSON.stringify({ seed, well: !wrong, cause: known && KNOWN.indexOf(known), text, judged: first.judged, kinds: [...new Set(first.problems.map(p => p.kind))] }))
     }
     // The long run tells of them itself.
-    if (!VITE_SIM_OUT) expect(failed, 'runs that fail, told of above').toBe(0)
+    expect(VITE_SIM_OUT ? 0 : failed, 'runs that fail, told of above').toBe(0)
   })
 })
 
