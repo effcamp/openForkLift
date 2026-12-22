@@ -49,6 +49,8 @@ const dayOf = (date: string, logged: Logged[]): DiaryDay =>
 function server() {
   const logged: Logged[] = []
   const keys = new Map<string, Logged>()
+  /** What goes wrong with the next adds, in order. */
+  const failing: (number | 'lost')[] = []
   let n = 0
   const s = fakeServer({
     'food.diary.day': ({ date }: { date: string }) => dayOf(date, logged),
@@ -60,11 +62,15 @@ function server() {
     }),
     'food.diary.add': ({ key, date, foodId }: { key: string; date: string; foodId: string }) => {
       if (foodId === 'gone') throw new Refuse(404, 'not_found')
+      const no = failing.shift()
+      if (no && no !== 'lost') throw new Refuse(no, no === 409 ? 'in_progress' : null)
       const entry = keys.get(key) ?? { id: `e${++n}`, date, name: 'Egg' }
       if (!keys.has(key)) logged.push(entry)
       keys.set(key, entry)
+      if (no === 'lost') throw new TypeError('Failed to fetch') // saved, and the answer never arrived
       return { entry }
     },
+    'food.diary.update': ({ id }: { id: string }) => ({ entry: logged.find(e => e.id === id) }),
     'food.diary.remove': ({ id }: { id: string }) => {
       const i = logged.findIndex(e => e.id === id)
       if (i < 0) throw new Refuse(404, 'not_found')
@@ -73,7 +79,7 @@ function server() {
     },
     'food.me.update': () => ({ user: { id: 'u', energyUnit: 'kj', unitSystem: 'metric', settings: {} } })
   })
-  return Object.assign(s, { logged })
+  return Object.assign(s, { logged, failing })
 }
 
 let root: Root
@@ -203,15 +209,77 @@ describe('logging food', () => {
     expect(useFood.getState().outbox).toEqual([])
     expect(ids()).toEqual(['e1'])
   })
-  it('a waiting food taken back is never sent', async () => {
+  it.each([500, 429, 409])('keeps it waiting when the server fails once with a %i, and logs it once', async status => {
+    const s = server()
+    await show()
+    s.online = false
+    await doing(() => diary.add(egg, 'Egg'))
+    s.online = true
+    s.failing.push(status)
+    await doing(() => flushOutbox())
+    expect(s.logged).toEqual([])
+    expect(names()).toEqual(['Egg'])
+    expect(JSON.parse(localStorage.getItem('forklift_food_outbox') ?? '[]')).toHaveLength(1)
+    expect(useFood.getState().refused).toEqual([])
+    await doing(() => flushOutbox())
+    expect(s.logged).toHaveLength(1)
+    expect(ids()).toEqual(['e1'])
+    expect(useFood.getState().outbox).toEqual([])
+  })
+  it('one that keeps failing does not hold up the next, and is tried once each time', async () => {
+    const s = server()
+    await show()
+    s.online = false
+    await doing(() => diary.add(egg, 'Bad'))
+    await doing(() => diary.add(egg, 'Good'))
+    s.online = true
+    s.failing.push(500)
+    s.calls.length = 0
+    await doing(() => flushOutbox())
+    expect(s.logged).toHaveLength(1)
+    expect(useFood.getState().outbox).toMatchObject([{ name: 'Bad' }])
+    expect(s.asked().filter(p => p === 'food.diary.add')).toHaveLength(2)
+  })
+  it('one the server has, though its answer was lost, is deleted there too when it is deleted here', async () => {
+    const s = server()
+    await show()
+    s.failing.push('lost')
+    await doing(() => diary.add(egg, 'Egg'))
+    expect(s.logged).toHaveLength(1)
+    s.online = false
+    await doing(() => diary.remove(seen.day?.meals[0]?.entries.at(-1) as DiaryEntry))
+    expect(names()).toEqual([])
+    s.online = true
+    await doing(() => flushOutbox())
+    expect(s.logged).toEqual([])
+    expect(useFood.getState().outbox).toEqual([])
+    expect(names()).toEqual([])
+  })
+  it('a change that waited says how old it is; one made now does not', async () => {
+    const s = server()
+    s.logged.push({ id: 'e0', date: D, name: 'Porridge' })
+    await show()
+    const e = seen.day?.meals[0]?.entries[0] as DiaryEntry
+    await doing(() => diary.update(e, { amount: 2 }))
+    s.online = false
+    await doing(() => diary.update(e, { amount: 3 }))
+    s.online = true
+    await doing(() => flushOutbox())
+    const sent = s.calls.filter(c => c.path === 'food.diary.update').map(c => c.input)
+    expect(sent).toEqual([
+      { id: 'e0', amount: 2 },
+      { id: 'e0', amount: 3, agoMs: expect.any(Number) as number }
+    ])
+  })
+  it('a waiting food taken back is off the day at once, and not on the server after', async () => {
     const s = server()
     await show()
     s.online = false
     await doing(async () => diary.remove(await diary.add(egg, 'Egg')))
-    expect(useFood.getState().outbox).toEqual([])
     expect(names()).toEqual([])
     s.online = true
     await doing(() => flushOutbox())
+    expect(useFood.getState().outbox).toEqual([])
     expect(s.logged).toEqual([])
   })
   it('says which waiting food the server would not take', async () => {
@@ -221,8 +289,13 @@ describe('logging food', () => {
     await doing(() => diary.add({ ...egg, foodId: 'gone' }, 'Old food'))
     s.online = true
     await doing(() => flushOutbox())
-    expect(useFood.getState()).toMatchObject({ outbox: [], refused: ['Old food'] })
+    const kept = [{ name: 'Old food', body: { amount: 1, unit: 'serving' } }]
+    expect(useFood.getState()).toMatchObject({ outbox: [], refused: kept })
     expect(names()).toEqual([])
+    // still there after a restart, until the person has seen it
+    expect(JSON.parse(localStorage.getItem('forklift_food_refused') ?? '[]')).toMatchObject(kept)
+    act(() => useFood.getState().clearRefused())
+    expect(localStorage.getItem('forklift_food_refused')).toBeNull()
   })
   it('logs several foods and reads the day once', async () => {
     const s = server()

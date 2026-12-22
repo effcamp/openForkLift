@@ -4,7 +4,10 @@
 // what its food's amounts are measured in, so that amount can be used again before it is sent (a recipe).
 // Each add keeps its Idempotency-Key, so a send that reached the server but lost its answer logs
 // the food once when it is sent again (nutrition's server/idempotency.ts).
+// Only what the server really refuses leaves the list unsent; it is kept apart, as it was typed, until
+// the person has seen it. Any other failure is a passing one, and the item waits for the next try.
 import * as z from 'zod/mini'
+import { basisOf } from './food-amount.ts'
 import { notServed } from './food-error.ts'
 import { setAside, setAsideText } from './set-aside.ts'
 import type {
@@ -18,8 +21,19 @@ import type {
 
 export type OutboxItem =
   /** `basis` is the food's portions and numbers, for this device only; an add from an older version has none */
-  | { op: 'add'; key: string; body: NewEntry; name: string; basis?: NutritionBasis; at: number }
-  | { op: 'update'; key: string; id: string; patch: EntryPatch; date: string; at: number }
+  /** `gone`: deleted here, but the server may have it, as an answer can get lost: it is found by its key and deleted */
+  | { op: 'add'; key: string; body: NewEntry; name: string; basis?: NutritionBasis; at: number; gone?: true }
+  /** `name` and `basis` say what was changed if the server refuses it; one from an older version has none */
+  | {
+      op: 'update'
+      key: string
+      id: string
+      patch: EntryPatch
+      date: string
+      name?: string
+      basis?: NutritionBasis
+      at: number
+    }
   | { op: 'delete'; key: string; id: string; date: string; at: number }
 
 /** The id an entry has on this device until the server has it. */
@@ -27,11 +41,32 @@ export const PENDING = 'pending:'
 export const isPending = (id: string): boolean => id.startsWith(PENDING)
 const keyOf = (id: string) => id.slice(PENDING.length)
 
-/** A failure that sending again later can fix: no answer at all, or the server or its gateway briefly away. */
+type Failure = { status?: number; code?: string; data?: { httpStatus?: number } | null }
+const failureOf = (e: unknown): Failure => (e && typeof e === 'object' ? e : {})
+
+/**
+ * The server was not reached: no answer at all, the server or its gateway briefly away, or a page
+ * that is not ForkLift's in its place (a hotel's Wi-Fi login).
+ */
 export function isOffline(e: unknown): boolean {
-  const err = (e && typeof e === 'object' ? e : {}) as { status?: number }
-  return !err.status || err.status === 502 || err.status === 503 || err.status === 504
+  const { status, code } = failureOf(e)
+  return !status || status === 502 || status === 503 || status === 504 || code === 'bad-response'
 }
+
+/**
+ * The server looked at the item and will not take it, now or later: its input is wrong (400), it does
+ * not add up (422), or what it is about is gone (404). It has to be the server's own answer, which has
+ * tRPC's `data`: a proxy on the way that says 400 knows nothing about the food.
+ */
+export function isRefused(e: unknown): boolean {
+  const { status, data } = failureOf(e)
+  if (!data?.httpStatus || notServed(failureOf(e))) return false
+  return status === 400 || status === 404 || status === 422
+}
+
+/** A failure the next item would have as well: the rest waits with this one. */
+const stopsAll = (e: unknown): boolean =>
+  isOffline(e) || notServed(failureOf(e)) || notLetIn(e) || failureOf(e).status === 429
 
 export function enqueueAdd(
   list: OutboxItem[],
@@ -44,10 +79,15 @@ export function enqueueAdd(
   return [...list, { op: 'add', key, body, name, ...(basis ? { basis } : {}), at }]
 }
 
-/** A change to an entry. One still waiting to be sent is changed where it waits. */
+type EntryRef = Pick<DiaryEntry, 'id' | 'date'> & Partial<Pick<DiaryEntry, 'name' | 'snapshot'>>
+
+/**
+ * A change to an entry. One still waiting to be sent is changed where it waits, and a change goes
+ * together with one that waits already. `at` is when the person made it (sentAgo).
+ */
 export function enqueueUpdate(
   list: OutboxItem[],
-  e: Pick<DiaryEntry, 'id' | 'date'>,
+  e: EntryRef,
   patch: EntryPatch,
   key: string,
   at = Date.now()
@@ -56,17 +96,41 @@ export function enqueueUpdate(
     const k = keyOf(e.id)
     return list.map(x => (x.op === 'add' && x.key === k ? { ...x, body: { ...x.body, ...patch } } : x))
   }
-  return [...list, { op: 'update', key, id: e.id, patch, date: e.date, at }]
+  const mine = (x: OutboxItem): x is Extract<OutboxItem, { op: 'update' }> => x.op === 'update' && x.id === e.id
+  const before = list.filter(mine)
+  return [
+    ...list.filter(x => !mine(x)),
+    {
+      op: 'update',
+      key,
+      id: e.id,
+      patch: Object.assign({}, ...before.map(x => x.patch), patch) as EntryPatch,
+      date: before[0]?.date ?? e.date,
+      ...(e.name ? { name: e.name } : {}),
+      ...(e.snapshot ? { basis: basisOf(e.snapshot) } : {}),
+      at
+    }
+  ]
 }
 
-/** A delete. An entry still waiting is simply not sent; the server's own changes to it before the delete are dropped. */
+/** How long ago the change was made, in ms: an age and not a time, so this device's clock may be wrong. */
+export const sentAgo = (x: OutboxItem, now = Date.now()): number =>
+  Number.isFinite(x.at) ? Math.max(0, Math.round(now - x.at)) : 0
+
+/**
+ * A delete. An entry still waiting is taken back: it stays on the list, out of sight, since it was
+ * tried once and the server may have it. The changes to an entry before its delete are dropped.
+ */
 export function enqueueDelete(
   list: OutboxItem[],
   e: Pick<DiaryEntry, 'id' | 'date'>,
   key: string,
   at = Date.now()
 ): OutboxItem[] {
-  if (isPending(e.id)) return list.filter(x => !(x.op === 'add' && x.key === keyOf(e.id)))
+  if (isPending(e.id)) {
+    const k = keyOf(e.id)
+    return list.map(x => (x.op === 'add' && x.key === k ? { ...x, gone: true } : x))
+  }
   return [...list.filter(x => !(x.op === 'update' && x.id === e.id)), { op: 'delete', key, id: e.id, date: e.date, at }]
 }
 
@@ -134,7 +198,7 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
     else if (x.op === 'update') patched.set(x.id, { ...patched.get(x.id), ...x.patch })
   }
   const adds = list
-    .filter((x): x is Extract<OutboxItem, { op: 'add' }> => x.op === 'add' && x.body.date === date)
+    .filter((x): x is Extract<OutboxItem, { op: 'add' }> => x.op === 'add' && !x.gone && x.body.date === date)
     .map(pendingEntry)
   const moved: DiaryEntry[] = []
   const meals = day.meals.map(m => ({
@@ -159,7 +223,7 @@ export function withPending(day: DiaryDay | null, list: OutboxItem[], date: stri
 
 /** Signed out, or stopped by Cloudflare Access: about this device, not the food, which can go once it is let in. */
 const notLetIn = (e: unknown): boolean => {
-  const err = (e ?? {}) as { status?: number; code?: string }
+  const err = failureOf(e)
   return err.status === 401 || err.code === 'cf-access'
 }
 
@@ -171,12 +235,15 @@ export interface FlushResult {
 
 /**
  * Sends what waits, oldest first. It stops at the first item the server cannot be reached for, is
- * too old to take or does not let this device send (the rest waits with it, in order); an item the server
- * refuses is dropped and reported, since sending it again would be refused again.
+ * too old to take, does not let this device send or has no time for (the rest waits with it, in order).
+ * An item the server refuses is dropped and reported, since sending it again would be refused again.
+ * One that fails for another reason (a fault of the server's, the same item being saved right now) keeps
+ * its place for the next time, and those behind it go on.
  */
 export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise<void>): Promise<FlushResult> {
   const sent: OutboxItem[] = []
   const refused: OutboxItem[] = []
+  const failed: OutboxItem[] = []
   let i = 0
   for (; i < list.length; i++) {
     const x = list[i]!
@@ -184,16 +251,15 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
       await send(x)
       sent.push(x)
     } catch (e) {
-      if (isOffline(e) || notServed(e as { status?: number; code?: string }) || notLetIn(e)) break
-      // a change or delete of an entry the server no longer has is already as good as done
-      if ((e as { status?: number }).status === 404 && x.op !== 'add') {
-        sent.push(x)
-        continue
-      }
-      refused.push(x)
+      if (stopsAll(e)) break
+      if (!isRefused(e)) failed.push(x)
+      // a change or delete of an entry the server no longer has is already as good as done, and so is
+      // taking back one it never took
+      else if (x.op === 'add' ? x.gone : failureOf(e).status === 404) sent.push(x)
+      else refused.push(x)
     }
   }
-  return { left: list.slice(i), sent, refused }
+  return { left: [...failed, ...list.slice(i)], sent, refused }
 }
 
 /**
@@ -203,7 +269,7 @@ export async function flush(list: OutboxItem[], send: (x: OutboxItem) => Promise
 export function settle(
   list: OutboxItem[],
   done: { sent: OutboxItem[]; refused: OutboxItem[] },
-  made: Map<string, Pick<DiaryEntry, 'id' | 'date'>>,
+  made: Map<string, EntryRef>,
   newKey: () => string
 ): OutboxItem[] {
   const now = new Map(list.map(x => [x.key, x]))
@@ -212,9 +278,9 @@ export function settle(
   for (const was of done.sent) {
     const e = made.get(was.key)
     const x = now.get(was.key)
-    if (was.op !== 'add' || !e || x === was) continue
-    if (!x) out = enqueueDelete(out, e, newKey())
-    else if (x.op === 'add') {
+    if (was.op !== 'add' || !e || x?.op !== 'add' || x === was) continue
+    if (x.gone) out = enqueueDelete(out, e, newKey())
+    else {
       const { date, mealSlot, amount, unit } = x.body
       out = enqueueUpdate(out, e, { date, mealSlot, amount, unit }, newKey())
     }
@@ -223,6 +289,8 @@ export function settle(
 }
 
 const KEY = 'forklift_food_outbox'
+/** What the server refused, until the person has seen it: the same items under another key. */
+export const REFUSED = 'forklift_food_refused'
 
 // What sending an item and showing it need. Whether the server takes the food is the server's to
 // say (src/services/api/trpc/food/schemas.ts): what it refuses, the person is told by name.
@@ -243,16 +311,16 @@ const item = z.discriminatedUnion('op', [
   z.looseObject({ op: z.literal('delete'), key: z.string(), id: z.string(), date: z.string() })
 ])
 
-export function loadOutbox(): OutboxItem[] {
+export function loadOutbox(from = KEY): OutboxItem[] {
   try {
-    const raw = globalThis.localStorage?.getItem(KEY)
+    const raw = globalThis.localStorage?.getItem(from)
     const owner = globalThis.localStorage?.getItem('gym_owner') ?? ''
     if (!raw) return []
     let v: unknown
     try {
       v = JSON.parse(raw)
     } catch {
-      setAsideText(raw, owner, KEY)
+      setAsideText(raw, owner, from)
       return []
     }
     if (!Array.isArray(v)) return []
@@ -271,10 +339,10 @@ export function loadOutbox(): OutboxItem[] {
   }
 }
 
-export function saveOutbox(list: OutboxItem[]): void {
+export function saveOutbox(list: OutboxItem[], to = KEY): void {
   try {
-    if (list.length) globalThis.localStorage?.setItem(KEY, JSON.stringify(list))
-    else globalThis.localStorage?.removeItem(KEY)
+    if (list.length) globalThis.localStorage?.setItem(to, JSON.stringify(list))
+    else globalThis.localStorage?.removeItem(to)
   } catch {
     /* private mode: it waits in memory only */
   }

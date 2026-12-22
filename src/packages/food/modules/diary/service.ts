@@ -184,8 +184,14 @@ async function updatedSnapshot(db: Db, user: User, e: DiaryEntry, input: z.infer
   return e.snapshot
 }
 
-export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>): Promise<DiaryEntry> {
+/**
+ * Changes an entry. `agoMs` is the age of a change that waited on a device: the last change made is the
+ * one that counts, so an entry changed since then stays as it is.
+ */
+export async function updateEntry(db: Db, user: User, id: string, input: z.infer<typeof updateEntrySchema>, agoMs?: number): Promise<DiaryEntry> {
   const e = await ownEntry(db, user.id, id)
+  const madeAt = new Date(Date.now() - (agoMs ?? 0))
+  if (agoMs !== undefined && e.updatedAt > madeAt) return e
   if (input.mealSlot) assertSlot(user, input.mealSlot)
   const quick = input.custom
   const made = input.recipe
@@ -208,7 +214,7 @@ export async function updateEntry(db: Db, user: User, id: string, input: z.infer
       date: input.date ?? e.date,
       note: input.note === undefined ? e.note : input.note,
       estimated: input.estimated ?? e.estimated,
-      updatedAt: new Date(),
+      updatedAt: madeAt,
     })
     .where(and(eq(diaryEntries.id, id), eq(diaryEntries.userId, user.id)))
     .returning()
