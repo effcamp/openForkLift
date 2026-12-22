@@ -4,12 +4,13 @@
 import { sessionHistory } from '@forklift/core/backfill'
 import { inEntryUnit } from '@forklift/core/ex-unit'
 import { exOr } from '@forklift/core/exercises'
+import { isBw, modeOf } from '@forklift/core/history'
 import { t } from '@forklift/core/i18n'
 import type { ExCfg, Routine, SetRow } from '@forklift/core/model'
 import { defaultRest } from '@forklift/core/rest-defaults'
 import { buildPlannedEntry, builtOutOfProgression, plannedConfigOf } from '@forklift/core/session-start'
 import { ownExerciseRest } from '@forklift/core/supersetFlow'
-import { isWarmupRow } from '@forklift/core/workout-model'
+import { isWarmupRow, WEIGHT_ORIGIN_MANUAL } from '@forklift/core/workout-model'
 import { durationSheet } from '../../../components/DurationPicker.tsx'
 import { fmtRest, REST_MAX, restStartValue } from '../../../lib/duration.ts'
 import { followSet } from '../../../lib/live-effort.ts'
@@ -65,6 +66,17 @@ export const openExerciseRest = (idx: number) => {
 // A per-side set with one side ticked is logged work too, not a row to rebuild.
 const logged = (x: SetRow) => x.done || x.sides?.L?.done || x.sides?.R?.done
 
+// The weight typed for this workout, on the sheet now or the last time it was saved; undefined when the
+// progression's stands. A pyramid has a weight per set (one for all on body weight), and body weight
+// switched on is no weight typed.
+function typedWeight(cfg: ExCfg & { id: string }, opened: ExCfg, e: LiveEntry): number | undefined {
+  const weight = cfg.weight || 0
+  const bw = isBw(cfg)
+  if (modeOf(cfg) === 'cardio' || (cfg.pyramid?.length && !bw)) return undefined
+  if (bw && !weight && !isBw({ ...opened, id: e.id })) return undefined
+  return weight !== (opened.weight || 0) || e.plan?.typed ? weight : undefined
+}
+
 // The plan the sheet was saved with, for this entry.
 function planFrom(cfg: ExCfg, opened: { weight?: number }, e: LiveEntry): ExCfg & { id: string } {
   const full: ExCfg & { id: string } = { ...cfg, id: e.id }
@@ -86,18 +98,24 @@ function planFrom(cfg: ExCfg, opened: { weight?: number }, e: LiveEntry): ExCfg 
 // by hand keeps its prescription, so its Undo leaves the numbers it should count at.
 // A freestyle exercise (no routine) follows only a rule picked on it: without one it is
 // rebuilt at the numbers the sheet was saved with, never at a linear step nobody picked (#910).
-function rebuild(s: Live, e: LiveEntry, full: ExCfg & { id: string }) {
+// A weight typed on the sheet is today's: the open sets get it, and the plan keeps its own.
+function rebuild(s: Live, e: LiveEntry, full: ExCfg & { id: string }, typed: number | undefined) {
   const routine = s.routines.find((r: Routine) => r.id === e.rid)
-  const built = buildPlannedEntry(sessionHistory(s), full, routine, {
-    noProg: (!routine && !full.prog) || builtOutOfProgression(e, routine)
+  const built = buildPlannedEntry(sessionHistory(s), typed == null ? full : { ...full, weight: typed }, routine, {
+    noProg: (!routine && !full.prog) || builtOutOfProgression(e, routine),
+    weight: typed
   })
   const doneWarm = e.sets.filter(x => logged(x) && isWarmupRow(x))
   const doneWork = e.sets.filter(x => logged(x) && !isWarmupRow(x))
   const freshWarm = built.sets.filter(isWarmupRow)
-  const freshWork = built.sets.filter((x: SetRow) => !isWarmupRow(x))
+  // With an RPE target a set that felt hard makes the open ones lighter, but not one set by hand.
+  const byHand = typed != null && built.target.rpeTarget != null
+  const freshWork = built.sets
+    .filter((x: SetRow) => !isWarmupRow(x))
+    .map(x => (byHand ? { ...x, weightOrigin: WEIGHT_ORIGIN_MANUAL } : x))
   e.target = built.target
   e.plan = built.plan
-  e.planned = built.planned
+  e.planned = typed != null && e.planned ? { ...built.planned, weight: e.planned.weight } : built.planned
   if (built.carried) e.carried = true
   else delete e.carried
   e.sets = [...doneWarm, ...freshWarm.slice(doneWarm.length), ...doneWork, ...freshWork.slice(doneWork.length)]
@@ -128,7 +146,7 @@ export function openProgressionSettings(idx: number) {
     update((s: Live) => {
       const e = s.active?.id === activeId ? s.active.entries?.[idx] : null
       if (!e || e.id !== entryId) return
-      rebuild(s, e, planFrom(cfg, opened as { weight?: number }, e))
+      rebuild(s, e, planFrom(cfg, opened as { weight?: number }, e), typedWeight({ ...cfg, id: e.id }, opened, e))
       inEntryUnit(s, idx, (en: LiveEntry) => followSet(s, en))
     })
   }

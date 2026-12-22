@@ -1654,7 +1654,7 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
   .sethead.per-side .n-sp{width:49px}
 }
 /* The effort column steps down twice on the way to a narrow screen, not once. Its −/+ are gone
-   below 360 px (see the 359 px query), and from 366 px an L/R row carries them at full size in a
+   below 360 px (see the 359 px query), and from 368 px an L/R row carries them at full size in a
    sets card two insets deep — in a list unit, or in a superset card. In between it could do
    neither: the 64 px the pill needs for a 28 px value and two 16 px button floors left the row
    6, 5, 4, 3, 2 and 1 px wider than its card's content box at 360–365 px, so its done tick sat
@@ -1663,9 +1663,14 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
    carries meaning: the rating stays a 28 px tap target, the weight and reps columns keep their
    numbers, their buttons and their floors, and the header keeps its single line ("WEIGHT (KG)"
    has 1.5 px to spare in a 77 px column and would wrap if the weight column paid instead).
+   The 8 px the tick stands clear by (#389) came on top of all that and put the row over again, up to 373 px
+   and at 320: its circle was cut off at the row's edge. Up to there it keeps 2 of them, over the row's gap.
    An L/R row in a superset in the list view has no −/+ to shrink below 450 px; the rule for it
    below is more specific and keeps the cell at 34 px. */
-@media (min-width:360px) and (max-width:365px){
+@media (max-width:373px){
+  .setrow.side.eff3>.chk,.sethead.per-side.eff3>.ck-sp:last-child{margin-inline-start:2px}
+}
+@media (min-width:360px) and (max-width:367px){
   .setrow.side .effcell,.setrow.side .effcell-stp,.sethead.per-side .eff-sp{min-width:56px}
   .setrow.side .effcell-stp>button:not(.val){min-width:12px}
 }
@@ -1679,6 +1684,9 @@ button.whdr-gym{color:var(--acc-ink);cursor:pointer}
 @media (max-width:449px){
   /* the room the tick's distance takes comes out of the gaps between the cells */
   .setrow.eff3,.sethead.eff3{gap:4px}
+  /* larger text widens the numbers of an L/R row by up to 8.5 px, which pushed its tick out of the row: the
+     −/+ beside them give that back, so the columns are as wide as at normal text */
+  .setrow.side.eff3 .stp:not(.plain),.sethead.per-side.eff3:not(.plain) .w-sp,.sethead.per-side.eff3:not(.plain) .r-sp{--btn-floor:min(18px, calc(18px - (var(--num-k) - 1) * 20px))}
   .wl-unit .ss-card .setrow.side .effcell-stp>button:not(.val){min-width:12px}
   .wl-unit .ss-card .setrow.side .effcell,.wl-unit .ss-card .setrow.side .effcell-stp,.wl-unit .ss-card .sethead.per-side .eff-sp{min-width:54px}
   /* reclaim the +/-'s room from the weight column: a slimmer number reserve and tighter button

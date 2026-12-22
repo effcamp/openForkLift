@@ -1101,7 +1101,7 @@
   },
   "src/apps/client/sheets/FinishSummary.tsx": {
    "typescript(no-non-null-assertion)": 7,
-   "typescript(prefer-nullish-coalescing)": 2
+   "typescript(prefer-nullish-coalescing)": 1
   },
   "src/apps/client/sheets/FinishWorkout.tsx": {
    "typescript(no-non-null-assertion)": 1,

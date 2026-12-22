@@ -1,8 +1,10 @@
-import { uid } from './format.ts'
+import { todayISO, uid } from './format.ts'
 import { defaultConfig, isBw, modeOf, MAX_PLANNED_WARMUPS, NOTE_MAX } from './history.ts'
 import { isAssisted, isBodyweightEq, isCardio } from './exercises.ts'
 import { sessionsFor } from './progression.ts'
 import { isWarmupRow } from './workout-model.ts'
+import { queueDone, queueOf, queueRemaining } from './queue.ts'
+import { passAfterRemoval, refillIfComplete } from './rotation.ts'
 import { ownExerciseRest } from './supersetFlow.ts'
 import { warmupModeOf, ownRowsOf, ownRowsFromSession, sameOwnRows, hasFixedRows } from './warmup-ramp.ts'
 import { isRungRow } from './warmup-snap.ts'
@@ -17,6 +19,9 @@ export interface RoutineSnapshot {
   dayPlan: Record<string, string>
   seqAt: number
   queueAt: number
+  /** The round of the loop as it stood, and where the loop was, for when the removal starts the next one. */
+  queue?: State['queue']
+  at?: number
 }
 /** One setting a session would change in its routine slot (routineChangesFromEntry). */
 export type SlotChange =
@@ -54,10 +59,14 @@ export function copyRoutine<R extends Pick<Routine, 'id' | 'name'>>(routine: R, 
  *
  * Plan's swipe, RoutineEdit's button and the Coach's remove-routine all delete through here, so
  * the next thing that learns to point at a routine is cleaned up in one place, not three.
+ * When it was the last routine still to do in the loop's round, the next round starts, as it does when
+ * that routine is trained: nothing else would, until a workout of the loop is started by hand.
+ *
  * Returns the dropped dayPlan entries ({ iso: id }), which the Coach records so a revert can put
  * them back.
  */
-export function deleteRoutine(s: State, id: string): Record<string, string> {
+export function deleteRoutine(s: State, id: string, today: string = todayISO()): Record<string, string> {
+  const round = queueRemaining(s, today).length > 0 ? queueOf(s) : null
   s.routines = s.routines.filter(r => r.id !== id)
   const week = s.week || {}
   Object.keys(week).forEach(d => {
@@ -75,6 +84,10 @@ export function deleteRoutine(s: State, id: string): Record<string, string> {
       delete plan[iso]
     }
   })
+  if (round) {
+    passAfterRemoval(s, round, today)
+    refillIfComplete(s, today)
+  }
   return dropped
 }
 
@@ -83,7 +96,8 @@ export function deleteRoutine(s: State, id: string): Record<string, string> {
  * was (Plan's swipe and minus, v1.3.11): the routine itself and its place in the list, its place
  * on each weekday that holds it, the reschedules that name it, and its places in the saved loop
  * and the live queue. deleteRoutine leaves the last two alone (an id that no longer resolves is
- * skipped where they are read), but a save in between may have dropped it, so they are kept too.
+ * skipped where they are read) unless the round is over with it, and a save in between may have
+ * dropped it, so they are kept too, with the round itself.
  * Null when there is no such routine.
  */
 export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
@@ -102,7 +116,8 @@ export function routineSnapshot(S: State, id: string): RoutineSnapshot | null {
   })
   const seqAt = Array.isArray(S.rotation?.sequence) ? S.rotation.sequence.indexOf(id) : -1
   const queueAt = queueOfState(S)?.ids.indexOf(id) ?? -1
-  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, seqAt, queueAt }
+  const round = queueAt < 0 ? {} : { queue: structuredClone(S.queue), at: S.rotation?.at }
+  return { routine: structuredClone(S.routines[index]!), index, week, dayPlan, seqAt, queueAt, ...round }
 }
 
 const putBack = (list: string[], at: number, id: string): string[] => {
@@ -136,9 +151,19 @@ export function restoreRoutine(s: State, snap: RoutineSnapshot | null | undefine
   if (snap.seqAt >= 0 && Array.isArray(s.rotation?.sequence)) {
     s.rotation = { ...s.rotation, sequence: putBack(s.rotation.sequence, snap.seqAt, id) }
   }
-  const q = queueOfState(s)
-  if (snap.queueAt >= 0 && q) s.queue = { ...q, ids: putBack(q.ids, snap.queueAt, id) }
+  restoreRound(s, snap)
   return true
+}
+
+function restoreRound(s: State, snap: RoutineSnapshot): void {
+  const q = queueOfState(s)
+  if (!q) return
+  const was = queueOfState({ queue: snap.queue })
+  // The removal started the next round, and nothing is trained in it yet: back to the round it ended.
+  if (was?.rotationId && q.rotationId === was.rotationId && q.since !== was.since && !queueDone(s).length) {
+    s.queue = structuredClone(snap.queue)
+    if (s.rotation && snap.at != null) s.rotation = { ...s.rotation, at: snap.at }
+  } else if (snap.queueAt >= 0) s.queue = { ...q, ids: putBack(q.ids, snap.queueAt, snap.routine.id) }
 }
 
 /**

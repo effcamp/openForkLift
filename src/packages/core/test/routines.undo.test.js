@@ -1,6 +1,8 @@
 // Undo for deleting a routine (Plan's swipe and minus): routineSnapshot takes everything
 // deleteRoutine is about to remove, restoreRoutine puts each pointer back where it was.
 import { describe, expect, it } from 'vitest'
+import { effectiveRoutineIds } from '../history.ts'
+import { queueOf, queueView } from '../queue.ts'
 import { deleteRoutine, restoreRoutine, routineSnapshot } from '../routines.ts'
 
 const state = () => ({
@@ -21,6 +23,8 @@ describe('routineSnapshot', () => {
       dayPlan: { '2026-10-20': 'a' },
       seqAt: 1,
       queueAt: 1,
+      queue: { ids: ['b', 'a'] },
+      at: 1,
     })
   })
   it('copies the routine, so editing the state later does not change the snapshot', () => {
@@ -111,5 +115,88 @@ describe('restoreRoutine', () => {
     expect(S.week).toEqual({ 1: ['a'], 5: ['a'] })
     expect(S.dayPlan).toEqual({ '2026-10-20': 'a' })
     expect(S.rotation).toBeUndefined()
+  })
+})
+
+// Bug bash 2026-12-22: Push trained, then Pull, the one up next, deleted: "Round complete" and a rest day, for good.
+describe('deleting the last routine still to do in a round of the loop', () => {
+  const loop = (sequence, ids, done, at) => ({
+    routines: [{ id: 'push', name: 'Push', ex: [] }, { id: 'pull', name: 'Pull', ex: [] }, { id: 'legs', name: 'Legs', ex: [] }],
+    week: {}, dayPlan: {}, scheduleMode: 'rotation',
+    rotation: { id: 'rot', sequence, label: '', ...(at == null ? {} : { at }) },
+    queue: { ids, since: 1000, startsOn: '2026-12-01', label: '', rotationId: 'rot' },
+    workouts: done.map((id, i) => ({ id: 'w' + i, d: '2026-12-02', start: 2000 + i, name: id, routineIds: [id], entries: [] })),
+  })
+
+  it('starts the next round, the day after the workout that was the last of it', () => {
+    const S = loop(['push', 'pull'], ['push', 'pull'], ['push'])
+    deleteRoutine(S, 'pull', '2026-12-02')
+    expect(queueView(S, '2026-12-02')).toMatchObject({ complete: false, waiting: true, startsOn: '2026-12-03' })
+    expect(effectiveRoutineIds(S, '2026-12-03', '2026-12-03')).toEqual(['push'])
+  })
+
+  it('starts the next part of a loop with rest days', () => {
+    const S = loop(['push', 'pull', 'rest', 'legs'], ['push', 'pull'], ['push'], 0)
+    deleteRoutine(S, 'pull', '2026-12-02')
+    expect(queueOf(S)).toMatchObject({ ids: ['legs'], startsOn: '2026-12-04' })
+  })
+
+  it.each([
+    ['today', '2026-12-04', '2026-12-05', '2026-12-05'],
+    ['after a rest day still to come', '2026-12-04', '2026-12-03', '2026-12-04'],
+  ])('goes on to the next part when the routine was alone between rest days: %s', (_, startsOn, today, from) => {
+    const S = loop(['push', 'rest', 'pull', 'rest', 'legs', 'rest'], ['pull'], ['push'], 2)
+    S.queue.startsOn = startsOn
+    const before = structuredClone(S)
+    const snap = routineSnapshot(S, 'pull')
+    deleteRoutine(S, 'pull', today)
+    expect(queueOf(S)).toMatchObject({ ids: ['legs'], startsOn: from })
+    expect(effectiveRoutineIds(S, from, from)).toEqual(['legs'])
+    restoreRoutine(S, snap)
+    expect(S).toEqual(before)
+  })
+
+  it('goes round to the start when nothing comes after it, and stops with no routine left', () => {
+    const S = loop(['push', 'rest', 'pull', 'rest'], ['pull'], ['push'], 2)
+    S.queue.startsOn = '2026-12-04'
+    deleteRoutine(S, 'pull', '2026-12-04')
+    expect(queueOf(S)).toMatchObject({ ids: ['push'], startsOn: '2026-12-04' })
+    deleteRoutine(S, 'push', '2026-12-04')
+    expect(queueOf(S)).toBe(null)
+  })
+
+  it('leaves a round with something else to do, and a planner’s week, as they are', () => {
+    const S = loop(['push', 'pull', 'legs'], ['push', 'pull', 'legs'], ['push'])
+    const { queue } = structuredClone(S)
+    deleteRoutine(S, 'pull', '2026-12-02')
+    expect(S.queue).toEqual(queue)
+    const planned = loop(['push', 'pull'], ['push', 'pull'], ['push'])
+    delete planned.queue.rotationId
+    const was = structuredClone(planned.queue)
+    deleteRoutine(planned, 'pull', '2026-12-02')
+    expect(planned.queue).toEqual(was)
+  })
+
+  it.each([
+    ['a plain loop', ['push', 'pull'], undefined],
+    ['a loop with rest days', ['push', 'pull', 'rest', 'legs'], 0],
+  ])('Undo brings the round back as it was: %s', (_, sequence, at) => {
+    const S = loop(sequence, ['push', 'pull'], ['push'], at)
+    const before = structuredClone(S)
+    const snap = routineSnapshot(S, 'pull')
+    deleteRoutine(S, 'pull', '2026-12-02')
+    expect(restoreRoutine(S, snap)).toBe(true)
+    expect(S).toEqual(before)
+  })
+
+  it('Undo after a workout of the new round keeps that round, with the routine back in it', () => {
+    const S = loop(['push', 'pull', 'legs'], ['push', 'legs', 'pull'], ['push', 'legs'])
+    const snap = routineSnapshot(S, 'pull')
+    deleteRoutine(S, 'pull', '2026-12-02')
+    const { since } = S.queue
+    S.workouts.push({ id: 'new', d: '2026-12-03', start: since + 1, name: 'Push', routineIds: ['push'], entries: [] })
+    restoreRoutine(S, snap)
+    expect(S.queue.since).toBe(since)
+    expect(S.queue.ids).toContain('pull')
   })
 })
